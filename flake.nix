@@ -2,6 +2,8 @@
   description = "Kog cross-platform music player";
 
   inputs = {
+    # The native players (native/*) are git submodules.
+    self.submodules = true;
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     nixpkgs-intel-darwin.url = "github:NixOS/nixpkgs/nixpkgs-26.05-darwin";
     flake-utils.url = "github:numtide/flake-utils";
@@ -74,6 +76,88 @@
         packages = pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (
           let
             craneLib = crane.mkLib pkgs;
+            cargoDeps = pkgs.rustPlatform.importCargoLock { lockFile = ./Cargo.lock; allowBuiltinFetchGit = true; };
+            # Build in a persistent target directory (/var/tmp/cargo-nix, exposed
+            # to the sandbox by the system flake): devloop runs these same steps
+            # on the working tree at every save, so the system's build of a
+            # commit compiles nothing.
+            persistentCargo = name: cargoArgs: ''
+              runHook preBuild
+              workDir=$TMPDIR/cargo-nix
+              if [ -w /var/tmp/cargo-nix ]; then
+                workDir=/var/tmp/cargo-nix/${name}
+              fi
+              # The store vendor copy only changes with Cargo.lock; the per-build
+              # copy gets new mtimes, which would rebuild every dependency.
+              sed -i "s|^directory = .*|directory = \"${cargoDeps}\"|" "$NIX_BUILD_TOP/.cargo/config.toml"
+              (
+                # Writable by everyone: each build may run as a different nixbld
+                # user. Kept to this subshell so the outputs get normal modes.
+                umask 000
+                mkdir -p "$workDir/src" "$workDir/target"
+                touch "$workDir"
+                # One build at a time in this directory: devloop's builds of the
+                # working tree (home-services devloop/nix-dev-build) run these
+                # same steps, and two syncs into src/ would mix their files.
+                exec {lock}>>"$workDir/.lock"
+                flock "$lock"
+                # Nix seeds GCC with the output's hash (-frandom-seed), which
+                # differs per commit and in devloop's builds; bindgen reruns on
+                # any change to its clang flags, and everything above it with
+                # it. A fixed seed keeps builds deterministic and reusable.
+                for v in $(env | sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*-frandom-seed=.*/\1/p'); do
+                  case ''${!v} in *-frandom-seed=*)
+                    export "$v=$(sed 's/-frandom-seed=[^ ]*/-frandom-seed=${name}/g' <<<"''${!v}")" ;;
+                  esac
+                done
+                # Only rewrite files whose content changed (cargo checks mtimes).
+                rsync -rc --no-times --no-perms --chmod=a+rwX --delete ./ "$workDir/src/"
+                # mold links several times faster than the default linker.
+                export RUSTFLAGS="''${RUSTFLAGS:-} -C link-arg=-fuse-ld=mold"
+                # The linker wrapper rejects output paths outside the build dir.
+                export NIX_ENFORCE_PURITY=0
+                cd "$workDir/src"
+                # cxx-qt copies its QML exports with fs::copy, which also
+                # chmods the destination: that fails on a file left by another
+                # nixbld user. The exports are regenerated every build anyway.
+                rm -rf "$workDir/target/cxxqt"
+                # Build scripts that copy files out of the read-only store
+                # (fs::copy keeps the mode): libsqlite3-sys its bindings,
+                # libssh2-sys and lzfse-sys their headers. A copy left by
+                # another nixbld user is read-only to this one and the script
+                # panics (lzfse.h, 2026-11-25). Any build-script run whose out/
+                # holds a file this user can't write goes, fingerprint
+                # included: with only out/ removed cargo still thinks the
+                # script ran and the crate then fails to find its outputs.
+                for d in "$workDir"/target/*/build/*; do
+                  [ -d "$d/out" ] || continue
+                  if [ -n "$(find "$d/out" -type f ! -writable -print -quit 2>/dev/null)" ]; then
+                    rm -rf "$d" "$(dirname "$(dirname "$d")")/.fingerprint/$(basename "$d")"
+                    continue
+                  fi
+                done
+                # fs::copy also chmods its destination, which only the owner
+                # may: a writable file another nixbld user left in a build
+                # script's out/ still fails (tree-sitter's stdlib-symbols.txt,
+                # 2026-11-30). Copy such files over themselves (mode and times
+                # kept) so this user owns them; cheaper than rerunning scripts.
+                find "$workDir"/target -path '*/build/*/out/*' -type f ! -user "$(id -u)" -print0 2>/dev/null |
+                  while IFS= read -r -d "" f; do
+                    cp -p "$f" "$f.own" 2>/dev/null && mv -f "$f.own" "$f" || rm -f "$f.own"
+                  done
+                # The dev profile for incremental builds, but optimized as for
+                # everyday use (it's the installed app): -O3, no debug info, no
+                # debug assertions or overflow checks, whatever Cargo.toml's
+                # dev profile says (it's for quick test builds).
+                CARGO_PROFILE_DEV_OPT_LEVEL=3 CARGO_PROFILE_DEV_DEBUG=false \
+                CARGO_PROFILE_DEV_DEBUG_ASSERTIONS=false CARGO_PROFILE_DEV_OVERFLOW_CHECKS=false \
+                CARGO_HOME="$NIX_BUILD_TOP/.cargo" CARGO_TARGET_DIR="$workDir/target" \
+                  cargo build ${cargoArgs} --offline --locked -j "$NIX_BUILD_CORES"
+                find "$workDir/target" -mindepth 1 -user "$(id -u)" ! -perm -o+w -exec chmod a+rwX {} + 2>/dev/null || true
+              )
+              ln -sfn "$workDir/target" target
+              runHook postBuild
+            '';
             # The web frontend is wasm-only and lives outside the desktop
             # workspace, so it gets its own derivation and is embedded into
             # the server at compile time.
@@ -128,18 +212,20 @@
             # directory scripts/dev.sh uses, so it reuses what the dev loop
             # compiled. Falls back to a throwaway directory when the sandbox
             # doesn't expose the cache.
-            compiled = pkgs.stdenv.mkDerivation {
+            compiled = pkgs.rustPlatform.buildRustPackage {
               pname = "kog";
               version = (builtins.fromTOML (builtins.readFile ./Cargo.toml)).package.version;
               src = ./.;
+              inherit cargoDeps;
               nativeBuildInputs = [
-                pkgs.cargo
-                pkgs.rustc
                 pkgs.cmake
                 pkgs.ninja
                 pkgs.pkg-config
                 pkgs.clang
                 pkgs.mold
+                pkgs.rsync
+                pkgs.flock
+                pkgs.makeWrapper
                 pkgs.qt6.wrapQtAppsHook
               ];
               buildInputs = kogLibraries;
@@ -154,8 +240,7 @@
               dontConfigure = true;
               # Rewriting native/**/config.guess would mark native/ as changed.
               dontUpdateAutotoolsGnuConfigScripts = true;
-              buildPhase = ''
-                runHook preBuild
+              preBuild = ''
                 export PATH="${qtEnv}/bin:${qtEnv}/libexec:$PATH"
                 # Qt's setup hook can replace QMAKE with qtbase's split output.
                 # CXX-Qt needs the combined installation's QML .prl metadata.
@@ -169,23 +254,17 @@
                 chmod -R u+w crates/kog-server/web
                 # Vendored crates, mold, and the same compilers and pkg-config
                 # path as the dev shell.
-                export CARGO_HOME="$TMPDIR/cargo-home"
-                mkdir -p "$CARGO_HOME"
-                cp "$KOG_CARGO_VENDOR/config.toml" "$CARGO_HOME/config.toml"
-                export RUSTFLAGS="-C link-arg=-fuse-ld=mold"
                 export PKG_CONFIG_PATH="$(<"$KOG_PKG_CONFIG_PATH")"
                 export PKG_CONFIG_PATH_x86_64_unknown_linux_gnu="$PKG_CONFIG_PATH"
                 export CC=gcc CXX=g++ AR=ar
                 unset CFLAGS CXXFLAGS LDFLAGS ARFLAGS PKG_CONFIG_LIBDIR KOG_QML_DIR
                 # The dev profile is release-grade (see Cargo.toml).
-                cargo build --workspace --bins --offline --locked
-                mkdir -p bin
-                cp target/debug/{kog,kog-tui,kog-server} bin/
-                runHook postBuild
               '';
+              doCheck = false;
+              buildPhase = persistentCargo "kog" "--profile dev --workspace --bins";
               installPhase = ''
                 runHook preInstall
-                install -Dm755 -t "$out/bin" bin/*
+                install -Dm755 -t "$out/bin" target/debug/kog target/debug/kog-tui target/debug/kog-server
                 install -Dm644 packaging/linux/org.kog.player.desktop "$out/share/applications/org.kog.player.desktop"
                 install -Dm644 qml/icons/kog.svg "$out/share/icons/hicolor/scalable/apps/org.kog.player.svg"
                 install -Dm644 packaging/linux/org.kog.player.metainfo.xml "$out/share/metainfo/org.kog.player.metainfo.xml"
@@ -197,6 +276,7 @@
             # Exposed so the frontend can be built (and inspected) on its own:
             # release jobs build it, then the package build embeds it.
             kog-web = kogWeb;
+            web = kogWeb;
             inherit compiled;
             # The headless server alone, so its closure leaves Qt out.
             kog-server = pkgs.runCommand "kog-server-${compiled.version}" { } ''
@@ -225,11 +305,10 @@
             };
             # The revision lives here rather than in the compiled package, so
             # a commit that doesn't change the source reuses the compile.
-            default = pkgs.symlinkJoin {
-              name = "kog-${compiled.version}";
-              paths = [ compiled ];
-              nativeBuildInputs = [ pkgs.makeWrapper ];
-              postBuild = ''
+            # The build itself (devloop runs its steps on the working tree),
+            # with the revision for its About box.
+            default = compiled.overrideAttrs (old: {
+              postFixup = (old.postFixup or "") + ''
                 wrapProgram $out/bin/kog \
                   --set KOG_BUILD_REV "${inputs.self.shortRev or inputs.self.dirtyShortRev or "unknown"}"
               '';
@@ -240,7 +319,7 @@
                 platforms = pkgs.lib.platforms.linux;
                 mainProgram = "kog";
               };
-            };
+            });
           }
         );
         apps = pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
