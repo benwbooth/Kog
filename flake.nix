@@ -57,7 +57,8 @@
           cargoLockContents = builtins.readFile ./Cargo.lock;
         };
         LIBCLANG_PATH = "${pkgs.llvmPackages.libclang.lib}/lib";
-        kogLibraries = qtModules ++ [ kogFfmpeg kogLibarchive pkgs.alsa-lib pkgs.zlib pkgs.libxcb-cursor ];
+        # NixOS 26.11's cargo hook sets AWS_LC_SYS_USE_SYSTEM=1: provide aws-lc.
+        kogLibraries = qtModules ++ [ kogFfmpeg kogLibarchive pkgs.alsa-lib pkgs.zlib pkgs.libxcb-cursor pkgs.aws-lc ];
         # What the package's setup hooks compute, propagated libraries
         # included, so the dev loop can use exactly the same search path.
         KOG_PKG_CONFIG_PATH = pkgs.runCommand "kog-pkg-config-path"
