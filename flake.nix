@@ -196,7 +196,8 @@
               };
               cargoArtifacts = null;
               doCheck = false;
-              nativeBuildInputs = [ pkgs.wasm-bindgen-cli pkgs.lld ];
+              # wasm-bindgen-cli must match the lock's wasm-bindgen exactly (NixOS 26.11's default is newer).
+              nativeBuildInputs = [ (let wb = (pkgs.lib.findFirst (p: p.name == "wasm-bindgen") null (builtins.fromTOML (builtins.readFile ./crates/kog-web/Cargo.lock)).package).version; in pkgs."wasm-bindgen-cli_${builtins.replaceStrings [ "." ] [ "_" ] wb}" or pkgs.wasm-bindgen-cli) pkgs.lld ];
               CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_LINKER = "wasm-ld";
               cargoBuildCommand = "cargoWithProfile build --target wasm32-unknown-unknown";
               installPhaseCommand = ''
