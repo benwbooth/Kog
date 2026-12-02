@@ -28,6 +28,14 @@ ApplicationWindow {
     objectName: "kogMainWindow"
     visible: false // Native window-state restoration shows it after restoring geometry.
     property bool restoreMaximized: false
+    // Started with --background (window_state leaves it hidden): shown after
+    // all if there's no tray icon to open it from.
+    property bool startedHidden: false
+    Timer {
+        interval: 3000
+        running: root.startedHidden
+        onTriggered: if (!root.visible && !(appController.show_tray_icon && trayIcon.available)) root.showFromTray()
+    }
     flags: Qt.Window | Qt.FramelessWindowHint
     title: playbackTitle.windowTitle
 

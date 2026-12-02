@@ -119,6 +119,14 @@ public:
         });
         connect(qApp, &QCoreApplication::aboutToQuit, this, [this] { save(); });
         window->installEventFilter(this);
+        // Started with --background: stay in the tray (showFromTray shows it,
+        // maximized if it was).
+        if (qEnvironmentVariableIsSet("KOG_START_HIDDEN")) {
+            qunsetenv("KOG_START_HIDDEN");
+            window->setProperty("restoreMaximized", m_maximized);
+            window->setProperty("startedHidden", true);
+            return;
+        }
         if (m_maximized)
             window->showMaximized();
         else

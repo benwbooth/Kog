@@ -4,6 +4,7 @@ Name=Kog
 GenericName=Music Player
 Comment=Format-comprehensive local music player
 Exec=kog %U
+X-Arbor-Background-Args=--background
 Icon=org.kog.player
 Terminal=false
 Categories=AudioVideo;Audio;Player;

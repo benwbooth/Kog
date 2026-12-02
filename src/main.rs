@@ -105,7 +105,7 @@ fn select_mode(
             "--server" | "--headless" => Mode::Server,
             "--help" | "-h" => {
                 println!(
-                    "Kog {}\n\nUsage: kog [--gui | --tui | --server] [FILE...]\n\n  --gui       Open the Qt desktop app\n  --tui       Open the terminal player\n  --server    Serve the web app without a UI\n  --help      Show this help\n  --version   Show the version\n\n  FILE...     Audio files (paths or file:// URIs) to play in the desktop\n              app: the first starts now, the rest are queued. A running\n              Kog plays them instead of a new one starting.",
+                    "Kog {}\n\nUsage: kog [--gui | --tui | --server] [FILE...]\n\n  --gui       Open the Qt desktop app\n  --tui       Open the terminal player\n  --server    Serve the web app without a UI\n  --help      Show this help\n  --version   Show the version\n  --background  Start the desktop app in the tray\n\n  FILE...     Audio files (paths or file:// URIs) to play in the desktop\n              app: the first starts now, the rest are queued. A running\n              Kog plays them instead of a new one starting.",
                     env!("CARGO_PKG_VERSION")
                 );
                 return Ok(None);
@@ -141,7 +141,14 @@ fn main() {
     let terminal = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
     let tui_supported = cfg!(unix);
     let cwd = std::env::current_dir().unwrap_or_default();
-    let Launch { mode, files } = match select_mode(std::env::args().skip(1), terminal, tui_supported, &cwd) {
+    // --background: the desktop app starts in the tray (at login, or when the
+    // session brings back a Kog that was in the tray).
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    if args.iter().any(|a| a == "--background") {
+        args.retain(|a| a != "--background");
+        unsafe { std::env::set_var("KOG_START_HIDDEN", "1") };
+    }
+    let Launch { mode, files } = match select_mode(args, terminal, tui_supported, &cwd) {
         Ok(Some(launch)) => launch,
         Ok(None) => return,
         Err(error) => {
