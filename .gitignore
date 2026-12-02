@@ -35,3 +35,6 @@ Desktop.ini
 desktop.ini
 $RECYCLE.BIN/
 System Volume Information/
+
+# SwiftPM (ios/Package.swift, when a host app builds KogUI)
+/ios/.build/

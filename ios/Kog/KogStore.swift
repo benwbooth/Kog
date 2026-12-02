@@ -28,7 +28,13 @@ final class KogStore: ObservableObject {
     @Published var searching = false
     @Published private(set) var queue = [Track]()
     @Published private(set) var currentIndex = -1
-    @Published var playing = false
+    @Published var playing = false {
+        didSet {
+            #if KOG_HOSTED
+            if playing && !oldValue { KogHost.willStartPlayback?() }
+            #endif
+        }
+    }
     @Published private(set) var channelInspectionActive = false
     @Published var position = 0.0
     @Published var duration = 0.0

@@ -4,7 +4,7 @@ struct FormatIcon: View {
     let track: Track
 
     var body: some View {
-        Image(iconName)
+        KogArt.image(iconName)
             .resizable().interpolation(.high).scaledToFit()
             .frame(width: 23, height: 23)
             .accessibilityHidden(true)

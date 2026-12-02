@@ -159,6 +159,9 @@ struct ContentView: View {
 
     private var header: some View {
         HStack(spacing: 6) {
+            #if KOG_HOSTED
+            if let home = KogHost.homeButton { home() }
+            #endif
             if tab == .playlists && store.selectedPlaylist != nil {
                 Button { store.selectedPlaylist = nil } label: { Image(systemName: "chevron.left").frame(width: 36, height: 44) }
             }
@@ -311,7 +314,7 @@ struct ContentView: View {
                     ForEach(folders) { folder in
                         HStack(spacing: 10) {
                             Button { Task { await store.browse(folder.path) } } label: {
-                                Image("kog_folder").resizable().scaledToFit().frame(width: 23, height: 23)
+                                KogArt.image("kog_folder").resizable().scaledToFit().frame(width: 23, height: 23)
                                 Text(folder.name).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                             }.buttonStyle(.plain)
                             Button { Task { await store.addFolder(folder) } } label: { Image(systemName: "plus").frame(width: 44, height: 44) }
@@ -395,7 +398,7 @@ struct ContentView: View {
                                 if ["zip", "7z", "rar", "rsn"].contains(URL(fileURLWithPath: folder.name).pathExtension.lowercased()) {
                                     FormatIcon(track: Track(kind: "device", path: folder.path, name: folder.name))
                                 } else {
-                                    Image("kog_folder").resizable().scaledToFit().frame(width: 23, height: 23)
+                                    KogArt.image("kog_folder").resizable().scaledToFit().frame(width: 23, height: 23)
                                 }
                                 Text(folder.name).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                             }.buttonStyle(.plain)

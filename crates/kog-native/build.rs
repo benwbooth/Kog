@@ -1782,8 +1782,7 @@ fn build_furnace() {
         } else {
             link.arg("-Wl,--whole-archive").args(&archives).arg("-Wl,--no-whole-archive");
         }
-        let status = link.arg("-o").arg(output).status().expect("run the linker to merge Furnace");
-        assert!(status.success(), "merging Furnace into one object failed");
+        link.arg("-o").arg(output).status().expect("run the linker to merge Furnace").success()
     };
     let strong = |path: &Path| -> std::collections::BTreeSet<String> {
         let output = std::process::Command::new(&nm)
@@ -1800,56 +1799,102 @@ fn build_furnace() {
             })
             .collect()
     };
-    let merged = build.join("kog_furnace_merged.o");
-    merge(&merged, None);
-    let ours = strong(&merged);
-    let mut theirs = std::collections::BTreeSet::new();
+    // Strong symbols of the other native libraries Furnace must not clash with.
     let out_dir = PathBuf::from(std::env::var_os("OUT_DIR").expect("Cargo sets OUT_DIR"));
-    let mut roots = vec![out_dir.clone()];
-    // iOS's renderer archives come prebuilt from ios/native/build.sh.
-    if let Ok(native_libs) = std::env::var("KOG_IOS_NATIVE_LIB_DIR") {
-        roots.push(PathBuf::from(native_libs));
-    }
-    while let Some(directory) = roots.pop() {
-        let Ok(entries) = fs::read_dir(&directory) else { continue };
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.starts_with(out_dir.join("furnace")) {
-                continue;
-            }
-            if path.is_dir() {
-                roots.push(path);
-            } else if path.extension().is_some_and(|extension| extension == "a") {
-                theirs.extend(strong(&path));
+    let theirs = {
+        let mut theirs = std::collections::BTreeSet::new();
+        let mut roots = vec![out_dir.clone()];
+        // iOS's renderer archives come prebuilt from ios/native/build.sh.
+        if let Ok(native_libs) = std::env::var("KOG_IOS_NATIVE_LIB_DIR") {
+            roots.push(PathBuf::from(native_libs));
+        }
+        while let Some(directory) = roots.pop() {
+            let Ok(entries) = fs::read_dir(&directory) else { continue };
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.starts_with(out_dir.join("furnace")) {
+                    continue;
+                }
+                if path.is_dir() {
+                    roots.push(path);
+                } else if path.extension().is_some_and(|extension| extension == "a") {
+                    theirs.extend(strong(&path));
+                }
             }
         }
-    }
-    let clashes: Vec<_> = ours
-        .intersection(&theirs)
-        .filter(|name| !name.trim_start_matches('_').starts_with("kog_furnace_"))
-        .cloned()
-        .collect();
-    if !clashes.is_empty() {
-        let list = build.join("kog_furnace_localize.txt");
-        fs::write(&list, clashes.join("\n")).expect("write the Furnace symbol list");
-        if apple {
-            merge(&merged, Some(&list));
-        } else {
-            let objcopy = tool("llvm-objcopy", "OBJCOPY", "objcopy");
-            let status = std::process::Command::new(&objcopy)
-                .arg(format!("--localize-symbols={}", list.display()))
-                .arg(&merged)
-                .status()
-                .expect("run objcopy on Furnace");
-            assert!(status.success(), "hiding Furnace's clashing symbols failed");
-        }
-    }
+        theirs
+    };
+    let clashing = |ours: &std::collections::BTreeSet<String>| -> Vec<String> {
+        ours.intersection(&theirs)
+            .filter(|name| !name.trim_start_matches('_').starts_with("kog_furnace_"))
+            .cloned()
+            .collect()
+    };
     let bundle = build.join("libkog_furnace_bundle.a");
     let _ = std::fs::remove_file(&bundle);
     let archiver = cc::Build::new().get_archiver();
-    let mut archive = std::process::Command::new(archiver.get_program());
-    archive.args(archiver.get_args()).arg("rcs").arg(&bundle).arg(&merged);
-    assert!(archive.status().expect("archive Furnace").success(), "archiving Furnace failed");
+    let merged = build.join("kog_furnace_merged.o");
+    if merge(&merged, None) {
+        let clashes = clashing(&strong(&merged));
+        if !clashes.is_empty() {
+            let list = build.join("kog_furnace_localize.txt");
+            fs::write(&list, clashes.join("\n")).expect("write the Furnace symbol list");
+            if apple {
+                assert!(merge(&merged, Some(&list)), "hiding Furnace's clashing symbols failed");
+            } else {
+                let objcopy = tool("llvm-objcopy", "OBJCOPY", "objcopy");
+                let status = std::process::Command::new(&objcopy)
+                    .arg(format!("--localize-symbols={}", list.display()))
+                    .arg(&merged)
+                    .status()
+                    .expect("run objcopy on Furnace");
+                assert!(status.success(), "hiding Furnace's clashing symbols failed");
+            }
+        }
+        let mut archive = std::process::Command::new(archiver.get_program());
+        archive.args(archiver.get_args()).arg("rcs").arg(&bundle).arg(&merged);
+        assert!(archive.status().expect("archive Furnace").success(), "archiving Furnace failed");
+    } else {
+        // No relocatable link (`ld -r`): Apple targets built off a Mac link
+        // with LLVM's ld64.lld, which has none. Give Furnace's clashing
+        // symbols a private name in every one of its objects instead: the
+        // same effect (its own calls keep reaching its own copies).
+        assert!(apple, "merging Furnace into one object failed");
+        let ar = archiver.get_program().to_owned();
+        let objcopy = tool("llvm-objcopy", "OBJCOPY", "llvm-objcopy");
+        let mut ours = std::collections::BTreeSet::new();
+        for archive in &archives {
+            ours.extend(strong(archive));
+        }
+        let clashes = clashing(&ours);
+        let list = build.join("kog_furnace_redefine.txt");
+        let lines: Vec<String> = clashes
+            .iter()
+            .map(|name| {
+                let bare = name.trim_start_matches('_');
+                let prefix = &name[..name.len() - bare.len()];
+                format!("{name} {prefix}kog_furnace_private_{bare}")
+            })
+            .collect();
+        fs::write(&list, lines.join("\n")).expect("write the Furnace symbol list");
+        // Rename inside each archive (objcopy rewrites every member; same-named
+        // members, common in CMake builds, stay distinct), then join them.
+        let mut renamed = Vec::new();
+        for (i, archive) in archives.iter().enumerate() {
+            let out = build.join(format!("kog_furnace_renamed_{i}.a"));
+            let mut c = std::process::Command::new(&objcopy);
+            if !clashes.is_empty() {
+                c.arg(format!("--redefine-syms={}", list.display()));
+            }
+            let status = c.arg(archive).arg(&out).status().expect("run objcopy on Furnace");
+            assert!(status.success(), "renaming Furnace's clashing symbols in {} failed", archive.display());
+            renamed.push(out);
+        }
+        // `qL`: append the archives' members, not the archives themselves.
+        let status = std::process::Command::new(&ar).arg("qcsL").arg(&bundle).args(&renamed).status().expect("archive Furnace");
+        assert!(status.success(), "archiving Furnace failed");
+    }
+
     println!("cargo:rustc-link-search=native={}", build.display());
     println!("cargo:rustc-link-lib=static=kog_furnace_bundle");
     println!("cargo:rustc-link-lib=z");

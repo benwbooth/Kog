@@ -6,7 +6,9 @@ license = "GPL-3.0-or-later"
 description = "C ABI bridge to Kog's shared decoders for iOS"
 
 [lib]
-crate-type = ["staticlib"]
+# rlib too: apps that bundle several Rust backends (acorn) link it into
+# their one static library (one Rust runtime per binary).
+crate-type = ["staticlib", "rlib"]
 
 [dependencies]
 kog-audio = { path = "../kog-audio" }
