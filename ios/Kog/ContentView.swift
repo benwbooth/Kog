@@ -77,6 +77,9 @@ struct ContentView: View {
                 catch { return }
             }
         }
+        .onChange(of: store.signInNeeded, initial: true) { _, needed in
+            if needed { store.signInNeeded = false; showSettings = true }
+        }
         .sheet(isPresented: $showSettings, onDismiss: {
             if pickRootAfterSettings {
                 pickRootAfterSettings = false
@@ -542,7 +545,7 @@ struct ContentView: View {
     private var settings: some View {
         NavigationStack {
             Form {
-                Section("Kog server") {
+                Section {
                     TextField("http://host:8420", text: $store.server)
                         .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
                     SecureField("Access token", text: $store.token)
@@ -553,6 +556,12 @@ struct ContentView: View {
                     }
                     Button("Connect") { store.saveSettings(); showSettings = false }
                     if store.connected { Label("Connected", systemImage: "checkmark.circle.fill").foregroundStyle(.green) }
+                } header: {
+                    Text("Kog server")
+                } footer: {
+                    if !store.connected && !store.server.isEmpty {
+                        Text("Sign in with an access token or your username and password, then tap Connect.")
+                    }
                 }
                 Section("On this iPhone") {
                     Button("Import files") { pendingPicker = "files"; showSettings = false }

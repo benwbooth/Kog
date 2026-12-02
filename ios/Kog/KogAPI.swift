@@ -190,6 +190,7 @@ struct KogAPI {
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let response = response as? HTTPURLResponse else { throw KogError.response("No server response") }
         guard (200..<300).contains(response.statusCode) else {
+            if response.statusCode == 401 { throw KogError.signInNeeded }
             let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
             throw KogError.response((object?["error"] as? String) ?? "HTTP \(response.statusCode)")
         }

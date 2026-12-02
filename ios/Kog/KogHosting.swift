@@ -16,6 +16,9 @@ public enum KogHost {
     /// Kog's art by asset name ("kog_format_nes"), from the host's bundle
     /// (the host copies the PNGs from Assets.xcassets).
     public static var image: ((String) -> UIImage?)?
+    /// The server to use until one is set in Settings (the host's own
+    /// server). Settings still change it, and clearing it there sticks.
+    public static var defaultServer: String?
 
     /// The host gave the audio to another of its apps.
     public static func pause() {

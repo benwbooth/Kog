@@ -7,7 +7,10 @@ import UserNotifications
 
 @MainActor
 final class KogStore: ObservableObject {
-    @Published var server = KogPreferences.standard.string(forKey: "server") ?? ""
+    @Published var server = KogStore.savedServer
+    /// The server answered 401: ContentView opens Settings to sign in.
+    @Published var signInNeeded = false
+    private var signInAsked = false
     @Published var username = KogPreferences.standard.string(forKey: "username") ?? ""
     @Published var token = Secrets.read("token")
     @Published var password = Secrets.read("password")
@@ -47,7 +50,7 @@ final class KogStore: ObservableObject {
     }
     @Published var muted = false { didSet { applyVolume() } }
     @Published var libraryOnDevice = false { didSet { search("") } }
-    @Published var playlistOnDevice = (KogPreferences.standard.string(forKey: "server") ?? "").isEmpty { didSet { selectedPlaylist = nil; Task { await loadPlaylists() } } }
+    @Published var playlistOnDevice = KogStore.savedServer.isEmpty { didSet { selectedPlaylist = nil; Task { await loadPlaylists() } } }
     @Published var localStars = Set<String>()
     @Published var searchPaused = false
     @Published var radioBusy = false
@@ -197,6 +200,16 @@ final class KogStore: ObservableObject {
         if !server.isEmpty { Task { await refresh() } }
     }
 
+    /// The server from Settings; never set, the host's (acorn's) default.
+    static var savedServer: String {
+        if let s = KogPreferences.standard.string(forKey: "server") { return s }
+        #if KOG_HOSTED
+        return KogHost.defaultServer ?? ""
+        #else
+        return ""
+        #endif
+    }
+
     func saveSettings() {
         server = server.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         KogPreferences.standard.set(server, forKey: "server")
@@ -277,6 +290,12 @@ final class KogStore: ObservableObject {
     private func report(_ failure: Error) {
         if let failure = failure as? URLError, failure.code != .cancelled {
             connected = false
+        }
+        // Not an alert: Settings opens at the sign-in fields (once per run).
+        if case KogError.signInNeeded = failure {
+            connected = false
+            if !signInAsked { signInAsked = true; signInNeeded = true }
+            return
         }
         error = failure.localizedDescription
     }

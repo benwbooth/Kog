@@ -145,10 +145,13 @@ struct SearchResult: Decodable {
 enum KogError: LocalizedError {
     case invalidServer
     case response(String)
+    /// The server wants a token or a sign-in (HTTP 401).
+    case signInNeeded
     var errorDescription: String? {
         switch self {
         case .invalidServer: return "Enter the address of your Kog server."
         case .response(let message): return message
+        case .signInNeeded: return "Sign in to your Kog server."
         }
     }
 }
