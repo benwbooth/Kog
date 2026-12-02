@@ -200,14 +200,15 @@ final class KogStore: ObservableObject {
         if !server.isEmpty { Task { await refresh() } }
     }
 
-    /// The server from Settings; never set, the host's (acorn's) default.
+    /// The server from Settings; unset or empty, the host's (acorn's)
+    /// default. (An empty one is usually Settings closed before any server
+    /// was known; playing from the phone is its own switch.)
     static var savedServer: String {
-        if let s = KogPreferences.standard.string(forKey: "server") { return s }
+        let saved = KogPreferences.standard.string(forKey: "server") ?? ""
         #if KOG_HOSTED
-        return KogHost.defaultServer ?? ""
-        #else
-        return ""
+        if saved.isEmpty { return KogHost.defaultServer ?? "" }
         #endif
+        return saved
     }
 
     func saveSettings() {
