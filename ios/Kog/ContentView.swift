@@ -51,7 +51,10 @@ struct ContentView: View {
                 case .playlists: playlists
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // May shrink below its content's height (an empty queue's
+            // placeholder), so the header and tabs are never pushed off screen.
+            .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+            .clipped()
             miniPlayer
             tabs
         }
