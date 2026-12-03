@@ -276,6 +276,7 @@ final class NativeAudioPlayer {
                 guard let self, self.generation == scheduledGeneration else { return }
                 self.outstanding -= 1
                 if self.outstanding == 0 && !self.ended && self.playing {
+                    KogPerf.noteGap()
                     KogPerf.log.notice("KogPerf audio underrun: the speaker ran out of decoded audio")
                 }
                 if self.ended {

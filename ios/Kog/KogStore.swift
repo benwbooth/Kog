@@ -36,6 +36,7 @@ final class KogStore: ObservableObject {
             #if KOG_HOSTED
             if playing && !oldValue { KogHost.willStartPlayback?() }
             #endif
+            KogPerf.playing = playing
         }
     }
     @Published private(set) var channelInspectionActive = false
