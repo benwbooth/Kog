@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import os
 
@@ -20,7 +21,8 @@ enum KogPerf {
     /// Every 30 s: proof the log works, and how the last 30 s went.
     private static func summary(playing: Bool) {
         lock.lock(); let stall = worstStall, count = gaps; worstStall = 0; gaps = 0; lock.unlock()
-        log.notice("KogPerf summary: playing \(playing), worst UI stall \(stall) ms, audio gaps \(count)")
+        let session = AVAudioSession.sharedInstance()
+        log.notice("KogPerf summary: playing \(playing), worst UI stall \(stall) ms, audio gaps \(count), output latency \(Int((session.outputLatency + session.ioBufferDuration) * 1000)) ms on \(session.currentRoute.outputs.first?.portType.rawValue ?? "?")")
     }
 
     /// A thread that asks the main thread to answer every 50 ms and logs

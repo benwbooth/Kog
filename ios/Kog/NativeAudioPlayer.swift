@@ -210,7 +210,11 @@ final class NativeAudioPlayer {
         clockLock.lock(); let offset = offset, pending = pendingSeek; clockLock.unlock()
         if let pending { return pending }
         guard let render = node.lastRenderTime, let played = node.playerTime(forNodeTime: render) else { return offset }
-        return offset + Double(played.sampleTime) / played.sampleRate
+        // What's heard, not what's rendered: Bluetooth headphones hear it
+        // 0.15–0.25 s later, and the inspector drifted ahead by that much.
+        let session = AVAudioSession.sharedInstance()
+        let latency = session.outputLatency + session.ioBufferDuration
+        return offset + max(0, Double(played.sampleTime) / played.sampleRate - latency)
     }
 
     func channelSnapshot(playing: Bool) async -> ChannelSnapshot {
