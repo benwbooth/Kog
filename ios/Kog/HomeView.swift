@@ -436,3 +436,55 @@ struct MiniPlayerInset: ViewModifier {
         }
     }
 }
+
+/// One line of text that scrolls when it doesn't fit (the full player's
+/// title, like Apple Music's): waits, scrolls through, starts over.
+struct Marquee: View {
+    let text: String
+    var font: Font = .body
+    var speed: Double = 32
+    @State private var textWidth: CGFloat = 0
+    @State private var boxWidth: CGFloat = 0
+    @State private var start = Date()
+    private let gap: CGFloat = 40
+    private let pause: Double = 2.5
+
+    var body: some View {
+        let overflow = textWidth > boxWidth + 1 && boxWidth > 0
+        Text(text).font(font).lineLimit(1).fixedSize().hidden()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .leading) {
+                GeometryReader { box in
+                    TimelineView(.animation(paused: !overflow)) { timeline in
+                        let cycle = Double(textWidth + gap) / speed
+                        let t = timeline.date.timeIntervalSince(start).truncatingRemainder(dividingBy: cycle + pause)
+                        let offset = overflow ? -CGFloat(max(0, t - pause) * speed) : 0
+                        HStack(spacing: gap) {
+                            Text(text).font(font).lineLimit(1).fixedSize()
+                            if overflow { Text(text).font(font).lineLimit(1).fixedSize() }
+                        }
+                        .offset(x: offset)
+                    }
+                    .onAppear { boxWidth = box.size.width }
+                    .onChange(of: box.size.width) { _, width in boxWidth = width }
+                }
+                .clipped()
+                .mask {
+                    if overflow {
+                        LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.04),
+                                               .init(color: .black, location: 0.92), .init(color: .clear, location: 1)],
+                                       startPoint: .leading, endPoint: .trailing)
+                    } else { Rectangle() }
+                }
+            }
+            .background {
+                Text(text).font(font).lineLimit(1).fixedSize().hidden()
+                    .background(GeometryReader { measured in
+                        Color.clear.onAppear { textWidth = measured.size.width }
+                            .onChange(of: measured.size.width) { _, width in textWidth = width }
+                    })
+            }
+            .onChange(of: text) { _, _ in start = Date() }
+            .accessibilityElement().accessibilityLabel(text)
+    }
+}

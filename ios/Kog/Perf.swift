@@ -10,6 +10,7 @@ enum KogPerf {
     /// A thread that asks the main thread to answer every 50 ms and logs
     /// whenever it took much longer.
     static func startWatchdog() {
+        log.notice("KogPerf started")
         let thread = Thread {
             while true {
                 let asked = DispatchTime.now()

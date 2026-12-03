@@ -70,8 +70,8 @@ struct NowPlayingView: View {
                 Spacer(minLength: 0)
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(store.current?.label ?? "Not Playing").font(.title3.bold()).lineLimit(1)
-                        Text(subtitle).font(.body).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
+                        Marquee(text: store.current?.label ?? "Not Playing", font: .title3.bold())
+                        Marquee(text: subtitle, font: .body).foregroundStyle(.white.opacity(0.65))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if let track = store.current {

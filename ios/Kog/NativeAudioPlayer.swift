@@ -252,10 +252,14 @@ final class NativeAudioPlayer {
             onError("Could not allocate an audio buffer"); return
         }
         var message = [CChar](repeating: 0, count: 1024)
+        let started = DispatchTime.now()
         let bytes = decodeBuffer.withUnsafeMutableBytes { output in
             decoderRead(handle, output.baseAddress!.assumingMemoryBound(to: UInt8.self), output.count,
                         &message, message.count)
         }
+        let decodeMs = Double(DispatchTime.now().uptimeNanoseconds - started.uptimeNanoseconds) / 1e6
+        // A buffer is 85 ms of audio: decoding one slower than that falls behind.
+        if decodeMs > 40 { KogPerf.log.notice("KogPerf decode of one buffer took \(Int(decodeMs)) ms (\(self.outstanding) queued)") }
         if bytes < 0 { ended = true; onError(String(cString: message)); return }
         if bytes == 0 { ended = true; if outstanding == 0 { onEnd() }; return }
         guard bytes % 8 == 0 else { ended = true; onError("Decoder returned a partial stereo frame"); return }
@@ -271,6 +275,9 @@ final class NativeAudioPlayer {
             self?.queue.async { [weak self] in
                 guard let self, self.generation == scheduledGeneration else { return }
                 self.outstanding -= 1
+                if self.outstanding == 0 && !self.ended && self.playing {
+                    KogPerf.log.notice("KogPerf audio underrun: the speaker ran out of decoded audio")
+                }
                 if self.ended {
                     if self.outstanding == 0 { self.playing = false; self.onEnd() }
                 } else if self.playing { self.schedule() }
