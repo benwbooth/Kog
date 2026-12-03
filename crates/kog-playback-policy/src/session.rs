@@ -2577,7 +2577,7 @@ pub fn dispatch_json(input: &str) -> Result<String, String> {
         /// they are what the last reply sent (`queue_changed` and
         /// `workspace_changed` say when they're there). A phone playing a
         /// long queue would otherwise send it back and forth several times
-        /// on every progress tick.
+        /// on every progress tick. Finished listens come back in `listens`.
         #[serde(default)]
         keep: bool,
         #[serde(default)]
@@ -2671,6 +2671,12 @@ fn dispatch_kept(
         "queue_changed":queue_changed,"workspace_changed":workspace_changed});
     if checkpoint {
         reply["checkpoint"] = kept.session.checkpoint();
+    }
+    // Finished listens, for the frontend to send to the listening history
+    // (the Home mixes are made from it).
+    let listens = kept.session.take_listens();
+    if !listens.is_empty() {
+        reply["listens"] = serde_json::to_value(listens).map_err(|e| e.to_string())?;
     }
     serde_json::to_string(&reply).map_err(|e| e.to_string())
 }
