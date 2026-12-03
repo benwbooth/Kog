@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Where the time goes on the phone: UI-thread stalls, how often the store
 /// makes views redraw, slow backend calls. Read with the device log
@@ -6,7 +7,8 @@ import Foundation
 enum KogPerf {
     /// NSLog: it reaches the USB device log (idevicesyslog) for sure; the
     /// unified Logger's lines from the app didn't show up there.
-    struct Log { func notice(_ text: String) { NSLog("%@", text) } }
+    /// Public, or the device log shows only "<private>".
+    struct Log { func notice(_ text: String) { os_log("%{public}@", log: .default, type: .default, text) } }
     static let log = Log()
 
     private static let lock = NSLock()

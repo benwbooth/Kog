@@ -451,7 +451,9 @@ struct Marquee: View {
 
     var body: some View {
         let overflow = textWidth > boxWidth + 1 && boxWidth > 0
-        Text(text).font(font).lineLimit(1).fixedSize().hidden()
+        // Sized like an ordinary one-line label (never wider than offered:
+        // a fixed-size one here made the whole player wider than the screen).
+        Text(text).font(font).lineLimit(1).hidden()
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(alignment: .leading) {
                 GeometryReader { box in

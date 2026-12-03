@@ -66,7 +66,8 @@ struct NowPlayingView: View {
                             .onTapGesture { withAnimation { showVisualizer = true } }
                     }
                 }
-                .frame(maxWidth: 520)
+                .frame(maxWidth: 340)
+                .frame(maxWidth: .infinity)
                 Spacer(minLength: 0)
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
