@@ -175,7 +175,28 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showAbout) { AboutView() }
         .onOpenURL { url in if url.isFileURL { Task { await store.importFiles([url]); deviceMode = true; tab = .library } } }
-        .onAppear { if store.server.isEmpty { tab = store.queue.isEmpty ? .library : .queue } }
+        .onAppear {
+            if store.server.isEmpty { tab = store.queue.isEmpty ? .library : .queue }
+            #if DEBUG
+            // Screenshot runs: -kogTab home|library|queue|playlists, -kogPlayer 1.
+            switch UserDefaults.standard.string(forKey: "kogTab") {
+            case "library": tab = .library
+            case "queue": tab = .queue
+            case "playlists": tab = .playlists
+            case "home": tab = .home
+            default: break
+            }
+            if UserDefaults.standard.bool(forKey: "kogPlayMix") {
+                Task {
+                    for _ in 0..<40 where store.home == nil { try? await Task.sleep(for: .milliseconds(250)) }
+                    if let mix = store.home?.sections.first?.mixes.first { store.playMix(mix.songs) }
+                }
+            }
+            if UserDefaults.standard.bool(forKey: "kogPlayer") {
+                Task { try? await Task.sleep(for: .seconds(4)); showPlayer = true }
+            }
+            #endif
+        }
         .alert("Add music URL", isPresented: $showURL) {
             TextField("https://…", text: $urlText).keyboardType(.URL).textInputAutocapitalization(.never)
             Button("Add") { let text = urlText; Task { await store.addURL(text) }; urlText = "" }

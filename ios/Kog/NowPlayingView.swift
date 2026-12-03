@@ -14,7 +14,6 @@ struct NowPlayingView: View {
 
     var body: some View {
         ZStack {
-            backdrop
             VStack(spacing: 18) {
                 HStack {
                     Button { dismiss() } label: { Image(systemName: "chevron.down").font(.title3.weight(.semibold)).frame(width: 44, height: 44) }
@@ -121,6 +120,9 @@ struct NowPlayingView: View {
             .padding(.horizontal, 24).padding(.bottom, 8)
             .foregroundStyle(.white)
         }
+        // Behind, never part of the layout: a filled picture in the same
+        // stack made the player as wide as the picture (cut off at the sides).
+        .background { backdrop }
         .sheet(isPresented: $showInspector) { ChannelInspectorView().environmentObject(store) }
         .sheet(isPresented: $showQueue) { UpNextSheet().environmentObject(store).presentationDetents([.medium, .large]) }
         .sheet(isPresented: $showPlaylist) { if let track = store.current { AddToPlaylistView(tracks: [track]) } }
@@ -137,7 +139,7 @@ struct NowPlayingView: View {
         ZStack {
             Palette.window
             if let track = store.current, let image = ArtCache.shared.cached(track, large: true) ?? ArtCache.shared.cached(track) {
-                Image(uiImage: image).resizable().scaledToFill().blur(radius: 60).opacity(0.7)
+                Color.clear.overlay { Image(uiImage: image).resizable().scaledToFill().blur(radius: 60).opacity(0.7) }.clipped()
             }
             LinearGradient(colors: [.black.opacity(0.15), .black.opacity(0.65)], startPoint: .top, endPoint: .bottom)
         }

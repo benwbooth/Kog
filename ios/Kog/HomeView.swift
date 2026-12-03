@@ -70,7 +70,7 @@ struct HomeView: View {
 
     private func shelf(_ section: HomeSection) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(section.title).font(.title2.bold()).padding(.horizontal, 16)
+            Text(section.title).font(.title3.bold()).padding(.horizontal, 16)
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 14) {
                     ForEach(section.mixes) { mix in
@@ -95,7 +95,7 @@ private struct MixCard: View {
     var wide = false
 
     var body: some View {
-        let side: CGFloat = wide ? 168 : 140
+        let side: CGFloat = wide ? 150 : 124
         VStack(alignment: .leading, spacing: 6) {
             CoverCollage(tracks: mix.coverSongs, symbol: symbol)
                 .frame(width: side, height: side)

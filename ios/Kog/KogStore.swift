@@ -12,7 +12,16 @@ final class KogStore: ObservableObject {
     @Published var signInNeeded = false
     private var signInAsked = false
     @Published var username = KogPreferences.standard.string(forKey: "username") ?? ""
-    @Published var token = Secrets.read("token")
+    @Published var token = KogStore.testToken ?? Secrets.read("token")
+    /// Debug builds in the simulator: `-kogTestToken T` signs in without
+    /// typing (screenshot runs). Release builds ignore it.
+    static var testToken: String? {
+        #if DEBUG
+        return UserDefaults.standard.string(forKey: "kogTestToken")
+        #else
+        return nil
+        #endif
+    }
     @Published var password = Secrets.read("password")
     @Published var codec = KogPreferences.standard.string(forKey: "codec") ?? "aac"
     @Published var midiEngine = KogPreferences.standard.string(forKey: "midi_engine") ?? "opl3windows"
