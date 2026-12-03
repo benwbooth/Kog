@@ -87,7 +87,12 @@ final class NativeAudioSource: @unchecked Sendable {
 /// Kog's pull decoder connected to Core Audio. All decoder calls share one queue.
 /// The output is the same 48 kHz stereo mix used by the server and Android.
 final class NativeAudioPlayer {
-    private let queue = DispatchQueue(label: "org.kog.player.decoder")
+    // Audio first: a busy phone must not starve the decoder.
+    private let queue = DispatchQueue(label: "org.kog.player.decoder", qos: .userInteractive)
+    /// Buffers kept queued ahead of the speaker (4096 frames each at 48 kHz,
+    /// about 1 s in all): four (a third of a second) stuttered whenever the
+    /// network or an emulator was briefly slow.
+    private static let lead = 12
     private let engine = AVAudioEngine()
     private let node = AVAudioPlayerNode()
     private let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 48_000,
@@ -144,7 +149,7 @@ final class NativeAudioPlayer {
             guard let self, self.wantsPlayback else { return }
             self.playing = true
             if self.outstanding == 0 && !self.ended {
-                for _ in 0..<4 { self.schedule() }
+                for _ in 0..<Self.lead { self.schedule() }
             }
             if self.wantsPlayback { self.node.play() }
         }
@@ -177,7 +182,7 @@ final class NativeAudioPlayer {
             self.offset = Double(milliseconds) / 1000; self.pendingSeek = nil
             self.clockLock.unlock()
             if resume {
-                for _ in 0..<4 { self.schedule() }
+                for _ in 0..<Self.lead { self.schedule() }
                 if self.wantsPlayback { self.node.play() }
             }
         }

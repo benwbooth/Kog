@@ -2625,11 +2625,23 @@ fn kept_sessions() -> &'static std::sync::Mutex<std::collections::HashMap<(Strin
     SESSIONS.get_or_init(Default::default)
 }
 
-fn value_hash(value: &Value) -> u64 {
-    use std::hash::{Hash, Hasher};
-    let mut hasher = std::collections::hash_map::DefaultHasher::new();
-    value.to_string().hash(&mut hasher);
-    hasher.finish()
+/// A hash of something's JSON, written straight into the hasher (no copy
+/// of a long queue as a JSON tree on every progress tick).
+fn json_hash(value: &impl Serialize) -> u64 {
+    use std::hash::Hasher;
+    struct Writer(std::collections::hash_map::DefaultHasher);
+    impl std::io::Write for Writer {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.0.write(bytes);
+            Ok(bytes.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    let mut writer = Writer(Default::default());
+    let _ = serde_json::to_writer(&mut writer, value);
+    writer.0.finish()
 }
 
 fn dispatch_kept(
@@ -2651,22 +2663,26 @@ fn dispatch_kept(
         kept.workspace_hash = None;
     }
     let effects = command.map(|command| kept.session.dispatch(command)).unwrap_or_default();
-    let mut snapshot = serde_json::to_value(kept.session.snapshot()).map_err(|e| e.to_string())?;
-    let object = snapshot.as_object_mut().ok_or("Invalid snapshot")?;
-    let queue = serde_json::json!([object.get("queue"), object.get("row_ids")]);
-    let queue_hash = value_hash(&queue);
+    let mut view = kept.session.snapshot();
+    let queue_hash = json_hash(&(view.queue, view.row_ids));
     let queue_changed = kept.queue_hash != Some(queue_hash);
+    kept.queue_hash = Some(queue_hash);
+    if !queue_changed {
+        view.queue = &[];
+        view.row_ids = &[];
+    }
+    let workspace_hash = json_hash(&view.workspace);
+    let workspace_changed = kept.workspace_hash != Some(workspace_hash);
+    kept.workspace_hash = Some(workspace_hash);
+    let mut snapshot = serde_json::to_value(&view).map_err(|e| e.to_string())?;
+    let object = snapshot.as_object_mut().ok_or("Invalid snapshot")?;
     if !queue_changed {
         object.remove("queue");
         object.remove("row_ids");
     }
-    kept.queue_hash = Some(queue_hash);
-    let workspace_hash = object.get("workspace").map(value_hash);
-    let workspace_changed = kept.workspace_hash != workspace_hash;
     if !workspace_changed {
         object.remove("workspace");
     }
-    kept.workspace_hash = workspace_hash;
     let mut reply = serde_json::json!({"snapshot":snapshot,"effects":effects,
         "queue_changed":queue_changed,"workspace_changed":workspace_changed});
     if checkpoint {

@@ -134,6 +134,18 @@ final class KogStore: ObservableObject {
     @Published private(set) var queuedIndices = [Int]()
     @Published private(set) var stopAfterIndices = Set<Int>()
     private var downloadNoticeTask: Task<Void, Never>?
+    private var redrawCounter: AnyCancellable?
+    private var redraws = 0
+    private var redrawWindow = Date()
+    /// Logs when the store makes its views redraw more than a few times a second.
+    private func countRedraw() {
+        redraws += 1
+        let elapsed = Date().timeIntervalSince(redrawWindow)
+        if elapsed >= 5 {
+            if Double(redraws) / elapsed > 2 { KogPerf.log.notice("KogPerf store redraws \(self.redraws) in \(Int(elapsed)) s") }
+            redraws = 0; redrawWindow = Date()
+        }
+    }
     private var nowPlayingArtTask: Task<Void, Never>?
     private var nowPlayingArtwork: MPMediaItemArtwork?
 
@@ -208,6 +220,8 @@ final class KogStore: ObservableObject {
         } catch { self.error = "Audio session: \(error.localizedDescription)" }
         registerRemoteCommands()
         observeAudioSession()
+        KogPerf.startWatchdog()
+        redrawCounter = objectWillChange.sink { [weak self] _ in self?.countRedraw() }
         if !server.isEmpty { Task { await refresh() } }
     }
 
@@ -432,7 +446,11 @@ final class KogStore: ObservableObject {
     }
     @discardableResult
     private func sessionCommand(_ command: [String: Any]) -> [String: Any]? {
-        do { let reply = try session.send(command); applySessionReply(reply); return reply }
+        do {
+            let reply = try KogPerf.time("session \(command["op"] ?? "")") { try session.send(command) }
+            KogPerf.time("apply \(command["op"] ?? "")") { applySessionReply(reply) }
+            return reply
+        }
         catch { report(error); return nil }
     }
     /// Set a published value only when it really changed: every assignment

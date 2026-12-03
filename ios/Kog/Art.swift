@@ -23,6 +23,18 @@ final class ArtCache {
 
     private init() { images.countLimit = 600 }
 
+    /// Covers are fetched a few at a time, so a screen of rows doesn't
+    /// compete with the audio stream (on the phone and on the server).
+    private var running = 0
+    private var waiting = [CheckedContinuation<Void, Never>]()
+    private func acquire() async {
+        if running < 3 { running += 1; return }
+        await withCheckedContinuation { waiting.append($0) }
+    }
+    private func release() {
+        if waiting.isEmpty { running -= 1 } else { waiting.removeFirst().resume() }
+    }
+
     private func key(_ track: Track, large: Bool) -> String {
         // Songs of one album share a cover; the server answers per song.
         "\(large ? "L" : "S")|\(track.kind)|\(track.path)|\(track.kind == "archive" ? track.entry : "")"
@@ -47,11 +59,14 @@ final class ArtCache {
         let task = Task<UIImage?, Never> { [weak self] in
             guard let self else { return nil }
             if track.isDevice { return await self.deviceArt(track, key: songKey) }
+            await self.acquire()
+            defer { self.release() }
             return await self.serverArt(track, api: api, key: songKey, large: large)
         }
         loading[songKey] = task
-        let image = await task.value
-        loading[songKey] = nil
+        // A row scrolled away stops its lookup (it would wait behind newer ones).
+        let image = await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
+        if loading[songKey] == task { loading[songKey] = nil }
         return image
     }
 
