@@ -40,7 +40,9 @@ struct ChannelInspectorView: View {
                         }
                     }
                     .background(Palette.panel, in: RoundedRectangle(cornerRadius: 8))
-                    .frame(maxHeight: .infinity)
+                    // With the tracker below, the keyboards take only what
+                    // their channels need (up to about eight rows).
+                    .frame(maxHeight: mode == 2 ? min(CGFloat(snapshot.channels.count) * 35 + 2, 300) : .infinity)
                 }
                 if mode == 1 || mode == 2 {
                     ChannelTrackerView(snapshot: snapshot, follow: follow).frame(maxHeight: .infinity)
@@ -267,8 +269,8 @@ private struct ChannelTrackerView: View {
             .background(Color(red: 0.03, green: 0.04, blue: 0.05))
             .onAppear(perform: fit)
             .onChange(of:snapshot.rows) { _,_ in fit() }
-            .onChange(of:snapshot.currentRow) { _,index in if follow,let index { reader.scrollTo(index,anchor:.center) } }
-            .onChange(of:snapshot.rows.first?.time) { _,_ in if follow,let index=snapshot.currentRow { reader.scrollTo(index,anchor:.center) } }
+            .onChange(of:snapshot.currentRow) { _,index in if follow,let index { reader.scrollTo(index,anchor:UnitPoint(x: 0, y: 0.5)) } }
+            .onChange(of:snapshot.rows.first?.time) { _,_ in if follow,let index=snapshot.currentRow { reader.scrollTo(index,anchor:UnitPoint(x: 0, y: 0.5)) } }
         }
     }
 }
