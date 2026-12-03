@@ -257,13 +257,25 @@ final class NativeAudioPlayer {
         }
         var message = [CChar](repeating: 0, count: 1024)
         let started = DispatchTime.now()
-        let bytes = decodeBuffer.withUnsafeMutableBytes { output in
-            decoderRead(handle, output.baseAddress!.assumingMemoryBound(to: UInt8.self), output.count,
-                        &message, message.count)
+        // Fill the whole buffer: one read can return a single codec frame
+        // (~20 ms), which made "12 buffers ahead" only a quarter second and
+        // the speaker ran dry (logged underruns, with fast decodes).
+        var bytes = 0
+        var reads = 0
+        decodeBuffer.withUnsafeMutableBytes { output in
+            let base = output.baseAddress!.assumingMemoryBound(to: UInt8.self)
+            while bytes < output.count {
+                let got = decoderRead(handle, base.advanced(by: bytes), output.count - bytes, &message, message.count)
+                reads += 1
+                if got < 0 { if bytes == 0 { bytes = got }; break }
+                if got == 0 { break }
+                bytes += got
+            }
         }
+        if bytes > 0 && bytes % 8 != 0 { bytes -= bytes % 8 }
         let decodeMs = Double(DispatchTime.now().uptimeNanoseconds - started.uptimeNanoseconds) / 1e6
         // A buffer is 85 ms of audio: decoding one slower than that falls behind.
-        if decodeMs > 40 { KogPerf.log.notice("KogPerf decode of one buffer took \(Int(decodeMs)) ms (\(self.outstanding) queued)") }
+        if decodeMs > 40 { KogPerf.log.notice("KogPerf decode of one buffer took \(Int(decodeMs)) ms in \(reads) reads (\(self.outstanding) queued)") }
         if bytes < 0 { ended = true; onError(String(cString: message)); return }
         if bytes == 0 { ended = true; if outstanding == 0 { onEnd() }; return }
         guard bytes % 8 == 0 else { ended = true; onError("Decoder returned a partial stereo frame"); return }
