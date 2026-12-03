@@ -172,7 +172,12 @@ struct LargeCover: View {
         Color.clear.aspectRatio(1, contentMode: .fit)
             .overlay {
                 if let shown = image ?? ArtCache.shared.cached(track, large: true) ?? ArtCache.shared.cached(track) {
-                    Image(uiImage: shown).resizable().scaledToFill()
+                    // The whole cover (box art is rarely square), over a
+                    // blurred copy of itself filling the square.
+                    ZStack {
+                        Image(uiImage: shown).resizable().scaledToFill().blur(radius: 24).opacity(0.6)
+                        Image(uiImage: shown).resizable().scaledToFit()
+                    }
                 } else {
                     ZStack {
                         LinearGradient(colors: [Palette.raised, Palette.panel], startPoint: .topLeading, endPoint: .bottomTrailing)

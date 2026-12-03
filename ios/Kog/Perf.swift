@@ -1,11 +1,13 @@
 import Foundation
-import os
 
 /// Where the time goes on the phone: UI-thread stalls, how often the store
 /// makes views redraw, slow backend calls. Read with the device log
 /// (`idevicesyslog -p Acorn | grep KogPerf`); cheap enough to leave on.
 enum KogPerf {
-    static let log = Logger(subsystem: "org.kog.player", category: "perf")
+    /// NSLog: it reaches the USB device log (idevicesyslog) for sure; the
+    /// unified Logger's lines from the app didn't show up there.
+    struct Log { func notice(_ text: String) { NSLog("%@", text) } }
+    static let log = Log()
 
     /// A thread that asks the main thread to answer every 50 ms and logs
     /// whenever it took much longer.
@@ -18,7 +20,7 @@ enum KogPerf {
                 DispatchQueue.main.async { answered.signal() }
                 answered.wait()
                 let ms = Double(DispatchTime.now().uptimeNanoseconds - asked.uptimeNanoseconds) / 1e6
-                if ms > 80 { log.notice("KogPerf main thread stalled \(Int(ms)) ms") }
+                if ms > 50 { log.notice("KogPerf main thread stalled \(Int(ms)) ms") }
                 Thread.sleep(forTimeInterval: 0.05)
             }
         }

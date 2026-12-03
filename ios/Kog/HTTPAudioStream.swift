@@ -41,6 +41,11 @@ final class HTTPAudioStream: NSObject, URLSessionDataDelegate, @unchecked Sendab
     func read(_ output: UnsafeMutablePointer<UInt8>, capacity: Int) -> Int32 {
         condition.lock(); defer { condition.unlock() }
         let deadline = Date().addingTimeInterval(45)
+        let started = Date()
+        defer {
+            let waited = Date().timeIntervalSince(started)
+            if waited > 0.05 { KogPerf.log.notice("KogPerf audio stream waited \(Int(waited * 1000)) ms for the network") }
+        }
         while chunks.isEmpty && !complete && !cancelled {
             if !condition.wait(until: deadline) {
                 failure = "The audio stream stopped responding"; complete = true
