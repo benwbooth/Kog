@@ -620,6 +620,11 @@ final class KogStore: ObservableObject {
                                 self.outputEvent(["event": "failed", "error": message], token: requestToken)
                             }
                         })
+                        decoder.onOutputChange = { [weak self] in
+                            guard let self, self.nativeGeneration == generation else { return }
+                            // Same song, same place, on the new output.
+                            self.sessionCommand(["op": "reload_output"])
+                        }
                         self.nativePlayer = decoder
                         self.outputEvent(["event": "started"], token: requestToken)
                         self.applyVolume()

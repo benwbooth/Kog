@@ -112,6 +112,10 @@ final class NativeAudioPlayer {
     private let clockLock = NSLock()
     private let onEnd: () -> Void
     private let onError: (String) -> Void
+    /// The output changed (headphones connected or gone): iOS has stopped
+    /// the engine, so the owner opens the output again where it was.
+    var onOutputChange: (() -> Void)?
+    private var configurationObserver: NSObjectProtocol?
     let duration: Double
 
     static func useFor(_ track: Track) -> Bool { true }
@@ -132,11 +136,17 @@ final class NativeAudioPlayer {
         engine.prepare()
         do { try engine.start() }
         catch { decoderClose(opened); handle = nil; throw error }
+        configurationObserver = NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
+            KogPerf.log.notice("KogPerf audio output changed; reopening it")
+            self?.onOutputChange?()
+        }
     }
 
     deinit {
         // The last strong reference may be released by a decoder queue task;
         // dispatching synchronously back to that queue would deadlock teardown.
+        if let configurationObserver { NotificationCenter.default.removeObserver(configurationObserver) }
         transport?.cancel()
         node.stop()
         engine.stop()
