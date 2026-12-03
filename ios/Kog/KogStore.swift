@@ -39,8 +39,18 @@ final class KogStore: ObservableObject {
         }
     }
     @Published private(set) var channelInspectionActive = false
-    @Published var position = 0.0
-    @Published var duration = 0.0
+    /// Progress lives in its own object: it changes twice a second, and
+    /// only the views showing it should redraw.
+    let clock = PlaybackClock()
+    var position: Double { clock.position }
+    var duration: Double { clock.duration }
+    @Published var home: KogHome?
+    @Published var homeLoading = false
+    /// Thumbnail image names for each playlist's tile (up to four).
+    @Published var playlistCovers = [Int64: [String]]()
+    @Published var historyCount = 0
+    /// A page to open in the tab on screen (from a context menu).
+    @Published var route: KogRoute?
     @Published private(set) var shuffle = ShuffleMode(rawValue: KogPreferences.standard.string(forKey: "shuffle_mode") ?? "") ?? (KogPreferences.standard.bool(forKey: "shuffle") ? .all : .off)
     @Published private(set) var repeatMode = RepeatMode(rawValue: KogPreferences.standard.string(forKey: "repeat_mode") ?? "") ?? (KogPreferences.standard.bool(forKey: "repeat") ? .all : .off) {
         didSet { KogPreferences.standard.set(repeatMode.rawValue, forKey: "repeat_mode") }
@@ -183,8 +193,9 @@ final class KogStore: ObservableObject {
             }
         } catch { storageRevision = nil; report(error) }
         updateSessionScopes()
-        if let checkpoint = try? session.send()["checkpoint"] { persistCheckpoint(checkpoint) }
-        if let saved = try? session.send()["checkpoint"] as? [String: Any], radio {
+        let checkpoint = try? session.send(checkpoint: true)["checkpoint"]
+        if let checkpoint { persistCheckpoint(checkpoint) }
+        if let saved = checkpoint as? [String: Any], radio {
             radioOnDevice = saved["radio_scope"] as? String == "device"
             sessionCommand(["op": "radio", "enabled": true, "scope": saved["radio_scope"] ?? "device", "root": saved["radio_root"] ?? ""])
         }
@@ -308,7 +319,7 @@ final class KogStore: ObservableObject {
         let client = api
         let reachable = (try? await client.connection()) != nil
         guard client.server == server, !Task.isCancelled else { return }
-        connected = reachable
+        assign(\.connected, reachable)
     }
 
     private func rememberTreeRoot() {
@@ -356,6 +367,7 @@ final class KogStore: ObservableObject {
             search("")
             playlists = try await client.playlists()
             stars = try await client.stars()
+            Task { await loadHome(); await loadPlaylistCovers() }
             updateSessionMetadata()
             if let serverEngine = try? await client.serverMidiEngine(), serverEngine != midiEngine {
                 midiEngine = serverEngine
@@ -423,28 +435,46 @@ final class KogStore: ObservableObject {
         do { let reply = try session.send(command); applySessionReply(reply); return reply }
         catch { report(error); return nil }
     }
+    /// Set a published value only when it really changed: every assignment
+    /// to a @Published property redraws every view watching the store.
+    private func assign<Value: Equatable>(_ path: ReferenceWritableKeyPath<KogStore, Value>, _ value: Value) {
+        if self[keyPath: path] != value { self[keyPath: path] = value }
+    }
     private func applySessionReply(_ reply: [String: Any]) {
         let view = session.snapshot
         applyingSession = true
-        if let tracks = try? workspaceTracks(view["queue"]) { queue = tracks }
-        currentIndex = view["current"] as? Int ?? -1
-        playing = ["playing", "starting"].contains(view["transport"] as? String ?? "")
-        channelInspectionActive = ["playing", "starting", "paused"].contains(view["transport"] as? String ?? "")
-        position = view["position"] as? Double ?? 0; duration = view["duration"] as? Double ?? 0
-        volume = view["volume"] as? Double ?? 1
-        shuffle = ShuffleMode(rawValue: view["shuffle"] as? String ?? "") ?? .off
-        repeatMode = RepeatMode(rawValue: view["repeat"] as? String ?? "") ?? .off
-        radio = view["radio_enabled"] as? Bool ?? false; radioBusy = view["radio_pending"] as? Bool ?? false
-        queueFilter = view["filter"] as? String ?? ""; sortKey = view["sort_column"] as? String ?? "index"
-        sortDescending = view["descending"] as? Bool ?? false
-        queueSelection = Set((view["selection"] as? [String: Any])?["indices"] as? [Int] ?? [])
-        queuedIndices = view["queued"] as? [Int] ?? []; stopAfterIndices = Set(view["stop_after"] as? [Int] ?? [])
-        if let value = view["workspace"], let data = try? JSONSerialization.data(withJSONObject: value),
+        if session.queueChanged, let tracks = try? workspaceTracks(view["queue"]) { queue = tracks }
+        assign(\.currentIndex, view["current"] as? Int ?? -1)
+        let transport = view["transport"] as? String ?? ""
+        assign(\.playing, ["playing", "starting"].contains(transport))
+        assign(\.channelInspectionActive, ["playing", "starting", "paused"].contains(transport))
+        clock.update(position: view["position"] as? Double ?? 0, duration: view["duration"] as? Double ?? 0)
+        assign(\.volume, view["volume"] as? Double ?? 1)
+        assign(\.shuffle, ShuffleMode(rawValue: view["shuffle"] as? String ?? "") ?? .off)
+        assign(\.repeatMode, RepeatMode(rawValue: view["repeat"] as? String ?? "") ?? .off)
+        assign(\.radio, view["radio_enabled"] as? Bool ?? false)
+        assign(\.radioBusy, view["radio_pending"] as? Bool ?? false)
+        assign(\.queueFilter, view["filter"] as? String ?? "")
+        assign(\.sortKey, view["sort_column"] as? String ?? "index")
+        assign(\.sortDescending, view["descending"] as? Bool ?? false)
+        assign(\.queueSelection, Set((view["selection"] as? [String: Any])?["indices"] as? [Int] ?? []))
+        assign(\.queuedIndices, view["queued"] as? [Int] ?? [])
+        assign(\.stopAfterIndices, Set(view["stop_after"] as? [Int] ?? []))
+        if session.workspaceChanged, let value = view["workspace"], let data = try? JSONSerialization.data(withJSONObject: value),
            let snapshot = try? JSONDecoder().decode(PlaylistWorkspaceSnapshot.self, from: data) { workspace = snapshot }
         if let message = view["error"] as? String { error = message }
         applyingSession = false
         for effect in reply["effects"] as? [[String: Any]] ?? [] { executeSessionEffect(effect) }
+        if let listens = reply["listens"] as? [[String: Any]] { recordListens(listens) }
         updateNowPlaying()
+    }
+    /// Plays of server songs go to the server's listening history, which
+    /// the Home mixes are made from.
+    private func recordListens(_ listens: [[String: Any]]) {
+        let served = listens.filter { (($0["entry"] as? [String: Any])?["kind"] as? String) != "device" }
+        guard !served.isEmpty, !server.isEmpty else { return }
+        let client = api
+        Task { try? await client.recordHistory(served) }
     }
     private func persistCheckpoint(_ value: Any) {
         guard let revision = storageRevision else { return }
@@ -765,6 +795,38 @@ final class KogStore: ObservableObject {
 
     func loadPlaylists() async {
         do { playlists = try await playlistAPI.playlists() } catch { report(error) }
+        if !playlistOnDevice { await loadPlaylistCovers() }
+    }
+    func loadPlaylistCovers() async {
+        guard !server.isEmpty else { return }
+        if let covers = try? await api.playlistCovers() { assign(\.playlistCovers, covers) }
+    }
+
+    // MARK: Home (the server's mixes, as on the desktop's Home tab)
+
+    func loadHome(refresh: Bool = false) async {
+        guard !server.isEmpty else { return }
+        homeLoading = true
+        defer { homeLoading = false }
+        do {
+            let client = api
+            if refresh { try await client.refreshHome() }
+            // Asked again while the server is still making the mixes.
+            for _ in 0..<(refresh ? 30 : 1) {
+                let reply = try await client.home()
+                if let made = reply.home { home = made }
+                if !reply.refreshing || !refresh { break }
+                try await Task.sleep(for: .seconds(2))
+            }
+        } catch is CancellationError {} catch { report(error) }
+    }
+    func playMix(_ songs: [Track], shuffle: Bool = false, start: Int = 0) {
+        var tracks = songs
+        if shuffle { tracks.shuffle() } else if start > 0 { tracks = Array(tracks[start...]) + Array(tracks[..<start]) }
+        replaceQueue(tracks)
+    }
+    func album(_ name: String, artist: String) async -> KogAlbum? {
+        do { return try await api.album(name, artist: artist) } catch { report(error); return nil }
     }
     @discardableResult func openPlaylist(_ playlist: SavedPlaylist) async -> Bool {
         let device = playlistOnDevice
@@ -1098,5 +1160,17 @@ extension KogStore {
     private func rebaseDeviceTrack(_ track: Track) -> Track {
         guard track.isDevice else { return track }
         var copy = track; copy.path = rebaseDevicePath(copy.path); return copy
+    }
+}
+
+/// Where playback is, apart from the store so that progress (twice a
+/// second) redraws only the views that show it.
+@MainActor
+final class PlaybackClock: ObservableObject {
+    @Published private(set) var position = 0.0
+    @Published private(set) var duration = 0.0
+    func update(position: Double, duration: Double) {
+        if self.position != position { self.position = position }
+        if self.duration != duration { self.duration = duration }
     }
 }

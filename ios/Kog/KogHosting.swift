@@ -50,9 +50,12 @@ public struct KogSectionView: View {
 /// Kog's art: the asset catalog in the Kog app, the host's copy when hosted.
 @MainActor
 enum KogArt {
+    /// The host reads its copies from disk: once each, not on every redraw.
+    private static var loaded = [String: UIImage]()
     static func image(_ name: String) -> Image {
         #if KOG_HOSTED
-        if let ui = KogHost.image?(name) { return Image(uiImage: ui) }
+        if let ui = loaded[name] { return Image(uiImage: ui) }
+        if let ui = KogHost.image?(name) { loaded[name] = ui; return Image(uiImage: ui) }
         #endif
         return Image(name)
     }

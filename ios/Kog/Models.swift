@@ -113,7 +113,7 @@ struct Listing: Decodable {
     }
 }
 
-struct SavedPlaylist: Decodable, Identifiable {
+struct SavedPlaylist: Decodable, Identifiable, Hashable {
     var id: Int64
     var name: String
     var entryCount: Int
@@ -216,4 +216,103 @@ struct PlaylistWorkspaceSnapshot: Decodable {
     static let empty = PlaylistWorkspaceSnapshot(active: "queue", tabs: [PlaylistWorkspaceTab(
         key: "queue", scope: "", playlist_id: -1, name: "Play Queue", dirty: false, readonly: false,
         loading: false, saving: false, count: 0)], entries: [], selected: [], can_undo: false, can_redo: false)
+}
+
+// MARK: Home (the server's mixes, made by discover/mixes.rs)
+
+struct KogHomeReply: Decodable {
+    var home: KogHome?
+    var refreshing: Bool
+    enum CodingKeys: String, CodingKey { case home, refreshing }
+    init(from decoder: Decoder) throws {
+        let row = try decoder.container(keyedBy: CodingKeys.self)
+        home = try row.decodeIfPresent(KogHome.self, forKey: .home)
+        refreshing = try row.decodeIfPresent(Bool.self, forKey: .refreshing) ?? false
+    }
+}
+
+struct KogHome: Decodable, Equatable {
+    var sections: [HomeSection]
+    var thin: Bool = false
+    enum CodingKeys: String, CodingKey { case sections, thin }
+    init(from decoder: Decoder) throws {
+        let row = try decoder.container(keyedBy: CodingKeys.self)
+        sections = try row.decodeIfPresent([HomeSection].self, forKey: .sections) ?? []
+        thin = try row.decodeIfPresent(Bool.self, forKey: .thin) ?? false
+    }
+}
+
+struct HomeSection: Decodable, Identifiable, Equatable {
+    var id: String
+    var title: String
+    var mixes: [HomeMix]
+}
+
+struct HomeMix: Decodable, Identifiable, Equatable, Hashable {
+    var id: String
+    var kind: String
+    var title: String
+    var subtitle: String
+    var songs: [Track]
+    enum CodingKeys: String, CodingKey { case id, kind, title, subtitle, songs }
+    init(from decoder: Decoder) throws {
+        let row = try decoder.container(keyedBy: CodingKeys.self)
+        id = try row.decode(String.self, forKey: .id)
+        kind = try row.decodeIfPresent(String.self, forKey: .kind) ?? ""
+        title = try row.decodeIfPresent(String.self, forKey: .title) ?? ""
+        subtitle = try row.decodeIfPresent(String.self, forKey: .subtitle) ?? ""
+        songs = try row.decodeIfPresent([Track].self, forKey: .songs) ?? []
+    }
+    init(id: String, kind: String, title: String, subtitle: String, songs: [Track]) {
+        self.id = id; self.kind = kind; self.title = title; self.subtitle = subtitle; self.songs = songs
+    }
+    /// Songs from different albums, for a cover collage (up to four).
+    var coverSongs: [Track] {
+        var albums = Set<String>(), picked = [Track]()
+        for song in songs where picked.count < 4 {
+            let key = song.album.isEmpty ? song.path : song.album.lowercased()
+            if albums.insert(key).inserted { picked.append(song) }
+        }
+        return picked
+    }
+    var length: Int64 { songs.reduce(0) { $0 + $1.duration } }
+}
+
+/// An album from the whole library index (`/api/discover/album`).
+struct KogAlbum: Decodable {
+    var album: String
+    var artist: String
+    var year: Int?
+    var lengthMs: Int64
+    var songs: [Track]
+    private struct Song: Decodable {
+        var entry: Track
+        var title: String?
+        var artist: String?
+        var album: String?
+        var durationMs: Int64?
+        var genre: String?
+        var year: Int?
+    }
+    enum CodingKeys: String, CodingKey { case album, artist, year, lengthMs, songs }
+    init(from decoder: Decoder) throws {
+        let row = try decoder.container(keyedBy: CodingKeys.self)
+        album = try row.decodeIfPresent(String.self, forKey: .album) ?? ""
+        artist = try row.decodeIfPresent(String.self, forKey: .artist) ?? ""
+        year = try row.decodeIfPresent(Int.self, forKey: .year)
+        lengthMs = try row.decodeIfPresent(Int64.self, forKey: .lengthMs) ?? 0
+        songs = try (row.decodeIfPresent([Song].self, forKey: .songs) ?? []).map { song in
+            var track = song.entry
+            track.title = song.title ?? ""; track.artist = song.artist ?? ""; track.album = song.album ?? ""
+            track.duration = song.durationMs ?? 0
+            if let genre = song.genre { track.metadata["genre"] = genre }
+            if let year = song.year { track.metadata["year"] = String(year) }
+            return track
+        }
+    }
+}
+
+func formatLength(milliseconds: Int64) -> String {
+    let minutes = Int(milliseconds / 60_000)
+    return minutes >= 60 ? "\(minutes / 60) hr \(minutes % 60) min" : "\(minutes) min"
 }

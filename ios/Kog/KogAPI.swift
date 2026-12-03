@@ -217,26 +217,86 @@ struct KogAPI {
     }
     func metadata(_ tracks: [Track]) async throws -> [Track] {
         guard !tracks.isEmpty else { return [] }
-        var result = [Track]()
-        for start in stride(from: 0, to: tracks.count, by: 100) {
-            let chunk = Array(tracks[start..<min(start + 100, tracks.count)])
-            let data = try await request("/api/metadata", method: "POST", body: chunk.map(\.locator), timeout: 300)
-            let rows = (try JSONSerialization.jsonObject(with: data) as? [[String: Any]]) ?? []
-            for (index, var track) in chunk.enumerated() {
-                if index < rows.count {
-                    let row = rows[index]
-                    track.title = row["title"] as? String ?? ""
-                    track.artist = row["artist"] as? String ?? ""
-                    track.album = row["album"] as? String ?? ""
-                    for field in TrackSort.metadataFields {
-                        if let value = row[field.key], !(value is NSNull) { track.metadata[field.key] = String(describing: value) }
-                    }
-                    track.duration = Int64(((row["duration"] as? NSNumber)?.doubleValue ?? 0) * 1000)
-                }
-                result.append(track)
+        // A few chunks at once: a long playlist was dozens of requests in a row.
+        let size = 150
+        let starts = Array(stride(from: 0, to: tracks.count, by: size))
+        var chunks = [Int: [Track]]()
+        try await withThrowingTaskGroup(of: (Int, [Track]).self) { group in
+            var next = 0
+            func launch() {
+                guard next < starts.count else { return }
+                let start = starts[next]; next += 1
+                let chunk = Array(tracks[start..<min(start + size, tracks.count)])
+                group.addTask { (start, try await metadataChunk(chunk)) }
             }
+            for _ in 0..<4 { launch() }
+            while let result = try await group.next() { chunks[result.0] = result.1; launch() }
         }
-        return result
+        return starts.flatMap { chunks[$0] ?? [] }
+    }
+    private func metadataChunk(_ chunk: [Track]) async throws -> [Track] {
+        let data = try await request("/api/metadata", method: "POST", body: chunk.map(\.locator), timeout: 300)
+        let rows = (try JSONSerialization.jsonObject(with: data) as? [[String: Any]]) ?? []
+        return chunk.enumerated().map { index, track in
+            var track = track
+            if index < rows.count {
+                let row = rows[index]
+                track.title = row["title"] as? String ?? ""
+                track.artist = row["artist"] as? String ?? ""
+                track.album = row["album"] as? String ?? ""
+                for field in TrackSort.metadataFields {
+                    if let value = row[field.key], !(value is NSNull) { track.metadata[field.key] = String(describing: value) }
+                }
+                track.duration = Int64(((row["duration"] as? NSNumber)?.doubleValue ?? 0) * 1000)
+            }
+            return track
+        }
+    }
+
+    // MARK: Home, art, history
+
+    func home() async throws -> KogHomeReply {
+        try JSONDecoder().decode(KogHomeReply.self, from: await request("/api/discover", timeout: 60))
+    }
+    func refreshHome() async throws { _ = try await request("/api/discover/refresh", method: "POST") }
+    func album(_ name: String, artist: String) async throws -> KogAlbum {
+        try JSONDecoder().decode(KogAlbum.self, from: await request("/api/discover/album", query: ["album": name, "artist": artist], timeout: 60))
+    }
+    func recordHistory(_ listens: [[String: Any]]) async throws {
+        _ = try await request("/api/history", method: "POST", body: listens)
+    }
+    func clearHistory() async throws { _ = try await request("/api/history", method: "DELETE") }
+    /// Thumbnail image names for each playlist's tile.
+    func playlistCovers() async throws -> [Int64: [String]] {
+        let data = try await request("/api/playlists/covers")
+        let rows = (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["playlists"] as? [[String: Any]] ?? []
+        var covers = [Int64: [String]]()
+        for row in rows {
+            guard let id = (row["id"] as? NSNumber)?.int64Value else { continue }
+            covers[id] = (row["covers"] as? [[String: Any]] ?? []).compactMap { $0["image"] as? String }
+        }
+        return covers
+    }
+    enum ThumbAnswer { case image(String), missing, pending }
+    /// Which thumbnail shows a song's cover (the server finds and caches it).
+    func thumb(_ track: Track, large: Bool = false) async throws -> ThumbAnswer {
+        var query = ["kind": track.kind, "path": track.path, "album": track.album]
+        if track.kind == "archive" { query["entry"] = track.entry; query["artist"] = track.artist }
+        if large { query["size"] = "large" }
+        var request = try authenticatedRequest("/api/art/thumb", query: query)
+        request.timeoutInterval = 30
+        let (data, response) = try await URLSession.shared.data(for: request)
+        switch (response as? HTTPURLResponse)?.statusCode ?? 0 {
+        case 202: return .pending
+        case 200:
+            let name = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["image"] as? String ?? ""
+            return name.isEmpty ? .missing : .image(name)
+        case 401: throw KogError.signInNeeded
+        default: return .missing
+        }
+    }
+    func thumbImage(_ name: String) async throws -> Data {
+        try await request("/api/art/thumbs/\(name)")
     }
 
     func search(_ term: String, root: String) async throws -> SearchPage {

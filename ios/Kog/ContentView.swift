@@ -11,12 +11,23 @@ enum Palette {
     static let accent = Color(red: 0.239, green: 0.682, blue: 0.914)
 }
 
-private enum Tab: String, CaseIterable { case library = "Library", queue = "Queue", playlists = "Playlists" }
+enum KogTab: Hashable { case home, library, queue, playlists }
+
+/// Pages pushed inside a tab.
+enum KogRoute: Hashable {
+    case mix(HomeMix)
+    case album(name: String, artist: String)
+    case playlist(SavedPlaylist, onDevice: Bool)
+}
 
 struct ContentView: View {
     @EnvironmentObject private var store: KogStore
     @Environment(\.scenePhase) private var scenePhase
-    @State private var tab: Tab = .queue
+    @State private var tab: KogTab = .home
+    @State private var homePath = NavigationPath()
+    @State private var playlistPath = NavigationPath()
+    @State private var libraryPath = NavigationPath()
+    @State private var queuePath = NavigationPath()
     @State private var showSettings = false
     @State private var showPlayer = false
     @State private var showFilePicker = false
@@ -41,24 +52,79 @@ struct ContentView: View {
     @State private var confirmEditClear = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            Rectangle().fill(Palette.border).frame(height: 1)
-            Group {
-                switch tab {
-                case .library: library
-                case .queue: QueueView(openLibrary: { tab = .library }, showDetails: { detailsTrack = $0 })
-                case .playlists: playlists
-                }
-            }
-            // May shrink below its content's height (an empty queue's
-            // placeholder), so the header and tabs are never pushed off screen.
-            .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
-            .clipped()
-            miniPlayer
-            tabs
+        withImporters
+    }
+
+    private var tabView: some View {
+        TabView(selection: $tab) {
+            Tab("Home", systemImage: "house.fill", value: KogTab.home) { homeTab }
+            Tab("Library", systemImage: "folder.fill", value: KogTab.library) { libraryTab }
+            Tab("Queue", systemImage: "list.bullet", value: KogTab.queue) { queueTab }
+            Tab("Playlists", systemImage: "music.note.list", value: KogTab.playlists) { playlistsTab }
         }
-        .background(Palette.window.ignoresSafeArea())
+    }
+
+    private var homeTab: some View {
+            NavigationStack(path: $homePath) {
+                HomeView()
+                    .toolbar { commonToolbar }
+                    .navigationDestination(for: KogRoute.self, destination: routeView)
+            }
+            .modifier(MiniPlayerInset(open: { showPlayer = true }))
+    }
+
+    private var libraryTab: some View {
+            NavigationStack(path: $libraryPath) {
+                library
+                    .navigationTitle(deviceMode ? "On This iPhone" : "Library")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar { commonToolbar }
+                    .navigationDestination(for: KogRoute.self, destination: routeView)
+            }
+            .modifier(MiniPlayerInset(open: { showPlayer = true }))
+    }
+
+    private var queueTab: some View {
+            NavigationStack(path: $queuePath) {
+                QueueView(openLibrary: { tab = .library }, showDetails: { detailsTrack = $0 })
+                    .navigationTitle(store.workspace.active == "queue" ? "Play Queue" : (store.workspace.activeTab?.name ?? "Playlist"))
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar { commonToolbar }
+                    .navigationDestination(for: KogRoute.self, destination: routeView)
+            }
+            .modifier(MiniPlayerInset(open: { showPlayer = true }))
+    }
+
+    private var playlistsTab: some View {
+            NavigationStack(path: $playlistPath) {
+                playlists
+                    .navigationTitle("Playlists")
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button { showCreatePlaylist = true } label: { Image(systemName: "plus") }.accessibilityLabel("Create playlist")
+                        }
+                        commonToolbar
+                    }
+                    .navigationDestination(for: KogRoute.self, destination: routeView)
+            }
+            .modifier(MiniPlayerInset(open: { showPlayer = true }))
+    }
+
+    private var rooted: some View {
+        tabView
+        .modifier(MiniPlayerAccessory(open: { showPlayer = true }))
+        .onChange(of: store.route) { _, route in
+            guard let route else { return }
+            store.route = nil
+            showPlayer = false
+            switch tab {
+            case .home: homePath.append(route)
+            case .library: libraryPath.append(route)
+            case .queue: queuePath.append(route)
+            case .playlists: playlistPath.append(route)
+            }
+        }
+        .onChange(of: tab) { _, now in if now == .playlists { Task { await store.loadPlaylists() } } }
         .tint(Palette.accent)
         .overlay(alignment: .top) {
             if let notice = store.downloadNotice {
@@ -80,6 +146,10 @@ struct ContentView: View {
         .onChange(of: store.signInNeeded, initial: true) { _, needed in
             if needed { store.signInNeeded = false; showSettings = true }
         }
+    }
+
+    private var withSheets: some View {
+        rooted
         .sheet(isPresented: $showSettings, onDismiss: {
             if pickRootAfterSettings {
                 pickRootAfterSettings = false
@@ -98,13 +168,14 @@ struct ContentView: View {
         .sheet(isPresented: $showTreeRootPicker) {
             NavigationStack { ServerRootPicker(store: store) }
         }
-        .sheet(isPresented: $showPlayer) { NowPlayingView() }
+        .fullScreenCover(isPresented: $showPlayer) { NowPlayingView() }
         .sheet(item: $detailsTrack) { TrackDetailsView(track: $0) }
         .sheet(isPresented: Binding(get: { shareURL != nil }, set: { if !$0 { shareURL = nil } })) {
             if let url = shareURL { ShareSheet(items: [url]) }
         }
         .sheet(isPresented: $showAbout) { AboutView() }
         .onOpenURL { url in if url.isFileURL { Task { await store.importFiles([url]); deviceMode = true; tab = .library } } }
+        .onAppear { if store.server.isEmpty { tab = store.queue.isEmpty ? .library : .queue } }
         .alert("Add music URL", isPresented: $showURL) {
             TextField("https://…", text: $urlText).keyboardType(.URL).textInputAutocapitalization(.never)
             Button("Add") { let text = urlText; Task { await store.addURL(text) }; urlText = "" }
@@ -115,6 +186,10 @@ struct ContentView: View {
                 Button("Delete \(playlist.name)", role: .destructive) { Task { await store.deletePlaylist(playlist) }; deletingPlaylist = nil }
             }
         }
+    }
+
+    private var withImporters: some View {
+        withSheets
         .fileImporter(isPresented: $showFilePicker, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { Task { await store.importFiles(urls) } }
             else if case .failure(let error) = result { store.error = error.localizedDescription }
@@ -163,95 +238,61 @@ struct ContentView: View {
         }
     }
 
-    private var header: some View {
-        HStack(spacing: 6) {
-            #if KOG_HOSTED
-            if let home = KogHost.homeButton { home() }
-            #endif
-            if tab == .playlists && store.selectedPlaylist != nil {
-                Button { store.selectedPlaylist = nil } label: { Image(systemName: "chevron.left").frame(width: 36, height: 44) }
-            }
-            Text(tab == .playlists ? (store.selectedPlaylist?.name ?? "Playlists") : tab.rawValue)
-                .font(.title3.bold()).lineLimit(1)
-            Spacer()
-            if store.pendingAdds > 0 || store.radioBusy { ProgressView().accessibilityLabel("Preparing tracks") }
-            Menu {
-                Button("Add URL…", systemImage: "link") { showURL = true }
-                Button("Import files…", systemImage: "square.and.arrow.down") { showFilePicker = true }
-                Button("Import folder…", systemImage: "folder.badge.plus") { showFolderPicker = true }
-                Divider()
-                Menu("Edit", systemImage: "pencil") {
-                    PlaylistEditCommands {
-                        if store.workspace.active == "queue" { confirmEditClear = true }
-                        else { store.workspaceCommand(["op": "clear"]) }
+    @ToolbarContentBuilder private var commonToolbar: some ToolbarContent {
+        #if KOG_HOSTED
+        if let home = KogHost.homeButton { ToolbarItem(placement: .topBarLeading) { home() } }
+        #endif
+        ToolbarItem(placement: .topBarTrailing) {
+            HStack(spacing: 4) {
+                if store.pendingAdds > 0 || store.radioBusy { ProgressView().accessibilityLabel("Preparing tracks") }
+                Menu {
+                    Button("Add URL…", systemImage: "link") { showURL = true }
+                    Button("Import files…", systemImage: "square.and.arrow.down") { showFilePicker = true }
+                    Button("Import folder…", systemImage: "folder.badge.plus") { showFolderPicker = true }
+                    Divider()
+                    Picker("Shuffle", systemImage: "shuffle", selection: Binding(get: { store.shuffle }, set: { store.selectShuffle($0) })) { ForEach(ShuffleMode.allCases) { Text($0.label).tag($0) } }
+                        .pickerStyle(.menu)
+                    Picker("Repeat", systemImage: "repeat", selection: Binding(get: { store.repeatMode }, set: { store.selectRepeat($0) })) { ForEach(RepeatMode.allCases) { Text($0.label).tag($0) } }
+                        .pickerStyle(.menu)
+                    Button { Task { await store.toggleRadio() } } label: {
+                        Label(store.radio ? "Turn Random Radio Off" : "Random Radio", systemImage: store.radio ? "checkmark" : "die.face.5")
                     }
-                }.disabled(tab != .queue)
-                Divider()
-                Button(store.playing ? "Pause" : "Play", systemImage: store.playing ? "pause.fill" : "play.fill") { store.togglePlayback() }
-                Button("Stop", systemImage: "stop.fill") { store.stop() }
-                Button("Previous", systemImage: "backward.end.fill") { store.previous() }
-                Button("Next", systemImage: "forward.end.fill") { store.next() }
-                Picker("Shuffle", selection: Binding(get: { store.shuffle }, set: { store.selectShuffle($0) })) { ForEach(ShuffleMode.allCases) { Text($0.label).tag($0) } }
-                Picker("Repeat", selection: Binding(get: { store.repeatMode }, set: { store.selectRepeat($0) })) { ForEach(RepeatMode.allCases) { Text($0.label).tag($0) } }
-                Button { Task { await store.toggleRadio() } } label: {
-                    Label(store.radio ? "Turn Random Radio off" : "Random Radio", systemImage: store.radio ? "checkmark" : "die.face.5")
-                }
-                if store.radio { Button("Reshuffle radio", systemImage: "shuffle") { Task { await store.reshuffleRadio() } } }
-                Divider()
-                Button("About Kog", systemImage: "info.circle") { showAbout = true }
-            } label: { Image(systemName: "line.3.horizontal").frame(width: 44, height: 44) }.accessibilityLabel("Player menu")
-            if tab == .playlists && store.selectedPlaylist == nil {
-                Button { showCreatePlaylist = true } label: { Image(systemName: "plus").frame(width: 44, height: 44) }
-                    .accessibilityLabel("Create playlist")
+                    if store.radio { Button("Reshuffle Radio", systemImage: "shuffle") { Task { await store.reshuffleRadio() } } }
+                    Divider()
+                    Button("Settings…", systemImage: "gearshape") { showSettings = true }
+                    Button("About Kog", systemImage: "info.circle") { showAbout = true }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }.accessibilityLabel("More")
+                Button { showSettings = true } label: {
+                    Image(systemName: store.connected || store.server.isEmpty ? "gearshape" : "exclamationmark.icloud")
+                        .foregroundStyle(store.connected || store.server.isEmpty ? Palette.accent : .orange)
+                }.accessibilityLabel(store.connected ? "Settings" : "Settings (not connected)")
             }
-            if tab == .playlists, let playlist = store.selectedPlaylist, playlist.id != 0 {
-                Menu { playlistActions(playlist) } label: { Image(systemName: "ellipsis").frame(width: 44, height: 44) }
-                    .accessibilityLabel("Playlist actions")
-            }
-
-            Button { showSettings = true } label: {
-                Image(systemName: "gearshape.fill")
-                    .foregroundStyle(store.connected ? Palette.accent : Palette.muted)
-                    .frame(width: 44, height: 44)
-            }.accessibilityLabel("Settings")
         }
-        .padding(.horizontal, 12).frame(height: 54).background(Palette.panel)
     }
 
-    private var tabs: some View {
-        HStack(spacing: 0) {
-            tabButton(.library, symbol: "folder")
-            tabButton(.queue, symbol: "music.note.list")
-            tabButton(.playlists, symbol: "list.bullet.rectangle")
+    @ViewBuilder private func routeView(_ route: KogRoute) -> some View {
+        switch route {
+        case .mix(let mix): MixView(mix: mix, showDetails: { detailsTrack = $0 })
+        case .album(let name, let artist): AlbumView(name: name, artist: artist, showDetails: { detailsTrack = $0 })
+        case .playlist(let playlist, let onDevice):
+            PlaylistView(playlist: playlist, onDevice: onDevice, showDetails: { detailsTrack = $0 },
+                         openInQueue: { store.openPlaylistTab(playlist); tab = .queue },
+                         rename: { beginRename(playlist) }, delete: { deletingPlaylist = playlist },
+                         export: { Task { shareURL = await store.exportPlaylist(playlist) } })
         }
-        .frame(height: 58).background(Palette.panel)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.border).frame(height: 1) }
-    }
-
-    private func tabButton(_ target: Tab, symbol: String) -> some View {
-        Button {
-            tab = target
-            if target == .playlists { Task { await store.loadPlaylists() } }
-        } label: {
-            VStack(spacing: 3) {
-                Image(systemName: symbol).font(.system(size: 20, weight: .medium))
-                Text(target.rawValue).font(.caption2.weight(.semibold))
-            }
-            .foregroundStyle(tab == target ? Palette.accent : Palette.muted)
-            .frame(maxWidth: .infinity).frame(height: 54)
-            .contentShape(Rectangle())
-        }.buttonStyle(.plain)
     }
 
     private var library: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 6) {
-                modeButton("Server", selected: !deviceMode) { deviceMode = false }
-                modeButton("On this device", selected: deviceMode) { deviceMode = true; store.scanImports() }
-                Spacer()
-                if store.importing { ProgressView().padding(.trailing, 8) }
+            HStack(spacing: 8) {
+                Picker("Library", selection: Binding(get: { deviceMode }, set: { deviceMode = $0; if $0 { store.scanImports() } })) {
+                    Text("Server").tag(false); Text("On This iPhone").tag(true)
+                }.pickerStyle(.segmented)
+                if store.importing { ProgressView() }
             }
-            .padding(.horizontal, 12).frame(height: 42).background(Palette.panel)
+            .padding(.horizontal, 12).padding(.vertical, 6)
             if deviceMode { deviceLibrary }
             else { serverLibrary }
         }
@@ -335,7 +376,7 @@ struct ContentView: View {
                         }
                     }
                     ForEach(files) { track in
-                        TrackRow(track: track, action: { Task { await store.addFile(track, play: true) }; tab = .queue }, add: {
+                        TrackRow(track: track, action: { Task { await store.addFile(track, play: true) } }, add: {
                             Task { await store.addFile(track) }
                         })
                         .contextMenu {
@@ -415,7 +456,7 @@ struct ContentView: View {
                     }
                     ForEach(files) { track in
                         TrackRow(track: track, action: {
-                            Task { await store.addFile(track, play: true); tab = .queue }
+                            Task { await store.addFile(track, play: true) }
                         }, add: { Task { await store.addFile(track) } })
                         .contextMenu {
                             Button("Track details", systemImage: "info.circle") { Task { detailsTrack = (try? await store.deviceAPI.metadata([track]))?.first ?? track } }
@@ -441,51 +482,40 @@ struct ContentView: View {
     }
 
     private var playlists: some View {
-        VStack(spacing: 0) {
-            Picker("Playlist location", selection: $store.playlistOnDevice) { Text("Server").tag(false); Text("On this iPhone").tag(true) }
-                .pickerStyle(.segmented).padding(10)
-            if let selected = store.selectedPlaylist {
-                HStack {
-                    Text("\(store.playlistTracks.count) tracks").font(.caption).foregroundStyle(Palette.muted)
-                    Spacer()
-                    Button("Play") { store.replaceQueue(store.playlistTracks); tab = .queue }
-                        .font(.subheadline.weight(.semibold)).frame(minHeight: 40)
-                    Button("Add all") { store.add(store.playlistTracks); tab = .queue }
-                        .font(.subheadline.weight(.semibold)).frame(minHeight: 40)
-                }.padding(.horizontal, 16).background(Palette.panel)
-                List {
-                    ForEach(Array(store.playlistTracks.enumerated()), id: \.offset) { _, track in
-                        TrackRow(track: track, action: { store.add([track], play: true); tab = .queue }, add: { store.add([track]) })
-                            .contextMenu { Button("Track details", systemImage: "info.circle") { detailsTrack = track }; downloadMenuItem(track) }
-                    }.onDelete { offsets in Task { await store.removePlaylistTracks(offsets) } }
-                }.listStyle(.plain).scrollContentBackground(.hidden)
-                .contextMenu {
-                    if selected.id != 0 {
-                        Button("Rename") { beginRename(selected) }
-                        Button("Delete \(selected.name)", role: .destructive) { deletingPlaylist = selected }
-                    }
-                }
-            } else if store.playlists.isEmpty {
-                emptyView("No playlists", detail: "Create a playlist on your server or on this iPhone.") { showCreatePlaylist = true }
-            } else {
-                List {
-                    ForEach(store.playlists) { playlist in
-                        Button { store.openPlaylistTab(playlist); tab = .queue } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: "music.note.list").foregroundStyle(Palette.accent).frame(width: 28)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(playlist.name).foregroundStyle(.white).lineLimit(1)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Picker("Playlist location", selection: $store.playlistOnDevice) { Text("Server").tag(false); Text("On This iPhone").tag(true) }
+                    .pickerStyle(.segmented)
+                if store.playlists.isEmpty {
+                    ContentUnavailableView {
+                        Label("No Playlists", systemImage: "music.note.list")
+                    } description: {
+                        Text(store.playlistOnDevice ? "Playlists on this iPhone work offline." : "Create a playlist here or in Kog on your computer.")
+                    } actions: {
+                        Button("New Playlist") { showCreatePlaylist = true }.buttonStyle(.borderedProminent)
+                    }.padding(.top, 40)
+                } else {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 18) {
+                        ForEach(store.playlists) { playlist in
+                            NavigationLink(value: KogRoute.playlist(playlist, onDevice: store.playlistOnDevice)) {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    CoverCollage(names: store.playlistOnDevice ? [] : store.playlistCovers[playlist.id] ?? [],
+                                                 symbol: playlist.id == 0 ? "star.fill" : "music.note.list",
+                                                 tint: playlist.id == 0 ? .yellow : Palette.accent)
+                                    Text(playlist.name).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
                                     Text("\(playlist.entryCount) songs").font(.caption).foregroundStyle(Palette.muted)
                                 }
-                                Spacer()
-                                Image(systemName: "chevron.right").foregroundStyle(Palette.muted)
-                            }.frame(minHeight: 52)
-                        }.listRowBackground(Palette.window)
-                        .contextMenu { playlistActions(playlist) }
+                            }
+                            .buttonStyle(.plain)
+                            .contextMenu { playlistActions(playlist) }
+                        }
                     }
-                }.listStyle(.plain).scrollContentBackground(.hidden)
+                }
             }
+            .padding(16)
         }
+        .background(Palette.window)
+        .refreshable { await store.loadPlaylists() }
     }
 
     @ViewBuilder private func playlistActions(_ playlist: SavedPlaylist) -> some View {
@@ -514,32 +544,6 @@ struct ContentView: View {
             Button("Get started", action: action).buttonStyle(.borderedProminent)
             Spacer()
         }.padding(24).frame(maxWidth: .infinity)
-    }
-
-    private var miniPlayer: some View {
-        Group {
-            if let track = store.current {
-                HStack(spacing: 10) {
-                    Button { showPlayer = true } label: {
-                        KogArtwork(track: track)
-                            .frame(width: 42, height: 42).background(Palette.raised, in: RoundedRectangle(cornerRadius: 6)).clipped()
-                    }.buttonStyle(.plain)
-                    Button { showPlayer = true } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(track.label).font(.subheadline.weight(.semibold)).lineLimit(1)
-                            Text(track.artist.isEmpty ? "Kog" : track.artist).font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
-                        }.frame(maxWidth: .infinity, alignment: .leading)
-                    }.buttonStyle(.plain)
-                    Button { store.togglePlayback() } label: {
-                        Image(systemName: store.playing ? "pause.fill" : "play.fill").frame(width: 44, height: 50)
-                    }.accessibilityLabel(store.playing ? "Pause" : "Play")
-                    Button { store.next() } label: { Image(systemName: "forward.end.fill").frame(width: 44, height: 50) }
-                        .accessibilityLabel("Next")
-                }
-                .padding(.horizontal, 10).frame(height: 58).background(Palette.raised)
-                .overlay(alignment: .top) { Rectangle().fill(Palette.border).frame(height: 1) }
-            }
-        }
     }
 
     private var settings: some View {
@@ -722,34 +726,4 @@ struct TrackRow: View {
         .frame(minHeight: 46).listRowBackground(Palette.window)
     }
 
-}
-
-struct KogArtwork: View {
-    @EnvironmentObject private var store: KogStore
-    let track: Track
-    @State private var image: UIImage?
-
-    var body: some View {
-        Group {
-            if let image { Image(uiImage: image).resizable().scaledToFit() }
-            else { Image(systemName: "music.note").foregroundStyle(Palette.muted) }
-        }
-        .task(id: track.id) {
-            image = nil
-            if track.isDevice {
-                #if KOG_NATIVE_AUDIO
-                let path = track.path
-                let data = await Task.detached(priority: .utility) {
-                    NativeAudioCatalog.artwork(path: path)
-                }.value
-                if !Task.isCancelled, let data { image = UIImage(data: data) }
-                #endif
-                return
-            }
-            let client = store.api
-            if let data = try? await client.artData(track), !Task.isCancelled {
-                image = UIImage(data: data)
-            }
-        }
-    }
 }

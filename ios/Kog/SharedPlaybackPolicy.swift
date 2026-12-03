@@ -8,12 +8,16 @@ private func sessionJSON(_ input: UnsafePointer<CChar>, _ error: UnsafeMutablePo
 final class SharedBackendSession {
     let id: String
     private let incarnation: UInt32
-    private var state: String?
+    /// The latest view. The session itself stays in Rust between calls; a
+    /// reply leaves out the queue and workspace while they haven't changed,
+    /// so the last ones sent are kept here.
     private(set) var snapshot = [String: Any]()
+    /// The last reply carried a new queue / workspace.
+    private(set) var queueChanged = true
+    private(set) var workspaceChanged = true
     init(id: String, incarnation: UInt32 = UInt32.random(in: 1...UInt32.max)) { self.id = id; self.incarnation = incarnation }
-    func send(_ command: [String: Any]? = nil, restore: Any? = nil) throws -> [String: Any] {
-        var request: [String: Any] = ["session_id": id, "incarnation": incarnation]
-        if let state { request["state"] = state }
+    func send(_ command: [String: Any]? = nil, restore: Any? = nil, checkpoint: Bool = false) throws -> [String: Any] {
+        var request: [String: Any] = ["session_id": id, "incarnation": incarnation, "keep": true, "checkpoint": checkpoint]
         if let command { request["command"] = command }
         if let restore { request["restore"] = restore }
         let input = String(decoding: try JSONSerialization.data(withJSONObject: request), as: UTF8.self)
@@ -22,8 +26,12 @@ final class SharedBackendSession {
         guard let reply = input.withCString({ sessionJSON($0, &error, capacity) }) else { throw KogError.response(String(cString: error)) }
         defer { playbackPolicyFree(reply) }
         guard let decoded = try JSONSerialization.jsonObject(with: Data(String(cString: reply).utf8)) as? [String: Any],
-              let next = decoded["state"] as? String, let view = decoded["snapshot"] as? [String: Any] else { throw KogError.response("Invalid session reply") }
-        state = next; snapshot = view; return decoded
+              var view = decoded["snapshot"] as? [String: Any] else { throw KogError.response("Invalid session reply") }
+        queueChanged = decoded["queue_changed"] as? Bool ?? true
+        workspaceChanged = decoded["workspace_changed"] as? Bool ?? true
+        for key in ["queue", "row_ids"] where !queueChanged { view[key] = snapshot[key] }
+        if !workspaceChanged { view["workspace"] = snapshot["workspace"] }
+        snapshot = view; return decoded
     }
     var waiting: Bool { snapshot["radio_waiting"] as? Bool ?? false }
 }

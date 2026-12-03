@@ -2,11 +2,12 @@ import SwiftUI
 
 struct FormatIcon: View {
     let track: Track
+    var side: CGFloat = 23
 
     var body: some View {
         KogArt.image(iconName)
             .resizable().interpolation(.high).scaledToFit()
-            .frame(width: 23, height: 23)
+            .frame(width: side, height: side)
             .accessibilityHidden(true)
     }
 

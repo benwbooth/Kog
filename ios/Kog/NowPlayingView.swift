@@ -6,81 +6,185 @@ struct NowPlayingView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showVisualizer = false
     @State private var showInspector = false
+    @State private var showQueue = false
+    @State private var showPlaylist = false
     @State private var spectrum = false
-    @State private var scrubbing = false
-    @State private var scrubPosition = 0.0
     init(initialVisualization: Bool = false) { _showVisualizer = State(initialValue: initialVisualization) }
+
     var body: some View {
-        ScrollView {
-            VStack(spacing: 20) {
+        ZStack {
+            backdrop
+            VStack(spacing: 18) {
                 HStack {
-                    Button { dismiss() } label: { Image(systemName: "chevron.down").frame(width: 44, height: 44) }.accessibilityLabel("Close player")
-                    Spacer(); Text("NOW PLAYING").font(.caption.bold()).foregroundStyle(Palette.muted)
-                    Spacer(); Button { showVisualizer.toggle() } label: { Image(systemName: "waveform.path").frame(width: 44, height: 44) }.accessibilityLabel("Show audio visualizer")
+                    Button { dismiss() } label: { Image(systemName: "chevron.down").font(.title3.weight(.semibold)).frame(width: 44, height: 44) }
+                        .accessibilityLabel("Close player")
+                    Spacer()
+                    VStack(spacing: 0) {
+                        Text("PLAYING FROM").font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.6))
+                        Text(store.workspace.active == "queue" ? "Play Queue" : (store.workspace.activeTab?.name ?? "Play Queue"))
+                            .font(.caption.weight(.semibold)).lineLimit(1)
+                    }
+                    Spacer()
+                    Menu {
+                        if let track = store.current {
+                            Button("Add to Playlist…", systemImage: "text.badge.plus") { showPlaylist = true }
+                            if !track.isDevice {
+                                Button("Save to iPhone", systemImage: "square.and.arrow.down") { Task { await store.saveFromServer(track) } }
+                            }
+                        }
+                        Button("Channel Inspector", systemImage: "slider.horizontal.3") { showInspector = true }
+                        Button(showVisualizer ? "Show Cover" : "Show Visualizer", systemImage: "waveform.path") { withAnimation { showVisualizer.toggle() } }
+                        Button("Stop", systemImage: "stop.fill") { store.stop(); dismiss() }
+                    } label: { Image(systemName: "ellipsis").font(.title3.weight(.semibold)).frame(width: 44, height: 44) }
                 }
-                if showVisualizer {
-                    WaveformView(audio: store.visualization, spectrum: spectrum, playing: store.playing)
-                        .frame(height: 240).background(Palette.panel, in: RoundedRectangle(cornerRadius: 16))
-                    Picker("Visualizer", selection: $spectrum) { Text("Waveform").tag(false); Text("Spectrum").tag(true) }.pickerStyle(.segmented)
-                } else if let track = store.current {
-                    KogArtwork(track: track).frame(maxWidth: 330).aspectRatio(1, contentMode: .fit)
-                        .background(Palette.raised).clipShape(RoundedRectangle(cornerRadius: 16))
+                Spacer(minLength: 0)
+                Group {
+                    if showVisualizer {
+                        VStack(spacing: 10) {
+                            WaveformView(audio: store.visualization, spectrum: spectrum, playing: store.playing)
+                                .aspectRatio(1, contentMode: .fit)
+                                .background(.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 14))
+                            Picker("Visualizer", selection: $spectrum) { Text("Waveform").tag(false); Text("Spectrum").tag(true) }.pickerStyle(.segmented)
+                        }
+                    } else if let track = store.current {
+                        LargeCover(track: track)
+                            .shadow(color: .black.opacity(0.5), radius: 24, y: 12)
+                            .scaleEffect(store.playing ? 1 : 0.88)
+                            .animation(.spring(response: 0.45, dampingFraction: 0.75), value: store.playing)
+                            .onTapGesture { withAnimation { showVisualizer = true } }
+                    }
                 }
-                VStack(spacing: 6) {
-                    Text(store.current?.label ?? "Ready to play").font(.title2.bold()).multilineTextAlignment(.center)
-                    Text(store.current?.detail ?? "").foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+                .frame(maxWidth: 520)
+                Spacer(minLength: 0)
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(store.current?.label ?? "Not Playing").font(.title3.bold()).lineLimit(1)
+                        Text(subtitle).font(.body).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if let track = store.current {
+                        Button { Task { await store.toggleStar(track) } } label: {
+                            Image(systemName: store.isStarred(track) ? "star.fill" : "star").font(.title2)
+                                .foregroundStyle(store.isStarred(track) ? .yellow : .white.opacity(0.8)).frame(width: 44, height: 44)
+                        }.accessibilityLabel(store.isStarred(track) ? "Remove from Favorites" : "Add to Favorites")
+                    }
                 }
-                Button("Channel Inspector") { showInspector = true }
-                    .sheet(isPresented: $showInspector) { ChannelInspectorView().environmentObject(store) }
-                VStack(spacing: 0) {
-                    Slider(value: Binding(get: { min(scrubbing ? scrubPosition : store.position, max(store.duration, 0.01)) }, set: { scrubPosition = $0 }), in: 0...max(store.duration, 0.01)) { editing in
-                        if editing { scrubPosition = store.position; scrubbing = true }
-                        else { store.seek(scrubPosition); scrubbing = false }
-                    }.disabled(store.duration <= 0).accessibilityLabel("Playback position")
-                    HStack { Text(time(scrubbing ? scrubPosition : store.position)); Spacer(); Text(time(store.duration)) }
-                        .font(.caption.monospacedDigit()).foregroundStyle(Palette.muted)
-                }
+                ProgressBar(clock: store.clock, seek: store.seek)
                 HStack(spacing: 0) {
-                    control("shuffle", "Shuffle: \(store.shuffle.label)", active: store.shuffle != .off) { store.cycleShuffle() }
+                    control("shuffle", "Shuffle: \(store.shuffle.label)", size: 20, active: store.shuffle != .off) { store.cycleShuffle() }
                     Spacer(minLength: 0)
-                    control("backward.end.fill", "Previous") { store.previous() }
+                    control("backward.fill", "Previous", size: 30) { store.previous() }
                     Spacer(minLength: 0)
                     Button { store.togglePlayback() } label: {
-                        Image(systemName: store.playing ? "pause.fill" : "play.fill").font(.system(size: 26))
-                            .foregroundStyle(Palette.window).frame(width: 64, height: 64).background(.white, in: Circle())
+                        Image(systemName: store.playing ? "pause.fill" : "play.fill").font(.system(size: 30))
+                            .foregroundStyle(.black).frame(width: 72, height: 72).background(.white, in: Circle())
+                            .contentTransition(.symbolEffect(.replace))
                     }.accessibilityLabel(store.playing ? "Pause" : "Play")
                     Spacer(minLength: 0)
-                    control("forward.end.fill", "Next") { store.next() }
+                    control("forward.fill", "Next", size: 30) { store.next() }
                     Spacer(minLength: 0)
-                    control(store.repeatMode == .one ? "repeat.1" : "repeat", "Repeat: \(store.repeatMode.label)", active: store.repeatMode != .off) {
-                        store.cycleRepeat()
-                    }
+                    control(store.repeatMode == .one ? "repeat.1" : "repeat", "Repeat: \(store.repeatMode.label)", size: 20, active: store.repeatMode != .off) { store.cycleRepeat() }
+                }
+                HStack(spacing: 10) {
+                    Image(systemName: "speaker.fill").font(.caption).foregroundStyle(.white.opacity(0.6))
+                    Slider(value: $store.volume, in: 0...1).tint(.white).accessibilityLabel("Kog volume")
+                    Image(systemName: "speaker.wave.3.fill").font(.caption).foregroundStyle(.white.opacity(0.6))
                 }
                 HStack {
-                    control("stop.fill", "Stop") { store.stop() }
-                    Spacer()
                     Button { Task { await store.toggleRadio() } } label: {
-                        Label("Radio", systemImage: "die.face.5.fill").foregroundStyle(store.radio ? Palette.accent : Palette.muted)
-                    }.frame(minHeight: 44).accessibilityValue(store.radio ? "On" : "Off")
+                        Label("Radio", systemImage: "dice.fill").labelStyle(.iconOnly).font(.title3)
+                            .foregroundStyle(store.radio ? Palette.accent : .white.opacity(0.7)).frame(width: 44, height: 44)
+                    }.accessibilityLabel(store.radio ? "Random Radio on" : "Random Radio")
                     Spacer()
-                    if let track = store.current {
-                        control(store.isStarred(track) ? "star.fill" : "star", "Star", active: store.isStarred(track)) { Task { await store.toggleStar(track) } }
-                    }
+                    Button { showInspector = true } label: {
+                        Image(systemName: "slider.horizontal.3").font(.title3).foregroundStyle(.white.opacity(0.7)).frame(width: 44, height: 44)
+                    }.accessibilityLabel("Channel Inspector")
+                    Spacer()
+                    Button { showQueue = true } label: {
+                        Image(systemName: "list.bullet").font(.title3).foregroundStyle(.white.opacity(0.7)).frame(width: 44, height: 44)
+                    }.accessibilityLabel("Up Next")
                 }
-                HStack {
-                    control(store.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", store.muted ? "Unmute" : "Mute") { store.muted.toggle() }
-                    Slider(value: $store.volume, in: 0...1).accessibilityLabel("Kog volume")
-                    Text("\(Int(store.volume * 100))%").font(.caption.monospacedDigit()).frame(width: 40)
-                }
-            }.padding(.horizontal, 20).padding(.bottom, 24).frame(maxWidth: 540).frame(maxWidth: .infinity)
-        }.background(Palette.window.ignoresSafeArea()).presentationDragIndicator(.visible)
+            }
+            .padding(.horizontal, 24).padding(.bottom, 8)
+            .foregroundStyle(.white)
+        }
+        .sheet(isPresented: $showInspector) { ChannelInspectorView().environmentObject(store) }
+        .sheet(isPresented: $showQueue) { UpNextSheet().environmentObject(store).presentationDetents([.medium, .large]) }
+        .sheet(isPresented: $showPlaylist) { if let track = store.current { AddToPlaylistView(tracks: [track]) } }
+        .gesture(DragGesture().onEnded { value in if value.translation.height > 120 { dismiss() } })
     }
-    private func control(_ symbol: String, _ label: String, active: Bool = false, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: symbol).font(.system(size: 21)).foregroundStyle(active ? Palette.accent : .white).frame(width: 44, height: 48) }.accessibilityLabel(label)
+
+    private var subtitle: String {
+        guard let track = store.current else { return "" }
+        return track.detail.isEmpty ? FormatName.of(track) : track.detail
+    }
+
+    /// The cover, blurred, behind everything.
+    private var backdrop: some View {
+        ZStack {
+            Palette.window
+            if let track = store.current, let image = ArtCache.shared.cached(track, large: true) ?? ArtCache.shared.cached(track) {
+                Image(uiImage: image).resizable().scaledToFill().blur(radius: 60).opacity(0.7)
+            }
+            LinearGradient(colors: [.black.opacity(0.15), .black.opacity(0.65)], startPoint: .top, endPoint: .bottom)
+        }
+        .ignoresSafeArea()
+        .animation(.easeInOut(duration: 0.4), value: store.current?.id)
+    }
+
+    private func control(_ symbol: String, _ label: String, size: CGFloat, active: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: size)).foregroundStyle(active ? Palette.accent : .white).frame(width: 52, height: 52)
+        }.accessibilityLabel(label)
+    }
+}
+
+/// The scrubber: watches only the clock, so the rest of the player isn't
+/// redrawn twice a second.
+private struct ProgressBar: View {
+    @ObservedObject var clock: PlaybackClock
+    let seek: (Double) -> Void
+    @State private var scrubbing = false
+    @State private var scrubPosition = 0.0
+
+    var body: some View {
+        let length = max(clock.duration, 0.01)
+        VStack(spacing: 2) {
+            Slider(value: Binding(get: { min(scrubbing ? scrubPosition : clock.position, length) }, set: { scrubPosition = $0 }), in: 0...length) { editing in
+                if editing { scrubPosition = clock.position; scrubbing = true }
+                else { seek(scrubPosition); scrubbing = false }
+            }
+            .tint(.white).disabled(clock.duration <= 0).accessibilityLabel("Playback position")
+            HStack {
+                Text(time(scrubbing ? scrubPosition : clock.position))
+                Spacer()
+                Text("-" + time(max(0, clock.duration - (scrubbing ? scrubPosition : clock.position))))
+            }
+            .font(.caption.monospacedDigit()).foregroundStyle(.white.opacity(0.6))
+        }
     }
     private func time(_ seconds: Double) -> String {
         let value = seconds.isFinite ? max(0, Int(seconds)) : 0
         return value >= 3600 ? String(format: "%d:%02d:%02d", value / 3600, value / 60 % 60, value % 60) : String(format: "%d:%02d", value / 60, value % 60)
+    }
+}
+
+/// What plays next, from the full player.
+private struct UpNextSheet: View {
+    @EnvironmentObject private var store: KogStore
+    var body: some View {
+        NavigationStack {
+            List {
+                let start = max(0, store.currentIndex)
+                ForEach(Array(store.queue.indices.dropFirst(start).prefix(200)), id: \.self) { index in
+                    Button { store.activateQueueIndex(index) } label: { SongRow(track: store.queue[index]) }
+                        .buttonStyle(.plain)
+                        .listRowBackground(index == store.currentIndex ? Palette.raised : Palette.window)
+                }
+            }
+            .listStyle(.plain).scrollContentBackground(.hidden).background(Palette.window)
+            .navigationTitle("Up Next").navigationBarTitleDisplayMode(.inline)
+        }
     }
 }
 
