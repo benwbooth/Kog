@@ -114,9 +114,11 @@ struct ChannelWindow: Codable, Sendable {
             if let row = delta.row, rows.last?.sameContents(as: row) != true { rows.append(row) }
         }
         let cursor = rows.lastIndex(where: { $0.time <= position + 0.000001 })
-        let begin = max(0, (cursor ?? -1) + 1 - 24)
+        // Rows around the current one: enough to fill a phone screen at the
+        // tracker's small font.
+        let begin = max(0, (cursor ?? -1) + 1 - 48)
         return ChannelSnapshot(version: version, description: description, position: position, playing: playing,
-            channels: channels.values.sorted { $0.id < $1.id }, rows: Array(rows.dropFirst(begin).prefix(48)),
+            channels: channels.values.sorted { $0.id < $1.id }, rows: Array(rows.dropFirst(begin).prefix(96)),
             currentRow: cursor.map { $0 - begin }, global: global)
     }
 }

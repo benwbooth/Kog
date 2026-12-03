@@ -204,8 +204,9 @@ private struct ChannelTrackerView: View {
     @State private var widths = [Int: [Int]]()
     @State private var source = ""
     // The Spleen 6x12 pixel font, as in the desktop and web trackers.
-    private let pixel = Font.custom("Spleen 6x12", fixedSize: 12)
-    private let char: CGFloat = 6
+    // 9 pt (not its native 12): more rows and channels on a phone screen.
+    private let pixel = Font.custom("Spleen 6x12", fixedSize: 9)
+    private let char: CGFloat = 4.5
     private let colours: [Color] = [Color(red: 0.93, green: 0.96, blue: 0.97), Color(red: 0.35, green: 0.78, blue: 0.94),
                                     Color(red: 0.56, green: 0.86, blue: 0.49), Color(red: 0.89, green: 0.61, blue: 0.95)]
     private func chars(_ channel: Int) -> [Int] { widths[channel] ?? TrackerColumns.limits.map(\.0) }
@@ -259,13 +260,16 @@ private struct ChannelTrackerView: View {
                             Text(row.global.map { "\($0.name) \($0.value)" }.joined(separator:" ")).lineLimit(1)
                                 .foregroundStyle(Color(red: 0.51, green: 0.83, blue: 0.73))
                         }
-                        .padding(.leading,5).frame(height:15)
+                        .padding(.leading,4).frame(height:11.5)
                         .background(current ? Color(red: 0.11, green: 0.29, blue: 0.37) : index % 4 == 0 ? Color(red: 0.06, green: 0.09, blue: 0.11) : Color.clear)
                         .id(index)
                     }
                 }
                 .font(pixel)
             }
+            // Short content sits at the top-left (a two-way scroll view
+            // centers it, leaving a gap above the rows).
+            .defaultScrollAnchor(.topLeading)
             .background(Color(red: 0.03, green: 0.04, blue: 0.05))
             .onAppear(perform: fit)
             .onChange(of:snapshot.rows) { _,_ in fit() }
