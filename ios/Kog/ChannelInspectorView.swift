@@ -4,7 +4,7 @@ struct ChannelInspectorView: View {
     @EnvironmentObject private var store: KogStore
     @Environment(\.dismiss) private var dismiss
     @State private var snapshot = ChannelSnapshot()
-    @State private var mode = 2
+    @State private var mode = KogInspectorDefaults.mode
     @State private var follow = true
     @State private var identity = ""
     @State private var windows = [ChannelWindow]()
@@ -276,5 +276,17 @@ private struct ChannelTrackerView: View {
             .onChange(of:snapshot.currentRow) { _,index in if follow,let index { reader.scrollTo(index,anchor:UnitPoint(x: 0, y: 0.5)) } }
             .onChange(of:snapshot.rows.first?.time) { _,_ in if follow,let index=snapshot.currentRow { reader.scrollTo(index,anchor:UnitPoint(x: 0, y: 0.5)) } }
         }
+    }
+}
+
+/// Debug builds: `-kogInspectorMode N` opens the inspector on a view
+/// (0 keys, 1 tracker, 2 both, 3 MML, 4 roll) for screenshot runs.
+enum KogInspectorDefaults {
+    static var mode: Int {
+        #if DEBUG
+        if let mode = UserDefaults.standard.object(forKey: "kogInspectorMode") as? Int { return mode }
+        if let text = UserDefaults.standard.string(forKey: "kogInspectorMode"), let mode = Int(text) { return mode }
+        #endif
+        return 2
     }
 }

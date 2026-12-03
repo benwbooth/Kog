@@ -51,20 +51,23 @@ struct PianoRollView: View {
     private static let gutter = 34.0
 
     var body: some View {
+        // The model is a plain class: everything that depends on it sits in
+        // the timeline, which redraws (the empty-roll text outside it never
+        // went away).
         TimelineView(.animation(paused: !playing)) { timeline in
-            Canvas { context, size in
-                let roll = model.view
-                let clock = roll.position + (playing ? min(Self.lead, timeline.date.timeIntervalSince(model.received)) : 0)
-                draw(&context, size: size, roll: roll, clock: clock)
+            ZStack {
+                Canvas { context, size in
+                    let roll = model.view
+                    let clock = roll.position + (playing ? min(Self.lead, timeline.date.timeIntervalSince(model.received)) : 0)
+                    draw(&context, size: size, roll: roll, clock: clock)
+                }
+                if model.view.lanes.isEmpty {
+                    Text(playing ? "Waiting for notes…" : "Play a song to see its notes.").font(.caption).foregroundStyle(Palette.muted)
+                }
             }
         }
         .background(Color(red: 0.059, green: 0.090, blue: 0.110))
         .clipShape(RoundedRectangle(cornerRadius: 10))
-        .overlay {
-            if model.view.lanes.isEmpty {
-                Text(playing ? "Waiting for notes…" : "Play a song to see its notes.").font(.caption).foregroundStyle(Palette.muted)
-            }
-        }
     }
 
     private struct Band { var lanes: [Int]; var low: Double; var high: Double; var top: Double; var height: Double }
