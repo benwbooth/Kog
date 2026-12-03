@@ -127,6 +127,9 @@ struct NowPlayingView: View {
         .sheet(isPresented: $showQueue) { UpNextSheet().environmentObject(store).presentationDetents([.medium, .large]) }
         .sheet(isPresented: $showPlaylist) { if let track = store.current { AddToPlaylistView(tracks: [track]) } }
         .gesture(DragGesture().onEnded { value in if value.translation.height > 120 { dismiss() } })
+        #if DEBUG
+        .onAppear { if UserDefaults.standard.bool(forKey: "kogInspector") { Task { try? await Task.sleep(for: .seconds(2)); showInspector = true } } }
+        #endif
     }
 
     private var subtitle: String {
