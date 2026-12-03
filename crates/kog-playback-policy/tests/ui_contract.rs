@@ -157,3 +157,23 @@ fn application_sessions_match_across_native_and_wire_ports() {
         }
     }
 }
+
+#[test]
+fn kept_session_sends_queue_only_when_it_changes() {
+    use kog_playback_policy::session::dispatch_json;
+    use serde_json::{Value, json};
+    let call = |command: Value| -> Value {
+        serde_json::from_str(&dispatch_json(&json!({"session_id":"kept-test","incarnation":7,"keep":true,"command":command}).to_string()).unwrap()).unwrap()
+    };
+    let first = call(json!({"op":"append","tracks":[{"kind":"local","path":"/a.nsf"}],"action":"add_to_queue"}));
+    assert_eq!(first["queue_changed"], true);
+    assert_eq!(first["snapshot"]["queue"].as_array().unwrap().len(), 1);
+    assert!(first.get("state").is_none());
+    let second = call(json!({"op":"volume","value":0.5}));
+    assert_eq!(second["queue_changed"], false);
+    assert!(second["snapshot"].get("queue").is_none());
+    assert_eq!(second["snapshot"]["volume"], 0.5);
+    let third = call(json!({"op":"clear"}));
+    assert_eq!(third["queue_changed"], true);
+    assert_eq!(third["snapshot"]["queue"].as_array().unwrap().len(), 0);
+}

@@ -2571,8 +2571,22 @@ pub fn dispatch_json(input: &str) -> Result<String, String> {
         command: Option<Command<Value>>,
         #[serde(default)]
         restore: Option<Value>,
+        /// Keep the session here between calls instead of round-tripping
+        /// its state: the reply then has no `state`, no `checkpoint` unless
+        /// asked for, and leaves out the queue, row ids and workspace while
+        /// they are what the last reply sent (`queue_changed` and
+        /// `workspace_changed` say when they're there). A phone playing a
+        /// long queue would otherwise send it back and forth several times
+        /// on every progress tick.
+        #[serde(default)]
+        keep: bool,
+        #[serde(default)]
+        checkpoint: bool,
     }
     let request: Request = serde_json::from_str(input).map_err(|e| e.to_string())?;
+    if request.keep {
+        return dispatch_kept(request.session_id, request.incarnation, request.command, request.restore, request.checkpoint);
+    }
     let mut session = match request.state.filter(|s| !s.is_empty()) {
         Some(state) => serde_json::from_str::<Session<Value>>(&state).map_err(|e| e.to_string())?,
         None => Session::new(
@@ -2597,4 +2611,66 @@ pub fn dispatch_json(input: &str) -> Result<String, String> {
         "snapshot":session.snapshot(),"effects":effects,"checkpoint":session.checkpoint()}),
     )
     .map_err(|e| e.to_string())
+}
+
+struct Kept {
+    session: Session<Value>,
+    queue_hash: Option<u64>,
+    workspace_hash: Option<u64>,
+}
+
+fn kept_sessions() -> &'static std::sync::Mutex<std::collections::HashMap<(String, u64), Kept>> {
+    static SESSIONS: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<(String, u64), Kept>>> =
+        std::sync::OnceLock::new();
+    SESSIONS.get_or_init(Default::default)
+}
+
+fn value_hash(value: &Value) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    value.to_string().hash(&mut hasher);
+    hasher.finish()
+}
+
+fn dispatch_kept(
+    id: String,
+    incarnation: u64,
+    command: Option<Command<Value>>,
+    restore: Option<Value>,
+    checkpoint: bool,
+) -> Result<String, String> {
+    let mut sessions = kept_sessions().lock().map_err(|_| "Session lock poisoned".to_owned())?;
+    let kept = sessions.entry((id.clone(), incarnation)).or_insert_with(|| Kept {
+        session: Session::new(id, incarnation, ShuffleMode::Off, RepeatMode::Off),
+        queue_hash: None,
+        workspace_hash: None,
+    });
+    if let Some(value) = restore {
+        kept.session.restore(value, |v| Ok(v.clone()))?;
+        kept.queue_hash = None;
+        kept.workspace_hash = None;
+    }
+    let effects = command.map(|command| kept.session.dispatch(command)).unwrap_or_default();
+    let mut snapshot = serde_json::to_value(kept.session.snapshot()).map_err(|e| e.to_string())?;
+    let object = snapshot.as_object_mut().ok_or("Invalid snapshot")?;
+    let queue = serde_json::json!([object.get("queue"), object.get("row_ids")]);
+    let queue_hash = value_hash(&queue);
+    let queue_changed = kept.queue_hash != Some(queue_hash);
+    if !queue_changed {
+        object.remove("queue");
+        object.remove("row_ids");
+    }
+    kept.queue_hash = Some(queue_hash);
+    let workspace_hash = object.get("workspace").map(value_hash);
+    let workspace_changed = kept.workspace_hash != workspace_hash;
+    if !workspace_changed {
+        object.remove("workspace");
+    }
+    kept.workspace_hash = workspace_hash;
+    let mut reply = serde_json::json!({"snapshot":snapshot,"effects":effects,
+        "queue_changed":queue_changed,"workspace_changed":workspace_changed});
+    if checkpoint {
+        reply["checkpoint"] = kept.session.checkpoint();
+    }
+    serde_json::to_string(&reply).map_err(|e| e.to_string())
 }
