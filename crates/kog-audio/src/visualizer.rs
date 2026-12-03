@@ -85,6 +85,19 @@ impl AudioTap {
     }
 }
 
+/// The desktop visualizer's frame from any run of samples (the newest
+/// last): the scope's last 256 samples and the 40 spectrum bands, for a
+/// frontend that keeps its own sample window (iOS).
+pub fn analyze(samples: &[f32], rate: u32) -> (Vec<f32>, Vec<f32>) {
+    let mut window = [0.0_f32; SIZE];
+    let take = samples.len().min(SIZE);
+    window[SIZE - take..].copy_from_slice(&samples[samples.len() - take..]);
+    for sample in &mut window {
+        *sample = if sample.is_finite() { sample.clamp(-1.0, 1.0) } else { 0.0 };
+    }
+    (window[SIZE - 256..].to_vec(), spectrum(&window, rate))
+}
+
 fn spectrum(samples: &[f32; SIZE], rate: u32) -> Vec<f32> {
     let mut real = [0.0_f32; SIZE];
     let mut imag = [0.0_f32; SIZE];

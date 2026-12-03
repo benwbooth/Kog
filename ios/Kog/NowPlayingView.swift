@@ -8,7 +8,8 @@ struct NowPlayingView: View {
     @State private var showInspector = false
     @State private var showQueue = false
     @State private var showPlaylist = false
-    @State private var spectrum = false
+    @AppStorage("visualizer_mode") private var visualizerMode = VisualizerMode.spectrum.rawValue
+    private var mode: VisualizerMode { VisualizerMode(rawValue: visualizerMode) ?? .spectrum }
     init(initialVisualization: Bool = false) { _showVisualizer = State(initialValue: initialVisualization) }
 
     var body: some View {
@@ -41,10 +42,21 @@ struct NowPlayingView: View {
                 Group {
                     if showVisualizer {
                         VStack(spacing: 10) {
-                            WaveformView(audio: store.visualization, spectrum: spectrum, playing: store.playing)
+                            VisualizerView(audio: store.visualization, mode: mode, playing: store.playing)
                                 .aspectRatio(1, contentMode: .fit)
-                                .background(.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 14))
-                            Picker("Visualizer", selection: $spectrum) { Text("Waveform").tag(false); Text("Spectrum").tag(true) }.pickerStyle(.segmented)
+                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .onTapGesture { withAnimation { showVisualizer = false } }
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 8) {
+                                    ForEach(VisualizerMode.allCases) { option in
+                                        Button { visualizerMode = option.rawValue } label: {
+                                            Label(option.label, systemImage: option.symbol).font(.caption.weight(.semibold))
+                                                .padding(.horizontal, 10).padding(.vertical, 7)
+                                                .background(option == mode ? Palette.accent.opacity(0.35) : .white.opacity(0.1), in: Capsule())
+                                        }.buttonStyle(.plain)
+                                    }
+                                }
+                            }
                         }
                     } else if let track = store.current {
                         LargeCover(track: track)

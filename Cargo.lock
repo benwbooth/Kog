@@ -1788,7 +1788,9 @@ version = "0.11.4"
 dependencies = [
  "kog-audio",
  "kog-core",
+ "kog-inspection",
  "kog-server",
+ "serde",
  "serde_json",
  "tempfile",
  "zip",

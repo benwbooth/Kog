@@ -105,7 +105,7 @@ struct QueueView: View {
                 if current {
                     RoundedRectangle(cornerRadius: 6).fill(.black.opacity(0.45)).frame(width: 44, height: 44)
                     if store.playing {
-                        WaveformView(audio: store.visualization, playing: true).frame(width: 30, height: 22)
+                        LevelMeter(audio: store.visualization, playing: true).frame(width: 24, height: 18)
                     } else {
                         Image(systemName: "pause.fill").font(.caption).foregroundStyle(.white)
                     }

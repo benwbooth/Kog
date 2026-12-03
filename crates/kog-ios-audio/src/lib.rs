@@ -11,6 +11,7 @@ use kog_audio::streaming::PcmReader;
 
 mod catalog;
 mod library;
+mod visual;
 
 /// Platform-neutral playback commands. The caller frees the reply with
 /// `kog_audio_string_free`, just like catalog replies.

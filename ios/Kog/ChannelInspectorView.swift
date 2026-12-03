@@ -11,12 +11,14 @@ struct ChannelInspectorView: View {
     @State private var pending: Task<Void, Never>?
     @State private var requestGeneration = 0
     @State private var lastRequest = Date.distantPast
+    @State private var roll = PianoRollModel()
+    @State private var rollSeparate = true
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 10) {
                 Picker("Inspector view", selection: $mode) {
-                    Text("Keyboards").tag(0); Text("Tracker").tag(1); Text("Both").tag(2); Text("MML").tag(3)
+                    Text("Keys").tag(0); Text("Tracker").tag(1); Text("Both").tag(2); Text("MML").tag(3); Text("Roll").tag(4)
                 }.pickerStyle(.segmented)
                 Text(snapshot.description.backend).font(.caption.bold()).foregroundStyle(Palette.accent)
                 Text(snapshot.description.detail).font(.caption2).foregroundStyle(Palette.muted)
@@ -24,6 +26,10 @@ struct ChannelInspectorView: View {
                 if mode == 3 {
                     Toggle("Follow playback", isOn: $follow).font(.caption)
                     MmlScoreView(follow: follow).frame(maxHeight: .infinity)
+                }
+                if mode == 4 {
+                    Toggle("A roll per channel", isOn: $rollSeparate).font(.caption)
+                    PianoRollView(model: roll, playing: store.playing, separate: rollSeparate).frame(maxHeight: .infinity)
                 }
                 if mode == 0 || mode == 2 {
                     ScrollView {
@@ -46,6 +52,7 @@ struct ChannelInspectorView: View {
             .task {
                 while !Task.isCancelled {
                     await update()
+                    if mode == 4 { roll.update(snapshot) }
                     try? await Task.sleep(nanoseconds: 33_000_000)
                 }
             }
