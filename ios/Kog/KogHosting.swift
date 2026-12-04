@@ -19,6 +19,18 @@ public enum KogHost {
     /// The server to use while Settings has none (the host's own server).
     /// Settings can still change it.
     public static var defaultServer: String?
+    /// The server Kog talks to (Settings', else `defaultServer`), for the
+    /// host's connection light. Read from the preferences once, then kept
+    /// up to date by Settings.
+    public static var server: String {
+        if let cachedServer { return cachedServer }
+        let s = KogStore.savedServer
+        cachedServer = s
+        return s
+    }
+    static var cachedServer: String?
+    /// Called after Settings saves a different server.
+    public static var serverChanged: (() -> Void)?
 
     /// The host gave the audio to another of its apps.
     public static func pause() {

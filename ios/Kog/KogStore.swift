@@ -249,6 +249,9 @@ final class KogStore: ObservableObject {
     func saveSettings() {
         server = server.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         KogPreferences.standard.set(server, forKey: "server")
+        let wasServer = KogHost.cachedServer
+        KogHost.cachedServer = KogStore.savedServer
+        if wasServer != KogHost.cachedServer { KogHost.serverChanged?() }
         KogPreferences.standard.set(username, forKey: "username")
         KogPreferences.standard.set(codec, forKey: "codec")
         Secrets.write("token", token)
