@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+acorn=${ACORN_DIR:-$(cd "$root/../../acorn" && pwd)}
+args=$(printf '%q ' "$@")
+pre=""
+[[ ${1:-} == dev ]] && pre="'$root/scripts/build-rust.sh' && "
+exec nix run "$acorn" -- -c "cd '$root' && ${pre}xtool $args"
