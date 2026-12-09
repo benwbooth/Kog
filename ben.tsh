@@ -1,11 +1,11 @@
 # benOS tile manifest (flake.nix equivalent)
-def build {out src dep_qt6_base} -> None
+def build {out src dep_qt6} -> None
   import os
   from pathlib import Path
   import shutil
   os.chdir $src
   $env.CARGO_TARGET_DIR = /build/target
-  $env.QMAKE = str ($dep_qt6_base / bin / qmake6)
+  $env.QMAKE = str ($dep_qt6 / bin / qmake6)
   \cargo build --release
   out_bin = $out / bin
   out_bin.mkdir parents=True exist_ok=True
@@ -21,7 +21,7 @@ def tile {pkgs} =
   description = "Kog cross-platform music player"
   kind = rust
   network = True
-  inputs = [$pkgs.seed_toolchain $pkgs.seed_utils $pkgs.pkgconf $pkgs.rust $pkgs.ca_certificates $pkgs.qt6_base $pkgs.qt6_declarative $pkgs.qt6_wayland $pkgs.qt6_svg]
+  inputs = [$pkgs.seed_toolchain $pkgs.seed_utils $pkgs.pkgconf $pkgs.rust $pkgs.ca_certificates $pkgs.mold $pkgs.libglvnd $pkgs.qt6]
   inherit build
 
 _cfg =
@@ -34,8 +34,9 @@ _cfg =
     "XDG_CACHE_HOME=/cache"
     "HOME=/data"
     "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt"
+    "TZDIR=/usr/share/zoneinfo"
   ]
 
 images =
-  docker = buildLayeredImage name="kog-server" tag="latest" contents=["kog" "ca-certificates"] extra_dirs=["config" "data" "cache"] config=$_cfg
-  stream = streamLayeredImage name="local/kog-server" tag="latest" contents=["kog" "ca-certificates"] extra_dirs=["config" "data" "cache"] config=$_cfg
+  docker = buildLayeredImage name="kog-server" tag="latest" contents=["kog" "ca-certificates" "tzdata"] extra_dirs=["config" "data" "cache"] config=$_cfg
+  stream = streamLayeredImage name="local/kog-server" tag="latest" contents=["kog" "ca-certificates" "tzdata"] extra_dirs=["config" "data" "cache"] config=$_cfg
