@@ -1,0 +1,41 @@
+# benOS tile manifest (flake.nix equivalent)
+def build {out src dep_qt6_base} -> None
+  import os
+  from pathlib import Path
+  import shutil
+  os.chdir $src
+  $env.CARGO_TARGET_DIR = /build/target
+  $env.QMAKE = str ($dep_qt6_base / bin / qmake6)
+  \cargo build --release
+  out_bin = $out / bin
+  out_bin.mkdir parents=True exist_ok=True
+  rel = Path /build/target/release
+  for p in (rel.iterdir)
+    if (p.is_file) and not (p.is_symlink) and (((p.stat).st_mode & 0o111) != 0) and not ($p.suffix in [".so" ".a" ".rlib" ".d" ".rmeta"])
+      dst = $out_bin / $p.name
+      _ = shutil.copy2 $p $dst
+      dst.chmod 0o755
+
+def tile {pkgs} =
+  name = kog
+  description = "Kog cross-platform music player"
+  kind = rust
+  network = True
+  inputs = [$pkgs.seed_toolchain $pkgs.seed_utils $pkgs.pkgconf $pkgs.rust $pkgs.ca_certificates $pkgs.qt6_base $pkgs.qt6_declarative $pkgs.qt6_wayland $pkgs.qt6_svg]
+  inherit build
+
+_cfg =
+  Entrypoint = ["/bin/kog-server"]
+  ExposedPorts =
+    "8420/tcp" = {}
+  Env = [
+    "XDG_CONFIG_HOME=/config"
+    "XDG_DATA_HOME=/data"
+    "XDG_CACHE_HOME=/cache"
+    "HOME=/data"
+    "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt"
+  ]
+
+images =
+  docker = buildLayeredImage name="kog-server" tag="latest" contents=["kog" "ca-certificates"] extra_dirs=["config" "data" "cache"] config=$_cfg
+  stream = streamLayeredImage name="local/kog-server" tag="latest" contents=["kog" "ca-certificates"] extra_dirs=["config" "data" "cache"] config=$_cfg
