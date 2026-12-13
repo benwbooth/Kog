@@ -1,0 +1,133 @@
+## Auto-ported from guide.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import text
+
+## The Kog MML guide in the terminal: chapters on the left, text on the right.
+# use super::{Key,Surface,paint}
+# use kog_audio::inspection::guide::CHAPTERS
+# rs:guide.rs:6
+struct Guide
+  open: bool
+  chapter: i64
+  scroll: i64
+
+def Guide_default -> Guide
+  Guide
+    open: false
+    chapter: 0
+    scroll: 0
+
+## Plain-text lines for a chapter: headings marked for emphasis, code kept
+## as is, inline Markdown markers removed, paragraphs wrapped to `width`.
+# rs:guide.rs:14
+def layout markdown:String width:i64 -> Array[Tuple[String, Surface, bool]]
+  mut width = width.rs_compat.max_i64 20
+  mut lines = []
+  mut code = false
+  mut paragraph = ""
+  mut flush = fn (paragraph_in, lines_in)
+    mut paragraph = paragraph_in
+    mut lines = lines_in
+    if paragraph.is_empty
+      return 0
+    mut line = ""
+    for word in paragraph.split_whitespace
+      if not line.is_empty and (((line.rs_compat.str_chars.count + 1) + word.rs_compat.str_chars.count) > width)
+        lines.push [take line, Surface.Main, false]
+      if not line.is_empty
+        line.push " "
+      line += word
+    if not line.is_empty
+      lines.push [line, Surface.Main, false]
+    paragraph.clear
+  mut plain = fn (text) = ((text.replace ["**", ""]).replace ["`", ""]).replace ["\\|", "|"]
+  for raw in markdown.lines
+    if raw.trim_start.starts_with "```"
+      flush paragraph lines
+      code = not code
+      continue
+    if code
+      lines.push ["  $raw", Surface.Accent, false]
+      continue
+    mut trimmed = raw.trim
+    if trimmed.is_empty
+      flush paragraph lines
+      lines.push ["", Surface.Main, false]
+    else
+      _if0 = trimmed.rs_compat.str_strip_prefix "# "
+      if _if0.is_some
+        mut heading = _if0.unwrap
+        flush paragraph lines
+        lines.push [(plain heading).to_upper, Surface.Header, true]
+      else
+        _if1 = trimmed.rs_compat.str_strip_prefix "## "
+        if _if1.is_some
+          mut heading = _if1.unwrap
+          flush paragraph lines
+          lines.push [plain heading, Surface.Header, true]
+        elif trimmed.starts_with "|"
+          flush paragraph lines
+          if not (trimmed.starts_with "| ---")
+            lines.push [plain trimmed, Surface.Main, false]
+        elif trimmed.starts_with "- " or ((trimmed.rs_compat.str_chars.next.is_some_and (fn (c) = c.is_ascii_digit) and trimmed.contains ". ") and (raw == trimmed))
+          flush paragraph lines
+          paragraph += plain trimmed
+        else
+          if not paragraph.is_empty
+            paragraph.push " "
+          paragraph += plain trimmed
+  flush paragraph lines
+  lines
+
+# --- impl Guide (rs:guide.rs:78) ---
+# rs:guide.rs:79
+def Guide_key inout self:Guide key:Key -> i64
+  _m2 = key
+  match _m2
+    Key.Esc -> self.open = false
+    Key.Left ->
+      self.chapter = self.chapter.rs_compat.saturating_sub 1
+      self.scroll = 0
+    Key.Right ->
+      self.chapter = (self.chapter + 1).rs_compat.min_i64 (CHAPTERS.length - 1)
+      self.scroll = 0
+    Key.Up -> self.scroll = self.scroll.rs_compat.saturating_sub 1
+    Key.Down -> self.scroll += 1
+    Key.PageUp -> self.scroll = self.scroll.rs_compat.saturating_sub 16
+    Key.PageDown -> self.scroll += 16
+    Key.Home -> self.scroll = 0
+    _ ->
+      0
+
+# rs:guide.rs:99
+def Guide_draw inout self:Guide inout out:String size:Array[i64] -> i64
+  _tup3 = size
+  mut width = _tup3[0]
+  mut height = _tup3[1]
+  for y in 1..=height
+    paint out y 1 (" ".rs_compat.str_repeat width) width Surface.Main false
+  paint out 1 2 "Kog MML Guide" (width - 3) Surface.Accent true
+  mut list = rs_compat.if_else (width >= 70) 32 0
+  if list > 0
+    for _for4 in CHAPTERS.enumerate.take (height.rs_compat.saturating_sub 4)
+      mut index = _for4[0]
+      mut chapter = _for4[1]
+      mut surface = rs_compat.if_else (index == self.chapter) Surface.Selected Surface.Muted
+      paint out (3 + index) 2 chapter.title (list - 2) surface (index == self.chapter)
+  mut x = 2 + list
+  mut text_width = width.rs_compat.saturating_sub (x + 2)
+  mut lines = layout CHAPTERS[self.chapter].markdown text_width
+  mut rows = height.rs_compat.saturating_sub 4
+  self.scroll = self.scroll.rs_compat.min_i64 (lines.length.rs_compat.saturating_sub rows)
+  for _for5 in ((lines.skip self.scroll).take rows).enumerate
+    mut n = _for5[0]
+    mut line = _for5[1][0]
+    mut surface = _for5[1][1]
+    mut bold = _for5[1][2]
+    paint out (3 + n) x line text_width surface bold
+  paint out height 2 "Chapter ${self.chapter + 1} of ${CHAPTERS.length} · ←/→ chapters · ↑↓ PgUp/PgDn scroll · G or Esc close" (width - 3) Surface.Muted false
+

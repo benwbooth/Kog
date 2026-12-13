@@ -1,0 +1,159 @@
+## Auto-ported from looping.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## How long looping songs play: emulated formats (VGM, NSF, SPC, KSS, ...)
+## loop forever unless told when to stop. One process-wide choice, saved
+## with Kog's preferences and read by every decoder that loops.
+# use std::sync::atomic::{AtomicU32,Ordering}
+# use std::time::Duration
+# rs:looping.rs:8
+def SETTING_FILE -> String
+  "loop-policy"
+## Songs without any length information play this long under the loop
+## counts (Once, Twice), as they always have.
+# rs:looping.rs:12
+def UNTIMED_LENGTH -> Duration
+  rs_compat.Duration_from_secs 150
+# rs:looping.rs:15
+enum LoopPolicy
+  Once
+  Twice
+  Minutes(i64)
+
+## Every choice, in the order the settings show them.
+# rs:looping.rs:28
+def CHOICES -> Array[LoopPolicy]
+  [LoopPolicy.Once, LoopPolicy.Twice, LoopPolicy.Minutes 2, LoopPolicy.Minutes 3, LoopPolicy.Minutes 5]
+# --- impl LoopPolicy (rs:looping.rs:36) ---
+# rs:looping.rs:37
+def LoopPolicy_setting_value self:LoopPolicy -> String
+  _m0 = self
+  match _m0
+    Self.Once -> "once"
+    Self.Twice -> "twice"
+    Self.Minutes(minutes) -> "${minutes}min"
+
+# rs:looping.rs:45
+def LoopPolicy_from_setting value:String -> Option[LoopPolicy]
+  _m1 = value.trim
+  match _m1
+    "once" -> Some LoopPolicy.Once
+    "twice" -> Some LoopPolicy.Twice
+    _ ->
+      mut other = _m1
+      (((other.rs_compat.str_strip_suffix "min").and_then (fn (minutes) = minutes.parse.ok)) |> filter (fn (minutes) = (1..=60).contains minutes)) |> map LoopPolicy.Minutes
+
+# rs:looping.rs:57
+def LoopPolicy_label self:LoopPolicy -> String
+  _m2 = self
+  match _m2
+    Self.Once -> "Play once"
+    Self.Twice -> "Loop once more"
+    Self.Minutes(minutes) -> "Loop for $minutes minutes"
+
+# rs:looping.rs:66
+def LoopPolicy_next self:LoopPolicy -> LoopPolicy
+  mut at = (CHOICES.position (fn (choice) = choice == self)) ?? 0
+  CHOICES[(at + 1) % CHOICES.length]
+
+# rs:looping.rs:73
+def LoopPolicy_loops self:LoopPolicy intro:Duration loop_length:Duration -> i64
+  _m3 = self
+  match _m3
+    Self.Once -> 1
+    Self.Twice -> 2
+    Self.Minutes(minutes) ->
+      mut limit = rs_compat.Duration_from_secs (u64_from minutes * 60)
+      if loop_length.is_zero
+        return 1
+      mut remaining = (limit.rs_compat.saturating_sub intro).as_secs_f64
+      (remaining / loop_length.as_secs_f64).round.rs_compat.clamp_i64 1.0 1000.0
+
+# rs:looping.rs:90
+def LoopPolicy_fixed_loops self:LoopPolicy -> i64
+  _m4 = self
+  match _m4
+    Self.Once -> 1
+    _ -> 2
+
+# rs:looping.rs:98
+def LoopPolicy_fade self:LoopPolicy -> Duration
+  _m5 = self
+  match _m5
+    Self.Once -> rs_compat.Duration_from_secs 4
+    _ -> rs_compat.Duration_from_secs 8
+
+# rs:looping.rs:106
+def LoopPolicy_untimed_length self:LoopPolicy -> Duration
+  _m6 = self
+  match _m6
+    Self.Minutes(minutes) -> rs_compat.Duration_from_secs (u64_from minutes * 60)
+    _ -> UNTIMED_LENGTH
+
+# rs:looping.rs:113
+def LoopPolicy_encode self:LoopPolicy -> i64
+  _m7 = self
+  match _m7
+    Self.Once -> 1
+    Self.Twice -> 2
+    Self.Minutes(minutes) -> 1000 + minutes
+
+# rs:looping.rs:121
+def LoopPolicy_decode value:i64 -> LoopPolicy
+  _m8 = value
+  match _m8
+    2 -> LoopPolicy.Twice
+    _ ->
+      if (_m8 >= 1001 and _m8 <= 1060)
+        LoopPolicy.Minutes (value - 1000)
+    _ -> LoopPolicy.Once
+
+# rs:looping.rs:130
+def CURRENT -> AtomicU32
+  rs_compat.atomic_new 1
+## The policy decoders follow in this process.
+# rs:looping.rs:133
+def current -> LoopPolicy
+  LoopPolicy_decode (CURRENT.load 0)
+
+## Use `policy` for songs opened from now on.
+# rs:looping.rs:138
+def set policy:LoopPolicy -> i64
+  CURRENT.store policy.encode 0
+
+## The saved choice, or the default.
+# rs:looping.rs:143
+def saved -> LoopPolicy
+  ((crate_settings_load_text SETTING_FILE).and_then (fn (value) = LoopPolicy_from_setting value)).unwrap_or_default
+
+## Apply the saved choice to this process.
+# rs:looping.rs:150
+def load -> LoopPolicy
+  mut policy = saved
+  set policy
+  policy
+
+## Save `policy` and apply it to this process.
+# rs:looping.rs:157
+def save policy:LoopPolicy -> Result[i64, String]
+  set policy
+  crate_settings_save_text SETTING_FILE policy.setting_value
+
+# --- mod tests (rs:looping.rs:163) ---
+# use super::*
+# rs:looping.rs:167
+def settings_round_trip_and_loop_counts -> i64
+  for choice in CHOICES
+    assert_eq_macro (LoopPolicy_from_setting choice.setting_value) (Some choice)
+    assert_eq_macro (LoopPolicy_decode choice.encode) choice
+  mut intro = rs_compat.Duration_from_secs 20
+  mut body = rs_compat.Duration_from_secs 40
+  assert_eq_macro (LoopPolicy.Once.loops intro body) 1
+  assert_eq_macro (LoopPolicy.Twice.loops intro body) 2
+  assert_eq_macro ((LoopPolicy.Minutes 2).loops intro body) 3
+  assert_eq_macro ((LoopPolicy.Minutes 3).loops intro body) 4
+

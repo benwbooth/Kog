@@ -1,0 +1,230 @@
+## Auto-ported from MacMenuItem.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls . Basic
+# qml_import QtQuick . Shapes
+# qml:MacMenuItem.qml:15 (MenuItem)
+ui.MenuItem
+  id = mi
+  mut shortcutText: String = ""
+  mut shortcut: Any = undefined
+  mut iconName: String = icon.name or ""
+  mut radio: bool = false
+  mut swatch: String = "transparent"
+  implicitHeight = visible ? st.rowHeight : 0
+  height = visible ? implicitHeight : 0
+  mut styleHint: MacMenuStyle = null
+  st: MacMenuStyle = styleHint ? styleHint : menu and menu.macStyle ? menu.macStyle : ownStyle()
+  _own: Any = ({ }
+  # qml:MacMenuItem.qml:37
+  def ownStyle -> Any
+    { if(!_own.style) _own.style = ownStyleMaker.createObject(mi, { window : mi.palette.window, highlight : mi.palette.highlight }) return _own.style }
+  # qml:MacMenuItem.qml:42 (Component)
+  ui.Component
+    id = ownStyleMaker
+    # qml:MacMenuItem.qml:42 (MacMenuStyle)
+    ui.MacMenuStyle
+  gutter: bool = menu and menu.gutter != = undefined ? menu.gutter : true
+  label: String = text.split("\t")[0]
+  tabKey: String = text.indexOf("\t") >= 0 ? text.split("\t")[1] : ""
+  keyText: String = subMenu ? "" : st.pcShortcut(shortcutText != = "" ? shortcutText : tabKey != = "" ? tabKey : keyReader.item ? keyReader.item.nativeText : "")
+  _key: Any = shortcut != = undefined and shortcut != = null and shortcut != = "" ? shortcut : action and action.shortcut != = undefined and action.shortcut != = null and action.shortcut != = "" ?
+  action.shortcut = undefined
+  # qml:MacMenuItem.qml:54 (Loader)
+  ui.Loader
+    id = keyReader
+    active = mi._key != = undefined and mi.shortcutText == = "" and mi.tabKey == = ""
+    sourceComponent:
+      # qml:MacMenuItem.qml:57 (Shortcut)
+      ui.Shortcut
+        enabled = false
+        sequences = mi._key == = undefined ?[] :[mi._key]
+  mut chosen: bool = false
+  mut blinkOff: bool = false
+  lit: bool = enabled and !blinkOff and(highlighted or chosen)
+  onTriggered = if(!subMenu and menu and menu.macStyle) { chosen = true; blink.restart(); if(menu.choose) menu.choose() }
+  # qml:MacMenuItem.qml:69 (SequentialAnimation)
+  ui.SequentialAnimation
+    id = blink
+    # qml:MacMenuItem.qml:71 (PropertyAction)
+    ui.PropertyAction
+      target = mi
+      mut blinkOff: : = None
+      value = true
+    # qml:MacMenuItem.qml:72 (PauseAnimation)
+    ui.PauseAnimation
+      duration = mi.st.blinkMs
+    # qml:MacMenuItem.qml:73 (PropertyAction)
+    ui.PropertyAction
+      target = mi
+      mut blinkOff: : = None
+      value = false
+    # qml:MacMenuItem.qml:74 (PauseAnimation)
+    ui.PauseAnimation
+      duration = mi.st.blinkMs * 4
+    # qml:MacMenuItem.qml:75 (PropertyAction)
+    ui.PropertyAction
+      target = mi
+      mut chosen: : = None
+      value = false
+  textColor: String = !enabled ? st.fgDisabled : lit ? st.accentText : st.fg
+  implicitWidth = Math.max(st.minWidth - 2 * st.padding,(gutter ? st.gutter : st.textInset) + label.implicitWidth +(keyText != = "" ? key.implicitWidth + Math.round(28 * st.pt) : 0) +(subMenu ? Math.round(26 * st.pt) : 0) + st.textInset)
+  padding = 0
+  leftPadding = 0
+  rightPadding = 0
+  topPadding = 0
+  bottomPadding = 0
+  spacing = 0
+  hoverEnabled = true
+  font.family = st.family
+  font.pixelSize = st.fontSize
+  indicator:
+    # qml:MacMenuItem.qml:94 (Item)
+    ui.Box
+  arrow:
+    # qml:MacMenuItem.qml:95 (Item)
+    ui.Box
+  background:
+    # qml:MacMenuItem.qml:96 (Rectangle)
+    ui.Rect
+      radius = mi.st.selectionRadius
+      color = mi.st.accent
+      opacity = mi.lit ? 1 : 0 Behavior on
+      opacity:
+        enabled = !mi.lit and !mi.blinkOff
+        duration = 70
+# qml:MacMenuItem.qml:102 (contentItem)
+ui.contentItem
+# qml:MacMenuItem.qml:102 (:)
+ui.:
+# qml:MacMenuItem.qml:102 (Item)
+ui.Box
+  # qml:MacMenuItem.qml:104 (Item)
+  ui.Box
+    id = column
+    x = Math.round(5 * mi.st.pt)
+    width = mi.st.gutter - x
+    height = parent.height
+    visible = mi.gutter
+    # qml:MacMenuItem.qml:111 (Rectangle)
+    ui.Rect
+      x = (parent.width - width) / 2 - 2
+      y = (parent.height - height) / 2
+      width = 22
+      height = 22
+      radius = 5
+      color = mi.lit ? Qt.rgba(1, 1, 1, 0.25) : mi.st.accentDim
+      visible = mi.checkable and mi.checked and mi.iconName != = ""
+    # qml:MacMenuItem.qml:118 (Text)
+    ui.Label
+      x = (parent.width - width) / 2 - 2
+      anchors.verticalCenter = parent.verticalCenter
+      anchors.verticalCenterOffset = 0.001
+      visible = mi.checkable and mi.checked and mi.iconName == = "" and mi.swatch.a == = 0
+      text = mi.radio ? "●" : "✓"
+      color = mi.textColor
+      font.family = mi.st.family
+      font.pixelSize = mi.radio ? Math.round(mi.st.fontSize * 0.6) : mi.st.fontSize
+      font.weight = Font.DemiBold
+      renderType = Text.NativeRendering
+    # qml:MacMenuItem.qml:130 (Rectangle)
+    ui.Rect
+      x = (parent.width - width) / 2 - 2
+      y = (parent.height - height) / 2
+      width = 11
+      height = 11
+      radius = 6
+      visible = mi.swatch.a > 0
+      color = mi.swatch
+      border.width = mi.checkable and mi.checked ? 2 : 1
+      border.color = mi.checkable and mi.checked ? mi.textColor : Qt.rgba(0, 0, 0, 0.2)
+    # qml:MacMenuItem.qml:140 (Loader)
+    ui.Loader
+      anchors.fill = parent
+      active = mi.iconName != = "" and mi.swatch.a == = 0
+      sourceComponent:
+        # qml:MacMenuItem.qml:143 (MacMenuIcon)
+        ui.MacMenuIcon
+          id = rowIcon
+          x = (parent.width - width) / 2 - 2
+          y = (parent.height - height) / 2
+          name = mi.menu and mi.menu.iconUrl ? mi.iconName : mi.iconName.split("|")[0]
+          iconUrl = mi.menu and mi.menu.iconUrl ? mi.menu.iconUrl : null
+          color = mi.menu and mi.menu.monoIcon and mi.menu.monoIcon(mi.iconName) ? mi.textColor : "transparent"
+          opacity = mi.enabled ? 1 : 0.4
+          # qml:MacMenuItem.qml:153 (Connections)
+          ui.Connections
+            target = mi.menu
+            ignoreUnknownSignals = true
+            # qml:MacMenuItem.qml:156
+            def onOpened -> Any
+              { Qt.callLater(rowIcon.snap) }
+            # qml:MacMenuItem.qml:157
+            def onXChanged -> Any
+              { Qt.callLater(rowIcon.snap) }
+            # qml:MacMenuItem.qml:158
+            def onYChanged -> Any
+              { Qt.callLater(rowIcon.snap) }
+  # qml:MacMenuItem.qml:163 (Text)
+  ui.Label
+    id = label
+    textLeft: i64 = mi.gutter ? mi.st.gutter : mi.st.textInset
+    x = textLeft + 0.001
+    width = parent.width - textLeft -(key.visible ? key.implicitWidth + 16 : 0) -(mi.subMenu ? 20 : 0) - mi.st.textInset
+    anchors.verticalCenter = parent.verticalCenter
+    anchors.verticalCenterOffset = 0.001
+    text = mi.label
+    color = mi.textColor
+    font.family = mi.st.family
+    font.pixelSize = mi.st.fontSize
+    font.letterSpacing = mi.st.letterSpacing
+    elide = Text.ElideRight
+    textFormat = Text.PlainText
+    renderType = Text.NativeRendering
+  # qml:MacMenuItem.qml:181 (Text)
+  ui.Label
+    id = key
+    anchors.right = parent.right
+    anchors.rightMargin = mi.st.textInset
+    anchors.verticalCenter = parent.verticalCenter
+    anchors.verticalCenterOffset = 0.001
+    visible = mi.keyText != = ""
+    text = mi.keyText
+    color = !mi.enabled ? mi.st.fgDisabled : mi.lit ? mi.st.accentText : mi.st.fgSecondary
+    font.family = mi.st.family
+    font.pixelSize = mi.st.fontSize
+    font.letterSpacing = mi.st.keySpacing
+    textFormat = Text.PlainText
+    renderType = Text.NativeRendering
+  # qml:MacMenuItem.qml:198 (Loader)
+  ui.Loader
+    active = mi.subMenu != = null
+    anchors.right = parent.right
+    anchors.rightMargin = mi.st.textInset
+    anchors.verticalCenter = parent.verticalCenter
+    sourceComponent:
+      # qml:MacMenuItem.qml:203 (Shape)
+      ui.Shape
+        width = 6
+        height = 11
+        preferredRendererType = Shape.CurveRenderer
+        # qml:MacMenuItem.qml:207 (ShapePath)
+        ui.ShapePath
+          strokeColor = mi.textColor
+          strokeWidth = 1.6
+          fillColor = "transparent"
+          capStyle = ShapePath.RoundCap
+          joinStyle = ShapePath.RoundJoin
+          startX = 0.8
+          startY = 0.8
+          # qml:MacMenuItem.qml:214 (PathLine)
+          ui.PathLine
+            x = 5.2
+            y = 5.5
+          # qml:MacMenuItem.qml:215 (PathLine)
+          ui.PathLine
+            x = 0.8
+            y = 10.2
+# qml:MacMenuItem.qml:220 (})
+ui.}

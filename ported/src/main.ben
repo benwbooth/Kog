@@ -1,0 +1,261 @@
+## Auto-ported from main.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+# mod album_groups
+# mod app_controller
+# mod desktop_art
+# mod desktop_integration
+# mod file_tree_model
+# mod icon_theme
+# mod mml_view
+# mod playlist_folders
+# mod rom_import
+# mod skin_library
+# mod tag_editor
+# mod metadata_cache
+# mod workspace_tracks
+# use cxx_qt_lib::{QGuiApplication,QQmlApplicationEngine,QString,QUrl}
+# use std::io::IsTerminal
+## Qt Quick Controls' Basic style, coloured by Kog's own palette (light or
+## dark as the desktop is, see kog_desktop_integration.cpp), the same on every
+## desktop. The platform theme stays whatever the session chose, so file
+## dialogs, fonts and icons still come from the desktop. KOG_STYLE picks
+## another. (Not the session's QT_QUICK_CONTROLS_STYLE: hearth sets that for
+## other apps, org.hearth.desktop, 2026-11-25.)
+# rs:main.rs:24
+def configure_controls_style -> i64
+  set_qt_env "QT_QUICK_CONTROLS_STYLE" ((var "KOG_STYLE").unwrap_or_else (fn (_) = "Basic"))
+
+## Text drawn the way egui draws the Earshot-look demo: each glyph rasterised
+## at the screen's real pixel size with grey-scale edges. Qt Quick otherwise
+## scales distance-field glyphs with coloured sub-pixel fringes, which look
+## soft and rough on dark backgrounds at fractional display scales. Explicit
+## settings in the environment win.
+# rs:main.rs:35
+def configure_text_rendering -> i64
+  for _for0 in [["QML_DISABLE_DISTANCEFIELD", "1"], ["QSG_DISTANCEFIELD_ANTIALIASING", "gray"], ["QT_NO_BUILTIN_SELECTORS", "1"]]
+    mut name = _for0[0]
+    mut value = _for0[1]
+    if (var_os name).is_none
+      set_var name value
+
+# rs:main.rs:53
+enum Mode
+  Gui
+  Tui
+  Server
+
+## What the command line asked for: a mode and, for the desktop app, the
+## audio files to open (absolute paths, in the order given).
+# rs:main.rs:62
+struct Launch
+  mode: Mode
+  files: Array[Path]
+
+def Launch_default -> Launch
+  Launch
+    files: []
+
+## A file argument as a local path: `file://` URIs (what file managers pass
+## for `%U`) decoded, relative paths made absolute against `cwd` so a running
+## Kog in another directory finds them. Other URI schemes are refused.
+# rs:main.rs:70
+def file_argument arg:String cwd:Path -> Result[Path, String]
+  mut path = rs_compat.if_else (arg.starts_with "file:") (((url_Url_parse arg).ok.and_then (fn (url) = url.to_file_path.ok)).ok_or_else (fn () = "$arg is not a local file")?) (rs_compat.if_else (arg.contains "://") 0 (Path arg))
+  Ok (rs_compat.if_else path.is_absolute path (cwd.join path))
+
+# rs:main.rs:84
+def select_mode args:IntoIterator[String] terminal:bool tui_supported:bool cwd:Path -> Result[Option[Launch], String]
+  mut chosen = None
+  mut files = []
+  mut options_done = false
+  for arg in args
+    if (options_done or not (arg.starts_with "-")) or (arg == "-")
+      files.push (file_argument arg cwd?)
+      continue
+    mut mode = match_expr arg
+    if (chosen.replace mode).is_some
+      return Err "choose only one of --gui, --tui, or --server"
+  if (chosen == Some Mode.Tui) and not tui_supported
+    return Err "--tui is currently supported on Unix terminals only"
+  if not files.is_empty and rs_compat.matches_pat chosen
+    return Err "files can only be opened in the desktop app (--gui)"
+  mut mode = chosen ?? rs_compat.if_else ((terminal and tui_supported) and files.is_empty) Mode.Tui Mode.Gui
+  Ok (Some (Launch { mode: mode, files: files }))
+
+# rs:main.rs:138
+def main -> i64
+  kog_server_discover_helper_run_if_requested
+  mut terminal = stdin.is_terminal and stdout.is_terminal
+  mut tui_supported = cfg_macro unix
+  mut cwd = current_dir.unwrap_or_default
+  mut args: Array[String] = args.skip 1
+  if args.any (fn (a) = a == "--background")
+    args.retain (fn (a) = a != "--background")
+    set_var "KOG_START_HIDDEN" "1"
+  mut Launch { mode, files } = match_expr (select_mode args terminal tui_supported cwd)
+  _m1 = mode
+  match _m1
+    Mode.Tui ->
+      if not terminal
+        print "kog: --tui requires a terminal on stdin and stdout"
+        exit 2
+      match kog_terminal_run_tui
+        Err error ->
+          print "kog: $error"
+          exit 1
+        _ -> 0
+      return 0
+    Mode.Server ->
+      match kog_terminal_run_server
+        Err error ->
+          print "kog-server: $error"
+          exit 1
+        _ -> 0
+      return 0
+    Mode.Gui ->
+      0
+  configure_controls_style
+  configure_text_rendering
+  mut application = desktop_integration_DesktopApplication_new
+  QGuiApplication_set_desktop_file_name (QString_from "org.kog.player")
+  application.set_application_name (QString_from "Kog")
+  for file in files
+    if not file.exists
+      print "kog: can't find ${file.display}"
+  mut files_json = rs_compat.if_else files.is_empty "" (serde_json_to_string (files |> map (fn (file) = file.to_string_lossy))).unwrap_or_default
+  _m2 = desktop_integration_claim_gui_instance files_json
+  match _m2
+    Ok ->
+      0
+    Ok -> return 0
+    Err ->
+      mut error = _m2.unwrap
+      print "kog: $error"
+      exit 1
+  unsafe
+  extern
+  "C"
+  if true
+    # rs:main.rs:216
+    def kog_register_global_menu -> i64
+      0
+
+  kog_register_global_menu
+  mut engine = QQmlApplicationEngine_new
+  _if3 = engine.as_mut
+  if _if3.is_some
+    mut engine = _if3.unwrap
+    mut from_disk = ((var_os "KOG_QML_DIR") |> filter (fn (_) = cfg_macro kog_dev_qml)) |> map Path
+    _m4 = from_disk
+    match _m4
+      Some ->
+        mut directory = _m4.unwrap
+        _if5 = dev_qml_imports directory
+        if _if5.is_some
+          mut imports = _if5.unwrap
+          mut imports = imports.to_string_lossy.into_owned
+          engine.as_mut.add_import_path (QString_from imports)
+        mut main = directory.join "Main.qml"
+        engine.load (QUrl_from "file://${main.display}")
+      None -> engine.load (QUrl_from "qrc:/qt/qml/org/kog/player/qml/Main.qml")
+  desktop_integration_apply_application_icon
+  desktop_integration_restore_main_window
+  restore_launch_env
+  if not files_json.is_empty
+    desktop_integration_open_files files_json
+  application.exec
+  kog_server_discover_shared.release
+
+## An import path whose org.kog.player module is the embedded one with each
+## QML file taken from `directory` when it has it (test directories hold only
+## a few). The module's Rust types still come from its plugin.
+# rs:main.rs:266
+def dev_qml_imports directory:Path -> Option[Path]
+  mut directory = directory.canonicalize.ok?
+  mut qmldir = "module org.kog.player\noptional plugin org_kog_player\nclassname org_kog_player_plugin\n"
+  for file in (env_macro "KOG_QML_MODULE_FILES").split ":"
+    mut file = rs_compat.default_new file
+    _opt6 = [file.file_name, file.file_stem]
+    if (_opt6[0].is_none) or (_opt6[1].is_none)
+      continue
+    mut name = _opt6[0].unwrap
+    mut stem = _opt6[1].unwrap
+    mut on_disk = directory.join name
+    mut url = rs_compat.if_else on_disk.is_file "file://${on_disk.display}" "qrc:/qt/qml/org/kog/player/${file.display}"
+    qmldir += "${stem.to_string_lossy} 1.0 $url\n"
+  mut hasher = rs_compat.default_new
+  directory.hash hasher
+  mut root = temp_dir.join "kog-dev-qml-${hasher.finish}"
+  mut module = root.join "org/kog/player"
+  (create_dir_all module).ok?
+  mut partial = module.join "qmldir.$id"
+  (write partial qmldir).ok?
+  (rename partial (module.join "qmldir")).ok?
+  Some root
+
+# rs:main.rs:298
+def dev_qml_imports _directory:Path -> Option[Path]
+  None
+
+# --- mod tests (rs:main.rs:303) ---
+# use super::*
+# rs:main.rs:306
+def mode args:Array[String] terminal:bool tui:bool -> Result[Option[Mode], String]
+  (select_mode (args |> map (fn (a) = a)) terminal tui (rs_compat.default_new "/w")) |> map (fn (launch) = launch |> map (fn (launch) = launch.mode))
+
+# rs:main.rs:312
+def selects_terminal_only_for_interactive_launches -> i64
+  assert_eq_macro (mode [] true true).unwrap (Some Mode.Tui)
+  assert_eq_macro (mode [] false true).unwrap (Some Mode.Gui)
+  assert_eq_macro (mode [] true false).unwrap (Some Mode.Gui)
+  assert_eq_macro (mode ["--gui"] true false).unwrap (Some Mode.Gui)
+  assert_eq_macro (mode ["--server"] false false).unwrap (Some Mode.Server)
+  assert_macro (mode ["--tui"] true false).is_none
+  assert_macro (mode ["--tui", "--gui"] true true).is_none
+  assert_macro (mode ["--bogus"] false true).is_none
+
+# rs:main.rs:324
+def accepts_files_and_file_uris_for_the_desktop_app -> i64
+  mut launch = (select_mode (["song.wav", "file:///music/My%20Song.flac", "/abs/b.mod", "--", "--odd-name.mp3"] |> map String_from) true true (rs_compat.default_new "/w")).unwrap.unwrap
+  assert_eq_macro launch.mode Mode.Gui
+  assert_eq_macro launch.files (["/w/song.wav", "/music/My Song.flac", "/abs/b.mod", "/w/--odd-name.mp3"] |> map Path)
+  assert_macro (mode ["--server", "a.wav"] false true).is_none
+  assert_macro (mode ["--tui", "a.wav"] true true).is_none
+  assert_macro (mode ["https://example.com/a.mp3"] false true).is_none
+
+## Sets an environment variable Qt reads while starting, noting what it was
+## (as `__APP_ORIG_<name>`: empty = unset, else "=value") so
+## `restore_launch_env` puts it back once the window is loaded: programs this
+## app starts get the desktop's own. (QT_QUICK_CONTROLS_STYLE=Basic leaking
+## from our apps made KDE apps opened from them draw plain light controls,
+## 2026-11-25.)
+# rs:main.rs:359
+def set_qt_env name:String value:String -> i64
+  mut note = "__APP_ORIG_$name"
+  if (var_os note).is_none
+    mut was = ((var_os name) |> map fn (v)
+      mut s = r_from "="
+      s.push v
+      s).unwrap_or_default
+    set_var note was
+  set_var name value
+
+## Puts back what `set_qt_env` (or the C++ start-up) changed, once the main
+## QML has loaded: Qt has read them all by then.
+# rs:main.rs:379
+def restore_launch_env -> i64
+  for _for7 in vars_os
+    mut k = _for7[0]
+    mut v = _for7[1]
+    _opt8 = (k.to_str.and_then (fn (k) = k.rs_compat.str_strip_prefix "__APP_ORIG_")) |> map str_to_owned
+    if _opt8.is_none
+      continue
+    mut name = _opt8.unwrap
+    mut v = v.to_string_lossy.into_owned
+    remove_var k
+

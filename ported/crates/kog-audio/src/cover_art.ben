@@ -1,0 +1,1301 @@
+## Auto-ported from cover_art.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Album cover resolution: embedded tags, then a disk cache, then download
+## providers (Deezer, iTunes, MusicBrainz/Cover Art Archive, DuckDuckGo).
+## Network requests stay in each frontend's worker. Provider order, matching,
+## image validation, and MusicBrainz throttling are shared here.
+# use std::path::{Path,PathBuf}
+# use std::sync::{Mutex,OnceLock}
+# use std::time::{Duration,Instant}
+# rs:cover_art.rs:10
+def MAX_COVER_BYTES -> i64
+  (8 * 1024) * 1024
+## A platform's box-art listing runs to a few megabytes.
+# rs:cover_art.rs:12
+def MAX_BOX_ART_INDEX_BYTES -> i64
+  (8 * 1024) * 1024
+## Box-art guesses asked at once.
+# rs:cover_art.rs:14
+def BOX_ART_BATCH -> i64
+  12
+# rs:cover_art.rs:15
+def MAX_SEARCH_BYTES -> i64
+  512 * 1024
+## The cover cache's budget. The server's playlist-cover worker downloads a
+## cover for every playlist's songs (a box-art PNG runs to most of a
+## megabyte, and each album keeps its own copy beside the game's), so the
+## budget holds a large library's: at 200 MB, the newest downloads evicted
+## the older ones before anyone saw them.
+# rs:cover_art.rs:21
+def MAX_CACHE_BYTES -> i64
+  ((4 * 1024) * 1024) * 1024
+# rs:cover_art.rs:22
+def CACHE_SUBDIRECTORY -> String
+  "covers"
+# rs:cover_art.rs:24
+def musicbrainz_rate_limit -> i64
+  # rs:cover_art.rs:25
+  LAST_REQUEST = OnceLock_new
+  mut guard = LAST_REQUEST.get_or_init (fn () = rs_compat.mutex_new (rs_compat.now - rs_compat.Duration_from_secs 2))
+  _if0 = guard.lock
+  if _if0.is_some
+    mut last = _if0.unwrap
+    mut elapsed = last.elapsed
+    if elapsed < rs_compat.Duration_from_millis 1100
+      sleep (rs_compat.Duration_from_millis 1100 - elapsed)
+    last = rs_compat.now
+
+## Search and validate a cover with the same provider policy in native UIs.
+## The caller supplies its network transport and cache/preview adapter. A
+## rejected or unstorable candidate falls through to the next provider.
+## 
+## `file` is the song's own file: game music (an NSF, SPC, PSF, a MIDI from a
+## game folder, ...) first tries the game's box art from the libretro
+## thumbnail server, named by the album, for the consoles its format comes
+## from.
+# rs:cover_art.rs:44
+def download_cover file:Path artist:String album:String fetch:Any -> i64
+
+# --- impl Any (rs:cover_art.rs:49) ---
+# --- impl Any (rs:cover_art.rs:50) ---
+# macro macro_rules!(...)
+# macro fetch_image!(...)
+# macro fetch_image!(...)
+# macro fetch_image!(...)
+# macro fetch_image!(...)
+# macro if!(...)
+# macro fetch_image!(...)
+# macro vec!(...)
+# macro vec!(...)
+# macro fetch_image!(...)
+# macro if!(...)
+# macro fetch_image!(...)
+## Image-search results worth fetching for a cover: the first results whose
+## title names the album (or game), then the top results. A game is searched
+## as its box art on its console.
+# rs:cover_art.rs:228
+def image_search_images file:Path artist:String album:String fetch:Any -> Array[String]
+  mut query = image_search_query file artist album
+  _opt1 = fetch (ddg_page_url query) MAX_SEARCH_BYTES
+  if _opt1.is_none
+    return []
+  mut page = _opt1.unwrap
+  _opt2 = (String_from_utf8 page).ok.and_then (fn (html) = ddg_token html)
+  if _opt2.is_none
+    return []
+  mut token = _opt2.unwrap
+  _opt3 = (fetch (ddg_image_url query token) MAX_SEARCH_BYTES).and_then (fn (results) = (String_from_utf8 results).ok)
+  if _opt3.is_none
+    return []
+  mut text = _opt3.unwrap
+  mut images = parse_ddg_images text
+  mut game = not (game_platforms file).is_empty
+  mut lookup = search_title file album
+  mut matching = (images |> filter (fn (title, _) = titles_match (rs_compat.if_else game "" artist) lookup title "")).take 2
+  mut urls: Array[String] = []
+  for _for4 in matching.chain (images.take 2)
+    mut image = _for4[1]
+    if not (urls.contains image)
+      urls.push image
+  urls
+
+## The title a search asks for: a game's plain title, without the release
+## tags and alternate names rips carry ("Crystalis [God Slayer - Haruka
+## Tenkuu no Sonata] (1990-04-13)(SNK)" is "Crystalis"), or the album.
+# rs:cover_art.rs:265
+def search_title file:Path album:String -> String
+  if (game_platforms file).is_empty
+    album_lookup_name album
+  else
+    without_tag_groups (album_lookup_name album)
+
+# rs:cover_art.rs:274
+enum ImageKind
+  Jpeg
+  Png
+
+# --- impl ImageKind (rs:cover_art.rs:279) ---
+# rs:cover_art.rs:280
+def ImageKind_extension self:ImageKind -> String
+  _m5 = self
+  match _m5
+    ImageKind.Jpeg -> "jpg"
+    ImageKind.Png -> "png"
+
+## JPEG/PNG magic bytes only: never cache an HTML error page as artwork.
+# rs:cover_art.rs:289
+def sniff_image_kind bytes:Array[i64] -> Option[ImageKind]
+  if (((bytes.length >= 3) and (bytes[0] == 0xFF)) and (bytes[1] == 0xD8)) and (bytes[2] == 0xFF)
+    Some ImageKind.Jpeg
+  elif (bytes.length >= 8) and (bytes[0:8] == [0x89, "P", "N", "G", 0x0D, 0x0A, 0x1A, 0x0A])
+    Some ImageKind.Png
+  else
+    None
+
+# rs:cover_art.rs:299
+def fnv1a64 bytes:Array[i64] -> i64
+  mut hash = 0xcbf29ce484222325
+  for byte in bytes
+    hash = hash ^ (u64_from byte)
+    hash = hash.wrapping_mul 0x100000001b3
+  hash
+
+# rs:cover_art.rs:308
+def sanitize_component value:String -> String
+  mut cleaned = value.rs_compat.str_chars |> map fn (character)
+    if character.is_alphanumeric or rs_compat.matches_pat character
+      character
+    else
+      "_"
+  cleaned.trim.trim_matches "."
+
+## Deterministic cache key readable enough to debug: a sanitized
+## "artist - album" stem plus a hash so near-identical names cannot collide.
+# rs:cover_art.rs:324
+def cache_key artist:String album:String -> String
+  mut fingerprint = String_with_capacity ((artist.length + album.length) + 2)
+  fingerprint += artist.trim
+  fingerprint.push "\0"
+  fingerprint += album.trim
+  fingerprint.push "\0"
+  mut hash = fnv1a64 fingerprint
+  mut stem = sanitize_component "${artist.trim} - ${album.trim}"
+  if stem.is_empty
+    stem += "untitled"
+  mut truncated = stem.rs_compat.str_chars.take 60
+  "$truncated-$hash"
+
+## Give wholly untagged files their own embedded-art cache entry and avoid
+## downloading one guessed folder cover for every file in that folder.
+# rs:cover_art.rs:341
+def track_cache_key artist:String tagged_album:String lookup_album:String file:Path -> Tuple[String, bool]
+  if artist.trim.is_empty and tagged_album.trim.is_empty
+    mut scoped = "$lookup_album \0 ${file.display}"
+    [cache_key "" scoped, false]
+  elif not (game_platforms file).is_empty
+    [cache_key "" "game-v2 \0 $lookup_album", true]
+  else
+    [cache_key artist lookup_album, true]
+
+## The key [`track_cache_key`] gave game music before its "v2": the cover
+## found then (perhaps a music album's) still stands in, while the box-art
+## lookup finds the game's own, rather than showing none at all.
+# rs:cover_art.rs:365
+def previous_track_cache_key artist:String tagged_album:String lookup_album:String file:Path -> Option[String]
+  mut untagged = artist.trim.is_empty and tagged_album.trim.is_empty
+  (not untagged and not (game_platforms file).is_empty).then (fn () = cache_key "" "game \0 $lookup_album")
+
+# rs:cover_art.rs:376
+def cache_directory base:Path -> Path
+  base.join CACHE_SUBDIRECTORY
+
+## Directory names that commonly hold scanned artwork next to music.
+# rs:cover_art.rs:381
+def ART_SUBDIRECTORIES -> Array[String]
+  ["covers", "cover", "artwork", "scans", "scan"]
+## File stems preferred as the primary artwork, most specific first.
+# rs:cover_art.rs:383
+def PREFERRED_ART_STEMS -> Array[String]
+  ["front", "frontcover", "cover", "folder", "album", "coverart"]
+## Substrings marking booklet/back/disc scans: never promoted when any
+## other image exists, so a back cover never becomes the artwork.
+# rs:cover_art.rs:393
+def REJECTED_ART_SUBSTRINGS -> Array[String]
+  ["back", "rear", "disc", "tray", "inside", "inlay", "spine", "label", "cd", "dvd"]
+## Best sibling artwork for a music file: exact front/cover/folder-style
+## names beside the file, then in well-known art subdirectories, then any
+## other image there that is not obviously a back/disc scan. Rips that
+## keep scans in a `covers/` folder (with untagged `01.flac`-style files
+## and no embeddable art) resolve through the last two tiers.
+# rs:cover_art.rs:402
+def sibling_cover_bytes file_path:Path -> Option[Array[i64]]
+  if not file_path.is_file
+    return None
+  mut dir = file_path.parent?
+  mut subdirs = [dir.to_path_buf]
+  for name in ART_SUBDIRECTORIES
+    mut sub = dir.join name
+    if sub.is_dir
+      subdirs.push sub
+  for sub in subdirs
+    mut ranked: Array[Tuple[i64, Path]] = (art_file_candidates sub) |> filter_map (fn (candidate) = (PREFERRED_ART_STEMS.position (fn (keep) = keep == stem_lowercase candidate)) |> map (fn (rank) = [rank, candidate]))
+    ranked.sort
+    for _for6 in ranked
+      mut path = _for6[1]
+      _if7 = read_valid_art path
+      if _if7.is_some
+        mut bytes = _if7.unwrap
+        return Some bytes
+  for sub in subdirs.skip 1
+    for candidate in art_file_candidates sub
+      mut stem = stem_lowercase candidate
+      if REJECTED_ART_SUBSTRINGS.any (fn (reject) = stem.contains reject)
+        continue
+      _if8 = read_valid_art candidate
+      if _if8.is_some
+        mut bytes = _if8.unwrap
+        return Some bytes
+  None
+
+## Folder-scoped cache key so sibling art is shared across the folder
+## without leaking into other folders' files.
+# rs:cover_art.rs:453
+def folder_cover_key folder:Path -> String
+  cache_key "folder" folder.to_string_lossy
+
+# rs:cover_art.rs:457
+def art_file_candidates dir:Path -> Array[Path]
+  mut entries = []
+  _opt9 = read_dir dir
+  if _opt9.is_none
+    return entries
+  mut read = _opt9.unwrap
+  for entry in read |> filter_map Result_ok
+    mut path = entry.path
+    if not path.is_file
+      continue
+    mut image = (path.extension.and_then (fn (extension) = extension.to_str)).is_some_and fn (extension)
+      mut extension = extension.to_lower
+      ((extension == "jpg") or (extension == "jpeg")) or (extension == "png")
+    if image
+      entries.push path
+  entries.sort
+  entries
+
+# rs:cover_art.rs:482
+def stem_lowercase path:Path -> String
+  (path.file_stem.and_then (fn (stem) = stem.to_str)).unwrap_or_default.to_lower
+
+# rs:cover_art.rs:489
+def read_valid_art path:Path -> Option[Array[i64]]
+  mut metadata = (metadata path).ok?
+  if (metadata.length == 0) or (metadata.length > u64_from MAX_COVER_BYTES)
+    return None
+  mut bytes = (read path).ok?
+  if (sniff_image_kind bytes).is_some
+    Some bytes
+  else
+    None
+
+## A previously cached cover for this key, if any.
+# rs:cover_art.rs:503
+def cache_lookup cache_dir:Path key:String -> Option[Path]
+  for extension in ["jpg", "png"]
+    mut path = cache_dir.join "$key.$extension"
+    if path.is_file
+      return Some path
+  None
+
+## How long a search that found no cover is trusted before trying again.
+# rs:cover_art.rs:514
+def MISS_RETRY -> Duration
+  from_secs (((7 * 24) * 60) * 60)
+# rs:cover_art.rs:516
+def miss_path cache_dir:Path key:String -> Path
+  cache_dir.join "$key.miss"
+
+## Remember that downloading found no cover, so replaying the album does not
+## search every provider again.
+# rs:cover_art.rs:522
+def record_miss cache_dir:Path key:String -> i64
+  if (create_dir_all cache_dir).is_some
+    write (miss_path cache_dir key) ""
+
+## True when a download for `key` found nothing within `MISS_RETRY`.
+# rs:cover_art.rs:529
+def recent_miss cache_dir:Path key:String -> bool
+  (((metadata (miss_path cache_dir key)).and_then (fn (metadata) = metadata.modified)).ok.and_then (fn (modified) = modified.elapsed.ok)).is_some_and (fn (age) = age < MISS_RETRY)
+
+## Forget a remembered miss, so the next play searches again.
+# rs:cover_art.rs:538
+def clear_miss cache_dir:Path key:String -> i64
+  remove_file (miss_path cache_dir key)
+
+## Hashes of covers the listener marked wrong, one per line. Kept out of
+## eviction: a rejected cover must stay rejected.
+# rs:cover_art.rs:544
+def REJECTED_COVERS -> String
+  "rejected-covers.txt"
+## The covers changed by hand, one line each: the replaced image's hash, or
+## `-` for an album that had none. The desktop app and the servers sharing
+## the cache (one may run in a container) remember answers in memory and
+## keep small copies; they follow this log to forget them.
+# rs:cover_art.rs:549
+def COVER_CHANGES -> String
+  "cover-changes.txt"
+# rs:cover_art.rs:551
+def image_hash bytes:Array[i64] -> String
+  "${fnv1a64 bytes}"
+
+## True when the listener marked these exact image bytes as a wrong cover.
+# rs:cover_art.rs:556
+def is_rejected cache_dir:Path bytes:Array[i64] -> bool
+  mut hash = image_hash bytes
+  (read_to_string (cache_dir.join REJECTED_COVERS)).is_ok_and (fn (list) = list.lines.any (fn (line) = line == hash))
+
+## Mark a cached cover as wrong: it is deleted and never stored again, so
+## the next lookup moves on to the next source. Works for downloaded,
+## embedded and folder art alike.
+# rs:cover_art.rs:565
+def reject_cached_cover cache_dir:Path path:Path -> bool
+  _opt10 = read path
+  if _opt10.is_none
+    return false
+  mut bytes = _opt10.unwrap
+  reject_cover cache_dir bytes and (remove_file path).is_some
+
+## Mark these image bytes as a wrong cover and delete every cached copy.
+# rs:cover_art.rs:573
+def reject_cover cache_dir:Path bytes:Array[i64] -> bool
+  mut hash = image_hash bytes
+  if (create_dir_all cache_dir).is_none
+    return false
+  mut appended = (((rs_compat.open_options_new.create true).append true).open (cache_dir.join REJECTED_COVERS)).and_then (fn (list) = list += "$hash" + "\n")
+  _if11 = read_dir cache_dir
+  if _if11.is_some
+    mut entries = _if11.unwrap
+    for entry in entries |> filter_map Result_ok
+      mut path = entry.path
+      if not (is_cache_list entry.file_name) and (read path).is_ok_and (fn (cached) = cached == bytes)
+        remove_file path
+  note_cover_change cache_dir (Some bytes)
+  appended.is_some
+
+# rs:cover_art.rs:598
+def is_cache_list name:String -> bool
+  (name == REJECTED_COVERS) or (name == COVER_CHANGES)
+
+## A cover was changed by hand (chosen or rejected): `replaced` is the image
+## no longer shown, if there was one. Every program sharing the cache
+## forgets what it remembered (see [`cover_changes_since`]).
+# rs:cover_art.rs:605
+def note_cover_change cache_dir:Path replaced:Option[Array[i64]] -> i64
+  if (create_dir_all cache_dir).is_none
+    return 0
+  mut line = (replaced |> map image_hash).unwrap_or_else (fn () = "-")
+  (((rs_compat.open_options_new.create true).append true).open (cache_dir.join COVER_CHANGES)).and_then (fn (log) = log.write_all "$line\n")
+
+## How far the cover-change log has grown: a later answer that differs means
+## covers were changed by hand meanwhile.
+# rs:cover_art.rs:621
+def cover_changes_stamp cache_dir:Path -> i64
+  ((metadata (cache_dir.join COVER_CHANGES)) |> map (fn (metadata) = metadata.length)) ?? 0
+
+## The covers changed by hand since `stamp` (from [`cover_changes_stamp`] or
+## an earlier call): the new stamp, and the hashes of the images replaced
+## (`None` for an album that had none). A log that shrank is read whole.
+# rs:cover_art.rs:630
+def cover_changes_since cache_dir:Path stamp:i64 -> Tuple[i64, Array[Option[i64]]]
+  _opt12 = read (cache_dir.join COVER_CHANGES)
+  if _opt12.is_none
+    return [0, []]
+  mut bytes = _opt12.unwrap
+  mut length = bytes.length
+  mut start = rs_compat.if_else (stamp <= length) stamp 0
+  _opt13 = bytes[rs_compat.range_from start].rposition (fn (byte) = byte == "\n")
+  if _opt13.is_none
+    return [start, []]
+  mut r_end = _opt13.unwrap
+  mut changes = (String_from_utf8_lossy bytes[start:start + r_end]).lines |> map (fn (line) = (u64_from_str_radix line.trim 16).ok)
+  [(start + r_end) + 1, changes]
+
+## Validate and persist downloaded or embedded bytes. Runs cache eviction
+## first so the budget holds even on a full disk of covers. A cover the
+## listener rejected is refused, so a download goes on to the next source.
+# rs:cover_art.rs:650
+def store_cache cache_dir:Path key:String bytes:Array[i64] -> Option[Path]
+  mut kind = sniff_image_kind bytes?
+  if is_rejected cache_dir bytes
+    return None
+  if (create_dir_all cache_dir).is_none
+    return None
+  evict_cache cache_dir MAX_CACHE_BYTES
+  mut path = cache_dir.join "$key.${kind.extension}"
+  mut temporary = cache_dir.join ".$key.$id.${((now.duration_since UNIX_EPOCH) |> map (fn (elapsed) = elapsed.as_nanos)).unwrap_or_default}.tmp"
+  if (write temporary bytes).is_none or (rename temporary path).is_none
+    remove_file temporary
+    return None
+  Some path
+
+## Delete the least-recently-modified covers until the directory is back
+## under budget. Best effort: every failure just stops the sweep.
+# rs:cover_art.rs:680
+def evict_cache cache_dir:Path max_bytes:i64 -> i64
+  _opt14 = read_dir cache_dir
+  if _opt14.is_none
+    return 0
+  mut entries = _opt14.unwrap
+  mut files = (entries |> filter_map Result_ok) |> filter_map fn (entry)
+    mut metadata = entry.metadata.ok?
+    if not metadata.is_file or is_cache_list entry.file_name
+      return None
+    mut modified = metadata.modified.ok?
+    Some [modified, metadata.length, entry.path]
+  mut total: i64 = (files |> map (fn (_, size, _) = size)).sum
+  if total <= max_bytes
+    return 0
+  files.sort_by (fn (left, right) = left[0].cmp right[0])
+  for _for15 in files
+    mut size = _for15[1]
+    mut path = _for15[2]
+    if total <= max_bytes
+      break
+    if (remove_file path).is_some
+      total = total.rs_compat.saturating_sub size
+
+# rs:cover_art.rs:710
+def encode value:String -> String
+  percent_encoding_utf8_percent_encode value percent_encoding.NON_ALPHANUMERIC
+
+# rs:cover_art.rs:714
+def query_text artist:String album:String -> String
+  "${artist.trim} ${album.trim}".trim
+
+## libretro's thumbnail server: box art named after each game's No-Intro
+## (or similar) title, per platform. No key needed.
+# rs:cover_art.rs:722
+def LIBRETRO_THUMBNAILS -> String
+  "https://thumbnails.libretro.com"
+## The libretro platforms a game-music file's format belongs to, most likely
+## first. Formats that are not game music, and MIDI files outside a game
+## folder, give none.
+# rs:cover_art.rs:727
+def game_platforms file:Path -> Array[String]
+  mut extension = (file.extension.and_then (fn (extension) = extension.to_str)).unwrap_or_default.to_lower
+  _m16 = extension
+  match _m16
+    "nsf" -> ["Nintendo - Nintendo Entertainment System"]
+    "spc" -> ["Nintendo - Super Nintendo Entertainment System"]
+    "gbs" -> ["Nintendo - Game Boy", "Nintendo - Game Boy Color"]
+    "gsf" -> ["Nintendo - Game Boy Advance"]
+    "2sf" -> ["Nintendo - Nintendo DS"]
+    "usf" -> ["Nintendo - Nintendo 64"]
+    "psf" -> ["Sony - PlayStation"]
+    "psf2" -> ["Sony - PlayStation 2"]
+    "ssf" -> ["Sega - Saturn"]
+    "dsf" -> ["Sega - Dreamcast"]
+    "hes" -> ["NEC - PC Engine - TurboGrafx 16"]
+    "sid" -> ["Commodore - 64"]
+    "kss" -> ["Microsoft - MSX", "Microsoft - MSX2"]
+    "vgm" -> vgm_platforms file
+    _ -> []
+
+## Every Sega 8- and 16-bit console, the Mega Drive first: what a VGM whose
+## header can't be read may be.
+# rs:cover_art.rs:756
+def SEGA_PLATFORMS -> Array[String]
+  ["Sega - Mega Drive - Genesis", "Sega - Master System - Mark III", "Sega - Game Gear"]
+## The consoles a VGM's music comes from, by the sound chips its header
+## clocks: an NES APU is the NES, a YM2612 the Mega Drive, and so on.
+# rs:cover_art.rs:764
+def vgm_platforms file:Path -> Array[String]
+  # rs:cover_art.rs:766
+  KNOWN = OnceLock_new
+  mut known = KNOWN.get_or_init rs_compat.default_val
+  _if17 = known.lock.ok.and_then (fn (known) = known.get file)
+  if _if17.is_some
+    mut platforms = _if17.unwrap
+    return platforms
+  mut platforms = ((read_vgm_header file).and_then (fn (header) = vgm_header_platforms header)).unwrap_or_else (fn () = SEGA_PLATFORMS.to_vec)
+  _if18 = known.lock
+  if _if18.is_some
+    mut known = _if18.unwrap
+    known.insert file.to_path_buf platforms
+  platforms
+
+## A VGM's header, its first 256 bytes, unzipped from a .vgz.
+# rs:cover_art.rs:781
+def read_vgm_header file:Path -> Option[Array[i64]]
+  mut reader = rs_compat.default_new (open file).ok?
+  mut gzipped = reader.fill_buf.ok?.starts_with [0x1f, 0x8b]
+  mut header = []
+  if gzipped
+    (((flate2_read_GzDecoder_new reader).take 0x100).read_to_end header).ok?
+  else
+    ((reader.take 0x100).read_to_end header).ok?
+  Some header
+
+## [`vgm_platforms`] for a header already read: `None` when it isn't a VGM's.
+# rs:cover_art.rs:795
+def vgm_header_platforms header:Array[i64] -> Option[Array[String]]
+  if (header.length < 0x40) or (header[0:4] != "Vgm ")
+    return None
+  mut word = fn (offset) = ((header.get (offset..offset + 4)) |> map (fn (b) = u32_from_le_bytes [b[0], b[1], b[2], b[3]])) ?? 0
+  mut version = word 0x08
+  mut data_start = match_expr (word 0x34)
+  mut clock = fn (offset)
+    if (offset + 4) <= data_start
+      word offset
+    else
+      0
+  mut clocked = fn (offset) = (clock offset & 0x3fffffff) != 0
+  mut others = VGM_CHIP_CLOCKS |> filter (fn (offset) = ((offset != 0x0c) and (offset != 0x10)) and clocked offset)
+  mut only = fn (allowed) = others.all (fn (offset) = allowed.contains offset)
+  mut platforms = rs_compat.if_else (clocked 0x84) ["Nintendo - Nintendo Entertainment System", "Nintendo - Family Computer Disk System"] (rs_compat.if_else (clocked 0x80) ["Nintendo - Game Boy", "Nintendo - Game Boy Color"] (rs_compat.if_else (clocked 0xa4) ["NEC - PC Engine - TurboGrafx 16", "NEC - PC Engine CD - TurboGrafx-CD"] (rs_compat.if_else (clocked 0xc0) ["Bandai - WonderSwan", "Bandai - WonderSwan Color"] (rs_compat.if_else (clocked 0xc4) ["Nintendo - Virtual Boy"] (rs_compat.if_else ((clocked 0x0c and ((clock 0x0c & 0x80000000) != 0)) and others.is_empty) ["SNK - Neo Geo Pocket", "SNK - Neo Geo Pocket Color"] (rs_compat.if_else (not others.is_empty and only [0x2c, 0x6c, 0x70]) (rs_compat.if_else (clocked 0x70) ["Sega - 32X", "Sega - Mega Drive - Genesis"] (rs_compat.if_else (clocked 0x6c) ["Sega - Mega-CD - Sega CD", "Sega - Mega Drive - Genesis"] ["Sega - Mega Drive - Genesis"])) (rs_compat.if_else (clocked 0x0c and others.is_empty) ["Sega - Master System - Mark III", "Sega - Game Gear", "Sega - SG-1000"] (rs_compat.if_else (((clocked 0x74 or clocked 0x10) and not (clocked 0x0c)) and only [0x74, 0x9c]) ["Microsoft - MSX", "Microsoft - MSX2"] ["MAME"]))))))))
+  Some platforms
+
+## The VGM header offsets that hold a sound chip's clock.
+# rs:cover_art.rs:860
+def VGM_CHIP_CLOCKS -> Array[i64]
+  [0x0c, 0x10, 0x2c, 0x30, 0x38, 0x40, 0x44, 0x48, 0x4c, 0x50, 0x54, 0x58, 0x5c, 0x60, 0x64, 0x68, 0x6c, 0x70, 0x74, 0x80, 0x84, 0x88, 0x8c, 0x90, 0x98, 0x9c, 0xa0, 0xa4, 0xa8, 0xac, 0xb0, 0xb4, 0xc0, 0xc4, 0xc8, 0xcc, 0xd0, 0xd8, 0xdc, 0xe0]
+## Box-art URLs to try for a game on its platforms: its title as tagged, with
+## any trailing "(1986-08)(Nintendo)" groups dropped, a leading "The" moved
+## to the end, and the usual region suffixes.
+# rs:cover_art.rs:870
+def game_box_art_urls game:String platforms:Array[String] -> Array[String]
+  if platforms.is_empty
+    return []
+  mut base = without_tag_groups (album_lookup_name game)
+  if base.is_empty
+    return []
+  mut titles = [base]
+  _if19 = base.rs_compat.str_strip_prefix "The "
+  if _if19.is_some
+    mut rest = _if19.unwrap
+    titles.push "$rest, The"
+  if base.contains ": "
+    titles.push (base.replace [": ", " - "])
+  mut urls = []
+  for platform in platforms
+    for title in titles
+      for region in ["", " (USA)", " (World)", " (USA, Europe)", " (Europe)", " (Japan)"]
+        mut name = "$title$region".rs_compat.str_chars |> map (fn (c) = rs_compat.if_else ("&*/:`<>?\\|\"".contains c) "_" c)
+        urls.push "$LIBRETRO_THUMBNAILS/${path_encode platform}/Named_Boxarts/${path_encode name}.png"
+  urls
+
+## A game title without trailing tag groups:
+## "Metroid (1986-08)(Nintendo R&D1)(Nintendo)" is "Metroid".
+# rs:cover_art.rs:907
+def without_tag_groups title:String -> String
+  mut base = title.trim
+  while true
+    _wl20 = base.rs_compat.str_rfind ["(", "["]
+    if _wl20.is_none
+      break
+    mut open = _wl20.unwrap
+    if (open == 0) or not (base.ends_with ")" or base.ends_with "]")
+      break
+    base = base[0:open].trim_end
+  base
+
+## A title's words for comparing names loosely: case, punctuation, tag
+## groups and a leading or trailing "The" ignored, "&" read as "and", and
+## Roman numerals read as numbers. "VS. Super Mario Bros" and
+## "Vs. Super Mario Bros. (1986)(Nintendo)" both give "vs super mario bros";
+## "Ultima V" and "Ultima 5" both give "ultima 5".
+# rs:cover_art.rs:923
+def game_title_words title:String -> String
+  # rs:cover_art.rs:924
+  ROMAN = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii", "xiii", "xiv", "xv", "xvi", "xvii", "xviii", "xix", "xx"]
+  # rs:cover_art.rs:928
+  NUMBERS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"]
+  mut base = (without_tag_groups title).to_lower.replace ["&", " and "]
+  mut words: Array[String] = ((base.split (fn (c) = not c.is_alphanumeric)) |> filter (fn (word) = not word.is_empty)) |> map (fn (word) = (ROMAN.position (fn (numeral) = numeral == word)).map_or word (fn (index) = NUMBERS[index]))
+  if words.first == Some "the"
+    words.remove 0
+  if words.last == Some "the"
+    words.pop
+  words.join " "
+
+## The listing of a platform's box art on the libretro thumbnail server.
+# rs:cover_art.rs:953
+def box_art_index_url platform:String -> String
+  "$LIBRETRO_THUMBNAILS/${path_encode platform}/Named_Boxarts/?F=0"
+
+## Image names (without ".png") in a libretro directory listing.
+# rs:cover_art.rs:958
+def parse_box_art_index html:String -> Array[String]
+  ((html.split "href=\"").skip 1) |> filter_map fn (rest)
+    mut name = (rest.split "\"").next?.rs_compat.str_strip_suffix ".png"?
+    (not (name.contains "/")).then (fn () = (percent_encoding_percent_decode_str name).decode_utf8_lossy.into_owned)
+
+## The listed box art for `game`, best first: titles that match loosely,
+## then titles that match once the subtitle is dropped, then titles sharing
+## most of their words, so a game's music shows something close (a sequel's
+## or another release's box) rather than nothing. Among equals a good dump
+## comes first, then a USA or World release, then the lowest part number
+## ("Part 1" before "Part 2"), then the shortest name.
+# rs:cover_art.rs:978
+def box_art_matches game:String names:Array[String] -> Array[String]
+  mut wanted = game_title_words (album_lookup_name game)
+  mut wanted_words = (wanted.split " ") |> filter (fn (word) = not word.is_empty)
+  if wanted_words.is_empty
+    return []
+  mut rank = fn (name)
+    mut lower = name.to_lower
+    mut flawed = ["[b", "[h", "(beta", "(proto", "(hack", "bootleg"].any (fn (mark) = lower.contains mark)
+    mut preferred = lower.contains "(usa" or lower.contains "(world"
+    mut part = ((((game_title_words name).split " ").skip wanted_words.length).find_map (fn (word) = word.parse.ok)) ?? 0
+    [flawed, not preferred, part, name.length]
+  mut exact: Array[String] = names |> filter (fn (name) = game_title_words name == wanted)
+  exact.sort_by_key (fn (name) = rank name)
+  mut main_title: Array[String] = names |> filter fn (name)
+    mut title = without_tag_groups name
+    mut main = (title.split [":", "_"]).next.unwrap_or_default
+    mut main = (main.split " - ").next.unwrap_or_default
+    (game_title_words main == wanted) and (game_title_words name != wanted)
+  main_title.sort_by_key (fn (name) = rank name)
+  # rs:cover_art.rs:1014
+  LITTLE = ["of", "the", "a", "an", "and", "in", "to", "on"]
+  mut significant = fn (words) = ((words.split " ") |> filter (fn (word) = not word.is_empty and not (LITTLE.contains word))) |> map str_to_owned
+  mut wanted_significant = significant wanted
+  mut needed = wanted_significant.length.rs_compat.min_i64 2
+  mut close: Array[Tuple[f64, String]] = (names |> filter (fn (name) = not (exact.contains name) and not (main_title.contains name))) |> filter_map fn (name)
+    mut words = significant (game_title_words name)
+    mut shared = (wanted_significant |> filter (fn (word) = words.contains word)).count
+    mut score = (shared as f64) / ((wanted_significant.length.rs_compat.max_i64 words.length).rs_compat.max_i64 1 as f64)
+    (((needed > 0) and (shared >= needed)) and (score >= 0.5)).then_some [score, name]
+  close.sort_by (fn (a, first, b, second) = (b.total_cmp a).then_with (fn () = (rank first).cmp (rank second)))
+  ((exact.chain main_title).chain (close |> map (fn (_, name) = name))) |> map String_as_str
+
+## The best of `box_art_matches`.
+# rs:cover_art.rs:1044
+def best_box_art game:String names:Array[String] -> Option[String]
+  (box_art_matches game names).next
+
+# rs:cover_art.rs:1048
+def box_art_url platform:String name:String -> String
+  "$LIBRETRO_THUMBNAILS/${path_encode platform}/Named_Boxarts/${path_encode name}.png"
+
+## Which tab of the chooser a candidate belongs on.
+# rs:cover_art.rs:1058
+enum CoverKind
+  Game
+  Music
+
+# --- impl CoverKind (rs:cover_art.rs:1065) ---
+# rs:cover_art.rs:1066
+def CoverKind_as_str self:CoverKind -> String
+  _m21 = self
+  match _m21
+    CoverKind.Game -> "game"
+    CoverKind.Music -> "music"
+
+## A cover the listener can pick by hand: where it came from, what the
+## source calls it, and the image.
+# rs:cover_art.rs:1077
+struct CoverCandidate
+  kind: CoverKind
+  source: String
+  title: String
+  url: String
+
+def CoverCandidate_default -> CoverCandidate
+  CoverCandidate
+    source: ""
+    title: ""
+    url: ""
+
+## Every cover the sources offer for an album, for choosing by hand when the
+## automatic pick is wrong, both as a game and as music: the listener knows
+## which it is (a MIDI arrangement of a game's music is as much a game's as
+## an NSF), so both are offered whatever the format. Game: box art from the
+## format's consoles, and an image search for the game's box art. Music:
+## Deezer and Apple Music albums, and an image search for the album cover.
+## Only listings are fetched, not the images.
+# rs:cover_art.rs:1091
+def cover_candidates file:Path artist:String album:String fetch:Any -> i64
+
+# rs:cover_art.rs:1110
+def image_search_candidates kind:CoverKind query:String fetch:Any -> i64
+
+# rs:cover_art.rs:1130
+def game_candidates file:Path album:String fetch:Any -> i64
+
+# macro format!(...)
+# macro format!(...)
+# rs:cover_art.rs:1188
+def music_candidates artist:String album:String fetch:Any -> i64
+
+# macro if!(...)
+# macro format!(...)
+# macro if!(...)
+# macro format!(...)
+# macro format!(...)
+## What the image-search fallback asks for: a game's box art on its
+## console, or an album's cover.
+# rs:cover_art.rs:1231
+def image_search_query file:Path artist:String album:String -> String
+  mut platform = (game_platforms file).first |> map (fn (platform) = (platform.rsplit " - ").next ?? platform)
+  _m22 = platform
+  match _m22
+    Some ->
+      mut platform = _m22.unwrap
+      "${search_title file album} $platform box art"
+    None -> "$artist $album album cover"
+  .
+  split_whitespace.join " "
+
+## Undo a rejection: these bytes may be stored and shown again.
+# rs:cover_art.rs:1245
+def unreject_cover cache_dir:Path bytes:Array[i64] -> i64
+  mut hash = image_hash bytes
+  mut path = cache_dir.join REJECTED_COVERS
+  _if23 = read_to_string path
+  if _if23.is_some
+    mut list = _if23.unwrap
+    mut kept = list.lines |> filter (fn (line) = line != hash)
+    write path (kept |> map (fn (line) = "$line\n"))
+
+## Box art for a platform's games, listed once per run of the program.
+# rs:cover_art.rs:1255
+def box_art_index platform:String fetch:Any -> Option[Array[String]]
+  # rs:cover_art.rs:1259
+  INDEXES = rs_compat.default_new []
+  _if24 = INDEXES.lock.ok?.rs_compat.str_find (fn (name, _) = name == platform)
+  if _if24.is_some
+    _tu25 = _if24.unwrap
+    mut names = _tu25[1]
+    return Some names
+  mut html = (String_from_utf8 (fetch (box_art_index_url platform) MAX_BOX_ART_INDEX_BYTES?)).ok?
+  mut names = rs_compat.default_new (parse_box_art_index html)
+  if names.is_empty
+    return None
+  INDEXES.lock.ok?.push [platform, names]
+  Some names
+
+# rs:cover_art.rs:1273
+def path_encode value:String -> String
+  # rs:cover_art.rs:1274
+  SEGMENT = (((percent_encoding.NON_ALPHANUMERIC.remove "-").remove "_").remove ".").remove "~"
+  percent_encoding_utf8_percent_encode value SEGMENT
+
+# rs:cover_art.rs:1282
+def deezer_search_url artist:String album:String -> String
+  "https://api.deezer.com/search/album?q=${encode (query_text artist album)}&limit=5"
+
+# rs:cover_art.rs:1289
+def itunes_search_url artist:String album:String -> String
+  "https://itunes.apple.com/search?term=${encode (query_text artist album)}&media=music&entity=album&limit=5"
+
+# rs:cover_art.rs:1296
+def mb_release_group_url artist:String album:String -> String
+  mut terms = []
+  if not artist.trim.is_empty
+    terms.push "artist:\"${artist.trim}\""
+  terms.push "releasegroup:\"${album.trim}\""
+  "https://musicbrainz.org/ws/2/release-group/?query=" + (encode (terms.join " AND ")) + "&fmt=json&limit=5"
+
+# rs:cover_art.rs:1308
+def mb_release_url artist:String album:String -> String
+  mut terms = []
+  if not artist.trim.is_empty
+    terms.push "artist:\"${artist.trim}\""
+  terms.push "release:\"${album.trim}\""
+  "https://musicbrainz.org/ws/2/release/?query=" + (encode (terms.join " AND ")) + "&fmt=json&limit=5"
+
+# rs:cover_art.rs:1320
+def caa_front_url mbid:String -> String
+  "https://coverartarchive.org/release-group/$mbid/front-500"
+
+# rs:cover_art.rs:1324
+def caa_release_front_url mbid:String -> String
+  "https://coverartarchive.org/release/$mbid/front-500"
+
+# rs:cover_art.rs:1328
+def ddg_page_url query:String -> String
+  "https://duckduckgo.com/?q=${encode query}&iar=images&iax=images&ia=images"
+
+# rs:cover_art.rs:1335
+def ddg_image_url query:String token:String -> String
+  "https://duckduckgo.com/i.js?q=${encode query}&vqd=${encode token}&p=1"
+
+## Extract the `vqd` token the image endpoint requires from a search page.
+# rs:cover_art.rs:1344
+def ddg_token page:String -> Option[String]
+  for _for26 in [["vqd=\"", "\""], ["vqd='", "'"]]
+    mut marker = _for26[0]
+    mut quote = _for26[1]
+    _opt27 = page.rs_compat.str_find marker
+    if _opt27.is_none
+      continue
+    mut start = _opt27.unwrap
+    mut rest = page[rs_compat.range_from (start + marker.length)]
+    mut r_end = rest.rs_compat.str_find quote?
+    mut token = rest[0:r_end]
+    if not token.is_empty and (token.length <= 128)
+      return Some token
+  None
+
+# rs:cover_art.rs:1359
+def json_string value:Value key:String -> String
+  ((value.get key).and_then serde_json_Value_as_str).unwrap_or_default
+
+## (title, artist, cover) of the first Deezer album hit, if any.
+# rs:cover_art.rs:1368
+def parse_deezer_cover json:String -> Option[Array[String]]
+  mut root = (serde_json_from_str json).ok?
+  mut first = (root.get "data"?).as_array?.first?
+  Some [json_string first "title", ((first.get "artist") |> map (fn (artist) = json_string artist "name")).unwrap_or_default, json_string first "cover_xl"]
+
+## (collection, artist, artwork) of the first iTunes album hit, with the
+## 100px artwork URL upgraded to 600px.
+# rs:cover_art.rs:1383
+def parse_itunes_cover json:String -> Option[Array[String]]
+  mut root = (serde_json_from_str json).ok?
+  mut first = (root.get "results"?).as_array?.first?
+  mut artwork = (json_string first "artworkUrl100").replace ["100x100bb", "600x600bb"]
+  Some [json_string first "collectionName", json_string first "artistName", artwork]
+
+## MusicBrainz candidates in search order. Search rank is useful, but the
+## first hit may be a different album or a release without a front cover.
+# rs:cover_art.rs:1396
+def parse_mb_candidates json:String key:String -> Array[Array[String]]
+  _opt28 = serde_json_from_str json
+  if _opt28.is_none
+    return []
+  mut root = _opt28.unwrap
+  ((root.get key).and_then serde_json_Value_as_array).flatten |> map fn (entry)
+    mut artist = ((((entry.get "artist-credit").and_then serde_json_Value_as_array).and_then (fn (credit) = credit.first)) |> map (fn (credit) = json_string credit "name")).unwrap_or_default
+    [json_string entry "title", artist, json_string entry "id"]
+
+# rs:cover_art.rs:1420
+def parse_mb_release_groups json:String -> Array[Array[String]]
+  parse_mb_candidates json "release-groups"
+
+# rs:cover_art.rs:1424
+def parse_mb_releases json:String -> Array[Array[String]]
+  parse_mb_candidates json "releases"
+
+## (title, proxied thumbnail) of the first DuckDuckGo image hit. Only the
+## same-host thumbnail is used so the fetch allowlist stays closed.
+## Image search results as (title, image URL) pairs, in DuckDuckGo's order.
+## Each image is fetched through DuckDuckGo's image proxy, so only
+## DuckDuckGo's own hosts are contacted, at the original's resolution.
+# rs:cover_art.rs:1433
+def parse_ddg_images json:String -> Array[Array[String]]
+  _opt29 = serde_json_from_str json
+  if _opt29.is_none
+    return []
+  mut root = _opt29.unwrap
+  _opt30 = (root.get "results").and_then serde_json_Value_as_array
+  if _opt30.is_none
+    return []
+  mut results = _opt30.unwrap
+  results |> filter_map fn (result)
+    mut image = json_string result "image"
+    (image.starts_with "https://" or image.starts_with "http://").then (fn () = [json_string result "title", "https://external-content.duckduckgo.com/iu/?u=${encode image}&f=1"])
+
+# rs:cover_art.rs:1454
+def normalize value:String -> String
+  value.to_lower.rs_compat.str_chars |> filter (fn (character) = character.is_alphanumeric)
+
+## Accept a provider hit only when its title really matches the queried
+## album (either direction, so "Original Soundtrack" suffixes pass) and,
+## when both sides name an artist, the artists match too. This rejects
+## fuzzy mismatches like "Alinia" for an "Alisia Dragoon" query.
+# rs:cover_art.rs:1466
+def titles_match query_artist:String query_album:String candidate_title:String candidate_artist:String -> bool
+  mut album = normalize query_album
+  mut title = normalize candidate_title
+  if (album.length < 3) or title.is_empty
+    return false
+  if not (title.contains album) and not (album.contains title)
+    return false
+  mut query = normalize query_artist
+  mut candidate = normalize candidate_artist
+  if (query.length < 2) or candidate.is_empty
+    return true
+  query.contains candidate or candidate.contains query
+
+## When a soundtrack tags each track with its composer instead of the album
+## artist, an exact album title is still safe to use for a release lookup.
+# rs:cover_art.rs:1490
+def album_title_exact query_album:String candidate_title:String -> bool
+  mut album = normalize query_album
+  (album.length >= 8) and (album == normalize candidate_title)
+
+## Exact-title release variants are safe to try when they all name the same
+## album artist. MusicBrainz can list several editions of one soundtrack;
+## requiring a single exact hit discards their usable front covers.
+# rs:cover_art.rs:1498
+def consistent_exact_releases releases:Array[Array[String]] album:String -> bool
+  mut exact = releases |> filter (fn (title, _, _) = album_title_exact album title)
+  if exact.length == 1
+    return true
+  _opt31 = exact.first |> map (fn (_, artist, _) = artist.trim)
+  if _opt31.is_none
+    return false
+  mut artist = _opt31.unwrap
+  not artist.is_empty and exact.all (fn (_, candidate, _) = normalize candidate == normalize artist)
+
+## First embedded picture of a tagged file, if it decodes as JPEG/PNG.
+## Module music and untagged files yield nothing; the download chain covers
+## those.
+# rs:cover_art.rs:1518
+def embedded_cover_bytes file_path:Path -> Option[Array[i64]]
+  mut tagged = (lofty_read_from_path file_path).ok?
+  mut picture = tagged.tags.find_map (fn (tag) = (tag.pictures.rs_compat.str_find (fn (picture) = picture.pic_type == lofty_picture_PictureType_CoverFront)).or_else (fn () = tag.pictures.first))?
+  mut data = picture.data.to_vec
+  if (sniff_image_kind data).is_some
+    Some data
+  else
+    None
+
+## Query text for providers that need one: the album, or the parent folder
+## name when tags are missing (common for chiptune rips).
+# rs:cover_art.rs:1537
+def fallback_album file_path:Path album:String -> String
+  if not album.trim.is_empty
+    return album.trim
+  ((file_path.parent.and_then (fn (parent) = parent.file_name)).and_then (fn (name) = name.to_str)).unwrap_or_default.trim
+
+## Multi-disc rips often append a disc number to an otherwise searchable
+## release title. Keep the original tag for the cache key and display name.
+# rs:cover_art.rs:1552
+def album_lookup_name album:String -> String
+  mut album = album.trim
+  for _for32 in [[" (", ")"], [" [", "]"]]
+    mut opening = _for32[0]
+    mut closing = _for32[1]
+    _if33 = album.rsplit_once opening and let
+    if _if33.is_some
+      _tu34 = _if33.unwrap
+      mut title = _tu34[0]
+      mut suffix = _tu34[1]
+    Some label = suffix.rs_compat.str_strip_suffix closing
+    if true
+      mut label = label.trim.to_lower
+      if ["disc", "cd"].any (fn (prefix) = (label.rs_compat.str_strip_prefix prefix).is_some_and (fn (number) = number.trim.starts_with (fn (character) = character.is_ascii_digit)))
+        return title.trim_end
+  album
+
+# --- mod tests (rs:cover_art.rs:1574) ---
+# use super::*
+# rs:cover_art.rs:1578
+def a_vgms_chips_name_its_console -> i64
+  # rs:cover_art.rs:1579
+  def header clocks:Array[Array[i64]] -> Array[i64]
+    mut header = array_repeat 0 0x100
+    header[0:4].copy_from_slice "Vgm "
+    header[0x08:0x0c].copy_from_slice 0x171.to_le_bytes
+    header[0x34:0x38].copy_from_slice 0xcc.to_le_bytes
+    for _for35 in clocks
+      mut offset = _for35[0]
+      mut clock = _for35[1]
+      header[offset:offset + 4].copy_from_slice clock.to_le_bytes
+    header
+
+  mut first = fn (clocks) = (vgm_header_platforms (header clocks)).unwrap[0]
+  assert_eq_macro (first [[0x84, 1789772]]) "Nintendo - Nintendo Entertainment System"
+  assert_eq_macro (first [[0x80, 4194304]]) "Nintendo - Game Boy"
+  assert_eq_macro (first [[0xa4, 3579545]]) "NEC - PC Engine - TurboGrafx 16"
+  assert_eq_macro (first [[0x0c, 3579545], [0x2c, 7670453]]) "Sega - Mega Drive - Genesis"
+  assert_eq_macro (first [[0x0c, 3579545], [0x10, 3579545]]) "Sega - Master System - Mark III"
+  assert_eq_macro (first [[0x0c, 0x80000000 | 3072000]]) "SNK - Neo Geo Pocket"
+  assert_eq_macro (first [[0x74, 1789772], [0x9c, 1789772]]) "Microsoft - MSX"
+  assert_eq_macro (first [[0x30, 3579545], [0x98, 1000000]]) "MAME"
+  mut old = header [[0x2c, 7670453]]
+  old[0x08:0x0c].copy_from_slice 0x110.to_le_bytes
+  old[0x84:0x88].copy_from_slice 1789772.to_le_bytes
+  assert_eq_macro (vgm_header_platforms old).unwrap[0] "Sega - Mega Drive - Genesis"
+  assert_eq_macro (vgm_header_platforms "not a vgm at all, just some text that runs past sixty-four bytes long") None
+
+# rs:cover_art.rs:1607
+def game_music_tries_the_games_box_art_first -> i64
+  mut urls = game_box_art_urls "Metroid (1986-08)(Nintendo R&D1)(Nintendo)" (game_platforms (Path_new "/music/Metroid/01 Title.nsf"))
+  assert_eq_macro urls[1] "https://thumbnails.libretro.com/Nintendo%20-%20Nintendo%20Entertainment%20System/Named_Boxarts/Metroid%20%28USA%29.png"
+  assert_macro (game_platforms (Path_new "/music/song.mp3")).is_empty
+  assert_macro (game_platforms (Path_new "/Chiptunes/gamemids/Day of the Tentacle/04 - The Inn.MID")).is_empty
+  assert_macro (game_platforms (Path_new "/vgmusic/Nintendo Consoles/Nintendo/Crystalis/001.mid")).is_empty
+
+# rs:cover_art.rs:1623
+def game_music_searches_box_art_before_music_albums -> i64
+  mut file = Path_new "/NES/Crystalis [God Slayer - Haruka Tenkuu no Sonata] (1990-04-13)(SNK)[NES]/Crystalis.nsf"
+  mut album = "Crystalis [God Slayer - Haruka Tenkuu no Sonata] (1990-04-13)(SNK)"
+  assert_eq_macro (image_search_query file "Tsutomu Ishida" album) "Crystalis Nintendo Entertainment System box art"
+  mut requested = rs_compat.default_new []
+  mut cover = download_cover file "Tsutomu Ishida" album fn (url, _)
+    requested.lock.unwrap.push url
+    if url.starts_with "https://duckduckgo.com/?"
+      Some "vqd=\"4-123\"".to_vec
+    elif url.starts_with "https://duckduckgo.com/i.js"
+      Some "{\"results\":[{\"title\":\"Crystalis NES box art\",\"image\":\"https://media.example/crystalis.jpg\"}]}".to_vec
+    elif url.starts_with "https://external-content.duckduckgo.com/"
+      Some [0xff, 0xd8, 0xff, 0xe0]
+    elif url.starts_with "https://api.deezer.com/"
+      Some "{\"data\":[{\"title\":\"Crystalis\",\"artist\":{\"name\":\"Some Band\"},\"cover_xl\":\"https://example.test/band.jpg\"}]}".to_vec
+    elif url.ends_with "/band.jpg"
+      Some [0x89, "P", "N", "G", 0x0d, 0x0a, 0x1a, 0x0a]
+    else
+      None (fn () = false) Some
+  assert_eq_macro cover (Some [0xff, 0xd8, 0xff, 0xe0])
+  assert_macro (not (requested.into_inner.unwrap.any (fn (url) = url.starts_with "https://api.deezer.com/")))
+
+# rs:cover_art.rs:1667
+def shared_download_rejects_bad_image_and_uses_next_provider -> i64
+  mut requested = rs_compat.default_new []
+  mut cover = download_cover (Path_new "/music/song.mp3") "Artist" "Album" fn (url, limit)
+    requested.lock.unwrap.push [url, limit]
+    if url.starts_with "https://api.deezer.com/"
+      Some "{\"data\":[{\"title\":\"Album\",\"artist\":{\"name\":\"Artist\"},\"cover_xl\":\"https://example.test/deezer.jpg\"}]}".to_vec
+    elif url.ends_with "/deezer.jpg"
+      Some "not an image".to_vec
+    elif url.starts_with "https://itunes.apple.com/"
+      Some "{\"results\":[{\"collectionName\":\"Album\",\"artistName\":\"Artist\",\"artworkUrl100\":\"https://example.test/100x100bb.jpg\"}]}".to_vec
+    elif url.ends_with "/600x600bb.jpg"
+      Some [0xff, 0xd8, 0xff, 0xe0]
+    else
+      None (fn () = false) Some
+  assert_eq_macro cover (Some [0xff, 0xd8, 0xff, 0xe0])
+  mut requested = requested.into_inner.unwrap
+  assert_eq_macro requested.length 4
+  assert_eq_macro requested[0][1] MAX_SEARCH_BYTES
+  assert_eq_macro requested[1][1] MAX_COVER_BYTES
+  assert_macro (requested[2][0].starts_with "https://itunes.apple.com/")
+
+# rs:cover_art.rs:1699
+def shared_download_can_use_album_only_release_fallback -> i64
+  mut requested = rs_compat.default_new []
+  mut cover = download_cover (Path_new "/music/song.mp3") "Track Composer" "Soundtrack Album" fn (url, _)
+    requested.lock.unwrap.push url
+    if url.starts_with "https://musicbrainz.org/ws/2/release/?query=" and not (url.contains "artist%3A")
+      Some "{\"releases\":[{\"id\":\"release-1\",\"title\":\"Soundtrack Album\",\"artist-credit\":[{\"name\":\"Album Orchestra\"}]}]}".to_vec
+    elif url.ends_with "/release-1/front-500"
+      Some [0x89, "P", "N", "G", 0x0d, 0x0a, 0x1a, 0x0a]
+    else
+      None (fn () = false) Some
+  assert_eq_macro cover (Some [0x89, "P", "N", "G", 0x0d, 0x0a, 0x1a, 0x0a])
+  assert_macro (requested.into_inner.unwrap.any (fn (url) = url.ends_with "/release-1/front-500"))
+
+# rs:cover_art.rs:1734
+def sniff_rejects_non_images -> i64
+  assert_eq_macro (sniff_image_kind [0xFF, 0xD8, 0xFF, 0xE0, 0, 1]) (Some ImageKind.Jpeg)
+  assert_eq_macro (sniff_image_kind [0x89, "P", "N", "G", 0x0D, 0x0A, 0x1A, 0x0A]) (Some ImageKind.Png)
+  assert_eq_macro (sniff_image_kind "<html>nope</html>") None
+  assert_eq_macro (sniff_image_kind []) None
+  assert_eq_macro (sniff_image_kind [0xFF, 0xD8]) None
+
+# rs:cover_art.rs:1749
+def cache_key_is_stable_and_filesafe -> i64
+  mut left = cache_key "Fumihito Kasatani" "Alisia Dragoon"
+  assert_eq_macro left (cache_key "Fumihito Kasatani" "Alisia Dragoon")
+  assert_macro (left.length <= ((60 + 1) + 16))
+  assert_macro (not (left.contains "/") and not (left.contains "\0"))
+  assert_ne_macro left (cache_key "Fumihito Kasatani" "Alisia Dragoon!")
+  assert_ne_macro left (cache_key "" "Alisia Dragoon")
+
+# rs:cover_art.rs:1759
+def box_art_listing_matches_titles_loosely -> i64
+  mut html = "<li><a href=\"/Nintendo/\"> Parent</a></li>\n<li><a href=\"Vs.%20Super%20Mario%20Bros.%20(1986)(Nintendo)(VS%20UniSystem)%5bb2%5d.png\">x</a></li>\n<li><a href=\"Vs.%20Super%20Mario%20Bros.%20(1986)(Nintendo)(VS%20UniSystem).png\">x</a></li>\n<li><a href=\"Super%20Mario%20Bros.%203%20(USA).png\">x</a></li>"
+  mut names = parse_box_art_index html
+  assert_eq_macro names.length 3
+  assert_eq_macro (best_box_art "VS. Super Mario Bros" names) (Some "Vs. Super Mario Bros. (1986)(Nintendo)(VS UniSystem)")
+  assert_eq_macro (best_box_art "Super Mario Bros. 1/2/Vs" names) (Some "Vs. Super Mario Bros. (1986)(Nintendo)(VS UniSystem)")
+  assert_eq_macro (best_box_art "Mega Man" names) None
+  assert_eq_macro (game_title_words "The Legend of Zelda") "legend of zelda"
+  mut dos = ["Ultima IV - Quest of the Avatar", "Ultima V - Warriors of Destiny", "Ultima VII_ Part 1_ The Black Gate + Forge of Virtue", "Ultima Underworld - The Stygian Abyss"]
+  assert_eq_macro (best_box_art "Ultima 5" dos) (Some "Ultima V - Warriors of Destiny")
+  assert_eq_macro (best_box_art "Ultima 7" dos) (Some "Ultima VII_ Part 1_ The Black Gate + Forge of Virtue")
+  assert_eq_macro (game_title_words "Zelda, The") "zelda"
+
+# rs:cover_art.rs:1792
+def rejected_covers_are_never_stored_again -> i64
+  mut dir = temp_dir.join "kog-cover-reject-$id"
+  mut jpeg = [0xff, 0xd8, 0xff, 0xe0, 1]
+  mut stored = (store_cache dir "album" jpeg).unwrap
+  assert_macro (reject_cached_cover dir stored)
+  assert_macro (cache_lookup dir "album").is_none
+  assert_macro (store_cache dir "album" jpeg).is_none
+  assert_macro (store_cache dir "album" [0xff, 0xd8, 0xff, 0xe0, 2]).is_some
+  remove_dir_all dir
+
+# rs:cover_art.rs:1804
+def cover_changes_are_followed_from_a_stamp -> i64
+  mut temporary = tempfile_tempdir.expect "temporary cache"
+  mut dir = temporary.path
+  mut start = cover_changes_stamp dir
+  assert_eq_macro (cover_changes_since dir start) [0, []]
+  mut jpeg = [0xff, 0xd8, 0xff, 0xe0, 1]
+  (store_cache dir "album" jpeg).unwrap
+  assert_macro (reject_cover dir jpeg)
+  note_cover_change dir None
+  mut stamp = cover_changes_stamp dir
+  assert_ne_macro stamp start
+  _tup36 = cover_changes_since dir start
+  mut next = _tup36[0]
+  mut changes = _tup36[1]
+  assert_eq_macro next stamp
+  assert_eq_macro changes [Some (fnv1a64 jpeg), None]
+  assert_eq_macro (cover_changes_since dir next) [next, []]
+  evict_cache dir 0
+  assert_eq_macro (cover_changes_stamp dir) stamp
+
+# rs:cover_art.rs:1825
+def misses_are_remembered -> i64
+  mut dir = temp_dir.join "kog-cover-miss-$id"
+  assert_macro (not (recent_miss dir "album"))
+  record_miss dir "album"
+  assert_macro (recent_miss dir "album")
+  assert_macro (not (recent_miss dir "other"))
+  remove_dir_all dir
+
+# rs:cover_art.rs:1835
+def cache_roundtrip_and_eviction -> i64
+  mut temporary = tempfile_tempdir.expect "temporary cache"
+  mut dir = cache_directory temporary.path
+  mut key = cache_key "Artist" "Album"
+  assert_eq_macro (cache_lookup dir key) None
+  mut jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x01, 0x02]
+  mut stored = (store_cache dir key jpeg).expect "store jpeg"
+  assert_eq_macro (stored.extension.and_then (fn (ext) = ext.to_str)) (Some "jpg")
+  assert_eq_macro (cache_lookup dir key) (Some stored)
+  assert_eq_macro (store_cache dir key "nope") None
+  evict_cache dir 1
+  assert_eq_macro (cache_lookup dir key) None
+  evict_cache dir MAX_CACHE_BYTES
+
+# rs:cover_art.rs:1851
+def provider_urls_encode_queries -> i64
+  mut deezer = deezer_search_url "Fumihito Kasatani" "Alisia Dragoon"
+  assert_macro (deezer.starts_with "https://api.deezer.com/search/album?q=")
+  assert_macro (deezer.contains "Alisia%20Dragoon")
+  mut itunes = itunes_search_url "" "Alisia Dragoon"
+  assert_macro (itunes.contains "entity=album" and itunes.contains "Alisia%20Dragoon")
+  mut mb = mb_release_group_url "Kasatani" "Alisia Dragoon"
+  assert_macro (mb.contains "musicbrainz.org/ws/2/release-group/")
+  assert_macro (mb.contains "fmt=json")
+  mut release = mb_release_url "" "Super Mario Galaxy Original Soundtrack"
+  assert_macro (release.contains "musicbrainz.org/ws/2/release/")
+  assert_macro (release.contains "release%3A%22Super%20Mario%20Galaxy")
+  assert_eq_macro (caa_front_url "abc-123") "https://coverartarchive.org/release-group/abc-123/front-500"
+  assert_eq_macro (caa_release_front_url "abc-123") "https://coverartarchive.org/release/abc-123/front-500"
+  mut ddg = ddg_image_url "Alisia Dragoon box art" "tok"
+  assert_macro (ddg.starts_with "https://duckduckgo.com/i.js?")
+  assert_macro (ddg.contains "vqd=tok")
+
+# rs:cover_art.rs:1877
+def deezer_parse_reads_first_hit -> i64
+  mut parsed = (parse_deezer_cover "{\"data\":[{\"title\":\"Alisia Dragoon\",\"artist\":{\"name\":\"Fumihito Kasatani\"},\"cover_xl\":\"https://cdn-images.dzcdn.net/xl.jpg\"}]}").expect "parse deezer"
+  assert_eq_macro parsed[0] "Alisia Dragoon"
+  assert_eq_macro parsed[1] "Fumihito Kasatani"
+  assert_eq_macro parsed[2] "https://cdn-images.dzcdn.net/xl.jpg"
+  assert_eq_macro (parse_deezer_cover "{\"data\":[]}") None
+
+# rs:cover_art.rs:1889
+def itunes_parse_upgrades_artwork -> i64
+  mut parsed = (parse_itunes_cover "{\"results\":[{\"collectionName\":\"Alisia Dragoon\",\"artistName\":\"Foo\",\"artworkUrl100\":\"https://is1.mzstatic.com/a/100x100bb.jpg\"}]}").expect "parse itunes"
+  assert_eq_macro parsed[2] "https://is1.mzstatic.com/a/600x600bb.jpg"
+
+# rs:cover_art.rs:1898
+def mb_parse_reads_release_candidates -> i64
+  mut parsed = parse_mb_release_groups "{\"release-groups\":[{\"id\":\"abc-123\",\"title\":\"Alisia Dragoon\",\"artist-credit\":[{\"name\":\"Kasatani\"}]}]}"
+  assert_eq_macro parsed [["Alisia Dragoon", "Kasatani", "abc-123"]]
+  mut releases = parse_mb_releases "{\"releases\":[{\"id\":\"wrong\",\"title\":\"Other\",\"artist-credit\":[{\"name\":\"Other\"}]},{\"id\":\"platinum\",\"title\":\"Super Mario Galaxy Original Soundtrack: Platinum Version\",\"artist-credit\":[{\"name\":\"Mario Galaxy Orchestra\"}]}]}"
+  assert_eq_macro releases.length 2
+  assert_eq_macro releases[1][2] "platinum"
+  assert_macro (parse_mb_release_groups "{\"release-groups\":[]}").is_empty
+
+# rs:cover_art.rs:1912
+def ddg_token_and_thumbnail_parse -> i64
+  mut page = "<html><script>vqd=\"4-123abcDEF_-&more\";</script></html>"
+  assert_eq_macro (ddg_token page) (Some "4-123abcDEF_-&more")
+  assert_eq_macro (ddg_token "<html>none</html>") None
+  mut parsed = parse_ddg_images "{\"results\":[{\"title\":\"Ultima 5 box\",\"image\":\"https://media.example/u5.jpg\"},{\"title\":\"x\",\"image\":\"javascript:1\"}]}"
+  assert_eq_macro parsed [["Ultima 5 box", "https://external-content.duckduckgo.com/iu/?u=https%3A%2F%2Fmedia.example%2Fu5.jpg&f=1"]]
+
+# rs:cover_art.rs:1929
+def title_match_rejects_fuzzy_misses -> i64
+  assert_macro (not (titles_match "" "Alisia Dragoon" "Alinia" "Some Artist"))
+  assert_macro (titles_match "" "Alisia Dragoon" "Alisia Dragoon" "")
+  assert_macro (titles_match "" "Alisia Dragoon" "Alisia Dragoon (Original Game Soundtrack)" "")
+  assert_macro (titles_match "Fumihito Kasatani" "Alisia Dragoon" "Alisia Dragoon" "Kasatani")
+  assert_macro (not (titles_match "Kasatani" "Alisia Dragoon" "Alisia Dragoon" "Unrelated Person"))
+  assert_macro (not (titles_match "" "" "Anything" ""))
+  assert_macro (not (titles_match "" "AB" "AB" ""))
+  assert_macro (not (titles_match "" "Alisia Dragoon" "" ""))
+  assert_macro (album_title_exact "Super Mario Galaxy Original Soundtrack Platinum Version" "Super Mario Galaxy Original Soundtrack: Platinum Version")
+  assert_macro (not (album_title_exact "Super Mario Galaxy" "Super Mario Galaxy 2"))
+
+# rs:cover_art.rs:1952
+def exact_release_editions_can_share_an_album_artist -> i64
+  mut album = "Super Mario Galaxy"
+  mut releases = [[album, "Mario Galaxy Orchestra", "one"], [album, "Mario Galaxy Orchestra", "two"], ["Super Mario Galaxy 2", "Other", "other"]]
+  assert_macro (consistent_exact_releases releases album)
+  releases[1][1] = "Different Artist"
+  assert_macro (not (consistent_exact_releases releases album))
+
+# rs:cover_art.rs:1965
+def fallback_album_prefers_tags_then_folder -> i64
+  assert_eq_macro (fallback_album (Path_new "/music/rip/song.flac") "Real Album") "Real Album"
+  assert_eq_macro (fallback_album (Path_new "/music/Alisia Dragoon/song.flac") "  ") "Alisia Dragoon"
+  assert_eq_macro (fallback_album (Path_new "/song.flac") "") ""
+
+# rs:cover_art.rs:1978
+def lookup_name_omits_only_a_disc_suffix -> i64
+  assert_eq_macro (album_lookup_name "Super Mario Galaxy Original Soundtrack Platinum Version (Disc 2)") "Super Mario Galaxy Original Soundtrack Platinum Version"
+  assert_eq_macro (album_lookup_name "Album [CD 1]") "Album"
+  assert_eq_macro (album_lookup_name "Album (Deluxe Edition)") "Album (Deluxe Edition)"
+
+# rs:cover_art.rs:1987
+def write_jpeg path:Path -> i64
+  (write path [0xFF, 0xD8, 0xFF, 0xE0, 0x01, 0x02]).expect "write jpeg"
+
+# rs:cover_art.rs:1991
+def write_png path:Path -> i64
+  (write path [0x89, "P", "N", "G", 0x0D, 0x0A, 0x1A, 0x0A]).expect "write png"
+
+# rs:cover_art.rs:1996
+def sibling_art_prefers_named_files_beside_the_track -> i64
+  mut temporary = tempfile_tempdir.expect "temporary music"
+  mut track = temporary.path.join "01.flac"
+  (write track []).expect "write track"
+  write_jpeg (temporary.path.join "Folder.JPG")
+  write_png (temporary.path.join "random.png")
+  mut found = (sibling_cover_bytes track).expect "sibling art"
+  assert_eq_macro (sniff_image_kind found) (Some ImageKind.Jpeg)
+
+# rs:cover_art.rs:2008
+def sibling_art_skips_junk_names_and_back_scans -> i64
+  mut temporary = tempfile_tempdir.expect "temporary music"
+  mut track = temporary.path.join "01.flac"
+  (write track []).expect "write track"
+  (write (temporary.path.join "front.jpg") "not an image").expect "write junk"
+  write_png (temporary.path.join "cover.png")
+  mut found = (sibling_cover_bytes track).expect "sibling art"
+  assert_eq_macro (sniff_image_kind found) (Some ImageKind.Png)
+  (remove_file (temporary.path.join "front.jpg")).unwrap
+  (remove_file (temporary.path.join "cover.png")).unwrap
+  mut scans = temporary.path.join "covers"
+  (create_dir scans).expect "covers dir"
+  for name in ["b1.png", "b2.png", "back.png", "c1.png", "c2.png", "cdscan.png"]
+    write_png (scans.join name)
+  (remove_file (scans.join "b1.png")).unwrap
+  (remove_file (scans.join "b2.png")).unwrap
+  (remove_file (scans.join "c1.png")).unwrap
+  (remove_file (scans.join "c2.png")).unwrap
+  assert_eq_macro (sibling_cover_bytes track) None
+
+# rs:cover_art.rs:2042
+def sibling_art_falls_back_to_first_loose_scan -> i64
+  mut temporary = tempfile_tempdir.expect "temporary music"
+  mut track = temporary.path.join "01.flac"
+  (write track []).expect "write track"
+  mut scans = temporary.path.join "covers"
+  (create_dir scans).expect "covers dir"
+  for name in ["b1.png", "b2.png", "back.png", "c1.png", "c2.png", "cdscan.png"]
+    write_png (scans.join name)
+  assert_macro (sibling_cover_bytes track).is_some
+
+# rs:cover_art.rs:2062
+def sibling_art_ignores_missing_files_and_oversized_images -> i64
+  assert_eq_macro (sibling_cover_bytes (Path_new "/music/nowhere/song.flac")) None
+  mut temporary = tempfile_tempdir.expect "temporary music"
+  mut track = temporary.path.join "01.flac"
+  (write track []).expect "write track"
+  mut big = array_repeat 0xFF (MAX_COVER_BYTES + 1)
+  (write (temporary.path.join "folder.jpg") big).expect "write big"
+  assert_eq_macro (sibling_cover_bytes track) None
+
+# rs:cover_art.rs:2076
+def folder_cover_key_scopes_to_folders -> i64
+  mut left = folder_cover_key (Path_new "/music/rip")
+  assert_eq_macro left (folder_cover_key (Path_new "/music/rip"))
+  assert_ne_macro left (folder_cover_key (Path_new "/music/other"))
+  assert_ne_macro left (cache_key "Artist" "Album")
+

@@ -1,0 +1,28 @@
+## Auto-ported from PlaylistDropIndicator.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml:PlaylistDropIndicator.qml:5 (Item)
+ui.Box
+  id = indicator
+  mut view: Any = None
+  mut target: i64 = None
+  mut color: String = None
+  mut rowHeight: i64 = 24
+  mut rightInset: i64 = 0
+  mut bottomInset: i64 = 0
+  parent = view
+  width = view.width
+  height = Math.max(0, view.height - bottomInset)
+  z = 50
+  clip = true
+  visible = view.visible and target >= 0 and target <= view.count
+  # qml:PlaylistDropIndicator.qml:20 (Rectangle)
+  ui.Rect
+    objectName = "insertionLine"
+    x = 4
+    y = { const view = indicator.view const count = view.count const item = count > 0 and view.itemAtIndex ? view.itemAtIndex(Math.min(indicator.target, count - 1)) : null const edge = item ?(indicator.target < count ? item.y : item.y + item.height) : indicator.target * indicator.rowHeight + view.originY return Math.max(0, Math.min(indicator.height - height, edge - view.contentY - height / 2)) }
+    width = Math.max(0, indicator.width - indicator.rightInset - 8)
+    height = 3
+    radius = 1
+    color = indicator.color

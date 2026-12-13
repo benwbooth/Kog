@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kog Web Player</title>
+  <style>
+    :root {
+      --bg: #0a0d14; --header: #0d111a; --surface: #141926;
+      --raised: #1c2335; --border: #252e44; --text: #eef2f9;
+      --muted: #909cb4; --faint: #5c6880; --accent: #3b82f6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; height: 100vh; }
+    header { height: 52px; background: var(--header); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 14px; padding: 0 18px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+    .badge { width: 28px; height: 28px; border-radius: 7px; background: linear-gradient(135deg, #64b5f6, #1976d2); display: grid; place-items: center; color: #fff; font-weight: 900; }
+    .search { flex: 1; max-width: 420px; margin: 0 auto; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 7px 14px; color: var(--text); outline: none; }
+    .tabs { display: flex; gap: 6px; }
+    .tab { padding: 6px 12px; border-radius: 8px; border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; }
+    .tab.active { background: var(--raised); color: var(--text); font-weight: 600; }
+    .main { flex: 1; display: flex; overflow: hidden; }
+    aside { width: 248px; background: var(--bg); border-right: 1px solid var(--border); padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
+    .sec { font-size: 11px; color: var(--faint); letter-spacing: 0.8px; margin: 10px 8px 4px; font-weight: 700; }
+    .pl { display: flex; justify-content: space-between; padding: 7px 10px; border-radius: 7px; cursor: pointer; color: var(--muted); font-size: 13px; border: none; background: transparent; text-align: left; }
+    .pl:hover { background: var(--surface); color: var(--text); }
+    .pl.active { background: var(--raised); color: var(--text); font-weight: 600; }
+    section { flex: 1; padding: 20px 26px; overflow-y: auto; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px; cursor: pointer; }
+    .card:hover { border-color: var(--accent); background: #132442; }
+    .art { width: 100%; aspect-ratio: 1 / 1; border-radius: 8px; margin-bottom: 8px; display: block; object-fit: cover; background: var(--raised); }
+    .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    pre { font-family: ui-monospace, monospace; color: #50c8ef; font-size: 13px; line-height: 1.6; }
+    footer { height: 74px; background: var(--header); border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; }
+    .play { width: 38px; height: 38px; border-radius: 50%; background: #fff; color: #0d111a; border: none; font-weight: 800; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><div class="badge">♪</div>Kog</div>
+    <div class="tabs">
+      <button class="tab active" onclick="setTab('home', this)">Home</button>
+      <button class="tab" onclick="setTab('queue', this)">Play Queue</button>
+      <button class="tab" onclick="setTab('eq', this)">Equalizer</button>
+      <button class="tab" onclick="setTab('mml', this)">MML &amp; Inspector</button>
+    </div>
+    <input id="q" class="search" placeholder="Search playlist" />
+  </header>
+  <div class="main">
+    <aside><div class="sec">PLAYLISTS</div><div id="pls"></div></aside>
+    <section id="view"></section>
+  </div>
+  <footer>
+    <div><strong id="np">Kog</strong><div id="np-sub" class="sub">Chiptune &amp; Audio Player</div></div>
+    <button class="play" onclick="togglePlay()">▶</button>
+    <div id="cnt" class="sub">0 songs</div>
+  </footer>
+  <script>
+    let tracks = []; let playing = false; let tab = 'home';
+    async function init() {
+      const pls = await (await fetch('/api/playlists')).json();
+      document.getElementById('pls').innerHTML = pls.map(p => `<button class="pl" onclick="loadPl('${p.key}')"><span>${p.name}</span><span style="color:var(--faint)">${p.count}</span></button>`).join('');
+      const lib = await (await fetch('/api/library')).json();
+      tracks = lib.tracks || []; render();
+    }
+    async function loadPl(k) {
+      const d = await (await fetch('/api/playlist/' + encodeURIComponent(k))).json();
+      tracks = d.tracks || []; tab = 'queue'; render();
+    }
+    function setTab(t, el) {
+      tab = t;
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      if (el) el.classList.add('active');
+      render();
+    }
+    async function render() {
+      const v = document.getElementById('view');
+      const q = document.getElementById('q').value.toLowerCase();
+      const vis = tracks.filter(t => !q || t.title.toLowerCase().includes(q) || t.album.toLowerCase().includes(q));
+      document.getElementById('cnt').textContent = vis.length + ' songs';
+      if (tab === 'home') {
+        const disc = await (await fetch('/api/discover')).json();
+        const mixes = (disc.mixes || []).map(m => `<div class="card"><strong>${m.title}</strong><div class="sub">${m.subtitle}</div></div>`).join('');
+        const albs = (disc.albums || []).map(a => `<div class="card"><img class="art" src="${a.coverUrl}" alt="${a.title}"/><strong>${a.title}</strong><div class="sub">${a.subtitle} · ${a.codec}</div></div>`).join('');
+        v.innerHTML = `<h2 style="margin-bottom:12px">Chiptune &amp; Retro Mixes</h2><div class="grid" style="margin-bottom:20px">${mixes}</div><h2 style="margin-bottom:12px">Albums</h2><div class="grid">${albs}</div>`;
+      } else if (tab === 'eq') {
+        const eq = await (await fetch('/api/eq')).json();
+        v.innerHTML = `<div class="panel"><h2>10-Band Equalizer (${eq.preset})</h2><p class="sub" style="margin:6px 0 12px">Enabled: ${eq.enabled}</p><pre>${(eq.bands || []).map((b,i) => `Band ${i+1}: ${b} dB`).join('\n')}</pre></div>`;
+      } else if (tab === 'mml') {
+        const [mml, insp] = await Promise.all([fetch('/api/mml').then(r=>r.json()), fetch('/api/inspection').then(r=>r.json())]);
+        const chs = (insp.channels || []).map(c => `${c.name.padEnd(6)} ${c.chip.padEnd(8)} ${c.note.padEnd(5)} ${c.instrument}`).join('\n');
+        v.innerHTML = `<div class="panel"><h2>Channel Inspector</h2><pre>${chs}</pre></div><div class="panel"><h2>MML Score — ${mml.title}</h2><pre>${(mml.lines || []).join('\n')}</pre></div>`;
+      } else {
+        v.innerHTML = `<div class="grid">${vis.map((t, i) => `<div class="card" onclick="playIdx(${i})"><img class="art" src="/api/cover/${encodeURIComponent(t.album || t.title)}.svg" alt="${t.title}"/><strong>${t.title}</strong><div class="sub">${t.artist} · ${t.codec}</div></div>`).join('')}</div>`;
+      }
+    }
+    function playIdx(i) {
+      const t = tracks[i]; if (!t) return;
+      document.getElementById('np').textContent = t.title;
+      document.getElementById('np-sub').textContent = t.artist + ' · ' + t.codec;
+      playing = true;
+    }
+    function togglePlay() { playing = !playing; }
+    document.getElementById('q').addEventListener('input', render);
+    init();
+  </script>
+</body>
+</html>

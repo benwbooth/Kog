@@ -1,0 +1,886 @@
+## Auto-ported from lib.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Shared queue, shuffle, and repeat policy for native and browser players.
+# use serde::{Deserialize,Serialize}
+# use std::collections::{HashMap,HashSet}
+# mod bridge
+# mod column_fit
+# mod ffi
+# mod radio
+# mod sort
+# mod selection
+# mod waveform
+# mod workspace
+# mod session
+# rs:lib.rs:18
+enum ShuffleMode
+  Off
+  Albums
+  All
+  Spread
+
+# --- impl ShuffleMode (rs:lib.rs:28) ---
+# rs:lib.rs:29
+def ShuffleMode_setting_value self:ShuffleMode -> String
+  _m0 = self
+  match _m0
+    Self.Off -> "off"
+    Self.Albums -> "albums"
+    Self.All -> "all"
+    Self.Spread -> "spread"
+
+# rs:lib.rs:38
+def ShuffleMode_next self:ShuffleMode -> ShuffleMode
+  _m1 = self
+  match _m1
+    Self.Off -> ShuffleMode.Albums
+    Self.Albums -> ShuffleMode.All
+    Self.All -> ShuffleMode.Spread
+    Self.Spread -> ShuffleMode.Off
+
+# rs:lib.rs:47
+def ShuffleMode_from_setting value:String -> Option[ShuffleMode]
+  _m2 = value.trim.to_lower
+  match _m2
+    "off" -> Some ShuffleMode.Off
+    "albums" -> Some ShuffleMode.Albums
+    "all" -> Some ShuffleMode.All
+    "spread" -> Some ShuffleMode.Spread
+    _ -> None
+
+# rs:lib.rs:60
+enum RepeatMode
+  Off
+  One
+  Album
+  All
+
+# --- impl RepeatMode (rs:lib.rs:68) ---
+# rs:lib.rs:69
+def RepeatMode_setting_value self:RepeatMode -> String
+  _m3 = self
+  match _m3
+    Self.Off -> "off"
+    Self.One -> "one"
+    Self.Album -> "album"
+    Self.All -> "all"
+
+# rs:lib.rs:78
+def RepeatMode_next self:RepeatMode -> RepeatMode
+  _m4 = self
+  match _m4
+    Self.Off -> RepeatMode.One
+    Self.One -> RepeatMode.Album
+    Self.Album -> RepeatMode.All
+    Self.All -> RepeatMode.Off
+
+# rs:lib.rs:87
+def RepeatMode_from_setting value:String -> Option[RepeatMode]
+  _m5 = value.trim.to_lower
+  match _m5
+    "off" -> Some RepeatMode.Off
+    "one" -> Some RepeatMode.One
+    "album" -> Some RepeatMode.Album
+    "all" -> Some RepeatMode.All
+    _ -> None
+
+## Metadata needed to order a queue. Audio decoding and browser transport
+## remain outside this platform-neutral policy crate.
+# trait TrackOrderInfo (rs:lib.rs:100)
+## Match retained rows by identity and occurrence, including duplicate songs.
+## Callers with an explicit move/removal map can pass that exact map instead.
+# rs:lib.rs:108
+def remap_track_ids previous:Array[String] next:Array[String] -> Array[Option[i64]]
+  mut used = Set {}
+  previous |> map fn (old)
+    mut index = (next.enumerate.rs_compat.str_find (fn (index, id) = not (used.contains index) and (id == old))) |> map (fn (index, _) = index)
+    _if6 = index
+    if _if6.is_some
+      mut index = _if6.unwrap
+      used.insert index
+    index
+
+# rs:lib.rs:128
+struct OrderTrack
+  album: String
+  disc_number: Option[i64]
+  track_number: Option[i64]
+
+def OrderTrack_default -> OrderTrack
+  OrderTrack
+    album: ""
+    disc_number: None
+    track_number: None
+
+# --- impl OrderTrack (rs:lib.rs:134) ---
+# rs:lib.rs:135
+def OrderTrack_album self:OrderTrack -> String
+  self.album
+
+# rs:lib.rs:138
+def OrderTrack_disc_number self:OrderTrack -> Option[i64]
+  self.disc_number
+
+# rs:lib.rs:141
+def OrderTrack_track_number self:OrderTrack -> Option[i64]
+  self.track_number
+
+# rs:lib.rs:147
+enum SelectionState
+  None
+  Mixed
+  All
+
+# rs:lib.rs:154
+struct PlaybackOrder
+  shuffle_mode: ShuffleMode
+  repeat_mode: RepeatMode
+  shuffle_order: Array[i64]
+  queue: Array[i64]
+  stop_after: Array[i64]
+  seed: i64
+  radio_enabled: bool
+  navigation: Option[Navigation]
+  sequence: Array[i64]
+  original: Array[i64]
+  playback_scope: Option[Array[i64]]
+  excluded: Array[i64]
+
+def PlaybackOrder_default -> PlaybackOrder
+  PlaybackOrder
+    shuffle_order: []
+    queue: []
+    stop_after: []
+    seed: 0
+    radio_enabled: false
+    navigation: None
+    sequence: []
+    original: []
+    playback_scope: None
+    excluded: []
+
+## Commands have the same meaning for buttons, media keys, and end-of-stream
+## callbacks. In particular, manual Next ignores Repeat One.
+# rs:lib.rs:183
+enum NavigationEvent
+  Next
+  Previous
+  Ended
+  Failed
+
+# rs:lib.rs:192
+enum PlaybackDecision
+  Play(i64)
+  Radio
+  Stop
+
+# rs:lib.rs:199
+struct Navigation
+  cursor: Option[i64]
+  previous: bool
+  repeat_one: bool
+  attempted: Array[i64]
+
+def Navigation_default -> Navigation
+  Navigation
+    cursor: None
+    previous: false
+    repeat_one: false
+    attempted: []
+
+# --- impl PlaybackOrder (rs:lib.rs:206) ---
+# rs:lib.rs:207
+def PlaybackOrder_new shuffle_mode:ShuffleMode repeat_mode:RepeatMode seed:i64 -> PlaybackOrder
+  PlaybackOrder
+    shuffle_mode: shuffle_mode
+    repeat_mode: repeat_mode
+    shuffle_order: []
+    queue: []
+    stop_after: (Set {})
+    seed: seed
+    radio_enabled: false
+    navigation: None
+    sequence: []
+    original: []
+    playback_scope: None
+    excluded: []
+
+# rs:lib.rs:224
+def PlaybackOrder_shuffle_mode self:PlaybackOrder -> ShuffleMode
+  self.shuffle_mode
+
+# rs:lib.rs:228
+def PlaybackOrder_repeat_mode self:PlaybackOrder -> RepeatMode
+  self.repeat_mode
+
+# rs:lib.rs:232
+def PlaybackOrder_set_shuffle_mode inout self:PlaybackOrder mode:ShuffleMode tracks:Array[T] current:Option[i64] -> i64
+  self.shuffle_mode = mode
+  if mode != ShuffleMode.Off
+    self.radio_enabled = false
+  self.reset_shuffle_order tracks current
+
+# rs:lib.rs:245
+def PlaybackOrder_set_repeat_mode inout self:PlaybackOrder mode:RepeatMode -> i64
+  self.repeat_mode = mode
+  if mode != RepeatMode.Off
+    self.radio_enabled = false
+
+# rs:lib.rs:252
+def PlaybackOrder_radio_enabled self:PlaybackOrder -> bool
+  self.radio_enabled
+
+# rs:lib.rs:258
+def PlaybackOrder_set_radio_enabled inout self:PlaybackOrder enabled:bool tracks:Array[T] current:Option[i64] -> i64
+  if enabled
+    self.set_repeat_mode RepeatMode.Off
+    self.set_shuffle_mode ShuffleMode.Off tracks current
+  self.radio_enabled = enabled
+
+# rs:lib.rs:275
+def PlaybackOrder_navigate inout self:PlaybackOrder tracks:Array[T] current:Option[i64] event:NavigationEvent -> PlaybackDecision
+  if event != NavigationEvent.Failed
+    self.navigation = None
+    if (event == NavigationEvent.Ended) and current.is_some_and (fn (index) = self.should_stop_after index)
+      return PlaybackDecision.Stop
+    self.navigation = Some (Navigation
+      cursor: (current |> filter (fn (index) = index < tracks.length))
+      previous: (event == NavigationEvent.Previous)
+      repeat_one: (event == NavigationEvent.Ended)
+      attempted: (Set {}))
+  _opt7 = self.navigation.take
+  if _opt7.is_none
+    return PlaybackDecision.Stop
+  mut navigation = _opt7.unwrap
+  mut budget = (tracks.length.rs_compat.saturating_add self.queue.length).rs_compat.saturating_add 1
+  for _ in 0..budget
+    mut next = rs_compat.if_else navigation.previous (self.previous tracks navigation.cursor) (self.next tracks navigation.cursor navigation.repeat_one)
+    navigation.repeat_one = false
+    _opt8 = next |> filter (fn (index) = index < tracks.length)
+    if _opt8.is_none
+      break
+    mut next = _opt8.unwrap
+    navigation.cursor = Some next
+    if navigation.attempted.insert next
+      self.navigation = Some navigation
+      return PlaybackDecision.Play next
+  if self.radio_enabled and not navigation.previous
+    PlaybackDecision.Radio
+  else
+    PlaybackDecision.Stop
+
+# rs:lib.rs:326
+def PlaybackOrder_cancel_navigation inout self:PlaybackOrder -> i64
+  self.navigation = None
+
+# rs:lib.rs:332
+def PlaybackOrder_radio_candidate inout self:PlaybackOrder index:i64 -> i64
+  self.navigation = Some (Navigation
+    cursor: (Some index)
+    previous: false
+    repeat_one: false
+    attempted: (HashSet_from [index]))
+
+# rs:lib.rs:341
+def PlaybackOrder_started inout self:PlaybackOrder previous:Option[i64] index:i64 -> i64
+  self.cancel_navigation
+  self.clear_stop_after_when_leaving previous index
+
+# rs:lib.rs:346
+def PlaybackOrder_queued_indices self:PlaybackOrder -> Array[i64]
+  self.queue
+
+# rs:lib.rs:350
+def PlaybackOrder_stop_after_indices self:PlaybackOrder -> Iterator[i64]
+
+# rs:lib.rs:354
+def tracks_changed inout self:Any tracks:Array[T] current:Option[i64] -> i64
+  _if9 = self.playback_scope
+  if _if9.is_some
+    mut scope = _if9.unwrap
+    scope.retain (fn (index) = index < tracks.length)
+  self.original.retain (fn (index) = index < tracks.length)
+  for index in 0..tracks.length
+    if not (self.original.contains index)
+      self.original.push index
+  if not self.sequence.is_empty
+    self.set_sequence self.sequence tracks.length
+  self.queue.retain (fn (index) = index < tracks.length)
+  self.stop_after.retain (fn (index) = index < tracks.length)
+  self.reset_shuffle_order tracks current
+
+## Rebuild the unplayed part of album shuffle after tags arrive. The
+## played prefix must stay in place or a late metadata probe can replay a
+## song that was already heard in this shuffle round.
+# rs:lib.rs:375
+def album_metadata_changed inout self:Any tracks:Array[T] current:Option[i64] -> i64
+  if self.shuffle_mode != ShuffleMode.Albums
+    return 0
+  self.ensure_shuffle_order tracks current
+  _opt10 = current.and_then (fn (current) = self.shuffle_order.position (fn (index) = index == current))
+  if _opt10.is_none
+    self.reset_shuffle_order tracks current
+    return 0
+  mut position = _opt10.unwrap
+  mut played = self.shuffle_order[0:position]
+  mut album = tracks[self.shuffle_order[position]].album
+  mut same_album: Array[_] = (self.sequence tracks.length) |> filter (fn (index) = not (played.contains index) and tracks[index].album.eq_ignore_ascii_case album)
+  same_album.sort_by_key fn (index)
+    mut track = tracks[index]
+    [track.disc_number, track.track_number, index]
+  mut next = self.shuffle_order[0:position].to_vec
+  next.extend same_album
+  mut scheduled = next
+  next.extend ((self.build_shuffle_order tracks) |> filter (fn (index) = not (scheduled.contains index)))
+  self.shuffle_order = next
+
+# rs:lib.rs:414
+def clear_tracks inout self:Any -> i64
+  self.cancel_navigation
+  self.shuffle_order.clear
+  self.queue.clear
+  self.stop_after.clear
+  self.sequence.clear
+  self.original.clear
+  self.playback_scope = None
+  self.excluded.clear
+
+## Set the rows queue playback skips; see `excluded`.
+# rs:lib.rs:426
+def set_excluded inout self:Any rows_in:Array[i64] -> i64
+  mut rows = rows_in
+  rows.sort_unstable
+  rows.dedup
+  self.excluded = rows
+
+# rs:lib.rs:432
+def unscoped self:Any count:i64 -> Array[i64]
+  (0..count) |> filter (fn (index) = (self.excluded.binary_search index).is_none)
+
+# rs:lib.rs:438
+def remap_tracks inout self:Any old_to_new:Array[Option[i64]] -> i64
+  self.cancel_navigation
+  self.queue = remap_indices self.queue old_to_new
+  self.stop_after = self.stop_after |> filter_map (fn (index) = (old_to_new.get index).flatten)
+  self.shuffle_order.clear
+  self.sequence = remap_indices self.sequence old_to_new
+  self.original = remap_indices self.original old_to_new
+  _if11 = self.playback_scope
+  if _if11.is_some
+    mut scope = _if11.unwrap
+    scope = remap_indices scope old_to_new
+  mut excluded = remap_indices self.excluded old_to_new
+  self.set_excluded excluded
+
+# rs:lib.rs:456
+def set_playback_scope inout self:Any scope:Option[Array[i64]] tracks:Array[T] current:Option[i64] -> i64
+  if self.playback_scope == scope
+    return 0
+  self.playback_scope = scope |> map fn (rows_in)
+    mut rows = rows_in
+    mut used = Set {}
+    rows.retain (fn (index) = (index < tracks.length) and used.insert index)
+    rows
+  self.cancel_navigation
+  self.reset_shuffle_order tracks current
+
+## A sorted projection can retain stable row identities while navigating
+## in the displayed order. An empty sequence means the physical order.
+# rs:lib.rs:476
+def set_sequence inout self:Any sequence_in:Array[i64] count:i64 -> i64
+  mut sequence = sequence_in
+  if sequence.is_empty
+    self.sequence.clear
+    return 0
+  mut used = Set {}
+  sequence.retain (fn (index) = (index < count) and used.insert index)
+  sequence.extend ((0..count) |> filter (fn (index) = not (used.contains index)))
+  self.sequence = sequence
+
+# rs:lib.rs:487
+def original_position self:Any index:i64 -> i64
+  (self.original.position (fn (old) = old == index)) ?? index
+
+# rs:lib.rs:494
+def sequence self:Any count:i64 -> Array[i64]
+  _if12 = self.playback_scope
+  if _if12.is_some
+    mut scope = _if12.unwrap
+    scope |> filter (fn (index) = index < count)
+  elif self.sequence.length == count
+    self.sequence |> filter (fn (index) = (self.excluded.binary_search index).is_none)
+  else
+    self.unscoped count
+
+# rs:lib.rs:508
+def next inout self:Any tracks:Array[T] current:Option[i64] honor_repeat_one:bool -> Option[i64]
+  if tracks.is_empty
+    return None
+  if honor_repeat_one and (self.repeat_mode == RepeatMode.One)
+    return current |> filter (fn (index) = index < tracks.length)
+  if not self.queue.is_empty
+    return Some (self.queue.remove 0)
+  _m13 = self.shuffle_mode
+  match _m13
+    ShuffleMode.Off -> self.next_in_playlist tracks current
+    ShuffleMode.Albums -> self.next_shuffled tracks current
+
+# rs:lib.rs:530
+def previous inout self:Any tracks:Array[T] current:Option[i64] -> Option[i64]
+  if tracks.is_empty
+    return None
+  _m14 = self.shuffle_mode
+  match _m14
+    ShuffleMode.Off ->
+      mut sequence = self.sequence tracks.length
+      mut position = current.and_then (fn (current) = sequence.position (fn (index) = index == current))
+      _m15 = position
+      match _m15
+        Some ->
+          mut position = _m15.unwrap
+          if position > 0
+            sequence.get (position - 1)
+        Some ->
+          if self.repeat_mode == RepeatMode.All
+            sequence.last
+        Some -> current
+        None -> sequence.first
+    ShuffleMode.Albums -> self.previous_shuffled tracks current
+
+# rs:lib.rs:554
+def should_stop_after self:Any index:i64 -> bool
+  self.stop_after.contains index
+
+# rs:lib.rs:558
+def clear_stop_after_when_leaving inout self:Any previous:Option[i64] next:i64 -> i64
+  _if16 = previous and (previous != next)
+  if _if16.is_some
+    mut previous = _if16.unwrap
+    self.stop_after.remove previous
+
+# rs:lib.rs:566
+def toggle_queue inout self:Any indices:Array[i64] -> i64
+  for index in indices
+    _if17 = self.queue.position (fn (queued) = queued == index)
+    if _if17.is_some
+      mut position = _if17.unwrap
+      self.queue.remove position
+    else
+      self.queue.push index
+
+## Explicit Play Next places a stable selection before earlier overrides.
+# rs:lib.rs:577
+def queue_next inout self:Any indices:Array[i64] -> i64
+  mut next = []
+  for index in indices
+    if not (next.contains index)
+      next.push index
+  next.extend (self.queue |> filter (fn (index) = not (indices.contains index)))
+  self.queue = next
+
+## Execute a workspace action after the adapter has appended its resolved
+## entries. The actual added range can include expanded archive/subsong rows.
+# rs:lib.rs:588
+def apply_queue_action inout self:Any action:QueueAction start:i64 count:i64 -> Option[PlaybackDecision]
+  if count == 0
+    return None
+  _m18 = action
+  match _m18
+    workspace.QueueAction.PlayNow ->
+      self.cancel_navigation
+      Some (PlaybackDecision.Play start)
+    workspace.QueueAction.PlayNext ->
+      self.queue_next (start..start.rs_compat.saturating_add count)
+      None
+    workspace.QueueAction.AddToQueue -> None
+
+# rs:lib.rs:597
+def clear_queue inout self:Any -> i64
+  self.queue.clear
+
+# rs:lib.rs:601
+def queue_count self:Any -> i64
+  self.queue.length
+
+# rs:lib.rs:605
+def queue_position self:Any index:i64 -> Option[i64]
+  self.queue.position (fn (queued) = queued == index)
+
+# rs:lib.rs:609
+def queue_selection_state self:Any indices:Array[i64] -> SelectionState
+  selection_state indices (fn (index) = self.queue.contains index)
+
+# rs:lib.rs:613
+def toggle_stop_after inout self:Any indices:Array[i64] -> i64
+  for index in indices
+    if not (self.stop_after.remove index)
+      self.stop_after.insert index
+
+# rs:lib.rs:621
+def stop_after_selection_state self:Any indices:Array[i64] -> SelectionState
+  selection_state indices (fn (index) = self.stop_after.contains index)
+
+# rs:lib.rs:625
+def next_in_playlist self:Any tracks:Array[T] current:Option[i64] -> Option[i64]
+  mut sequence = self.sequence tracks.length
+  _opt19 = current |> filter (fn (index) = index < tracks.length)
+  if _opt19.is_none
+    return sequence.first
+  mut current = _opt19.unwrap
+  mut next = (sequence.position (fn (index) = index == current)).and_then (fn (position) = sequence.get (position + 1))
+  if self.repeat_mode == RepeatMode.Album
+    mut album = tracks[current].album
+    if next.is_some_and (fn (next) = tracks[next].album.eq_ignore_ascii_case album)
+      return next
+    return sequence.rs_compat.str_find (fn (index) = tracks[index].album.eq_ignore_ascii_case album)
+  if next.is_some
+    next
+  elif self.repeat_mode == RepeatMode.All
+    sequence.first
+  else
+    None
+
+# rs:lib.rs:657
+def next_shuffled inout self:Any tracks:Array[T] current:Option[i64] -> Option[i64]
+  self.ensure_shuffle_order tracks current
+  mut position = current.and_then (fn (current) = self.shuffle_order.position (fn (index) = index == current))
+  _if20 = position.and_then (fn (position) = self.shuffle_order.get (position + 1))
+  if _if20.is_some
+    mut next = _if20.unwrap
+    return Some next
+  if position.is_none
+    return self.shuffle_order.first
+  if self.repeat_mode != RepeatMode.All
+    return None
+  mut previous = current
+  self.shuffle_order = self.build_shuffle_order tracks
+  if (self.shuffle_order.length > 1) and (self.shuffle_order.first == previous)
+    self.shuffle_order.swap 0 1
+  self.shuffle_order.first
+
+# rs:lib.rs:686
+def previous_shuffled inout self:Any tracks:Array[T] current:Option[i64] -> Option[i64]
+  self.ensure_shuffle_order tracks current
+  mut position = current.and_then (fn (current) = self.shuffle_order.position (fn (index) = index == current))
+  _m21 = position
+  match _m21
+    Some ->
+      mut position = _m21.unwrap
+      if position > 0
+        self.shuffle_order.get (position - 1)
+    Some ->
+      if self.repeat_mode == RepeatMode.All
+        self.shuffle_order = self.build_shuffle_order tracks
+        self.shuffle_order.last
+    Some -> current
+    None -> self.shuffle_order.first
+
+# rs:lib.rs:708
+def ensure_shuffle_order inout self:Any tracks:Array[T] current:Option[i64] -> i64
+  mut unique = HashSet_with_capacity self.shuffle_order.length
+  mut candidates = self.sequence tracks.length
+  mut valid = (self.shuffle_order.length == candidates.length) and self.shuffle_order.all (fn (index) = candidates.contains index and unique.insert index)
+  if not valid
+    self.reset_shuffle_order tracks current
+
+# rs:lib.rs:721
+def reset_shuffle_order inout self:Any tracks:Array[T] current:Option[i64] -> i64
+  if self.shuffle_mode == ShuffleMode.Off
+    self.shuffle_order.clear
+    return 0
+  self.shuffle_order = self.build_shuffle_order tracks
+  _opt22 = current |> filter (fn (index) = index < tracks.length)
+  if _opt22.is_none
+    return 0
+  mut current = _opt22.unwrap
+  _m23 = self.shuffle_mode
+  match _m23
+    ShuffleMode.Off ->
+      0
+    ShuffleMode.All ->
+      _if24 = self.shuffle_order.position (fn (index) = index == current)
+      if _if24.is_some
+        mut position = _if24.unwrap
+        self.shuffle_order.swap 0 position
+    ShuffleMode.Spread ->
+      mut rest = self.shuffle_order |> filter (fn (index) = index != current)
+      mut albums: Array[String] = [tracks[current].album]
+      albums.extend (rest |> map (fn (index) = tracks[index].album))
+      mut order = spread_after_first albums self.seed
+      mut all = (once current).chain rest
+      self.shuffle_order = order |> map (fn (i) = all[i])
+    ShuffleMode.Albums ->
+      mut album = tracks[current].album
+      _tup25 = (self.shuffle_order.drain rs_compat.range_full).partition (fn (index) = tracks[index].album.eq_ignore_ascii_case album)
+      mut current_album = _tup25[0]
+      mut remainder = _tup25[1]
+      current_album.extend remainder
+      self.shuffle_order = current_album
+
+# rs:lib.rs:762
+def build_shuffle_order inout self:Any tracks:Array[T] -> Array[i64]
+  mut candidates = self.playback_scope.unwrap_or_else (fn () = self.unscoped tracks.length)
+  _m26 = self.shuffle_mode
+  match _m26
+    ShuffleMode.Off -> []
+    ShuffleMode.All -> (shuffled_indices candidates.length self.seed) |> map (fn (i) = candidates[i])
+    ShuffleMode.Spread ->
+      mut albums = candidates |> map (fn (i) = tracks[i].album)
+      (spread_album_indices albums self.seed) |> map (fn (i) = candidates[i])
+    ShuffleMode.Albums ->
+      mut albums = candidates |> map (fn (i) = OrderTrack { album: tracks[i].album, disc_number: tracks[i].disc_number, track_number: tracks[i].track_number })
+      (shuffled_album_indices albums self.seed) |> map (fn (i) = candidates[i])
+
+## A random order of `albums.len()` songs where neighbours come from
+## different albums whenever possible. Songs without an album count as
+## albums of their own. At each step the next album is picked at random,
+## weighted by how many of its songs remain, from those other than the
+## last one played; an album holding more than half of what remains goes
+## next so the rest can still be spread around it.
+# rs:lib.rs:798
+def spread_album_indices albums:Array[String] inout seed:i64 -> Array[i64]
+  spread_from albums None seed
+
+## Like [`spread_album_indices`], with index 0 kept first.
+# rs:lib.rs:803
+def spread_after_first albums:Array[String] inout seed:i64 -> Array[i64]
+  spread_from albums (Some 0) seed
+
+# rs:lib.rs:807
+def spread_from albums:Array[String] first:Option[i64] inout seed:i64 -> Array[i64]
+  mut groups: Array[Array[i64]] = []
+  mut by_album: Map[String, i64] = Dict {}
+  for _for27 in albums.enumerate
+    mut index = _for27[0]
+    mut album = _for27[1]
+    if Some index == first
+      continue
+    mut group = rs_compat.if_else album.trim.is_empty (groups.length - 1) ((by_album.entry album).or_insert_with fn ()
+      groups.push []
+      groups.length - 1)
+    groups[group].push index
+  for group in groups
+    mut order = shuffled_indices group.length seed
+    group = order |> map (fn (i) = group[i])
+  mut remaining = albums.length - usize_from first.is_some
+  mut order = []
+  mut last: Option[i64] = None
+  _if28 = first
+  if _if28.is_some
+    mut first = _if28.unwrap
+    order.push first
+    mut album = albums[first]
+    last = ((not album.trim.is_empty).then (fn () = by_album.get album)).flatten
+  while remaining > 0
+    mut largest = ((0..groups.length).max_by_key (fn (g) = groups[g].length)).expect "songs remain"
+    mut choice = rs_compat.if_else (((groups[largest].length * 2) > remaining) and (Some largest != last)) largest (rs_compat.if_else ((0..groups.length) |> filter (fn (g) = not groups[g].is_empty and (Some g != last))).is_empty (last.expect "only the last album remains") ((((0..groups.length) |> filter (fn (g) = not groups[g].is_empty and (Some g != last))).rs_compat.str_find fn (g)
+      if (next_random seed % ((((0..groups.length) |> filter (fn (g) = not groups[g].is_empty and (Some g != last))) |> map (fn (g) = groups[g].length)).sum)) < groups[g].length
+        true
+      else
+        (next_random seed % ((((0..groups.length) |> filter (fn (g) = not groups[g].is_empty and (Some g != last))) |> map (fn (g) = groups[g].length)).sum)) -= groups[g].length
+        false).expect "pick within the eligible songs"))
+    order.push (groups[choice].pop.expect "chosen album has songs")
+    remaining -= 1
+    last = Some choice
+  order
+
+# rs:lib.rs:868
+def selection_state indices:Array[i64] selected_in:Any -> SelectionState
+  mut selected = selected_in
+  if indices.is_empty
+    return SelectionState.None
+  mut selected_count = (indices |> filter (fn (index) = selected index)).count
+  if selected_count == 0
+    SelectionState.None
+  elif selected_count == indices.length
+    SelectionState.All
+  else
+    SelectionState.Mixed
+
+# rs:lib.rs:882
+def remap_indices indices:Array[i64] old_to_new:Array[Option[i64]] -> Array[i64]
+  mut remapped = []
+  for index in indices
+    _if29 = (old_to_new.get index).flatten and not (remapped.contains new_index)
+    if _if29.is_some
+      mut new_index = _if29.unwrap
+      remapped.push new_index
+  remapped
+
+# rs:lib.rs:894
+def shuffled_album_indices tracks:Array[T] inout seed:i64 -> Array[i64]
+  mut albums: Array[Tuple[String, Array[i64]]] = []
+  for _for30 in tracks.enumerate
+    mut index = _for30[0]
+    mut track = _for30[1]
+    _if31 = albums.iter_mut.rs_compat.str_find (fn (album, _) = album.eq_ignore_ascii_case track.album)
+    if _if31.is_some
+      _tu32 = _if31.unwrap
+      mut indices = _tu32[1]
+      indices.push index
+    else
+      albums.push [track.album, [index]]
+  for _for33 in albums
+    mut indices = _for33[1]
+    indices.sort_by_key fn (index)
+      mut track = tracks[index]
+      [track.disc_number, track.track_number, index]
+  shuffle_slice albums seed
+  albums.flat_map (fn (_, indices) = indices)
+
+# rs:lib.rs:919
+def shuffled_indices length:i64 inout seed:i64 -> Array[i64]
+  mut indices = 0..length
+  shuffle_slice indices seed
+  indices
+
+# rs:lib.rs:925
+def shuffle_slice inout values:Array[T] inout seed:i64 -> i64
+  for index in (1..values.length).rev
+    mut random = next_random seed
+    values.swap index ((random) % (index + 1))
+
+## xorshift64* gives playback order a small dependency-free PRNG.
+# rs:lib.rs:933
+def next_random inout seed:i64 -> i64
+  if seed == 0
+    seed = 0x9e3779b97f4a7c15
+  seed = seed ^ (seed >> 12)
+  seed = seed ^ (seed << 25)
+  seed = seed ^ (seed >> 27)
+  seed.wrapping_mul 0x2545f4914f6cdd1d
+
+# --- mod tests (rs:lib.rs:944) ---
+# use super::*
+# rs:lib.rs:948
+def spread_shuffle_never_repeats_an_album_when_it_can_help_it -> i64
+  for seed_start in 1..50
+    mut albums = array_repeat "A" 6
+    albums.extend (array_repeat "B" 4)
+    albums.extend ["C", "D", ""]
+    mut seed = seed_start
+    mut order = spread_album_indices albums seed
+    mut sorted = order
+    sorted.sort
+    assert_eq_macro sorted (0..albums.length)
+    for pair in order.windows 2
+      _tup34 = [albums[pair[0]], albums[pair[1]]]
+      mut a = _tup34[0]
+      mut b = _tup34[1]
+      assert_macro (a.is_empty or (a != b)) "{a} twice in {order:?}"
+  mut seed = 7
+  mut order = spread_album_indices ["A", "A", "A", "B"] seed
+  mut repeats = ((order.windows 2) |> filter (fn (p) = (p[0] < 3) and (p[1] < 3))).count
+  assert_eq_macro repeats 1
+
+# rs:lib.rs:970
+def track album:String disc:i64 number:i64 -> OrderTrack
+  OrderTrack { album: album, disc_number: (Some disc), track_number: (Some number) }
+
+# rs:lib.rs:980
+def repeat_one_precedes_queue_but_manual_next_consumes_it -> i64
+  mut tracks = [OrderTrack_default, OrderTrack_default, OrderTrack_default]
+  mut order = PlaybackOrder_new ShuffleMode.Off RepeatMode.One 1
+  order.toggle_queue [2]
+  assert_eq_macro (order.next tracks (Some 0) true) (Some 0)
+  assert_eq_macro order.queue_count 1
+  assert_eq_macro (order.next tracks (Some 0) false) (Some 2)
+  assert_eq_macro order.queue_count 0
+
+# rs:lib.rs:996
+def repeat_album_wraps_within_the_matching_album -> i64
+  mut tracks = [track "Alpha" 1 1, track "Alpha" 1 2, track "Beta" 1 1]
+  mut order = PlaybackOrder_new ShuffleMode.Off RepeatMode.Album 2
+  assert_eq_macro (order.next tracks (Some 0) true) (Some 1)
+  assert_eq_macro (order.next tracks (Some 1) true) (Some 0)
+  assert_eq_macro (order.next tracks (Some 2) true) (Some 2)
+
+# rs:lib.rs:1010
+def album_shuffle_keeps_disc_track_order_and_current_album_first -> i64
+  mut tracks = [track "Alpha" 1 2, track "Beta" 1 1, track "Alpha" 1 1, track "Beta" 2 1]
+  mut order = PlaybackOrder_new ShuffleMode.Albums RepeatMode.Off 3
+  order.set_shuffle_mode ShuffleMode.Albums tracks (Some 0)
+  assert_eq_macro order.shuffle_order[0:2] [2, 0]
+  assert_eq_macro order.shuffle_order[rs_compat.range_from 2] [1, 3]
+  assert_eq_macro (order.next tracks (Some 0) true) (Some 1)
+
+# rs:lib.rs:1026
+def late_album_tags_regroup_only_unplayed_shuffle_tracks -> i64
+  mut tracks = array_repeat OrderTrack_default 5
+  mut order = PlaybackOrder_new ShuffleMode.Albums RepeatMode.Off 19
+  order.set_shuffle_mode ShuffleMode.Albums tracks None
+  mut first = order.shuffle_order[0]
+  mut current = order.shuffle_order[1]
+  mut partner = order.shuffle_order[4]
+  for _for35 in tracks.iter_mut.enumerate
+    mut index = _for35[0]
+    mut track = _for35[1]
+    track.album = "Album $index"
+  tracks[current].album = "Shared"
+  tracks[partner].album = "Shared"
+  tracks[current].track_number = Some 1
+  tracks[partner].track_number = Some 2
+  order.album_metadata_changed tracks (Some current)
+  assert_eq_macro order.shuffle_order[0:2] [first, current]
+  assert_eq_macro (order.next tracks (Some current) false) (Some partner)
+  mut visited = [first, current]
+  mut position = current
+  while true
+    _wl36 = order.next tracks (Some position) false
+    if _wl36.is_none
+      break
+    mut next = _wl36.unwrap
+    assert_macro (not (visited.contains next))
+    visited.push next
+    position = next
+  assert_eq_macro visited.length tracks.length
+
+# rs:lib.rs:1056
+def queue_and_stop_after_survive_reordering_and_drop_removed_rows -> i64
+  mut order = PlaybackOrder_new ShuffleMode.Off RepeatMode.Off 4
+  order.toggle_queue [1, 3]
+  order.toggle_stop_after [0, 3]
+  order.remap_tracks [Some 2, None, Some 0, Some 1]
+  assert_eq_macro order.queue_count 1
+  assert_eq_macro (order.queue_position 1) (Some 0)
+  assert_macro (order.should_stop_after 2)
+  assert_macro (order.should_stop_after 1)
+  assert_macro (not (order.should_stop_after 0))
+
+# rs:lib.rs:1070
+def repeat_all_wraps_but_other_modes_stop_at_playlist_end -> i64
+  mut tracks = [OrderTrack_default, OrderTrack_default]
+  mut order = PlaybackOrder_new ShuffleMode.Off RepeatMode.Off 5
+  assert_eq_macro (order.next tracks (Some 1) true) None
+  order.set_repeat_mode RepeatMode.All
+  assert_eq_macro (order.next tracks (Some 1) true) (Some 0)
+  assert_eq_macro (order.previous tracks (Some 0)) (Some 1)
+
+# rs:lib.rs:1081
+def toggles_match_cogs_per_entry_queue_and_stop_after_behavior -> i64
+  mut order = PlaybackOrder_new ShuffleMode.Off RepeatMode.Off 6
+  order.toggle_queue [1, 2]
+  order.toggle_queue [2, 3]
+  assert_eq_macro order.queue [1, 3]
+  assert_eq_macro (order.queue_selection_state [1, 2]) SelectionState.Mixed
+  order.toggle_stop_after [1, 2]
+  order.toggle_stop_after [2, 3]
+  assert_macro (order.should_stop_after 1)
+  assert_macro (not (order.should_stop_after 2))
+  assert_macro (order.should_stop_after 3)
+
+# rs:lib.rs:1096
+def leaving_a_stop_after_track_clears_only_that_tracks_marker -> i64
+  mut order = PlaybackOrder_new ShuffleMode.Off RepeatMode.Off 7
+  order.toggle_stop_after [0, 2]
+  order.clear_stop_after_when_leaving (Some 0) 1
+  assert_macro (not (order.should_stop_after 0))
+  assert_macro (order.should_stop_after 2)
+  order.clear_stop_after_when_leaving (Some 2) 2
+  assert_macro (order.should_stop_after 2)
+

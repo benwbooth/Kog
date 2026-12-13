@@ -1,0 +1,51 @@
+## Auto-ported from MacMenuStyle.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml:MacMenuStyle.qml:12 (QtObject)
+ui.QtObject
+  mut window: String = "#2a2a2e"
+  mut highlight: String = "#0a84ff"
+  mut dark: bool = window.hslLightness < 0.5
+  mut appAccent: String = highlight
+  accent: String = dark ? "#0a84ff" : "#007aff"
+  pt: i64 = 1.125
+  sfPro: FontInfo = FontInfo { font.family : "SF Pro" }
+  sfProText: FontInfo = FontInfo { font.family : "SF Pro Text" }
+  inter: FontInfo = FontInfo { font.family : "Inter" }
+  interVariable: FontInfo = FontInfo { font.family : "Inter Variable" }
+  family: String = { for(const f of[sfPro, sfProText, inter, interVariable]) if(f.family == = f.font.family) return f.family return "Noto Sans" }
+  fontSize: i64 = Math.round(13 * pt *(family.indexOf("Inter") == = 0 ? 0.962 : 1) * 10) / 10
+  letterSpacing: i64 = - 0.09
+  keySpacing: i64 = 0.6
+  fg: String = dark ? "#f5f5f7" : "#1d1d1f"
+  fgSecondary: String = dark ? Qt.rgba(1, 1, 1, 0.55) : Qt.rgba(0, 0, 0, 0.5)
+  fgDisabled: String = dark ? Qt.rgba(1, 1, 1, 0.28) : Qt.rgba(0, 0, 0, 0.26)
+  accentText: String = "#ffffff"
+  accentDim: String = Qt.rgba(accent.r, accent.g, accent.b, dark ? 0.35 : 0.25)
+  separator: String = dark ? Qt.rgba(1, 1, 1, 0.13) : Qt.rgba(0, 0, 0, 0.11)
+  glassTint: String = dark ? Qt.rgba(0.15, 0.155, 0.17, 0.74) : Qt.rgba(0.975, 0.975, 0.98, 0.74)
+  glassSolid: String = dark ? Qt.rgba(0.17, 0.175, 0.19, 0.985) : Qt.rgba(0.975, 0.975, 0.98, 0.985)
+  glassRim: String = dark ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(1, 1, 1, 0.40)
+  glassSpecular: String = dark ? Qt.rgba(1, 1, 1, 0.20) : Qt.rgba(1, 1, 1, 0.85)
+  backdropBlur: i64 = 20
+  backdropSaturation: i64 = 0.75
+  backdropBrightness: i64 = dark ? 0 : 0.04
+  glassEdge: String = dark ? Qt.rgba(0, 0, 0, 0.28) : Qt.rgba(0, 0, 0, 0.09)
+  shadow: String = Qt.rgba(0, 0, 0, dark ? 0.32 : 0.2)
+  shadowBlur: i64 = 26
+  shadowY: i64 = 9
+  radius: i64 = Math.round(12 * pt)
+  padding: i64 = Math.round(4 * pt)
+  rowHeight: i64 = Math.round(24 * pt)
+  selectionRadius: i64 = Math.round(8 * pt)
+  textInset: i64 = Math.round(10 * pt)
+  gutter: i64 = Math.round(24 * pt)
+  separatorHeight: i64 = Math.round(9 * pt)
+  minWidth: i64 = Math.round(180 * pt)
+  inMs: i64 = 100
+  outMs: i64 = 180
+  blinkMs: i64 = 55
+  # qml:MacMenuStyle.qml:93
+  def pcShortcut s:Any -> Any
+    { s = s ? String(s) : "" if(!s) return "" const parts = s.split("+").map(x => x.trim()).filter(x => x != = "") if(s.endsWith("++")) parts.push("+") const mods = { ctrl : "Ctrl", control : "Ctrl", alt : "Alt", option : "Alt", shift : "Shift", super : "Super", meta : "Super", cmd : "Super", win : "Super", logo : "Super", mod : "Super" } const order =["Ctrl", "Alt", "Shift", "Super"] const keys = { return : "Enter", enter : "Enter", backspace : "Backspace", delete : "Del", del : "Del", escape : "Esc", esc : "Esc", tab : "Tab", left : "←", right : "→", up : "↑", down : "↓", pgup : "PgUp", pageup : "PgUp", pgdown : "PgDn", pagedown : "PgDn", page_up : "PgUp", page_down : "PgDn", home : "Home", end : "End", space : "Space", print : "PrtSc", ins : "Ins", insert : "Ins" } let m =[], k =[] for(const p of parts) { const l = p.toLowerCase() if(mods[l]) m.push(mods[l]) else k.push(keys[l] or(p.length == = 1 ? p.toUpperCase() : p)) } m =[... new Set(m)].sort((a, b) => order.indexOf(a) - order.indexOf(b)) return m.concat(k).join("+") }

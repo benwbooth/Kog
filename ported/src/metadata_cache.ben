@@ -1,0 +1,128 @@
+## Auto-ported from metadata_cache.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Song info read from files, saved between launches so open playlist tabs
+## fill in at startup instead of opening every file again. Each row is tied
+## to its file's size and modification time and is re-read when either
+## changes.
+# use std::path::PathBuf
+# use std::time::{Duration,UNIX_EPOCH}
+# use kog_audio::decoder::PlaybackSource
+# use kog_audio::track::Track
+# use kog_core::db::StoredEntry
+# use rusqlite::{Connection,OptionalExtension,params}
+# use serde_json::{Value,json}
+# use crate::workspace_tracks::entry_key
+## Bump when `Track::from_source` changes what it makes of a file (titles,
+## albums), so saved rows are read again.
+# rs:metadata_cache.rs:18
+def FORMAT -> i64
+  1
+# rs:metadata_cache.rs:20
+struct MetadataCache
+  conn: Connection
+
+# rs:metadata_cache.rs:24
+def cache_path -> Option[Path]
+  (directories_ProjectDirs_from "org" "Kog" "Kog") |> map (fn (dirs) = dirs.cache_dir.join "song-info.db")
+
+# --- impl MetadataCache (rs:metadata_cache.rs:28) ---
+# rs:metadata_cache.rs:29
+def MetadataCache_open -> Option[MetadataCache]
+  mut path = cache_path?
+  (create_dir_all path.parent?).ok?
+  mut conn = (Connection_open path).ok?
+  (conn.busy_timeout (rs_compat.Duration_from_secs 5)).ok?
+  (conn.execute_batch "PRAGMA journal_mode = WAL;\n             CREATE TABLE IF NOT EXISTS songs (key TEXT PRIMARY KEY, stamp TEXT NOT NULL, track TEXT NOT NULL);").ok?
+  Some (MetadataCache { conn: conn })
+
+# rs:metadata_cache.rs:42
+def MetadataCache_get self:MetadataCache entry:StoredEntry -> Option[Track]
+  mut stamp = stamp entry?
+  _tup0 = (self.conn.query_row "SELECT stamp, track FROM songs WHERE key = ?1" [entry_key entry] (fn (row) = Ok [row.get 0?, row.get 1?])).optional.ok??
+  mut saved = _tup0[0]
+  mut text = _tup0[1]
+  (saved == stamp).then (fn () = track_from_json entry (serde_json_from_str text).ok?)?
+
+# rs:metadata_cache.rs:54
+def MetadataCache_put_all inout self:MetadataCache songs:Array[Tuple[StoredEntry, Track]] -> i64
+  _opt1 = self.conn.transaction
+  if _opt1.is_none
+    return 0
+  mut transaction = _opt1.unwrap
+  for _for2 in songs
+    mut entry = _for2[0]
+    mut track = _for2[1]
+    _if3 = stamp entry
+    if _if3.is_some
+      mut stamp = _if3.unwrap
+      transaction.execute "INSERT OR REPLACE INTO songs (key, stamp, track) VALUES (?1, ?2, ?3)" (params_macro (entry_key entry) stamp (track_json track))
+  transaction.commit
+
+## The file's size and modification time; none for streams and lost files.
+# rs:metadata_cache.rs:69
+def stamp entry:StoredEntry -> Option[String]
+  if (entry.kind != "local") and (entry.kind != "archive")
+    return None
+  mut metadata = (metadata entry.path).ok?
+  mut modified = (metadata.modified.ok?.duration_since UNIX_EPOCH).ok?.as_nanos
+  mut looping = kog_audio_looping_current.setting_value
+  Some "$FORMAT:$looping:${metadata.length}:$modified"
+
+# rs:metadata_cache.rs:80
+def track_json track:Track -> Value
+  json_macro ,
+
+# rs:metadata_cache.rs:92
+def track_from_json entry:StoredEntry value:Value -> Option[Track]
+  mut text = fn (key) = ((value.get key).and_then Value_as_str).unwrap_or_default
+  mut number = fn (key) = (value.get key).and_then Value_as_u64
+  mut small = fn (key) = (number key).and_then (fn (n) = (u32_try_from n).ok)
+  Some (Track
+    source: (PlaybackSource_from_path (Path entry.path))
+    title: (value.get "title"?)?
+    artist: (text "artist")
+    album_artist: (text "album_artist")
+    album: (text "album")
+    genre: (text "genre")
+    composer: (text "composer")
+    lyrics: ""
+    year: (small "year")
+    disc_number: (small "disc")
+    track_number: (small "track")
+    duration: ((number "duration_ms") |> map rs_compat.Duration_from_millis)
+    file_size_bytes: (number "size")
+    sample_rate: (small "rate")
+    channels: ((number "channels").and_then (fn (n) = (u16_try_from n).ok))
+    bitrate: (small "bitrate")
+    bits_per_sample: ((number "bits").and_then (fn (n) = (u8_try_from n).ok))
+    decoder_warning: (((value.get "warning").and_then Value_as_str) |> map str_to_owned)
+    codec: (text "codec")
+    backend_id: (text "backend")
+    search_text: (text "search")
+    missing: false)
+
+# --- mod tests (rs:metadata_cache.rs:123) ---
+# use super::*
+# rs:metadata_cache.rs:127
+def saved_song_info_round_trips -> i64
+  mut entry = StoredEntry
+    kind: "local"
+    path: "/a.mid"
+    entry: ""
+    fragment: None
+  mut track = Track
+    title: "Intro"
+    album: "Ultima 8"
+    duration: (Some (rs_compat.Duration_from_millis 61500))
+    track_number: (Some 3)
+  mut back = (track_from_json entry (track_json track)).unwrap
+  assert_eq_macro back.title "Intro"
+  assert_eq_macro back.album "Ultima 8"
+  assert_eq_macro back.duration (Some (rs_compat.Duration_from_millis 61500))
+  assert_eq_macro back.track_number (Some 3)
+

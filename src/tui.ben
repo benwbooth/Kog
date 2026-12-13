@@ -1,0 +1,389 @@
+## Pure-BenLang Kog Interactive Terminal UI (--tui)
+## Supports Home Mixes, Workspace Track Table, Folder Chooser, Menu Overlay,
+## 10-Band Equalizer, Channel Inspector + MML Score, ANSI Cover Preview, and Frame Diffing.
+import ansi
+import crossterm
+from crossterm import Event, KeyCode
+import env
+import ffi
+import fs
+import string
+import library
+import player
+import theme
+from library import LibraryStore, Track, Playlist, DirEntry
+from player import PlayerState
+
+struct TuiState
+  active_tab: String
+  folder_mode: bool
+  menu_open: bool
+  sel_pl: i64
+  sel_tr: i64
+  sel_dir: i64
+  cur_tr: i64
+  current_dir: String
+  playlists: Array[Playlist]
+  tracks: Array[Track]
+  dirs: Array[DirEntry]
+  ps: PlayerState
+  prev_lines: Array[String]
+
+def is_tty -> bool
+  mut ok_in = false
+  mut ok_out = false
+  unsafe
+    h = ffi.dlopen ""
+    fn_it = ffi.dlsym h "isatty"
+    if fn_it != 0
+      ok_in = (ffi.call1 fn_it 0) != 0
+      ok_out = (ffi.call1 fn_it 1) != 0
+  ok_in and ok_out
+
+def _pad_right s:String width:i64 -> String
+  mut out = s
+  if out.length > width and width > 0
+    mut cut = width
+    while cut > 0 and (str_byte_at out cut) >= 128 and (str_byte_at out cut) < 192
+      cut -= 1
+    out = out[0:cut]
+  while out.length < width
+    out += " "
+  out
+
+def _tab_badge label:String active:bool -> String
+  e = ansi.esc
+  if active
+    return "${e}[1;44;97m $label ${e}[0m"
+  "${e}[90m $label ${e}[0m"
+
+def _vu_bar pct:i64 width:i64 -> String
+  mut filled = (pct * width) / 100
+  if filled < 0
+    filled = 0
+  if filled > width
+    filled = width
+  mut bar = ""
+  mut i: i64 = 0
+  while i < width
+    if i < filled
+      bar += "█"
+    else
+      bar += "░"
+    i += 1
+  bar
+
+def render_tui_lines st:TuiState cols:i64 rows:i64 -> Array[String]
+  e = ansi.esc
+  mut w = cols
+  if w < 72
+    w = 72
+  mut lines: Array[String] = []
+
+  tabs = "${_tab_badge "[1] Home" (st.active_tab == "home")} ${_tab_badge "[2] Queue" (st.active_tab == "queue")} ${_tab_badge "[3] EQ" (st.active_tab == "eq")} ${_tab_badge "[4] Inspector/MML" (st.active_tab == "inspector")} ${_tab_badge "[5] Cover/Server" (st.active_tab == "cover")}"
+  lines.push "${e}[1;34m Kog TUI 0.11.4 ${e}[0m $tabs"
+  lines.push "${e}[90m keys: 1-5 tab | j/k nav | h/l playlist | f folders | m menu | Space play | p EQ | s shuffle | r repeat | q quit${e}[0m"
+
+  mut state_lbl = "STOPPED"
+  if st.ps.playing
+    state_lbl = "PLAYING"
+  mut np = "None"
+  mut lufs = "-14.0 LUFS"
+  if st.cur_tr >= 0 and st.cur_tr < st.tracks.length
+    t = st.tracks[st.cur_tr]
+    np = "${t.title} — ${t.artist} [${t.codec}]"
+    lufs = player.loudness_lufs t
+  lines.push "${e}[1;37m Now Playing:${e}[0m ${e}[36m${state_lbl}${e}[0m ${theme.truncate_text np 44}  ${e}[90mShuffle:${st.ps.shuffle_mode} Repeat:${st.ps.repeat_mode} Vol:${st.ps.volume_pct}% ${lufs}${e}[0m"
+  lines.push "${e}[90m--------------------------------------------------------------------------------------------------------${e}[0m"
+
+  mut body_rows = rows - 5
+  if body_rows < 12
+    body_rows = 12
+
+  if st.menu_open
+    lines.push "${e}[1;36m [Command Menu]${e}[0m"
+    lines.push "   [1] Home Overview & Retro Mixes"
+    lines.push "   [2] Play Queue & Track Table"
+    lines.push "   [3] 10-Band Equalizer (${st.ps.eq_preset})"
+    lines.push "   [4] Channel Inspector & MML Score"
+    lines.push "   [5] Cover Art Preview & Remote Server"
+    lines.push "   [f] Toggle Folder Chooser (${st.current_dir})"
+    lines.push "   [m] Close Menu"
+    return lines
+
+  if st.active_tab == "home"
+    lines.push "${e}[1;37m Chiptune & Retro Mixes${e}[0m"
+    lines.push "   [M1] 8-Bit NES & GB (2A03 · DMG)        [M2] 16-Bit FM Genesis (YM2612 · SN76489)"
+    lines.push "   [M3] SNES SPC700 (BRR Echo · Mitsuda)   [M4] C64 SID & Demo (6581 · Hubbard)"
+    lines.push ""
+    lines.push "${e}[1;37m Recently Played (${st.tracks.length} tracks)${e}[0m"
+    mut hi: i64 = 0
+    while hi < st.tracks.length and hi < (body_rows - 6)
+      t = st.tracks[hi]
+      mut mk = "  "
+      if hi == st.cur_tr
+        mk = "▶ "
+      dur = theme.format_duration t.duration
+      lines.push " $mk${_pad_right (theme.truncate_text t.title 36) 38} ${_pad_right (theme.truncate_text t.artist 20) 22} [${_pad_right t.codec 4}] $dur"
+      hi += 1
+  elif st.active_tab == "eq"
+    mut eq_st = "OFF"
+    if st.ps.eq_enabled
+      eq_st = "ON"
+    lines.push "${e}[1;37m 10-Band Equalizer${e}[0m   Status: ${e}[36m${eq_st}${e}[0m   Preset: ${e}[1;34m${st.ps.eq_preset}${e}[0m   (press 'p' to cycle preset, 'e' to toggle)"
+    lines.push ""
+    freqs = [" 31Hz", " 62Hz", "125Hz", "250Hz", "500Hz", " 1kHz", " 2kHz", " 4kHz", " 8kHz", "16kHz"]
+    mut bi: i64 = 0
+    while bi < 10 and bi < st.ps.eq_bands.length
+      db = st.ps.eq_bands[bi]
+      pct = ((db + 12) * 100) / 24
+      bar = _vu_bar pct 24
+      lines.push "  ${freqs[bi]}  ${e}[34m$bar${e}[0m  ${db} dB"
+      bi += 1
+  elif st.active_tab == "inspector"
+    mut t = library.fallback_tracks[0]
+    if st.cur_tr >= 0 and st.cur_tr < st.tracks.length
+      t = st.tracks[st.cur_tr]
+    lines.push "${e}[1;37m Channel Inspector${e}[0m — ${t.title} [${t.codec}]"
+    chs = player.snapshot_channels st.ps t
+    for ch in chs
+      bar = _vu_bar ch.volume_pct 16
+      lines.push "  ${_pad_right ch.name 6} ${_pad_right ch.chip 8} ${_pad_right ch.note_label 5} ${_pad_right ch.instrument 13} ${e}[36m$bar${e}[0m ${ch.volume_pct}%"
+    lines.push ""
+    lines.push "${e}[1;37m MML Score${e}[0m"
+    for ml in (player.mml_lines t)
+      lines.push "  ${e}[36m$ml${e}[0m"
+  elif st.active_tab == "cover"
+    mut t = library.fallback_tracks[0]
+    if st.cur_tr >= 0 and st.cur_tr < st.tracks.length
+      t = st.tracks[st.cur_tr]
+    lines.push "${e}[1;37m Cover Art Preview & Remote Server Control${e}[0m"
+    lines.push "  +--------------------+  Album  : ${t.album}"
+    lines.push "  |  ${e}[44;97m  ♪ KOG ${t.codec}  ${e}[0m    |  Artist : ${t.artist}"
+    lines.push "  |  ${e}[46;30m  CHIPTUNE    ${e}[0m    |  Codec  : ${t.codec}"
+    lines.push "  |  ${e}[45;97m  ${theme.format_duration t.duration}        ${e}[0m    |  LUFS   : ${player.loudness_lufs t}"
+    lines.push "  +--------------------+"
+    lines.push ""
+    lines.push "${e}[1;37m Remote HTTP / Web Server${e}[0m"
+    lines.push "  Server Command : kog --server (default http://127.0.0.1:8420)"
+    lines.push "  API Endpoints  : /api/health  /api/playlists  /api/library  /api/discover"
+    lines.push "                   /api/eq      /api/mml        /api/inspection /api/cover/<seed>.svg"
+  else
+    mut i: i64 = 0
+    while i < body_rows
+      mut left = ""
+      if st.folder_mode
+        if i == 0
+          left = "${e}[1;36m[FOLDERS]${e}[0m ${theme.truncate_text st.current_dir 18}"
+        elif i - 1 < st.dirs.length
+          de = st.dirs[i - 1]
+          mut mk = "  "
+          if i - 1 == st.sel_dir
+            mk = "> "
+          mut kind = " "
+          if de.is_dir
+            kind = "/"
+          left = "$mk${theme.truncate_text de.name 22}$kind"
+      else
+        if i < st.playlists.length
+          p = st.playlists[i]
+          mut pfx = "  "
+          if i == st.sel_pl
+            pfx = "> "
+          left = "$pfx${theme.truncate_text p.name 19} (${p.count})"
+      left = _pad_right left 31
+
+      mut right = ""
+      if i < st.tracks.length
+        t = st.tracks[i]
+        mut mark = "  "
+        if i == st.sel_tr
+          mark = "▶ "
+        elif i == st.cur_tr
+          mark = "* "
+        dur = theme.format_duration t.duration
+        mut title_w = w - 66
+        if title_w < 18
+          title_w = 18
+        right = "$mark${_pad_right (theme.truncate_text t.title title_w) title_w}  [${_pad_right t.codec 4}]  $dur"
+      lines.push "$left | $right"
+      i += 1
+  lines
+
+def diff_frames prev:Array[String] next:Array[String] -> String
+  e = ansi.esc
+  mut out: Array[String] = []
+  mut max_len = next.length
+  if prev.length > max_len
+    max_len = prev.length
+  mut i: i64 = 0
+  while i < max_len
+    mut p_line = ""
+    if i < prev.length
+      p_line = prev[i]
+    mut n_line = ""
+    if i < next.length
+      n_line = next[i]
+    if p_line != n_line
+      row = i + 1
+      out.push "${e}[${row};1H${e}[2K${n_line}"
+    i += 1
+  out.string.join ""
+
+def _dump_headless_frames st:TuiState -> ()
+  mut cur = st
+  tabs = ["home", "queue", "eq", "inspector", "cover"]
+  for tb in tabs
+    cur.active_tab = tb
+    lines = render_tui_lines cur 104 24
+    delta = diff_frames cur.prev_lines lines
+    print "=== TUI TAB: $tb (changed_bytes=${delta.length}, lines=${lines.length}) ==="
+    for ln in lines
+      print ln
+    cur.prev_lines = lines
+  cur.active_tab = "queue"
+  cur.folder_mode = true
+  flines = render_tui_lines cur 104 24
+  print "=== TUI FOLDERS (lines=${flines.length}) ==="
+  cur.menu_open = true
+  mlines = render_tui_lines cur 104 24
+  print "=== TUI MENU (lines=${mlines.length}) ==="
+
+def run_tui -> i64
+  dump_mode = not (env.get "KOG_TUI_DUMP" ?? "").is_empty
+  if not dump_mode and not is_tty
+    print "kog: --tui requires a terminal on stdin and stdout"
+    return 2
+
+  store = library.open_library
+  pls = library.load_playlists store
+  mut first_key = "favorites"
+  if pls.length > 0
+    first_key = pls[0].key
+  tracks = library.load_playlist_tracks store first_key
+  dirs = library.scan_dir store.music_dir "" []
+  mut st = TuiState {
+    active_tab: "queue",
+    folder_mode: false,
+    menu_open: false,
+    sel_pl: 0,
+    sel_tr: 0,
+    sel_dir: 0,
+    cur_tr: 0,
+    current_dir: store.music_dir,
+    playlists: pls,
+    tracks: tracks,
+    dirs: dirs,
+    ps: player.init_player,
+    prev_lines: []
+  }
+
+  if dump_mode
+    _dump_headless_frames st
+    return 0
+
+  _ = crossterm.enable_raw_mode
+  e_init = ansi.esc
+  print "${e_init}[2J${e_init}[H"
+  mut running = true
+  while running
+    next_lines = render_tui_lines st 104 24
+    patch = diff_frames st.prev_lines next_lines
+    if not patch.is_empty
+      print patch
+    st.prev_lines = next_lines
+    ev_opt = crossterm.event_read
+    if ev_opt.is_some
+      match ev_opt.unwrap
+        Event.Key(ev) ->
+          match ev.code
+            KeyCode.Char(c) ->
+              if c == "q" or c == "Q"
+                running = false
+              elif c == "1"
+                st.active_tab = "home"
+                st.menu_open = false
+              elif c == "2"
+                st.active_tab = "queue"
+                st.menu_open = false
+              elif c == "3"
+                st.active_tab = "eq"
+                st.menu_open = false
+              elif c == "4"
+                st.active_tab = "inspector"
+                st.menu_open = false
+              elif c == "5"
+                st.active_tab = "cover"
+                st.menu_open = false
+              elif c == "f"
+                st.folder_mode = not st.folder_mode
+                st.menu_open = false
+              elif c == "m"
+                st.menu_open = not st.menu_open
+              elif c == "p"
+                presets = player.default_eq_presets
+                mut next_p = presets[0].name
+                mut pi: i64 = 0
+                while pi < presets.length
+                  if presets[pi].name == st.ps.eq_preset
+                    next_p = presets[(pi + 1) % presets.length].name
+                    break
+                  pi += 1
+                player.apply_eq_preset st.ps next_p
+              elif c == "e"
+                st.ps.eq_enabled = not st.ps.eq_enabled
+              elif c == "j"
+                if st.sel_tr + 1 < st.tracks.length
+                  st.sel_tr += 1
+              elif c == "k"
+                if st.sel_tr > 0
+                  st.sel_tr -= 1
+              elif c == "l" or c == "\t"
+                if st.playlists.length > 0
+                  st.sel_pl = (st.sel_pl + 1) % st.playlists.length
+                  st.tracks = library.load_playlist_tracks store st.playlists[st.sel_pl].key
+                  st.sel_tr = 0
+              elif c == "h"
+                if st.playlists.length > 0
+                  st.sel_pl = (st.sel_pl + st.playlists.length - 1) % st.playlists.length
+                  st.tracks = library.load_playlist_tracks store st.playlists[st.sel_pl].key
+                  st.sel_tr = 0
+              elif c == " "
+                if st.cur_tr >= 0 and st.cur_tr < st.tracks.length
+                  player.toggle_play st.ps st.tracks[st.cur_tr] true
+              elif c == "s"
+                player.cycle_shuffle st.ps
+              elif c == "r"
+                player.cycle_repeat st.ps
+            KeyCode.Down ->
+              if st.sel_tr + 1 < st.tracks.length
+                st.sel_tr += 1
+            KeyCode.Up ->
+              if st.sel_tr > 0
+                st.sel_tr -= 1
+            KeyCode.Left ->
+              if st.playlists.length > 0
+                st.sel_pl = (st.sel_pl + st.playlists.length - 1) % st.playlists.length
+                st.tracks = library.load_playlist_tracks store st.playlists[st.sel_pl].key
+                st.sel_tr = 0
+            KeyCode.Right ->
+              if st.playlists.length > 0
+                st.sel_pl = (st.sel_pl + 1) % st.playlists.length
+                st.tracks = library.load_playlist_tracks store st.playlists[st.sel_pl].key
+                st.sel_tr = 0
+            KeyCode.Enter ->
+              if st.sel_tr >= 0 and st.sel_tr < st.tracks.length
+                st.cur_tr = st.sel_tr
+                player.start_track_audio st.ps st.tracks[st.cur_tr]
+            KeyCode.Esc ->
+              if st.menu_open
+                st.menu_open = false
+              else
+                running = false
+            _ -> ()
+        _ -> ()
+  player.stop_audio_proc st.ps
+  _ = crossterm.disable_raw_mode
+  e_end = ansi.esc
+  print "${e_end}[2J${e_end}[H"
+  0

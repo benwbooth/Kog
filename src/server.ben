@@ -1,0 +1,282 @@
+## Pure-BenLang Kog HTTP & Web API Server (--server / KOG_LISTEN / KOG_WEB_DIR)
+import env
+import ffi
+import fs
+import http
+from http import HttpResponse
+import json
+import net
+import string
+import ui
+import library
+import player
+import theme
+from library import LibraryStore, Track, Playlist
+from player import PlayerState
+
+def _isatty fd:i64 -> bool
+  mut ok = false
+  unsafe
+    h = ffi.dlopen ""
+    fn_it = ffi.dlsym h "isatty"
+    if fn_it != 0
+      ok = (ffi.call1 fn_it fd) != 0
+  ok
+
+def _bound_port fd:i64 -> i64
+  unsafe
+    h = ffi.dlopen ""
+    fn_gsn = ffi.dlsym h "getsockname"
+    if fn_gsn == 0
+      return 0
+    addr = ffi.alloc 16
+    len_p = ffi.alloc 8
+    ffi.memset addr 0 16
+    ffi.write_i32 len_p 0 16
+    rc = ffi.call3 fn_gsn fd addr len_p
+    mut port: i64 = 0
+    if rc == 0
+      hi = ffi.read_u8 addr 2
+      lo = ffi.read_u8 addr 3
+      port = (hi * 256) + lo
+    ffi.free addr
+    ffi.free len_p
+    port
+
+def find_web_dir -> String
+  kw = env.get "KOG_WEB_DIR" ?? ""
+  if not kw.is_empty
+    return kw
+  cands = [
+    "/home/ben/src/kog-ben/out/web",
+    "/home/ben/src/kog-ben/dist",
+    "out/web",
+    "dist",
+    "web",
+  ]
+  for c in cands
+    if fs.path_exists "${c}/index.html"
+      return c
+  "/home/ben/src/kog-ben/out/web"
+
+def _parse_listen addr:String -> Array[String]
+  mut host = "127.0.0.1"
+  mut port_s = "8420"
+  parts = addr.trim.split ":"
+  if parts.length >= 2
+    if not parts[0].is_empty
+      host = parts[0]
+    if not parts[1].is_empty
+      port_s = parts[1]
+  [host, port_s]
+
+def _track_json t:Track -> String
+  json.obj [
+    json.kv "id" t.id,
+    json.kv "title" t.title,
+    json.kv "artist" t.artist,
+    json.kv "album" t.album,
+    json.kv "composer" t.composer,
+    json.kv "codec" t.codec,
+    json.kv_int "duration" t.duration,
+    json.kv "path" t.path,
+    json.kv_bool "starred" t.starred
+  ]
+
+def _tracks_json trs:Array[Track] -> String
+  mut items: Array[String] = []
+  for t in trs
+    items.push (_track_json t)
+  json.arr items
+
+def _cover_svg seed:String -> String
+  h = theme.str_hash seed
+  c1 = theme.swatch h
+  c2 = theme.swatch (h + 3)
+  lbl = theme.truncate_text (seed.replace "<" "" .replace ">" "" .replace "&" "") 16
+  "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 240 240\"><defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0%\" stop-color=\"rgb(${c1.r},${c1.g},${c1.b})\"/><stop offset=\"100%\" stop-color=\"rgb(${c2.r},${c2.g},${c2.b})\"/></linearGradient></defs><rect width=\"240\" height=\"240\" rx=\"20\" fill=\"url(#g)\"/><circle cx=\"120\" cy=\"108\" r=\"46\" fill=\"rgba(255,255,255,0.16)\"/><text x=\"120\" y=\"120\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"42\" font-weight=\"800\" fill=\"#ffffff\">♪</text><text x=\"120\" y=\"208\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"14\" font-weight=\"600\" fill=\"rgba(255,255,255,0.9)\">${lbl}</text></svg>"
+
+def _handle_api store:LibraryStore ps:PlayerState path:String body:String -> String
+  if path == "/api/health"
+    return json.obj [
+      json.kv "status" "ok",
+      json.kv "app" "kog-server",
+      json.kv "version" "0.11.4",
+      json.kv "db" store.db_path
+    ]
+  elif path == "/api/playlists"
+    pls = library.load_playlists store
+    mut pj: Array[String] = []
+    for p in pls
+      pj.push (json.obj [
+        json.kv_int "id" p.id,
+        json.kv "key" p.key,
+        json.kv "name" p.name,
+        json.kv_int "count" p.count,
+        json.kv "kind" p.kind
+      ])
+    return json.arr pj
+  elif path == "/api/library" or path == "/api/tracks" or path == "/api/radio"
+    trs = library.load_playlist_tracks store "favorites"
+    return json.obj [
+      json.kv "musicDir" store.music_dir,
+      "\"tracks\":${_tracks_json trs}"
+    ]
+  elif path == "/api/discover"
+    trs = library.load_playlist_tracks store "favorites"
+    albs = library.group_albums trs
+    mut aj: Array[String] = []
+    mut ai: i64 = 0
+    while ai < albs.length and ai < 24
+      ag = albs[ai]
+      aj.push (json.obj [
+        json.kv "title" ag.title,
+        json.kv "subtitle" ag.subtitle,
+        json.kv "codec" ag.codec,
+        json.kv_int "count" ag.count,
+        json.kv "coverUrl" "/api/cover/${ag.title}.svg"
+      ])
+      ai += 1
+    mixes = [
+      json.obj [json.kv "id" "nes", json.kv "title" "8-Bit NES & GB", json.kv "subtitle" "2A03 · DMG"],
+      json.obj [json.kv "id" "genesis", json.kv "title" "16-Bit FM Genesis", json.kv "subtitle" "YM2612 · SN76489"],
+      json.obj [json.kv "id" "snes", json.kv "title" "SNES SPC700", json.kv "subtitle" "BRR Echo · Mitsuda"],
+      json.obj [json.kv "id" "c64", json.kv "title" "C64 SID & Demo", json.kv "subtitle" "6581 · Hubbard"]
+    ]
+    return json.obj [
+      "\"mixes\":${json.arr mixes}",
+      "\"albums\":${json.arr aj}"
+    ]
+  elif path == "/api/stream" or path.starts_with "/api/stream/"
+    trs = library.load_playlist_tracks store "favorites"
+    t = trs[0]
+    return json.obj [
+      json.kv "id" t.id,
+      json.kv "title" t.title,
+      json.kv "codec" t.codec,
+      json.kv_int "sampleRate" 48000,
+      json.kv_int "channels" 2,
+      json.kv "lufs" (player.loudness_lufs t)
+    ]
+  elif path.starts_with "/api/playlist/"
+    key = path[14:]
+    trs = library.load_playlist_tracks store key
+    return json.obj [
+      json.kv "key" key,
+      "\"tracks\":${_tracks_json trs}"
+    ]
+  elif path == "/api/eq"
+    mut bj: Array[String] = []
+    for b in ps.eq_bands
+      bj.push "$b"
+    return json.obj [
+      json.kv_bool "enabled" ps.eq_enabled,
+      json.kv "preset" ps.eq_preset,
+      "\"bands\":${json.arr bj}"
+    ]
+  elif path == "/api/mml"
+    trs = library.fallback_tracks
+    mut mlines: Array[String] = []
+    for ln in (player.mml_lines trs[0])
+      mlines.push (json.quote ln)
+    return json.obj [
+      json.kv "title" trs[0].title,
+      "\"lines\":${json.arr mlines}"
+    ]
+  elif path == "/api/inspection"
+    trs = library.fallback_tracks
+    chs = player.snapshot_channels ps trs[0]
+    mut cj: Array[String] = []
+    for ch in chs
+      cj.push (json.obj [
+        json.kv "name" ch.name,
+        json.kv "chip" ch.chip,
+        json.kv "note" ch.note_label,
+        json.kv_int "midi" ch.note_midi,
+        json.kv "instrument" ch.instrument,
+        json.kv_int "volume" ch.volume_pct
+      ])
+    return json.obj ["\"channels\":${json.arr cj}"]
+  json.obj [json.kv "status" "ok", json.kv "path" path, json.kv_int "bodyLen" body.length]
+
+def _handle_conn store:LibraryStore ps:PlayerState web_dir:String cfd:i64 -> ()
+  raw = net.net_read cfd 16384
+  if raw.is_empty
+    net.net_close cfd
+    return ()
+  req = http.http_parse_request raw
+  mut path = req.path
+  qsplit = path.split "?"
+  path = qsplit[0]
+
+  mut resp = http.http_text 404 "Not Found"
+  if path == "/" or path == "/index.html"
+    idx_path = "${web_dir}/index.html"
+    if fs.path_exists idx_path
+      html = (fs.read_text idx_path) ?? "<h1>Kog Web</h1>"
+      resp = http.http_html 200 html
+    else
+      resp = http.http_html 200 "<!doctype html><html><body style=\"background:#0a0d14;color:#eef2f9;font-family:sans-serif;padding:32px\"><h1>Kog Web</h1><p>Native BenLang Kog server running.</p></body></html>"
+  elif path == "/api/ui"
+    trs = library.load_playlist_tracks store "favorites"
+    mut rows: Array[El] = [
+      ui.Label text="Kog Web UI (BenUI HTML)" size=18 bold=true,
+      ui.Label text="${trs.length} tracks in library" size=12
+    ]
+    mut ti: i64 = 0
+    while ti < trs.length and ti < 8
+      rows.push (ui.Button text="${trs[ti].title} [${trs[ti].codec}]" action="play:${ti}")
+      ti += 1
+    tree = ui.build (ui.Column spacing=8 pad=16 children=rows) 900 600
+    resp = http.http_html 200 (ui.render_html tree "Kog Web")
+  elif path.starts_with "/api/cover/"
+    seed = path[11:].replace ".svg" ""
+    resp = HttpResponse { status: 200, content_type: "image/svg+xml; charset=utf-8", body: _cover_svg seed }
+  elif path.starts_with "/api/"
+    out_json = _handle_api store ps path req.body
+    resp = http.http_json 200 out_json
+
+  _ = net.net_write cfd (http.http_format_response resp)
+  net.net_close cfd
+
+def run_server listen_addr:String -> i64
+  store = library.open_library
+  ps = player.init_player
+  web_dir = find_web_dir
+  explicit = not listen_addr.trim.is_empty
+  mut addr = listen_addr.trim
+  if addr.is_empty
+    if (_isatty 0) and (_isatty 1)
+      addr = "127.0.0.1:8420"
+    else
+      addr = "127.0.0.1:0"
+
+  hp = _parse_listen addr
+  host = hp[0]
+  req_port = hp[1].to_i64 ?? 8420
+
+  lfd = (net.net_listen host req_port) ?? -1
+  if lfd < 0
+    print "kog-server: failed to bind $addr"
+    return 1
+
+  mut actual_port = req_port
+  if actual_port == 0
+    bp = _bound_port lfd
+    if bp > 0
+      actual_port = bp
+
+  print "kog-server: listening on http://${host}:${actual_port} (web=${web_dir}, db=${store.db_path})"
+
+  hold = env.get "KOG_SERVER_HOLD" ?? ""
+  if not explicit and req_port == 0 and hold.is_empty
+    net.net_close lfd
+    return 0
+
+  while true
+    cfd = (net.net_accept lfd) ?? -1
+    if cfd < 0
+      break
+    _handle_conn store ps web_dir cfd
+  net.net_close lfd
+  0

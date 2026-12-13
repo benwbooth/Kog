@@ -1,0 +1,490 @@
+## Auto-ported from PlaylistEditor.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls
+# qml_import QtQuick . Layouts
+# qml:PlaylistEditor.qml:5 (FocusScope)
+ui.FocusScope
+  id = editor
+  mut app: Any = None
+  mut workspaceState: Any = None
+  mut theme: Any = None
+  mut queueSelection: Any = []
+  mut compact: bool = false
+  mut viewMode: String = "list"
+  shownMode: String = compact ? "list" : viewMode
+  tileMode: bool = shownMode == = "grid" or shownMode == = "flow"
+  mut rowLines: Any = ["title", "artist", "album", "format", "length", "path"]
+  mut defaultRowLines: Any = rowLines
+  # signal rowLinesRequested(var lines)
+  rowHeight: i64 = shownMode == = "rows" ? 76 : 24
+  focusView: Item = tileMode ? coverGrid : list
+  mut searchModel: Any = fallbackSearch
+  mut searchQuery: String = ""
+  mut sortColumn: String = "index"
+  mut sortAscending: bool = true
+  mut dropTarget: i64 = - 1
+  mut tabKey: String = ""
+  live: bool = tabKey.length == = 0 or workspaceState.active == = tabKey
+  mut frozenState: Any = ({ }
+  onWorkspaceStateChanged = if(tabKey.length == = 0 or workspaceState.active == = tabKey) frozenState = workspaceState
+  shownState: Any = (live ? workspaceState : frozenState) or({ }
+  activeKey: String = tabKey.length > 0 ? tabKey :(workspaceState.active or "")
+  mut revision: i64 = 0
+  mut seenGeneration: i64 = - 1
+  # qml:PlaylistEditor.qml:44
+  def bump -> Any
+    { revision += 1 seenGeneration = app.workspace_tab_generation(activeKey) }
+  # qml:PlaylistEditor.qml:48 (Connections)
+  ui.Connections
+    target = editor.app
+    enabled = editor.live
+    # qml:PlaylistEditor.qml:51
+    def onWorkspace_revisionChanged -> Any
+      { editor.bumpIfChanged() }
+    # qml:PlaylistEditor.qml:52
+    def onPlaylist_revisionChanged -> Any
+      { editor.bumpIfChanged() }
+    # qml:PlaylistEditor.qml:55
+    def onWorkspace_metadata_revisionChanged -> Any
+      { if(!metadataBump.running) metadataBump.start() }
+  playingRow: i64 = rowData.current_index
+  mut switching: bool = false
+  onPlayingRowChanged = if(!switching) Qt.callLater(revealPlaying)
+  mut revealPending: bool = false
+  # qml:PlaylistEditor.qml:66
+  def revealPlaying -> Any
+    { if(!live or playingRow < 0) return const at = rows.indexOf(playingRow) if(tileMode) { revealPending = at < 0 or coverGrid.height <= 0 if(!revealPending) coverGrid.positionViewAtIndex(at, GridView.Contain) return } revealPending = at < 0 or list.height <= 0 if(revealPending) return const row = list.itemAtIndex(at) const top = list.contentY, bottom = list.contentY + list.height - list.horizontalScrollGutter if(!row or row.y < top or row.y + row.height > bottom) list.positionViewAtIndex(at, ListView.Center) }
+  onRowsChanged = if(revealPending) Qt.callLater(revealPlaying)
+  # qml:PlaylistEditor.qml:87 (Timer)
+  ui.Timer
+    id = metadataBump
+    interval = 1000
+    onTriggered = if(scrollSave.running) restart()
+  # qml:PlaylistEditor.qml:93
+  def bumpIfChanged -> Any
+    { if(app.workspace_tab_generation(activeKey) != = seenGeneration) bump() }
+  onLiveChanged = { switching = true Qt.callLater(() => editor.switching = false) if(live) bumpIfChanged() }
+  onActiveKeyChanged = { dropTarget = - 1 scrollSave.stop() Qt.callLater(restoreScroll) }
+  mut scrollPositions: Any = ({ }
+  # qml:PlaylistEditor.qml:109 (Timer)
+  ui.Timer
+    id = scrollSave
+    interval = 150
+    onTriggered = { editor.scrollPositions[editor.activeKey] = Qt.point(list.contentX, list.contentY) const top = list.indexAt(0, list.contentY + 1) if(top >= 0 and top < editor.rows.length) editor.app.workspace_tab_first_visible(editor.activeKey, editor.rows[top]) }
+  # qml:PlaylistEditor.qml:120
+  def restoreScroll -> Any
+    { const saved = scrollPositions[activeKey] list.contentX = saved ? saved.x : 0 list.contentY = saved ? saved.y : list.originY scrollSave.stop() if(!saved and live and playingRow >= 0) revealPlaying() }
+  onVisibleChanged = if(!visible) dropTarget = - 1
+  # signal openVisualizer()
+  tab: Any = (shownState.tabs or[]).find(item => item.key == = shownState.active) or({ }
+  actions: Any = shownState.actions or({ }
+  selection: Any = shownState.selected or[]
+  mut rows: Any = []
+  parkedCount: i64 = { if(tabKey.length == = 0 or live or shownState.entries) return 0 const parked =(workspaceState.tabs or[]).find(item => item.key == = tabKey) return parked ? parked.count : 0 }
+  onParkedCountChanged = updateRows()
+  # qml:PlaylistEditor.qml:145
+  def updateRows -> Any
+    { const words = searchQuery.toLowerCase().trim().split(/ \ s + /).filter(word => word.length > 0) const entries = shownState.entries or Array.from({ length : parkedCount }) const next = entries.map((entry, index) => index).filter(index => { if(words.length == = 0) return true const text =["title", "artist", "albumartist", "album", "genre", "composer", "filename"].map(column => String(app.workspace_tab_value_at(activeKey, index, column))).join("\n").toLowerCase() return words.every(word => text.indexOf(word) >= 0) }) if(next.length != = rows.length or next.some((value, index) => value != = rows[index])) rows = next }
+  onRevisionChanged = updateRows()
+  onShownStateChanged = updateRows()
+  Component.onCompleted = updateRows()
+  # qml:PlaylistEditor.qml:160
+  def send command:Any -> Any
+    { app.workspace_command(JSON.stringify(command)) }
+  # qml:PlaylistEditor.qml:161
+  def dropIndex x:Any y:Any -> Any
+    { if(!actions.append or x < 0 or x >= list.width - list.verticalScrollGutter or y < 0 or y >= list.height - list.horizontalScrollGutter) return - 1 const contentPosition = y + list.contentY const row = list.indexAt(1, contentPosition) if(row < 0) return contentPosition <= list.originY ? 0 : rows.length const item = list.itemAtIndex(row) return Math.max(0, Math.min(rows.length, item and contentPosition >= item.y + item.height / 2 ? row + 1 : row)) }
+  # qml:PlaylistEditor.qml:174
+  def choose index:Any modifiers:Any -> Any
+    { const range = !!(modifiers & Qt.ShiftModifier) const toggle = !!(modifiers &(Qt.ControlModifier | Qt.MetaModifier)) send({ op : "selection", command : { op : "choose", index : index, gesture : range ?(toggle ? "add_range" : "range") :(toggle ? "toggle" : "replace") } }) list.currentIndex = rows.indexOf(index) focusView.forceActiveFocus() }
+  # qml:PlaylistEditor.qml:182
+  def selectAll -> Any
+    { send({ op : "select", indices : rows }) }
+  # qml:PlaylistEditor.qml:183
+  def activate index:Any -> Any
+    { send({ op : "activate", index : index }) list.currentIndex = rows.indexOf(index) focusView.forceActiveFocus() }
+  # qml:PlaylistEditor.qml:188
+  def moveCursor delta:Any modifiers:Any -> Any
+    { if(!rows.length) return const next = Math.max(0, Math.min(rows.length - 1, list.currentIndex + delta)) choose(rows[next], modifiers) if(tileMode) coverGrid.positionViewAtIndex(next, GridView.Contain) else list.positionViewAtIndex(next, ListView.Contain) }
+  # qml:PlaylistEditor.qml:197
+  def sortBy column:Any -> Any
+    { if(!actions.append) return sortAscending = column == = sortColumn ? !sortAscending : true sortColumn = column app.workspace_sort(column, !sortAscending) }
+  # qml:PlaylistEditor.qml:203
+  def openContext index:Any modifiers:Any -> Any
+    { if(index >= 0 and selection.indexOf(index) < 0) choose(index, modifiers) focusView.forceActiveFocus() contextMenu.popup() }
+  onSearchQueryChanged = { updateRows() if(visible) send({ op : "selection", command : { op : "clear" } }) }
+  Keys.onDeletePressed = send({ op : "remove" }
+  # qml:PlaylistEditor.qml:216 (QtObject)
+  ui.QtObject
+    id = rowData
+    playlist_revision: i64 = editor.revision
+    playlist_count: i64 = editor.rows.length
+    current_index: i64 = { playlist_revision editor.app.current_index editor.app.workspace_revision return editor.live ? editor.app.workspace_current_index() : - 1 }
+    playback_state: String = editor.app.playback_state
+    current_file: String = editor.app.current_file
+    audio_level_low: i64 = editor.app.audio_level_low
+    audio_level_low_mid: i64 = editor.app.audio_level_low_mid
+    audio_level_mid: i64 = editor.app.audio_level_mid
+    audio_level_high_mid: i64 = editor.app.audio_level_high_mid
+    audio_level_high: i64 = editor.app.audio_level_high
+    audio_level_air: i64 = editor.app.audio_level_air
+    # qml:PlaylistEditor.qml:237
+    def track_value_at row:Any column:Any -> Any
+      { return editor.app.workspace_tab_value_at(editor.activeKey, editor.rows[row], column) }
+    # qml:PlaylistEditor.qml:238
+    def track_number_at row:Any -> Any
+      { return String(editor.rows[row] + 1) }
+    # qml:PlaylistEditor.qml:239
+    def track_status_message_at row:Any -> Any
+      { return track_value_at(row, "status_message") }
+    # qml:PlaylistEditor.qml:240
+    def track_missing_at row:Any -> Any
+      { return track_value_at(row, "missing") == = "true" }
+    # qml:PlaylistEditor.qml:241
+    def play_pause -> Any
+      { editor.app.play_pause() }
+    # qml:PlaylistEditor.qml:242
+    def toggle_stars row:Any -> Any
+      { editor.app.workspace_toggle_stars(String(editor.rows[Number(row)])) }
+    desktop_art_revision: i64 = editor.app.desktop_art_revision
+    # qml:PlaylistEditor.qml:244
+    def track_cover_at row:Any -> Any
+      { return editor.app.workspace_tab_cover_at(editor.activeKey, editor.rows[row]) }
+    # qml:PlaylistEditor.qml:245
+    def track_tile_at row:Any -> Any
+      { return editor.app.workspace_tab_tile_at(editor.activeKey, editor.rows[row]) }
+    # qml:PlaylistEditor.qml:246
+    def tags_pending -> Any
+      { return editor.app.workspace_tab_tags_pending(editor.activeKey) }
+    # qml:PlaylistEditor.qml:247
+    def track_known_image_at row:Any tile:Any -> Any
+      { return editor.app.workspace_tab_known_image_at(editor.activeKey, editor.rows[row], tile) }
+  # qml:PlaylistEditor.qml:249 (QtObject)
+  ui.QtObject
+    id = fallbackSearch
+    # qml:PlaylistEditor.qml:251
+    def highlightedName text:Any -> Any
+      { return text }
+    # qml:PlaylistEditor.qml:252
+    def icon_name -> Any
+      { return "kog-format-audio" }
+  # qml:PlaylistEditor.qml:254 (ColumnLayout)
+  ui.Column
+    anchors.fill = parent
+    spacing = 0
+    # qml:PlaylistEditor.qml:257 (Item)
+    ui.Box
+      id = headerViewport
+      visible = editor.shownMode == = "list" and !editor.compact
+      Layout.fillWidth = true
+      Layout.preferredHeight = header.implicitHeight
+      clip = true
+      # qml:PlaylistEditor.qml:265 (PlaylistHeader)
+      ui.PlaylistHeader
+        id = header
+        objectName = "workspacePlaylistHeader"
+        x = - list.contentX
+        width = Math.max(headerViewport.width, totalWidth)
+        height = implicitHeight
+        availableWidth = headerViewport.width - list.verticalScrollGutter
+        theme = editor.theme
+        app = rowData
+        cacheKey = editor.activeKey
+        savedLayout = editor.app.playlist_column_layout
+        sortColumn = editor.sortColumn
+        sortAscending = editor.sortAscending
+        onSortRequested = column => editor.sortBy(column)
+        onColumnLayoutChanged = layout => editor.app.save_playlist_column_layout(layout)
+    # qml:PlaylistEditor.qml:282 (PlaylistSortBar)
+    ui.PlaylistSortBar
+      visible = editor.shownMode != = "list"
+      Layout.fillWidth = true
+      Layout.preferredHeight = implicitHeight
+      theme = editor.theme
+      orderLabel = qsTr("Playlist Order")
+      showLines = editor.shownMode == = "rows" or editor.shownMode == = "flow"
+      rowLines = editor.rowLines
+      defaultRowLines = editor.defaultRowLines
+      onRowLinesRequested = lines => editor.rowLinesRequested(lines)
+      sortColumn = editor.sortColumn
+      sortAscending = editor.sortAscending
+      onSortRequested = column => editor.sortBy(column)
+    # qml:PlaylistEditor.qml:296 (Label)
+    ui.Label
+      visible = text.length > 0
+      Layout.fillWidth = true
+      padding = 8
+      text = editor.tab.loading ? qsTr("Loading playlist…") : editor.shownState.error or ""
+      wrapMode = Text.WordWrap
+      color = editor.theme.text
+    # qml:PlaylistEditor.qml:304 (ListView)
+    ui.List
+      id = list
+      objectName = "workspacePlaylistView"
+      visible = !editor.tileMode
+      onHeightChanged = if(editor.revealPending) Qt.callLater(editor.revealPlaying)
+      Layout.fillWidth = true
+      Layout.fillHeight = true
+      clip = true
+      model = editor.rows.length
+      reuseItems = true
+      cacheBuffer = Math.min(height * 1.5, 1200)
+      boundsBehavior = Flickable.StopAtBounds
+      verticalScrollGutter: i64 = verticalBar.visible ? verticalBar.implicitWidth + 4 : 0
+      horizontalScrollGutter: i64 = horizontalBar.visible ? horizontalBar.implicitHeight + 4 : 0
+      contentWidth = editor.compact or editor.shownMode == = "rows" ? width : Math.max(width, header.totalWidth + verticalScrollGutter)
+      flickableDirection = Flickable.AutoFlickDirection
+      maximumFlickVelocity = 12000
+      flickDeceleration = 2200
+      keyNavigationEnabled = false
+      Keys.onReturnPressed = if(currentIndex >= 0) editor.activate(editor.rows[currentIndex])
+      Keys.onEnterPressed = if(currentIndex >= 0) editor.activate(editor.rows[currentIndex])
+      Keys.onUpPressed = event => { editor.moveCursor(- 1, event.modifiers); event.accepted = true }
+      Keys.onDownPressed = event => { editor.moveCursor(1, event.modifiers); event.accepted = true }
+      Keys.onPressed = event => { if(event.key == = Qt.Key_Menu or(event.key == = Qt.Key_F10 and event.modifiers & Qt.ShiftModifier)) { editor.openContext(- 1, Qt.NoModifier) event.accepted = true } else if(event.key == = Qt.Key_A and event.modifiers &(Qt.ControlModifier | Qt.MetaModifier)) { editor.selectAll() event.accepted = true } }
+      delegate = editor.compact ? classicRow :(editor.shownMode == = "rows" ? cardRow : tableRow)
+      onContentYChanged = { scrollSave.restart(); verticalBar.flash() }
+      onContentXChanged = { scrollSave.restart(); horizontalBar.flash() }
+      ScrollBar.vertical:
+        # qml:PlaylistEditor.qml:342 (FadingScrollBar)
+        ui.FadingScrollBar
+          id = verticalBar
+          edgeInset = 10
+      ScrollBar.horizontal:
+        # qml:PlaylistEditor.qml:343 (FadingScrollBar)
+        ui.FadingScrollBar
+          id = horizontalBar
+      footer:
+        # qml:PlaylistEditor.qml:344 (Item)
+        ui.Box
+          width = 1
+          height = list.horizontalScrollGutter
+      # qml:PlaylistEditor.qml:345 (KineticWheelHandler)
+      ui.KineticWheelHandler
+        view = list
+      # qml:PlaylistEditor.qml:346 (KineticWheelHandler)
+      ui.KineticWheelHandler
+        view = list
+        orientation = Qt.Horizontal
+      # qml:PlaylistEditor.qml:347 (Item)
+      ui.Box
+        anchors.fill = parent
+        z = - 1
+        # qml:PlaylistEditor.qml:350 (Repeater)
+        ui.List
+          model = list.count == = 0 and !editor.compact ? Math.ceil(list.height / 24) : 0
+          # qml:PlaylistEditor.qml:352 (Rectangle)
+          ui.Rect
+            mut index: i64 = None
+            x = 6
+            y = index * 24 + 3
+            width = Math.max(0, list.width - 12 - list.verticalScrollGutter)
+            height = 18
+            radius = 4
+            visible = index % 2 == = 1
+            color = editor.theme.alternateBase
+        # qml:PlaylistEditor.qml:361 (MouseArea)
+        ui.MouseArea
+          anchors.fill = parent
+          acceptedButtons = Qt.RightButton
+          onClicked = editor.openContext(- 1, Qt.NoModifier)
+    # qml:PlaylistEditor.qml:368 (PlaylistCoverGrid)
+    ui.PlaylistCoverGrid
+      id = coverGrid
+      objectName = "workspaceCoverGrid"
+      visible = editor.tileMode
+      Layout.fillWidth = true
+      Layout.fillHeight = true
+      rowCount = visible ? editor.rows.length : 0
+      app = rowData
+      theme = editor.theme
+      searchModel = editor.searchModel
+      searchQuery = editor.searchQuery
+      selectionTest = row => editor.selection.indexOf(editor.rows[row]) >= 0
+      groupSource = () => editor.app.workspace_tab_album_groups(editor.activeKey, JSON.stringify(editor.rows))
+      groupScope = editor.activeKey
+      libraryAlbums = editor.activeKey.startsWith("mix:")
+      rowLines = editor.rowLines
+      flow = editor.shownMode == = "flow"
+      onPressed = (row, modifiers, button) => { if(button == = Qt.RightButton) editor.openContext(editor.rows[row], modifiers) else editor.choose(editor.rows[row], modifiers) }
+      onActivated = row => editor.activate(editor.rows[row])
+      onOpenVisualizer = editor.openVisualizer()
+      Keys.onReturnPressed = if(list.currentIndex >= 0) editor.activate(editor.rows[list.currentIndex])
+      Keys.onEnterPressed = if(list.currentIndex >= 0) editor.activate(editor.rows[list.currentIndex])
+      Keys.onPressed = event => { if(event.key == = Qt.Key_Menu or(event.key == = Qt.Key_F10 and event.modifiers & Qt.ShiftModifier)) { editor.openContext(- 1, Qt.NoModifier) event.accepted = true } else if(event.key == = Qt.Key_A and event.modifiers &(Qt.ControlModifier | Qt.MetaModifier)) { editor.selectAll() event.accepted = true } }
+      onVisibleChanged = if(visible) Qt.callLater(() => { if(list.currentIndex >= 0) coverGrid.positionViewAtIndex(list.currentIndex, GridView.Contain) else editor.revealPlaying() }
+  # qml:PlaylistEditor.qml:411 (Component)
+  ui.Component
+    id = tableRow
+    # qml:PlaylistEditor.qml:413 (PlaylistRow)
+    ui.PlaylistRow
+      mut index: i64 = None
+      width = Math.max(0, list.contentWidth - list.verticalScrollGutter)
+      app = rowData
+      columns = header
+      searchModel = editor.searchModel
+      searchQuery = editor.searchQuery
+      theme = editor.theme
+      rowIndex = index
+      selected = editor.selection.indexOf(editor.rows[index]) >= 0
+      onOpenVisualizer = editor.openVisualizer()
+      onPressed = (row, modifiers, button) => { if(button == = Qt.RightButton) editor.openContext(editor.rows[row], modifiers) else editor.choose(editor.rows[row], modifiers) }
+      onActivated = row => editor.activate(editor.rows[row])
+      onDragStarted = row => { if(editor.actions.append and editor.selection.indexOf(editor.rows[row]) < 0) editor.choose(editor.rows[row], Qt.NoModifier) }
+      onDragMoved = (viewX, viewY) => editor.dropTarget = editor.dropIndex(viewX, viewY)
+      onDragFinished = (viewX, viewY) => { const target = editor.dropIndex(viewX, viewY) editor.dropTarget = - 1 if(target < 0) return editor.app.workspace_move(target == = editor.rows.length ? editor.shownState.entries.length : editor.rows[target]) }
+      onDragCanceled = editor.dropTarget = - 1
+  # qml:PlaylistEditor.qml:443 (Component)
+  ui.Component
+    id = cardRow
+    # qml:PlaylistEditor.qml:445 (PlaylistCardRow)
+    ui.PlaylistCardRow
+      mut index: i64 = None
+      width = Math.max(0, list.width - list.verticalScrollGutter)
+      app = rowData
+      searchModel = editor.searchModel
+      searchQuery = editor.searchQuery
+      theme = editor.theme
+      rowIndex = index
+      lines = editor.rowLines
+      selected = editor.selection.indexOf(editor.rows[index]) >= 0
+      onOpenVisualizer = editor.openVisualizer()
+      onPressed = (row, modifiers, button) => { if(button == = Qt.RightButton) editor.openContext(editor.rows[row], modifiers) else editor.choose(editor.rows[row], modifiers) }
+      onActivated = row => editor.activate(editor.rows[row])
+      onDragStarted = row => { if(editor.actions.append and editor.selection.indexOf(editor.rows[row]) < 0) editor.choose(editor.rows[row], Qt.NoModifier) }
+      onDragMoved = (viewX, viewY) => editor.dropTarget = editor.dropIndex(viewX, viewY)
+      onDragFinished = (viewX, viewY) => { const target = editor.dropIndex(viewX, viewY) editor.dropTarget = - 1 if(target < 0) return editor.app.workspace_move(target == = editor.rows.length ? editor.shownState.entries.length : editor.rows[target]) }
+      onDragCanceled = editor.dropTarget = - 1
+  # qml:PlaylistEditor.qml:475 (PlaylistDropIndicator)
+  ui.PlaylistDropIndicator
+    objectName = "workspaceDropIndicator"
+    rowHeight = editor.rowHeight
+    view = list
+    target = editor.dropTarget
+    color = editor.theme.highlight
+    rightInset = list.verticalScrollGutter
+    bottomInset = list.horizontalScrollGutter
+  # qml:PlaylistEditor.qml:484 (Component)
+  ui.Component
+    id = classicRow
+    # qml:PlaylistEditor.qml:486 (Rectangle)
+    ui.Rect
+      mut index: i64 = None
+      selected: bool = editor.selection.indexOf(editor.rows[index]) >= 0
+      revision: i64 = rowData.playlist_revision
+      width = list.width
+      height = 13
+      color = selected ? editor.theme.highlight : editor.theme.base
+      # qml:PlaylistEditor.qml:492 (Text)
+      ui.Label
+        x = 2
+        y = 1
+        width = parent.width - 40
+        height = 12
+        text = { parent.revision; return rowData.track_number_at(index) + ". " + rowData.track_value_at(index, "title") }
+        textFormat = Text.PlainText
+        font.pixelSize = 9
+        elide = Text.ElideRight
+        color = parent.selected ? editor.theme.highlightedText : editor.theme.text
+      # qml:PlaylistEditor.qml:498 (Text)
+      ui.Label
+        anchors.right = parent.right
+        anchors.rightMargin = 2
+        y = 1
+        text = { parent.revision; return rowData.track_value_at(index, "length") }
+        font.pixelSize = 9
+        color = editor.theme.text
+      # qml:PlaylistEditor.qml:503 (MouseArea)
+      ui.MouseArea
+        anchors.fill = parent
+        acceptedButtons = Qt.LeftButton | Qt.RightButton
+        onClicked = event => event.button == = Qt.RightButton ? editor.openContext(editor.rows[index], event.modifiers) : editor.choose(editor.rows[index], event.modifiers)
+        onDoubleClicked = editor.activate(editor.rows[index])
+  # qml:PlaylistEditor.qml:512 (KogMenu)
+  ui.KogMenu
+    id = contextMenu
+    objectName = "workspaceContextMenu"
+    # qml:PlaylistEditor.qml:515 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Play Now")
+      icon.name = "media-playback-start"
+      enabled = !!editor.actions.queue
+      onTriggered = editor.send({ op : "queue", action : "play_now" }
+    # qml:PlaylistEditor.qml:516 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Play Next")
+      enabled = !!editor.actions.queue
+      onTriggered = editor.send({ op : "queue", action : "play_next" }
+    # qml:PlaylistEditor.qml:517 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Add to Queue")
+      enabled = !!editor.actions.queue
+      onTriggered = editor.send({ op : "queue", action : "add_to_queue" }
+    # qml:PlaylistEditor.qml:518 (KogMenuSeparator)
+    ui.KogMenuSeparator
+    # qml:PlaylistEditor.qml:519 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Add Play Queue")
+      enabled = !!editor.actions.add_play_queue
+      onTriggered = editor.app.workspace_add_queue_selection("all")
+    # qml:PlaylistEditor.qml:520 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Add Queue Selection")
+      enabled = !!editor.actions.add_queue_selection
+      onTriggered = editor.app.workspace_add_queue_selection(editor.queueSelection.join(","))
+    # qml:PlaylistEditor.qml:521 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Remove Selected")
+      icon.name = "edit-delete"
+      enabled = !!editor.actions.remove
+      onTriggered = editor.send({ op : "remove" }
+    # qml:PlaylistEditor.qml:522 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Move Up")
+      enabled = !!editor.actions.move_up
+      onTriggered = editor.send({ op : "nudge", delta : - 1 }
+    # qml:PlaylistEditor.qml:523 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Move Down")
+      enabled = !!editor.actions.move_down
+      onTriggered = editor.send({ op : "nudge", delta : 1 }
+    # qml:PlaylistEditor.qml:524 (KogMenuSeparator)
+    ui.KogMenuSeparator
+    # qml:PlaylistEditor.qml:525 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Undo")
+      icon.name = "edit-undo"
+      enabled = !!editor.actions.undo
+      onTriggered = editor.send({ op : "undo" }
+    # qml:PlaylistEditor.qml:526 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Redo")
+      icon.name = "edit-redo"
+      enabled = !!editor.actions.redo
+      onTriggered = editor.send({ op : "redo" }
+    # qml:PlaylistEditor.qml:527 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Select All")
+      enabled = !!editor.actions.select_all
+      onTriggered = editor.selectAll()
+    # qml:PlaylistEditor.qml:528 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Clear Selection")
+      enabled = !!editor.actions.clear_selection
+      onTriggered = editor.send({ op : "selection", command : { op : "clear" } }
+    # qml:PlaylistEditor.qml:529 (KogMenuSeparator)
+    ui.KogMenuSeparator
+    # qml:PlaylistEditor.qml:530 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Save")
+      icon.name = "document-save"
+      enabled = !!editor.actions.save
+      onTriggered = editor.send({ op : "save" }
+    # qml:PlaylistEditor.qml:531 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Reload")
+      icon.name = "view-refresh"
+      enabled = !!editor.actions.reload
+      onTriggered = editor.send({ op : "reload" }

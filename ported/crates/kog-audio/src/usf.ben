@@ -1,0 +1,291 @@
+## Auto-ported from usf.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Safe ownership wrapper around psflib and LazyUSF2 for USF playback.
+# use std::ffi::{CStr,CString,c_char}
+# use std::path::Path
+# use std::ptr::NonNull
+# use std::time::Duration
+# rs:usf.rs:9
+struct NativeUsf
+  _private: Array[i64]
+
+def NativeUsf_default -> NativeUsf
+  NativeUsf
+    _private: []
+
+# rs:usf.rs:14
+def kog_usf_inspect decoder:NativeUsf out:Voice capacity:i64 -> i64
+  0
+
+# rs:usf.rs:15
+def kog_usf_open path:c_char default_length_milliseconds:i64 default_fade_milliseconds:i64 -> NativeUsf
+  0
+
+# rs:usf.rs:20
+def kog_usf_free decoder:NativeUsf -> i64
+  0
+
+# rs:usf.rs:21
+def kog_usf_sample_rate decoder:NativeUsf -> i64
+  0
+
+# rs:usf.rs:22
+def kog_usf_channels decoder:NativeUsf -> i64
+  0
+
+# rs:usf.rs:23
+def kog_usf_total_frames decoder:NativeUsf -> i64
+  0
+
+# rs:usf.rs:24
+def kog_usf_title decoder:NativeUsf -> c_char
+  0
+
+# rs:usf.rs:25
+def kog_usf_artist decoder:NativeUsf -> c_char
+  0
+
+# rs:usf.rs:26
+def kog_usf_album decoder:NativeUsf -> c_char
+  0
+
+# rs:usf.rs:27
+def kog_usf_genre decoder:NativeUsf -> c_char
+  0
+
+# rs:usf.rs:28
+def kog_usf_date decoder:NativeUsf -> c_char
+  0
+
+# rs:usf.rs:29
+def kog_usf_render decoder:NativeUsf output:f64 frames:i64 -> i64
+  0
+
+# rs:usf.rs:30
+def kog_usf_seek decoder:NativeUsf frame:i64 -> i64
+  0
+
+# rs:usf.rs:31
+def kog_usf_last_error -> c_char
+  0
+
+# rs:usf.rs:35
+struct UsfMetadata
+  title: Option[String]
+  artist: Option[String]
+  album: Option[String]
+  genre: Option[String]
+  date: Option[String]
+
+def UsfMetadata_default -> UsfMetadata
+  UsfMetadata
+    title: None
+    artist: None
+    album: None
+    genre: None
+    date: None
+
+# rs:usf.rs:43
+struct Usf
+  handle: NonNull[NativeUsf]
+  sample_rate: i64
+  channels: i64
+  total_frames: i64
+  metadata: UsfMetadata
+
+def Usf_default -> Usf
+  Usf
+    sample_rate: 0
+    channels: 0
+    total_frames: 0
+
+# --- impl Usf (rs:usf.rs:51) ---
+# rs:usf.rs:52
+def Usf_open path:Path default_length:Duration default_fade:Duration -> Result[Usf, String]
+  mut path_text = path.to_str.ok_or_else (fn () = "USF path is not valid Unicode: ${path.display}")?
+  mut path_c = (CString_new path_text).map_err (fn (_) = "USF path contains a NUL byte: ${path.display}")?
+  mut default_length_milliseconds = duration_milliseconds default_length "length"?
+  mut default_fade_milliseconds = duration_milliseconds default_fade "fade"?
+  mut handle = (NonNull_new (kog_usf_open path_c.as_ptr default_length_milliseconds default_fade_milliseconds)).ok_or_else (fn () = "opening ${path.display} as USF: $last_error")?
+  mut sample_rate = kog_usf_sample_rate handle.as_ptr
+  mut channels = ((u16_try_from (kog_usf_channels handle.as_ptr)).ok |> filter (fn (channels) = channels == 2)).ok_or_else fn ()
+    kog_usf_free handle.as_ptr
+    "LazyUSF2 reported invalid channels for ${path.display}"?
+  mut total_frames = kog_usf_total_frames handle.as_ptr
+  if (sample_rate == 0) or (total_frames == 0)
+    kog_usf_free handle.as_ptr
+    return Err "LazyUSF2 reported invalid stream properties for ${path.display}"
+  mut metadata = UsfMetadata
+    title: (native_text (kog_usf_title handle.as_ptr))
+    artist: (native_text (kog_usf_artist handle.as_ptr))
+    album: (native_text (kog_usf_album handle.as_ptr))
+    genre: (native_text (kog_usf_genre handle.as_ptr))
+    date: (native_text (kog_usf_date handle.as_ptr))
+  Ok (Usf
+    handle: handle
+    sample_rate: sample_rate
+    channels: channels
+    total_frames: total_frames
+    metadata: metadata)
+
+# rs:usf.rs:106
+def Usf_inspection self:Usf -> FrameData
+  crate_inspection_native_capture 2 (fn (out, capacity) = kog_usf_inspect self.handle.as_ptr out capacity)
+
+# rs:usf.rs:110
+def Usf_duration self:Usf -> Duration
+  duration_from_frames self.total_frames self.sample_rate
+
+# rs:usf.rs:114
+def Usf_sample_rate self:Usf -> i64
+  self.sample_rate
+
+# rs:usf.rs:118
+def Usf_channels self:Usf -> i64
+  self.channels
+
+# rs:usf.rs:122
+def Usf_metadata self:Usf -> UsfMetadata
+  self.metadata
+
+# rs:usf.rs:126
+def Usf_render inout self:Usf inout output:Array[f64] -> Result[i64, String]
+  mut channels = usize_from self.channels
+  if output.is_empty or not (output.length.is_multiple_of channels)
+    return Err "USF output must contain complete ${self.channels}-channel frames"
+  mut rendered = kog_usf_render self.handle.as_ptr output.as_mut_ptr (output.length / channels)
+  (usize_try_from rendered).map_err (fn (_) = "LazyUSF2 render failed: $last_error")
+
+# rs:usf.rs:144
+def Usf_seek inout self:Usf position:Duration -> Result[Duration, String]
+  mut target = rs_compat.if_else (position >= self.duration) self.total_frames (frames_from_duration position self.sample_rate?)
+  mut actual = kog_usf_seek self.handle.as_ptr target
+  mut actual = (u64_try_from actual).map_err (fn (_) = "LazyUSF2 seek failed: $last_error")?
+  Ok (duration_from_frames actual self.sample_rate)
+
+# --- impl Usf (rs:usf.rs:157) ---
+# --- impl Usf (rs:usf.rs:159) ---
+# rs:usf.rs:160
+def Usf_drop inout self:Usf -> i64
+  kog_usf_free self.handle.as_ptr
+
+# rs:usf.rs:165
+def duration_milliseconds duration:Duration label:String -> Result[i64, String]
+  (u32_try_from duration.as_millis).map_err (fn (_) = "default USF $label exceeds the native API limit")
+
+# rs:usf.rs:170
+def native_text value:c_char -> Option[String]
+  if value.is_null
+    return None
+  mut value = (kog_core_text_encoding_decode (CStr_from_ptr value).to_bytes).trim_matches (fn (character) = character.is_whitespace or (character == "\0"))
+  (not value.is_empty).then_some value
+
+# rs:usf.rs:180
+def last_error -> String
+  (native_text kog_usf_last_error).unwrap_or_else (fn () = "unknown USF error")
+
+# rs:usf.rs:184
+def frames_from_duration duration:Duration sample_rate:i64 -> Result[i64, String]
+  mut frames = duration.as_nanos.saturating_mul (u128_from sample_rate) / 1000000000
+  (u64_try_from frames).map_err (fn (_) = "USF duration exceeds Kog's limit")
+
+# rs:usf.rs:189
+def duration_from_frames frames:i64 sample_rate:i64 -> Duration
+  mut seconds = frames / u64_from sample_rate
+  mut remainder = frames % u64_from sample_rate
+  mut nanos = (remainder * 1000000000) / u64_from sample_rate
+  Duration_new seconds ((u32_try_from nanos).expect "subsecond USF duration fits u32")
+
+# rs:usf.rs:200
+def test_usf_bytes reserved:Option[Array[i64]] tags:String -> Array[i64]
+  mut reserved = reserved.unwrap_or_default
+  mut compressed = stored_zlib []
+  mut output = []
+  output.extend_from_slice "PSF\x21"
+  output.extend_from_slice (u32_try_from reserved.length).unwrap.to_le_bytes
+  output.extend_from_slice (u32_try_from compressed.length).unwrap.to_le_bytes
+  output.extend_from_slice (crc32 compressed).to_le_bytes
+  output.extend_from_slice reserved
+  output.extend_from_slice compressed
+  output.extend_from_slice "[TAG]"
+  output.extend_from_slice tags
+  output
+
+# rs:usf.rs:216
+def test_usf_reserved -> Array[i64]
+  # rs:usf.rs:217
+  RDRAM_OFFSET = 0x75c
+  mut reserved = []
+  reserved.extend_from_slice 0.to_le_bytes
+  reserved.extend_from_slice 0x34365253.to_le_bytes
+  mut header = array_repeat 0 8
+  header[0:4].copy_from_slice [0xc8, 0xa6, 0xd8, 0x23]
+  header[4:8].copy_from_slice 0x00400000.to_le_bytes
+  push_block reserved 0 header
+  mut timing = []
+  timing.extend_from_slice 1000000.to_le_bytes
+  timing.extend_from_slice 0x80000000.to_le_bytes
+  push_block reserved (8 + 0x40) timing
+  push_block reserved (((((8 + 0x40) + 8) + (32 * 8)) + (32 * 8)) + (11 * 4)) 0x7fffffff.to_le_bytes
+  mut program = [0x3c08a450, 0x34091000, 0xad090000, 0x340903f5, 0xad090010, 0x3409000f, 0xad090014, 0x34090001, 0xad090008, 0x34091000, 0xad090004, 0x1000fffe, 0x00000000]
+  mut program_bytes = program.flat_map u32_to_le_bytes
+  push_block reserved RDRAM_OFFSET program_bytes
+  mut waveform = []
+  for frame in 0..1024
+    mut sample = ((frame & 255) * 256) - 32768
+    waveform.extend_from_slice sample.to_le_bytes
+    waveform.extend_from_slice sample.wrapping_neg.to_le_bytes
+  push_block reserved (RDRAM_OFFSET + 0x1000) waveform
+  reserved.extend_from_slice 0.to_le_bytes
+  reserved
+
+# rs:usf.rs:268
+def test_usf_out_of_bounds_reserved -> Array[i64]
+  mut reserved = []
+  reserved.extend_from_slice 0.to_le_bytes
+  reserved.extend_from_slice 0x34365253.to_le_bytes
+  push_block reserved 0x0080275b [1, 2]
+  reserved.extend_from_slice 0.to_le_bytes
+  reserved
+
+# rs:usf.rs:278
+def push_block inout reserved:Array[i64] start:i64 bytes:Array[i64] -> i64
+  reserved.extend_from_slice (u32_try_from bytes.length).unwrap.to_le_bytes
+  reserved.extend_from_slice start.to_le_bytes
+  reserved.extend_from_slice bytes
+
+# rs:usf.rs:285
+def stored_zlib data:Array[i64] -> Array[i64]
+  assert_macro (data.length <= usize_from 65535)
+  mut length = (u16_try_from data.length).unwrap
+  mut output = [0x78, 0x01, 0x01]
+  output.extend_from_slice length.to_le_bytes
+  output.extend_from_slice (not length).to_le_bytes
+  output.extend_from_slice data
+  output.extend_from_slice (adler32 data).to_be_bytes
+  output
+
+# rs:usf.rs:297
+def adler32 bytes:Array[i64] -> i64
+  mut a = 1
+  mut b = 0
+  for byte in bytes
+    a = (a + u32_from byte) % 65521
+    b = (b + a) % 65521
+  (b << 16) | a
+
+# rs:usf.rs:308
+def crc32 bytes:Array[i64] -> i64
+  mut crc = 2147483647
+  for byte in bytes
+    crc = crc ^ (u32_from byte)
+    for _ in 0..8
+      mut mask = 0.wrapping_sub (crc & 1)
+      crc = (crc >> 1) ^ (0xedb88320 & mask)
+  not crc
+

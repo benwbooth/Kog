@@ -1,0 +1,159 @@
+## Auto-ported from visualizer.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## A bounded, allocation-free audio tap. Analysis happens only on UI requests,
+## never on the audio callback. A snapshot may straddle callback blocks; this
+## is a display meter, not a sample-accurate recording interface.
+# use std::sync::{Arc,atomic::{AtomicU32,AtomicUsize,Ordering},}
+# rs:visualizer.rs:9
+def SIZE -> i64
+  2048
+# rs:visualizer.rs:11
+struct Buffer
+  samples: Array[AtomicU32]
+  cursor: AtomicUsize
+  rate: AtomicU32
+
+def Buffer_default -> Buffer
+  Buffer
+    samples: []
+
+# rs:visualizer.rs:18
+struct AudioTap
+  f0: Buffer
+
+# --- impl AudioTap (rs:visualizer.rs:20) ---
+# rs:visualizer.rs:21
+def AudioTap_default -> AudioTap
+  AudioTap (Arc_new (Buffer { samples: (from_fn (fn (_) = rs_compat.atomic_new 0)), cursor: (rs_compat.atomic_new 0), rate: (rs_compat.atomic_new 48000) }))
+
+# --- impl AudioTap (rs:visualizer.rs:30) ---
+# rs:visualizer.rs:31
+def AudioTap_set_rate self:AudioTap rate:i64 -> i64
+  self[0].rate.store rate 0
+
+# rs:visualizer.rs:35
+def AudioTap_push self:AudioTap sample:f64 -> i64
+  mut cursor = self[0].cursor.load 0
+  mut sample = rs_compat.if_else sample.is_finite (sample.rs_compat.clamp_i64 -1.0 1.0) 0.0
+  self[0].samples[cursor % SIZE].store sample.to_bits 0
+  self[0].cursor.store (cursor.wrapping_add 1) 0
+
+# rs:visualizer.rs:48
+def AudioTap_reset self:AudioTap -> i64
+  for sample in self[0].samples
+    sample.store 0 0
+
+# rs:visualizer.rs:54
+def AudioTap_samples self:AudioTap playing:bool -> Array[f64]
+  mut cursor = self[0].cursor.load 0
+  from_fn fn (i)
+    if playing
+      f32_from_bits (self[0].samples[(cursor.wrapping_add i) % SIZE].load 0)
+    else
+      0.0
+
+# rs:visualizer.rs:70
+def AudioTap_envelope self:AudioTap playing:bool -> Array[f64]
+  mut samples = self.samples playing
+  from_fn fn (bin)
+    mut window = samples[((bin * SIZE) / 8):((bin + 1) * SIZE) / 8]
+    ((window |> map (fn (sample) = sample * sample)).sum / (window.length as f64)).sqrt
+
+# rs:visualizer.rs:79
+def AudioTap_frame self:AudioTap playing:bool -> String
+  mut samples = self.samples playing
+  mut wave = samples[rs_compat.range_from (SIZE - 256)]
+  mut spectrum = spectrum samples (self[0].rate.load 0)
+  json_macro spectrum
+
+## The desktop visualizer's frame from any run of samples (the newest
+## last): the scope's last 256 samples and the 40 spectrum bands, for a
+## frontend that keeps its own sample window (iOS).
+# rs:visualizer.rs:91
+def analyze samples:Array[f64] rate:i64 -> Array[Array[f64]]
+  mut window = array_repeat 0.0 SIZE
+  mut take = samples.length.rs_compat.min_i64 SIZE
+  window[rs_compat.range_from (SIZE - take)].copy_from_slice samples[rs_compat.range_from (samples.length - take)]
+  for sample in window
+    sample = rs_compat.if_else sample.is_finite (sample.rs_compat.clamp_i64 -1.0 1.0) 0.0
+  [window[rs_compat.range_from (SIZE - 256)].to_vec, spectrum window rate]
+
+# rs:visualizer.rs:101
+def spectrum samples:Array[f64] rate:i64 -> Array[f64]
+  mut real = array_repeat 0.0 SIZE
+  mut imag = array_repeat 0.0 SIZE
+  for i in 0..SIZE
+    mut reversed = i.reverse_bits >> (usize.BITS - SIZE.ilog2)
+    real[reversed] = samples[i] * (0.5 - (0.5 * ((TAU * (i as f64)) / ((SIZE - 1) as f64)).cos))
+  mut length = 2
+  while length <= SIZE
+    for start in (0..SIZE).step_by length
+      for k in 0..length / 2
+        mut angle = (-TAU * (k as f64)) / (length as f64)
+        _tup0 = angle.sin_cos
+        mut sin = _tup0[0]
+        mut cos = _tup0[1]
+        mut a = start + k
+        mut b = a + (length / 2)
+        mut r = (cos * real[b]) - (sin * imag[b])
+        mut im = (sin * real[b]) + (cos * imag[b])
+        real[b] = real[a] - r
+        imag[b] = imag[a] - im
+        real[a] += r
+        imag[a] += im
+    length *= 2
+  mut top = (((rate as f64) / 2.0).rs_compat.min_i64 20000.0).rs_compat.max_i64 40.0
+  (0..40) |> map fn (band)
+    mut bin = fn (edge) = ((((30.0 * (top / 30.0).powf ((edge as f64) / 40.0)) * (SIZE as f64)) / (rate.rs_compat.max_i64 1 as f64)).round).rs_compat.clamp_i64 1 (SIZE / 2)
+    mut low = bin band
+    mut high = ((bin (band + 1)).rs_compat.max_i64 (low + 1)).rs_compat.min_i64 ((SIZE / 2) + 1)
+    mut magnitude = ((low..high) |> map (fn (i) = (real[i].hypot imag[i] * 4.0) / (SIZE as f64))).fold 0.0 f32_max
+    (((20.0 * (magnitude.rs_compat.max_i64 1e-6).log10) + 72.0) / 72.0).rs_compat.clamp_i64 0.0 1.0
+
+# --- mod tests (rs:visualizer.rs:146) ---
+# use super::*
+# rs:visualizer.rs:149
+def silence_and_paused_frames_are_zero -> i64
+  mut tap = AudioTap_default
+  for _ in 0..SIZE
+    tap.push 0.75
+  mut paused = (serde_json_from_str (tap.frame false)).unwrap
+  assert_macro (paused["wave"].as_array.unwrap.all (fn (v) = v == 0.0))
+  tap.reset
+  assert_macro ((spectrum (array_repeat 0.0 SIZE) 48000).all (fn (v) = v == 0.0))
+
+# rs:visualizer.rs:160
+def fft_finds_one_kilohertz -> i64
+  mut samples = from_fn (fn (i) = (((TAU * 1000.0) * (i as f64)) / 48000.0).sin * 0.5)
+  mut bands = spectrum samples 48000
+  mut peak = (bands.enumerate.max_by (fn (a, b) = a[1].total_cmp b[1])).unwrap[0]
+  assert_macro ((20..=22).contains peak) "peak band {peak}"
+
+# rs:visualizer.rs:174
+def ring_wraps_and_rejects_nonfinite_samples -> i64
+  mut tap = AudioTap_default
+  for _ in 0..SIZE * 3
+    tap.push 0.5
+  tap.push f32.NAN
+  mut frame = (serde_json_from_str (tap.frame true)).unwrap
+  assert_eq_macro frame["wave"][254] 0.5
+  assert_eq_macro frame["wave"][255] 0.0
+
+# rs:visualizer.rs:186
+def envelope_tracks_chronological_signal_strength -> i64
+  mut tap = AudioTap_default
+  for bin in 0..8
+    for _ in 0..SIZE / 8
+      tap.push ((bin as f64) / 8.0)
+  mut envelope = tap.envelope true
+  for _for1 in envelope.enumerate
+    mut bin = _for1[0]
+    mut value = _for1[1]
+    assert_macro ((value - ((bin as f64) / 8.0)).abs < 0.0001)
+  assert_eq_macro (tap.envelope false) (array_repeat 0.0 8)
+

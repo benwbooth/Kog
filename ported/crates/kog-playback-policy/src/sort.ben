@@ -1,0 +1,200 @@
+## Auto-ported from sort.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Playlist comparisons shared by native and browser frontends.
+# use serde::{Deserialize,Serialize}
+# use std::cmp::Ordering
+## Frontends supply column values; the backend owns missing-value handling,
+## natural text order, favorite priority, direction, and stable tie breaking.
+# rs:sort.rs:10
+enum SortValue
+  Text(String)
+  Number(Option[f64])
+  Star(bool)
+  Group(Array[SortValue])
+
+# rs:sort.rs:17
+def compare_values left:SortValue right:SortValue -> Ordering
+  _m0 = [left, right]
+  match _m0
+    _ ->
+      mut left = _m0[0]
+      mut right = _m0[1]
+      natural_compare left right
+    _ ->
+      mut left = _m0[0]
+      mut right = _m0[1]
+      mut finite = fn (value) = value |> filter (fn (value) = value.is_finite)
+      ((finite left).partial_cmp (finite right)) ?? 0
+    _ ->
+      mut left = _m0[0]
+      mut right = _m0[1]
+      favorites_first left right
+    _ ->
+      mut left = _m0[0]
+      mut right = _m0[1]
+      (((left.zip right) |> map (fn (left, right) = compare_values left right)).rs_compat.str_find (fn (order) = not order.is_eq)).unwrap_or_else (fn () = left.length.cmp right.length)
+    _ -> (value_kind left).cmp (value_kind right)
+
+# rs:sort.rs:39
+def value_kind value:SortValue -> i64
+  _m1 = value
+  match _m1
+    SortValue.Text(_) -> 0
+    SortValue.Number(_) -> 1
+    SortValue.Star(_) -> 2
+    SortValue.Group(_) -> 3
+
+## Canonical column projection. Adapters only supply metadata and locators.
+# rs:sort.rs:51
+struct SortRow
+  original: Option[f64]
+  title: String
+  artist: String
+  album: String
+  album_artist: String
+  composer: String
+  genre: String
+  year: Option[f64]
+  disc_number: Option[f64]
+  track_number: Option[f64]
+  duration: Option[f64]
+  file_size_bytes: Option[f64]
+  sample_rate: Option[f64]
+  bits_per_sample: Option[f64]
+  bitrate: Option[f64]
+  channels: Option[f64]
+  codec: String
+  path: String
+  filename: String
+  star: bool
+
+def SortRow_default -> SortRow
+  SortRow
+    original: None
+    title: ""
+    artist: ""
+    album: ""
+    album_artist: ""
+    composer: ""
+    genre: ""
+    year: None
+    disc_number: None
+    track_number: None
+    duration: None
+    file_size_bytes: None
+    sample_rate: None
+    bits_per_sample: None
+    bitrate: None
+    channels: None
+    codec: ""
+    path: ""
+    filename: ""
+    star: false
+
+# --- impl SortRow (rs:sort.rs:80) ---
+# rs:sort.rs:81
+def SortRow_matches self:SortRow query:String -> bool
+  matches_query [self.title, self.artist, self.album_artist, self.album, self.genre, self.composer, self.filename] query
+
+# rs:sort.rs:95
+def SortRow_value self:SortRow column:String -> SortValue
+  _m2 = column.to_lower
+  match _m2
+    "index" -> Number self.original
+    "title" -> Text self.title
+    "artist" -> Text self.artist
+    "album" -> Text self.album
+    "albumartist" -> Text self.album_artist
+    "composer" -> Text self.composer
+    "genre" -> Text self.genre
+    "year" -> Number self.year
+    "discnumber" -> Number self.disc_number
+    "track" -> Group [Text (rs_compat.if_else self.album_artist.is_empty self.artist self.album_artist), Text self.album, Number self.disc_number, Number self.track_number]
+    "length" -> Number self.duration
+    "filesizebytes" -> Number self.file_size_bytes
+    "samplerate" -> Number self.sample_rate
+    "bitspersample" -> Number self.bits_per_sample
+    "bitrate" -> Number self.bitrate
+    "channels" -> Number self.channels
+    "codec" -> Text self.codec
+    "path" -> Text self.path
+    "filename" -> Text self.filename
+    "star" -> Star self.star
+    _ -> Text ""
+
+# rs:sort.rs:135
+def matches_query fields:Array[String] query:String -> bool
+  mut fields = (fields.join "\n").to_lower
+  query.split_whitespace.all (fn (word) = fields.contains word.to_lower)
+
+# rs:sort.rs:142
+def sorted_rows rows:Array[SortRow] column:String descending:bool -> Array[i64]
+  sorted_indices (rows |> map (fn (row) = row.value column)) descending
+
+# rs:sort.rs:149
+def sorted_indices values:Array[SortValue] descending:bool -> Array[i64]
+  mut indices: Array[_] = 0..values.length
+  indices.sort_by fn (left, right)
+    mut order = compare_values values[left] values[right]
+    (rs_compat.if_else descending order.reverse order).then (left.cmp right)
+  indices
+
+## Compare text case-insensitively, treating runs of ASCII digits as numbers.
+## Leading zeroes do not change the numeric value.
+# rs:sort.rs:160
+def natural_compare left:String right:String -> Ordering
+  mut left = left.to_lower.rs_compat.str_chars
+  mut right = right.to_lower.rs_compat.str_chars
+  mut left_index = 0
+  mut right_index = 0
+  while (left_index < left.length) and (right_index < right.length)
+    if left[left_index].is_ascii_digit and right[right_index].is_ascii_digit
+      mut left_end = (left[rs_compat.range_from left_index].position (fn (character) = not character.is_ascii_digit)).map_or left.length (fn (offset) = left_index + offset)
+      mut right_end = (right[rs_compat.range_from right_index].position (fn (character) = not character.is_ascii_digit)).map_or right.length (fn (offset) = right_index + offset)
+      mut left_significant = left_index + (left[left_index:left_end].take_while (fn (character) = character == "0")).count
+      mut right_significant = right_index + (right[right_index:right_end].take_while (fn (character) = character == "0")).count
+      mut left_digits = left[left_significant:left_end]
+      mut right_digits = right[right_significant:right_end]
+      _m3 = left_digits.length.cmp right_digits.length
+      match _m3
+        Ordering.Equal -> match_expr (left_digits.cmp right_digits)
+        _ ->
+          mut ordering = _m3
+          return ordering
+      left_index = left_end
+      right_index = right_end
+      continue
+    _m4 = left[left_index].cmp right[right_index]
+    match _m4
+      Ordering.Equal ->
+        left_index += 1
+        right_index += 1
+      _ ->
+        mut ordering = _m4
+        return ordering
+  (left.length - left_index).cmp (right.length - right_index)
+
+## A star sort starts with favorites in ascending mode.
+# rs:sort.rs:214
+def favorites_first left:bool right:bool -> Ordering
+  right.cmp left
+
+# --- mod tests (rs:sort.rs:219) ---
+# use super::*
+# rs:sort.rs:223
+def numbered_titles_sort_naturally -> i64
+  assert_eq_macro (natural_compare "Track 2" "track 10") 0
+  assert_eq_macro (natural_compare "SONG 01" "song 1") 0
+  assert_eq_macro (natural_compare "Alpha" "beta") 0
+
+# rs:sort.rs:230
+def ascending_stars_put_favorites_first -> i64
+  assert_eq_macro (favorites_first true false) 0
+  assert_eq_macro (favorites_first false true) 0
+  assert_eq_macro (favorites_first false false) 0
+

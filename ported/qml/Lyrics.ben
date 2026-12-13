@@ -1,0 +1,34 @@
+## Auto-ported from Lyrics.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls
+# qml:Lyrics.qml:4 (Window)
+ui.Window
+  palette:
+    # qml:Lyrics.qml:5 (KogPalette)
+    ui.KogPalette
+  id = root
+  mut app: Any = None
+  width = 480
+  height = 270
+  minimumWidth = 320
+  minimumHeight = 180
+  title = qsTr("Lyrics")
+  color = palette.window
+  # qml:Lyrics.qml:17 (ScrollView)
+  ui.Scroll
+    anchors.fill = parent
+    clip = true
+    # qml:Lyrics.qml:21 (TextArea)
+    ui.TextArea
+      id = lyricsText
+      text = root.app.current_lyrics
+      placeholderText = qsTr("No lyrics available for this track.")
+      readOnly = true
+      selectByMouse = true
+      persistentSelection = true
+      wrapMode = TextEdit.Wrap
+      padding = 12
+      font.pixelSize = 14
+      Accessible.name = qsTr("Lyrics for the current track")

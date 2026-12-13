@@ -1,0 +1,159 @@
+## Auto-ported from ModernPlayer.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls
+# qml_import QtQuick . Layouts
+# qml_import QtWebEngine
+# qml_import QtWebChannel
+# qml_import org . kog . native 1.0
+# qml:ModernPlayer.qml:8 (ApplicationWindow)
+ui.Window
+  palette:
+    # qml:ModernPlayer.qml:9 (KogPalette)
+    ui.KogPalette
+  id = root
+  objectName = "kogModernPlayer"
+  mut app: Any = None
+  mut mainWindow: Any = None
+  mut skin: Any = ({ }
+  mut libraryModel: Any = null
+  mut libraryViewport: Any = null
+  mut libraryStyle: Any = ({ background : "#202020", text : "#ffffff", selection : "#405880", selectionText : "#ffffff", frame : "#808080", header : "#808080", headerText : "#000000" }
+  mut rendererStatus: String = qsTr("Loading modern skin…")
+  mut sentRevision: i64 = - 1
+  mut requestCount: i64 = 0
+  mut requestWindow: f64 = 0
+  mut pageStarted: bool = false
+  mut skinOwnsWindow: bool = false
+  mut showHostControls: bool = false
+  flags = Qt.Window | Qt.FramelessWindowHint
+  color = "transparent"
+  Component.onCompleted = pageStarted = true
+  # signal openGallery()
+  # signal openEqualizer()
+  # signal openVisualizer()
+  # signal systemMoveRequested()
+  onSystemMoveRequested = startSystemMove()
+  title = qsTr("Kog — %1 (modern skin)").arg(skin.title or "Modern")
+  width = 1000
+  height = 720
+  minimumWidth = 500
+  minimumHeight = 350
+  onClosing = function(close) { if(!mainWindow.applicationQuitRequested) { close.accepted = false hide() mainWindow.showFromTray() } }
+  onSkinChanged = { skinOwnsWindow = false maximumWidth = 16384 maximumHeight = 16384 libraryViewport = null sentRevision = - 1 rendererStatus = qsTr("Loading modern skin…") bridge.skinUrl = "kogskin://current/skin.wal?v=" + Date.now() if(pageStarted) Qt.callLater(function() { web.reload() }) }
+  # qml:ModernPlayer.qml:57
+  def updateState force:Any -> Any
+    { if(!app) return if(force or sentRevision != = app.playlist_revision) { const snapshot = JSON.parse(app.skin_state(true)) bridge.tracksJson = JSON.stringify(snapshot.tracks or[]) delete snapshot.tracks bridge.stateJson = JSON.stringify(snapshot) } else bridge.stateJson = app.skin_state(false) sentRevision = app.playlist_revision }
+  # qml:ModernPlayer.qml:69
+  def number value:Any -> Any
+    { return typeof value == = "number" and isFinite(value) }
+  # qml:ModernPlayer.qml:70
+  def row value:Any -> Any
+    { return number(value) and Math.floor(value) == = value and value >= 0 and value < app.playlist_count }
+  # qml:ModernPlayer.qml:71
+  def rows value:Any -> Any
+    { return Array.isArray(value) and value.length <= app.playlist_count and value.every(row) }
+  # qml:ModernPlayer.qml:72
+  def command name:Any payload:Any -> Any
+    { if(!visible or typeof name != = "string" or typeof payload != = "string" or payload.length > 131072) return const now = Date.now() if(now - requestWindow > 1000) { requestWindow = now; requestCount = 0 } if(+ + requestCount > 60) return let data try { data = JSON.parse(payload) } catch(_) { return } switch(name) { case "libraryStyle" : if(data and["background", "text", "selection", "selectionText", "frame", "header", "headerText"].every(key => typeof data[key] == = "string" and / ^ #[0 - 9 a - f] { 6 } $ / i.test(data[key]))) { libraryStyle = { background : data.background, text : data.text, selection : data.selection, selectionText : data.selectionText, frame : data.frame, header : data.header, headerText : data.headerText } } break case "windowGeometry" : if(data and[data.width, data.height, data.minimumWidth, data.minimumHeight, data.maximumWidth, data.maximumHeight].every(number) and data.width >= data.minimumWidth and data.height >= data.minimumHeight and data.minimumWidth > 0 and data.minimumHeight > 0 and data.maximumWidth >= data.width and data.maximumHeight >= data.height and data.maximumWidth <= 16384 and data.maximumHeight <= 16384) { minimumWidth = data.minimumWidth minimumHeight = data.minimumHeight maximumWidth = data.maximumWidth maximumHeight = data.maximumHeight width = data.width height = data.height skinOwnsWindow = true } break case "windowMove" : systemMoveRequested(); break case "windowResize" : if(skinOwnsWindow and data and[data.left, data.right, data.top, data.bottom].every(v => typeof v == = "boolean") and !(data.left and data.right) and !(data.top and data.bottom)) { const edges =(data.left ? Qt.LeftEdge : 0) |(data.right ? Qt.RightEdge : 0) |(data.top ? Qt.TopEdge : 0) |(data.bottom ? Qt.BottomEdge : 0) if(edges) startSystemResize(edges) } break case "windowMinimize" : showMinimized(); break case "libraryViewport" : if(data == = null) libraryViewport = null else if(data and[data.x, data.y, data.width, data.height].every(number) and data.x >= 0 and data.y >= 0 and data.width > 0 and data.height > 0 and data.x + data.width <= web.width + 1 and data.y + data.height <= web.height + 1) libraryViewport = data else libraryViewport = null break case "ready" : rendererStatus = qsTr("Experimental modern skin — some skin features may be unsupported"); updateState(true); break case "error" : rendererStatus = qsTr("Skin error: %1").arg(String(data).slice(0, 300)); break case "play" : if(app.playback_state != = "playing") app.play_pause(); break case "pause" : if(app.playback_state == = "playing") app.play_pause(); break case "stop" : app.stop(); break case "next" : app.next(); break case "previous" : app.previous(); break case "seek" : if(number(data)) app.seek(Math.max(0, Math.min(data, app.duration_seconds))); break case "volume" : if(number(data)) app.set_volume_level(Math.max(0, Math.min(1, data))); break case "playIndex" : if(row(data)) app.activate_playlist_index(data); break case "remove" : if(rows(data)) app.remove_tracks(data.join(",")); break case "swap" : if(data and row(data.first) and row(data.second) and data.first != = data.second) { const first = Math.min(data.first, data.second) const last = Math.max(data.first, data.second) app.move_tracks(String(first), last + 1) app.move_tracks(String(last - 1), first) } break case "move" : if(data and rows(data.indices) and number(data.target) and Math.floor(data.target) == = data.target and data.target >= 0 and data.target <= app.playlist_count) { const remaining =[] for(let i = 0; i < app.playlist_count; + + i) if(data.indices.indexOf(i) < 0) remaining.push(i) app.move_tracks(data.indices.join(","), data.target < remaining.length ? remaining[data.target] : app.playlist_count) } break case "clear" : app.clear_playlist(); break case "openFiles" : app.open_audio_files(); break case "savePlaylist" : app.save_playlist(); break case "restore" : hide(); mainWindow.showFromTray(); break case "shuffle" : if(["off", "all", "albums", "spread"].indexOf(data) >= 0) app.select_shuffle_mode(data); break case "repeat" : if(["off", "playlist", "track", "one", "album", "all"].indexOf(data) >= 0) app.select_repeat_mode(data); break case "eqBand" : if(data and number(data.index) and Math.floor(data.index) == = data.index and data.index >= 0 and data.index < 10 and number(data.gain)) app.update_skin_equalizer_band(data.index, Math.max(- 20, Math.min(20, data.gain))) break case "eqPreamp" : if(number(data)) app.update_equalizer_preamp(Math.max(- 20, Math.min(20, data))); break case "eqEnabled" : if(typeof data == = "boolean") app.update_equalizer_enabled(data); break case "openEqualizer" : openEqualizer(); break case "openVisualizer" : openVisualizer(); break case "openGallery" : openGallery(); break } }
+  # qml:ModernPlayer.qml:165 (WebChannel)
+  ui.WebChannel
+    id = channel
+    registeredObjects = [bridge]
+  # qml:ModernPlayer.qml:169 (QtObject)
+  ui.QtObject
+    id = bridge
+    WebChannel.id = "kog"
+    mut stateJson: String = "{}"
+    mut tracksJson: String = "[]"
+    mut skinUrl: String = "kogskin://current/skin.wal"
+    # qml:ModernPlayer.qml:175
+    def request command:Any payloadJson:Any -> Any
+      { root.command(command, payloadJson) }
+  # qml:ModernPlayer.qml:177 (Timer)
+  ui.Timer
+    interval = 100
+    running = root.visible
+    repeat = true
+    onTriggered = root.updateState(false)
+  # qml:ModernPlayer.qml:178 (Shortcut)
+  ui.Shortcut
+    sequence = "F10"
+    onActivated = root.showHostControls = !root.showHostControls
+  # qml:ModernPlayer.qml:179 (SkinResizeGrip)
+  ui.SkinResizeGrip
+    targetWindow = root
+  # qml:ModernPlayer.qml:180 (Shortcut)
+  ui.Shortcut
+    sequence = "Ctrl+Shift+K"
+    onActivated = { root.hide(); root.mainWindow.showFromTray() }
+  # qml:ModernPlayer.qml:181 (ColumnLayout)
+  ui.Column
+    anchors.fill = parent
+    spacing = 0
+    # qml:ModernPlayer.qml:184 (Item)
+    ui.Box
+      id = skinSurface
+      Layout.fillWidth = true
+      Layout.fillHeight = true
+      clip = true
+      # qml:ModernPlayer.qml:189 (WebEngineView)
+      ui.WebEngineView
+        id = web
+        objectName = "modernWebView"
+        anchors.fill = parent
+        backgroundColor = "transparent"
+        url = "qrc:/kog/modern/index.html"
+        webChannel = channel
+        profile:
+          # qml:ModernPlayer.qml:196 (ModernSkinProfile)
+          ui.ModernSkinProfile
+            skinPath = root.skin.archivePath or ""
+        settings.localContentCanAccessRemoteUrls = false
+        settings.localContentCanAccessFileUrls = false
+        settings.javascriptCanOpenWindows = false
+        settings.javascriptCanAccessClipboard = false
+        settings.pluginsEnabled = false
+        settings.fullScreenSupportEnabled = false
+        settings.screenCaptureEnabled = false
+        settings.webGLEnabled = false
+        onNavigationRequested = function(request) { if(request.url.toString() != = "qrc:/kog/modern/index.html") request.action = WebEngineNavigationRequest.IgnoreRequest }
+        onLoadingChanged = function(info) { if(info.status == = WebEngineView.LoadStartedStatus) root.libraryViewport = null if(info.status == = WebEngineView.LoadFailedStatus) root.rendererStatus = qsTr("Renderer failed: %1").arg(info.errorString) }
+        onRenderProcessTerminated = { root.libraryViewport = null root.rendererStatus = qsTr("The modern skin renderer stopped. Reopen the skin to retry.") }
+      # qml:ModernPlayer.qml:217 (Loader)
+      ui.Loader
+        objectName = "modernLibraryLoader"
+        active = root.libraryModel != = null
+        visible = !!root.libraryViewport and status == = Loader.Ready
+        x = root.libraryViewport ? root.libraryViewport.x : 0
+        y = root.libraryViewport ? root.libraryViewport.y : 0
+        width = root.libraryViewport ? root.libraryViewport.width : 0
+        height = root.libraryViewport ? root.libraryViewport.height : 0
+        sourceComponent:
+          # qml:ModernPlayer.qml:225 (ModernLibraryPanel)
+          ui.ModernLibraryPanel
+            app = root.app
+            libraryModel = root.libraryModel
+            skinStyle = root.libraryStyle
+    # qml:ModernPlayer.qml:228 (RowLayout)
+    ui.Row
+      parent = root.contentItem
+      anchors.left = parent.left
+      anchors.right = parent.right
+      anchors.bottom = parent.bottom
+      visible = root.showHostControls or !root.skinOwnsWindow
+      # qml:ModernPlayer.qml:234 (Label)
+      ui.Label
+        text = root.rendererStatus
+        textFormat = Text.PlainText
+        elide = Text.ElideRight
+        Layout.fillWidth = true
+      # qml:ModernPlayer.qml:235 (ToolButton)
+      ui.Button
+        text = qsTr("Skins…")
+        onClicked = root.openGallery()
+      # qml:ModernPlayer.qml:236 (ToolButton)
+      ui.Button
+        text = qsTr("Kog")
+        onClicked = { root.hide(); root.mainWindow.showFromTray() }

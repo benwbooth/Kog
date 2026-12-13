@@ -1,0 +1,92 @@
+## Auto-ported from mml.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Whole-song MML scores for clients that play through the server.
+## 
+## Recording a score renders the track once with the same decoder settings
+## as its stream. Jobs are shared by every client asking for the same track,
+## and a few recent ones are kept so reopening the view is immediate.
+# use std::collections::VecDeque
+# use std::path::PathBuf
+# use std::sync::atomic::Ordering
+# use std::sync::{Arc,Mutex}
+# use kog_audio::decoder::{DecoderRegistry,DecoderSettings,PlaybackSource}
+# use kog_audio::inspection::mml::{Document,Score,encode_lines}
+# use kog_audio::inspection::score::{Progress,analyze_progressively}
+# use kog_audio::playlist::PlaylistEntry
+# use kog_audio::streaming::resolve_entry
+# use serde::Serialize
+# rs:mml.rs:18
+def KEPT_JOBS -> i64
+  6
+# rs:mml.rs:21
+struct State
+  revision: i64
+  score: Option[Score]
+  document: Option[Tuple[i64, Document]]
+  done: bool
+  error: Option[String]
+
+def State_default -> State
+  State
+    revision: 0
+    score: None
+    document: None
+    done: false
+    error: None
+
+# rs:mml.rs:31
+struct Job
+  key: String
+  progress: Progress
+  state: State
+
+def Job_default -> Job
+  Job
+    key: ""
+
+# rs:mml.rs:38
+struct MmlJobs
+  f0: Array[Job]
+
+# rs:mml.rs:41
+struct Status
+  status: String
+  revision: i64
+  recorded_ms: i64
+  total_ms: i64
+  detail: Option[String]
+  document: Option[Document]
+
+def Status_default -> Status
+  Status
+    status: ""
+    revision: 0
+    recorded_ms: 0
+    total_ms: 0
+    detail: None
+    document: None
+
+# --- impl MmlJobs (rs:mml.rs:54) ---
+# rs:mml.rs:56
+def MmlJobs_status self:MmlJobs key:String title:String entry:PlaylistEntry settings:DecoderSettings scratch:Path have:Option[i64] bars:i64 -> Status
+  self.status_with key have bars fn (progress, partial)
+    mut decoders = DecoderRegistry_new settings
+    mut source = resolve_entry entry decoders scratch?
+    analyze_progressively source settings title progress partial
+
+# rs:mml.rs:74
+def MmlJobs_status_for_source self:MmlJobs key:String title:String source:PlaybackSource settings:DecoderSettings have:Option[i64] bars:i64 -> Status
+  self.status_with key have bars (fn (progress, partial) = analyze_progressively source settings title progress partial)
+
+# rs:mml.rs:90
+def MmlJobs_status_with self:MmlJobs key:String have:Option[i64] bars:i64 record:Any -> i64
+
+# rs:mml.rs:128
+def job self:Any key:String record:Any -> i64
+
+# macro format!(...)

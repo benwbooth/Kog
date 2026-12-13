@@ -1,0 +1,281 @@
+## Auto-ported from PlaylistWorkspaceBar.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls
+# qml_import QtQuick . Layouts
+# qml:PlaylistWorkspaceBar.qml:5 (Item)
+ui.Box
+  id = bar
+  mut app: Any = None
+  mut workspaceState: Any = None
+  mut appendTarget: String = ""
+  mut draggedKey: String = ""
+  mut dragCanceled: bool = false
+  mut syncingTabs: bool = false
+  mut dragX: i64 = 0
+  mut dragY: i64 = 0
+  mut dropBefore: Any = undefined
+  mut dropX: i64 = - 1
+  entries: Any = workspaceState.tabs or[]
+  multipleTabs: bool = entries.length > 1
+  visible = multipleTabs
+  implicitHeight = multipleTabs ? tabs.implicitHeight : 0
+  # qml:PlaylistWorkspaceBar.qml:21
+  def send command:Any -> Any
+    { app.workspace_command(JSON.stringify(command)) }
+  # qml:PlaylistWorkspaceBar.qml:22
+  def updateTabDrop x:Any y:Any -> Any
+    { dragX = x; dragY = y; dropX = - 1; dropBefore = undefined if(x < 0 or x > width or y < 0 or y > height) return for(let index = 0; index < tabs.count; + + index) { const item = tabs.itemAt(index) if(item.tabKey == = draggedKey) continue const point = item.mapToItem(bar, 0, 0) if(x < point.x + item.width / 2) { dropBefore = item.tabKey; dropX = Math.max(1, point.x); return } } dropBefore = null const last = tabs.itemAt(tabs.count - 1) dropX = Math.min(width - 2, last.mapToItem(bar, last.width, 0).x) }
+  # qml:PlaylistWorkspaceBar.qml:37
+  def cancelTabDrag -> Any
+    { draggedKey = ""; dropBefore = undefined; dropX = - 1 }
+  # qml:PlaylistWorkspaceBar.qml:38 (Shortcut)
+  ui.Shortcut
+    sequence = "Escape"
+    enabled = bar.draggedKey != = ""
+    onActivated = { bar.dragCanceled = true; bar.cancelTabDrag() }
+  # qml:PlaylistWorkspaceBar.qml:43 (Timer)
+  ui.Timer
+    interval = 40
+    repeat = true
+    running = bar.draggedKey != = ""
+    onTriggered = { if(bar.dragY < 0 or bar.dragY > bar.height) return const view = tabs.contentItem const delta = bar.dragX < 28 ? - 12 : bar.dragX > bar.width - 28 ? 12 : 0 view.contentX = Math.max(0, Math.min(Math.max(0, view.contentWidth - view.width), view.contentX + delta)) bar.updateTabDrop(bar.dragX, bar.dragY) }
+  # qml:PlaylistWorkspaceBar.qml:53 (Rectangle)
+  ui.Rect
+    z = 10
+    x = bar.dropX
+    y = 2
+    width = 3
+    height = parent.height - 4
+    color = tabs.palette.highlight
+    visible = bar.draggedKey != = "" and bar.dropX >= 0
+  # qml:PlaylistWorkspaceBar.qml:57
+  def tabAtPoint from:Any x:Any y:Any -> Any
+    { const point = from.mapToItem(tabs, x, y) if(!visible or point.x < 0 or point.x >= tabs.width or point.y < 0 or point.y >= tabs.height) return "" for(let index = 0; index < tabs.count; + + index) { const item = tabs.itemAt(index) const local = from.mapToItem(item, x, y) if(local.x >= 0 and local.x < item.width and local.y >= 0 and local.y < item.height) return item.tabKey } return "" }
+  # qml:PlaylistWorkspaceBar.qml:71
+  def syncTabs -> Any
+    { if(!tabs) return syncingTabs = true for(let index = 0; index < entries.length; + + index) { const entry = entries[index] let existing = index while(existing < tabs.count and tabs.itemAt(existing).tabKey != = entry.key) + + existing if(existing == = tabs.count) tabs.insertItem(index, tabButton.createObject(bar, { tabKey : entry.key, title : entry.name, dirty : !!entry.dirty })) else { if(existing != = index) tabs.moveItem(existing, index) const item = tabs.itemAt(index) item.title = entry.name item.dirty = !!entry.dirty } } while(tabs.count > entries.length) { const item = tabs.takeItem(tabs.count - 1) item.destroy() } syncActive() syncingTabs = false }
+  # qml:PlaylistWorkspaceBar.qml:97
+  def syncActive -> Any
+    { if(tabs and tabs.count == = entries.length) tabs.setCurrentIndex(Math.max(0, entries.findIndex(tab => tab.key == = workspaceState.active))) }
+  onEntriesChanged = syncTabs()
+  onWorkspaceStateChanged = Qt.callLater(syncActive)
+  Component.onCompleted = syncTabs()
+  # qml:PlaylistWorkspaceBar.qml:104 (TabButton)
+  ui.TabButton
+    id = tabMetrics
+    visible = false
+    text = qsTr("Play Queue")
+    font = tabs.font
+  overflowing: bool = !!tabs.contentItem and tabs.contentItem.contentWidth > tabs.width + 1
+  # qml:PlaylistWorkspaceBar.qml:113 (ToolButton)
+  ui.Button
+    id = tabListButton
+    objectName = "playlistTabList"
+    anchors.right = parent.right
+    anchors.rightMargin = 4
+    anchors.verticalCenter = parent.verticalCenter
+    width = 28
+    height = 28
+    visible = bar.overflowing
+    flat = true
+    text = "▾"
+    display = AbstractButton.TextOnly
+    Accessible.name = qsTr("All playlist tabs")
+    onClicked = tabListMenu.popup(tabListButton, tabListButton.width - tabListMenu.width, tabListButton.height)
+  # qml:PlaylistWorkspaceBar.qml:129 (KogMenu)
+  ui.KogMenu
+    id = tabListMenu
+    # qml:PlaylistWorkspaceBar.qml:131 (Instantiator)
+    ui.Instantiator
+      model = bar.entries
+      delegate:
+        # qml:PlaylistWorkspaceBar.qml:133 (KogMenuItem)
+        ui.KogMenuItem
+          mut modelData: Any = None
+          text = modelData.name +(modelData.dirty ? " •" : "")
+          checkable = true
+          checked = modelData.key == = bar.workspaceState.active
+          onTriggered = bar.send({ op : "focus", key : modelData.key }
+      onObjectAdded = (index, object) => tabListMenu.insertItem(index, object)
+      onObjectRemoved = (index, object) => tabListMenu.removeItem(object)
+  # qml:PlaylistWorkspaceBar.qml:144 (TabBar)
+  ui.Tabs
+    id = tabs
+    objectName = "playlistTabBar"
+    anchors.left = parent.left
+    anchors.top = parent.top
+    anchors.bottom = parent.bottom
+    anchors.right = tabListButton.visible ? tabListButton.left : parent.right
+    clip = true
+    background:
+      # qml:PlaylistWorkspaceBar.qml:154 (Item)
+      ui.Box
+    # qml:PlaylistWorkspaceBar.qml:158
+    def revealCurrent -> Any
+      { const view = contentItem if(bar.draggedKey == = "" and view.width > 0 and currentIndex >= 0 and currentIndex < count) view.positionViewAtIndex(currentIndex, ListView.Contain) }
+    # qml:PlaylistWorkspaceBar.qml:163 (Binding)
+    ui.Binding
+      target = tabs.contentItem
+      mut implicitHeight: : = None
+      value = tabMetrics.implicitHeight
+    # qml:PlaylistWorkspaceBar.qml:170 (Binding)
+    ui.Binding
+      target = tabs.contentItem
+      mut currentIndex: : = None
+      value = tabs.currentIndex
+      delayed = true
+    # qml:PlaylistWorkspaceBar.qml:176 (Binding)
+    ui.Binding
+      target = tabs.contentItem
+      mut interactive: : = None
+      value = bar.draggedKey == = ""
+    # qml:PlaylistWorkspaceBar.qml:181 (Binding)
+    ui.Binding
+      target = tabs.contentItem
+      mut snapMode: : = None
+      value = bar.draggedKey != = "" ? ListView.NoSnap : ListView.SnapToItem
+    # qml:PlaylistWorkspaceBar.qml:186 (Binding)
+    ui.Binding
+      target = tabs.contentItem
+      mut highlightRangeMode: : = None
+      value = bar.draggedKey != = "" ? ListView.NoHighlightRange : ListView.ApplyRange
+    # qml:PlaylistWorkspaceBar.qml:191 (Connections)
+    ui.Connections
+      target = tabs.contentItem
+      # qml:PlaylistWorkspaceBar.qml:193
+      def onWidthChanged -> Any
+        { Qt.callLater(tabs.revealCurrent) }
+      # qml:PlaylistWorkspaceBar.qml:194
+      def onContentWidthChanged -> Any
+        { Qt.callLater(tabs.revealCurrent) }
+      # qml:PlaylistWorkspaceBar.qml:195
+      def onCurrentIndexChanged -> Any
+        { Qt.callLater(tabs.revealCurrent) }
+    onCurrentIndexChanged = { if(bar.syncingTabs) return Qt.callLater(function() { const entry = bar.entries[tabs.currentIndex] if(tabs.activeFocus and entry and tabs.count == = bar.entries.length and entry.key != = bar.workspaceState.active) bar.send({ op : "focus", key : entry.key }) }) }
+  # qml:PlaylistWorkspaceBar.qml:209 (Component)
+  ui.Component
+    id = tabButton
+    # qml:PlaylistWorkspaceBar.qml:211 (TabButton)
+    ui.TabButton
+      id = tab
+      mut tabKey: String = None
+      mut title: String = None
+      mut dirty: bool = None
+      nativePaintedLabel: bool = true
+      text = title +(dirty ? " •" : "")
+      width = implicitWidth
+      implicitWidth = Math.ceil(implicitContentWidth) + leftPadding + rightPadding
+      leftPadding = 12
+      pinned: bool = tabKey == = "queue" or tabKey == = "home"
+      rightPadding = !pinned ? closeButton.width + 12 : leftPadding
+      background:
+        # qml:PlaylistWorkspaceBar.qml:227 (Item)
+        ui.Box
+          implicitHeight = 30
+          # qml:PlaylistWorkspaceBar.qml:229 (Rectangle)
+          ui.Rect
+            anchors.fill = parent
+            anchors.topMargin = 3
+            anchors.bottomMargin = 2
+            anchors.leftMargin = 2
+            anchors.rightMargin = 2
+            radius = 6
+            color = tab.checked ? tab.palette.button :(tab.hovered ? tab.palette.alternateBase : "transparent") Behavior on
+            color:
+              duration = 120
+      # qml:PlaylistWorkspaceBar.qml:240 (Rectangle)
+      ui.Rect
+        anchors.horizontalCenter = parent.horizontalCenter
+        anchors.bottom = parent.bottom
+        width = parent.width - 20
+        height = 2
+        radius = 1
+        color = tab.palette.accent
+        visible = tab.checked
+    contentItem = tabLabel
+    # qml:PlaylistWorkspaceBar.qml:251 (Text)
+    ui.Label
+      id = tabLabel
+      objectName = "playlistTabLabel"
+      text = tab.text
+      font = tab.font
+      color = tab.checked ? tab.palette.buttonText : Qt.rgba(tab.palette.buttonText.r, tab.palette.buttonText.g, tab.palette.buttonText.b, 0.66)
+      horizontalAlignment = Text.AlignLeft
+      verticalAlignment = Text.AlignVCenter
+      elide = Text.ElideRight
+    onClicked = bar.send({ op : "focus", key : tab.tabKey }
+    opacity = bar.draggedKey == = tab.tabKey ? 0.55 : 1
+    # qml:PlaylistWorkspaceBar.qml:265 (MouseArea)
+    ui.MouseArea
+      anchors.fill = parent
+      anchors.rightMargin = closeButton.visible ? closeButton.width + 6 : 0
+      enabled = !bar.workspaceState.pending_close
+      preventStealing = true
+      mut startX: i64 = 0
+      mut startY: i64 = 0
+      onPressed = mouse => { startX = mouse.x; startY = mouse.y; bar.dragCanceled = false }
+      onPositionChanged = mouse => { if(!pressed or bar.dragCanceled) return if(!bar.draggedKey and Math.abs(mouse.x - startX) + Math.abs(mouse.y - startY) > Qt.styleHints.startDragDistance) bar.draggedKey = tab.tabKey if(bar.draggedKey) { const point = mapToItem(bar, mouse.x, mouse.y) bar.updateTabDrop(point.x, point.y) } }
+      onReleased = mouse => { if(bar.draggedKey) { const point = mapToItem(bar, mouse.x, mouse.y) bar.updateTabDrop(point.x, point.y) if(bar.dropBefore != = undefined) bar.send({ op : "move_tab", key : bar.draggedKey, before : bar.dropBefore }) } else if(!bar.dragCanceled) bar.send({ op : "focus", key : tab.tabKey }) bar.cancelTabDrag() }
+      onCanceled = bar.cancelTabDrag()
+    # qml:PlaylistWorkspaceBar.qml:293 (Rectangle)
+    ui.Rect
+      anchors.fill = parent
+      color = "transparent"
+      border.width = 2
+      border.color = tab.palette.highlight
+      visible = bar.appendTarget == = tab.tabKey
+      radius = 3
+    Accessible.name = text +(tab.dirty ? qsTr("; unsaved changes") : "")
+    ToolTip.visible = hovered
+    ToolTip.delay = 700
+    ToolTip.text = text
+    # qml:PlaylistWorkspaceBar.qml:305 (ToolButton)
+    ui.Button
+      id = closeButton
+      objectName = "closePlaylistTab"
+      visible = !tab.pinned
+      anchors.right = parent.right
+      anchors.rightMargin = 6
+      anchors.verticalCenter = parent.verticalCenter
+      width = 24
+      height = 24
+      text = "×"
+      font.pixelSize = 16
+      display = AbstractButton.TextOnly
+      flat = true
+      Accessible.name = qsTr("Close %1").arg(tab.title)
+      ToolTip.visible = hovered
+      ToolTip.delay = 700
+      ToolTip.text = Accessible.name
+      onClicked = bar.send({ op : "close", key : tab.tabKey }
+# qml:PlaylistWorkspaceBar.qml:325 (Dialog)
+ui.Dialog
+  id = closeDialog
+  parent = Overlay.overlay
+  anchors.centerIn = parent
+  modal = true
+  title = qsTr("Save playlist changes?")
+  visible = bar.visible and !!bar.Window.window and bar.Window.window.visible and !!bar.workspaceState.pending_close
+  closePolicy = Popup.NoAutoClose
+  # qml:PlaylistWorkspaceBar.qml:333 (Label)
+  ui.Label
+    text = qsTr("The playlist has unsaved changes.")
+  footer:
+    # qml:PlaylistWorkspaceBar.qml:334 (DialogButtonBox)
+    ui.DialogButtonBox
+      # qml:PlaylistWorkspaceBar.qml:335 (Button)
+      ui.Button
+        text = qsTr("Save")
+        onClicked = bar.send({ op : "resolve_close", choice : "save" }
+      # qml:PlaylistWorkspaceBar.qml:336 (Button)
+      ui.Button
+        text = qsTr("Discard")
+        onClicked = bar.send({ op : "resolve_close", choice : "discard" }
+      # qml:PlaylistWorkspaceBar.qml:337 (Button)
+      ui.Button
+        text = qsTr("Cancel")
+        onClicked = bar.send({ op : "resolve_close", choice : "cancel" }
+# qml:PlaylistWorkspaceBar.qml:340 (})
+ui.}

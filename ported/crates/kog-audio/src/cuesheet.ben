@@ -1,0 +1,361 @@
+## Auto-ported from cuesheet.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import text
+
+## Parser for external and embedded CUE sheets.
+# use std::path::{Path,PathBuf}
+# rs:cuesheet.rs:6
+struct ReplayGain
+  album_gain_db: Option[f64]
+  album_peak: Option[f64]
+  track_gain_db: Option[f64]
+  track_peak: Option[f64]
+
+def ReplayGain_default -> ReplayGain
+  ReplayGain
+    album_gain_db: None
+    album_peak: None
+    track_gain_db: None
+    track_peak: None
+
+# rs:cuesheet.rs:14
+enum CuePosition
+  Samples(i64)
+  CdFrames(i64)
+
+# --- impl CuePosition (rs:cuesheet.rs:19) ---
+# rs:cuesheet.rs:20
+def CuePosition_sample_frame self:CuePosition sample_rate:i64 -> i64
+  _m0 = self
+  match _m0
+    Self.Samples(samples) -> samples
+    Self.CdFrames(frames) ->
+      (u64_try_from ((u128_from frames * u128_from sample_rate) / 75)) ?? 9223372036854775807
+
+# rs:cuesheet.rs:32
+struct CueTrack
+  number: i64
+  audio_path: Path
+  position: CuePosition
+  title: Option[String]
+  artist: Option[String]
+  album: Option[String]
+  genre: Option[String]
+  year: Option[i64]
+  replay_gain: ReplayGain
+
+def CueTrack_default -> CueTrack
+  CueTrack
+    number: 0
+    audio_path: ""
+    title: None
+    artist: None
+    album: None
+    genre: None
+    year: None
+
+# rs:cuesheet.rs:45
+struct CueSheet
+  tracks: Array[CueTrack]
+
+def CueSheet_default -> CueSheet
+  CueSheet
+    tracks: []
+
+# rs:cuesheet.rs:50
+struct MetadataState
+  title: Option[String]
+  artist: Option[String]
+  album: Option[String]
+  genre: Option[String]
+  year: Option[i64]
+  replay_gain: ReplayGain
+
+def MetadataState_default -> MetadataState
+  MetadataState
+    title: None
+    artist: None
+    album: None
+    genre: None
+    year: None
+
+# --- impl CueSheet (rs:cuesheet.rs:59) ---
+# rs:cuesheet.rs:60
+def CueSheet_open path:Path -> Result[CueSheet, String]
+  mut bytes = (read path).map_err (fn (error) = "opening CUE sheet ${path.display}: $error")?
+  mut text = decode_text path bytes?
+  CueSheet_parse text path None
+
+# rs:cuesheet.rs:67
+def CueSheet_embedded audio_path:Path text:String -> Result[CueSheet, String]
+  CueSheet_parse text audio_path (Some audio_path)
+
+# rs:cuesheet.rs:71
+def CueSheet_tracks self:CueSheet -> Array[CueTrack]
+  self.tracks
+
+# rs:cuesheet.rs:75
+def CueSheet_track self:CueSheet index:i64 -> Result[CueTrack, String]
+  (self.tracks.get index).ok_or_else (fn () = "CUE track index $index is out of range for ${self.tracks.length} tracks")
+
+# rs:cuesheet.rs:85
+def CueSheet_frame_range self:CueSheet index:i64 sample_rate:i64 -> Result[Tuple[i64, Option[i64]], String]
+  mut track = self.track index?
+  mut start = track.position.sample_frame sample_rate
+  mut r_end = (self.tracks.get (index + 1)).and_then (fn (next) = (next.audio_path == track.audio_path).then (fn () = next.position.sample_frame sample_rate))
+  if r_end.is_some_and (fn (r_end) = r_end <= start)
+    return Err "CUE track ${track.number} ends at or before its start"
+  Ok [start, r_end]
+
+# rs:cuesheet.rs:100
+def CueSheet_parse text:String origin:Path embedded_audio:Option[Path] -> Result[CueSheet, String]
+  mut tracks = []
+  mut metadata = MetadataState_default
+  mut current_file = None
+  mut track_number = None
+  mut track_is_audio = true
+  mut track_added = false
+  for raw_line in text.lines
+    mut line = raw_line.trim.trim_start_matches "\u{feff}"
+    if line.is_empty
+      continue
+    _tup1 = split_command line
+    mut command = _tup1[0]
+    mut rest = _tup1[1]
+    if command.eq_ignore_ascii_case "FILE"
+      current_file = Some (rs_compat.if_else embedded_audio.is_some (embedded_audio.unwrap).to_path_buf (resolve_audio_path origin ((parse_text rest).ok_or_else (fn () = "${origin.display} has a FILE command without a path")?)?))
+      track_added = false
+    elif command.eq_ignore_ascii_case "TRACK"
+      mut fields = rest.split_whitespace
+      track_number = fields.next.and_then (fn (value) = value.parse.ok)
+      track_is_audio = fields.next.is_some_and (fn (value) = value.eq_ignore_ascii_case "AUDIO")
+      track_added = false
+    elif command.eq_ignore_ascii_case "INDEX"
+      mut fields = rest.split_whitespace
+      mut index = fields.next.unwrap_or_default
+      mut position = fields.next.unwrap_or_default
+      if ((index == "01") and track_is_audio) and not track_added
+        mut audio_path = current_file.ok_or_else (fn () = "${origin.display} has an AUDIO track before any FILE command")?
+        mut position = parse_position origin position?
+        tracks.push (CueTrack
+          number: (track_number ?? 1)
+          audio_path: audio_path
+          position: position
+          title: metadata.title
+          artist: metadata.artist
+          album: metadata.album
+          genre: metadata.genre
+          year: metadata.year
+          replay_gain: metadata.replay_gain)
+        track_added = true
+    elif command.eq_ignore_ascii_case "TITLE"
+      mut value = parse_text rest
+      if current_file.is_some
+        metadata.title = value
+      else
+        metadata.album = value
+    elif command.eq_ignore_ascii_case "PERFORMER"
+      metadata.artist = parse_text rest
+    elif command.eq_ignore_ascii_case "REM"
+      _tup2 = split_command rest
+      mut name = _tup2[0]
+      mut value = _tup2[1]
+      apply_metadata name value metadata
+    else
+      apply_metadata command rest metadata
+  if tracks.is_empty
+    return Err "${origin.display} contains no playable CUE tracks"
+  Ok (CueSheet { tracks: tracks })
+
+# rs:cuesheet.rs:184
+def apply_metadata name:String raw_value:String inout metadata:MetadataState -> i64
+  if name.eq_ignore_ascii_case "GENRE"
+    metadata.genre = parse_text raw_value
+  elif name.eq_ignore_ascii_case "DATE"
+    metadata.year = leading_u32 raw_value
+  elif name.eq_ignore_ascii_case "REPLAYGAIN_ALBUM_GAIN"
+    metadata.replay_gain.album_gain_db = leading_f32 raw_value
+  elif name.eq_ignore_ascii_case "REPLAYGAIN_ALBUM_PEAK"
+    metadata.replay_gain.album_peak = leading_f32 raw_value
+  elif name.eq_ignore_ascii_case "REPLAYGAIN_TRACK_GAIN"
+    metadata.replay_gain.track_gain_db = leading_f32 raw_value
+  elif name.eq_ignore_ascii_case "REPLAYGAIN_TRACK_PEAK"
+    metadata.replay_gain.track_peak = leading_f32 raw_value
+
+# rs:cuesheet.rs:200
+def resolve_audio_path origin:Path referenced:String -> Result[Path, String]
+  if referenced.contains "://"
+    return Err "${origin.display} references a URL; Kog's CUE backend currently accepts filesystem audio paths"
+  mut normalized = referenced.replace ["\\", "/"]
+  mut referenced = Path_new normalized
+  mut path = rs_compat.if_else referenced.is_absolute referenced.to_path_buf ((origin.parent.unwrap_or_else (fn () = Path_new ".")).join referenced)
+  mut canonical = path.canonicalize.map_err (fn (error) = "resolving audio file referenced by ${origin.display} (${path.display}): $error")?
+  if not canonical.is_file
+    return Err "audio file referenced by ${origin.display} is not a file: ${canonical.display}"
+  Ok canonical
+
+# rs:cuesheet.rs:234
+def parse_position origin:Path value:String -> Result[CuePosition, String]
+  mut components = ((value.split ":") |> map (fn (component) = component.parse)).map_err (fn (error) = "${origin.display} has invalid CUE INDEX time $value: $error")?
+  _m3 = components.as_slice
+  match _m3
+    [samples] -> Ok (CuePosition.Samples samples)
+    [seconds, frames] ->
+      if frames < 75
+        Ok (CuePosition.CdFrames ((seconds.saturating_mul 75).rs_compat.saturating_add frames))
+    [minutes, seconds, frames] ->
+      if (seconds < 60) and (frames < 75)
+        Ok (CuePosition.CdFrames ((((minutes.saturating_mul 60).rs_compat.saturating_add seconds).saturating_mul 75).rs_compat.saturating_add frames))
+    _ -> Err "${origin.display} has invalid CUE INDEX time $value"
+
+# rs:cuesheet.rs:264
+def split_command line:String -> Array[String]
+  mut r_end = (line.rs_compat.str_find char_is_whitespace) ?? line.length
+  [line[0:r_end], line[rs_compat.range_from r_end].trim]
+
+# rs:cuesheet.rs:269
+def parse_text value:String -> Option[String]
+  mut value = value.trim
+  mut value = rs_compat.if_else (value.rs_compat.str_strip_prefix "\"".is_some) (((value.rs_compat.str_strip_prefix "\"".unwrap).split_once "\"").map_or (value.rs_compat.str_strip_prefix "\"".unwrap) (fn (value, _) = value)) value.split_whitespace.next.unwrap_or_default
+  (not value.is_empty).then (fn () = value)
+
+# rs:cuesheet.rs:279
+def leading_u32 value:String -> Option[i64]
+  ((parse_text value?).split (fn (character) = not character.is_ascii_digit)).next?.parse.ok
+
+# rs:cuesheet.rs:287
+def leading_f32 value:String -> Option[f64]
+  (parse_text value?).parse.ok
+
+# rs:cuesheet.rs:291
+def decode_text path:Path bytes:Array[i64] -> Result[String, String]
+  _if4 = bytes.rs_compat.str_strip_prefix [0xef, 0xbb, 0xbf]
+  if _if4.is_some
+    mut bytes = _if4.unwrap
+    return ((from_utf8 bytes) |> map str_to_owned).map_err (fn (error) = "decoding UTF-8 CUE sheet ${path.display}: $error")
+  _if5 = bytes.rs_compat.str_strip_prefix [0xff, 0xfe]
+  if _if5.is_some
+    mut bytes = _if5.unwrap
+    return decode_utf16 path bytes u16_from_le_bytes
+  _if6 = bytes.rs_compat.str_strip_prefix [0xfe, 0xff]
+  if _if6.is_some
+    mut bytes = _if6.unwrap
+    return decode_utf16 path bytes u16_from_be_bytes
+  _if7 = from_utf8 bytes
+  if _if7.is_some
+    mut text = _if7.unwrap
+    return Ok text
+  Ok (kog_core_text_encoding_decode bytes)
+
+# rs:cuesheet.rs:309
+def decode_utf16 path:Path bytes:Array[i64] order:Any -> Result[String, String]
+  if not (bytes.length.is_multiple_of 2)
+    return Err "${path.display} contains an odd-length UTF-16 CUE sheet"
+  mut words = (bytes.chunks_exact 2) |> map (fn (chunk) = order [chunk[0], chunk[1]])
+  (decode_utf16 words).map_err (fn (error) = "decoding UTF-16 CUE sheet ${path.display}: $error")
+
+# --- mod tests (rs:cuesheet.rs:325) ---
+# use super::*
+# use std::sync::atomic::{AtomicU64,Ordering}
+# rs:cuesheet.rs:329
+def FIXTURE_ID -> AtomicU64
+  rs_compat.atomic_new 0
+# rs:cuesheet.rs:331
+struct Fixture
+  directory: Path
+  cue: Path
+  first: Path
+  second: Path
+
+def Fixture_default -> Fixture
+  Fixture
+    directory: ""
+    cue: ""
+    first: ""
+    second: ""
+
+# --- impl Fixture (rs:cuesheet.rs:338) ---
+# rs:cuesheet.rs:339
+def Fixture_new -> Fixture
+  mut id = FIXTURE_ID.fetch_add 1 0
+  mut directory = temp_dir.join "kog-cuesheet-parser-fixture-$id-$id"
+  (create_dir_all (directory.join "audio")).expect "create fixture directory"
+  mut first = directory.join "audio/first.wav"
+  mut second = directory.join "second.wav"
+  (write first "first").expect "write first fixture file"
+  (write second "second").expect "write second fixture file"
+  mut cue = directory.join "album.cue"
+  Fixture
+    directory: directory
+    cue: cue
+    first: first
+    second: second
+
+# --- impl Fixture (rs:cuesheet.rs:360) ---
+# rs:cuesheet.rs:361
+def Fixture_drop inout self:Fixture -> i64
+  (remove_dir_all self.directory).ok
+
+# rs:cuesheet.rs:367
+def parses_metadata_replaygain_positions_and_multiple_files -> i64
+  mut fixture = Fixture_new
+  (write fixture.cue (concat_macro "PERFORMER \"Album Artist\"\r\n" "TITLE \"Album Title\"\r\n" "REM GENRE \"Game Music\"\r\n" "REM DATE 1998\r\n" "REPLAYGAIN_ALBUM_GAIN -7.25 dB\r\n" "REPLAYGAIN_ALBUM_PEAK 0.998\r\n" "FILE \"audio\\first.wav\" WAVE\r\n" "  TRACK 01 AUDIO\r\n" "    TITLE \"Opening\"\r\n" "    INDEX 00 00:00:00\r\n" "    INDEX 01 00:00:00\r\n" "  TRACK 02 AUDIO\r\n" "    TITLE \"Second\"\r\n" "    PERFORMER \"Guest\"\r\n" "    REM REPLAYGAIN_TRACK_GAIN -3.5 dB\r\n" "    REM REPLAYGAIN_TRACK_PEAK 0.75\r\n" "    INDEX 01 00:00:01\r\n" "FILE \"second.wav\" WAVE\r\n" "  TRACK 07 AUDIO\r\n" "    TITLE \"Samples\"\r\n" "    INDEX 01 12345\r\n")).expect "write CUE fixture"
+  mut sheet = (CueSheet_open fixture.cue).expect "parse CUE fixture"
+  assert_eq_macro sheet.tracks.length 3
+  mut first = sheet.tracks[0]
+  assert_eq_macro first.audio_path fixture.first.canonicalize.unwrap
+  assert_eq_macro first.number 1
+  assert_eq_macro first.position (CuePosition.CdFrames 0)
+  assert_eq_macro first.title.as_deref (Some "Opening")
+  assert_eq_macro first.artist.as_deref (Some "Album Artist")
+  assert_eq_macro first.album.as_deref (Some "Album Title")
+  assert_eq_macro first.genre.as_deref (Some "Game Music")
+  assert_eq_macro first.year (Some 1998)
+  assert_eq_macro first.replay_gain.album_gain_db (Some -7.25)
+  assert_eq_macro first.replay_gain.album_peak (Some 0.998)
+  mut second = sheet.tracks[1]
+  assert_eq_macro second.position (CuePosition.CdFrames 1)
+  assert_eq_macro second.artist.as_deref (Some "Guest")
+  assert_eq_macro second.replay_gain.track_gain_db (Some -3.5)
+  assert_eq_macro second.replay_gain.track_peak (Some 0.75)
+  assert_eq_macro (sheet.frame_range 0 48000).unwrap [0, Some 640]
+  assert_eq_macro (sheet.frame_range 1 48000).unwrap [640, None]
+  mut third = sheet.tracks[2]
+  assert_eq_macro third.audio_path fixture.second.canonicalize.unwrap
+  assert_eq_macro third.number 7
+  assert_eq_macro third.position (CuePosition.Samples 12345)
+  assert_eq_macro third.artist.as_deref (Some "Guest")
+  assert_eq_macro third.replay_gain.track_gain_db (Some -3.5)
+
+# rs:cuesheet.rs:428
+def parses_utf16_and_windows_1252_cue_text -> i64
+  mut fixture = Fixture_new
+  mut text = "TITLE \"Album\"\nFILE \"second.wav\" WAVE\nTRACK 01 AUDIO\nTITLE \"Café\"\nINDEX 01 00:00:00\n"
+  mut utf16 = [0xff, 0xfe]
+  for word in text.encode_utf16
+    utf16.extend_from_slice word.to_le_bytes
+  (write fixture.cue utf16).unwrap
+  assert_eq_macro (CueSheet_open fixture.cue).unwrap.tracks[0].title.as_deref (Some "Café")
+  mut windows = text.replace ["Café", "PLACEHOLDER"]
+  mut windows = windows.into_bytes
+  mut offset = ((windows.windows "PLACEHOLDER".length).position (fn (window) = window == "PLACEHOLDER")).unwrap
+  windows.splice (offset..offset + "PLACEHOLDER".length) "Caf\xe9"
+  (write fixture.cue windows).unwrap
+  assert_eq_macro (CueSheet_open fixture.cue).unwrap.tracks[0].title.as_deref (Some "Café")
+
+# rs:cuesheet.rs:463
+def rejects_missing_files_urls_and_invalid_or_empty_indexes -> i64
+  mut fixture = Fixture_new
+  (write fixture.cue "FILE \"missing.wav\" WAVE\nTRACK 01 AUDIO\nINDEX 01 00:00:00\n").unwrap
+  assert_macro ((CueSheet_open fixture.cue).unwrap_err.contains "resolving")
+  (write fixture.cue "FILE \"https://example.invalid/a.flac\" WAVE\nTRACK 01 AUDIO\nINDEX 01 00:00:00\n").unwrap
+  assert_macro ((CueSheet_open fixture.cue).unwrap_err.contains "URL")
+  mut embedded = CueSheet_embedded fixture.second "FILE \"ignored.wav\" WAVE\nTRACK 01 AUDIO\nINDEX 01 00:99:00\n"
+  assert_macro (embedded.unwrap_err.contains "invalid CUE INDEX")
+  (write fixture.cue "TITLE \"Nothing\"\n").unwrap
+  assert_macro ((CueSheet_open fixture.cue).unwrap_err.contains "no playable")
+

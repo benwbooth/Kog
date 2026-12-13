@@ -1,0 +1,176 @@
+## Auto-ported from albums.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import text
+
+## The cover grid's tiles: one per album, grouped by the album tag plus the
+## album artist, or by the album tag alone for songs without an album artist
+## (so an album crediting different composers stays one tile), as the
+## desktop groups them. Songs with no album tag stay tiles of their own;
+## folders and paths never group songs.
+# use std::collections::HashMap
+# use super::{Entry,MetaRow}
+## One tile: its songs as positions in the pane's shown rows, in order.
+# rs:albums.rs:12
+struct AlbumTile
+  key: String
+  album: String
+  artist: String
+  year: Option[i64]
+  rows: Array[i64]
+  seconds: f64
+
+def AlbumTile_default -> AlbumTile
+  AlbumTile
+    key: ""
+    album: ""
+    artist: ""
+    year: None
+    rows: []
+    seconds: 0.0
+
+# --- impl AlbumTile (rs:albums.rs:22) ---
+# rs:albums.rs:23
+def AlbumTile_single self:AlbumTile -> bool
+  self.key.is_empty
+
+# rs:albums.rs:28
+def AlbumTile_count_label self:AlbumTile -> String
+  _m0 = self.rows.length
+  match _m0
+    1 -> "1 song"
+    _ ->
+      mut count = _m0
+      "$count songs"
+
+# rs:albums.rs:36
+def AlbumTile_length_label self:AlbumTile -> String
+  mut seconds = (self.seconds.rs_compat.max_i64 0.0).round
+  _m1 = [seconds / 3600, (seconds / 60) % 60]
+  match _m1
+    _ ->
+      if (_m1[0] == 0) and (_m1[1] == 0)
+        "$seconds sec"
+    _ ->
+      mut minutes = _m1[1]
+      if (_m1[0] == 0)
+        "$minutes min ${seconds % 60} sec"
+    _ ->
+      mut hours = _m1[0]
+      mut minutes = _m1[1]
+      "$hours hr $minutes min"
+
+# rs:albums.rs:46
+def trimmed text:Option[String] -> String
+  (text.as_deref |> map str_trim).unwrap_or_default
+
+## The artist an album without an album artist shows: the track artist of
+## at least half its songs, else "Various Artists".
+# rs:albums.rs:52
+def common_artist artists:IntoIterator[String] -> String
+  mut counts: Array[Tuple[String, i64]] = []
+  mut total = 0
+  for artist in artists
+    total += 1
+    if artist.is_empty
+      continue
+    _m2 = counts.iter_mut.rs_compat.str_find (fn (seen, _) = seen.eq_ignore_ascii_case artist)
+    match _m2
+      Some ->
+        _mb3 = _m2.unwrap
+        mut count = _mb3[1]
+        count += 1
+      None -> counts.push [artist, 1]
+  _m4 = counts.max_by_key (fn (_, count) = count)
+  match _m4
+    Some ->
+      _mb5 = _m4.unwrap
+      mut artist = _mb5[0]
+      mut count = _mb5[1]
+      if (count * 2) >= total
+        artist
+    Some -> "Various Artists"
+    None -> ""
+
+## Groups the shown rows into tiles, in the order each album first appears.
+# rs:albums.rs:73
+def group rows:Array[Tuple[i64, Entry]] meta:Any -> Array[AlbumTile]
+  mut tiles: Array[AlbumTile] = []
+  mut by_key: Map[String, i64] = Dict {}
+  mut track_artists: Map[i64, Array[String]] = Dict {}
+  for _for6 in rows.enumerate
+    mut position = _for6[0]
+    mut entry = _for6[1][1]
+    mut tags = meta entry
+    mut album = (tags |> map (fn (tags) = trimmed tags.album)).unwrap_or_default
+    mut artist = (tags |> map fn (tags)
+      mut album_artist = trimmed tags.album_artist
+      if album_artist.is_empty
+        trimmed tags.artist
+      else
+        album_artist).unwrap_or_default
+    mut seconds = (tags.and_then (fn (tags) = tags.duration)).unwrap_or_default
+    mut year = tags.and_then (fn (tags) = tags.year)
+    if album.is_empty
+      tiles.push (AlbumTile
+        artist: artist
+        year: year
+        rows: [position]
+        seconds: seconds)
+      continue
+    mut album_artist = (tags |> map (fn (tags) = trimmed tags.album_artist)).unwrap_or_default
+    mut key = "${album.to_lower}\u${1}${album_artist.to_lower}"
+    mut at = (by_key.entry key).or_insert_with fn ()
+      tiles.push (AlbumTile { key: key, album: album, artist: album_artist })
+      tiles.length - 1
+    if album_artist.is_empty
+      (track_artists.entry at).or_default.push (tags |> map (fn (tags) = trimmed tags.artist)).unwrap_or_default
+    mut tile = tiles[at]
+    tile.rows.push position
+    tile.seconds += seconds
+    if tile.year.is_none
+      tile.year = year
+  for _for7 in track_artists
+    mut at = _for7[0]
+    mut artists = _for7[1]
+    tiles[at].artist = common_artist artists
+  tiles
+
+# --- mod tests (rs:albums.rs:133) ---
+# use super::*
+# rs:albums.rs:136
+def row index:i64 album:String album_artist:String artist:String -> Tuple[Tuple[i64, Entry], MetaRow]
+  mut entry = Entry
+    kind: "local"
+    path: "/music/$index.vgz"
+    entry: ""
+    fragment: None
+    name: "$index.vgz"
+    location: ""
+  mut tags = MetaRow { album: (Some album), album_artist: (Some album_artist), artist: (Some artist) }
+  [[index, entry], tags]
+
+# rs:albums.rs:154
+def tiles rows:Array[Tuple[Tuple[i64, Entry], MetaRow]] -> Array[AlbumTile]
+  _tup8 = rows.unzip
+  mut entries = _tup8[0]
+  mut tags = _tup8[1]
+  group entries (fn (entry) = (entries.position (fn (_, other) = other == entry)) |> map (fn (at) = tags[at]))
+
+# rs:albums.rs:162
+def an_album_crediting_different_composers_stays_one_tile -> i64
+  mut tiles = tiles [row 0 "Final Fight" "" "Manami Matsumae", row 1 "Final Fight" "" "Yoshihiro Sakaguchi", row 2 "Final Fight" "" "Manami Matsumae", row 3 "Final Fight" "" "Harumi Fujita", row 4 "Final Fight" "Capcom" "Someone"]
+  assert_eq_macro tiles.length 2
+  assert_eq_macro tiles[0].rows [0, 1, 2, 3]
+  assert_eq_macro tiles[0].artist "Manami Matsumae"
+  assert_eq_macro tiles[1].artist "Capcom"
+
+# rs:albums.rs:177
+def no_artist_covering_half_the_album_shows_various_artists -> i64
+  mut tiles = tiles [row 0 "Out Run" "" "A", row 1 "Out Run" "" "B", row 2 "Out Run" "" "C"]
+  assert_eq_macro tiles.length 1
+  assert_eq_macro tiles[0].artist "Various Artists"
+

@@ -1,0 +1,118 @@
+## Auto-ported from CogButton.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls
+# qml_import QtQuick . Controls . impl as ControlsImpl
+# qml:CogButton.qml:5 (ToolButton)
+ui.Button
+  id = control
+  mut glyph: String = ""
+  mut iconName: String = ""
+  mut toolTip: String = ""
+  mut badgeText: String = ""
+  mut modeActive: bool = false
+  mut iconBackground: String = palette.window
+  mut forceLightIcon: bool = false
+  useLightIcon: bool = (0.2126 * iconBackground.r + 0.7152 * iconBackground.g + 0.0722 * iconBackground.b) < 0.5
+  implicitWidth = 38
+  implicitHeight = 38
+  text = glyph
+  ownIcons: Any = ["application-menu", "audio-volume-high", "audio-x-generic", "edit-clear-list", "edit-find", "folder", "folder-open", "gear", "go-up", "media-playback-pause", "media-playback-start", "media-playback-stop", "media-playlist-random", "media-playlist-repeat", "media-playlist-shuffle", "media-skip-backward", "media-skip-forward", "view-coverflow", "view-grid", "view-list-details", "view-list-rows", "view-list-tree", "view-refresh", "view-restore", "window-close"]
+  ownIcon: bool = ownIcons.indexOf(iconName) >= 0
+  icon.name = forceLightIcon or ownIcon ? "" : iconName
+  icon.source = iconName.length > 0 ? Qt.resolvedUrl("icons/" + iconName +(forceLightIcon or useLightIcon ? "-light" : "") + ".svg") : ""
+  icon.color = "transparent"
+  icon.width = 20
+  icon.height = 20
+  display = iconName.length > 0 ? AbstractButton.IconOnly : AbstractButton.TextOnly
+  font.pixelSize = 18
+  hoverEnabled = true
+  Accessible.name = toolTip
+  background:
+    # qml:CogButton.qml:48 (Rectangle)
+    ui.Rect
+      radius = 8
+      color = Qt.rgba(control.palette.buttonText.r, control.palette.buttonText.g, control.palette.buttonText.b, control.down or control.checked ? 0.14 :(control.hovered and control.enabled ? 0.08 : 0)) Behavior on
+      color:
+        duration = 120
+# qml:CogButton.qml:55 (contentItem)
+ui.contentItem
+# qml:CogButton.qml:55 (:)
+ui.:
+# qml:CogButton.qml:55 (Item)
+ui.Box
+  implicitWidth = control.icon.width
+  implicitHeight = control.icon.height
+  opacity = control.enabled ? 1 : 0.38
+  # qml:CogButton.qml:63 (ControlsImpl.IconImage)
+  ui.ControlsImpl.IconImage
+    ratio: i64 = Screen.devicePixelRatio > 0 ? Screen.devicePixelRatio : 1
+    side: i64 = Math.round(control.icon.width * ratio) / ratio
+    anchors.centerIn = parent
+    visible = control.iconName.length > 0
+    width = side
+    height = side
+    sourceSize = Qt.size(side, side)
+    name = control.icon.name
+    source = control.icon.name.length > 0 ? "" : control.icon.source
+    color = control.icon.name.length > 0 ? control.palette.buttonText : "transparent"
+  # qml:CogButton.qml:75 (Label)
+  ui.Label
+    anchors.centerIn = parent
+    visible = control.iconName.length == = 0
+    text = control.glyph
+    font.pixelSize = control.font.pixelSize
+    color = control.palette.buttonText
+# qml:CogButton.qml:84 (ToolTip.visible)
+ui.ToolTip.visible
+# qml:CogButton.qml:84 (:)
+ui.:
+# qml:CogButton.qml:84 (hovered)
+ui.hovered
+# qml:CogButton.qml:84 (&&)
+ui.&&
+# qml:CogButton.qml:84 (toolTip.length)
+ui.toolTip.length
+# qml:CogButton.qml:84 (>)
+ui.>
+# qml:CogButton.qml:84 (0)
+ui.0
+# qml:CogButton.qml:85 (ToolTip.text)
+ui.ToolTip.text
+# qml:CogButton.qml:85 (:)
+ui.:
+# qml:CogButton.qml:85 (toolTip)
+ui.toolTip
+# qml:CogButton.qml:86 (ToolTip.delay)
+ui.ToolTip.delay
+# qml:CogButton.qml:86 (:)
+ui.:
+# qml:CogButton.qml:86 (450)
+ui.450
+# qml:CogButton.qml:88 (Label)
+ui.Label
+  anchors.right = parent.right
+  anchors.bottom = parent.bottom
+  anchors.rightMargin = 2
+  anchors.bottomMargin = 1
+  visible = control.badgeText.length > 0
+  text = control.badgeText
+  color = control.palette.highlightedText
+  font.pixelSize = 8
+  font.bold = true
+  horizontalAlignment = Text.AlignHCenter
+  verticalAlignment = Text.AlignVCenter
+  background:
+    # qml:CogButton.qml:101 (Rectangle)
+    ui.Rect
+      radius = 5
+      color = control.palette.highlight
+      border.width = 1
+      border.color = control.palette.window
+  leftPadding = 3
+  rightPadding = 3
+  topPadding = 1
+  bottomPadding = 1
+# qml:CogButton.qml:113 (})
+ui.}

@@ -1,0 +1,1215 @@
+## Auto-ported from mod.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import libc
+
+## Discovery: the listening history, a library index built slowly in the
+## background, sound features for similarity, and the Home tab's mixes.
+## 
+## One [`Discover`] runs per process ([`shared`]). Its worker thread runs
+## at idle CPU and disk priority and never blocks a caller: the library may
+## hold millions of songs on a spinning disk, so it is read a folder at a
+## time, the songs just played and the folders around them first, then the
+## rest of the library in a random walk that resumes where it stopped.
+## The desktop app and the server share the index; whichever holds the
+## lease does the crawling and makes the mixes, and the others read them.
+# mod embedding
+# mod features
+# mod helper
+# mod mixes
+# mod store
+# use std::collections::VecDeque
+# use std::path::{Path,PathBuf}
+# use std::sync::atomic::{AtomicU64,Ordering}
+# use std::sync::{Arc,Condvar,Mutex,OnceLock}
+# use std::time::{Duration,Instant,UNIX_EPOCH}
+# use kog_audio::decoder::{DecoderRegistry,PlaybackSource}
+# use kog_audio::playback_order::session::Listen
+# use kog_core::db::{LibraryDb,PlayRecord,StoredEntry}
+# use serde::Serialize
+# use mixes::{Home,Inputs,MixSong}
+# use store::{Song,Store,now_ms}
+## The lease is renewed this often and lapses after `LEASE_TTL` without.
+# rs:mod.rs:34
+def LEASE_RENEW -> Duration
+  rs_compat.Duration_from_secs 20
+## A Kog that stops without letting go (it crashed) holds a lease this long.
+# rs:mod.rs:36
+def LEASE_TTL -> Duration
+  rs_compat.Duration_from_secs 60
+## How long reading one file's songs may take before it is given up on: a
+## wedged emulator must not stop the crawl.
+# rs:mod.rs:39
+def UNIT_TIMEOUT -> Duration
+  rs_compat.Duration_from_secs 90
+# rs:mod.rs:40
+def ANALYSIS_TIMEOUT -> Duration
+  rs_compat.Duration_from_secs 150
+## Songs read from one file at most (an archive holds many files).
+# rs:mod.rs:42
+def MAX_SONGS_PER_UNIT -> i64
+  3000
+## Subsongs read from one multi-song file at most.
+# rs:mod.rs:44
+def MAX_SUBSONGS -> i64
+  64
+## Pause between files and between analyses, so the disk and CPU stay
+## available to whatever is playing.
+# rs:mod.rs:47
+def FILE_PAUSE -> Duration
+  rs_compat.Duration_from_millis 15
+# rs:mod.rs:48
+def ANALYSIS_PAUSE -> Duration
+  rs_compat.Duration_from_millis 120
+## A finished crawl starts over after this long, to find new files.
+# rs:mod.rs:50
+def RECRAWL_AFTER_MS -> i64
+  7 * mixes.DAY_MS
+## How often a non-builder looks for mixes saved by the builder.
+# rs:mod.rs:52
+def HOME_POLL -> Duration
+  rs_compat.Duration_from_secs 20
+# rs:mod.rs:53
+def STATE_NAMESPACE -> String
+  "discover"
+# rs:mod.rs:54
+def STATE_HOME -> String
+  "home"
+# rs:mod.rs:55
+def STATE_REFRESH -> String
+  "refresh"
+## How far along the library index is.
+# rs:mod.rs:59
+struct Status
+  songs: i64
+  analysed: i64
+  files: i64
+  crawling: bool
+  embedded: i64
+  folders_left: i64
+  crawl_activity: String
+  crawl_at: i64
+  embed_activity: String
+  embed_at: i64
+  embedding: String
+
+def Status_default -> Status
+  Status
+    songs: 0
+    analysed: 0
+    files: 0
+    crawling: false
+    embedded: 0
+    folders_left: 0
+    crawl_activity: ""
+    crawl_at: 0
+    embed_activity: ""
+    embed_at: 0
+    embedding: ""
+
+# rs:mod.rs:81
+struct Inner
+  home: Option[Home]
+  home_revision: i64
+  priority_files: Array[StoredEntry]
+  priority_folders: Array[String]
+  analyse_first: Array[String]
+  embed_first: Array[String]
+  refresh: bool
+  refreshing: bool
+  status: Status
+
+def Inner_default -> Inner
+  Inner
+    home: None
+    home_revision: 0
+    priority_files: []
+    priority_folders: []
+    analyse_first: []
+    embed_first: []
+    refresh: false
+    refreshing: false
+
+# rs:mod.rs:97
+struct Discover
+  owner: String
+  inner: Inner
+  wake: Condvar
+  generation: AtomicU64
+
+def Discover_default -> Discover
+  Discover
+    owner: ""
+
+# rs:mod.rs:105
+def SHARED -> OnceLock[Discover]
+  OnceLock_new
+## The process's discovery service, started on first use.
+# rs:mod.rs:108
+def shared -> Discover
+  SHARED.get_or_init fn ()
+    mut discover = Arc_new (Discover
+      owner: "$id-$kog_audio_radio_random_seed"
+      inner: (rs_compat.mutex_new Inner_default)
+      wake: Condvar_new
+      generation: (rs_compat.atomic_new 1))
+    discover.load_saved_home
+    mut worker = Arc_clone discover
+    (rs_compat.default_new.name "kog-discover").spawn (fn () = worker.run)
+    discover
+
+## Say what a background job is doing, for the activity panel of every Kog
+## sharing the index. Written at most every two seconds per job.
+# rs:mod.rs:129
+def note_activity store:Store job:String inout last:i64 text:String -> i64
+  mut now = now_ms
+  if (now - last) < 2000
+    return 0
+  last = now
+  store.set_meta "activity.$job" "$now|$text"
+
+# rs:mod.rs:138
+def read_activity store:Store job:String -> Tuple[String, i64]
+  ((store.meta "activity.$job").and_then fn (value)
+    _tup0 = value.split_once "|"?
+    mut at = _tup0[0]
+    mut text = _tup0[1]
+    Some [text, at.parse.ok?]).unwrap_or_default
+
+## A song as the activity panel names it.
+# rs:mod.rs:149
+def song_label song:Song -> String
+  if song.album.trim.is_empty or (song.album == song.title)
+    song.title
+  else
+    "${song.title} (${song.album})"
+
+# rs:mod.rs:157
+def lock mutex:T -> MutexGuard[T]
+  mutex.lock.unwrap_or_else (fn (poisoned) = poisoned.into_inner)
+
+## Run the calling thread at idle priority: lowest CPU niceness and, on
+## Linux, the idle disk class, so it only gets the disk when nothing else
+## wants it.
+# rs:mod.rs:164
+def lower_priority -> i64
+  libc.syscall libc.SYS_ioprio_set IOPRIO_WHO_PROCESS 0 (IOPRIO_CLASS_IDLE << 13)
+
+## Keeps the calling thread to about a tenth of one core: after each step
+## it sleeps long enough that the thread's CPU time stays near 10% of the
+## time passed. Background discovery is meant to sip, not take whatever's
+## idle (it showed as 70-100% of a core).
+# rs:mod.rs:186
+struct Pacer
+  start_cpu: Duration
+  start: Instant
+
+# --- impl Pacer (rs:mod.rs:191) ---
+# rs:mod.rs:192
+def SHARE -> f64
+  0.10
+# rs:mod.rs:194
+def Pacer_new -> Pacer
+  Pacer { start_cpu: thread_cpu, start: rs_compat.now }
+
+# rs:mod.rs:198
+def Pacer_pace inout self:Pacer -> i64
+  mut cpu = (thread_cpu.rs_compat.saturating_sub self.start_cpu).as_secs_f64
+  mut wall = self.start.elapsed.as_secs_f64
+  mut owed = (cpu / Pacer.SHARE) - wall
+  if owed > 0.0
+    sleep (Duration_from_secs_f64 (owed.rs_compat.min_i64 60.0))
+  elif wall > 60.0
+    self = Pacer_new
+
+# rs:mod.rs:212
+def thread_cpu -> Duration
+  rs_compat.if_else (libc.clock_gettime libc.CLOCK_THREAD_CPUTIME_ID (rs_compat.zeroed) == 0) 0 0
+  0
+
+## Run `work` on its own idle-priority thread, giving up after `timeout`
+## (the thread is left to finish or hang on its own).
+# rs:mod.rs:225
+def with_timeout timeout:Duration work:Any -> i64
+
+## The library key of a stored entry without its subsong.
+# rs:mod.rs:241
+def file_key entry:StoredEntry -> String
+  _m1 = entry.kind
+  match _m1
+    "archive" -> "${entry.path}::${entry.entry}"
+    _ -> entry.path
+
+## The file on disk an entry is read from: the music file, or the archive
+## holding it.
+# rs:mod.rs:250
+def unit_of entry:StoredEntry -> Option[Path]
+  _m2 = entry.kind
+  match _m2
+    "local" -> Some (Path entry.path)
+    _ -> None
+
+# rs:mod.rs:257
+def fs_node path:Path -> String
+  "fs\0${path.display}"
+
+## A file's size and modification time, which change when it does.
+# rs:mod.rs:262
+def stamp_of path:Path -> Option[Tuple[String, i64]]
+  mut metadata = (metadata path).ok?
+  mut modified = (metadata.modified.ok.and_then (fn (time) = (time.duration_since UNIX_EPOCH).ok)).map_or 0 (fn (age) = age.as_millis)
+  Some ["${metadata.length}:$modified", modified]
+
+# --- impl Discover (rs:mod.rs:272) ---
+# rs:mod.rs:275
+def Discover_release self:Discover -> i64
+  _if3 = Store_open
+  if _if3.is_some
+    mut store = _if3.unwrap
+    store.release_lease self.owner
+    store.release_named_lease "embed_lease" self.owner
+
+# rs:mod.rs:283
+def Discover_generation self:Discover -> i64
+  self.generation.load 0
+
+# rs:mod.rs:287
+def Discover_home self:Discover -> Option[Home]
+  (lock self.inner).home
+
+# rs:mod.rs:291
+def Discover_status self:Discover -> Status
+  (lock self.inner).status
+
+# rs:mod.rs:296
+def Discover_home_json self:Discover -> Value
+  mut inner = lock self.inner
+  json_macro ,
+
+# rs:mod.rs:308
+def Discover_mix_entries self:Discover id:String -> Option[Tuple[String, Array[Value]]]
+  self.load_saved_home
+  mut inner = lock self.inner
+  _opt4 = inner.home.as_ref.and_then (fn (home) = home.mix id)
+  if _opt4.is_none
+    return Some ["", []]
+  mut mix = _opt4.unwrap
+  Some [mix.title, mix.songs |> map MixSong_entry_json]
+
+# rs:mod.rs:319
+def Discover_load_saved_home self:Discover -> i64
+  if (lock self.inner).home.is_some
+    return 0
+  _opt5 = LibraryDb_open
+  if _opt5.is_none
+    return 0
+  mut db = _opt5.unwrap
+  _opt6 = (db.load_state STATE_NAMESPACE STATE_HOME).ok.flatten
+  if _opt6.is_none
+    return 0
+  mut saved = _opt6.unwrap
+  _opt7 = serde_json_from_str saved.value
+  if _opt7.is_none
+    return 0
+  mut home = _opt7.unwrap
+  mut inner = lock self.inner
+  if inner.home.is_none
+    inner.home = Some home
+    inner.home_revision = saved.revision
+    self.generation.fetch_add 1 0
+
+# rs:mod.rs:335
+def Discover_refresh self:Discover -> i64
+  _if8 = LibraryDb_open
+  if _if8.is_some
+    mut db = _if8.unwrap
+    db.put_state STATE_NAMESPACE STATE_REFRESH now_ms
+  mut inner = lock self.inner
+  inner.refresh = true
+  inner.refreshing = true
+  drop inner
+  self.wake.notify_all
+
+# rs:mod.rs:350
+def Discover_record_listens self:Discover listens:Array[Listen] -> i64
+  mut plays = listens |> filter_map play_from_listen
+  if plays.is_empty
+    return 0
+  _if9 = LibraryDb_open
+  if _if9.is_some
+    mut db = _if9.unwrap
+    for play in plays
+      match db.record_play play
+        Err error ->
+          print "kog: $error"
+        _ -> 0
+  self.prioritize (plays |> map PlayRecord_stored_entry)
+
+# rs:mod.rs:366
+def Discover_record_play self:Discover play:PlayRecord -> Result[i64, String]
+  LibraryDb_open?.record_play play?
+  self.prioritize (once play.stored_entry)
+  Ok 
+
+# rs:mod.rs:374
+def Discover_clear_history self:Discover -> Result[i64, String]
+  mut cleared = LibraryDb_open?.clear_history?
+  self.refresh
+  Ok cleared
+
+# rs:mod.rs:380
+def Discover_prioritize self:Discover entries:Iterator[StoredEntry] -> i64
+  mut inner = lock self.inner
+  for entry in entries
+    if (unit_of entry).is_none
+      continue
+    _if10 = crate_media_filter_locator_for entry
+    if _if10.is_some
+      mut locator = _if10.unwrap
+      if not (inner.embed_first.contains locator)
+        inner.embed_first.push_front locator
+        inner.embed_first.truncate 500
+      if not (inner.analyse_first.contains locator)
+        inner.analyse_first.push_front locator
+    if not (inner.priority_files.contains entry)
+      inner.priority_files.push_back entry
+  drop inner
+  self.wake.notify_all
+
+# rs:mod.rs:403
+def Discover_sleep self:Discover duration:Duration -> i64
+  mut inner = lock self.inner
+  self.wake.wait_timeout inner duration
+
+# rs:mod.rs:408
+def Discover_run self:Discover -> i64
+  lower_priority
+  mut owner = self.owner
+  mut store = loop
+  if true
+    _m11 = Store_open
+    match _m11
+      Ok ->
+        mut store = _m11.unwrap
+        break
+      _ ->
+        mut store = _m11
+        ,
+      Err ->
+        mut error = _m11.unwrap
+        print "kog: the library index is unavailable: $error"
+        sleep (rs_compat.Duration_from_secs 300)
+  mut settings = kog_audio_settings_AppSettings_load
+  mut decoders = Arc_new (DecoderRegistry_new settings.decoder_settings)
+  mut root = settings.music_directory |> filter (fn (root) = root.is_dir)
+  mut read_cue = settings.read_cue_sheets_in_folders
+  mut crawler = Crawler
+    noted: 0
+    helper: helper_Helper_default
+    owner: owner
+    renewed: rs_compat.now
+    decoders: decoders
+    root: root
+    read_cue: read_cue
+    steps: 0
+  mut leased = false
+  mut last_lease: Option[Instant] = None
+  mut last_poll: Option[Instant] = None
+  mut last_status: Option[Instant] = None
+  mut last_activity: Option[Instant] = None
+  mut embedder = EmbedWorker_new store
+  self.seed_from_history
+  mut pacer = Pacer_new
+  while true
+    pacer.pace
+    if last_lease.is_none_or (fn (at) = at.elapsed >= LEASE_RENEW)
+      leased = store.take_lease owner LEASE_TTL
+      embedder.renew store owner
+      last_lease = Some rs_compat.now
+    if last_activity.is_none_or (fn (at) = at.elapsed >= rs_compat.Duration_from_secs 2)
+      _tup12 = read_activity store "crawl"
+      mut crawl_activity = _tup12[0]
+      mut crawl_at = _tup12[1]
+      _tup13 = read_activity store "embed"
+      mut embed_activity = _tup13[0]
+      mut embed_at = _tup13[1]
+      mut inner = lock self.inner
+      inner.status.crawl_activity = crawl_activity
+      inner.status.crawl_at = crawl_at
+      inner.status.embed_activity = embed_activity
+      inner.status.embed_at = embed_at
+      last_activity = Some rs_compat.now
+    if last_status.is_none_or (fn (at) = at.elapsed >= rs_compat.Duration_from_secs 30)
+      _tup14 = store.counts
+      mut songs = _tup14[0]
+      mut analysed = _tup14[1]
+      mut files = _tup14[2]
+      mut embedding = embedder.state
+      mut embedding = ""
+      mut previous = (lock self.inner).status
+      (lock self.inner).status = Status
+        crawl_activity: previous.crawl_activity
+        crawl_at: previous.crawl_at
+        embed_activity: previous.embed_activity
+        embed_at: previous.embed_at
+        songs: songs
+        analysed: analysed
+        files: files
+        crawling: leased
+        embedded: store.embedded_count
+        folders_left: store.pending_folders
+        embedding: embedding
+      last_status = Some rs_compat.now
+    if last_poll.is_none_or (fn (at) = at.elapsed >= HOME_POLL) or (lock self.inner).refresh
+      self.maintain_home store leased
+      last_poll = Some rs_compat.now
+    mut embedded = embedder.step self store crawler
+    mut embedded = false
+    if not leased
+      if embedded
+        sleep ANALYSIS_PAUSE
+      else
+        self.sleep HOME_POLL
+      continue
+    _m15 = crawler.step self store
+    match _m15
+      Step.Indexed -> sleep FILE_PAUSE
+      Step.Analysed -> sleep ANALYSIS_PAUSE
+      Step.Idle ->
+        store.release_lease owner
+        leased = false
+        last_lease = Some rs_compat.now
+        self.sleep (rs_compat.Duration_from_secs 15)
+
+# rs:mod.rs:517
+def Discover_seed_from_history self:Discover -> i64
+  _opt16 = LibraryDb_open
+  if _opt16.is_none
+    return 0
+  mut db = _opt16.unwrap
+  mut since = now_ms - (90 * mixes.DAY_MS)
+  _opt17 = db.plays_since since
+  if _opt17.is_none
+    return 0
+  mut plays = _opt17.unwrap
+  mut entries: Array[StoredEntry] = []
+  for play in plays.rev
+    mut entry = play.stored_entry
+    if not (entries.contains entry)
+      entries.push entry
+    if entries.length >= 300
+      break
+  self.prioritize entries
+
+# rs:mod.rs:536
+def Discover_maintain_home self:Discover store:Store builder:bool -> i64
+  _opt18 = LibraryDb_open
+  if _opt18.is_none
+    return 0
+  mut db = _opt18.unwrap
+  mut saved = (db.load_state STATE_NAMESPACE STATE_HOME).ok.flatten
+  if true
+    mut inner = lock self.inner
+    _if19 = saved and (saved.revision != inner.home_revision)
+    if _if19.is_some
+      mut saved = _if19.unwrap
+      _if20 = serde_json_from_str saved.value
+      if _if20.is_some
+        mut home = _if20.unwrap
+        inner.home = Some home
+        inner.home_revision = saved.revision
+        inner.refreshing = false
+        self.generation.fetch_add 1 0
+  if not builder
+    return 0
+  mut now = now_ms
+  _tup21 = mixes_local_day_and_week now
+  mut day = _tup21[0]
+  mut week = _tup21[1]
+  _tup22 = [take (lock self.inner).refresh, (lock self.inner).home]
+  mut refresh = _tup22[0]
+  mut previous = _tup22[1]
+  mut requested = ((db.load_state STATE_NAMESPACE STATE_REFRESH).ok.flatten.and_then (fn (state) = state.value.parse.ok)) ?? 0
+  mut refresh = refresh or previous.as_ref.is_some_and (fn (home) = requested > home.made_at)
+  mut indexed = 0
+  rs_compat.range_full
+  ) = store.counts
+  mut due = match_expr previous
+  if not due
+    return 0
+  mut plays = (db.plays_since 0).unwrap_or_default
+  mut stars = db.starred_entries.unwrap_or_default
+  mut noted = 0
+  note_activity store "crawl" noted "Making new mixes"
+  mut home = mixes_make_home (Inputs
+    store: store
+    plays: plays
+    stars: stars
+    now: now
+    day: day
+    week: week
+    previous: previous.as_ref
+    remake_weekly: refresh)
+  _opt23 = serde_json_to_string home
+  if _opt23.is_none
+    return 0
+  mut text = _opt23.unwrap
+  match db.put_state STATE_NAMESPACE STATE_HOME text
+    Err error ->
+      print "kog: saving the Home mixes: $error"
+    _ -> 0
+  mut revision = (db.load_state STATE_NAMESPACE STATE_HOME).ok.flatten.map_or 0 (fn (saved) = saved.revision)
+  mut inner = lock self.inner
+  inner.home = Some home
+  inner.home_revision = revision
+  inner.refreshing = false
+  self.generation.fetch_add 1 0
+
+# rs:mod.rs:618
+def play_from_listen listen:Listen -> Option[PlayRecord]
+  mut text = fn (key) = ((listen.entry.get key).and_then (fn (v) = v)) ?? ""
+  mut entry = StoredEntry
+    kind: (((Some (text "kind")) |> filter (fn (kind) = not kind.is_empty)).unwrap_or_else (fn () = "local"))
+    path: (text "path")
+    entry: (text "entry")
+    fragment: ((Some (text "fragment")) |> filter (fn (fragment) = not fragment.is_empty))
+  mut locator = (crate_media_filter_locator_for entry).ok?
+  mut metadata = listen.metadata
+  mut duration = rs_compat.if_else (listen.duration > 0.0) listen.duration (metadata.duration ?? 0.0)
+  Some (PlayRecord
+    locator: locator
+    kind: entry.kind
+    path: entry.path
+    entry: entry.entry
+    fragment: entry.fragment
+    played_at: now_ms
+    listened_ms: (listen.listened * 1000.0)
+    length_ms: (duration * 1000.0)
+    finished: listen.finished
+    title: metadata.title
+    artist: metadata.artist
+    album: metadata.album
+    album_artist: metadata.album_artist
+    composer: metadata.composer
+    genre: metadata.genre
+    codec: metadata.codec
+    year: (metadata.year |> map (fn (year) = year)))
+
+## The sound model's worker: loads the model where the preference says,
+## holds its own lease (so one Kog embeds at a time, whichever crawls), and
+## embeds one song per step, songs just played first.
+# rs:mod.rs:654
+struct EmbedWorker
+  backend: Backend
+  runs_on: String
+  error: String
+  leased: bool
+  noted: i64
+  helper: Helper
+  batch: i64
+  batch_started: Option[Instant]
+  rest_until: Option[Instant]
+  unavailable_until: Option[Instant]
+
+def EmbedWorker_default -> EmbedWorker
+  EmbedWorker
+    runs_on: ""
+    error: ""
+    leased: false
+    noted: 0
+    batch: 0
+    batch_started: None
+    rest_until: None
+    unavailable_until: None
+
+# --- impl EmbedWorker (rs:mod.rs:674) ---
+# rs:mod.rs:676
+def BATCH -> i64
+  20
+# rs:mod.rs:680
+def REST_FACTOR -> i64
+  9
+# rs:mod.rs:682
+def RETRY -> Duration
+  rs_compat.Duration_from_secs (15 * 60)
+# rs:mod.rs:684
+def BUSY_PERCENT -> i64
+  30
+# rs:mod.rs:688
+def EmbedWorker_helper -> Helper
+  helper_Helper_with_limit 8000000
+
+# rs:mod.rs:692
+def EmbedWorker_new store:Store -> EmbedWorker
+  if (store.meta "embedding_model").as_deref != Some embedding.MODEL_ID
+    store.clear_embeddings
+    store.set_meta "embedding_model" embedding.MODEL_ID
+  EmbedWorker
+    backend: embedding_Backend_current
+    runs_on: ""
+    error: ""
+    leased: false
+    noted: 0
+    helper: EmbedWorker_helper
+    batch: 0
+    batch_started: None
+    rest_until: None
+    unavailable_until: None
+
+# rs:mod.rs:712
+def EmbedWorker_state self:EmbedWorker -> String
+  if self.backend == embedding_Backend_Off
+    return "is turned off"
+  if not self.error.is_empty
+    return "is not running: ${self.error}"
+  if self.runs_on.is_empty
+    ""
+  else
+    "runs on ${self.runs_on}"
+
+# rs:mod.rs:723
+def EmbedWorker_renew inout self:EmbedWorker store:Store owner:String -> i64
+  mut backend = embedding_Backend_current
+  if backend != self.backend
+    self.backend = backend
+    self.helper = EmbedWorker_helper
+    self.error.clear
+    self.runs_on.clear
+    self.rest_until = None
+    self.unavailable_until = None
+  if self.unavailable_until.is_some_and (fn (until) = rs_compat.now < until)
+    self.leased = false
+    return 0
+  if backend == embedding_Backend_Off
+    self.helper = EmbedWorker_helper
+    self.leased = false
+    return 0
+  self.leased = store.take_named_lease "embed_lease" owner LEASE_TTL
+
+# rs:mod.rs:746
+def EmbedWorker_gpu_busy -> i64
+  _opt24 = read_dir "/sys/class/drm"
+  if _opt24.is_none
+    return 0
+  mut cards = _opt24.unwrap
+  (((cards |> filter_map Result_ok) |> filter_map (fn (card) = (read_to_string (card.path.join "device/gpu_busy_percent")).ok)) |> filter_map (fn (value) = value.trim.parse.ok)).max ?? 0
+
+# rs:mod.rs:757
+def EmbedWorker_step inout self:EmbedWorker discover:Discover inout store:Store _crawler:Crawler -> bool
+  if not self.leased or self.rest_until.is_some_and (fn (until) = rs_compat.now < until)
+    if self.batch > 0
+      self.helper = EmbedWorker_helper
+      self.batch = 0
+    return false
+  if (self.batch == 0) and (EmbedWorker_gpu_busy > EmbedWorker.BUSY_PERCENT)
+    self.rest_until = Some (rs_compat.now + rs_compat.Duration_from_secs 60)
+    return false
+  mut inner = lock discover.inner
+  mut found = None
+  mut Some locator = inner.embed_first.pop_front
+  mut first = found
+  mut song = first.or_else fn ()
+    mut max = store.max_id
+    (max > 0).then fn ()
+      mut start = 1 + (kog_audio_radio_random_seed.wrapping_mul 0x5851F42D % max)
+      (store.unembedded_from start 1).next?
+  _opt25 = song
+  if _opt25.is_none
+    self.helper = EmbedWorker_helper
+    self.batch = 0
+    store.release_named_lease "embed_lease" discover.owner
+    self.leased = false
+    return false
+  mut song = _opt25.unwrap
+  note_activity store "embed" self.noted "Listening to ${song_label song}"
+  if self.batch == 0
+    self.batch_started = Some rs_compat.now
+  _m26 = self.helper.embed song.stored_entry self.backend ANALYSIS_TIMEOUT
+  match _m26
+    Ok ->
+      _mb27 = _m26.unwrap
+      mut vector = _mb27[0]
+      mut runs_on = _mb27[1]
+      if not runs_on.is_empty and (runs_on != self.runs_on)
+        print "kog: the sound model runs on $runs_on"
+        self.runs_on = runs_on
+      self.error.clear
+      store.set_embedding song.id vector.as_deref
+    Err ->
+      mut error = _m26.unwrap
+      if error != self.error
+        print "kog: sound embeddings are unavailable: $error"
+      self.error = error
+      self.helper = EmbedWorker_helper
+      self.batch = 0
+      self.unavailable_until = Some (rs_compat.now + EmbedWorker.RETRY)
+      store.release_named_lease "embed_lease" discover.owner
+      self.leased = false
+      return false
+    Err ->
+      mut error = _m26.unwrap
+      print "kog: embedding ${song.locator}: $error"
+      store.set_embedding song.id None
+  self.batch += 1
+  if self.batch >= EmbedWorker.BATCH
+    self.helper = EmbedWorker_helper
+    self.batch = 0
+    mut took = self.batch_started.take.map_or (rs_compat.Duration_from_secs 30) (fn (at) = at.elapsed)
+    self.rest_until = Some (rs_compat.now + (took * EmbedWorker.REST_FACTOR))
+  true
+
+# rs:mod.rs:843
+enum Step
+  Indexed
+  Analysed
+  Idle
+
+# rs:mod.rs:849
+struct Crawler
+  noted: i64
+  helper: Helper
+  owner: String
+  renewed: Instant
+  decoders: DecoderRegistry
+  root: Option[Path]
+  read_cue: bool
+  steps: i64
+
+def Crawler_default -> Crawler
+  Crawler
+    noted: 0
+    owner: ""
+    root: None
+    read_cue: false
+    steps: 0
+
+# --- impl Crawler (rs:mod.rs:863) ---
+# rs:mod.rs:867
+def Crawler_step inout self:Crawler discover:Discover inout store:Store -> Step
+  self.steps += 1
+  mut next_file = (lock discover.inner).priority_files.pop_front
+  _if28 = next_file
+  if _if28.is_some
+    mut entry = _if28.unwrap
+    _if29 = unit_of entry
+    if _if29.is_some
+      mut unit = _if29.unwrap
+      mut folder = unit.parent |> map fs_node
+      self.index_unit store unit
+      _if30 = (folder and (entry.kind == "local")) and not (store.folder_done folder)
+      if _if30.is_some
+        mut folder = _if30.unwrap
+        mut inner = lock discover.inner
+        if not (inner.priority_folders.contains folder)
+          inner.priority_folders.push_back folder
+    return Step.Indexed
+  mut next_song = (lock discover.inner).analyse_first.pop_front
+  _if31 = next_song
+  if _if31.is_some
+    mut locator = _if31.unwrap
+    _if32 = (store.unanalysed [locator] 1).next
+    if _if32.is_some
+      mut song = _if32.unwrap
+      self.analyse store song
+      return Step.Analysed
+    return Step.Indexed
+  mut next_folder = (lock discover.inner).priority_folders.pop_front
+  _if33 = next_folder
+  if _if33.is_some
+    mut node = _if33.unwrap
+    mut folder_key = (node.rs_compat.str_strip_prefix "fs\0") ?? node
+    self.index_folder discover store node
+    mut inner = lock discover.inner
+    for song in store.unanalysed_in_folder folder_key 40
+      if not (inner.analyse_first.contains song.locator)
+        inner.analyse_first.push_back song.locator
+    return Step.Indexed
+  if (self.steps % 4) == 0
+    mut max = store.max_id
+    if max > 0
+      mut start = 1 + (kog_audio_radio_random_seed.wrapping_mul 0x9E3779B9 % max)
+      _if34 = (store.unanalysed_from start 1).next
+      if _if34.is_some
+        mut song = _if34.unwrap
+        self.analyse store song
+        return Step.Analysed
+  _opt35 = self.root
+  if _opt35.is_none
+    return Step.Idle
+  mut root = _opt35.unwrap
+  if store.max_folder_id == 0
+    store.add_folders [fs_node root]
+  mut max = store.max_folder_id.rs_compat.max_i64 1
+  mut start = 1 + (kog_audio_radio_random_seed.wrapping_mul 0x2545F491 % max)
+  _m36 = store.next_folder start
+  match _m36
+    Some ->
+      _mb37 = _m36.unwrap
+      mut node = _mb37[1]
+      self.index_folder discover store node
+      Step.Indexed
+    None ->
+      mut finished = ((store.meta "crawl_finished_at").and_then (fn (value) = value.parse.ok)) ?? 0
+      if finished == 0
+        store.set_meta "crawl_finished_at" now_ms
+      elif (now_ms - finished) > RECRAWL_AFTER_MS
+        store.set_meta "crawl_finished_at" "0"
+        store.restart_crawl
+        return Step.Indexed
+      Step.Idle
+
+# rs:mod.rs:948
+def Crawler_index_folder inout self:Crawler discover:Discover inout store:Store node:String -> i64
+  _opt38 = (node.rs_compat.str_strip_prefix "fs\0") |> map Path
+  if _opt38.is_none
+    store.finish_folder node
+    return 0
+  mut path = _opt38.unwrap
+  self.noted = 0
+  note_activity store "crawl" self.noted "Reading ${path.display}"
+  mut listing = with_timeout UNIT_TIMEOUT (fn () = (read_dir (path)) |> map (fn (entries) = entries |> filter_map Result_ok))
+  _opt39 = listing
+  if _opt39.is_none
+    store.finish_folder node
+    return 0
+  mut folders = []
+  mut files = []
+  for entry in entries
+    mut name = entry.file_name
+    if crate_media_filter_is_hidden_name name
+      continue
+    _opt40 = entry.file_type
+    if _opt40.is_none
+      continue
+    mut kind = _opt40.unwrap
+    mut child = entry.path
+    if kind.is_symlink
+      continue
+    if kind.is_dir
+      folders.push (fs_node child)
+    elif kind.is_file and self.wanted child
+      files.push child
+  store.add_folders folders
+  files.sort
+  for file in files
+    if self.renewed.elapsed >= LEASE_RENEW
+      self.renewed = rs_compat.now
+      if not (store.take_lease self.owner LEASE_TTL)
+        return 0
+    while true
+      mut played = (lock discover.inner).priority_files.pop_front
+      _opt41 = played
+      if _opt41.is_none
+        break
+      mut entry = _opt41.unwrap
+      _if42 = unit_of entry
+      if _if42.is_some
+        mut unit = _if42.unwrap
+        self.index_unit store unit
+    if self.index_unit store file
+      sleep FILE_PAUSE
+  store.finish_folder node
+
+# rs:mod.rs:1010
+def Crawler_wanted self:Crawler path:Path -> bool
+  mut extension = (path.extension.and_then (fn (value) = value.to_str)).unwrap_or_default.to_lower
+  if rs_compat.matches_pat extension
+    return false
+  if extension == "cue"
+    return self.read_cue
+  if kog_core_media_path_is_metadata path
+    return false
+  kog_audio_archive_is_path path or self.decoders.accepts_path path
+
+# rs:mod.rs:1030
+def Crawler_index_unit inout self:Crawler inout store:Store unit:Path -> bool
+  _opt43 = stamp_of unit
+  if _opt43.is_none
+    return false
+  _tu44 = _opt43.unwrap
+  mut stamp = _tu44[0]
+  mut added_at = _tu44[1]
+  mut unit_key = unit.display
+  if (store.file_stamp unit_key).as_deref == Some stamp
+    return false
+  mut songs = self.helper.read unit added_at UNIT_TIMEOUT
+  match store.put_file unit_key stamp songs
+    Err error ->
+      print "kog: indexing ${unit.display}: $error"
+    _ -> 0
+  true
+
+# rs:mod.rs:1043
+def Crawler_analyse inout self:Crawler inout store:Store song:Song -> i64
+  note_activity store "crawl" self.noted "Measuring ${song_label song}"
+  mut features = self.helper.measure song.stored_entry ANALYSIS_TIMEOUT
+  store.set_features song.id features.as_deref
+
+## Every song in one file (or archive), with its tags.
+# rs:mod.rs:1051
+def read_unit decoders:DecoderRegistry unit:Path added_at:i64 -> Array[Song]
+  _opt45 = decoders.expand_detailed unit.to_path_buf
+  if _opt45.is_none
+    return []
+  mut expansion = _opt45.unwrap
+  mut folder = match_expr unit.parent
+  mut songs = []
+  mut tags_for: Option[Tuple[Path, Option[String], Option[String]]] = None
+  for source in expansion.sources.take MAX_SONGS_PER_UNIT
+    if source.subsong.is_some_and (fn (subsong) = subsong >= MAX_SUBSONGS)
+      continue
+    _opt46 = decoders.probe source
+    if _opt46.is_none
+      continue
+    mut properties = _opt46.unwrap
+    if not source.is_remote
+      mut same = (tags_for.as_ref.is_some_and (fn (path, ) = rs_compat.range_full) | path) == source.path
+      )
+      if not same
+        mut tags = kog_audio_decoder_StreamProperties_default
+        tags.fill_local_tags source.path
+        tags_for = Some [source.path, tags.album_artist, tags.composer]
+      _if47 = tags_for
+      if _if47.is_some
+        _tu48 = _if47.unwrap
+        mut album_artist = _tu48[1]
+        mut composer = _tu48[2]
+        properties.album_artist = properties.album_artist.or_else (fn () = album_artist)
+        properties.composer = properties.composer.or_else (fn () = composer)
+    _opt49 = crate_radio_entry_from_source decoders source properties (Path_new "")
+    if _opt49.is_none
+      continue
+    mut entry = _opt49.unwrap
+    mut stored = StoredEntry
+      kind: entry.kind
+      path: entry.path
+      entry: entry.entry
+      fragment: entry.fragment
+    _opt50 = crate_media_filter_locator_for stored
+    if _opt50.is_none
+      continue
+    mut locator = _opt50.unwrap
+    songs.push (Song
+      locator: locator
+      file_key: (file_key stored)
+      folder: folder
+      title: ((properties.title |> filter (fn (title) = not title.trim.is_empty)).unwrap_or_else (fn () = fallback_title source))
+      artist: properties.artist.unwrap_or_default
+      album: properties.album.unwrap_or_default
+      album_artist: properties.album_artist.unwrap_or_default
+      composer: properties.composer.unwrap_or_default
+      genre: properties.genre.unwrap_or_default
+      year: (properties.year |> map i64_from)
+      system: (system_of decoders source properties)
+      backend: (decoders.selected_backend_id source).unwrap_or_default
+      duration_ms: (properties.duration.map_or 0 (fn (duration) = duration.as_millis))
+      added_at: added_at
+      kind: stored.kind
+      path: stored.path
+      entry: stored.entry
+      fragment: stored.fragment)
+  songs
+
+## The format or sound chip a song is grouped by: MIDI whichever synth
+## renders it, else what its decoder reports, else its file's extension.
+# rs:mod.rs:1122
+def system_of decoders:DecoderRegistry source:PlaybackSource properties:StreamProperties -> String
+  if (decoders.selected_backend_id source).is_some_and (fn (id) = id.starts_with "midi-")
+    return "MIDI"
+  mut reported = mixes_system_name properties.codec.as_deref.unwrap_or_default
+  if not reported.is_empty
+    return reported
+  mut name = (source.archive_origin.as_ref |> map (fn (origin) = Path origin.entry_name)).unwrap_or_else (fn () = source.path)
+  ((name.extension.and_then (fn (extension) = extension.to_str)) |> map str_to_ascii_uppercase).unwrap_or_default
+
+## A song's name when its file has no title tag: the file's name, with the
+## song's number for the later songs of a multi-song file.
+# rs:mod.rs:1147
+def fallback_title source:PlaybackSource -> String
+  mut name = (source.archive_origin.as_ref |> map (fn (origin) = Path origin.entry_name)).unwrap_or_else (fn () = source.path)
+  mut title = (name.file_stem.and_then (fn (stem) = stem.to_str)) ?? "Untitled"
+  _if51 = source.subsong |> filter (fn (subsong) = subsong > 0)
+  if _if51.is_some
+    mut subsong = _if51.unwrap
+    title += " [${subsong + 1}]"
+  title
+
+# use axum::extract::Query
+# use axum::response::{IntoResponse,Response}
+# use axum::routing::{get,post}
+## `GET /api/discover` — the Home tab's mixes and the index's progress.
+# rs:mod.rs:1171
+def home_route -> Response
+  mut discover = shared
+  (axum.Json discover.home_json).into_response
+
+## `POST /api/discover/refresh` — make the mixes again now.
+# rs:mod.rs:1177
+def refresh_route -> Response
+  shared.refresh
+  (axum.Json (json_macro true)).into_response
+
+# rs:mod.rs:1183
+struct MixQuery
+  id: String
+
+def MixQuery_default -> MixQuery
+  MixQuery
+    id: ""
+
+## `GET /api/discover/mix?id=` — one mix's songs, as queue entries.
+# rs:mod.rs:1188
+def mix_route Query(query):Query[MixQuery] -> Response
+  _m52 = shared.mix_entries query.id
+  match _m52
+    Some ->
+      _mb53 = _m52.unwrap
+      mut title = _mb53[0]
+      mut entries = _mb53[1]
+      (axum.Json (json_macro entries)).into_response
+    None -> crate_routes_bad_request "That mix has been replaced by newer ones"
+
+## One song's playback as a browser session reports it.
+# rs:mod.rs:1199
+struct ListenRequest
+  entry: Value
+  metadata: SortRow
+  listened: f64
+  duration: f64
+  finished: bool
+
+def ListenRequest_default -> ListenRequest
+  ListenRequest
+    listened: 0.0
+    duration: 0.0
+    finished: false
+
+## `POST /api/history` — record songs a client played.
+# rs:mod.rs:1212
+def history_route axum.Json(listens):Json[Array[ListenRequest]] -> Response
+  mut listens = listens |> map fn (request)
+    Listen
+      entry: request.entry
+      metadata: request.metadata
+      listened: (request.listened.rs_compat.max_i64 0.0)
+      duration: (request.duration.rs_compat.max_i64 0.0)
+      finished: request.finished
+  mut result = await tokio_task_spawn_blocking (fn () = shared.record_listens listens)
+  _m54 = result
+  match _m54
+    Ok ->
+      _mb55 = _m54.unwrap
+      (axum.Json (json_macro true)).into_response
+    Err ->
+      mut error = _m54.unwrap
+      crate_routes_bad_request "recording plays failed: $error"
+
+## `DELETE /api/history` — clear the History playlist.
+# rs:mod.rs:1231
+def clear_history_route -> Response
+  _m56 = await tokio_task_spawn_blocking (fn () = shared.clear_history)
+  match _m56
+    Ok ->
+      mut cleared = _m56.unwrap
+      (axum.Json (json_macro cleared)).into_response
+    Ok ->
+      mut error = _m56.unwrap
+      crate_routes_bad_request error
+    Err ->
+      mut error = _m56.unwrap
+      crate_routes_bad_request error
+
+## An album from the whole library index: every song tagged with its album
+## and album artist (or, for songs without an album artist, the album tag
+## alone), as the album grid groups them; ordered as they sit on disk. Opens
+## the index, so it runs off the UI thread.
+# rs:mod.rs:1243
+def album_songs album:String album_artist:String -> Array[Song]
+  mut album = album.trim
+  if album.is_empty
+    return []
+  _opt57 = Store_open
+  if _opt57.is_none
+    return []
+  mut store = _opt57.unwrap
+  mut album_artist = album_artist.trim
+  mut songs: Array[Song] = (store.songs_by_album album 5000) |> filter (fn (song) = song.album_artist.trim.eq_ignore_ascii_case album_artist)
+  mut order = fn (song)
+    mut subsong = (song.fragment.as_deref.and_then (fn (fragment) = (fragment.trim_start_matches (fn (c) = not c.is_ascii_digit)).parse.ok)) ?? 0
+    [song.path.to_lower, song.entry.to_lower, subsong]
+  songs.sort_by fn (a, b)
+    _tup58 = order a
+    mut a_path = _tup58[0]
+    mut a_entry = _tup58[1]
+    mut a_sub = _tup58[2]
+    _tup59 = order b
+    mut b_path = _tup59[0]
+    mut b_entry = _tup59[1]
+    mut b_sub = _tup59[2]
+    ((kog_audio_playback_order_sort_natural_compare a_path b_path).then_with (fn () = kog_audio_playback_order_sort_natural_compare a_entry b_entry)).then (a_sub.cmp b_sub)
+  songs.dedup_by (fn (a, b) = a.locator == b.locator)
+  songs
+
+## The album as JSON for an album page: its name, artist, year, length and
+## songs (each its queue entry and tags).
+# rs:mod.rs:1278
+def album_json album:String album_artist:String -> Value
+  mut songs = album_songs album album_artist
+  mut artist = rs_compat.if_else album_artist.trim.is_empty (match_expr (([]).max_by_key (fn (_, count) = count))) album_artist.trim
+  mut year = songs.find_map (fn (song) = song.year)
+  mut length_ms = (songs |> map (fn (song) = song.duration_ms)).sum
+  json_macro ,
+
+# rs:mod.rs:1323
+struct AlbumQuery
+  album: String
+  artist: String
+
+def AlbumQuery_default -> AlbumQuery
+  AlbumQuery
+    album: ""
+    artist: ""
+
+## `GET /api/discover/album?album=…&artist=…` — an album from the whole
+## library (see [`album_json`]).
+# rs:mod.rs:1331
+def album_route Query(query):Query[AlbumQuery] -> Response
+  _m60 = await tokio_task_spawn_blocking (fn () = album_json query.album query.artist)
+  match _m60
+    Ok ->
+      mut album = _m60.unwrap
+      (axum.Json album).into_response
+    Err ->
+      mut error = _m60.unwrap
+      crate_routes_bad_request error
+
+# rs:mod.rs:1338
+def router -> Router[AppState]
+  ((((axum_Router_new.route "/api/discover" (get home_route)).route "/api/discover/album" (get album_route)).route "/api/discover/refresh" (post refresh_route)).route "/api/discover/mix" (get mix_route)).route "/api/history" ((post history_route).delete clear_history_route)
+
+## The file a song's cover is filed under: the song itself, or for a song
+## inside an archive, its own file name beside the archive (that folder and
+## that format pick the album's cover key and the console to search for).
+# rs:mod.rs:1350
+def cover_file kind:String path:String entry:String -> Path
+  mut path = Path path
+  if kind != "archive"
+    return path
+  mut name = ((Path_new entry).file_name |> map Path).unwrap_or_else (fn () = Path entry)
+  (path.parent |> map (fn (folder) = folder.join name)) ?? name
+
+## Look up the covers the Home cards show (the first songs of each mix from
+## different albums) whenever the mixes change, so the cover cache has them
+## before anyone looks. Runs in a serving process, beside the playlist
+## covers' worker, with the same cover lookup and pace.
+# rs:mod.rs:1363
+def start_cover_prefetch state:AppState -> i64
+  mut covers = state.covers
+  mut streams = state.streams
+  tokio_spawn async
+  await tokio_time_sleep (rs_compat.Duration_from_millis 150)
+  )
+

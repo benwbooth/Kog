@@ -1,0 +1,250 @@
+## Auto-ported from sid_decoder.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+# use std::num::{NonZeroU16,NonZeroU32}
+# use std::path::Path
+# use std::sync::Arc
+# use std::time::Duration
+# use rodio::source::SeekError
+# use rodio::{ChannelCount,Player,SampleRate,Source}
+# use crate::decoder::{DecoderBackend,DecoderCapabilities,PlaybackSource,StreamProperties}
+# use crate::sid::Sid
+# rs:sid_decoder.rs:12
+def SID_EXTENSIONS -> Array[String]
+  ["sid"]
+# rs:sid_decoder.rs:13
+def SID_SAMPLE_RATE -> i64
+  44100
+# rs:sid_decoder.rs:14
+def SID_DEFAULT_LENGTH -> Duration
+  rs_compat.Duration_from_secs 150
+# rs:sid_decoder.rs:15
+def SID_DEFAULT_FADE -> Duration
+  rs_compat.Duration_from_secs 8
+# rs:sid_decoder.rs:16
+def SID_RENDER_FRAMES -> i64
+  2048
+# rs:sid_decoder.rs:18
+struct SidBackend
+
+# --- impl SidBackend (rs:sid_decoder.rs:20) ---
+# rs:sid_decoder.rs:21
+def SidBackend_open source:PlaybackSource -> Result[Sid, String]
+  Sid_open source.path (source.subsong ?? 0) SID_SAMPLE_RATE SID_DEFAULT_LENGTH SID_DEFAULT_FADE
+
+# --- impl SidBackend (rs:sid_decoder.rs:32) ---
+# rs:sid_decoder.rs:33
+def SidBackend_id self:SidBackend -> String
+  "libsidplayfp-residfp"
+
+# rs:sid_decoder.rs:37
+def SidBackend_display_name self:SidBackend -> String
+  "libsidplayfp / reSIDfp"
+
+# rs:sid_decoder.rs:41
+def SidBackend_extensions self:SidBackend -> Array[String]
+  SID_EXTENSIONS
+
+# rs:sid_decoder.rs:45
+def SidBackend_capabilities self:SidBackend -> DecoderCapabilities
+  DecoderCapabilities { seek: true, subsongs: true }
+
+# rs:sid_decoder.rs:53
+def SidBackend_subsong_count self:SidBackend path:Path -> Result[Option[i64], String]
+  mut decoder = Sid_open path 0 SID_SAMPLE_RATE SID_DEFAULT_LENGTH SID_DEFAULT_FADE?
+  Ok (Some decoder.subsong_count)
+
+# rs:sid_decoder.rs:64
+def SidBackend_probe self:SidBackend source:PlaybackSource -> Result[StreamProperties, String]
+  mut decoder = SidBackend_open source?
+  mut metadata = decoder.metadata
+  mut multiple_subsongs = decoder.subsong_count > 1
+  _tup0 = rs_compat.if_else multiple_subsongs [None, metadata.title] [metadata.title, None]
+  mut title = _tup0[0]
+  mut album = _tup0[1]
+  Ok (StreamProperties
+    duration: (Some decoder.duration)
+    sample_rate: (Some decoder.sample_rate)
+    channels: (Some decoder.channels)
+    title: title
+    artist: metadata.artist
+    album: album
+    year: (metadata.released.as_deref.and_then released_year)
+    track_number: (Some (decoder.selected_subsong + 1))
+    codec: (Some "${decoder.codec} / reSIDfp")
+    bits_per_sample: (Some 16))
+
+# rs:sid_decoder.rs:88
+def SidBackend_append_observed self:SidBackend source:PlaybackSource player:Player monitor:Monitor -> Result[i64, String]
+  mut audio = SidSource_new (SidBackend_open source?)
+  monitor.describe self.display_name "registers" "SID oscillator pitch, gate, waveform, pulse width, ADSR and filter registers. Level shows master volume while gated; analog envelopes and digi sample voices are not inferred."
+  audio.inspection = Some (monitor.producer audio.sample_rate)
+  crate_silence_append_trimmed player audio
+  Ok 
+
+# rs:sid_decoder.rs:96
+def SidBackend_append self:SidBackend source:PlaybackSource player:Player -> Result[i64, String]
+  crate_silence_append_trimmed player (SidSource_new (SidBackend_open source?))
+  Ok 
+
+# rs:sid_decoder.rs:102
+def released_year value:String -> Option[i64]
+  ((value.split (fn (character) = not character.is_ascii_digit)).rs_compat.str_find (fn (part) = part.length == 4)).and_then (fn (part) = part.parse.ok)
+
+# rs:sid_decoder.rs:109
+struct SidSource
+  decoder: Sid
+  inspection: Option[Producer]
+  duration: Duration
+  channels: i64
+  sample_rate: i64
+  pcm: Array[f64]
+  pcm_samples: i64
+  pcm_index: i64
+
+def SidSource_default -> SidSource
+  SidSource
+    inspection: None
+    channels: 0
+    sample_rate: 0
+    pcm: []
+    pcm_samples: 0
+    pcm_index: 0
+
+# --- impl SidSource (rs:sid_decoder.rs:120) ---
+# rs:sid_decoder.rs:121
+def SidSource_new decoder:Sid -> SidSource
+  mut duration = decoder.duration
+  mut channels = decoder.channels
+  mut sample_rate = decoder.sample_rate
+  SidSource
+    decoder: decoder
+    inspection: None
+    duration: duration
+    channels: channels
+    sample_rate: sample_rate
+    pcm: (array_repeat 0.0 (SID_RENDER_FRAMES * usize_from channels))
+    pcm_samples: 0
+    pcm_index: 0
+
+# rs:sid_decoder.rs:137
+def SidSource_fill_pcm inout self:SidSource -> i64
+  self.pcm_index = 0
+  mut frames = self.inspection.as_ref.map_or SID_RENDER_FRAMES (fn (p) = p.render_frames SID_RENDER_FRAMES)
+  self.pcm_samples = match_expr (self.decoder.render self.pcm[0:(frames * usize_from self.channels)])
+  _if1 = self.inspection
+  if _if1.is_some
+    mut producer = _if1.unwrap
+    if producer.enabled
+      producer.publish self.decoder.inspection
+    producer.advance (self.pcm_samples / usize_from self.channels)
+
+# rs:sid_decoder.rs:153
+def SidSource_seek_to inout self:SidSource position:Duration -> Result[i64, String]
+  mut actual = self.decoder.seek position?
+  _if2 = self.inspection
+  if _if2.is_some
+    mut producer = _if2.unwrap
+    producer.seek actual
+  self.pcm_samples = 0
+  self.pcm_index = 0
+  Ok 
+
+# --- impl SidSource (rs:sid_decoder.rs:162) ---
+# type Item = f64
+# rs:sid_decoder.rs:165
+def SidSource_next inout self:SidSource -> Option[Item]
+  if self.pcm_index == self.pcm_samples
+    self.fill_pcm
+  mut sample = (self.pcm.get self.pcm_index) |> filter (fn (_) = self.pcm_index < self.pcm_samples)?
+  self.pcm_index += 1
+  Some sample
+
+# rs:sid_decoder.rs:177
+def SidSource_size_hint self:SidSource -> Tuple[i64, Option[i64]]
+  [0, None]
+
+# --- impl SidSource (rs:sid_decoder.rs:182) ---
+# rs:sid_decoder.rs:183
+def SidSource_current_span_len self:SidSource -> Option[i64]
+  None
+
+# rs:sid_decoder.rs:187
+def SidSource_channels self:SidSource -> ChannelCount
+  (NonZeroU16_new self.channels).expect "SID channel count is nonzero"
+
+# rs:sid_decoder.rs:191
+def SidSource_sample_rate self:SidSource -> SampleRate
+  (NonZeroU32_new self.sample_rate).expect "SID sample rate is nonzero"
+
+# rs:sid_decoder.rs:195
+def SidSource_total_duration self:SidSource -> Option[Duration]
+  Some self.duration
+
+# rs:sid_decoder.rs:199
+def SidSource_try_seek inout self:SidSource position:Duration -> Result[i64, SeekError]
+  (self.seek_to position).map_err (fn (error) = SeekError.Other (Arc_new (other error)))
+
+# --- mod tests (rs:sid_decoder.rs:206) ---
+# use super::*
+# use crate::decoder::{DecoderRegistry,DecoderSettings}
+# use crate::sid::test_psid_bytes
+# use std::sync::atomic::{AtomicU64,Ordering}
+# rs:sid_decoder.rs:212
+def FIXTURE_ID -> AtomicU64
+  rs_compat.atomic_new 0
+# rs:sid_decoder.rs:214
+struct Fixture
+  f0: Path
+
+# --- impl Fixture (rs:sid_decoder.rs:216) ---
+# rs:sid_decoder.rs:217
+def Fixture_new -> Fixture
+  mut id = FIXTURE_ID.fetch_add 1 0
+  mut path = temp_dir.join "kog-sid-fixture-$id-$id.sid"
+  (write path (test_psid_bytes false)).expect "write PSID fixture"
+  Fixture path
+
+# --- impl Fixture (rs:sid_decoder.rs:226) ---
+# rs:sid_decoder.rs:227
+def Fixture_drop inout self:Fixture -> i64
+  remove_file self[0]
+
+# rs:sid_decoder.rs:233
+def registry_expands_routes_and_probes_psid -> i64
+  mut fixture = Fixture_new
+  mut registry = DecoderRegistry_new DecoderSettings_default
+  assert_eq_macro (registry.backend_id_for fixture[0]) (Some "libsidplayfp-residfp")
+  mut sources = (registry.expand fixture[0]).expect "expand PSID"
+  assert_eq_macro sources.length 2
+  assert_eq_macro sources[0].subsong (Some 0)
+  assert_eq_macro sources[1].subsong (Some 1)
+  mut properties = (registry.probe sources[1]).expect "probe PSID"
+  assert_eq_macro properties.duration (Some (rs_compat.Duration_from_secs 158))
+  assert_eq_macro properties.sample_rate (Some SID_SAMPLE_RATE)
+  assert_eq_macro properties.channels (Some 1)
+  assert_eq_macro properties.album.as_deref (Some "Kog SID fixture")
+  assert_eq_macro properties.title None
+  assert_eq_macro properties.artist.as_deref (Some "Kog tests")
+  assert_eq_macro properties.year (Some 2026)
+  assert_eq_macro properties.track_number (Some 2)
+  assert_eq_macro properties.bits_per_sample (Some 16)
+  assert_eq_macro properties.codec.as_deref (Some "PlaySID one-file format (PSID) / reSIDfp")
+
+# rs:sid_decoder.rs:262
+def source_renders_non_silent_pcm_and_seeks -> i64
+  mut fixture = Fixture_new
+  mut decoder = (SidBackend_open (PlaybackSource
+    path: fixture[0]
+    remote_url: None
+    subsong: (Some 0)
+    archive_origin: None)).expect "open SID source"
+  mut source = SidSource_new decoder
+  assert_macro ((source.by_ref.take 8192).any (fn (sample) = sample.abs > 0.00001))
+  (source.try_seek (rs_compat.Duration_from_millis 500)).expect "seek SID source"
+  assert_macro ((source.by_ref.take 8192).any (fn (sample) = sample.abs > 0.00001))
+

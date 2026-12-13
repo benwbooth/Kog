@@ -1,0 +1,19 @@
+## Auto-ported from SkinResizeGrip.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml:SkinResizeGrip.qml:5 (MouseArea)
+ui.MouseArea
+  id = root
+  mut targetWindow: Any = None
+  objectName = "skinResizeGrip"
+  width = 14
+  height = 14
+  anchors.right = parent.right
+  anchors.bottom = parent.bottom
+  z = 100
+  acceptedButtons = Qt.LeftButton
+  cursorShape = Qt.SizeFDiagCursor
+  # signal resizeRequested(int edges)
+  onPressed = resizeRequested(Qt.RightEdge | Qt.BottomEdge)
+  onResizeRequested = edges => targetWindow.startSystemResize(edges)

@@ -1,0 +1,77 @@
+## Auto-ported from AboutKog.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls
+# qml_import QtQuick . Layouts
+# qml:AboutKog.qml:5 (Window)
+ui.Window
+  palette:
+    # qml:AboutKog.qml:6 (KogPalette)
+    ui.KogPalette
+  id = root
+  objectName = "aboutKogWindow"
+  title = qsTr("About Kog")
+  width = 400
+  height = 280
+  minimumWidth = 340
+  minimumHeight = 260
+  color = palette.window
+  version: String = Qt.application.version Stamped by the build; empty in a source tree without git.
+  mut buildStamp: String = ""
+  # qml:AboutKog.qml:19
+  def open -> Any
+    { show() raise() requestActivate() }
+  # qml:AboutKog.qml:24 (Shortcut)
+  ui.Shortcut
+    sequence = "Escape"
+    enabled = root.visible
+    onActivated = root.hide()
+  # qml:AboutKog.qml:25 (ColumnLayout)
+  ui.Column
+    anchors.fill = parent
+    anchors.margins = 24
+    spacing = 12
+    # qml:AboutKog.qml:29 (Label)
+    ui.Label
+      text = qsTr("Kog")
+      font.pixelSize = 28
+      font.bold = true
+      Layout.alignment = Qt.AlignHCenter
+    # qml:AboutKog.qml:35 (Label)
+    ui.Label
+      objectName = "aboutVersion"
+      text = qsTr("Version %1").arg(root.version)
+      horizontalAlignment = Text.AlignHCenter
+      Accessible.name = text
+      Layout.fillWidth = true
+    # qml:AboutKog.qml:42 (Label)
+    ui.Label
+      objectName = "aboutBuild"
+      visible = root.buildStamp.length > 0
+      text = qsTr("Build %1").arg(root.buildStamp)
+      font.pixelSize = 11
+      color = palette.placeholderText
+      horizontalAlignment = Text.AlignHCenter
+      Accessible.name = text
+      Layout.fillWidth = true
+    # qml:AboutKog.qml:52 (Label)
+    ui.Label
+      text = qsTr("Music, chiptunes, and game audio.\nFree software licensed under GPL-3.0-or-later.")
+      wrapMode = Text.WordWrap
+      horizontalAlignment = Text.AlignHCenter
+      Layout.fillWidth = true
+    # qml:AboutKog.qml:58 (Item)
+    ui.Box
+      Layout.fillHeight = true
+    # qml:AboutKog.qml:59 (RowLayout)
+    ui.Row
+      Layout.alignment = Qt.AlignHCenter
+      # qml:AboutKog.qml:61 (Button)
+      ui.Button
+        text = qsTr("Project Website")
+        onClicked = Qt.openUrlExternally("https://github.com/benwbooth/Kog")
+      # qml:AboutKog.qml:65 (Button)
+      ui.Button
+        text = qsTr("Close")
+        onClicked = root.hide()

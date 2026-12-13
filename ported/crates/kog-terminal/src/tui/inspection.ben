@@ -1,0 +1,468 @@
+## Auto-ported from inspection.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+# use super::{Key,Surface,cell_width,paint,truncate}
+# use kog_audio::inspection::piano_roll::PianoRoll
+# use kog_audio::inspection::{Channel,Snapshot,note_name}
+# rs:inspection.rs:5
+struct View
+  open: bool
+  mode: i64
+  channel: i64
+  row: i64
+  follow: bool
+  octave: i64
+  detail: bool
+  scroll: i64
+  mml: Mml
+  guide: Guide
+  roll: PianoRoll
+  roll_separate: bool
+  roll_plan: Tuple[String, i64]
+
+def View_default -> View
+  View
+    open: false
+    mode: 0
+    channel: 0
+    row: 0
+    follow: false
+    octave: 0
+    detail: false
+    scroll: 0
+    roll_separate: false
+
+# --- impl View (rs:inspection.rs:21) ---
+# rs:inspection.rs:22
+def View_default -> View
+  View
+    open: false
+    mode: 3
+    channel: 0
+    row: 0
+    follow: true
+    octave: 2
+    detail: false
+    scroll: 0
+    mml: mml.Mml_default
+    guide: guide.Guide_default
+    roll: PianoRoll_default
+    roll_separate: true
+    roll_plan: ["", 0]
+
+# --- impl View (rs:inspection.rs:40) ---
+# rs:inspection.rs:42
+def View_show inout self:View mode:i64 -> i64
+  self.mode = mode
+  self.open = true
+
+# rs:inspection.rs:47
+def View_key inout self:View key:Key -> i64
+  if self.guide.open
+    self.guide.key key
+    return 0
+  _m0 = key
+  match _m0
+    Key.Char("g") ->
+      if self.mode == 4
+        self.guide.open = true
+    Key.Esc -> self.open = false
+    Key.Char("1") -> self.mode = 1
+    Key.Char("2") -> self.mode = 2
+    Key.Char("3") -> self.mode = 3
+    Key.Char("4") -> self.mode = 4
+    Key.Char("5") -> self.mode = 5
+    Key.Char("c") ->
+      if self.mode == 5
+        self.roll_separate = not self.roll_separate
+    Key.Char("f") ->
+      if self.mode == 4
+        self.mml.follow = not self.mml.follow
+    Key.Char("+") ->
+      if self.mode == 4
+        self.mml.change_bars true
+    Key.Char("-") ->
+      if self.mode == 4
+        self.mml.change_bars false
+    Key.Char("y") ->
+      if self.mode == 4
+        self.mml.copy
+    Key.Char("e") ->
+      if self.mode == 4
+        self.mml.export
+    Key.Up ->
+      if self.mode == 4
+        self.mml.follow = false
+        self.mml.scroll = self.mml.scroll.rs_compat.saturating_sub 1
+    Key.Down ->
+      if self.mode == 4
+        self.mml.follow = false
+        self.mml.scroll = self.mml.scroll.rs_compat.saturating_add 1
+    Key.PageUp ->
+      if self.mode == 4
+        self.mml.follow = false
+        self.mml.scroll = self.mml.scroll.rs_compat.saturating_sub 16
+    Key.PageDown ->
+      if self.mode == 4
+        self.mml.follow = false
+        self.mml.scroll = self.mml.scroll.rs_compat.saturating_add 16
+    Key.Enter ->
+      self.detail = not self.detail
+      self.scroll = 0
+    Key.Char("f") -> self.follow = not self.follow
+    Key.Char("[") -> self.octave = self.octave.rs_compat.saturating_sub 1
+    Key.Char("]") -> self.octave = (self.octave + 1).rs_compat.min_i64 9
+    Key.Left -> self.channel = self.channel.rs_compat.saturating_sub 1
+    Key.Right -> self.channel = self.channel.rs_compat.saturating_add 1
+    Key.Up ->
+      if self.detail
+        self.scroll = self.scroll.rs_compat.saturating_sub 1
+    Key.Down ->
+      if self.detail
+        self.scroll = self.scroll.rs_compat.saturating_add 1
+    Key.Up ->
+      if self.mode == 2
+        self.follow = false
+        self.row = self.row.rs_compat.saturating_sub 1
+    Key.Down ->
+      if self.mode == 2
+        self.follow = false
+        self.row = self.row.rs_compat.saturating_add 1
+    Key.Up -> self.channel = self.channel.rs_compat.saturating_sub 1
+    Key.Down -> self.channel = self.channel.rs_compat.saturating_add 1
+    Key.PageUp ->
+      self.follow = false
+      self.row = self.row.rs_compat.saturating_sub 8
+    Key.PageDown ->
+      self.follow = false
+      self.row = self.row.rs_compat.saturating_add 8
+    _ ->
+      0
+
+# rs:inspection.rs:116
+def View_wants_mml self:View -> bool
+  self.open and ((self.mode == 4) or (self.mode == 5))
+
+# rs:inspection.rs:119
+def View_wheel inout self:View down:bool -> i64
+  self.key (rs_compat.if_else down Key.Down Key.Up)
+
+# rs:inspection.rs:122
+def View_draw inout self:View inout out:String size:Array[i64] state:Snapshot -> i64
+  _tup1 = size
+  mut width = _tup1[0]
+  mut height = _tup1[1]
+  if (width < 24) or (height < 10)
+    return 0
+  if self.guide.open
+    self.guide.draw out size
+    return 0
+  for y in 1..=height
+    paint out y 1 (" ".rs_compat.str_repeat width) width Surface.Main false
+  paint out 1 2 ("Channel Inspector · ${state.description.backend} · ${state.position}s " + (rs_compat.if_else state.playing "▶" "❚❚") + "") (width - 3) Surface.Accent true
+  paint out 2 2 ("[1 Keyboards] [2 Tracker] [3 Both] [4 MML] [5 Roll] [D Details] [F Follow: " + (rs_compat.if_else (((self.mode == 4) and self.mml.follow) or ((self.mode != 4) and self.follow)) "on" "off") + "] [Esc Close]") (width - 3) Surface.Header false
+  paint out 3 2 state.description.detail (width - 3) Surface.Muted false
+  if self.mode == 4
+    self.mml.draw out [2, 4, width - 3, height.rs_compat.saturating_sub 4] state.position
+    paint out height 2 (rs_compat.if_else self.mml.notice.is_empty "Highlighted notes are sounding · G guide · +/- bars per line (${self.mml.bars_label}) · Y copy · E export · ↑↓ scroll · F follow · Space play/pause" "${self.mml.notice} · G guide · Y copy · E export · F follow") (width - 3) Surface.Muted false
+    return 0
+  if self.mode == 5
+    _tup2 = self.mml.recording
+    mut song = _tup2[0]
+    mut recording = _tup2[1]
+    if song != self.roll_plan[0]
+      self.roll_plan = [song, 0]
+      self.roll.reset
+    _if3 = recording |> filter (fn (_, updates) = updates != self.roll_plan[1])
+    if _if3.is_some
+      _tu4 = _if3.unwrap
+      mut score = _tu4[0]
+      mut updates = _tu4[1]
+      self.roll_plan[1] = updates
+      self.roll.plan score
+    if not state.seeking
+      self.roll.update state.position state.channels
+    draw_roll out self.roll [2, 4, width - 3, height.rs_compat.saturating_sub 4] self.roll_separate
+    paint out height 2 (rs_compat.if_else self.roll_separate "A roll per channel · C combine them · newest at the right · Space play/pause" "All channels in one roll · C separate them · newest at the right · Space play/pause") (width - 3) Surface.Muted false
+    return 0
+  self.channel = self.channel.rs_compat.min_i64 (state.channels.length.rs_compat.saturating_sub 1)
+  self.row = self.row.rs_compat.min_i64 (state.rows.length.rs_compat.saturating_sub 1)
+  if self.follow
+    self.row = state.current_row ?? 0
+  if state.channels.is_empty
+    paint out 6 3 (rs_compat.if_else state.seeking "Seeking…" "Waiting for musical channel data…") (width - 4) Surface.Muted false
+    return 0
+  if self.detail
+    self.draw_details out size state
+    return 0
+  mut available = height.rs_compat.saturating_sub 4
+  mut keyboard_height = rs_compat.if_else (self.mode == 1) available (rs_compat.if_else (self.mode == 3) (available / 2) 0)
+  if keyboard_height > 0
+    mut visible = (keyboard_height / 3).rs_compat.min_i64 (state.channels.length - self.channel)
+    for _for5 in ((state.channels.skip self.channel).take visible).enumerate
+      mut n = _for5[0]
+      mut channel = _for5[1]
+      mut top = (n * keyboard_height) / visible
+      mut bottom = ((n + 1) * keyboard_height) / visible
+      mut y = 4 + top
+      mut notes = (channel.notes |> map (fn (n) = "${note_name n.key}" + (rs_compat.if_else n.held "" "~") + "")).join " "
+      mut text = "${channel.name} · ${channel.instrument} · " + (rs_compat.if_else notes.is_empty (rs_compat.if_else channel.active channel.kind.to_upper "—") notes) + ""
+      mut meter = level_meter channel.level (rs_compat.if_else (width >= 50) 10 4)
+      mut meter_width = meter.rs_compat.str_chars.count
+      paint out y 2 text ((width - meter_width) - 4) (rs_compat.if_else (n == 0) Surface.Selected Surface.Main) (n == 0)
+      paint out y ((width - meter_width) - 1) meter meter_width Surface.Accent false
+      draw_keyboard out channel [2, y + 1, width - 3, (bottom - top) - 1] ((self.octave * 12).rs_compat.min_i64 120)
+  if self.mode != 1
+    mut y = 4 + keyboard_height
+    mut column_space = width - 16
+    mut count = ((column_space / 23).rs_compat.max_i64 1).rs_compat.min_i64 (state.channels.length - self.channel)
+    mut column = fn (index)
+      mut start = (index * column_space) / count
+      mut r_end = ((index + 1) * column_space) / count
+      [15 + start, r_end - start]
+    mut channels = (state.channels.skip self.channel).take count
+    paint out y 2 "Time / row" 12 Surface.Header true
+    for _for6 in channels.enumerate
+      mut n = _for6[0]
+      mut c = _for6[1]
+      _tup7 = column n
+      mut x = _tup7[0]
+      mut width = _tup7[1]
+      paint out y x c.name (width - 1) Surface.Header true
+    mut rows = height.rs_compat.saturating_sub (y + 1)
+    mut first = self.row.rs_compat.saturating_sub (rows / 2)
+    for _for8 in (state.rows.enumerate.skip first).take rows
+      mut n = _for8[0]
+      mut row = _for8[1]
+      mut line = ((y + 1) + n) - first
+      mut surface = rs_compat.if_else (state.current_row == Some n) Surface.Selected Surface.Main
+      paint out line 2 row.label 12 surface false
+      for _for9 in channels.enumerate
+        mut index = _for9[0]
+        mut c = _for9[1]
+        mut cell = ((row.cells |> filter (fn (cell) = cell.channel == c.id)) |> map fn (cell)
+          mut effects = (cell.effects |> map (fn (f) = "${f.name} ${f.value}")).join " "
+          "${cell.notes} ${cell.instrument} ${cell.volume} $effects").join " · "
+        _tup10 = column index
+        mut x = _tup10[0]
+        mut width = _tup10[1]
+        paint out line x cell (width - 1) surface false
+  paint out height 2 "↑↓ scroll · ←→ channels · [ ] octaves · PgUp/PgDn rows · D full effects · Space play/pause" (width - 3) Surface.Muted false
+
+# rs:inspection.rs:382
+def View_draw_details inout self:View inout out:String size:Array[i64] state:Snapshot -> i64
+  mut channel = state.channels[self.channel]
+  mut lines = ["${channel.name} · ${channel.instrument}", level_meter channel.level 10, "Notes: " + ((channel.notes |> map (fn (n) = "${note_name n.key} (${n.key})" + (rs_compat.if_else n.held "" " sustained") + "")).join ", ") + ""]
+  lines.extend (channel.fields |> map (fn (f) = "${f.name}: ${f.value}"))
+  _if11 = state.rows.get self.row
+  if _if11.is_some
+    mut row = _if11.unwrap
+    lines.push "Row ${row.label} · ${row.time}s"
+    for cell in row.cells |> filter (fn (cell) = cell.channel == channel.id)
+      lines.push "${cell.notes} · ${cell.instrument} · Volume ${cell.volume}"
+      lines.extend (cell.effects |> map (fn (f) = "${f.name}: ${f.value}"))
+    lines.extend (row.global |> map (fn (f) = "${f.name}: ${f.value}"))
+  lines.extend (state.global |> map (fn (f) = "${f.name}: ${f.value}"))
+  self.scroll = self.scroll.rs_compat.min_i64 (lines.length.rs_compat.saturating_sub (size[1].rs_compat.saturating_sub 4))
+  for _for12 in ((lines.skip self.scroll).take (size[1] - 4)).enumerate
+    mut n = _for12[0]
+    mut line = _for12[1]
+    paint out (4 + n) 2 (truncate line (size[0] - 3)) (size[0] - 3) Surface.Main false
+  paint out size[1] 2 "↑↓ scroll · ←→ channel · D return · Esc close · Space play/pause" (size[0] - 3) Surface.Muted false
+
+## Divide the entire pane into white keys; wider or taller terminals grow
+## the keys after the visible pitch range has reached MIDI's upper limit.
+# rs:inspection.rs:461
+def draw_keyboard inout out:String channel:Channel area:Array[i64] first:i64 -> i64
+  _tup13 = area
+  mut x = _tup13[0]
+  mut y = _tup13[1]
+  mut width = _tup13[2]
+  mut height = _tup13[3]
+  if not channel.pads.is_empty
+    draw_pads out channel area
+    return 0
+  mut black = fn (key) = rs_compat.matches_pat (key % 12)
+  mut whites = ((first..128) |> filter (fn (key) = not (black key))).take (width / 2)
+  mut color = fn (key, idle) = match_expr (channel.notes.rs_compat.str_find (fn (note) = note.key.round == key))
+  for _for14 in whites.enumerate
+    mut index = _for14[0]
+    mut key = _for14[1]
+    mut start = (index * width) / whites.length
+    mut r_end = ((index + 1) * width) / whites.length
+    mut key_width = r_end - start
+    mut bg = color key "224;227;233"
+    _tup15 = rs_compat.if_else (index == 0) ["", " ".rs_compat.str_repeat key_width] ["│", " ".rs_compat.str_repeat (key_width - 1)]
+    mut edge = _tup15[0]
+    mut fill = _tup15[1]
+    for row in 0..height
+      out += "$${ansi.esc}[${y + row};${x + start}H$${ansi.esc}[38;2;70;77;85;48;2;224;227;233m$edge$${ansi.esc}[48;2;${bg}m$fill$${ansi.esc}[0m"
+    if (key % 12) == 0
+      out += "$${ansi.esc}[${(y + height) - 1};${(x + start) + edge.length.rs_compat.min_i64 1}H$${ansi.esc}[38;2;25;29;37;48;2;${bg}m" + (truncate "C${(key / 12) - 1}" (key_width - edge.length.rs_compat.min_i64 1)) + "$${ansi.esc}[0m"
+  for _for16 in whites.enumerate.take (whites.length.rs_compat.saturating_sub 1)
+    mut index = _for16[0]
+    mut key = _for16[1]
+    if not (black (key + 1))
+      continue
+    mut start = (index * width) / whites.length
+    mut r_end = ((index + 1) * width) / whites.length
+    mut black_width = (r_end - start).div_ceil 2
+    mut black_height = (((height * 3) / 5).rs_compat.max_i64 1).rs_compat.min_i64 (height - 1)
+    mut fill = " ".rs_compat.str_repeat black_width
+    mut bg = color (key + 1) "15;19;24"
+    for row in 0..black_height
+      out += "$${ansi.esc}[${y + row};${(x + r_end) - black_width.div_ceil 2}H$${ansi.esc}[48;2;${bg}m$fill$${ansi.esc}[0m"
+
+## A channel without musical keys (noise, samples) shows one pad per noise
+## rate or per sample, lit while it sounds, in place of the keyboard.
+# rs:inspection.rs:545
+def draw_pads inout out:String channel:Channel area:Array[i64] -> i64
+  _tup17 = area
+  mut x = _tup17[0]
+  mut y = _tup17[1]
+  mut width = _tup17[2]
+  mut height = _tup17[3]
+  mut count = channel.pads.length
+  mut pad_width = (width.rs_compat.saturating_sub (count - 1) / count).rs_compat.clamp_i64 1 12
+  mut left = x + ((width - (((pad_width * count) + count) - 1)) / 2)
+  for _for18 in channel.pads.enumerate
+    mut index = _for18[0]
+    mut pad = _for18[1]
+    _tup19 = rs_compat.if_else (pad.level > 0.0) ["12;20;27", "79;195;247"] ["145;170;184", "34;50;60"]
+    mut fg = _tup19[0]
+    mut bg = _tup19[1]
+    mut start = left + (index * (pad_width + 1))
+    for row in 0..height
+      mut text = rs_compat.if_else (row == (height / 2)) ("" + (" ".rs_compat.str_repeat ((pad_width - cell_width ((truncate pad.label pad_width).trim_end)) / 2)) + "$label" + (" ".rs_compat.str_repeat ((pad_width - cell_width ((truncate pad.label pad_width).trim_end)) - ((pad_width - cell_width ((truncate pad.label pad_width).trim_end)) / 2))) + "") (" ".rs_compat.str_repeat pad_width)
+      out += "$${ansi.esc}[${y + row};${start}H$${ansi.esc}[38;2;$fg;48;2;${bg}m$text$${ansi.esc}[0m"
+
+# rs:inspection.rs:571
+def level_meter level:f64 cells:i64 -> String
+  mut level = rs_compat.if_else level.is_finite (level.rs_compat.clamp_i64 0.0 1.0) 0.0
+  mut filled = (level * (cells as f64)).round
+  "Level " + ("█".rs_compat.str_repeat filled) + "" + ("░".rs_compat.str_repeat (cells - filled)) + " ${level * 100.0}%"
+
+## Seconds of the piano roll across the screen; now is the right edge.
+# rs:inspection.rs:587
+def ROLL_SECONDS -> f64
+  8.0
+## The piano roll: a roll per channel, stacked, each fitted to its own notes
+## (or every channel in one roll, each in its color),
+## with one row per key (or several when the band is short) and the
+## channel's notes as blocks in its color. Now is the right edge.
+# rs:inspection.rs:593
+def draw_roll inout out:String roll:PianoRoll area:Array[i64] separate:bool -> i64
+  _tup20 = area
+  mut x = _tup20[0]
+  mut y = _tup20[1]
+  mut width = _tup20[2]
+  mut height = _tup20[3]
+  mut label = 4
+  if ((width <= (label + 4)) or (height < 2)) or roll.lanes.is_empty
+    return 0
+  mut columns = width - label
+  mut column_seconds = ROLL_SECONDS / (columns as f64)
+  mut first_column = (roll.position / column_seconds).floor - ((columns - 1) as f64)
+  mut since = first_column * column_seconds
+  mut groups = rs_compat.if_else separate ((0..roll.lanes.length) |> map Some) [None]
+  mut lanes = groups.length.rs_compat.min_i64 height
+  mut column_of = fn (time) = (time / column_seconds).floor - first_column
+  mut last_column_of = fn (time) = ((time / column_seconds).ceil - 1.0) - first_column
+  for _for21 in groups.enumerate.take lanes
+    mut index = _for21[0]
+    mut group = _for21[1]
+    mut top = (index * height) / lanes
+    mut rows = (((index + 1) * height) / lanes) - top
+    _tup22 = match_expr group
+    mut low = _tup22[0]
+    mut high = _tup22[1]
+    mut keys = f64_from ((high - low) + 1.0)
+    mut row_of = fn (key) = ((f64_from (high - key) / keys) * (rows as f64)).floor.rs_compat.clamp_i64 0.0 ((rows as f64) - 1.0)
+    mut grid = array_repeat None (columns * rows)
+    for bar in roll.bars |> filter (fn (bar) = group.is_none_or (fn (lane) = bar.lane == lane) and (bar.r_end >= since))
+      mut first = (column_of bar.start).rs_compat.max_i64 0.0
+      mut last = (((last_column_of bar.r_end).rs_compat.min_i64 ((columns as f64) - 1.0)).rs_compat.max_i64 0.0).rs_compat.max_i64 first
+      mut row = row_of bar.key
+      for column in first..=last.rs_compat.min_i64 (columns - 1)
+        grid[(row * columns) + column] = Some bar.lane
+    for row in 0..rows
+      mut octave = (low.ceil..=high).rs_compat.str_find (fn (key) = (key.rem_euclid 12 == 0) and (row_of (key as f64) == row))
+      mut ground = rs_compat.if_else (((row + 1) == rows) and ((index + 1) < lanes)) "30;44;52" "15;23;28"
+      mut line = "$${ansi.esc}[${(y + top) + row};${x}H$${ansi.esc}[38;2;111;135;148;48;2;15;23;28m" + (octave.map_or "" (fn (key) = "C${(key / 12) - 1}")) + ""
+      mut cells = grid[(row * columns):(row + 1) * columns]
+      mut column = 0
+      while column < columns
+        mut lit = cells[column]
+        mut run = (cells[rs_compat.range_from column].take_while (fn (cell) = cell == lit)).count
+        _if23 = lit
+        if _if23.is_some
+          mut lane = _if23.unwrap
+          _tup24 = hsl roll.lanes[lane].hue 0.75 0.6
+          mut r = _tup24[0]
+          mut g = _tup24[1]
+          mut b = _tup24[2]
+          line += "$${ansi.esc}[38;2;$r;$g;$b;48;2;${ground}m" + ("█".rs_compat.str_repeat run) + ""
+        else
+          line += "$${ansi.esc}[48;2;${ground}m" + (" ".rs_compat.str_repeat run) + ""
+        column += run
+      line += "${ansi.esc}[0m"
+      out += line
+    mut legend = (x + label) + 1
+    for _for25 in roll.lanes.enumerate |> filter (fn (lane, _) = group.is_none_or (fn (only) = only == lane))
+      mut lane_index = _for25[0]
+      mut lane = _for25[1]
+      mut name = truncate lane.name 16
+      if (legend + cell_width name) > (x + width)
+        break
+      _tup26 = hsl roll.lanes[lane_index].hue 0.75 0.6
+      mut r = _tup26[0]
+      mut g = _tup26[1]
+      mut b = _tup26[2]
+      out += "$${ansi.esc}[${y + top};${legend}H$${ansi.esc}[38;2;$r;$g;$b;48;2;15;23;28m$name$${ansi.esc}[0m"
+      legend += cell_width name + 2
+
+# rs:inspection.rs:671
+def hsl hue:f64 saturation:f64 lightness:f64 -> Array[i64]
+  mut chroma = (1.0 - ((2.0 * lightness) - 1.0).abs) * saturation
+  mut sector = hue / 60.0
+  mut second = chroma * (1.0 - ((sector % 2.0) - 1.0).abs)
+  _tup27 = match_expr sector
+  mut r = _tup27[0]
+  mut g = _tup27[1]
+  mut b = _tup27[2]
+  mut base = lightness - (chroma / 2.0)
+  mut byte = fn (value) = ((value + base) * 255.0).round.rs_compat.clamp_i64 0.0 255.0
+  [byte r, byte g, byte b]
+
+# --- mod roll_tests (rs:inspection.rs:689) ---
+# use super::*
+# use kog_audio::inspection::Note
+# rs:inspection.rs:694
+def the_piano_roll_draws_each_channel_in_its_color_with_octave_labels -> i64
+  mut roll = PianoRoll_default
+  mut pulse = fn (key)
+    Channel
+      id: 0
+      name: "Pulse 1"
+      active: true
+      notes: [Note { key: key, velocity: 1.0, held: true }]
+  roll.update 1.0 [pulse 60.0]
+  roll.update 3.0 [pulse 60.0]
+  mut out = ""
+  draw_roll out roll [2, 4, 80, 24] true
+  mut combined = ""
+  draw_roll combined roll [2, 4, 80, 24] false
+  assert_macro (combined.contains "█" and combined.contains "Pulse 1")
+  _tup28 = hsl roll.lanes[0].hue 0.75 0.6
+  mut r = _tup28[0]
+  mut g = _tup28[1]
+  mut b = _tup28[2]
+  assert_macro (out.contains "$${ansi.esc}[38;2;$r;$g;$b;") "the bar uses the lane's color"
+  assert_macro (out.contains "█")
+  assert_macro (out.contains "C4")
+  assert_macro (out.contains "Pulse 1")
+

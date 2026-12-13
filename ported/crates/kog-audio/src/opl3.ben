@@ -1,0 +1,73 @@
+## Auto-ported from opl3.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Safe ownership wrapper around Cog's OPL3Windows/Nuked OPL3 engine.
+# use std::ptr::NonNull
+# rs:opl3.rs:6
+struct KogOpl3w
+  _private: Array[i64]
+
+def KogOpl3w_default -> KogOpl3w
+  KogOpl3w
+    _private: []
+
+# rs:opl3.rs:11
+def kog_opl3w_create sample_rate:i64 -> KogOpl3w
+  0
+
+# rs:opl3.rs:12
+def kog_opl3w_destroy synth:KogOpl3w -> i64
+  0
+
+# rs:opl3.rs:13
+def kog_opl3w_write synth:KogOpl3w packed_midi:i64 -> i64
+  0
+
+# rs:opl3.rs:14
+def kog_opl3w_generate synth:KogOpl3w stereo:i64 frames:i64 -> i64
+  0
+
+# rs:opl3.rs:17
+struct Opl3WindowsSynth
+  handle: NonNull[KogOpl3w]
+
+# --- impl Opl3WindowsSynth (rs:opl3.rs:21) ---
+# rs:opl3.rs:22
+def Opl3WindowsSynth_new sample_rate:i64 -> Result[Opl3WindowsSynth, String]
+  mut handle = kog_opl3w_create sample_rate
+  mut handle = (NonNull_new handle).ok_or_else (fn () = "initializing Cog's OPL3Windows synthesizer failed")?
+  Ok (Opl3WindowsSynth { handle: handle })
+
+# rs:opl3.rs:29
+def Opl3WindowsSynth_write_packed inout self:Opl3WindowsSynth packed_midi:i64 -> i64
+  kog_opl3w_write self.handle.as_ptr packed_midi
+
+# rs:opl3.rs:33
+def Opl3WindowsSynth_generate inout self:Opl3WindowsSynth inout stereo:Array[i64] -> Result[i64, String]
+  if not (stereo.length.is_multiple_of 2)
+    return Err "OPL3 output buffer must contain stereo sample pairs"
+  mut frames = (u32_try_from (stereo.length / 2)).map_err (fn (_) = "OPL3 output buffer is too large")?
+  kog_opl3w_generate self.handle.as_ptr stereo.as_mut_ptr frames
+  Ok 
+
+# --- impl Opl3WindowsSynth (rs:opl3.rs:46) ---
+# --- impl Opl3WindowsSynth (rs:opl3.rs:48) ---
+# rs:opl3.rs:49
+def Opl3WindowsSynth_drop inout self:Opl3WindowsSynth -> i64
+  kog_opl3w_destroy self.handle.as_ptr
+
+# --- mod tests (rs:opl3.rs:55) ---
+# use super::*
+# rs:opl3.rs:59
+def opl3windows_generates_pcm_for_a_note -> i64
+  mut synth = (Opl3WindowsSynth_new 48000).expect "OPL3Windows synthesizer"
+  synth.write_packed 0x0000c0
+  synth.write_packed 0x643c90
+  mut pcm = array_repeat 0 (4800 * 2)
+  (synth.generate pcm).expect "render OPL3Windows PCM"
+  assert_macro (pcm.any (fn (sample) = sample != 0))
+

@@ -1,0 +1,32 @@
+## Auto-ported from KogPalette.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml:KogPalette.qml:10 (Palette)
+ui.Palette
+  sys: SystemPalette = SystemPalette { colorGroup : SystemPalette.Active }
+  disabledColors: SystemPalette = SystemPalette { colorGroup : SystemPalette.Disabled }
+  window = sys.window
+  windowText = sys.windowText
+  base = sys.base
+  alternateBase = sys.alternateBase
+  text = sys.text
+  button = sys.button
+  buttonText = sys.buttonText
+  brightText = "#ffffff"
+  light = sys.light
+  midlight = sys.midlight
+  mid = sys.mid
+  dark = sys.dark
+  shadow = sys.shadow
+  highlight = sys.highlight
+  highlightedText = sys.highlightedText
+  accent = sys.accent
+  link = sys.accent
+  toolTipBase = sys.button
+  toolTipText = sys.text
+  placeholderText = sys.placeholderText
+  disabled.windowText = disabledColors.windowText
+  disabled.text = disabledColors.text
+  disabled.buttonText = disabledColors.buttonText
+  disabled.highlight = disabledColors.highlight

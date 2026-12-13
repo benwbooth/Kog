@@ -1,0 +1,1025 @@
+## Auto-ported from PlaylistCoverGrid.qml via ben-port (QML -> BenUI).
+import ui
+
+# pragma ComponentBehavior : Bound
+# qml_import QtQuick
+# qml_import QtQuick . Controls
+# qml_import QtQuick . Controls . impl as ControlsImpl
+# qml:PlaylistCoverGrid.qml:17 (FocusScope)
+ui.FocusScope
+  id = browser
+  mut app: Any = None
+  mut theme: Any = None
+  mut searchModel: Any = None
+  mut searchQuery: String = ""
+  mut selectionTest: Any = function(row) { return false }
+  mut rowCount: i64 = 0
+  mut groupSource: Any = function() { return "[]" }
+  mut flow: bool = false
+  mut rowLines: Any = ["title", "artist", "album", "format", "length", "path"]
+  # signal pressed(int rowIndex , int modifiers , int button)
+  # signal activated(int rowIndex)
+  # signal openVisualizer()
+  darkTiles: bool = 0.2126 * theme.base.r + 0.7152 * theme.base.g + 0.0722 * theme.base.b < 0.5
+  mutedText: String = Qt.rgba(theme.base.r +(theme.text.r - theme.base.r) * 0.66, theme.base.g +(theme.text.g - theme.base.g) * 0.66, theme.base.b +(theme.text.b - theme.base.b) * 0.66, 1)
+  # qml:PlaylistCoverGrid.qml:52
+  def tintFor text:Any -> Any
+    { let hash = 0 for(let i = 0; i < text.length; + + i) hash =(hash * 31 + text.charCodeAt(i)) | 0 const hue =((hash % 360) + 360) % 360 / 360 return darkTiles ? Qt.hsla(hue, 0.28, 0.2, 1) : Qt.hsla(hue, 0.32, 0.86, 1) }
+  TextCover:
+    # qml:PlaylistCoverGrid.qml:59 (Rectangle)
+    ui.Rect
+      id = textCover
+      mut title: String = ""
+      mut subtitle: String = ""
+      size: i64 = Math.min(width, height)
+      radius = 7
+      color = browser.tintFor(title + "\u0001" + subtitle)
+      clip = true
+      # qml:PlaylistCoverGrid.qml:67 (Column)
+      ui.Column
+        x = Math.round(textCover.size * 0.09)
+        y = Math.round(textCover.size * 0.09)
+        width = textCover.width - 2 * x
+        spacing = Math.round(textCover.size * 0.03)
+        # qml:PlaylistCoverGrid.qml:72 (Label)
+        ui.Label
+          width = parent.width
+          text = textCover.title
+          font.pixelSize = Math.max(9, Math.round(textCover.size * 0.11))
+          font.bold = true
+          lineHeight = 0.95
+          wrapMode = Text.WrapAtWordBoundaryOrAnywhere
+          maximumLineCount = 4
+          elide = Text.ElideRight
+          color = browser.theme.text
+        # qml:PlaylistCoverGrid.qml:83 (Label)
+        ui.Label
+          width = parent.width
+          visible = text.length > 0
+          text = textCover.subtitle
+          font.pixelSize = Math.max(8, Math.round(textCover.size * 0.08))
+          wrapMode = Text.WrapAtWordBoundaryOrAnywhere
+          maximumLineCount = 2
+          elide = Text.ElideRight
+          color = browser.mutedText
+  mut groups: Any = []
+  mut rowTile: Any = []
+  mut numberTile: Any = ({ }
+  revision: i64 = app.playlist_revision
+  onRevisionChanged = regroup.restart()
+  onRowCountChanged = regroup.restart()
+  Component.onCompleted = refreshGroups()
+  # qml:PlaylistCoverGrid.qml:105 (Timer)
+  ui.Timer
+    id = regroup
+    interval = 120
+    onTriggered = browser.refreshGroups()
+  mut tagsPending: i64 = 0
+  mut groupScope: String = ""
+  onGroupScopeChanged = { groups =[] rowTile =[] numberTile =({ }) grid.syncTileCount() regroup.restart() }
+  # qml:PlaylistCoverGrid.qml:125
+  def refreshGroups -> Any
+    { regroup.stop() tagsPending = rowCount > 0 and app.tags_pending ? Number(app.tags_pending()) : 0 if(tagsPending > 0) { regroup.restart() return } let parsed =[] if(rowCount > 0) { try { parsed = JSON.parse(groupSource()) } catch(_) { parsed =[] } } const tiles =[] const numbers = { } for(let tile = 0; tile < parsed.length; + + tile) { for(const row of parsed[tile].rows) tiles[row] = tile for(const number of parsed[tile].numbers) numbers[number] = tile } groups = parsed rowTile = tiles numberTile = numbers grid.syncTileCount() if(openKey.length > 0) { const found = groups.findIndex(group => !group.single and groupKey(group) == = openKey) if(found < 0) closeAlbum() else openTile = found } }
+  # qml:PlaylistCoverGrid.qml:162
+  def groupKey group:Any -> Any
+    { return group.key }
+  # qml:PlaylistCoverGrid.qml:165
+  def tileSelected tile:Any -> Any
+    { const group = groups[tile] if(!group) return false const rows = group.rows for(let i = 0; i < rows.length and i < 500; + + i) { if(selectionTest(rows[i])) return true } return false }
+  playingTile: i64 = { if(app.current_index >= 0) { const tile = numberTile[app.current_index + 1] return tile != = undefined ? tile : - 1 } const playing = String(app.current_file or "") if(playing.length == = 0 or app.playback_state == = "stopped") return - 1 revision for(let row = 0; row < rowTile.length; + + row) { if(String(app.track_value_at(row, "source")) == = playing) return rowTile[row] == = undefined ? - 1 : rowTile[row] } return - 1 }
+  mut lastBrowse: i64 = 0
+  mut followPending: bool = true
+  # qml:PlaylistCoverGrid.qml:202
+  def noteBrowse -> Any
+    { lastBrowse = Date.now() }
+  # qml:PlaylistCoverGrid.qml:205 (Connections)
+  ui.Connections
+    target = browser.app
+    # qml:PlaylistCoverGrid.qml:207
+    def onCurrent_indexChanged -> Any
+      { browser.followPending = true Qt.callLater(browser.followPlaying) }
+  onPlayingTileChanged = if(followPending) Qt.callLater(followPlaying)
+  onVisibleChanged = if(visible) { followPending = true lastBrowse = 0 Qt.callLater(followPlaying) }
+  onFlowChanged = if(flow) { followPending = true lastBrowse = 0 Qt.callLater(followPlaying) }
+  # qml:PlaylistCoverGrid.qml:223 (Timer)
+  ui.Timer
+    id = followIdle
+    interval = 500
+    onTriggered = browser.followPlaying()
+  # qml:PlaylistCoverGrid.qml:228
+  def followPlaying -> Any
+    { if(!followPending or !visible) return const tile = playingTile if(tile < 0) return const idle = Date.now() - lastBrowse if(idle < 3000 or flowPane.dragging or grid.moving) { followIdle.interval = Math.max(200, 3000 - idle) followIdle.restart() return } followPending = false if(flow) { flowPane.showTile(tile) } else if(openTile < 0) { grid.positionViewAtIndex(tile, GridView.Contain) } }
+  # qml:PlaylistCoverGrid.qml:249
+  def positionViewAtIndex row:Any mode:Any -> Any
+    { const tile = rowTile[row] if(tile == = undefined) return if(flow) flowPane.moveTo(tile) else if(openTile < 0) grid.positionViewAtIndex(tile, mode) }
+  mut openTile: i64 = - 1
+  mut openKey: String = ""
+  openGroup: Any = openTile >= 0 and openTile < groups.length ? groups[openTile] : null
+  mut gridScrollY: i64 = 0
+  mut albumCursor: i64 = - 1
+  mut libraryAlbums: bool = false
+  # qml:PlaylistCoverGrid.qml:269
+  def openAlbum tile:Any -> Any
+    { const group = groups[tile] if(!group or group.single) return if(libraryAlbums and ApplicationWindow.window and ApplicationWindow.window.openLibraryAlbum) { const separator = group.key.indexOf("\u0001") ApplicationWindow.window.openLibraryAlbum(group.album, separator >= 0 ? group.key.slice(separator + 1) : "") return } gridScrollY = grid.contentY grid.currentTile = tile openKey = groupKey(group) openTile = tile albumCursor = - 1 albumList.positionViewAtBeginning() albumList.forceActiveFocus() }
+  # qml:PlaylistCoverGrid.qml:287
+  def closeAlbum -> Any
+    { if(openKey.length == = 0) return openKey = "" openTile = - 1 Qt.callLater(() => { grid.contentY = Math.max(- grid.topMargin, Math.min(gridScrollY, grid.contentHeight + grid.bottomMargin - grid.height)) grid.forceActiveFocus() }) }
+  # qml:PlaylistCoverGrid.qml:298
+  def playTile tile:Any -> Any
+    { const group = groups[tile] if(group and group.rows.length > 0) activated(group.rows[0]) }
+  # qml:PlaylistCoverGrid.qml:305
+  def tileActive tile:Any -> Any
+    { return tile >= 0 and tile == = playingTile and app.playback_state != = "stopped" }
+  # qml:PlaylistCoverGrid.qml:308
+  def tilePlaying tile:Any -> Any
+    { return tile >= 0 and tile == = playingTile and app.playback_state == = "playing" }
+  # qml:PlaylistCoverGrid.qml:311
+  def togglePlayTile tile:Any -> Any
+    { if(tileActive(tile)) app.play_pause() else playTile(tile) }
+  # qml:PlaylistCoverGrid.qml:318 (GridView)
+  ui.GridView
+    id = grid
+    anchors.fill = parent
+    visible = !browser.flow and browser.openGroup == = null
+    focus = visible
+    model = 0
+    # qml:PlaylistCoverGrid.qml:329
+    def syncTileCount -> Any
+      { const count = browser.groups.length if(model == = count) return const previousY = contentY model = count forceLayout() contentY = Math.max(- topMargin, Math.min(previousY, contentHeight + bottomMargin - height)) }
+    mut currentTile: i64 = - 1
+    # qml:PlaylistCoverGrid.qml:342
+    def moveTile delta:Any -> Any
+      { const count = browser.groups.length if(count == = 0) return const tile = Math.max(0, Math.min(count - 1, currentTile < 0 ? 0 : currentTile + delta)) currentTile = tile browser.pressed(browser.groups[tile].rows[0], Qt.NoModifier, Qt.LeftButton) positionViewAtIndex(tile, GridView.Contain) }
+    # qml:PlaylistCoverGrid.qml:352
+    def openCurrent -> Any
+      { const group = browser.groups[currentTile] if(!group or group.single) return false browser.openAlbum(currentTile) return true }
+    verticalScrollGutter: i64 = gridScrollBar.visible ? gridScrollBar.implicitWidth +
+    4 = 0
+    availableWidth: i64 = Math.max(0, width - leftMargin - rightMargin - verticalScrollGutter)
+    columns: i64 = Math.max(1, Math.floor(availableWidth / 180))
+    coverSize: i64 = Math.max(48, Math.floor(cellWidth) - 20)
+    leftMargin = 6
+    rightMargin = 6
+    topMargin = 6
+    bottomMargin = 6
+    cellWidth = Math.floor(availableWidth / columns)
+    cellHeight = coverSize + 72
+    clip = true
+    reuseItems = true
+    cacheBuffer = Math.min(height, 800)
+    boundsBehavior = Flickable.StopAtBounds
+    flickableDirection = Flickable.VerticalFlick
+    maximumFlickVelocity = 12000
+    flickDeceleration = 2200
+    keyNavigationEnabled = false
+    highlightMoveDuration = 0
+    Keys.onLeftPressed = event => { grid.moveTile(- 1); event.accepted = true }
+    Keys.onRightPressed = event => { grid.moveTile(1); event.accepted = true }
+    Keys.onUpPressed = event => { grid.moveTile(- grid.columns); event.accepted = true }
+    Keys.onDownPressed = event => { grid.moveTile(grid.columns); event.accepted = true }
+    Keys.onReturnPressed = event => event.accepted = grid.openCurrent()
+    Keys.onEnterPressed = event => event.accepted = grid.openCurrent()
+    onDraggingChanged = if(dragging) gridWheel.stop()
+    onContentYChanged = gridScrollBar.flash()
+    onMovingChanged = if(moving) browser.noteBrowse()
+    ScrollBar.vertical:
+      # qml:PlaylistCoverGrid.qml:394 (FadingScrollBar)
+      ui.FadingScrollBar
+        id = gridScrollBar
+        edgeInset = 10
+        onPressedChanged = if(pressed) gridWheel.stop()
+    # qml:PlaylistCoverGrid.qml:399 (KineticWheelHandler)
+    ui.KineticWheelHandler
+      id = gridWheel
+      view = grid
+    delegate:
+      # qml:PlaylistCoverGrid.qml:404 (Item)
+      ui.Box
+        id = tile
+        mut index: i64 = None
+        revision: i64 = browser.revision
+        group: Any = browser.groups[index] or null
+        single: bool = !group or group.single
+        row: i64 = group and group.rows.length > 0 ? group.rows[0] : - 1
+        songCount: i64 = group ? group.rows.length : 0
+        selected: bool = { revision return browser.tileSelected(index) }
+        mut hovered: bool = false
+        width = grid.cellWidth
+        height = grid.cellHeight
+        # qml:PlaylistCoverGrid.qml:424
+        def value column:Any -> Any
+          { revision return row >= 0 ? String(browser.app.track_value_at(row, column)) : "" }
+        trackPath: String = value("path")
+        titleText: String = single ? value("title") : group.album
+        artistText: String = { if(!single) return group.artist const artist = value("artist") return artist.length > 0 ? artist : value("albumartist") }
+        countText: String = single ? "" :(songCount == = 1 ? qsTr("1 song") : qsTr("%1 songs").arg(songCount))
+        isCurrentTrack: bool = browser.playingTile == = index
+        isPlaying: bool = isCurrentTrack and browser.app.playback_state == = "playing"
+        isActiveTrack: bool = isCurrentTrack and browser.app.playback_state != = "stopped"
+        isMissing: bool = { revision return single and row >= 0 and browser.app.track_missing_at(row) }
+        formatIcon: String = { if(trackPath.length == = 0) return "kog-format-audio" const name = String(browser.searchModel.icon_name(trackPath)) return name.startsWith("kog-format-") ? name : "kog-format-audio" }
+        mut coverWanted: bool = false
+        onTrackPathChanged = { coverWanted = false if(trackPath.length > 0) coverSettle.restart() else coverSettle.stop() }
+        Component.onCompleted = if(trackPath.length > 0) coverSettle.restart()
+        GridView.onPooled = { hovered = false coverWanted = false coverSettle.stop() pointer.hoverX = - 1 }
+        GridView.onReused = if(trackPath.length > 0) coverSettle.restart()
+        # qml:PlaylistCoverGrid.qml:473 (Timer)
+        ui.Timer
+          id = coverSettle
+          interval = 150
+          onTriggered = tile.coverWanted = true
+        knownCover: String = { revision browser.app.desktop_art_revision return row >= 0 and browser.app.track_known_image_at ? String(browser.app.track_known_image_at(row, true)) : "?" }
+        coverKnown: bool = knownCover != = "?"
+        coverUrl: String = { if(coverKnown) return knownCover if(!coverWanted) return "" revision browser.app.desktop_art_revision return row >= 0 ? String(browser.app.track_tile_at(row)) : "" }
+        # qml:PlaylistCoverGrid.qml:498 (Rectangle)
+        ui.Rect
+          anchors.fill = parent
+          anchors.margins = 3
+          radius = 10
+          color = tile.selected ? Qt.rgba(browser.theme.highlight.r, browser.theme.highlight.g, browser.theme.highlight.b, 0.32) :(tile.hovered ? browser.theme.button : "transparent")
+        # qml:PlaylistCoverGrid.qml:508 (Item)
+        ui.Box
+          id = art
+          x = Math.round((tile.width - width) / 2)
+          y = 10
+          width = grid.coverSize
+          height = grid.coverSize
+          # qml:PlaylistCoverGrid.qml:518 (Rectangle)
+          ui.Rect
+            anchors.fill = parent
+            radius = 7
+            visible = !cover.visible and tile.knownCover != = ""
+            color = browser.tintFor(tile.titleText + "\u0001" + tile.artistText)
+          # qml:PlaylistCoverGrid.qml:524 (TextCover)
+          ui.TextCover
+            anchors.fill = parent
+            visible = !cover.visible and tile.knownCover == = ""
+            title = tile.titleText
+            subtitle = tile.artistText
+          # qml:PlaylistCoverGrid.qml:533 (Image)
+          ui.Image
+            id = cover
+            anchors.fill = parent
+            source = tile.coverUrl
+            visible = status == = Image.Ready
+            asynchronous = !tile.coverKnown
+            cache = true
+            smooth = true
+            mipmap = true
+            fillMode = Image.PreserveAspectFit
+            verticalAlignment = Image.AlignBottom
+          # qml:PlaylistCoverGrid.qml:547 (Item)
+          ui.Box
+            id = shownArt
+            anchors.horizontalCenter = parent.horizontalCenter
+            anchors.bottom = parent.bottom
+            width = cover.visible and cover.paintedWidth > 0 ? cover.paintedWidth : parent.width
+            height = cover.visible and cover.paintedHeight > 0 ? cover.paintedHeight : parent.height
+          # qml:PlaylistCoverGrid.qml:555 (Rectangle)
+          ui.Rect
+            anchors.fill = shownArt
+            anchors.margins = - 3
+            radius = 10
+            color = "transparent"
+            border.width = 2
+            border.color = browser.theme.highlight
+            visible = tile.selected
+          # qml:PlaylistCoverGrid.qml:566 (Rectangle)
+          ui.Rect
+            id = playButton
+            anchors.right = shownArt.right
+            anchors.bottom = shownArt.bottom
+            anchors.margins = 8
+            width = 40
+            height = 40
+            radius = 20
+            visible = tile.row >= 0
+            opacity = tile.hovered ? 1 : 0
+            scale = pointer.overPlay ? 1.06 : 1
+            color = browser.theme.accent Behavior on
+            opacity:
+              duration = 120
+          scale:
+            duration = 90
+        # qml:PlaylistCoverGrid.qml:580 (ControlsImpl.IconImage)
+        ui.ControlsImpl.IconImage
+          anchors.centerIn = parent
+          anchors.horizontalCenterOffset = tile.isPlaying ? 0 : 1
+          width = 16
+          height = 16
+          sourceSize.width = 16
+          sourceSize.height = 16
+          name = tile.isPlaying ? "media-playback-pause" : "media-playback-start"
+          color = "white"
+    # qml:PlaylistCoverGrid.qml:592 (Rectangle)
+    ui.Rect
+      anchors.right = shownArt.right
+      anchors.bottom = shownArt.bottom
+      anchors.margins = 6
+      width = tile.isPlaying ? 62 : 30
+      height = 30
+      radius = 15
+      visible = tile.isActiveTrack and !tile.hovered
+      color = Qt.rgba(0, 0, 0, 0.66)
+      # qml:PlaylistCoverGrid.qml:603 (ControlsImpl.IconImage)
+      ui.ControlsImpl.IconImage
+        x = 10
+        anchors.verticalCenter = parent.verticalCenter
+        width = 11
+        height = 11
+        sourceSize.width = 11
+        sourceSize.height = 11
+        name = tile.isPlaying ? "media-playback-start" : "media-playback-pause"
+        color = "white"
+      # qml:PlaylistCoverGrid.qml:615 (Loader)
+      ui.Loader
+        anchors.right = parent.right
+        anchors.rightMargin = 6
+        anchors.verticalCenter = parent.verticalCenter
+        width = 28
+        height = 22
+        active = tile.isPlaying
+        sourceComponent:
+          # qml:PlaylistCoverGrid.qml:622 (WaveformMeter)
+          ui.WaveformMeter
+            app = browser.app
+            dark = true
+            highlighted = true
+            highlightColor = "white"
+  # qml:PlaylistCoverGrid.qml:632 (SearchHighlightLabel)
+  ui.SearchHighlightLabel
+    id = titleLabel
+    x = art.x
+    y = art.y + art.height + 7
+    width = art.width
+    sourceText = tile.titleText
+    query = browser.searchQuery
+    searchModel = browser.searchModel
+    wholeQuery = true
+    font.pixelSize = 13
+    font.bold = true
+    color = tile.isMissing ? browser.theme.placeholderText :(tile.isActiveTrack ? browser.theme.accent : browser.theme.text)
+  # qml:PlaylistCoverGrid.qml:646 (SearchHighlightLabel)
+  ui.SearchHighlightLabel
+    id = artistLabel
+    x = art.x
+    y = titleLabel.y + titleLabel.height + 1
+    width = art.width
+    sourceText = tile.artistText
+    query = browser.searchQuery
+    searchModel = browser.searchModel
+    wholeQuery = true
+    font.pixelSize = 12
+    color = tile.isMissing ? browser.theme.placeholderText : browser.mutedText
+  # qml:PlaylistCoverGrid.qml:659 (Label)
+  ui.Label
+    x = art.x
+    y = tile.artistText.length > 0 ? artistLabel.y + artistLabel.height + 1 : artistLabel.y
+    width = art.width
+    visible = !tile.single
+    text = tile.countText
+    font.pixelSize = 11
+    color = browser.mutedText
+    opacity = 0.85
+    elide = Text.ElideRight
+  hoverTip: String = { if(pointer.hoverX < 0) return "" for(const line of[titleLabel, artistLabel]) { if(pointer.hoverY >= line.y and pointer.hoverY < line.y + line.height and pointer.hoverX >= line.x and pointer.hoverX < line.x + line.width) return line.elided ? line.sourceText : "" } return "" }
+  # qml:PlaylistCoverGrid.qml:684 (MouseArea)
+  ui.MouseArea
+    id = pointer
+    mut hoverX: i64 = - 1
+    mut hoverY: i64 = - 1
+    overPlay: bool = playButton.visible and hoverX >= 0 and hoverX >= art.x + shownArt.x + shownArt.width - 48 and hoverX < art.x + shownArt.x + shownArt.width and hoverY >= art.y + art.height - 48 and hoverY < art.y + art.height
+    anchors.fill = parent
+    acceptedButtons = Qt.LeftButton | Qt.RightButton
+    hoverEnabled = true
+    onEntered = tile.hovered = true
+    onExited = { tile.hovered = false hoverX = - 1 }
+    onPositionChanged = mouse => { hoverX = mouse.x hoverY = mouse.y }
+    onClicked = mouse => { grid.forceActiveFocus() grid.currentTile = tile.index if(tile.row < 0) return if(mouse.button == = Qt.LeftButton and overPlay) { browser.togglePlayTile(tile.index) return } browser.pressed(tile.row, tile.single ? mouse.modifiers : Qt.NoModifier, mouse.button) if(mouse.button == = Qt.LeftButton and !tile.single and !(mouse.modifiers &(Qt.ControlModifier | Qt.ShiftModifier | Qt.MetaModifier))) browser.openAlbum(tile.index) }
+    onDoubleClicked = mouse => { if(mouse.button != = Qt.LeftButton) return if(tile.isPlaying and mouse.x >= art.x + shownArt.x + shownArt.width - 60 and mouse.y >= art.y + art.height - 36 and mouse.y < art.y + art.height) { browser.openVisualizer() return } if(tile.single and tile.row >= 0 and !overPlay) browser.activated(tile.row) }
+  # qml:PlaylistCoverGrid.qml:734 (ToolTip)
+  ui.ToolTip
+    x = Math.round(Math.max(0, Math.min(pointer.hoverX - width / 2, tile.width - width)))
+    y = Math.round(pointer.hoverY - height - 10)
+    delay = 650
+    visible = tile.hovered and tile.hoverTip.length > 0
+    text = tile.hoverTip
+# qml:PlaylistCoverGrid.qml:742 (})
+ui.}
+# qml:PlaylistCoverGrid.qml:747 (ListView)
+ui.List
+  id = albumList
+  anchors.fill = parent
+  visible = !browser.flow and browser.openGroup != = null
+  focus = visible
+  clip = true
+  model = browser.openGroup ? browser.openGroup.rows.length : 0
+  boundsBehavior = Flickable.StopAtBounds
+  maximumFlickVelocity = 12000
+  flickDeceleration = 2200
+  reuseItems = true
+  cacheBuffer = Math.min(height, 800)
+  group: Any = browser.openGroup
+  firstRow: i64 = group and group.rows.length > 0 ? group.rows[0] : - 1
+  coverKnown: bool = { browser.revision browser.app.desktop_art_revision return firstRow >= 0 and !!browser.app.track_known_image_at and String(browser.app.track_known_image_at(firstRow, true)) != = "?" }
+  coverUrl: String = { browser.revision browser.app.desktop_art_revision if(firstRow < 0) return "" const known = browser.app.track_known_image_at ? String(browser.app.track_known_image_at(firstRow, true)) : "?" return known != = "?" ? known : String(browser.app.track_tile_at(firstRow)) }
+  verticalScrollGutter: i64 = albumScrollBar.visible ? albumScrollBar.implicitWidth +
+  4 = 0
+  # qml:PlaylistCoverGrid.qml:783
+  def moveCursor delta:Any -> Any
+    { const rows = group ? group.rows :[] if(rows.length == = 0) return browser.albumCursor = Math.max(0, Math.min(rows.length - 1, browser.albumCursor < 0 ? 0 : browser.albumCursor + delta)) browser.pressed(rows[browser.albumCursor], Qt.NoModifier, Qt.LeftButton) positionViewAtIndex(browser.albumCursor, ListView.Contain) }
+  Keys.onEscapePressed = event => { browser.closeAlbum(); event.accepted = true }
+  Keys.onBackPressed = event => { browser.closeAlbum(); event.accepted = true }
+  Keys.onPressed = event => { if(event.key == = Qt.Key_Backspace) { browser.closeAlbum() event.accepted = true } }
+  Keys.onUpPressed = event => { moveCursor(- 1); event.accepted = true }
+  Keys.onDownPressed = event => { moveCursor(1); event.accepted = true }
+  Keys.onReturnPressed = event => { if(group and browser.albumCursor >= 0) browser.activated(group.rows[browser.albumCursor]) event.accepted = true }
+  Keys.onEnterPressed = event => { if(group and browser.albumCursor >= 0) browser.activated(group.rows[browser.albumCursor]) event.accepted = true }
+  onContentYChanged = albumScrollBar.flash()
+  ScrollBar.vertical:
+    # qml:PlaylistCoverGrid.qml:815 (FadingScrollBar)
+    ui.FadingScrollBar
+      id = albumScrollBar
+      edgeInset = 10
+      onPressedChanged = if(pressed) albumWheel.stop()
+  # qml:PlaylistCoverGrid.qml:820 (KineticWheelHandler)
+  ui.KineticWheelHandler
+    id = albumWheel
+    view = albumList
+  header:
+    # qml:PlaylistCoverGrid.qml:825 (Item)
+    ui.Box
+      id = albumHeader
+      width = albumList.width - albumList.verticalScrollGutter
+      height = Math.max(albumCover.height, details.implicitHeight) + 72
+      coverUrl: String = albumList.coverUrl
+      # qml:PlaylistCoverGrid.qml:833 (AbstractButton)
+      ui.AbstractButton
+        id = backButton
+        x = 12
+        y = 10
+        width = 32
+        height = 32
+        hoverEnabled = true
+        focusPolicy = Qt.NoFocus
+        Accessible.name = qsTr("Back")
+        onClicked = browser.closeAlbum()
+        background:
+          # qml:PlaylistCoverGrid.qml:843 (Rectangle)
+          ui.Rect
+            radius = 16
+            color = Qt.rgba(browser.theme.text.r, browser.theme.text.g, browser.theme.text.b, backButton.pressed ? 0.16 :(backButton.hovered ? 0.1 : 0.05))
+        contentItem:
+          # qml:PlaylistCoverGrid.qml:848 (Item)
+          ui.Box
+            # qml:PlaylistCoverGrid.qml:849 (Image)
+            ui.Image
+              anchors.centerIn = parent
+              width = 16
+              height = 16
+              rotation = - 90
+              source = Qt.resolvedUrl("icons/go-up" +(browser.darkTiles ? "-light" : "") + ".svg")
+              sourceSize.width = 32
+              sourceSize.height = 32
+        ToolTip.visible = hovered
+        ToolTip.delay = 650
+        ToolTip.text = qsTr("Back (Esc)")
+      # qml:PlaylistCoverGrid.qml:864 (Item)
+      ui.Box
+        id = albumCover
+        x = 24
+        y = 52
+        width = Math.min(220, Math.max(120, albumHeader.width * 0.28))
+        height = width
+        # qml:PlaylistCoverGrid.qml:871 (TextCover)
+        ui.TextCover
+          anchors.fill = parent
+          radius = 10
+          visible = !albumArt.visible and albumList.coverKnown
+          title = albumList.group ? albumList.group.album : ""
+          subtitle = albumList.group ? albumList.group.artist : ""
+        # qml:PlaylistCoverGrid.qml:878 (Image)
+        ui.Image
+          id = albumArt
+          anchors.fill = parent
+          source = albumHeader.coverUrl
+          visible = status == = Image.Ready
+          asynchronous = false
+          smooth = true
+          mipmap = true
+          fillMode = Image.PreserveAspectFit
+          verticalAlignment = Image.AlignBottom
+      # qml:PlaylistCoverGrid.qml:891 (Column)
+      ui.Column
+        id = details
+        anchors.left = albumCover.right
+        anchors.leftMargin = 24
+        anchors.right = parent.right
+        anchors.rightMargin = 24
+        anchors.bottom = albumCover.bottom
+        spacing = 6
+        # qml:PlaylistCoverGrid.qml:900 (Label)
+        ui.Label
+          text = qsTr("Album")
+          font.pixelSize = 12
+          font.bold = true
+          color = browser.theme.text
+        # qml:PlaylistCoverGrid.qml:906 (Label)
+        ui.Label
+          width = parent.width
+          text = albumList.group ? albumList.group.album : ""
+          font.pixelSize = Math.round(Math.max(22, Math.min(44, albumHeader.width / 18)))
+          font.bold = true
+          color = browser.theme.text
+          elide = Text.ElideRight
+          maximumLineCount = 2
+          wrapMode = Text.Wrap
+        # qml:PlaylistCoverGrid.qml:916 (Label)
+        ui.Label
+          width = parent.width
+          text = { const group = albumList.group if(!group) return "" const count = group.rows.length return[group.artist, group.year, count == = 1 ? qsTr("1 song") : qsTr("%1 songs").arg(count)].filter(part => part.length > 0).join("  ·  ") +(group.length.length > 0 ? ", " + group.length : "") }
+          font.pixelSize = 13
+          color = browser.mutedText
+          elide = Text.ElideRight
+        # qml:PlaylistCoverGrid.qml:932 (Item)
+        ui.Box
+          width = 1
+          height = 8
+        # qml:PlaylistCoverGrid.qml:937 (AbstractButton)
+        ui.AbstractButton
+          id = bigPlay
+          width = 56
+          height = 56
+          hoverEnabled = true
+          focusPolicy = Qt.NoFocus
+          albumPlaying: bool = browser.tilePlaying(browser.openTile)
+          Accessible.name = albumPlaying ? qsTr("Pause") : qsTr("Play album")
+          onClicked = browser.togglePlayTile(browser.openTile)
+          scale = pressed ? 0.96 :(hovered ? 1.05 : 1) Behavior on
+          scale:
+            duration = 90
+        background:
+          # qml:PlaylistCoverGrid.qml:948 (Rectangle)
+          ui.Rect
+            radius = 28
+            color = browser.theme.accent
+        contentItem:
+          # qml:PlaylistCoverGrid.qml:952 (Item)
+          ui.Box
+            # qml:PlaylistCoverGrid.qml:953 (ControlsImpl.IconImage)
+            ui.ControlsImpl.IconImage
+              anchors.centerIn = parent
+              anchors.horizontalCenterOffset = bigPlay.albumPlaying ? 0 : 2
+              width = 22
+              height = 22
+              sourceSize.width = 22
+              sourceSize.height = 22
+              name = bigPlay.albumPlaying ? "media-playback-pause" : "media-playback-start"
+              color = "white"
+# qml:PlaylistCoverGrid.qml:968 (delegate)
+ui.delegate
+# qml:PlaylistCoverGrid.qml:968 (:)
+ui.:
+# qml:PlaylistCoverGrid.qml:968 (PlaylistCardRow)
+ui.PlaylistCardRow
+  mut index: i64 = None
+  width = albumList.width - albumList.verticalScrollGutter
+  app = browser.app
+  theme = browser.theme
+  searchModel = browser.searchModel
+  searchQuery = browser.searchQuery
+  lines = browser.rowLines
+  rowIndex = albumList.group and index < albumList.group.rows.length ? albumList.group.rows[index] : - 1
+  fallbackCover = albumList.coverUrl
+  selected = { browser.revision return rowIndex >= 0 and browser.selectionTest(rowIndex) }
+  onOpenVisualizer = browser.openVisualizer()
+  onPressed = (row, modifiers, button) => { albumList.forceActiveFocus() browser.albumCursor = index browser.pressed(row, modifiers, button) }
+  onActivated = row => browser.activated(row)
+# qml:PlaylistCoverGrid.qml:991 (})
+ui.}
+# qml:PlaylistCoverGrid.qml:998 (Item)
+ui.Box
+  id = flowPane
+  anchors.fill = parent
+  visible = browser.flow
+  focus = visible
+  mut split: i64 = { const saved = browser.app.load_ui_setting ? Number(browser.app.load_ui_setting("coverFlowSplit", "0.5")) : 0.5 return saved > 0.15 and saved < 0.9 ? saved : 0.5 }
+  # qml:PlaylistCoverGrid.qml:1011
+  def saveSplit -> Any
+    { if(browser.app.save_ui_setting) browser.app.save_ui_setting("coverFlowSplit", String(split)) }
+  mut target: i64 = 0
+  mut position: i64 = 0
+  mut dragging: bool = false
+  count: i64 = browser.groups.length
+  centre: i64 = Math.max(0, Math.min(count - 1, Math.round(position)))
+  onTargetChanged = if(!dragging) position = target Behavior on
+  position:
+    enabled = !flowPane.dragging
+    spring = 3.2
+    damping = 0.32
+    mass = 1
+    epsilon = 0.0005
+# qml:PlaylistCoverGrid.qml:1033 (function)
+ui.function
+# qml:PlaylistCoverGrid.qml:1033 (moveTo)
+ui.moveTo
+# qml:PlaylistCoverGrid.qml:1033 (()
+ui.(
+# qml:PlaylistCoverGrid.qml:1033 (tile)
+ui.tile
+# qml:PlaylistCoverGrid.qml:1033 ())
+ui.)
+# qml:PlaylistCoverGrid.qml:1037 (function)
+ui.function
+# qml:PlaylistCoverGrid.qml:1037 (showTile)
+ui.showTile
+# qml:PlaylistCoverGrid.qml:1037 (()
+ui.(
+# qml:PlaylistCoverGrid.qml:1037 (tile)
+ui.tile
+# qml:PlaylistCoverGrid.qml:1037 ())
+ui.)
+  ] = group.key const at = group.numbers.indexOf(browser.app.current_index + 1) Qt.callLater(() => { if(at >= 0) flowSongs.positionViewAtIndex(at, ListView.Contain) }
+# qml:PlaylistCoverGrid.qml:1049 (onCountChanged)
+ui.onCountChanged
+# qml:PlaylistCoverGrid.qml:1049 (:)
+ui.:
+# qml:PlaylistCoverGrid.qml:1049 (if)
+ui.if
+# qml:PlaylistCoverGrid.qml:1049 (()
+ui.(
+# qml:PlaylistCoverGrid.qml:1049 (target)
+ui.target
+# qml:PlaylistCoverGrid.qml:1049 (>=)
+ui.>=
+# qml:PlaylistCoverGrid.qml:1049 (count)
+ui.count
+# qml:PlaylistCoverGrid.qml:1049 ())
+ui.)
+# qml:PlaylistCoverGrid.qml:1049 (moveTo)
+ui.moveTo
+# qml:PlaylistCoverGrid.qml:1049 (()
+ui.(
+# qml:PlaylistCoverGrid.qml:1049 (count)
+ui.count
+# qml:PlaylistCoverGrid.qml:1049 (-)
+ui.-
+# qml:PlaylistCoverGrid.qml:1049 (1)
+ui.1
+# qml:PlaylistCoverGrid.qml:1049 ())
+ui.)
+# qml:PlaylistCoverGrid.qml:1053 (property)
+ui.property
+# qml:PlaylistCoverGrid.qml:1053 (string)
+ui.string
+# qml:PlaylistCoverGrid.qml:1053 (chosenKey)
+ui.chosenKey
+# qml:PlaylistCoverGrid.qml:1053 (:)
+ui.:
+# qml:PlaylistCoverGrid.qml:1053 ()
+ui.
+# qml:PlaylistCoverGrid.qml:1054 (readonly)
+ui.readonly
+# qml:PlaylistCoverGrid.qml:1054 (property)
+ui.property
+# qml:PlaylistCoverGrid.qml:1054 (var)
+ui.var
+# qml:PlaylistCoverGrid.qml:1054 (chosenGroup)
+ui.chosenGroup
+# qml:PlaylistCoverGrid.qml:1054 (:)
+ui.:
+  ):
+    ] = group.key) == = chosenKey) if(found) return found
+  ] = null
+# qml:PlaylistCoverGrid.qml:1063 (function)
+ui.function
+# qml:PlaylistCoverGrid.qml:1063 (choose)
+ui.choose
+# qml:PlaylistCoverGrid.qml:1063 (()
+ui.(
+# qml:PlaylistCoverGrid.qml:1063 (tile)
+ui.tile
+# qml:PlaylistCoverGrid.qml:1063 ())
+ui.)
+  ] = group.key browser.albumCursor = - 1 if(group.rows.length > 0) browser.pressed(group.rows[0], Qt.NoModifier, Qt.LeftButton) flowSongs.positionViewAtBeginning()
+# qml:PlaylistCoverGrid.qml:1075 (Keys.onLeftPressed)
+ui.Keys.onLeftPressed
+# qml:PlaylistCoverGrid.qml:1075 (:)
+ui.:
+# qml:PlaylistCoverGrid.qml:1075 (event)
+ui.event
+# qml:PlaylistCoverGrid.qml:1075 (=>)
+ui.=>
+# qml:PlaylistCoverGrid.qml:1076 (Keys.onRightPressed)
+ui.Keys.onRightPressed
+# qml:PlaylistCoverGrid.qml:1076 (:)
+ui.:
+# qml:PlaylistCoverGrid.qml:1076 (event)
+ui.event
+# qml:PlaylistCoverGrid.qml:1076 (=>)
+ui.=>
+# qml:PlaylistCoverGrid.qml:1077 (Keys.onPressed)
+ui.Keys.onPressed
+# qml:PlaylistCoverGrid.qml:1077 (:)
+ui.:
+# qml:PlaylistCoverGrid.qml:1077 (event)
+ui.event
+# qml:PlaylistCoverGrid.qml:1077 (=>)
+ui.=>
+  ):
+  ):
+  ):
+  ):
+# qml:PlaylistCoverGrid.qml:1093 (Keys.onReturnPressed)
+ui.Keys.onReturnPressed
+# qml:PlaylistCoverGrid.qml:1093 (:)
+ui.:
+# qml:PlaylistCoverGrid.qml:1093 (event)
+ui.event
+# qml:PlaylistCoverGrid.qml:1093 (=>)
+ui.=>
+# qml:PlaylistCoverGrid.qml:1094 (Keys.onEnterPressed)
+ui.Keys.onEnterPressed
+# qml:PlaylistCoverGrid.qml:1094 (:)
+ui.:
+# qml:PlaylistCoverGrid.qml:1094 (event)
+ui.event
+# qml:PlaylistCoverGrid.qml:1094 (=>)
+ui.=>
+# qml:PlaylistCoverGrid.qml:1095 (Keys.onDownPressed)
+ui.Keys.onDownPressed
+# qml:PlaylistCoverGrid.qml:1095 (:)
+ui.:
+# qml:PlaylistCoverGrid.qml:1095 (event)
+ui.event
+# qml:PlaylistCoverGrid.qml:1095 (=>)
+ui.=>
+# qml:PlaylistCoverGrid.qml:1097 (Item)
+ui.Box
+  id = coverFlow
+  width = parent.width
+  height = Math.round(Math.max(150, Math.min(parent.height - 90, parent.height * flowPane.split)))
+  clip = true
+  coverSize: i64 = Math.max(60, Math.min((height - 46) / 1.3, width * 0.36))
+  centreGap: i64 = coverSize * 0.72
+  sideGap: i64 = coverSize * 0.26
+  side: i64 = Math.max(2, Math.min(9, Math.ceil((width / 2 - centreGap) / sideGap) + 1))
+  slots: i64 = side * 2 + 1
+  coverTop: i64 = 12
+  # qml:PlaylistCoverGrid.qml:1118 (Repeater)
+  ui.List
+    model = coverFlow.slots
+    # qml:PlaylistCoverGrid.qml:1121 (Item)
+    ui.Box
+      id = slot
+      mut index: i64 = None
+      first: i64 = Math.round(flowPane.position) - coverFlow.side
+      tile: i64 = first +(((index - first) % coverFlow.slots) + coverFlow.slots) % coverFlow.slots
+      group: Any = tile >= 0 and tile < flowPane.count ? browser.groups[tile] : null
+      offset: i64 = tile - flowPane.position
+      distance: i64 = Math.abs(offset)
+      turn: i64 = Math.max(- 1, Math.min(1, offset))
+      coverUrl: String = { if(!group) return "" browser.revision browser.app.desktop_art_revision const known = browser.app.track_known_image_at ? String(browser.app.track_known_image_at(group.rows[0], true)) : "?" return known != = "?" ? known : String(browser.app.track_tile_at(group.rows[0])) }
+      coverKnown: bool = { if(!group) return false browser.app.desktop_art_revision return !!browser.app.track_known_image_at and String(browser.app.track_known_image_at(group.rows[0], true)) != = "?" }
+      titleText: String = { if(!group) return "" if(!group.single) return group.album browser.revision return String(browser.app.track_value_at(group.rows[0], "title")) }
+      visible = group != = null and distance <= coverFlow.side
+      width = coverFlow.coverSize
+      height = coverFlow.coverSize * 1.3
+      x = coverFlow.width / 2 - width / 2 +(distance < 1 ? offset * coverFlow.centreGap : Math.sign(offset) *(coverFlow.centreGap +(distance - 1) * coverFlow.sideGap))
+      y = coverFlow.coverTop
+      z = 1000 - Math.round(distance * 10)
+      scale = distance < 1 ? 1 - 0.18 * distance : 0.82
+      transform:
+        # qml:PlaylistCoverGrid.qml:1167 (Rotation)
+        ui.Rotation
+          origin.x = slot.width / 2
+          origin.y = coverFlow.coverSize / 2
+          axis:
+            x = 0
+            y = 1
+            z = 0
+          angle = - 58 * slot.turn
+      # qml:PlaylistCoverGrid.qml:1174 (Item)
+      ui.Box
+        id = coverBox
+        width = coverFlow.coverSize
+        height = width
+        # qml:PlaylistCoverGrid.qml:1179 (TextCover)
+        ui.TextCover
+          id = blank
+          width = coverFlow.coverSize
+          height = width
+          radius = 6
+          visible = !art.visible and slot.coverKnown
+          title = slot.titleText
+          subtitle = slot.group ? slot.group.artist : ""
+        # qml:PlaylistCoverGrid.qml:1188 (Image)
+        ui.Image
+          id = art
+          width = coverFlow.coverSize
+          height = width
+          source = slot.coverUrl
+          visible = status == = Image.Ready
+          asynchronous = !slot.coverKnown
+          cache = true
+          smooth = true
+          mipmap = true
+          fillMode = Image.PreserveAspectFit
+          verticalAlignment = Image.AlignBottom
+      # qml:PlaylistCoverGrid.qml:1205 (Rectangle)
+      ui.Rect
+        x = coverFlow.coverSize - width - 10
+        y = coverFlow.coverSize - height - 10
+        width = 44
+        height = 44
+        radius = 22
+        visible = slot.distance < 0.5 and(flowPointer.containsMouse or browser.tileActive(slot.tile))
+        color = browser.theme.accent
+        # qml:PlaylistCoverGrid.qml:1214 (ControlsImpl.IconImage)
+        ui.ControlsImpl.IconImage
+          anchors.centerIn = parent
+          anchors.horizontalCenterOffset = browser.tilePlaying(slot.tile) ? 0 : 1
+          width = 18
+          height = 18
+          sourceSize.width = 18
+          sourceSize.height = 18
+          name = browser.tilePlaying(slot.tile) ? "media-playback-pause" : "media-playback-start"
+          color = "white"
+      # qml:PlaylistCoverGrid.qml:1227 (Item)
+      ui.Box
+        y = coverFlow.coverSize + 2
+        width = coverFlow.coverSize
+        height = coverFlow.coverSize * 0.3 - 2
+        clip = true
+        opacity = 0.32
+        # qml:PlaylistCoverGrid.qml:1233 (ShaderEffectSource)
+        ui.ShaderEffectSource
+          width = coverFlow.coverSize
+          height = width
+          sourceItem = coverBox
+          smooth = true
+          transform:
+            # qml:PlaylistCoverGrid.qml:1238 (Scale)
+            ui.Scale
+              origin.y = coverFlow.coverSize / 2
+              yScale = - 1
+        # qml:PlaylistCoverGrid.qml:1243 (Rectangle)
+        ui.Rect
+          anchors.fill = parent
+          gradient:
+            # qml:PlaylistCoverGrid.qml:1245 (Gradient)
+            ui.Gradient
+              # qml:PlaylistCoverGrid.qml:1246 (GradientStop)
+              ui.GradientStop
+                position = 0
+                color = Qt.rgba(browser.theme.base.r, browser.theme.base.g, browser.theme.base.b, 0.2)
+              # qml:PlaylistCoverGrid.qml:1251 (GradientStop)
+              ui.GradientStop
+                position = 0.85
+                color = browser.theme.base
+  # qml:PlaylistCoverGrid.qml:1259 (Column)
+  ui.Column
+    anchors.horizontalCenter = parent.horizontalCenter
+    anchors.bottom = parent.bottom
+    anchors.bottomMargin = 6
+    width = Math.min(parent.width - 24, coverFlow.coverSize * 2.4)
+    z = 2000
+    group: Any = browser.groups[flowPane.centre] or null
+    # qml:PlaylistCoverGrid.qml:1267 (Label)
+    ui.Label
+      width = parent.width
+      horizontalAlignment = Text.AlignHCenter
+      text = { const group = parent.group if(!group) return "" if(!group.single) return group.album browser.revision return String(browser.app.track_value_at(group.rows[0], "title")) }
+      font.pixelSize = 14
+      font.bold = true
+      color = browser.theme.text
+      elide = Text.ElideRight
+    # qml:PlaylistCoverGrid.qml:1284 (Label)
+    ui.Label
+      width = parent.width
+      horizontalAlignment = Text.AlignHCenter
+      text = { const group = parent.group if(!group) return "" const count = group.rows.length return[group.artist, group.single ? "" :(count == = 1 ? qsTr("1 song") : qsTr("%1 songs").arg(count))].filter(part => part.length > 0).join("  ·  ") }
+      font.pixelSize = 12
+      color = browser.mutedText
+      elide = Text.ElideRight
+  # qml:PlaylistCoverGrid.qml:1307 (MouseArea)
+  ui.MouseArea
+    id = flowPointer
+    anchors.fill = parent
+    acceptedButtons = Qt.LeftButton
+    hoverEnabled = true
+    z = 3000
+    mut wheelRest: i64 = 0
+    mut pressX: i64 = 0
+    mut pressPosition: i64 = 0
+    mut lastX: i64 = 0
+    mut lastTime: i64 = 0
+    mut velocity: i64 = 0
+    mut moved: bool = false
+    onWheel = wheel => { browser.noteBrowse() const pixels = wheel.pixelDelta.x != = 0 or wheel.pixelDelta.y != = 0 const delta = Math.abs(wheel.angleDelta.x) > Math.abs(wheel.angleDelta.y) ? - wheel.angleDelta.x : - wheel.angleDelta.y const pixelDelta = Math.abs(wheel.pixelDelta.x) > Math.abs(wheel.pixelDelta.y) ? - wheel.pixelDelta.x : - wheel.pixelDelta.y wheelRest += pixels ? pixelDelta / 60 : delta / 120 const steps = wheelRest > 0 ? Math.floor(wheelRest) : Math.ceil(wheelRest) if(steps != = 0) { wheelRest -= steps flowPane.moveTo(flowPane.target + steps) } wheel.accepted = true }
+    onPressed = mouse => { browser.noteBrowse() flowPane.forceActiveFocus() pressX = mouse.x lastX = mouse.x lastTime = Date.now() velocity = 0 pressPosition = flowPane.position moved = false }
+    onPositionChanged = mouse => { if(!pressed) return if(!moved and Math.abs(mouse.x - pressX) < 6) return if(!moved) { moved = true flowPane.dragging = true } const now = Date.now() const elapsed = Math.max(1, now - lastTime) velocity = 0.7 * velocity + 0.3 *(mouse.x - lastX) / elapsed lastX = mouse.x lastTime = now flowPane.position = Math.max(- 0.4, Math.min(flowPane.count - 0.6, pressPosition -(mouse.x - pressX) / coverFlow.sideGap / 1.6)) }
+    onReleased = mouse => { if(!moved) return const coast = - velocity * 260 / coverFlow.sideGap / 1.6 flowPane.dragging = false const landing = Math.max(0, Math.min(flowPane.count - 1, Math.round(flowPane.position + coast))) if(landing == = flowPane.target) flowPane.position = landing flowPane.target = landing }
+    onCanceled = { flowPane.dragging = false flowPane.position = flowPane.target }
+    # qml:PlaylistCoverGrid.qml:1379
+    def tileAt x:Any y:Any -> Any
+      { let best = - 1 let bestDistance = 1e9 for(let i = 0; i < coverFlow.children.length; + + i) { const item = coverFlow.children[i] if(item.tile == = undefined or !item.visible) continue const half = coverFlow.coverSize * item.scale *(item.distance < 1 ? 1 - 0.5 * item.distance : 0.5) / 2 const centreX = item.x + item.width / 2 if(Math.abs(x - centreX) <= half and y >= coverFlow.coverTop and y <= coverFlow.coverTop + coverFlow.coverSize and item.distance < bestDistance) { best = item.tile bestDistance = item.distance } } return best }
+    # qml:PlaylistCoverGrid.qml:1400
+    def onPlayButton x:Any y:Any -> Any
+      { const centreX = coverFlow.width / 2 +(flowPane.centre - flowPane.position) * coverFlow.centreGap const right = centreX + coverFlow.coverSize / 2 - 10 const bottom = coverFlow.coverTop + coverFlow.coverSize - 10 return x >= right - 44 and x <= right and y >= bottom - 44 and y <= bottom }
+    onClicked = mouse => { if(moved) return if(onPlayButton(mouse.x, mouse.y)) { browser.togglePlayTile(flowPane.centre) return } const tile = tileAt(mouse.x, mouse.y) if(tile >= 0) flowPane.choose(tile) }
+    onDoubleClicked = mouse => { const tile = tileAt(mouse.x, mouse.y) if(tile >= 0 and tile == = flowPane.centre) browser.togglePlayTile(tile) }
+# qml:PlaylistCoverGrid.qml:1426 (Rectangle)
+ui.Rect
+  id = flowSplitter
+  y = coverFlow.height
+  width = parent.width
+  height = 7
+  color = splitDrag.containsMouse or splitDrag.pressed ? Qt.rgba(browser.theme.highlight.r, browser.theme.highlight.g, browser.theme.highlight.b, 0.35) : "transparent"
+  # qml:PlaylistCoverGrid.qml:1434 (Rectangle)
+  ui.Rect
+    anchors.centerIn = parent
+    width = 44
+    height = 3
+    radius = 1.5
+    color = browser.mutedText
+    opacity = 0.6
+  # qml:PlaylistCoverGrid.qml:1442 (MouseArea)
+  ui.MouseArea
+    id = splitDrag
+    anchors.fill = parent
+    anchors.topMargin = - 3
+    anchors.bottomMargin = - 3
+    hoverEnabled = true
+    cursorShape = Qt.SplitVCursor
+    onPositionChanged = mouse => { if(!pressed) return const y = mapToItem(flowPane, mouse.x, mouse.y).y flowPane.split = Math.max(0.2, Math.min(0.85, y / Math.max(1, flowPane.height))) }
+    onReleased = flowPane.saveSplit()
+# qml:PlaylistCoverGrid.qml:1460 (ListView)
+ui.List
+  id = flowSongs
+  anchors.top = flowSplitter.bottom
+  anchors.left = parent.left
+  anchors.right = parent.right
+  anchors.bottom = parent.bottom
+  clip = true
+  model = flowPane.chosenGroup ? flowPane.chosenGroup.rows.length : 0
+  boundsBehavior = Flickable.StopAtBounds
+  maximumFlickVelocity = 12000
+  flickDeceleration = 2200
+  reuseItems = true
+  cacheBuffer = Math.min(height, 800)
+  group: Any = flowPane.chosenGroup
+  coverUrl: String = { browser.revision browser.app.desktop_art_revision if(!group or group.single) return "" const known = browser.app.track_known_image_at ? String(browser.app.track_known_image_at(group.rows[0], true)) : "?" return known != = "?" ? known : String(browser.app.track_tile_at(group.rows[0])) }
+  verticalScrollGutter: i64 = flowSongsBar.visible ? flowSongsBar.implicitWidth +
+  4 = 0
+  # qml:PlaylistCoverGrid.qml:1489
+  def moveCursor delta:Any -> Any
+    { const rows = group ? group.rows :[] if(rows.length == = 0) return browser.albumCursor = Math.max(0, Math.min(rows.length - 1, browser.albumCursor < 0 ? 0 : browser.albumCursor + delta)) browser.pressed(rows[browser.albumCursor], Qt.NoModifier, Qt.LeftButton) positionViewAtIndex(browser.albumCursor, ListView.Contain) }
+  Keys.onUpPressed = event => { if(browser.albumCursor <= 0) flowPane.forceActiveFocus() else moveCursor(- 1) event.accepted = true }
+  Keys.onDownPressed = event => { moveCursor(1); event.accepted = true }
+  Keys.onReturnPressed = event => { if(group and browser.albumCursor >= 0) browser.activated(group.rows[browser.albumCursor]) event.accepted = true }
+  Keys.onEnterPressed = event => { if(group and browser.albumCursor >= 0) browser.activated(group.rows[browser.albumCursor]) event.accepted = true }
+  onContentYChanged = flowSongsBar.flash()
+  ScrollBar.vertical:
+    # qml:PlaylistCoverGrid.qml:1518 (FadingScrollBar)
+    ui.FadingScrollBar
+      id = flowSongsBar
+      edgeInset = 10
+      onPressedChanged = if(pressed) flowSongsWheel.stop()
+  # qml:PlaylistCoverGrid.qml:1523 (KineticWheelHandler)
+  ui.KineticWheelHandler
+    id = flowSongsWheel
+    view = flowSongs
+  delegate:
+    # qml:PlaylistCoverGrid.qml:1528 (PlaylistCardRow)
+    ui.PlaylistCardRow
+      mut index: i64 = None
+      width = flowSongs.width - flowSongs.verticalScrollGutter
+      app = browser.app
+      theme = browser.theme
+      searchModel = browser.searchModel
+      searchQuery = browser.searchQuery
+      lines = browser.rowLines
+      rowIndex = flowSongs.group and index < flowSongs.group.rows.length ? flowSongs.group.rows[index] : - 1
+      fallbackCover = flowSongs.coverUrl
+      selected = { browser.revision return rowIndex >= 0 and browser.selectionTest(rowIndex) }
+      onOpenVisualizer = browser.openVisualizer()
+      onPressed = (row, modifiers, button) => { flowSongs.forceActiveFocus() browser.albumCursor = index browser.pressed(row, modifiers, button) }
+      onActivated = row => browser.activated(row)
+# qml:PlaylistCoverGrid.qml:1552 (})
+ui.}
+# qml:PlaylistCoverGrid.qml:1555 (Label)
+ui.Label
+  anchors.centerIn = parent
+  visible = browser.tagsPending > 0 and browser.groups.length == = 0
+  text = qsTr("Reading tags… %1 songs to go").arg(browser.tagsPending)
+  color = browser.mutedText
+  font.pixelSize = 13
+# qml:PlaylistCoverGrid.qml:1564 (MouseArea)
+ui.MouseArea
+  anchors.fill = parent
+  visible = browser.openGroup != = null
+  acceptedButtons = Qt.BackButton
+  onClicked = browser.closeAlbum()
+# qml:PlaylistCoverGrid.qml:1570 (})
+ui.}

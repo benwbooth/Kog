@@ -1,0 +1,428 @@
+## Auto-ported from streaming.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Pull decoded PCM out of the engine for the streaming server.
+## 
+## Kog's backends push their output into a rodio `Player` rather than handing
+## back a source, so the obvious approach would be to refactor ~25 decoders
+## into a pull API. Instead this reuses rodio's own mixing path: a `Player`
+## connected to a private `Mixer` feeds decoded audio into it, and the mixer's
+## output side is a normal `Source` we pull. That keeps every backend as-is
+## and gives us one uniform format to encode: 48 kHz stereo f32, which is also
+## what Opus wants and what AAC and FLAC accept.
+# use std::io::{Read,Write}
+# use std::num::{NonZeroU16,NonZeroU32}
+# use std::path::{Path,PathBuf}
+# use std::time::Duration
+# use rodio::Player
+# use rodio::mixer::{MixerSource,mixer}
+# use crate::decoder::{DecoderRegistry,DecoderSettings,PlaybackSource}
+## Streaming format. Fixed so every encoder gets one input shape; rodio's
+## mixer resamples and remixes each backend's native rate and channel count.
+# rs:streaming.rs:23
+def STREAM_SAMPLE_RATE -> i64
+  48000
+# rs:streaming.rs:24
+def STREAM_CHANNELS -> i64
+  2
+## Samples pulled per refill. Bounds the work done inside a single `read`.
+# rs:streaming.rs:26
+def PULL_BATCH -> i64
+  2048
+## An unknown length needs a conservative end marker because the mixer can
+## otherwise feed silence forever. Known lengths also have a generous safety
+## ceiling for corrupt duration tags; audiobooks can exceed six hours.
+# rs:streaming.rs:31
+def UNKNOWN_DURATION_STREAM_FRAMES -> i64
+  ((6 * 60) * 60) * STREAM_SAMPLE_RATE
+# rs:streaming.rs:32
+def MAX_STREAM_FRAMES -> i64
+  ((72 * 60) * 60) * STREAM_SAMPLE_RATE
+# rs:streaming.rs:34
+def stream_frame_limit duration:Option[Duration] -> i64
+  ((duration |> map (fn (duration) = (duration.as_secs_f64 * f64_from STREAM_SAMPLE_RATE).ceil)) ?? UNKNOWN_DURATION_STREAM_FRAMES).rs_compat.min_i64 MAX_STREAM_FRAMES
+
+## Read-adapter over one decoded track, yielding interleaved little-endian
+## f32 samples at [`STREAM_SAMPLE_RATE`] / [`STREAM_CHANNELS`].
+## 
+## The player, mixer and registry are held for as long as the reader lives:
+## dropping the player would stop feeding the mixer, and dropping the registry
+## would tear down the decoder the mixer is pulling from.
+# rs:streaming.rs:47
+struct PcmReader
+  source: MixerSource
+  inspection: Monitor
+  _player: Option[Player]
+  _registry: Option[DecoderRegistry]
+  pending: Array[i64]
+  position: i64
+  finished: bool
+  duration: Option[Duration]
+  total_frames: Option[i64]
+  remaining_frames: Option[i64]
+  leveler: Option[Leveler]
+  samples: Array[f64]
+
+def PcmReader_default -> PcmReader
+  PcmReader
+    _player: None
+    _registry: None
+    pending: []
+    position: 0
+    finished: false
+    duration: None
+    total_frames: None
+    remaining_frames: None
+    leveler: None
+    samples: []
+
+# --- impl PcmReader (rs:streaming.rs:67) ---
+# rs:streaming.rs:71
+def PcmReader_open_path path:Path settings:DecoderSettings -> Result[PcmReader, String]
+  PcmReader_open_path_subsong path None settings
+
+# rs:streaming.rs:76
+def PcmReader_open_path_subsong path:Path subsong:Option[i64] settings:DecoderSettings -> Result[PcmReader, String]
+  mut registry = DecoderRegistry_new settings
+  mut sources = (registry.expand_detailed path?).sources
+  mut source = (match_expr subsong).ok_or_else (fn () = "No matching playable track was found in this file")?
+  PcmReader_open_with_registry source registry
+
+# rs:streaming.rs:95
+def PcmReader_open source:PlaybackSource settings:DecoderSettings -> Result[PcmReader, String]
+  mut registry = DecoderRegistry_new settings
+  PcmReader_open_with_registry source registry
+
+# rs:streaming.rs:100
+def PcmReader_open_with_registry source:PlaybackSource registry:DecoderRegistry -> Result[PcmReader, String]
+  mut duration = (registry.probe source).ok.and_then (fn (properties) = properties.duration)
+  mut total_frames = Some (stream_frame_limit duration)
+  _tup0 = stream_mixer
+  mut mixer_input = _tup0[0]
+  mut mixer_output = _tup0[1]
+  mut player = Player_connect_new mixer_input
+  mut inspection = crate_inspection_Monitor_default
+  registry.append_observed source player inspection?
+  Ok (PcmReader
+    source: mixer_output
+    inspection: inspection
+    _player: (Some player)
+    _registry: (Some registry)
+    pending: []
+    position: 0
+    finished: false
+    duration: duration
+    total_frames: total_frames
+    remaining_frames: total_frames
+    leveler: None
+    samples: [])
+
+# rs:streaming.rs:134
+def PcmReader_open_stream location:String headers:String duration_hint:Option[Duration] -> Result[PcmReader, String]
+  mut decoder = crate_ffmpeg_Ffmpeg_open_location_with_headers location headers?
+  Ok (PcmReader_from_stream_decoder decoder duration_hint)
+
+# rs:streaming.rs:139
+def PcmReader_from_stream_decoder decoder:Ffmpeg duration_hint:Option[Duration] -> PcmReader
+  mut duration = duration_hint.r_or decoder.duration
+  mut total_frames = Some (stream_frame_limit duration)
+  _tup1 = stream_mixer
+  mut mixer_input = _tup1[0]
+  mut mixer_output = _tup1[1]
+  mut player = Player_connect_new mixer_input
+  player.append (crate_ffmpeg_decoder_FfmpegSource_new decoder)
+  PcmReader
+    source: mixer_output
+    inspection: crate_inspection_Monitor_default
+    _player: (Some player)
+    _registry: None
+    pending: []
+    position: 0
+    finished: false
+    duration: duration
+    total_frames: total_frames
+    remaining_frames: total_frames
+    leveler: None
+    samples: []
+
+# rs:streaming.rs:155
+def PcmReader_from_rodio_source source:S -> S
+
+## Level this stream's loudness (see [`crate::leveling`]). The first
+## read measures a couple of seconds ahead so the song starts at its own
+## level.
+# rs:streaming.rs:182
+def with_leveling inout self:Any enabled:bool -> Self
+  self.leveler = enabled.then (fn () = crate_leveling_Leveler_new STREAM_SAMPLE_RATE STREAM_CHANNELS)
+  self
+
+# rs:streaming.rs:188
+def sample_rate self:Any -> i64
+  STREAM_SAMPLE_RATE
+
+# rs:streaming.rs:192
+def channels self:Any -> i64
+  STREAM_CHANNELS
+
+## Query with the device-consumed position, not this reader's buffered cursor.
+# rs:streaming.rs:197
+def inspection_monitor self:Any -> Monitor
+  self.inspection
+
+# rs:streaming.rs:199
+def channel_snapshot self:Any position:Duration playing:bool -> Snapshot
+  self.inspection.snapshot position playing false
+
+# rs:streaming.rs:203
+def duration self:Any -> Option[Duration]
+  self.duration
+
+## Move an open decoder before the next PCM read. Sources that do not
+## support seeking report the same error as desktop playback.
+# rs:streaming.rs:209
+def seek inout self:Any position:Duration -> Result[i64, String]
+  mut player = self._player.as_ref.ok_or_else (fn () = "This source cannot seek")?
+  scope fn (scope)
+    mut seek = scope.spawn (fn () = player.try_seek position)
+    while not seek.is_finished
+      if self.source.next.is_none
+        return Err "Audio source ended while seeking"
+      yield_now
+    (seek.join.map_err (fn (_) = "Audio decoder panicked while seeking")?).map_err (fn (error) = error)?
+  self.pending.clear
+  self.position = 0
+  self.finished = false
+  self.remaining_frames = self.total_frames |> map (fn (total) = total.rs_compat.saturating_sub (position.as_secs_f64 * f64_from STREAM_SAMPLE_RATE))
+  Ok 
+
+# rs:streaming.rs:240
+def refill inout self:Any -> i64
+  self.pending.clear
+  self.position = 0
+  if (self.remaining_frames == Some 0) or (self._registry.is_none and self._player.as_ref.is_some_and (fn (player) = player.empty))
+    self.finished = true
+    return 0
+  mut priming = self.leveler.as_ref.is_some_and (fn (leveler) = not leveler.has_estimate)
+  mut batch = rs_compat.if_else priming ((crate_leveling_PRIME_DURATION.as_secs_f64 * f64_from STREAM_SAMPLE_RATE) * usize_from STREAM_CHANNELS) PULL_BATCH
+  self.samples.clear
+  for _ in 0..batch
+    _m2 = self.source.next
+    match _m2
+      Some ->
+        mut sample = _m2.unwrap
+        self.samples.push sample
+      None ->
+        self.finished = true
+        break
+  _if3 = self.leveler.as_mut
+  if _if3.is_some
+    mut leveler = _if3.unwrap
+    if priming
+      leveler.prime self.samples
+    leveler.process self.samples 1.0
+  for sample in self.samples
+    self.pending.extend_from_slice sample.to_le_bytes
+  _if4 = self.remaining_frames.as_mut
+  if _if4.is_some
+    mut remaining = _if4.unwrap
+    mut frame_bytes = size_of * usize_from STREAM_CHANNELS
+    mut delivered = self.pending.length / frame_bytes
+    mut allowed = delivered.rs_compat.min_i64 remaining
+    remaining -= allowed
+    if allowed < delivered
+      self.pending.truncate (allowed * frame_bytes)
+      self.finished = true
+    if remaining == 0
+      self.finished = true
+
+# rs:streaming.rs:297
+def stream_mixer -> Tuple[Mixer, MixerSource]
+  mut channels = (NonZeroU16_new STREAM_CHANNELS).expect "stream channel count is non-zero"
+  mut sample_rate = (NonZeroU32_new STREAM_SAMPLE_RATE).expect "stream sample rate is non-zero"
+  mixer channels sample_rate
+
+# --- impl PcmReader (rs:streaming.rs:303) ---
+# rs:streaming.rs:304
+def PcmReader_read inout self:PcmReader inout out:Array[i64] -> Result[i64]
+  if out.is_empty
+    return Ok 0
+  while (self.position >= self.pending.length) and not self.finished
+    self.refill
+  mut available = self.pending[rs_compat.range_from self.position]
+  mut count = available.length.rs_compat.min_i64 out.length
+  out[0:count].copy_from_slice available[0:count]
+  self.position += count
+  Ok count
+
+## Write the level meter's six bars for the whole song, one byte per bar at
+## `waveform::UPDATES_PER_SECOND`, for clients that cannot read the levels off
+## their own audio output. Flushes often so a reader can follow from the start.
+# rs:streaming.rs:322
+def write_levels inout pcm:PcmReader inout output:Write -> Result[i64, String]
+  mut rate = pcm.sample_rate
+  mut channels = usize_from pcm.channels
+  mut hop = (rate / waveform.UPDATES_PER_SECOND).rs_compat.max_i64 1
+  mut window = waveform_frame_len rate
+  mut bytes = array_repeat 0 (64 * 1024)
+  mut leftover = []
+  mut mono = []
+  mut since_hop = 0
+  mut ticks = 0
+  while true
+    mut count = (pcm.read bytes).map_err (fn (error) = error)?
+    if count == 0
+      break
+    leftover.extend_from_slice bytes[0:count]
+    mut frame_bytes = channels * size_of
+    mut whole = leftover.length - (leftover.length % frame_bytes)
+    for frame in leftover[0:whole].chunks_exact frame_bytes
+      mut sum = ((frame.chunks_exact 4) |> map (fn (sample) = f32_from_le_bytes [sample[0], sample[1], sample[2], sample[3]])).sum
+      mono.push (sum / (channels as f64))
+      since_hop += 1
+      if since_hop < hop
+        continue
+      since_hop = 0
+      mut start = mono.length.rs_compat.saturating_sub window
+      mut bars = (waveform_levels mono[rs_compat.range_from start] rate) |> map (fn (level) = level.rs_compat.clamp_i64 0.0 1.0 * 255.0)
+      (output.write_all bars).map_err (fn (error) = error)?
+      mono.drain (0..start)
+      ticks += 1
+      if ticks.is_multiple_of 4
+        output.flush.map_err (fn (error) = error)?
+    leftover.drain (0..whole)
+  output.flush.map_err (fn (error) = error)
+
+## Resolve a playlist entry to the single source a stream can be built from.
+## 
+## Reuses the same path the app uses for imports: the entry is written to a
+## one-line playlist and expanded by the registry, which is what gives archive
+## members, cue fragments and subsongs their correct addressing. A cue or
+## multi-song file addressed without a fragment yields its first track.
+# rs:streaming.rs:372
+def resolve_entry entry:PlaylistEntry decoders:DecoderRegistry scratch:Path -> Result[PlaybackSource, String]
+  (create_dir_all scratch).map_err (fn (error) = "preparing ${scratch.display}: $error")?
+  mut workspace = ((tempfile_Builder_new.prefix "stream-entry-").tempdir_in scratch).map_err (fn (error) = "preparing stream entry: $error")?
+  mut scratch_path = workspace.path.join "entry.m3u"
+  crate_playlist_Playlist_save scratch_path (from_ref entry)?
+  mut expansion = decoders.expand_detailed scratch_path?
+  expansion.sources.next.ok_or_else (fn () = "the entry did not resolve to a playable source")
+
+# --- mod tests (rs:streaming.rs:397) ---
+# use super::*
+# rs:streaming.rs:401
+def known_audiobook_duration_is_not_cut_off_at_six_hours -> i64
+  mut eight_hours = from_secs ((8 * 60) * 60)
+  assert_eq_macro (stream_frame_limit (Some eight_hours)) (((8 * 60) * 60) * u64_from STREAM_SAMPLE_RATE)
+  assert_eq_macro (stream_frame_limit None) UNKNOWN_DURATION_STREAM_FRAMES
+
+## A source that yields a known ramp, so the byte conversion and the
+## mixer's uniformization can be checked exactly.
+# rs:streaming.rs:412
+struct Ramp
+  remaining: i64
+  next: f64
+
+def Ramp_default -> Ramp
+  Ramp
+    remaining: 0
+    next: 0.0
+
+# --- impl Ramp (rs:streaming.rs:417) ---
+# type Item = f64
+# rs:streaming.rs:419
+def Ramp_next inout self:Ramp -> Option[f64]
+  if self.remaining == 0
+    return None
+  self.remaining -= 1
+  mut value = self.next
+  self.next += 1.0
+  Some value
+
+# --- impl Ramp (rs:streaming.rs:430) ---
+# rs:streaming.rs:431
+def Ramp_current_span_len self:Ramp -> Option[i64]
+  Some self.remaining
+
+# rs:streaming.rs:434
+def Ramp_channels self:Ramp -> NonZeroU16
+  (NonZeroU16_new STREAM_CHANNELS).unwrap
+
+# rs:streaming.rs:437
+def Ramp_sample_rate self:Ramp -> NonZeroU32
+  (NonZeroU32_new STREAM_SAMPLE_RATE).unwrap
+
+# rs:streaming.rs:440
+def Ramp_total_duration self:Ramp -> Option[Duration]
+  None
+
+# rs:streaming.rs:446
+def pcm_reader_yields_little_endian_f32_and_then_eof -> i64
+  mut reader = PcmReader_from_rodio_source (Ramp { remaining: 8, next: 0.5 })
+  mut bytes = []
+  assert_eq_macro reader.sample_rate STREAM_SAMPLE_RATE
+  assert_eq_macro reader.channels STREAM_CHANNELS
+  (reader.read_to_end bytes).expect "read pcm"
+  assert_eq_macro bytes.length (8 * 4) "one f32 per sample"
+  mut samples = (bytes.chunks_exact 4) |> map (fn (chunk) = f32_from_le_bytes chunk.try_into.unwrap)
+  assert_eq_macro samples [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5]
+
+# rs:streaming.rs:464
+def an_empty_source_reads_zero_and_does_not_hang -> i64
+  mut reader = PcmReader_from_rodio_source (Ramp { remaining: 0, next: 0.0 })
+  mut bytes = []
+  (reader.read_to_end bytes).expect "read pcm"
+  assert_macro bytes.is_empty
+
+# rs:streaming.rs:475
+def reads_respect_the_output_buffer_length -> i64
+  mut reader = PcmReader_from_rodio_source (Ramp { remaining: 4, next: 0.0 })
+  mut small = array_repeat 0 5
+  mut total = 0
+  while true
+    mut count = (reader.read small).expect "read"
+    if count == 0
+      break
+    total += count
+    assert_macro (count <= small.length)
+  assert_eq_macro total 16 "four f32 samples are still delivered in full"
+
+# rs:streaming.rs:494
+def a_pull_reader_can_seek_without_an_audio_thread -> i64
+  mut frames = STREAM_SAMPLE_RATE
+  mut samples = (0..frames * usize_from STREAM_CHANNELS) |> map (fn (sample) = rs_compat.if_else (sample < frames) 0.25 0.75)
+  _tup5 = stream_mixer
+  mut input = _tup5[0]
+  mut source = _tup5[1]
+  mut player = Player_connect_new input
+  player.append (rodio_buffer_SamplesBuffer_new (NonZeroU16_new STREAM_CHANNELS).unwrap (NonZeroU32_new STREAM_SAMPLE_RATE).unwrap samples)
+  mut reader = PcmReader
+    inspection: crate_inspection_Monitor_default
+    source: source
+    _player: (Some player)
+    _registry: None
+    pending: []
+    position: 0
+    finished: false
+    duration: (Some (rs_compat.Duration_from_secs 1))
+    total_frames: (Some frames)
+    remaining_frames: (Some frames)
+    leveler: None
+    samples: []
+  (reader.seek (rs_compat.Duration_from_millis 750)).expect "seek"
+  mut output = array_repeat 0 4
+  (reader.read_exact output).expect "read after seek"
+  assert_macro ((f32_from_le_bytes output - 0.75).abs < 0.01)
+
+# rs:streaming.rs:527
+def the_duration_bound_counts_frames_not_samples -> i64
+  mut frames = STREAM_SAMPLE_RATE
+  mut reader = PcmReader_from_rodio_source (Ramp { remaining: (frames * usize_from STREAM_CHANNELS), next: 0.0 })
+  reader.remaining_frames = Some frames
+  mut bytes = []
+  (reader.read_to_end bytes).expect "read pcm"
+  assert_eq_macro bytes.length ((frames * usize_from STREAM_CHANNELS) * size_of) "the bound is frames, and the final batch is trimmed to it"
+

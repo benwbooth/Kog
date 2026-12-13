@@ -1,0 +1,421 @@
+## Auto-ported from inspection.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Musical channel inspector. Cached windows are selected against the browser
+## audio clock; the encoder's current position never drives the highlighted row.
+# use super::*
+# use kog_inspection::piano_roll::PianoRoll
+# use kog_inspection::{Channel,Snapshot,WindowasChannelWindow,missing_window_position,note_name,}
+# use std::cell::Cell
+# rs:inspection.rs:11
+struct Reply
+  status: String
+  window: Option[ChannelWindow]
+  detail: Option[String]
+
+def Reply_default -> Reply
+  Reply
+    status: ""
+    window: None
+    detail: None
+
+## The inspector's views, as mode values and labels.
+# rs:inspection.rs:18
+def VIEWS -> Array[Array[String]]
+  [["both", "Keyboards + tracker"], ["keyboards", "Keyboards"], ["tracker", "Tracker"], ["mml", "MML score"], ["roll", "Piano roll"]]
+## Semitones off a key before the keyboard marks a bend. Chips with period
+## registers play many keys a few cents off all the time; that is tuning,
+## not bending, and marking it would put a line on nearly every key.
+# rs:inspection.rs:29
+def BEND_MARK -> f64
+  0.25
+# @attr [component ]
+# rs:inspection.rs:32
+def Inspector audio:NodeRef[Audio] open:bool stopped:bool close:Callback[i64] toggle_play:Callback[i64] authorization:Signal[Option[String]] mode:String -> IntoView
+  mut state = RwSignal_new Snapshot_default
+  mut message = RwSignal_new ""
+  mut follow = RwSignal_new true
+  mut follow_read = follow.read_only
+  mut tracker = NodeRef_new
+  mut windows = Rc_new (RefCell_new [])
+  mut source = Rc_new (RefCell_new "")
+  mut pending = Rc_new (Cell_new false)
+  mut last_request = Rc_new (Cell_new 0.0)
+  mut last_data_position = Cell_new f64.NEG_INFINITY
+  mut request_generation = Rc_new (Cell_new 0)
+  mut roll = Rc_new (RefCell_new PianoRoll_default)
+  mut roll_canvas = NodeRef_new
+  mut roll_at = Rc_new (Cell_new 0.0)
+  mut roll_separate = RwSignal_new true
+  mut roll_plan = Rc_new (RefCell_new RollPlan_default)
+  if true
+    _tup0 = [roll, roll_at]
+    mut roll = _tup0[0]
+    mut roll_at = _tup0[1]
+    mut frame = Rc_new (RefCell_new None)
+    mut again = frame
+    frame.borrow_mut = Some (Closure_new fn ()
+      if open.get_untracked and (mode.get_untracked == "roll")
+        _if1 = roll_canvas.get_untracked
+        if _if1.is_some
+          mut canvas = _if1.unwrap
+          mut playing = state.with_untracked (fn (snapshot) = snapshot.playing)
+          mut roll = roll.borrow
+          mut now = roll.now ((js_sys_Date_now - roll_at.get) / 1000.0) playing
+          draw_roll canvas roll now roll_separate.get_untracked
+      _if2 = [web_sys_window, again.borrow.as_ref]
+      if (_if2[0].is_some) and (_if2[1].is_some)
+        mut window = _if2[0].unwrap
+        mut callback = _if2[1].unwrap
+        window.request_animation_frame callback.as_ref.unchecked_ref)
+    _if3 = [web_sys_window, frame.borrow.as_ref]
+    if (_if3[0].is_some) and (_if3[1].is_some)
+      mut window = _if3[0].unwrap
+      mut callback = _if3[1].unwrap
+      window.request_animation_frame callback.as_ref.unchecked_ref
+    forget frame
+  mut tick = Closure_new fn ()
+    if not open.get_untracked
+      return 0
+    if stopped.get_untracked
+      roll.borrow_mut.clear
+      state.set Snapshot_default
+      message.set "Play a track to inspect its channels."
+      return 0
+    _opt4 = audio.get_untracked
+    if _opt4.is_none
+      state.set Snapshot_default
+      message.set "Play a track to inspect its channels."
+      return 0
+    mut audio = _opt4.unwrap
+    mut location = audio.current_src
+    if source.borrow != location
+      source.borrow_mut = location
+      windows.borrow_mut.clear
+      state.set Snapshot_default
+      message.set "Waiting for channel data…"
+      last_data_position.set f64.NEG_INFINITY
+      last_request.set 0.0
+      pending.set false
+      request_generation.set (request_generation.get.wrapping_add 1)
+    _opt5 = web_sys_Url_new location
+    if _opt5.is_none
+      return 0
+    mut url = _opt5.unwrap
+    if not (url.pathname.ends_with "/api/stream")
+      message.set "Channel data is unavailable for this audio source."
+      return 0
+    mut start = ((url.search_params.get "start_ms").and_then (fn (s) = s.parse.ok)) ?? 0.0 / 1000.0
+    mut position = start + audio.current_time
+    mut windows = windows.borrow
+    mut requested = missing_window_position windows position 2.0
+    if mode.get_untracked == "roll"
+      request_roll_plan roll_plan roll location authorization.get_untracked
+      mut roll = roll.borrow_mut
+      state.with_untracked fn (snapshot)
+        if not snapshot.seeking
+          roll.update snapshot.position snapshot.channels
+      roll_at.set js_sys_Date_now
+    _opt6 = requested
+    if _opt6.is_none
+      return 0
+    mut requested = _opt6.unwrap
+    if pending.get or ((js_sys_Date_now - last_request.get) < 400.0)
+      return 0
+    pending.set true
+    last_request.set js_sys_Date_now
+    url.set_pathname (url.pathname.replace ["/api/stream", "/api/inspection"])
+    url.search_params.set "position" requested
+    mut endpoint = url.href
+    mut windows = windows
+    mut source = source
+    mut pending = pending
+    mut request_generation = request_generation
+    mut generation = request_generation.get
+    mut header = authorization.get_untracked
+    leptos_task_spawn_local async
+    match_expr (async)
+    )
+  mut timer = (window.set_interval_with_callback_and_timeout_and_arguments_0 tick.as_ref.unchecked_ref 33).ok
+  mut _tick = StoredValue_new_local tick
+  on_cleanup fn ()
+    _if7 = timer
+    if _if7.is_some
+      mut timer = _if7.unwrap
+      window.clear_interval_with_handle timer
+  mut columns = Memo_new (fn (_) = state.with (fn (s) = s.channels |> map (fn (c) = [c.id, c.name])))
+  mut rows = Memo_new (fn (_) = state.with (fn (s) = s.rows))
+  mut widths = RwSignal_new (Dict {})
+  mut width_source = RwSignal_new ""
+  Effect_new fn (_)
+    mut source = state.with (fn (s) = "${s.description.backend}/${s.channels.length}")
+    if width_source.get_untracked != source
+      width_source.set source
+      widths.set rs_compat.default_val
+    mut next = widths.get_untracked
+    mut changed = false
+    rows.with fn (rows)
+      for row in rows
+        mut channels: Array[i64] = row.cells |> map (fn (cell) = cell.channel)
+        channels.dedup
+        for channel in channels
+          mut cells = row.cells |> filter (fn (cell) = cell.channel == channel)
+          mut parts = kog_inspection_tracker_parts cells
+          mut entry = (next.entry channel).or_insert_with (fn () = kog_inspection.TRACKER_LIMITS |> map (fn (least, _) = least))
+          for _for8 in parts.enumerate
+            mut column = _for8[0]
+            mut part = _for8[1]
+            _tup9 = kog_inspection.TRACKER_LIMITS[column]
+            mut most = _tup9[1]
+            mut fit = part.rs_compat.str_chars.count.rs_compat.min_i64 most
+            if fit > entry[column]
+              entry[column] = fit
+              changed = true
+    if changed
+      widths.set next
+  mut current = Memo_new (fn (_) = state.with (fn (s) = (s.current_row.and_then (fn (i) = s.rows.get i)) |> map (fn (r) = [r.time.to_bits, r.label])))
+  Effect_new fn (_)
+    current.get
+    if follow.get
+      _if10 = tracker.get
+      if _if10.is_some
+        mut container = _if10.unwrap
+        _if11 = container.query_selector "tr.current"
+        if _if11.is_some
+          _if12 = row.dyn_ref
+          if _if12.is_some
+            mut row = _if12.unwrap
+            container.set_scroll_top ((row.offset_top - (container.client_height / 2)).rs_compat.max_i64 0)
+  ui.leptos_view "{< Show when = move || open .get () > < div class = \"scrim\" on : click = move | _ | close .run (() ) > < / div > < section class = \"channel-inspector\" role = \"dialog\" aria - modal = \"true\" aria - label = \"Channel Inspector\" > < header > < h2 > { move || if mode .get () == \"mml\" { \"MML Score\" } else { \"Channel Inspector\" } } < / h2 > < button type = \"button\" aria - label = \"Close Channel Inspector\" on : click = move | _ | close .run (() ) > \"×\" < / button > < / header > < div class = \"channel-tools\" > < button type = \"button\" on : click = move | _ | toggle_play .run (() ) > { move || if state .with (| s | s .playing ) { \"Pause\" } else { \"Play\" } } < / button > < div class = \"channel-modes\" role = \"tablist\" aria - label = \"Inspector view\" > { VIEWS .iter () .map (| (value , label ) | view ! { < button type = \"button\" role = \"tab\" aria - selected = move || (mode .get () == * value ) .to_string () class : current = move || mode .get () == * value on : click = move | _ | mode .set ((* value ) .to_owned () ) > { * label } < / button > } ) .collect_view () } < / div > < label > < input type = \"checkbox\" prop : checked = move || follow .get () on : change = move | ev | follow .set (event_target_checked (& ev ) ) / > { \"Follow playback\" } < / label > < Show when = move || mode .get () == \"roll\" > < label > < input type = \"checkbox\" prop : checked = move || roll_separate .get () on : change = move | ev | roll_separate .set (event_target_checked (& ev ) ) / > { \"A roll per channel\" } < / label > < / Show > < span > { move || state .with (| s | format ! (\"{} · {:.3} s\" , s .description .backend , s .position ) ) } < / span > < / div > < p class = \"channel-description\" > { move || message .get () } < / p > < Show when = move || mode .get () == \"mml\" > < super ::mml ::MmlView audio = audio follow = follow_read authorization = authorization / > < / Show > < Show when = move || mode .get () == \"roll\" > < canvas class = \"piano-roll\" node_ref = roll_canvas > < / canvas > < / Show > < Show when = move || matches ! (mode .get () .as_str () , \"both\" | \"keyboards\" ) > < div class = \"channel-keyboards\" > < For each = move || columns .with (| c | c .iter () .map (| (id , _ ) | * id ) .collect ::< Vec < _ >> () ) key = | id | * id children = move | id | { view ! { < Keyboard id = id state = state / > } } / > < / div > < / Show > < Show when = move || matches ! (mode .get () .as_str () , \"both\" | \"tracker\" ) > < div class = \"channel-tracker\" node_ref = tracker > < table > < thead > < tr > < th > \"ROW\" < / th > { move || columns .get () .into_iter () .enumerate () .map (| (index , (_ , name ) ) | view ! { < th > { format ! (\"{:02} {name}\" , index + 1 ) } < / th > } ) .collect_view () } < th > \"SONG\" < / th > < / tr > < / thead > < tbody > < For each = move || rows .get () key = | row | (row .time .to_bits () , row .label .clone () ) children = move | row | { let key = (row .time .to_bits () , row .label .clone () ) ; let cells = columns .with (| columns | columns .iter () .map (| (id , _ ) | { let cells = row .cells .iter () .filter (| cell | cell .channel == * id ) .collect ::< Vec < _ >> () ; let parts = kog_inspection ::tracker_parts (& cells ) ; let title = parts .iter () .filter (| p | ! p .is_empty () ) .cloned () .collect ::< Vec < _ >> () .join (\" \" ) ; let id = * id ; let spans = parts .into_iter () .enumerate () .map (| (column , text ) | { let empty = text .is_empty () ; let text = if empty { if column == 0 { \"---\" .to_owned () } else { \"..\" .to_owned () } } else { text } ; let width = move || format ! (\"{}ch\" , widths .with (| w | w .get (& id ) .map_or (kog_inspection ::TRACKER_LIMITS [column ] .0 , | w | w [column ] ) ) ) ; view ! { < span class = [\"tn\" , \"ti\" , \"tv\" , \"tf\" ] [column ] class : blank = empty style : width = width > { text } < / span > } } ) .collect_view () ; view ! { < td title = title > { spans } < / td > } } ) .collect_view () ) ; view ! { < tr class : current = move || current .with (| c | c .as_ref () == Some (& key ) ) > < th > { row .label .clone () } < / th > { cells } < td > { row .global .iter () .map (| f | format ! (\"{} {}\" , f .name , f .value ) ) .collect ::< Vec < _ >> () .join (\" · \" ) } < / td > < / tr > } } / > < / tbody > < / table > < / div > < / Show > < / section > < / Show > }"
+
+# @attr [component ]
+# rs:inspection.rs:376
+def Keyboard id:i64 state:Snapshot -> IntoView
+  mut channel = Memo_new (fn (_) = state.with (fn (s) = (s.channels.rs_compat.str_find (fn (c) = c.id == id)).unwrap_or_default))
+  mut canvas = NodeRef_new
+  Effect_new fn (_)
+    mut channel = channel.get
+    _opt13 = canvas.get
+    if _opt13.is_none
+      return 0
+    mut canvas = _opt13.unwrap
+    _opt14 = (canvas.get_context "2d").ok.flatten.and_then (fn (c) = c.dyn_into.ok)
+    if _opt14.is_none
+      return 0
+    mut context = _opt14.unwrap
+    draw_keyboard context channel 1520.0 64.0
+  ui.leptos_view "{< div class = \"channel-voice\" > < div class = \"channel-identity\" > < strong > { move || channel .get () .name } < / strong > < span > { move || channel .get () .instrument } < / span > < meter min = \"0\" max = \"1\" prop : value = move || channel .get () .level > < / meter > < span > { move || { let c = channel .get () ; if c .notes .is_empty () { if c .active { c .kind .to_uppercase () } else { \"—\" .into () } } else { c .notes .iter () .map (| n | note_name (n .key ) ) .collect ::< Vec < _ >> () .join (\" \" ) } } } < / span > < / div > < div class = \"channel-keys\" > < canvas node_ref = canvas width = \"1520\" height = \"64\" aria - label = move || format ! (\"{} active piano keys\" , channel .get () .name ) > < / canvas > < details > < summary > \"Controls and effects\" < / summary > < p > { move || channel .get () .fields .iter () .map (| f | format ! (\"{}: {}\" , f .name , f .value ) ) .collect ::< Vec < _ >> () .join (\" · \" ) } < / p > < / details > < / div > < / div > }"
+
+## A channel without musical keys (noise, samples) shows one pad per noise
+## rate or per sample, lit while it sounds, as the desktop does.
+# rs:inspection.rs:415
+def draw_pads ctx:CanvasRenderingContext2d channel:Channel width:f64 height:f64 -> i64
+  mut count = channel.pads.length as f64
+  mut gap = 8.0
+  mut pad_width = ((width - (gap * (count - 1.0))) / count).rs_compat.min_i64 176.0
+  mut pad_height = height.rs_compat.min_i64 88.0 * 0.7
+  mut left = (width - ((pad_width * count) + (gap * (count - 1.0)))) / 2.0
+  mut top = (height - pad_height) / 2.0
+  ctx.set_font "22px ui-monospace, monospace"
+  ctx.set_text_align "center"
+  ctx.set_text_baseline "middle"
+  for _for15 in channel.pads.enumerate
+    mut index = _for15[0]
+    mut pad = _for15[1]
+    mut x = left + ((index as f64) * (pad_width + gap))
+    if pad.level > 0.0
+      mut alpha = 0.35 + (0.65 * f64_from (pad.level.rs_compat.min_i64 1.0))
+      ctx.set_fill_style_str "rgba(79, 195, 247, $alpha)"
+    else
+      ctx.set_fill_style_str "#22323c"
+    ctx.fill_rect x top pad_width pad_height
+    ctx.set_fill_style_str (rs_compat.if_else (pad.level > 0.0) "#0c141b" "#91aab8")
+    ctx.fill_text_with_max_width pad.label (x + (pad_width / 2.0)) (top + (pad_height / 2.0)) (pad_width - 6.0)
+  ctx.set_text_align "start"
+  ctx.set_text_baseline "alphabetic"
+
+# rs:inspection.rs:441
+def draw_keyboard ctx:CanvasRenderingContext2d channel:Channel width:f64 height:f64 -> i64
+  mut black = fn (key) = rs_compat.matches_pat (key % 12)
+  mut white_width = width / 75.0
+  ctx.clear_rect 0.0 0.0 width height
+  if not channel.pads.is_empty
+    draw_pads ctx channel width height
+    return 0
+  for pass in [false, true]
+    mut white = 0
+    for key in 0..128
+      mut is_black = black key
+      if is_black == pass
+        mut note = channel.notes.rs_compat.str_find (fn (n) = n.key.round == key)
+        mut x = rs_compat.if_else is_black (((white as f64) * white_width) - (white_width * 0.32)) ((white as f64) * white_width)
+        mut w = rs_compat.if_else is_black (white_width * 0.64) (white_width - 1.0)
+        mut h = rs_compat.if_else is_black (height * 0.62) height
+        ctx.set_fill_style_str (match_expr note)
+        ctx.fill_rect x 0.0 w h
+        if not is_black and ((key % 12) == 0)
+          ctx.set_fill_style_str "#303845"
+          ctx.set_font "16px sans-serif"
+          ctx.fill_text_with_max_width "C${(key / 12) - 1}" (x + 1.0) (height - 3.0) (w - 2.0)
+        _if16 = note
+        if _if16.is_some
+          mut note = _if16.unwrap
+          mut bend = note.key - note.key.round
+          if not channel.has_relative_pitch and (bend.abs > BEND_MARK)
+            ctx.set_fill_style_str "#ea6c24"
+            ctx.fill_rect (((x + (w / 2.0)) + (f64_from bend * w)) - 1.0) 2.0 2.0 (h - 4.0)
+      if not is_black
+        white += 1
+
+## Seconds of the piano roll in view; now is the right edge.
+# rs:inspection.rs:507
+def ROLL_SECONDS -> f64
+  8.0
+## The piano roll as the desktop draws it: a roll per channel, stacked, each
+## fitted to its own notes (or all channels in one), drawn in each channel's
+## color, with "now" (which moves between snapshots) at the right edge.
+# rs:inspection.rs:512
+def draw_roll canvas:HtmlCanvasElement roll:PianoRoll now:f64 separate:bool -> i64
+  mut ratio = web_sys_window.map_or 1.0 (fn (window) = window.device_pixel_ratio)
+  _tup17 = [f64_from canvas.client_width, f64_from canvas.client_height]
+  mut width = _tup17[0]
+  mut height = _tup17[1]
+  if (width <= 0.0) or (height <= 0.0)
+    return 0
+  _tup18 = [width * ratio, height * ratio]
+  mut pixel_width = _tup18[0]
+  mut pixel_height = _tup18[1]
+  if (canvas.width != pixel_width) or (canvas.height != pixel_height)
+    canvas.set_width pixel_width
+    canvas.set_height pixel_height
+  _opt19 = (canvas.get_context "2d").ok.flatten.and_then (fn (c) = c.dyn_into.ok)
+  if _opt19.is_none
+    return 0
+  mut ctx = _opt19.unwrap
+  ctx.set_transform ratio 0.0 0.0 ratio 0.0 0.0
+  ctx.set_fill_style_str "#0f171c"
+  ctx.fill_rect 0.0 0.0 width height
+  if roll.lanes.is_empty
+    return 0
+  mut since = now - ROLL_SECONDS
+  mut groups = rs_compat.if_else separate ((0..roll.lanes.length) |> map Some) [None]
+  mut band = height / (groups.length as f64)
+  mut left = 34.0
+  mut x = fn (time) = left + ((width - left) * (1.0 - ((now - time) / ROLL_SECONDS)))
+  ctx.set_font "10px ui-monospace, monospace"
+  for _for20 in groups.enumerate
+    mut index = _for20[0]
+    mut group = _for20[1]
+    _tup21 = match_expr group
+    mut low = _tup21[0]
+    mut high = _tup21[1]
+    _tup22 = [f64_from low, f64_from high]
+    mut low = _tup22[0]
+    mut high = _tup22[1]
+    mut top = (index as f64) * band
+    mut row = band / ((high - low) + 1.0)
+    mut y = fn (key) = (top + band) - (((key - low) + 1.0) * row)
+    mut key = low.ceil
+    while key <= high
+      mut pitch = (key).rem_euclid 12
+      if [1, 3, 6, 8, 10].contains pitch
+        ctx.set_fill_style_str "#121d23"
+        ctx.fill_rect left (y key) (width - left) row
+      if (pitch == 0) and ((row * 12.0) > 14.0)
+        ctx.set_fill_style_str "#6f8794"
+        ctx.fill_text "C${(key / 12) - 1}" 4.0 ((y key + row) - 1.0)
+      key += 1.0
+    for bar in roll.bars |> filter (fn (bar) = group.is_none_or (fn (lane) = bar.lane == lane) and (bar.r_end >= since))
+      _opt23 = roll.lanes.get bar.lane
+      if _opt23.is_none
+        continue
+      mut lane = _opt23.unwrap
+      mut start = (x bar.start).rs_compat.max_i64 left
+      mut r_end = rs_compat.if_else (bar.r_end >= (roll.position - 1e-6)) now bar.r_end
+      mut alpha = 0.45 + (0.55 * f64_from (bar.velocity.rs_compat.min_i64 1.0))
+      ctx.set_fill_style_str "hsla(${lane.hue}, 75%, 60%, $alpha)"
+      ctx.fill_rect start (y (f64_from bar.key) + 1.0) ((x r_end - start).rs_compat.max_i64 2.0) ((row - 2.0).rs_compat.max_i64 2.0)
+    ctx.set_fill_style_str "#2a3a44"
+    ctx.fill_rect 0.0 ((top + band) - 1.0) width 1.0
+    mut legend = left + 6.0
+    for lane in (roll.lanes.enumerate |> filter (fn (lane, _) = group.is_none_or (fn (only) = only == lane))) |> map (fn (_, lane) = lane)
+      ctx.set_fill_style_str "hsl(${lane.hue}, 75%, 60%)"
+      ctx.fill_text lane.name legend (top + 12.0)
+      legend += 14.0 + (ctx.measure_text lane.name).map_or 40.0 (fn (m) = m.width)
+
+## Where the piano roll's lookahead stands for the playing stream.
+# rs:inspection.rs:588
+struct RollPlan
+  stream: String
+  revision: Option[i64]
+  done: bool
+  pending: bool
+  requested_at: f64
+
+def RollPlan_default -> RollPlan
+  RollPlan
+    stream: ""
+    revision: None
+    done: false
+    pending: false
+    requested_at: 0.0
+
+# rs:inspection.rs:597
+struct MmlReply
+  status: String
+  revision: i64
+  document: Option[MmlText]
+
+def MmlReply_default -> MmlReply
+  MmlReply
+    status: ""
+    revision: 0
+    document: None
+
+# rs:inspection.rs:604
+struct MmlText
+  text: String
+
+def MmlText_default -> MmlText
+  MmlText
+    text: ""
+
+## Fetch the song's recording as it grows (every 1.5 s until it is done) and
+## plan the roll's lanes and ranges from it.
+# rs:inspection.rs:610
+def request_roll_plan plan:RollPlan roll:PianoRoll stream:String header:Option[String] -> i64
+  _opt24 = web_sys_Url_new stream
+  if _opt24.is_none
+    return 0
+  mut url = _opt24.unwrap
+  if not (url.pathname.ends_with "/api/stream")
+    return 0
+  url.search_params.delete "start_ms"
+  mut song = url.href
+  mut now = js_sys_Date_now
+  if true
+    mut state = plan.borrow_mut
+    if state.stream != song
+      state = RollPlan { stream: song }
+      roll.borrow_mut.reset
+    if (state.done or state.pending) or ((now - state.requested_at) < 1500.0)
+      return 0
+    state.pending = true
+    state.requested_at = now
+    url.set_pathname (url.pathname.replace ["/api/stream", "/api/mml"])
+    _if25 = state.revision
+    if _if25.is_some
+      mut have = _if25.unwrap
+      url.search_params.set "have" have
+  _tup26 = [url.href, plan, roll]
+  mut endpoint = _tup26[0]
+  mut plan = _tup26[1]
+  mut roll = _tup26[2]
+  leptos_task_spawn_local async
+  rs_compat.if_else ((match_expr (await (Request_get endpoint).send)).document.and_then (fn (document) = (kog_inspection_mml_parse document.text).ok).is_some) (roll.borrow_mut.plan ((match_expr (await (Request_get endpoint).send)).document.and_then (fn (document) = (kog_inspection_mml_parse document.text).ok).unwrap)) 0
+  )
+

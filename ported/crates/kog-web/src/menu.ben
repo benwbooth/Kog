@@ -1,0 +1,94 @@
+## Auto-ported from menu.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Application menu navigation shared by the root and its nested flyouts.
+# use super::*
+# rs:menu.rs:5
+struct State
+  path: Array[String]
+  close: Callback[i64]
+
+def State_default -> State
+  State
+    path: []
+
+# rs:menu.rs:10
+def focus element:Element -> i64
+  _if0 = element.dyn_ref
+  if _if0.is_some
+    mut element = _if0.unwrap
+    element.focus
+
+# rs:menu.rs:16
+def items panel:Element -> Array[Element]
+  _opt1 = panel.query_selector_all ":scope > .menu-item:not(:disabled), :scope > .menu-branch > .menu-item:not(:disabled)"
+  if _opt1.is_none
+    return []
+  mut nodes = _opt1.unwrap
+  ((0..nodes.length) |> filter_map (fn (index) = (nodes.item index?).dyn_into.ok)) |> filter (fn (element) = element.get_bounding_client_rect.height > 0.0)
+
+# @attr [component ]
+# rs:menu.rs:29
+def Menu on_close:Callback[i64] children:Children -> IntoView
+  mut close = Callback_new fn (_)
+    on_close.run 
+    _if2 = document.get_element_by_id "app-menu-button"
+    if _if2.is_some
+      mut button = _if2.unwrap
+      focus button
+  provide_context (State { path: (RwSignal_new []), close: close })
+  ui.leptos_view "{< div class = \"menu-scrim\" on : click = move | _ | close .run (() ) > < / div > < Panel label = \"Kog menu\" depth = 0 > { children () } < / Panel > }"
+
+# @attr [component ]
+# rs:menu.rs:47
+def Panel label:String depth:i64 anchor:Option[NodeRef[Button]] autofocus:bool children:Children -> IntoView
+  mut state = expect_context
+  mut panel = NodeRef_new
+  mut position = RwSignal_new ""
+  mut back = fn ()
+    state.path.update (fn (path) = path.truncate (depth.rs_compat.saturating_sub 1))
+    _if3 = anchor.and_then (fn (node) = node.get)
+    if _if3.is_some
+      mut button = _if3.unwrap
+      button.focus
+  Effect_new fn (_)
+    _opt4 = panel.get
+    if _opt4.is_none
+      return 0
+    mut panel = _opt4.unwrap
+    _if5 = anchor.and_then (fn (node) = node.get)
+    if _if5.is_some
+      mut button = _if5.unwrap
+      mut anchor = button.get_bounding_client_rect
+      mut rect = panel.get_bounding_client_rect
+      mut window = window
+      mut width = (window.inner_width.ok.and_then (fn (v) = v.as_f64)) ?? 1024.0
+      mut height = (window.inner_height.ok.and_then (fn (v) = v.as_f64)) ?? 768.0
+      mut left = rs_compat.if_else (((anchor.right + rect.width) + 8.0) > width) (anchor.left - rect.width) (anchor.right + 2.0)
+      mut top = (anchor.top.rs_compat.min_i64 ((height - rect.height) - 8.0)).rs_compat.max_i64 8.0
+      position.set "left:${left.rs_compat.max_i64 8.0}px;top:${top}px"
+    if autofocus
+      _if6 = (items panel).first
+      if _if6.is_some
+        mut first = _if6.unwrap
+        focus first
+  ui.leptos_view "{< div node_ref = panel class = \"context-menu app-menu-panel\" class : app - menu = depth == 0 class : is - ancestor = move || state .path .with (| path | path .len () > depth ) role = \"menu\" aria - label = label style = move || position .get () on : pointermove = move | event : web_sys ::PointerEvent | { event .stop_propagation () ; if event .pointer_type () != \"mouse\" { return ; } let Some (target ) = event .target () .and_then (| target | target .dyn_into ::< web_sys ::Element > () .ok () ) else { return } ; if let Ok (Some (item ) ) = target .closest (\".menu-item\" ) { if ! item .has_attribute (\"aria-haspopup\" ) { state .path .update (| path | path .truncate (depth ) ) ; } } } on : keydown = move | event : web_sys ::KeyboardEvent | { event .stop_propagation () ; let Some (panel ) = panel .get () else { return } ; let items = items (& panel ) ; let active = document () .active_element () ; let index = items .iter () .position (| item | Some (item ) == active .as_ref () ) .unwrap_or (0 ) ; match event .key () .as_str () { \"ArrowDown\" | \"ArrowUp\" | \"Home\" | \"End\" if ! items .is_empty () => { event .prevent_default () ; let next = match event .key () .as_str () { \"Home\" => 0 , \"End\" => items .len () - 1 , \"ArrowUp\" => (index + items .len () - 1 ) % items .len () , _ => (index + 1 ) % items .len () , } ; focus (& items [next ] ) ; } \"ArrowRight\" => { event .prevent_default () ; if let Some (item ) = active .filter (| item | item .has_attribute (\"aria-haspopup\" ) ) { if let Some (button ) = item .dyn_ref ::< web_sys ::HtmlElement > () { button .click () ; } } } \"ArrowLeft\" | \"Escape\" => { event .prevent_default () ; if depth > 0 { back () ; } else { state .close .run (() ) ; } } \"Tab\" => state .close .run (() ) , _ => { } , } } > { (depth > 0 ) .then (|| view ! { < button class = \"menu-item menu-back\" role = \"menuitem\" on : click = move | _ | back () > < span aria - hidden = \"true\" > \"‹\" < / span > < span > { label } < / span > < / button > < div class = \"menu-separator menu-back-separator\" role = \"separator\" > < / div > } ) } { children () } < / div > }"
+
+# @attr [component ]
+# rs:menu.rs:152
+def Submenu label:String depth:i64 children:ChildrenFn -> IntoView
+  mut state = expect_context
+  mut anchor = NodeRef_new
+  mut autofocus = RwSignal_new false
+  mut expanded = fn () = state.path.with (fn (path) = path.get (depth - 1) == Some label)
+  mut open = fn (keyboard)
+    autofocus.set keyboard
+    state.path.update fn (path)
+      path.truncate (depth - 1)
+      path.push label
+  ui.leptos_view "{< div class = \"menu-branch\" > < button node_ref = anchor class = \"menu-item\" class : submenu - open = expanded role = \"menuitem\" aria - haspopup = \"menu\" aria - expanded = move || expanded () .to_string () on : pointerenter = move | event : web_sys ::PointerEvent | { let compact = window () .match_media (\"(max-width: 820px), (pointer: coarse) and (max-width: 1200px)\" ) .ok () .flatten () .is_some_and (| query | query .matches () ) ; if event .pointer_type () == \"mouse\" && ! compact && ! expanded () { open (false ) ; } } on : click = move | _ | { if expanded () { if let Some (button ) = anchor .get () { if let Some (panel ) = button .next_element_sibling () { if let Some (first ) = items (& panel ) .first () { focus (first ) ; } } } } else { open (true ) ; } } > < span > { label } < / span > < span class = \"submenu-arrow\" aria - hidden = \"true\" > \"›\" < / span > < / button > < Show when = expanded > { let children = children .clone () ; view ! { < Panel label = label depth = depth anchor = anchor autofocus = autofocus .get_untracked () > { children () } < / Panel > } } < / Show > < / div > }"
+

@@ -1,0 +1,11 @@
+## Auto-ported from PlaybackTitle.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQml
+# qml:PlaybackTitle.qml:5 (QtObject)
+ui.QtObject
+  mut playbackState: String = None
+  mut trackTitle: String = None
+  active: bool = playbackState != = "stopped" and trackTitle.length > 0 and trackTitle != = "Not Playing"
+  text: String = active ? trackTitle : qsTr("Kog")
+  windowTitle: String = active ? trackTitle + " — Kog" : qsTr("Kog")

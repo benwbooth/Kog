@@ -1,0 +1,161 @@
+## Auto-ported from session.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Browser ports for the same session used by native and mobile frontends.
+# use super::*
+# use kog_playback_policy::session::{Item,Session}
+# use serde_json::{Value,json}
+# --- impl Entry (rs:session.rs:5) ---
+# rs:session.rs:6
+def Entry_entry self:Entry -> Value
+  (serde_json_to_value self).expect "serializable entry"
+
+# rs:session.rs:9
+def Entry_metadata self:Entry -> SortRow
+  entry_sort_row 0 self (Dict {}) (Set {})
+
+# rs:session.rs:14
+struct Controller
+  model: StoredValue[Session[Entry]]
+  revision: i64
+  workspace_revision: i64
+  changed: Callback[Array[bool]]
+  output: StoredValue[Option[Callback[SessionEffect]]]
+  base: Callback[i64, String]
+  auth: Callback[i64, Option[String]]
+  saved: StoredValue[Option[Callback[i64]]]
+  persistence: Writer
+  error: Callback[String]
+  loaded_scope: StoredValue[Option[String]]
+
+def Controller_default -> Controller
+  Controller
+    revision: 0
+    workspace_revision: 0
+
+# --- impl Controller (rs:session.rs:30) ---
+# rs:session.rs:31
+def Controller_connect self:Controller -> Result[i64, String]
+  mut base = self.base.run 
+  mut id = self.model.with_value (fn (s) = s.id)
+  mut loaded = await self.persistence.connect base id (self.auth.run )?
+  _opt0 = loaded
+  if _opt0.is_none
+    return Ok 
+  mut value = _opt0.unwrap
+  if self.base.run  != base
+    self.persistence.disable
+    return Err "Connection changed while loading the session"
+  mut model = rs_compat.if_else self.loaded_scope.get_value.is_none self.model.get_value (Session_new id js_sys_Date_now ShuffleMode.Off RepeatMode.Off)
+  _if1 = value
+  if _if1.is_some
+    mut value = _if1.unwrap
+    match model.restore value (fn (value) = (serde_json_from_value value).or_else (fn (_) = Ok (entry_from_json value)))
+      Err error ->
+        self.persistence.disable
+        return Err "Cannot restore the saved session: $error"
+      _ -> 0
+  model.enable_home
+  _if2 = self.output.get_value
+  if _if2.is_some
+    mut port = _if2.unwrap
+    port.run SessionEffect.Stop
+  self.model.set_value model
+  self.loaded_scope.set_value (Some base)
+  self.changed.run [true, false]
+  self.revision.update (fn (revision) = revision += 1)
+  self.workspace_revision.update (fn (revision) = revision += 1)
+  self.persistence.save (self.model.with_value Session_checkpoint)
+  Ok 
+
+# rs:session.rs:60
+def Controller_send self:Controller command:SessionCommand[Entry] -> i64
+  mut scope = self.base.run 
+  if not (self.persistence.ready scope)
+    if not (rs_compat.matches_pat command)
+      self.error.run "Connect to load the saved session before editing it"
+    return 0
+  mut progress = command == SessionCommand.Output { event: OutputEvent.Progress }
+  mut focus_only = command == SessionCommand.Workspace { command: kog_playback_policy.workspace.Command.Focus }
+  mut updated = command == SessionCommand.UpdateItem
+  mut tags_only = command == SessionCommand.Metadata
+  _tup3 = [((self.model.write_value).dispatch command), (self.model.write_value).take_listens]
+  mut effects = _tup3[0]
+  mut listens = _tup3[1]
+  if not listens.is_empty
+    mut header = self.auth.run 
+    leptos_task_spawn_local async
+    (await post_json "$scope/api/history" header ((serde_json_to_value listens).unwrap_or_default)) = await post_json "$scope/api/history" header ((serde_json_to_value listens).unwrap_or_default)
+    )
+  mut changed = updated or effects.any (fn (e) = e == SessionEffect.QueueChanged)
+  if not focus_only or effects.any (fn (effect) = not (effect == SessionEffect.Persist))
+    self.changed.run [changed, progress]
+  if not progress
+    self.revision.update (fn (revision) = revision += 1)
+    if not tags_only
+      self.workspace_revision.update (fn (revision) = revision += 1)
+  for effect in effects
+    _m4 = effect
+    match _m4
+      SessionEffect.Persist { value } ->
+        self.persistence.save value
+      SessionEffect.QueueChanged ->
+        0
+      SessionEffect.Load -> self.io effect
+      _ ->
+        mut effect = _m4
+        _if5 = self.output.get_value
+        if _if5.is_some
+          mut port = _if5.unwrap
+          port.run effect
+
+# rs:session.rs:131
+def Controller_io self:Controller effect:SessionEffect -> i64
+  mut header = self.auth.run 
+  mut base = self.base.run 
+  mut session_id = self.model.with_value (fn (s) = s.id)
+  leptos_task_spawn_local async
+  self.send (SessionCommand.Complete { ((match_expr effect)[0]): ((match_expr effect)[0]), ((match_expr effect)[1]): (((match_expr effect)[1]).unwrap_or_else (fn (error) = IoResult.Failed { error: error })) })
+  )
+
+# rs:session.rs:284
+def expand scope:String header:Option[String] entries:Array[Value] -> Result[Array[Entry], String]
+  mut resolved = []
+  for entry in entries
+    _if7 = entry["playlist_id"].as_i64
+    if _if7.is_some
+      mut id = _if7.unwrap
+      mut value = await request "GET" "$scope/api/playlists/$id" header None?
+      resolved.extend value["entries"].as_array.unwrap_or_default
+    else
+      resolved.push entry
+  mut tracks = []
+  for chunk in resolved.chunks 200
+    mut value = await post_json "$scope/api/expand" header (json_macro chunk)?
+    _if8 = value["tracks"].as_array
+    if _if8.is_some
+      mut lists = _if8.unwrap
+      for list in lists
+        _if9 = list.as_array
+        if _if9.is_some
+          mut items = _if9.unwrap
+          tracks.extend (items |> map browse_file_entry)
+  Ok tracks
+
+# rs:session.rs:317
+def request method:String url:String header:Option[String] body:Option[Value] -> Result[Value, String]
+  mut request = rs_compat.if_else (method == "PUT") (Request_put url) (Request_get url)
+  _if10 = header
+  if _if10.is_some
+    mut header = _if10.unwrap
+    request = request.header "Authorization" header
+  request = request.header "X-Kog-Device" device_id
+  mut response = (match_expr body).map_err (fn (e) = e)?
+  if not response.ok
+    return Err (await error_text response)
+  (await response.json).map_err (fn (e) = e)
+

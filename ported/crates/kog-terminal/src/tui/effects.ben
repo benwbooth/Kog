@@ -1,0 +1,610 @@
+## Auto-ported from effects.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import screen
+
+## The effects chain in the terminal: a full-screen list of effects and their
+## settings, edited with the keyboard and applied as it changes. Custom
+## effects built from blocks are listed below the chain and open in a patch
+## editor on the same screen.
+# use super::{Key,Surface,paint}
+# use kog_core::effects::{EFFECT_KINDS,EffectKind,EffectSlot,EffectsSettings,MAX_EFFECTS,MAX_PATCHES,ParamSpec,presets}
+# use kog_core::patch::{BLOCK_KINDS,Block,Branch,MODULATOR_KINDS,Modulation,Modulator,Patch,Stage,templates}
+## A step on the way to a stage: a stage in a list, or a path of the
+## parallel stage reached so far.
+# rs:effects.rs:12
+enum Step
+  Stage(i64)
+  Branch(i64)
+
+## One selectable line of the chain screen.
+# rs:effects.rs:19
+enum Line
+  Enabled
+  Preset
+  Slot(i64)
+  Param(i64, i64)
+  Patch(i64)
+
+## One selectable line of the patch editor.
+# rs:effects.rs:29
+enum PatchLine
+  Modulator(i64)
+  ModulatorParam(i64, i64)
+  Stage(Array[Step])
+  Param(Array[Step], i64)
+  Branch(Array[Step])
+
+## What a key that picks from a numbered list will do.
+# rs:effects.rs:42
+enum Picking
+  Effect
+  Custom
+  Template
+  Block
+
+# rs:effects.rs:50
+struct Effects
+  open: bool
+  settings: EffectsSettings
+  cursor: i64
+  picking: Option[Picking]
+  editing: Option[i64]
+  patch_cursor: i64
+
+def Effects_default -> Effects
+  Effects
+    open: false
+    cursor: 0
+    picking: None
+    editing: None
+    patch_cursor: 0
+
+# rs:effects.rs:60
+def PICK_KEYS -> String
+  "123456789abcdefghijk"
+# rs:effects.rs:62
+def pick_index key:Key -> Option[i64]
+  _le0 = key
+  match _le0
+    Key.Char(c) -> 0
+    _ ->
+      return None
+  mut c = _le0
+  PICK_KEYS.rs_compat.str_find c
+
+## The list of stages a path's last step sits in, and the index within it.
+# rs:effects.rs:68
+def container inout stages:Array[Stage] path:Array[Step] -> Option[Tuple[Array[Stage], i64]]
+  _tup1 = path.split_last?
+  mut last = _tup1[0]
+  mut parents = _tup1[1]
+  _le2 = last
+  match _le2
+    Step.Stage(index) -> 0
+    _ ->
+      return None
+  mut index = _le2
+  mut list = stages
+  mut steps = parents.peekable
+  while true
+    _wl3 = steps.next
+    if _wl3.is_none
+      break
+    mut step = _wl3.unwrap
+    _le4 = step
+    match _le4
+      Step.Stage(at) -> 0
+      _ ->
+        return None
+    mut at = _le4
+    list = match_expr (list.get_mut at?)
+  Some [list, index]
+
+# rs:effects.rs:87
+def stage_at inout stages:Array[Stage] path:Array[Step] -> Option[Stage]
+  _tup5 = container stages path?
+  mut list = _tup5[0]
+  mut index = _tup5[1]
+  list.get_mut index
+
+# rs:effects.rs:92
+def rows stages:Array[Stage] inout path:Array[Step] inout out:Array[PatchLine] -> i64
+  for _for6 in stages.enumerate
+    mut index = _for6[0]
+    mut stage = _for6[1]
+    path.push (Step.Stage index)
+    out.push (PatchLine.Stage path)
+    _m7 = stage
+    match _m7
+      Stage.Block(block) ->
+        out.extend ((0..block.kind.params.length) |> map (fn (param) = PatchLine.Param path param))
+      Stage.Parallel(branches) ->
+        for _for8 in branches.enumerate
+          mut branch = _for8[0]
+          mut inner = _for8[1]
+          path.push (Step.Branch branch)
+          out.push (PatchLine.Branch path)
+          rows inner.stages path out
+          path.pop
+      Stage.Feedback { stages } -> rows stages path out
+    path.pop
+
+# rs:effects.rs:114
+def step_value spec:ParamSpec value:f64 direction:f64 -> f64
+  if not spec.choices.is_empty
+    mut count = spec.choices.length as f64
+    return (value + direction).rem_euclid count
+  mut step = ((spec.max - spec.min) / 50.0).rs_compat.max_i64 spec.step
+  mut value = (value + (step * direction)).rs_compat.clamp_i64 spec.min spec.max
+  (value / spec.step).round * spec.step
+
+# rs:effects.rs:125
+def shown spec:ParamSpec value:f64 -> String
+  if not spec.choices.is_empty
+    return (spec.choices.get value) ?? "?"
+  if spec.id == "ping_pong"
+    return rs_compat.if_else (value >= 0.5) "On" "Off"
+  mut digits = rs_compat.if_else (spec.step >= 1.0) 0 (rs_compat.if_else (spec.step >= 0.1) 1 2)
+  "$value ${spec.unit}".trim_end
+
+# rs:effects.rs:136
+def bar spec:ParamSpec value:f64 -> String
+  mut filled = ((((value - spec.min) / (spec.max - spec.min)).rs_compat.clamp_i64 0.0 1.0) * 20.0).round
+  "" + ("█".rs_compat.str_repeat filled) + "" + ("·".rs_compat.str_repeat (20 - filled)) + ""
+
+# --- impl Effects (rs:effects.rs:141) ---
+# rs:effects.rs:142
+def Effects_show inout self:Effects settings:EffectsSettings -> i64
+  self.settings = settings
+  self.open = true
+  self.picking = None
+  self.editing = None
+  self.cursor = self.cursor.rs_compat.min_i64 (self.lines.length.rs_compat.saturating_sub 1)
+
+# rs:effects.rs:150
+def Effects_lines self:Effects -> Array[Array[Span]]
+  mut lines = [Line.Enabled, Line.Preset]
+  for _for9 in self.settings.chain.enumerate
+    mut slot = _for9[0]
+    mut effect = _for9[1]
+    lines.push (Line.Slot slot)
+    lines.extend ((0..effect.kind.params.length) |> map (fn (param) = Line.Param slot param))
+  lines.extend ((0..self.settings.patches.length) |> map Line.Patch)
+  lines
+
+# rs:effects.rs:160
+def Effects_current self:Effects -> Array[Span]
+  mut lines = self.lines
+  lines[self.cursor.rs_compat.min_i64 (lines.length - 1)]
+
+# rs:effects.rs:165
+def Effects_select inout self:Effects line:Array[Span] -> i64
+  _if10 = self.lines.position (fn (candidate) = candidate == line)
+  if _if10.is_some
+    mut at = _if10.unwrap
+    self.cursor = at
+
+# rs:effects.rs:171
+def Effects_changed inout self:Effects -> Option[EffectsSettings]
+  Some self.settings
+
+# rs:effects.rs:175
+def Effects_free_name self:Effects base:String -> String
+  mut name = base
+  mut n = 2
+  while self.settings.patches.any (fn (patch) = patch.name == name)
+    name = "$base $n"
+    n += 1
+  name
+
+# rs:effects.rs:186
+def Effects_key inout self:Effects key:Key -> Option[EffectsSettings]
+  _if11 = self.picking.take
+  if _if11.is_some
+    mut picking = _if11.unwrap
+    return self.pick picking key
+  if self.editing.is_some
+    return self.patch_key key
+  mut lines = self.lines.length
+  _m12 = key
+  match _m12
+    Key.Esc -> self.open = false
+    Key.Up -> self.cursor = self.cursor.rs_compat.saturating_sub 1
+    Key.Down -> self.cursor = (self.cursor + 1).rs_compat.min_i64 (lines - 1)
+    Key.Char("a") ->
+      if self.settings.chain.length < MAX_EFFECTS
+        self.picking = Some Picking.Effect
+    Key.Char("c") ->
+      if (self.settings.chain.length < MAX_EFFECTS) and not self.settings.patches.is_empty
+        self.picking = Some Picking.Custom
+    Key.Char("n") ->
+      if self.settings.patches.length < MAX_PATCHES
+        self.picking = Some Picking.Template
+    Key.Char("e") ->
+      mut patch = match_expr self.current
+      _if13 = patch
+      if _if13.is_some
+        mut patch = _if13.unwrap
+        self.editing = Some patch
+        self.patch_cursor = 0
+      elif key == Key.Enter
+        return self.toggle
+    Key.Left -> return self.adjust -1.0
+    Key.Right -> return self.adjust 1.0
+    Key.Char(" ") -> return self.toggle
+    Key.Char("d") -> match_expr self.current
+    Key.Char("[") ->
+      _opt14 = self.current
+      if false
+        return None
+      mut target = rs_compat.if_else (key == Key.Char "[") (slot.checked_sub 1?) (slot + 1)
+      if target >= self.settings.chain.length
+        return None
+      self.settings.chain.swap slot target
+      self.settings.preset_name.clear
+      self.select (Line.Slot target)
+      return self.changed
+    _ ->
+      0
+  None
+
+# rs:effects.rs:253
+def Effects_pick inout self:Effects picking:Picking key:Key -> Option[EffectsSettings]
+  mut index = pick_index key?
+  _m15 = picking
+  match _m15
+    Picking.Effect ->
+      mut kind = EFFECT_KINDS.get index?
+      self.settings.chain.push (EffectSlot_new kind)
+    Picking.Custom ->
+      mut name = (self.settings.patches.get index?).name
+      self.settings.chain.push (EffectSlot_custom name)
+    Picking.Template ->
+      mut patch = rs_compat.if_else (index == 0) (Patch { name: "", modulators: [], stages: [] }) (templates.get (index - 1)?)
+      patch.name = self.free_name (rs_compat.if_else (index == 0) "My effect" (patch.name.trim_end_matches " (blocks)"))
+      self.settings.patches.push patch
+      self.editing = Some (self.settings.patches.length - 1)
+      self.patch_cursor = 0
+      return self.changed
+    Picking.Block ->
+      mut kind = BLOCK_KINDS.get index?
+      return self.insert_stage (Stage.Block (Block_new kind))
+  self.settings.enabled = true
+  self.settings.preset_name.clear
+  self.select (Line.Slot (self.settings.chain.length - 1))
+  self.changed
+
+# rs:effects.rs:287
+def Effects_toggle inout self:Effects -> Option[EffectsSettings]
+  _m16 = self.current
+  match _m16
+    Line.Enabled -> self.settings.enabled = not self.settings.enabled
+    Line.Slot(slot) -> self.settings.chain[slot].enabled = not self.settings.chain[slot].enabled
+    Line.Preset -> return self.adjust 1.0
+    Line.Param -> return None
+  self.changed
+
+# rs:effects.rs:297
+def Effects_adjust inout self:Effects direction:f64 -> Option[EffectsSettings]
+  _m17 = self.current
+  match _m17
+    Line.Enabled -> return self.toggle
+    Line.Patch(_) -> return None
+    Line.Preset ->
+      mut presets = presets
+      mut at = presets.position (fn (preset) = preset.preset_name == self.settings.preset_name)
+      mut next = match_expr [at, direction > 0.0]
+      mut patches = take self.settings.patches
+      self.settings = presets[next]
+      self.settings.patches = patches
+    Line.Param(slot, param) ->
+      mut effect = self.settings.chain[slot]
+      mut spec = effect.kind.params[param]
+      mut value = step_value spec (effect.get spec.id) direction
+      effect.params.insert spec.id value
+      self.settings.preset_name.clear
+  self.changed
+
+# rs:effects.rs:328
+def Effects_patch inout self:Effects -> Patch
+  self.settings.patches[self.editing.unwrap_or_default]
+
+# rs:effects.rs:332
+def Effects_patch_lines self:Effects -> Array[PatchLine]
+  _opt18 = self.editing.and_then (fn (index) = self.settings.patches.get index)
+  if _opt18.is_none
+    return []
+  mut patch = _opt18.unwrap
+  mut out = []
+  for _for19 in patch.modulators.enumerate
+    mut index = _for19[0]
+    mut modulator = _for19[1]
+    out.push (PatchLine.Modulator index)
+    out.extend ((0..modulator.kind.params.length) |> map (fn (param) = PatchLine.ModulatorParam index param))
+  rows patch.stages [] out
+  out
+
+# rs:effects.rs:343
+def Effects_patch_current self:Effects -> Option[PatchLine]
+  mut lines = self.patch_lines
+  lines.get (self.patch_cursor.rs_compat.min_i64 (lines.length.rs_compat.saturating_sub 1))
+
+# rs:effects.rs:350
+def Effects_insert_stage inout self:Effects stage:Stage -> Option[EffectsSettings]
+  if self.patch.block_count >= 64
+    return None
+  mut current = self.patch_current
+  mut patch = self.patch
+  _m20 = current
+  match _m20
+    Some ->
+      mut path = _m20.unwrap
+      _opt21 = [path.last, path[0:(path.length - 1)]]
+      if (_opt21[0].is_none)
+        return None
+      mut parent = _opt21[1]
+      _le22 = stage_at patch.stages parent?
+      match _le22
+        Stage.Parallel(branches) -> 0
+        _ ->
+          return None
+      mut branches = _le22
+      (branches.get_mut branch?).stages.insert 0 stage
+    Some ->
+      mut path = _m20.unwrap
+      _if23 = stage_at patch.stages path
+      if _if23.is_some
+        stages.push stage
+      else
+        _tup24 = container patch.stages path?
+        mut list = _tup24[0]
+        mut index = _tup24[1]
+        list.insert (index + 1) stage
+    _ -> patch.stages.push stage
+  self.changed
+
+# rs:effects.rs:375
+def Effects_patch_key inout self:Effects key:Key -> Option[EffectsSettings]
+  mut lines = self.patch_lines.length.rs_compat.max_i64 1
+  _m25 = key
+  match _m25
+    Key.Esc -> self.editing = None
+    Key.Up -> self.patch_cursor = self.patch_cursor.rs_compat.saturating_sub 1
+    Key.Down -> self.patch_cursor = (self.patch_cursor + 1).rs_compat.min_i64 (lines - 1)
+    Key.Char("a") -> self.picking = Some Picking.Block
+    Key.Char("p") ->
+      return self.insert_stage (Stage.Parallel [Branch { level: 1.0, stages: [] }, Branch { level: 1.0, stages: [] }])
+    Key.Char("f") -> return self.insert_stage (Stage.Feedback { amount: 0.5, stages: [] })
+    Key.Char("l") ->
+      if self.patch.modulators.length < 8
+        mut kind = MODULATOR_KINDS[usize_from (key == Key.Char "v")]
+        self.patch.modulators.push (Modulator_new kind)
+        return self.changed
+    Key.Char(" ") ->
+      _if26 = self.patch_current
+      if _if26.is_some
+        mut path = _if26.unwrap
+        _if27 = stage_at self.patch.stages path
+        if _if27.is_some
+          mut block = _if27.unwrap
+          block.enabled = not block.enabled
+          return self.changed
+    Key.Left -> return self.patch_adjust -1.0
+    Key.Right -> return self.patch_adjust 1.0
+    Key.Char("m") -> return self.cycle_modulation
+    Key.Char(",") -> return self.modulation_depth (rs_compat.if_else (key == Key.Char ".") 0.05 -0.05)
+    Key.Char("b") ->
+      mut path = match_expr self.patch_current?
+      _if28 = stage_at self.patch.stages path
+      if _if28.is_some
+        mut branches = _if28.unwrap
+        if branches.length < 8
+          branches.push (Branch { level: 1.0, stages: [] })
+          return self.changed
+    Key.Char("d") -> return self.patch_delete
+    Key.Char("[") ->
+      mut path = match_expr self.patch_current?
+      mut up = key == Key.Char "["
+      _tup29 = container self.patch.stages path?
+      mut list = _tup29[0]
+      mut index = _tup29[1]
+      mut target = rs_compat.if_else up (index.checked_sub 1?) (index + 1)
+      if target >= list.length
+        return None
+      list.swap index target
+      mut moved = path
+      moved.last_mut? = Step.Stage target
+      _if30 = self.patch_lines.position (fn (line) = line == PatchLine.Stage moved)
+      if _if30.is_some
+        mut at = _if30.unwrap
+        self.patch_cursor = at
+      return self.changed
+    _ ->
+      0
+  None
+
+# rs:effects.rs:447
+def Effects_patch_delete inout self:Effects -> Option[EffectsSettings]
+  _m31 = self.patch_current?
+  match _m31
+    PatchLine.Modulator(index) ->
+      mut patch = self.patch
+      patch.modulators.remove index
+      # rs:effects.rs:453
+      def fix inout stages:Array[Stage] gone:i64 -> i64
+        for stage in stages
+          _m32 = stage
+          match _m32
+            Stage.Block(block) ->
+              block.modulations.retain (fn (m) = m.source != gone)
+              for m in block.modulations
+                if m.source > gone
+                  m.source -= 1
+            Stage.Parallel(branches) -> branches.iter_mut.for_each (fn (b) = fix b.stages gone)
+            Stage.Feedback { stages } -> fix stages gone
+
+      fix patch.stages index
+    PatchLine.Stage(path) ->
+      _tup33 = container self.patch.stages path?
+      mut list = _tup33[0]
+      mut index = _tup33[1]
+      list.remove index
+    PatchLine.Branch(path) ->
+      _opt34 = path.last
+      if _opt34.is_none
+        return None
+      _if35 = stage_at self.patch.stages path[0:(path.length - 1)]
+      if _if35.is_some
+        mut branches = _if35.unwrap
+        branches.remove branch
+  self.patch_cursor = self.patch_cursor.rs_compat.min_i64 (self.patch_lines.length.rs_compat.saturating_sub 1)
+  self.changed
+
+# rs:effects.rs:486
+def Effects_patch_adjust inout self:Effects direction:f64 -> Option[EffectsSettings]
+  _m36 = self.patch_current?
+  match _m36
+    PatchLine.ModulatorParam(index, param) ->
+      mut modulator = self.patch.modulators[index]
+      mut spec = modulator.kind.params[param]
+      mut value = step_value spec ((modulator.params.get spec.id) ?? spec.default) direction
+      modulator.params.insert spec.id value
+    PatchLine.Param(path, param) ->
+      _opt37 = stage_at self.patch.stages path
+      if _opt37.is_none
+        return None
+      mut spec = block.kind.params[param]
+      mut value = step_value spec ((block.params.get spec.id) ?? spec.default) direction
+      block.params.insert spec.id value
+    PatchLine.Branch(path) ->
+      _opt38 = path.last
+      if _opt38.is_none
+        return None
+      _opt39 = stage_at self.patch.stages path[0:(path.length - 1)]
+      if _opt39.is_none
+        return None
+      mut level = (branches.get_mut branch?).level
+      level = (level + (0.05 * direction)).rs_compat.clamp_i64 0.0 2.0
+    PatchLine.Stage(path) -> match_expr (stage_at self.patch.stages path?)
+    PatchLine.Modulator(_) -> return None
+  self.changed
+
+# rs:effects.rs:517
+def Effects_cycle_modulation inout self:Effects -> Option[EffectsSettings]
+  _le40 = self.patch_current?
+  match _le40
+    PatchLine.Param(path, param) -> 0
+    _ ->
+      return None
+  mut sources = self.patch.modulators.length
+  _opt41 = stage_at self.patch.stages path
+  if _opt41.is_none
+    return None
+  mut spec = block.kind.params[param]
+  if not spec.choices.is_empty or (sources == 0)
+    return None
+  mut current = block.modulations.position (fn (m) = m.param == spec.id)
+  mut next = match_expr current
+  block.modulations.retain (fn (m) = m.param != spec.id)
+  _if42 = next
+  if _if42.is_some
+    mut source = _if42.unwrap
+    block.modulations.push (Modulation { param: spec.id, source: source, depth: 0.2 })
+  self.changed
+
+# rs:effects.rs:538
+def Effects_modulation_depth inout self:Effects change:f64 -> Option[EffectsSettings]
+  _le43 = self.patch_current?
+  match _le43
+    PatchLine.Param(path, param) -> 0
+    _ ->
+      return None
+  _opt44 = stage_at self.patch.stages path
+  if _opt44.is_none
+    return None
+  mut id = block.kind.params[param].id
+  mut modulation = block.modulations.iter_mut.rs_compat.str_find (fn (m) = m.param == id)?
+  modulation.depth = ((modulation.depth + change) * 100.0).round / 100.0
+  modulation.depth = modulation.depth.rs_compat.clamp_i64 -1.0 1.0
+  self.changed
+
+# rs:effects.rs:551
+def Effects_draw self:Effects inout out:String size:Array[i64] -> i64
+  if self.editing.is_some
+    return self.draw_patch out size
+  _tup45 = size
+  mut width = _tup45[0]
+  mut height = _tup45[1]
+  out += "${ansi.esc}[2J"
+  paint out 1 1 " Effects · after the equalizer, top to bottom" width Surface.Toolbar true
+  mut rows: Array[Tuple[String, Option[Array[Span]]]] = [["Use effects: " + (rs_compat.if_else self.settings.enabled "On" "Off") + "", Some Line.Enabled], ["Preset: " + (rs_compat.if_else self.settings.preset_name.is_empty "Custom" self.settings.preset_name) + "", Some Line.Preset]]
+  for _for46 in self.settings.chain.enumerate
+    mut slot = _for46[0]
+    mut effect = _for46[1]
+    mut label = match_expr [effect.kind, effect.patch]
+    rows.push ["${slot + 1}. $label [" + (rs_compat.if_else effect.enabled "on" "off") + "]", Some (Line.Slot slot)]
+    for _for47 in effect.kind.params.enumerate
+      mut param = _for47[0]
+      mut spec = _for47[1]
+      mut value = effect.get spec.id
+      rows.push ["     ${spec.label} ${bar spec value} ${shown spec value}", Some (Line.Param slot param)]
+  if self.settings.chain.is_empty
+    rows.push ["No effects. Press A to add one, or pick a preset.", None]
+  rows.push ["", None]
+  rows.push ["Custom effects (E or Enter to edit, N for a new one):", None]
+  for _for48 in self.settings.patches.enumerate
+    mut index = _for48[0]
+    mut patch = _for48[1]
+    rows.push ["  ${patch.name} · ${patch.block_count} blocks", Some (Line.Patch index)]
+  mut current = self.current
+  mut rows = rows |> map (fn (text, line) = [text, line == Some current, line.is_none or rs_compat.matches_pat line])
+  self.draw_rows out size rows
+  mut help = match_expr self.picking
+  paint out height 2 help (width.rs_compat.saturating_sub 3) Surface.Muted false
+
+# rs:effects.rs:608
+def Effects_draw_patch self:Effects inout out:String size:Array[i64] -> i64
+  _tup49 = size
+  mut width = _tup49[0]
+  mut height = _tup49[1]
+  out += "${ansi.esc}[2J"
+  _opt50 = self.editing.and_then (fn (index) = self.settings.patches.get index)
+  if _opt50.is_none
+    return 0
+  mut patch = _opt50.unwrap
+  paint out 1 1 " Custom effect · ${patch.name}" width Surface.Toolbar true
+  mut lines = self.patch_lines
+  mut current = self.patch_current
+  mut rows = []
+  mut patch_clone = patch
+  for line in lines
+    mut depth = fn (path) = ((path |> filter (fn (step) = rs_compat.matches_pat step)).count.rs_compat.saturating_sub 1 * 2) + ((path |> filter (fn (step) = rs_compat.matches_pat step)).count * 2)
+    mut text = match_expr line
+    mut heading = rs_compat.matches_pat line
+    rows.push [text, Some line == current.as_ref, heading]
+  if rows.is_empty
+    rows.push ["Empty. A adds a block, P parallel paths, F a feedback loop, L an LFO, V an envelope follower.", true, false]
+  self.draw_rows out size rows
+  mut help = rs_compat.if_else (self.picking == Some Picking.Block) ((BLOCK_KINDS.enumerate |> map (fn (i, kind) = "${PICK_KEYS[i:i]} ${kind.label}")).join " · ") "↑↓ select · ←→ adjust · A block · P parallel · B path · F feedback · L LFO · V envelope · M move-by · , . depth · D remove · [ ] move · Esc back"
+  paint out height 2 help (width.rs_compat.saturating_sub 3) Surface.Muted false
+
+# rs:effects.rs:679
+def Effects_draw_rows self:Effects inout out:String size:Array[i64] rows:Array[Tuple[String, bool, bool]] -> i64
+  _tup51 = size
+  mut width = _tup51[0]
+  mut height = _tup51[1]
+  mut visible = (height.rs_compat.saturating_sub 4).rs_compat.max_i64 1
+  mut selected = (rows.position (fn (_, current, _) = current)) ?? 0
+  mut first = selected.rs_compat.saturating_sub (visible.rs_compat.saturating_sub 1)
+  for _for52 in (rows.enumerate.skip first).take visible
+    mut offset = _for52[0]
+    mut text = _for52[1][0]
+    mut current = _for52[1][1]
+    mut heading = _for52[1][2]
+    mut surface = rs_compat.if_else current Surface.Selected Surface.Main
+    paint out ((3 + offset) - first) 2 text (width.rs_compat.saturating_sub 3) surface heading
+

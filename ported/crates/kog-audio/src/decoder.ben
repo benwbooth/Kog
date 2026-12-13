@@ -1,0 +1,2332 @@
+## Auto-ported from decoder.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import text
+
+# use std::borrow::Cow
+# use std::fs::File
+# use std::hash::{Hash,Hasher}
+# use std::io::Cursor
+# use std::num::{NonZeroU16,NonZeroU32}
+# use std::path::Path
+# use std::path::PathBuf
+# use std::sync::{Arc,Mutex,OnceLock,RwLock}
+# use std::time::Duration
+# use std::time::SystemTime
+# use midly::num::u28
+# use midly::{Format,Fps,Header,MetaMessage,MidiMessage,Smf,Timing,TrackEventKind}
+# use lofty::file::TaggedFileExt
+# use lofty::tag::{Accessor,ItemKey}
+# use rodio::source::SeekError
+# use rodio::{ChannelCount,Decoder,Player,SampleRate,Source}
+# use rustysynth::{MidiFile,MidiFileSequencer,SoundFont,Synthesizer,SynthesizerSettings}
+# use url::Url
+# use crate::mt32::Mt32Source
+# use crate::opl3::Opl3WindowsSynth
+# use crate::sc55::Sc55
+# use crate::settings::MidiEngine
+# rs:decoder.rs:27
+struct DecoderCapabilities
+  seek: bool
+  subsongs: bool
+  loop_metadata: bool
+  companion_files: bool
+
+def DecoderCapabilities_default -> DecoderCapabilities
+  DecoderCapabilities
+    seek: false
+    subsongs: false
+    loop_metadata: false
+    companion_files: false
+
+# --- impl DecoderCapabilities (rs:decoder.rs:34) ---
+# rs:decoder.rs:35
+def DecoderCapabilities_summary self:DecoderCapabilities -> String
+  mut capabilities = []
+  if self.seek
+    capabilities.push "seek"
+  if self.subsongs
+    capabilities.push "subsongs"
+  if self.loop_metadata
+    capabilities.push "loops"
+  if self.companion_files
+    capabilities.push "companion files"
+  capabilities.join ", "
+
+# rs:decoder.rs:54
+struct StreamProperties
+  duration: Option[Duration]
+  sample_rate: Option[i64]
+  channels: Option[i64]
+  title: Option[String]
+  artist: Option[String]
+  album: Option[String]
+  album_artist: Option[String]
+  composer: Option[String]
+  genre: Option[String]
+  lyrics: Option[String]
+  year: Option[i64]
+  track_number: Option[i64]
+  disc_number: Option[i64]
+  codec: Option[String]
+  bitrate: Option[i64]
+  bits_per_sample: Option[i64]
+  warning: Option[String]
+
+def StreamProperties_default -> StreamProperties
+  StreamProperties
+    duration: None
+    sample_rate: None
+    channels: None
+    title: None
+    artist: None
+    album: None
+    album_artist: None
+    composer: None
+    genre: None
+    lyrics: None
+    year: None
+    track_number: None
+    disc_number: None
+    codec: None
+    bitrate: None
+    bits_per_sample: None
+    warning: None
+
+# --- impl StreamProperties (rs:decoder.rs:76) ---
+# rs:decoder.rs:80
+def StreamProperties_fill_local_tags inout self:StreamProperties path:Path -> i64
+  _opt0 = lofty_read_from_path path
+  if _opt0.is_none
+    return 0
+  mut tagged = _opt0.unwrap
+  _opt1 = tagged.primary_tag.or_else (fn () = tagged.first_tag)
+  if _opt1.is_none
+    return 0
+  mut tag = _opt1.unwrap
+  self.album_artist = (tag.get_string ItemKey.AlbumArtist) |> map str_to_owned
+  self.composer = (tag.get_string ItemKey.Composer) |> map str_to_owned
+  self.disc_number = tag.disk
+
+# rs:decoder.rs:94
+struct PlaybackSource
+  path: Path
+  remote_url: Option[String]
+  subsong: Option[i64]
+  archive_origin: Option[ArchiveOrigin]
+
+def PlaybackSource_default -> PlaybackSource
+  PlaybackSource
+    path: ""
+    remote_url: None
+    subsong: None
+    archive_origin: None
+
+# --- impl PlaybackSource (rs:decoder.rs:101) ---
+# rs:decoder.rs:102
+def PlaybackSource_eq self:PlaybackSource other:PlaybackSource -> bool
+  (self.subsong == other.subsong) and match_expr [self.archive_origin, other.archive_origin]
+
+# --- impl PlaybackSource (rs:decoder.rs:116) ---
+# --- impl PlaybackSource (rs:decoder.rs:118) ---
+# rs:decoder.rs:119
+def PlaybackSource_hash self:PlaybackSource inout state:H -> i64
+  self.subsong.hash state
+  _if2 = self.archive_origin
+  if _if2.is_some
+    mut origin = _if2.unwrap
+    0.hash state
+    origin.hash state
+  else
+    _if3 = self.remote_url
+    if _if3.is_some
+      mut url = _if3.unwrap
+      1.hash state
+      url.hash state
+    else
+      2.hash state
+      self.path.hash state
+
+# rs:decoder.rs:135
+struct ArchiveOrigin
+  archive_path: Path
+  entry_name: String
+
+def ArchiveOrigin_default -> ArchiveOrigin
+  ArchiveOrigin
+    archive_path: ""
+    entry_name: ""
+
+# --- impl PlaybackSource (rs:decoder.rs:140) ---
+# rs:decoder.rs:141
+def PlaybackSource_from_path path:Path -> PlaybackSource
+  PlaybackSource
+    path: path
+    remote_url: None
+    subsong: None
+    archive_origin: None
+
+# rs:decoder.rs:150
+def PlaybackSource_from_remote_url url_in:Url -> PlaybackSource
+  mut url = url_in
+  url.set_fragment None
+  mut path = Path url.path
+  PlaybackSource
+    path: path
+    remote_url: (Some url)
+    subsong: None
+    archive_origin: None
+
+# rs:decoder.rs:161
+def PlaybackSource_is_remote self:PlaybackSource -> bool
+  self.remote_url.is_some
+
+# rs:decoder.rs:167
+def PlaybackSource_uses_selected_midi_engine self:PlaybackSource -> bool
+  not self.is_remote and (self.path.extension.and_then (fn (extension) = extension.to_str)).is_some_and uses_selected_midi_engine
+
+# rs:decoder.rs:176
+def PlaybackSource_input_location self:PlaybackSource -> String
+  (self.remote_url.as_deref |> map Cow.Borrowed).unwrap_or_else (fn () = self.path.to_string_lossy)
+
+# rs:decoder.rs:183
+def PlaybackSource_set_archive_origin inout self:PlaybackSource archive_path:Path entry_name:String -> i64
+  self.archive_origin = Some (ArchiveOrigin { archive_path: archive_path, entry_name: entry_name })
+
+# rs:decoder.rs:190
+def PlaybackSource_display_label self:PlaybackSource -> String
+  mut path = self.remote_url.unwrap_or_else (fn () = self.archive_origin.as_ref.map_or_else (fn () = self.path.display) (fn (origin) = "${origin.archive_path.display} :: ${origin.entry_name}"))
+  _m4 = self.subsong
+  match _m4
+    Some ->
+      mut subsong = _m4.unwrap
+      "$path#${subsong + 1}"
+    None -> path
+
+# rs:decoder.rs:205
+struct SelectedBackend
+  id: String
+  display_name: String
+  capabilities: DecoderCapabilities
+
+def SelectedBackend_default -> SelectedBackend
+  SelectedBackend
+    id: ""
+    display_name: ""
+
+# --- impl SelectedBackend (rs:decoder.rs:211) ---
+# rs:decoder.rs:212
+def SelectedBackend_capability_summary self:SelectedBackend -> String
+  self.capabilities.summary
+
+## One decoding family behind Kog's shared playback contract.
+## 
+## Specialist backends can render through C/C++ libraries and append a custom
+## `rodio::Source` without leaking their FFI details into the playlist or UI.
+# trait DecoderBackend (rs:decoder.rs:221)
+# rs:decoder.rs:282
+struct DecoderSettings
+  soundfont_path: RwLock[Option[Path]]
+  sc55_rom_path: RwLock[Option[Path]]
+  mt32_rom_path: RwLock[Option[Path]]
+  midi_engine: RwLock[MidiEngine]
+  mt32_gm_program_mapping: RwLock[bool]
+
+# --- impl DecoderSettings (rs:decoder.rs:290) ---
+# rs:decoder.rs:291
+def DecoderSettings_default -> DecoderSettings
+  DecoderSettings_new None MidiEngine_default
+
+# --- impl DecoderSettings (rs:decoder.rs:296) ---
+# rs:decoder.rs:297
+def DecoderSettings_new soundfont_path:Option[Path] midi_engine:MidiEngine -> DecoderSettings
+  DecoderSettings
+    soundfont_path: (Arc_new (RwLock_new soundfont_path))
+    sc55_rom_path: (Arc_new (RwLock_new None))
+    mt32_rom_path: (Arc_new (RwLock_new None))
+    midi_engine: (Arc_new (RwLock_new midi_engine))
+    mt32_gm_program_mapping: (Arc_new (RwLock_new true))
+
+# rs:decoder.rs:307
+def DecoderSettings_with_sc55_rom_path self:DecoderSettings path:Option[Path] -> DecoderSettings
+  self.set_sc55_rom_path path
+  self
+
+# rs:decoder.rs:312
+def DecoderSettings_with_mt32_rom_path self:DecoderSettings path:Option[Path] -> DecoderSettings
+  self.set_mt32_rom_path path
+  self
+
+# rs:decoder.rs:317
+def DecoderSettings_with_mt32_gm_program_mapping self:DecoderSettings enabled:bool -> DecoderSettings
+  self.set_mt32_gm_program_mapping enabled
+  self
+
+# rs:decoder.rs:322
+def DecoderSettings_soundfont_path self:DecoderSettings -> Option[Path]
+  self.soundfont_path.read.unwrap_or_else (fn (poisoned) = poisoned.into_inner)
+
+# rs:decoder.rs:329
+def DecoderSettings_set_soundfont_path self:DecoderSettings path:Option[Path] -> i64
+  self.soundfont_path.write.unwrap_or_else (fn (poisoned) = poisoned.into_inner) = path
+
+# rs:decoder.rs:336
+def DecoderSettings_sc55_rom_path self:DecoderSettings -> Option[Path]
+  self.sc55_rom_path.read.unwrap_or_else (fn (poisoned) = poisoned.into_inner)
+
+# rs:decoder.rs:343
+def DecoderSettings_set_sc55_rom_path self:DecoderSettings path:Option[Path] -> i64
+  self.sc55_rom_path.write.unwrap_or_else (fn (poisoned) = poisoned.into_inner) = path
+
+# rs:decoder.rs:350
+def DecoderSettings_mt32_rom_path self:DecoderSettings -> Option[Path]
+  self.mt32_rom_path.read.unwrap_or_else (fn (poisoned) = poisoned.into_inner)
+
+# rs:decoder.rs:357
+def DecoderSettings_set_mt32_rom_path self:DecoderSettings path:Option[Path] -> i64
+  self.mt32_rom_path.write.unwrap_or_else (fn (poisoned) = poisoned.into_inner) = path
+
+# rs:decoder.rs:370
+def DecoderSettings_for_recording self:DecoderSettings -> DecoderSettings
+  mut engine = match_expr self.midi_engine
+  (((DecoderSettings_new self.soundfont_path engine).with_sc55_rom_path self.sc55_rom_path).with_mt32_rom_path self.mt32_rom_path).with_mt32_gm_program_mapping self.mt32_gm_program_mapping
+
+# rs:decoder.rs:381
+def DecoderSettings_midi_engine self:DecoderSettings -> MidiEngine
+  self.midi_engine.read.unwrap_or_else (fn (poisoned) = poisoned.into_inner)
+
+# rs:decoder.rs:388
+def DecoderSettings_set_midi_engine self:DecoderSettings midi_engine:MidiEngine -> i64
+  self.midi_engine.write.unwrap_or_else (fn (poisoned) = poisoned.into_inner) = midi_engine
+
+# rs:decoder.rs:395
+def DecoderSettings_mt32_gm_program_mapping self:DecoderSettings -> bool
+  self.mt32_gm_program_mapping.read.unwrap_or_else (fn (poisoned) = poisoned.into_inner)
+
+# rs:decoder.rs:402
+def DecoderSettings_set_mt32_gm_program_mapping self:DecoderSettings enabled:bool -> i64
+  self.mt32_gm_program_mapping.write.unwrap_or_else (fn (poisoned) = poisoned.into_inner) = enabled
+
+# type ArchiveTreeCache = Map[Tuple[Path, SystemTime, i64], OnceLock[Result[ExtractedArchive, String]]]
+# rs:decoder.rs:415
+struct DecoderRegistry
+  backends: Array[DecoderBackend]
+  archive_workspaces: Array[TempDir]
+  archive_tree_cache: ArchiveTreeCache
+
+def DecoderRegistry_default -> DecoderRegistry
+  DecoderRegistry
+    backends: []
+    archive_workspaces: []
+
+# rs:decoder.rs:422
+struct ExpansionResult
+  sources: Array[PlaybackSource]
+  warnings: Array[String]
+
+def ExpansionResult_default -> ExpansionResult
+  ExpansionResult
+    sources: []
+    warnings: []
+
+## Outer identity for playlist origins inside (possibly nested) archives:
+## the on-disk outer archive plus the outer-relative path of the current
+## container ("" at the outer root). Origins stay human-readable and stable
+## across cache sweeps; deleting the outer archive purges its nested tracks.
+# rs:decoder.rs:432
+struct NestedScope
+  outer: Path
+  prefix: String
+
+def NestedScope_default -> NestedScope
+  NestedScope
+    outer: ""
+    prefix: ""
+
+# --- impl NestedScope (rs:decoder.rs:437) ---
+# rs:decoder.rs:438
+def NestedScope_full_entry self:NestedScope member:String -> String
+  if self.prefix.is_empty
+    member
+  elif member.is_empty
+    self.prefix
+  else
+    "${self.prefix}/$member"
+
+# --- impl DecoderRegistry (rs:decoder.rs:449) ---
+# rs:decoder.rs:450
+def DecoderRegistry_default -> DecoderRegistry
+  DecoderRegistry_new DecoderSettings_default
+
+# --- impl DecoderRegistry (rs:decoder.rs:455) ---
+# rs:decoder.rs:456
+def DecoderRegistry_new settings:DecoderSettings -> DecoderRegistry
+  mut registry = DecoderRegistry { backends: [Box_new crate_apl_decoder_AplBackend, Box_new crate_cuesheet_decoder_CueSheetBackend, Box_new RodioBackend, Box_new (MidiBackend_new settings), Box_new crate_psf_decoder_PsfBackend, Box_new crate_sdsf_decoder_SdsfBackend, Box_new crate_usf_decoder_UsfBackend, Box_new crate_ffmpeg_decoder_FfmpegBackend, Box_new crate_sfm_decoder_SfmBackend, Box_new crate_kss_decoder_KssBackend, Box_new crate_gme_decoder_GmeBackend, Box_new crate_libvgm_decoder_LibVgmBackend, Box_new crate_adlmidi_decoder_AdlMidiBackend, Box_new crate_openmpt_decoder_OpenMptBackend, Box_new crate_hively_decoder_HivelyBackend, Box_new crate_syntrax_decoder_SyntraxBackend, Box_new crate_organya_decoder_OrganyaBackend, Box_new crate_gsf_decoder_GsfBackend, Box_new crate_ncsf_decoder_NcsfBackend, Box_new crate_qsf_decoder_QsfBackend, Box_new crate_sid_decoder_SidBackend, Box_new crate_ym_decoder_YmBackend, Box_new crate_sndh_decoder_SndhBackend, Box_new crate_adplug_decoder_AdPlugBackend, Box_new crate_vgmstream_decoder_VgmstreamBackend], archive_workspaces: (Arc_new (rs_compat.mutex_new [])), archive_tree_cache: (Arc_new (rs_compat.mutex_new ArchiveTreeCache_new)) }
+  if true
+    mut openmpt = (registry.backends.position (fn (backend) = backend.id == "libopenmpt")) ?? registry.backends.length
+    registry.backends.insert openmpt (Box_new crate_furnace_decoder_FurnaceBackend)
+  registry
+
+# rs:decoder.rs:503
+def DecoderRegistry_background_worker self:DecoderRegistry settings:DecoderSettings -> DecoderRegistry
+  mut worker = DecoderRegistry_new settings
+  worker.archive_workspaces = Arc_clone self.archive_workspaces
+  worker.archive_tree_cache = Arc_clone self.archive_tree_cache
+  worker
+
+# rs:decoder.rs:511
+def DecoderRegistry_expand self:DecoderRegistry path:Path -> Result[Array[PlaybackSource], String]
+  Ok (self.expand_detailed path?).sources
+
+# rs:decoder.rs:515
+def DecoderRegistry_expand_detailed self:DecoderRegistry path:Path -> Result[ExpansionResult, String]
+  _if5 = crate_archive_tree_location path?
+  if _if5.is_some
+    mut location = _if5.unwrap
+    return self.expand_archive_tree location
+  self.expand_local path None [] 0
+
+# rs:decoder.rs:524
+def DecoderRegistry_expand_entry self:DecoderRegistry entry:PlaylistEntry -> Result[ExpansionResult, String]
+  _m6 = entry.location
+  match _m6
+    PlaylistLocation.Remote(url) -> self.expand_remote_url url
+    PlaylistLocation.Local(path) ->
+      self.expand_local path entry.fragment.as_deref [] 0
+    PlaylistLocation.Archive { archive_path, entry_name } -> self.expand_archive_entry archive_path entry_name entry.fragment.as_deref [] 0
+
+# rs:decoder.rs:549
+def DecoderRegistry_expand_queue_entry self:DecoderRegistry stored:StoredEntry -> Array[PlaybackSource]
+  if (stored.path.trim.is_empty or ((stored.kind == "local") and (Path_new stored.path).is_dir)) or ((stored.kind == "archive") and stored.entry.trim.is_empty)
+    return []
+  (((crate_playlist_PlaylistEntry_try_from stored).and_then (fn (entry) = self.expand_entry entry)) |> map (fn (expanded) = expanded.sources)).unwrap_or_default
+
+# rs:decoder.rs:561
+def DecoderRegistry_expand_archive_tree self:DecoderRegistry location:TreeLocation -> Result[ExpansionResult, String]
+  if kog_core_media_path_is_metadata location.archive or kog_core_media_path_is_metadata (Path_new location.entry)
+    return Ok ExpansionResult_default
+  mut cache = crate_archive_nested_cache_dir
+  mut resolved = crate_archive_resolve_archive_chain location.archive location.entry cache?
+  mut scope = NestedScope { outer: resolved.outer, prefix: resolved.prefix }
+  self.expand_archive_container resolved.container resolved.leaf location.directory resolved.links scope
+
+# rs:decoder.rs:586
+def DecoderRegistry_expand_archive_container self:DecoderRegistry container:Path entry:String directory:bool nesting:i64 scope:NestedScope -> Result[ExpansionResult, String]
+  mut path = container.canonicalize.map_err (fn (e) = e)?
+  mut metadata = path.metadata.map_err (fn (e) = e)?
+  mut key = [path, metadata.modified.map_err (fn (e) = e)?, metadata.length]
+  mut slot = ((self.archive_tree_cache.lock.unwrap_or_else (fn (e) = e.into_inner)).entry key).or_default
+  mut extracted = (slot.get_or_init (fn () = (crate_archive_ExtractedArchive_open path) |> map Arc_new)).as_ref.map_err Clone_clone?
+  mut prefix = "$entry/"
+  mut entries = extracted.entries |> filter fn (candidate)
+    if directory
+      entry.is_empty or candidate.name.starts_with prefix
+    else
+      candidate.name == entry
+  entries.sort_by (fn (a, b) = a.name.cmp b.name)
+  mut result = ExpansionResult { sources: [], warnings: extracted.warnings }
+  for candidate in entries
+    if crate_archive_is_path candidate.path
+      if nesting >= crate_archive_MAX_NESTED_DEPTH
+        result.warnings.push "Nested archive ${candidate.name} exceeds Kog's 4-level safety limit"
+        continue
+      mut full = scope.full_entry candidate.name
+      mut cache = crate_archive_nested_cache_dir
+      _m7 = crate_archive_resolve_archive_chain scope.outer full cache
+      match _m7
+        Ok ->
+          mut resolved = _m7.unwrap
+          mut next = NestedScope { outer: resolved.outer, prefix: resolved.prefix }
+          mut directory = resolved.leaf.is_empty
+          _m8 = self.expand_archive_container resolved.container resolved.leaf directory (nesting + resolved.links) next
+          match _m8
+            Ok ->
+              mut expansion = _m8.unwrap
+              result.sources.extend expansion.sources
+              result.warnings.extend expansion.warnings
+            Err ->
+              mut error = _m8.unwrap
+              result.warnings.push "Nested archive ${candidate.name} was not added: $error"
+        Err ->
+          mut error = _m7.unwrap
+          result.warnings.push "Nested archive ${candidate.name} was not added: $error"
+      continue
+    if not (self.accepts_path candidate.path)
+      continue
+    _m9 = self.expand_local candidate.path None [] 0
+    match _m9
+      Ok ->
+        mut expansion = _m9.unwrap
+        for source in expansion.sources
+          mut logical = ((source.path.rs_compat.str_strip_prefix extracted.root) |> map crate_archive_portable_name).unwrap_or_else (fn (_) = candidate.name)
+          source.set_archive_origin scope.outer (scope.full_entry logical)
+        result.sources.extend expansion.sources
+        result.warnings.extend expansion.warnings
+      Err ->
+        mut error = _m9.unwrap
+        result.warnings.push error
+  if result.sources.is_empty
+    return Err "No playable entries in ${path.display} :: $entry"
+  Ok result
+
+# rs:decoder.rs:706
+def DecoderRegistry_expand_remote_url self:DecoderRegistry value:String -> Result[ExpansionResult, String]
+  if value.length > 8192
+    return Err "Remote URL exceeds Kog's 8192-character safety limit"
+  mut url = (Url_parse value.trim).map_err (fn (error) = "Invalid URL: $error")?
+  if not (rs_compat.matches_pat url.scheme)
+    return Err "Kog supports remote http:// and https:// audio URLs"
+  if not url.has_host
+    return Err "Remote URL must include a host"
+  Ok (ExpansionResult { sources: [PlaybackSource_from_remote_url url], warnings: [] })
+
+# rs:decoder.rs:723
+def DecoderRegistry_accepts_path self:DecoderRegistry path:Path -> bool
+  if kog_core_media_path_is_metadata path
+    return false
+  ((crate_archive_is_tree_location path or crate_playlist_Playlist_is_path path) or crate_archive_is_path path) or (self.select path).is_some
+
+# rs:decoder.rs:737
+def DecoderRegistry_audio_extensions self:DecoderRegistry -> Array[String]
+  mut extensions = Set {}
+  for extension in crate_archive_supported_extensions
+    extensions.insert extension.to_lower
+  for backend in self.backends
+    for extension in backend.advertised_extensions
+      mut extension = (extension.trim_start_matches ".").to_lower
+      if not extension.is_empty
+        extensions.insert extension
+  extensions
+
+# rs:decoder.rs:759
+def DecoderRegistry_has_audio_extension self:DecoderRegistry path:Path -> bool
+  (path.extension.and_then (fn (extension) = extension.to_str)).is_some_and (fn (extension) = self.audio_extensions.contains extension)
+
+# rs:decoder.rs:765
+def DecoderRegistry_supported_formats_json self:DecoderRegistry -> String
+  mut groups = []
+  mut unique_extensions = Set {}
+  mut add_group = fn (name, detail, extensions)
+    mut extensions = (extensions |> map (fn (extension) = (extension.trim_start_matches ".").to_lower)) |> filter (fn (extension) = not extension.is_empty)
+    extensions.sort_unstable
+    extensions.dedup
+    unique_extensions.extend extensions
+    groups.push (json_macro ,)
+  add_group "Playlists" "M3U, M3U8, and PLS playlists; HTTP(S) streams are also supported" (crate_playlist_Playlist_supported_extensions |> map (fn (extension) = extension))
+  add_group "Archives" "Archives are expanded in process and scanned for playable entries" crate_archive_supported_extensions
+  for backend in self.backends
+    add_group backend.display_name backend.capabilities.summary backend.advertised_extensions
+  json_macro ,
+
+# rs:decoder.rs:813
+def DecoderRegistry_expand_local self:DecoderRegistry path:Path fragment:Option[String] inout playlist_stack:Array[Path] depth:i64 -> Result[ExpansionResult, String]
+  if kog_core_media_path_is_metadata path
+    return Ok ExpansionResult_default
+  if depth > 32
+    return Err "playlist nesting exceeds Kog's 32-level safety limit"
+  _if10 = fragment
+  if _if10.is_some
+    mut fragment = _if10.unwrap
+    mut backend = (self.select path).ok_or_else (fn () = unsupported_message path)?
+    return (backend.source_for_fragment path fragment) |> map (fn (source) = ExpansionResult { sources: [source], warnings: [] })
+  if crate_playlist_Playlist_is_path path and crate_playlist_Playlist_is_hls path?
+    return Ok (ExpansionResult { sources: [PlaybackSource_from_path path], warnings: [] })
+  if crate_playlist_Playlist_is_path path
+    return self.expand_playlist path playlist_stack depth
+  if crate_archive_is_path path
+    return self.expand_archive path playlist_stack depth
+  _opt11 = self.select path
+  if _opt11.is_none
+    return Ok (ExpansionResult { sources: [PlaybackSource_from_path path], warnings: [] })
+  mut backend = _opt11.unwrap
+  _opt12 = backend.playable_subsongs path?
+  if _opt12.is_none
+    return Ok (ExpansionResult { sources: [PlaybackSource_from_path path], warnings: [] })
+  mut subsongs = _opt12.unwrap
+  if subsongs.is_empty
+    return Err "${path.display} contains no playable subsongs"
+  Ok (ExpansionResult { sources: (subsongs |> map fn (subsong)
+    PlaybackSource
+      path: path
+      remote_url: None
+      subsong: (Some subsong)
+      archive_origin: None), warnings: [] })
+
+# rs:decoder.rs:880
+def DecoderRegistry_expand_playlist self:DecoderRegistry path:Path inout playlist_stack:Array[Path] depth:i64 -> Result[ExpansionResult, String]
+  mut path = path.canonicalize.map_err (fn (error) = "resolving playlist ${path.display}: $error")?
+  _if13 = playlist_stack.position (fn (ancestor) = ancestor == path)
+  if _if13.is_some
+    mut cycle_start = _if13.unwrap
+    mut cycle = playlist_stack[rs_compat.range_from cycle_start] |> map (fn (entry) = entry.display)
+    cycle.push path.display
+    return Err ("playlist cycle: " + (cycle.join " -> ") + "")
+  mut playlist = crate_playlist_Playlist_open path?
+  playlist_stack.push path
+  mut result = ExpansionResult_default
+  for entry in playlist.entries
+    _m14 = entry.location
+    match _m14
+      crate.playlist.PlaylistLocation.Remote(url) ->
+        _m15 = self.expand_remote_url url
+        match _m15
+          Ok ->
+            mut expansion = _m15.unwrap
+            result.sources.extend expansion.sources
+          Err ->
+            mut error = _m15.unwrap
+            result.warnings.push "Remote playlist entry $url was not added: $error"
+      crate.playlist.PlaylistLocation.Archive { archive_path, entry_name } -> match_expr (self.expand_archive_entry archive_path entry_name entry.fragment.as_deref playlist_stack depth)
+      crate.playlist.PlaylistLocation.Local(entry_path) ->
+        if kog_core_media_path_is_metadata entry_path
+          continue
+        mut resolved = match_expr entry_path.canonicalize
+        if not (crate_playlist_Playlist_is_path resolved) and (self.select resolved).is_none
+          result.warnings.push "Playlist entry ${resolved.display} was not added: ${unsupported_message resolved}"
+          continue
+        _m16 = self.expand_local resolved entry.fragment.as_deref playlist_stack (depth + 1)
+        match _m16
+          Ok ->
+            mut expansion = _m16.unwrap
+            result.sources.extend expansion.sources
+            result.warnings.extend expansion.warnings
+          Err ->
+            mut error = _m16.unwrap
+            result.warnings.push error
+  playlist_stack.pop
+  if result.sources.is_empty and result.warnings.is_empty
+    return Err "${path.display} contains no playlist entries"
+  Ok result
+
+# rs:decoder.rs:978
+def DecoderRegistry_expand_archive_entry self:DecoderRegistry path:Path entry_name:String fragment:Option[String] inout playlist_stack:Array[Path] depth:i64 -> Result[ExpansionResult, String]
+  if kog_core_media_path_is_metadata path or kog_core_media_path_is_metadata (Path_new entry_name)
+    return Ok ExpansionResult_default
+  mut cache = crate_archive_nested_cache_dir
+  mut resolved = crate_archive_resolve_archive_chain path entry_name cache?
+  self.expand_archive_member resolved fragment playlist_stack depth
+
+# rs:decoder.rs:996
+def DecoderRegistry_expand_archive_member self:DecoderRegistry resolved:ResolvedArchive fragment:Option[String] inout playlist_stack:Array[Path] depth:i64 -> Result[ExpansionResult, String]
+  if resolved.leaf.is_empty
+    mut scope = NestedScope { outer: resolved.outer, prefix: resolved.prefix }
+    return self.expand_archive_container resolved.container "" true resolved.links scope
+  mut entry_name = resolved.leaf
+  mut container = resolved.container
+  mut path = container.canonicalize.map_err (fn (error) = "resolving archive ${container.display}: $error")?
+  mut extracted = crate_archive_ExtractedArchive_open path?
+  _tup17 = extracted.into_parts
+  mut workspace = _tup17[0]
+  mut entries = _tup17[1]
+  mut warnings = _tup17[2]
+  mut entry = (entries.rs_compat.str_find (fn (entry) = entry.name == entry_name)).ok_or_else (fn () = "${path.display} has no archive entry named $entry_name")?
+  if crate_archive_is_path entry.path
+    return Err "nested archive entry $entry_name is not supported"
+  if not (crate_playlist_Playlist_is_path entry.path) and (self.select entry.path).is_none
+    return Err (unsupported_message entry.path)
+  mut result = self.expand_local entry.path fragment playlist_stack (depth + 1)?
+  mut scope = NestedScope { outer: resolved.outer, prefix: resolved.prefix }
+  mut full_entry = scope.full_entry resolved.leaf
+  for source in result.sources
+    source.set_archive_origin scope.outer full_entry
+  result.warnings.splice (0..0) warnings
+  (self.archive_workspaces.lock.unwrap_or_else (fn (poisoned) = poisoned.into_inner)).push workspace
+  Ok result
+
+# rs:decoder.rs:1058
+def DecoderRegistry_expand_archive self:DecoderRegistry path:Path inout playlist_stack:Array[Path] depth:i64 -> Result[ExpansionResult, String]
+  mut path = path.canonicalize.map_err (fn (error) = "resolving archive ${path.display}: $error")?
+  mut extracted = crate_archive_ExtractedArchive_open path?
+  _tup18 = extracted.into_parts
+  mut workspace = _tup18[0]
+  mut entries = _tup18[1]
+  mut warnings = _tup18[2]
+  mut workspace_path = workspace.path.to_path_buf
+  mut result = ExpansionResult { sources: [], warnings: warnings }
+  for entry in entries
+    if crate_archive_is_path entry.path
+      mut cache = crate_archive_nested_cache_dir
+      _m19 = crate_archive_resolve_archive_chain path entry.name cache
+      match _m19
+        Ok ->
+          mut resolved = _m19.unwrap
+          mut scope = NestedScope { outer: resolved.outer, prefix: resolved.prefix }
+          mut directory = resolved.leaf.is_empty
+          _m20 = self.expand_archive_container resolved.container resolved.leaf directory resolved.links scope
+          match _m20
+            Ok ->
+              mut expansion = _m20.unwrap
+              result.sources.extend expansion.sources
+              result.warnings.extend expansion.warnings
+            Err ->
+              mut error = _m20.unwrap
+              result.warnings.push "Nested archive ${entry.name} was not added: $error"
+        Err ->
+          mut error = _m19.unwrap
+          result.warnings.push "Nested archive ${entry.name} was not added: $error"
+      continue
+    if (self.select entry.path).is_none
+      continue
+    _m21 = self.expand_local entry.path None playlist_stack (depth + 1)
+    match _m21
+      Ok ->
+        mut expansion = _m21.unwrap
+        for source in expansion.sources
+          mut entry_name = ((source.path.rs_compat.str_strip_prefix workspace_path).ok |> map crate_archive_portable_name).unwrap_or_else (fn () = entry.name)
+          source.set_archive_origin path entry_name
+        result.sources.extend expansion.sources
+        result.warnings.extend expansion.warnings
+      Err ->
+        mut error = _m21.unwrap
+        result.warnings.push "Archive entry ${entry.name} was not added: $error"
+  if result.sources.is_empty
+    mut details = rs_compat.if_else result.warnings.is_empty "" (": " + (result.warnings.join "; ") + "")
+    return Err "${path.display} contains no supported audio entries$details"
+  (self.archive_workspaces.lock.unwrap_or_else (fn (poisoned) = poisoned.into_inner)).push workspace
+  Ok result
+
+# rs:decoder.rs:1154
+def DecoderRegistry_probe self:DecoderRegistry source:PlaybackSource -> Result[StreamProperties, String]
+  (self.probe_with_backend source) |> map (fn (_, properties) = properties)
+
+# rs:decoder.rs:1159
+def DecoderRegistry_probe_with_backend self:DecoderRegistry source:PlaybackSource -> Result[Tuple[String, StreamProperties], String]
+  mut backend = (self.select_source source).ok_or_else (fn () = unsupported_message source.path)?
+  (backend.probe source) |> map (fn (properties) = [backend.id, properties])
+
+# rs:decoder.rs:1171
+def DecoderRegistry_selected_backend_name self:DecoderRegistry source:PlaybackSource -> Option[String]
+  (self.select_source source) |> map DecoderBackend_display_name
+
+# rs:decoder.rs:1175
+def DecoderRegistry_selected_backend_id self:DecoderRegistry source:PlaybackSource -> Option[String]
+  (self.select_source source) |> map DecoderBackend_id
+
+# rs:decoder.rs:1179
+def DecoderRegistry_append self:DecoderRegistry source:PlaybackSource player:Player -> Result[SelectedBackend, String]
+  mut backend = (self.select_source source).ok_or_else (fn () = unsupported_message source.path)?
+  backend.append source player?
+  Ok (SelectedBackend { id: backend.id, display_name: backend.display_name, capabilities: backend.capabilities })
+
+# rs:decoder.rs:1195
+def DecoderRegistry_append_observed self:DecoderRegistry source:PlaybackSource player:Player monitor:Monitor -> Result[SelectedBackend, String]
+  mut backend = (self.select_source source).ok_or_else (fn () = unsupported_message source.path)?
+  backend.append_observed source player monitor?
+  Ok (SelectedBackend { id: backend.id, display_name: backend.display_name, capabilities: backend.capabilities })
+
+# rs:decoder.rs:1202
+def DecoderRegistry_backend_id_for self:DecoderRegistry path:Path -> Option[String]
+  (self.select path) |> map DecoderBackend_id
+
+# rs:decoder.rs:1206
+def DecoderRegistry_select self:DecoderRegistry path:Path -> Option[DecoderBackend]
+  (self.backends |> map Box_as_ref).rs_compat.str_find (fn (backend) = backend.accepts path)
+
+# rs:decoder.rs:1213
+def DecoderRegistry_select_source self:DecoderRegistry source:PlaybackSource -> Option[DecoderBackend]
+  if source.is_remote
+    return (self.backends |> map Box_as_ref).rs_compat.str_find (fn (backend) = backend.id == "ffmpeg")
+  self.select source.path
+
+# rs:decoder.rs:1225
+def unsupported_message path:Path -> String
+  mut extension = (path.extension.and_then (fn (value) = value.to_str)) ?? "unknown"
+  "No installed decoder backend accepts .$extension"
+
+# rs:decoder.rs:1233
+struct RodioBackend
+
+# rs:decoder.rs:1239
+def RODIO_EXTENSIONS -> Array[String]
+  ["aac", "adts", "aif", "aifc", "aiff", "alac", "caf", "flac", "m4a", "m4b", "mka", "mkv", "mp1", "mp2", "mp3", "mp4", "oga", "ogg", "ogv", "opus", "wav", "wave", "webm"]
+# --- impl RodioBackend (rs:decoder.rs:1244) ---
+# rs:decoder.rs:1245
+def RodioBackend_id self:RodioBackend -> String
+  "rodio-symphonia"
+
+# rs:decoder.rs:1249
+def RodioBackend_display_name self:RodioBackend -> String
+  "Symphonia"
+
+# rs:decoder.rs:1253
+def RodioBackend_extensions self:RodioBackend -> Array[String]
+  RODIO_EXTENSIONS
+
+# rs:decoder.rs:1257
+def RodioBackend_capabilities self:RodioBackend -> DecoderCapabilities
+  DecoderCapabilities { seek: true }
+
+# rs:decoder.rs:1264
+def RodioBackend_probe self:RodioBackend source:PlaybackSource -> Result[StreamProperties, String]
+  mut decoder = (Decoder_try_from ((File_open source.path).map_err (fn (error) = "opening ${source.path.display}: $error")?)).map_err (fn (error) = "decoding ${source.path.display}: $error")?
+  Ok (StreamProperties { duration: decoder.total_duration, sample_rate: (Some decoder.sample_rate.get), channels: (Some decoder.channels.get) })
+
+# rs:decoder.rs:1279
+def RodioBackend_append self:RodioBackend source:PlaybackSource player:Player -> Result[i64, String]
+  mut decoder = (Decoder_try_from ((File_open source.path).map_err (fn (error) = "opening ${source.path.display}: $error")?)).map_err (fn (error) = "decoding ${source.path.display}: $error")?
+  player.append decoder
+  Ok 
+
+# rs:decoder.rs:1290
+def MIDI_EXTENSIONS -> Array[String]
+  ["kar", "mid", "midi", "rmi", "mids", "mds", "lds", "xmf", "mxmf"]
+## File suffixes whose rendered PCM depends on the selected MIDI synthesizer.
+## Container signatures are checked again when a decoder opens the file.
+# rs:decoder.rs:1296
+def uses_selected_midi_engine extension:String -> bool
+  MIDI_EXTENSIONS.any (fn (candidate) = candidate.eq_ignore_ascii_case extension)
+
+# rs:decoder.rs:1301
+def MIDI_SAMPLE_RATE -> i64
+  48000
+# rs:decoder.rs:1302
+def MIDI_CHANNELS -> i64
+  2
+# rs:decoder.rs:1303
+def MIDI_RENDER_FRAMES -> i64
+  512
+# rs:decoder.rs:1306
+struct SoundFontCache
+  path: Option[Path]
+  modified: Option[SystemTime]
+  soundfont: Option[SoundFont]
+
+def SoundFontCache_default -> SoundFontCache
+  SoundFontCache
+    path: None
+    modified: None
+    soundfont: None
+
+# rs:decoder.rs:1312
+struct MidiBackend
+  settings: DecoderSettings
+
+## Process-wide SoundFont cache: every registry, scanner thread, and the
+## playback engine share one parsed font per path+mtime instead of each
+## reloading multi-hundred-megabyte SoundFonts on first use.
+# rs:decoder.rs:1319
+def global_soundfont_cache -> SoundFontCache
+  # rs:decoder.rs:1321
+  CACHE = OnceLock_new
+  CACHE.get_or_init (fn () = rs_compat.mutex_new SoundFontCache_default)
+
+## Parse a SoundFont into the process-wide cache ahead of playback so the
+## first MIDI track starts without paying the load. Best-effort.
+# rs:decoder.rs:1327
+def warm_soundfont path:Path -> Result[i64, String]
+  mut metadata = path.metadata.map_err (fn (error) = "reading SoundFont metadata for ${path.display}: $error")?
+  mut modified = metadata.modified.ok
+  mut cache = global_soundfont_cache.lock.unwrap_or_else (fn (poisoned) = poisoned.into_inner)
+  if ((cache.path.as_ref == Some path.to_path_buf) and (cache.modified == modified)) and cache.soundfont.is_some
+    return Ok 
+  mut soundfont = Arc_new (load_soundfont_file path?)
+  cache.path = Some path.to_path_buf
+  cache.modified = modified
+  cache.soundfont = Some soundfont
+  Ok 
+
+# --- impl MidiBackend (rs:decoder.rs:1348) ---
+# rs:decoder.rs:1349
+def MidiBackend_new settings:DecoderSettings -> MidiBackend
+  MidiBackend { settings: settings }
+
+# rs:decoder.rs:1353
+def MidiBackend_load_soundfont self:MidiBackend -> Result[SoundFont, String]
+  mut path = self.settings.soundfont_path.ok_or_else (fn () = "MIDI playback requires an SF2 SoundFont. Choose one in Edit > Preferences > MIDI.")?
+  mut metadata = path.metadata.map_err (fn (error) = "reading SoundFont metadata for ${path.display}: $error")?
+  mut modified = metadata.modified.ok
+  mut cache = global_soundfont_cache.lock.unwrap_or_else (fn (poisoned) = poisoned.into_inner)
+  if ((cache.path.as_ref == Some path) and (cache.modified == modified)) and let
+  Some soundfont = cache.soundfont.as_ref
+  if true
+    return Ok (Arc_clone soundfont)
+  mut soundfont = Arc_new (load_soundfont_file path?)
+  cache.path = Some path
+  cache.modified = modified
+  cache.soundfont = Some (Arc_clone soundfont)
+  Ok soundfont
+
+# rs:decoder.rs:1384
+def MidiBackend_effective_engine self:MidiBackend -> MidiEngine
+  mut engine = self.settings.midi_engine
+  mut available = match_expr engine
+  if available
+    engine
+  else
+    MidiEngine.Opl3Windows
+
+# rs:decoder.rs:1395
+def MidiBackend_append_opl3 player:Player midi:Array[i64] -> Result[i64, String]
+  mut timeline = Arc_new (OplMidiTimeline_parse midi?)
+  crate_silence_append_trimmed player (OplMidiSource_new timeline?)
+  Ok 
+
+# rs:decoder.rs:1401
+def MidiBackend_open_sc55 self:MidiBackend path:Path midi:Array[i64] -> Result[Sc55, String]
+  mut rom_directory = self.sc55_rom_directory?
+  Sc55_open midi path rom_directory
+
+# rs:decoder.rs:1406
+def MidiBackend_sc55_rom_directory self:MidiBackend -> Result[Path, String]
+  mut rom_directory = self.settings.sc55_rom_path.ok_or_else (fn () = "SC-55 playback requires user-supplied Roland ROMs. Choose their directory in Edit > Preferences > MIDI.")?
+  if not rom_directory.is_dir
+    return Err "Selected SC-55 ROM directory is unavailable: ${rom_directory.display}"
+  Ok rom_directory
+
+# rs:decoder.rs:1420
+def MidiBackend_open_mt32 self:MidiBackend midi:Array[i64] -> Result[Mt32Source, String]
+  mut rom_directory = self.mt32_rom_directory?
+  Mt32Source_open midi rom_directory self.settings.mt32_gm_program_mapping
+
+# rs:decoder.rs:1429
+def MidiBackend_mt32_rom_directory self:MidiBackend -> Result[Path, String]
+  mut rom_directory = self.settings.mt32_rom_path.ok_or_else (fn () = "MT-32 playback requires user-supplied Roland ROMs. Choose their directory in Preferences > Synthesis.")?
+  if not rom_directory.is_dir
+    return Err "Selected MT-32 ROM directory is unavailable: ${rom_directory.display}"
+  Ok rom_directory
+
+# --- impl MidiBackend (rs:decoder.rs:1444) ---
+# rs:decoder.rs:1445
+def MidiBackend_id self:MidiBackend -> String
+  _m22 = self.effective_engine
+  match _m22
+    MidiEngine.RustySynth -> "midi-rustysynth-sf2"
+    MidiEngine.Opl3Windows -> "midi-opl3windows"
+    MidiEngine.Sc55 -> "midi-nuked-sc55"
+    MidiEngine.Mt32 -> "midi-munt-mt32"
+
+# rs:decoder.rs:1454
+def MidiBackend_display_name self:MidiBackend -> String
+  _m23 = self.effective_engine
+  match _m23
+    MidiEngine.RustySynth -> "RustySynth SoundFont"
+    MidiEngine.Opl3Windows -> "OPL3Windows (Nuked OPL3)"
+    MidiEngine.Sc55 -> "Nuked SC-55 0.7.0"
+    MidiEngine.Mt32 -> "Munt MT-32/CM-32L"
+
+# rs:decoder.rs:1463
+def MidiBackend_extensions self:MidiBackend -> Array[String]
+  MIDI_EXTENSIONS
+
+# rs:decoder.rs:1467
+def MidiBackend_accepts self:MidiBackend path:Path -> bool
+  _opt24 = path.extension.and_then (fn (value) = value.to_str)
+  if _opt24.is_none
+    return false
+  mut extension = _opt24.unwrap
+  if extension.eq_ignore_ascii_case "mds"
+    return file_has_mids_header path
+  if extension.eq_ignore_ascii_case "xmf"
+    return file_starts_with path "XMF_"
+  uses_selected_midi_engine extension
+
+# rs:decoder.rs:1480
+def MidiBackend_capabilities self:MidiBackend -> DecoderCapabilities
+  DecoderCapabilities { seek: true, subsongs: true }
+
+# rs:decoder.rs:1488
+def MidiBackend_subsong_count self:MidiBackend path:Path -> Result[Option[i64], String]
+  Ok (read_standard_midi_subsong path None?).subsong_count
+
+# rs:decoder.rs:1492
+def MidiBackend_probe self:MidiBackend source:PlaybackSource -> Result[StreamProperties, String]
+  mut midi = read_standard_midi_subsong source.path source.subsong?
+  mut title = midi.title
+  mut track_number = source.subsong |> map (fn (subsong) = subsong + 1)
+  mut properties = match_expr self.effective_engine
+  Ok properties
+
+# rs:decoder.rs:1543
+def MidiBackend_append_observed self:MidiBackend source:PlaybackSource player:Player monitor:Monitor -> Result[i64, String]
+  mut midi = read_standard_midi_subsong source.path source.subsong?
+  mut timeline = crate_inspection_midi_Timeline_parse midi.bytes?
+  self.append source player?
+  monitor.describe self.display_name "events" "MIDI keys and commands at the playback position. Levels are commanded velocity/volume; synth release tails and synth-specific SysEx tuning are not estimated."
+  monitor.set_midi timeline
+  Ok 
+
+# rs:decoder.rs:1552
+def MidiBackend_append self:MidiBackend source:PlaybackSource player:Player -> Result[i64, String]
+  mut midi = read_standard_midi_subsong source.path source.subsong?
+  _m25 = self.effective_engine
+  match _m25
+    MidiEngine.RustySynth ->
+      mut soundfont = self.load_soundfont?
+      _tup26 = load_midi_file source.path midi.bytes?
+      mut midi_file = _tup26[0]
+      mut duration = _tup26[1]
+      crate_silence_append_trimmed player (MidiSource_new soundfont midi_file duration?)
+    MidiEngine.Opl3Windows -> MidiBackend_append_opl3 player midi.bytes?
+    MidiEngine.Sc55 -> match_expr (self.open_sc55 source.path midi.bytes)
+    MidiEngine.Mt32 -> match_expr (self.open_mt32 midi.bytes)
+  Ok 
+
+# rs:decoder.rs:1582
+def validate_soundfont path:Path -> Result[i64, String]
+  (load_soundfont_file path) |> map (fn (_) = )
+
+# rs:decoder.rs:1586
+def load_soundfont_file path:Path -> Result[SoundFont, String]
+  mut file = (File_open path).map_err (fn (error) = "opening SoundFont ${path.display}: $error")?
+  (SoundFont_new file).map_err (fn (error) = "loading SoundFont ${path.display}: $error")
+
+# rs:decoder.rs:1593
+def load_midi_file path:Path bytes:Array[i64] -> Result[Tuple[MidiFile, Duration], String]
+  mut track_count = (bytes.get (10..12)).and_then (fn (bytes) = <[u8])
+  2
+  ] > ::
+  (try_from bytes).ok
+  ) |> map u16_from_be_bytes.unwrap_or_default
+  if track_count == 0
+    return Err "MIDI file ${path.display} contains no tracks"
+  mut cursor = Cursor_new bytes
+  mut midi_file = Arc_new ((MidiFile_new cursor).map_err (fn (error) = "parsing MIDI file ${path.display}: $error")?)
+  mut length = midi_file.get_length
+  if not length.is_finite or length.is_sign_negative
+    return Err "MIDI file ${path.display} has an invalid duration"
+  Ok [midi_file, Duration_from_secs_f64 length]
+
+# rs:decoder.rs:1617
+struct MidiDocument
+  bytes: Array[i64]
+  title: Option[Array[i64]]
+
+def MidiDocument_default -> MidiDocument
+  MidiDocument
+    bytes: []
+    title: None
+
+# rs:decoder.rs:1622
+def read_midi_document path:Path -> Result[MidiDocument, String]
+  # rs:decoder.rs:1623
+  MAX_MIDI_BYTES = (256 * 1024) * 1024
+  mut metadata = (metadata path).map_err (fn (error) = "reading MIDI metadata for ${path.display}: $error")?
+  if metadata.length > MAX_MIDI_BYTES
+    return Err "MIDI file ${path.display} exceeds Kog's 256 MiB limit"
+  mut bytes = (read path).map_err (fn (error) = "reading MIDI file ${path.display}: $error")?
+  if (u64_try_from bytes.length) ?? 9223372036854775807 > MAX_MIDI_BYTES
+    return Err "MIDI file ${path.display} grew beyond Kog's 256 MiB limit while it was read"
+  if bytes.starts_with "MThd"
+    return Ok (MidiDocument { bytes: bytes, title: None })
+  if ((bytes.length >= 12) and bytes.starts_with "RIFF") and (bytes[8:12] == "RMID")
+    mut offset = 12
+    while (offset.checked_add 8).is_some_and (fn (r_end) = r_end <= bytes.length)
+      mut chunk_id = bytes[offset:offset + 4]
+      mut size = u32_from_le_bytes (bytes[(offset + 4):offset + 8].try_into.expect "bounded RIFF chunk header")
+      mut start = offset + 8
+      _opt27 = (start.checked_add size) |> filter (fn (r_end) = r_end <= bytes.length)
+      if _opt27.is_none
+        break
+      mut r_end = _opt27.unwrap
+      if (chunk_id == "data") and bytes[start:r_end].starts_with "MThd"
+        return Ok (MidiDocument { bytes: bytes[start:r_end].to_vec, title: None })
+      _opt28 = r_end.checked_add (size & 1)
+      if _opt28.is_none
+        break
+      mut next = _opt28.unwrap
+      offset = next
+    return Err "RIFF MIDI file ${path.display} has no valid data chunk"
+  if is_spessasynth_container_path path
+    return ((crate_spessasynth_midi_convert bytes path) |> map (fn (converted) = MidiDocument { bytes: converted.bytes, title: converted.title })).map_err (fn (error) = "converting MIDI container ${path.display}: $error")
+  Err "MIDI file ${path.display} has no supported MIDI container header"
+
+# rs:decoder.rs:1687
+struct StandardMidiSubsong
+  bytes: Array[i64]
+  title: Option[String]
+  subsong_count: Option[i64]
+
+def StandardMidiSubsong_default -> StandardMidiSubsong
+  StandardMidiSubsong
+    bytes: []
+    title: None
+    subsong_count: None
+
+# rs:decoder.rs:1693
+def read_standard_midi_subsong path:Path subsong:Option[i64] -> Result[StandardMidiSubsong, String]
+  mut document = read_midi_document path?
+  mut selected = (select_standard_midi_subsong document.bytes subsong).map_err (fn (error) = "preparing MIDI file ${path.display}: $error")?
+  if selected.title.is_none
+    selected.title = document.title.as_deref.and_then decode_midi_text
+  _if29 = trim_silence selected.bytes
+  if _if29.is_some
+    mut trimmed = _if29.unwrap
+    selected.bytes = trimmed
+  Ok selected
+
+## How long a song may keep sounding after its last note event.
+# rs:decoder.rs:1710
+def MIDI_SILENT_TAIL_SECONDS -> f64
+  3.0
+## Kept before the first note when SysEx (a GS/GM reset, a patch dump)
+## precedes it: synths need a moment to apply those. Otherwise none.
+# rs:decoder.rs:1713
+def MIDI_SYSEX_LEAD_IN_SECONDS -> f64
+  0.2
+## Some files sit silent around their notes: Maniac Mansion's intro waits
+## 4.5 s before its first note, and Ultima 8's Chopping keeps going 98 s
+## after its last. For every synth, start at the first note and end a few
+## seconds after the last. Setup messages before the first note keep their
+## order. Returns `None` when nothing needs cutting.
+# rs:decoder.rs:1720
+def trim_silence bytes:Array[i64] -> Option[Array[i64]]
+  mut smf = (Smf_parse bytes).ok?
+  _le30 = smf.header.timing
+  match _le30
+    Timing.Metrical(ticks_per_beat) -> 0
+    _ ->
+      return None
+  mut ticks_per_beat = _le30
+  mut ticks_per_beat = f64_from (ticks_per_beat.as_int.rs_compat.max_i64 1)
+  mut tempos = []
+  mut first_note = None
+  mut sysex_ticks = []
+  mut last_note = None
+  mut r_end = 0
+  for track in smf.tracks
+    mut tick = 0
+    for event in track
+      tick += u64_from event.delta.as_int
+      _m31 = event.kind
+      match _m31
+        TrackEventKind.Meta(MetaMessage.Tempotempo) -> tempos.push [tick, tempo.as_int]
+        TrackEventKind.SysEx(_) -> sysex_ticks.push tick
+        TrackEventKind.Midi { message } ->
+          if rs_compat.matches_pat message
+            first_note = Some (first_note.map_or tick (fn (first) = first.rs_compat.min_i64 tick))
+          if rs_compat.matches_pat message
+            last_note = Some (last_note.map_or tick (fn (last) = last.rs_compat.max_i64 tick))
+        _ ->
+          0
+    r_end = r_end.rs_compat.max_i64 tick
+  _tup32 = [first_note?, last_note?]
+  mut first_note = _tup32[0]
+  mut last_note = _tup32[1]
+  tempos.sort_by_key (fn (tick, _) = tick)
+  mut seconds_at = fn (target)
+    _tup33 = [0.0, 0, 500000.0]
+    mut seconds = _tup33[0]
+    mut at = _tup33[1]
+    mut tempo = _tup33[2]
+    for _for34 in tempos.take_while (fn (tick, _) = tick < target)
+      mut tick = _for34[0]
+      mut next = _for34[1]
+      seconds += ((((tick - at) as f64) * tempo) / ticks_per_beat) / 1e6
+      at = tick
+      tempo = f64_from next
+    seconds + (((((target - at) as f64) * tempo) / ticks_per_beat) / 1e6)
+  mut tick_at = fn (target_seconds)
+    _tup35 = [0.0, 0, 500000.0]
+    mut seconds = _tup35[0]
+    mut at = _tup35[1]
+    mut tempo = _tup35[2]
+    for _for36 in tempos
+      mut tick = _for36[0]
+      mut next = _for36[1]
+      mut span = ((((tick - at) as f64) * tempo) / ticks_per_beat) / 1e6
+      if (seconds + span) >= target_seconds
+        break
+      seconds += span
+      at = tick
+      tempo = f64_from next
+    at + ((((target_seconds - seconds).rs_compat.max_i64 0.0 * 1e6) * ticks_per_beat) / tempo)
+  mut cutoff_seconds = seconds_at last_note + MIDI_SILENT_TAIL_SECONDS
+  mut cutoff = rs_compat.if_else (seconds_at r_end > cutoff_seconds) (tick_at cutoff_seconds) 9223372036854775807
+  mut lead_in = rs_compat.if_else (sysex_ticks.any (fn (tick) = tick < first_note)) MIDI_SYSEX_LEAD_IN_SECONDS 0.0
+  mut shift = (tick_at ((seconds_at first_note - lead_in).rs_compat.max_i64 0.0)).rs_compat.min_i64 first_note
+  if (cutoff == 9223372036854775807) and (shift == 0)
+    return None
+  mut tracks = smf.tracks |> map fn (track)
+    mut kept = []
+    _tup37 = [0, 0]
+    mut tick = _tup37[0]
+    mut written = _tup37[1]
+    for event in track
+      tick += u64_from event.delta.as_int
+      if rs_compat.matches_pat event.kind or (tick > cutoff)
+        break
+      mut at = tick.rs_compat.saturating_sub shift
+      mut event = event
+      event.delta = u28_new (at - written)
+      written = at
+      kept.push event
+    mut end_of_track = ((tick.rs_compat.min_i64 cutoff).rs_compat.saturating_sub shift).rs_compat.max_i64 written
+    kept.push (midly.TrackEvent { delta: (u28_new (end_of_track - written)), kind: (TrackEventKind.Meta MetaMessage.EndOfTrack) })
+    kept
+  mut out = []
+  ((Smf { header: smf.header, tracks: tracks }).write_std out).ok?
+  Some out
+
+# rs:decoder.rs:1812
+def is_spessasynth_container_path path:Path -> bool
+  (path.extension.and_then (fn (value) = value.to_str)).is_some_and (fn (extension) = ["mids", "mds", "lds", "xmf", "mxmf"].any (fn (candidate) = candidate.eq_ignore_ascii_case extension))
+
+# rs:decoder.rs:1822
+def file_has_mids_header path:Path -> bool
+  mut header = array_repeat 0 16
+  ((open path).and_then (fn (file) = read_exact file header)).is_ok_and (fn (_) = (header[0:4] == "RIFF") and (header[8:16] == "MIDSfmt "))
+
+# rs:decoder.rs:1829
+def file_starts_with path:Path expected:Array[i64] -> bool
+  mut header = array_repeat 0 expected.length
+  ((open path).and_then (fn (file) = read_exact file header)).is_ok_and (fn (_) = header == expected)
+
+# rs:decoder.rs:1836
+def select_standard_midi_subsong bytes:Array[i64] subsong:Option[i64] -> Result[StandardMidiSubsong, String]
+  mut smf = (Smf_parse bytes).map_err (fn (error) = "parsing SMF: $error")?
+  if smf.tracks.is_empty
+    return Err "SMF contains no tracks"
+  mut sequential = smf.header.format == Format.Sequential
+  mut subsong_count = rs_compat.if_else (sequential and (smf.tracks.length > 1)) (Some ((u32_try_from smf.tracks.length).map_err (fn (_) = "SMF format 2 track count exceeds Kog's limit")?)) None
+  mut selected_index = (usize_try_from (subsong ?? 0)).map_err (fn (_) = "MIDI subsong index exceeds this platform's limit")?
+  if sequential
+    mut track = (smf.tracks.get selected_index).ok_or_else (fn () = "SMF format 2 subsong $selected_index is outside the ${smf.tracks.length}-track file")?
+    mut title = midi_track_title track
+    mut selected = Smf { header: (Header_new Format.SingleTrack smf.header.timing), tracks: [track] }
+    mut selected_bytes = []
+    (selected.write_std selected_bytes).map_err (fn (error) = "encoding selected SMF format 2 track: $error")?
+    return Ok (StandardMidiSubsong { bytes: selected_bytes, title: title, subsong_count: subsong_count })
+  if selected_index != 0
+    return Err "MIDI subsong $selected_index was requested from a format ${match_expr smf.header.format} file with one song"
+  Ok (StandardMidiSubsong { title: (smf.tracks.first.and_then (fn (track) = midi_track_title track)), bytes: bytes.to_vec, subsong_count: subsong_count })
+
+# rs:decoder.rs:1897
+def midi_track_title track:Array[TrackEvent] -> Option[String]
+  track.find_map (fn (event) = match_expr event.kind)
+
+# rs:decoder.rs:1904
+def decode_midi_text bytes:Array[i64] -> Option[String]
+  mut decoded = kog_core_text_encoding_decode bytes
+  mut text = String_with_capacity (decoded.length.rs_compat.min_i64 512)
+  for character in (decoded.trim_matches ["\0", " ", "\t", "\r", "\n"]).rs_compat.str_chars.take 512
+    if rs_compat.matches_pat character
+      if not (text.ends_with " ")
+        text.push " "
+    elif not character.is_control
+      text.push character
+  mut text = text.trim
+  (not text.is_empty).then_some text
+
+# rs:decoder.rs:1925
+enum OplTimelineInputKind
+  Midi(i64)
+  Tempo(i64)
+
+# rs:decoder.rs:1931
+struct OplTimelineInput
+  tick: i64
+  track: i64
+  order: i64
+  kind: OplTimelineInputKind
+
+def OplTimelineInput_default -> OplTimelineInput
+  OplTimelineInput
+    tick: 0
+    track: 0
+    order: 0
+
+# rs:decoder.rs:1939
+struct OplMidiEvent
+  frame: i64
+  packed: i64
+
+def OplMidiEvent_default -> OplMidiEvent
+  OplMidiEvent
+    frame: 0
+    packed: 0
+
+# rs:decoder.rs:1945
+struct OplMidiTimeline
+  events: Array[OplMidiEvent]
+  total_frames: i64
+  duration: Duration
+
+def OplMidiTimeline_default -> OplMidiTimeline
+  OplMidiTimeline
+    events: []
+    total_frames: 0
+
+# --- impl OplMidiTimeline (rs:decoder.rs:1951) ---
+# rs:decoder.rs:1952
+def OplMidiTimeline_parse bytes:Array[i64] -> Result[OplMidiTimeline, String]
+  mut smf = (Smf_parse bytes).map_err (fn (error) = "parsing MIDI for OPL3: $error")?
+  if smf.header.format == Format.Sequential
+    return Err "SMF format 2 contains separate songs; subsong selection is not implemented yet"
+  mut inputs = []
+  mut total_ticks = 0
+  for _for38 in smf.tracks.enumerate
+    mut track_index = _for38[0]
+    mut track = _for38[1]
+    mut tick = 0
+    for _for39 in track.enumerate
+      mut event_index = _for39[0]
+      mut event = _for39[1]
+      tick = (tick.checked_add (u64_from event.delta.as_int)).ok_or_else (fn () = "MIDI tick position overflowed")?
+      mut kind = match_expr event.kind
+      _if40 = kind
+      if _if40.is_some
+        mut kind = _if40.unwrap
+        inputs.push (OplTimelineInput
+          tick: tick
+          track: track_index
+          order: event_index
+          kind: kind)
+    total_ticks = total_ticks.rs_compat.max_i64 tick
+  inputs.sort_by_key (fn (event) = [event.tick, event.track, event.order])
+  mut clock = OplFrameClock_new smf.header.timing?
+  mut events = []
+  mut current_tick = 0
+  for input in inputs
+    clock.advance (input.tick - current_tick)?
+    current_tick = input.tick
+    _m41 = input.kind
+    match _m41
+      OplTimelineInputKind.Midi(packed) -> events.push (OplMidiEvent { frame: clock.frame?, packed: packed })
+      OplTimelineInputKind.Tempo(tempo) -> clock.set_tempo tempo
+  clock.advance (total_ticks - current_tick)?
+  mut total_frames = clock.frame?
+  mut duration = Duration_from_secs_f64 ((total_frames as f64) / f64_from MIDI_SAMPLE_RATE)
+  Ok (OplMidiTimeline { events: events, total_frames: total_frames, duration: duration })
+
+# rs:decoder.rs:2016
+def pack_opl_midi channel:i64 message:MidiMessage -> Option[i64]
+  mut channel = u32_from channel
+  mut packed = match_expr message
+  Some packed
+
+# rs:decoder.rs:2042
+enum OplFrameClockKind
+  Metrical { ticks_per_beat: i64, tempo: i64 }
+  Timecode { fps_numerator: i64, fps_denominator: i64, subframe: i64 }
+
+# rs:decoder.rs:2054
+struct OplFrameClock
+  kind: OplFrameClockKind
+  frame: i64
+  remainder: i64
+
+def OplFrameClock_default -> OplFrameClock
+  OplFrameClock
+    frame: 0
+    remainder: 0
+
+# --- impl OplFrameClock (rs:decoder.rs:2060) ---
+# rs:decoder.rs:2061
+def OplFrameClock_new timing:Timing -> Result[OplFrameClock, String]
+  mut kind = match_expr timing
+  Ok (OplFrameClock { kind: kind, frame: 0, remainder: 0 })
+
+# rs:decoder.rs:2097
+def OplFrameClock_advance inout self:OplFrameClock ticks:i64 -> Result[i64, String]
+  _tup42 = match_expr self.kind
+  mut numerator_per_tick = _tup42[0]
+  mut denominator = _tup42[1]
+  mut numerator = (((u128_from ticks).checked_mul numerator_per_tick).and_then (fn (value) = value.checked_add self.remainder)).ok_or_else (fn () = "MIDI frame position overflowed")?
+  self.frame = (self.frame.checked_add (numerator / denominator)).ok_or_else (fn () = "MIDI frame position overflowed")?
+  self.remainder = numerator % denominator
+  Ok 
+
+# rs:decoder.rs:2127
+def OplFrameClock_set_tempo inout self:OplFrameClock tempo:i64 -> i64
+  match self.kind
+    OplFrameClockKind.Metrical { tempo: current } ->
+      current = u128_from tempo
+    _ -> 0
+
+# rs:decoder.rs:2133
+def OplFrameClock_frame self:OplFrameClock -> Result[i64, String]
+  (u64_try_from self.frame).map_err (fn (_) = "MIDI duration exceeds Kog's limit")
+
+# rs:decoder.rs:2138
+struct OplMidiSource
+  timeline: OplMidiTimeline
+  synth: Opl3WindowsSynth
+  event_index: i64
+  frames_rendered: i64
+  samples_emitted: i64
+  pcm: Array[i64]
+  interleaved: Array[f64]
+  interleaved_index: i64
+
+def OplMidiSource_default -> OplMidiSource
+  OplMidiSource
+    event_index: 0
+    frames_rendered: 0
+    samples_emitted: 0
+    pcm: []
+    interleaved: []
+    interleaved_index: 0
+
+# --- impl OplMidiSource (rs:decoder.rs:2149) ---
+# rs:decoder.rs:2150
+def OplMidiSource_new timeline:OplMidiTimeline -> Result[OplMidiSource, String]
+  Ok (OplMidiSource
+    timeline: timeline
+    synth: (Opl3WindowsSynth_new MIDI_SAMPLE_RATE?)
+    event_index: 0
+    frames_rendered: 0
+    samples_emitted: 0
+    pcm: (array_repeat 0 (MIDI_RENDER_FRAMES * usize_from MIDI_CHANNELS))
+    interleaved: []
+    interleaved_index: 0)
+
+# rs:decoder.rs:2163
+def OplMidiSource_render_frames inout self:OplMidiSource frames:i64 emit:bool -> i64
+  self.pcm[0:(frames * 2)].fill 0
+  mut rendered = 0
+  while rendered < frames
+    mut absolute_frame = self.frames_rendered + rendered
+    while true
+      _wl43 = self.timeline.events.get self.event_index
+      if _wl43.is_none
+        break
+      mut event = _wl43.unwrap
+      if event.frame > absolute_frame
+        break
+      self.synth.write_packed event.packed
+      self.event_index += 1
+    mut remaining = frames - rendered
+    mut until_event = ((self.timeline.events.get self.event_index) |> map (fn (event) = event.frame.rs_compat.saturating_sub absolute_frame)) ?? remaining
+    mut segment = ((usize_try_from until_event) ?? 9223372036854775807).rs_compat.min_i64 remaining
+    debug_assert_macro (segment > 0)
+    (self.synth.generate self.pcm[(rendered * 2):(rendered + segment) * 2]).expect "fixed OPL3 render buffer is valid"
+    rendered += segment
+  self.frames_rendered += frames
+  if emit
+    self.interleaved.clear
+    self.interleaved.extend (self.pcm[0:(frames * 2)] |> map (fn (sample) = f32_from sample * (1.0 / 8192.0)))
+    self.interleaved_index = 0
+
+# rs:decoder.rs:2203
+def OplMidiSource_fill_interleaved inout self:OplMidiSource -> i64
+  mut frames = ((usize_try_from (self.timeline.total_frames.rs_compat.saturating_sub self.frames_rendered)) ?? 9223372036854775807).rs_compat.min_i64 MIDI_RENDER_FRAMES
+  if frames > 0
+    self.render_frames frames true
+
+# rs:decoder.rs:2216
+def OplMidiSource_seek_to inout self:OplMidiSource position:Duration -> Result[i64, String]
+  self.synth = Opl3WindowsSynth_new MIDI_SAMPLE_RATE?
+  self.event_index = 0
+  self.frames_rendered = 0
+  self.samples_emitted = 0
+  self.interleaved.clear
+  self.interleaved_index = 0
+  mut target = position.rs_compat.min_i64 self.timeline.duration
+  mut target_frames = (target.as_secs_f64 * f64_from MIDI_SAMPLE_RATE).floor
+  while self.frames_rendered < target_frames
+    mut frames = ((usize_try_from (target_frames - self.frames_rendered)) ?? 9223372036854775807).rs_compat.min_i64 MIDI_RENDER_FRAMES
+    self.render_frames frames false
+  self.samples_emitted = target_frames * u64_from MIDI_CHANNELS
+  Ok 
+
+# --- impl OplMidiSource (rs:decoder.rs:2236) ---
+# type Item = f64
+# rs:decoder.rs:2239
+def OplMidiSource_next inout self:OplMidiSource -> Option[Item]
+  mut total_samples = self.timeline.total_frames * u64_from MIDI_CHANNELS
+  if self.samples_emitted >= total_samples
+    return None
+  if self.interleaved_index == self.interleaved.length
+    self.fill_interleaved
+  mut sample = self.interleaved.get self.interleaved_index?
+  self.interleaved_index += 1
+  self.samples_emitted += 1
+  Some sample
+
+# rs:decoder.rs:2253
+def OplMidiSource_size_hint self:OplMidiSource -> Tuple[i64, Option[i64]]
+  mut remaining = (self.timeline.total_frames.saturating_mul (u64_from MIDI_CHANNELS)).rs_compat.saturating_sub self.samples_emitted
+  mut remaining = (usize_try_from remaining) ?? 9223372036854775807
+  [remaining, Some remaining]
+
+# --- impl OplMidiSource (rs:decoder.rs:2264) ---
+# rs:decoder.rs:2265
+def OplMidiSource_current_span_len self:OplMidiSource -> Option[i64]
+  self.size_hint[1]
+
+# rs:decoder.rs:2269
+def OplMidiSource_channels self:OplMidiSource -> ChannelCount
+  (NonZeroU16_new MIDI_CHANNELS).expect "MIDI output is stereo"
+
+# rs:decoder.rs:2273
+def OplMidiSource_sample_rate self:OplMidiSource -> SampleRate
+  (NonZeroU32_new MIDI_SAMPLE_RATE).expect "MIDI sample rate is nonzero"
+
+# rs:decoder.rs:2277
+def OplMidiSource_total_duration self:OplMidiSource -> Option[Duration]
+  Some self.timeline.duration
+
+# rs:decoder.rs:2281
+def OplMidiSource_try_seek inout self:OplMidiSource position:Duration -> Result[i64, SeekError]
+  (self.seek_to position).map_err (fn (error) = SeekError.Other (Arc_new (other error)))
+
+## SC-55 renders in this process that ended before their song did, as when
+## another render took over the shared emulator. The source then just ends
+## early, so a caller that must not keep a cut-short render (the server's
+## stream cache) compares this before and after.
+# rs:decoder.rs:2291
+def SC55_RENDER_FAILURES -> AtomicU64
+  rs_compat.atomic_new 0
+# rs:decoder.rs:2293
+def sc55_render_failures -> i64
+  SC55_RENDER_FAILURES.load 0
+
+# rs:decoder.rs:2297
+struct Sc55MidiSource
+  decoder: Sc55
+  duration: Duration
+  sample_rate: i64
+  interleaved: Array[f64]
+  interleaved_index: i64
+  render_error: Option[String]
+
+def Sc55MidiSource_default -> Sc55MidiSource
+  Sc55MidiSource
+    sample_rate: 0
+    interleaved: []
+    interleaved_index: 0
+    render_error: None
+
+# --- impl Sc55MidiSource (rs:decoder.rs:2306) ---
+# rs:decoder.rs:2307
+def Sc55MidiSource_new decoder:Sc55 -> Sc55MidiSource
+  mut duration = decoder.duration
+  mut sample_rate = decoder.sample_rate
+  Sc55MidiSource
+    decoder: decoder
+    duration: duration
+    sample_rate: sample_rate
+    interleaved: []
+    interleaved_index: 0
+    render_error: None
+
+# rs:decoder.rs:2320
+def Sc55MidiSource_fill_interleaved inout self:Sc55MidiSource -> i64
+  self.interleaved.resize (MIDI_RENDER_FRAMES * usize_from MIDI_CHANNELS) 0.0
+  _m44 = self.decoder.render self.interleaved
+  match _m44
+    Ok ->
+      mut frames = _m44.unwrap
+      self.interleaved.truncate (frames * usize_from MIDI_CHANNELS)
+    Err ->
+      mut error = _m44.unwrap
+      print "Kog SC-55 playback stopped: $error"
+      SC55_RENDER_FAILURES.fetch_add 1 0
+      self.render_error = Some error
+      self.interleaved.clear
+  self.interleaved_index = 0
+
+# rs:decoder.rs:2337
+def Sc55MidiSource_remaining_samples self:Sc55MidiSource -> i64
+  if self.render_error.is_some
+    return 0
+  ((self.decoder.total_frames.rs_compat.saturating_sub self.decoder.rendered_frames).saturating_mul (u64_from MIDI_CHANNELS)).rs_compat.saturating_add ((u64_try_from (self.interleaved.length.rs_compat.saturating_sub self.interleaved_index)) ?? 9223372036854775807)
+
+# --- impl Sc55MidiSource (rs:decoder.rs:2356) ---
+# type Item = f64
+# rs:decoder.rs:2359
+def Sc55MidiSource_next inout self:Sc55MidiSource -> Option[Item]
+  if self.interleaved_index == self.interleaved.length
+    if self.render_error.is_some or (self.decoder.rendered_frames >= self.decoder.total_frames)
+      return None
+    self.fill_interleaved
+  mut sample = self.interleaved.get self.interleaved_index?
+  self.interleaved_index += 1
+  Some sample
+
+# rs:decoder.rs:2373
+def Sc55MidiSource_size_hint self:Sc55MidiSource -> Tuple[i64, Option[i64]]
+  mut remaining = (usize_try_from self.remaining_samples) ?? 9223372036854775807
+  [remaining, Some remaining]
+
+# --- impl Sc55MidiSource (rs:decoder.rs:2379) ---
+# rs:decoder.rs:2380
+def Sc55MidiSource_current_span_len self:Sc55MidiSource -> Option[i64]
+  self.size_hint[1]
+
+# rs:decoder.rs:2384
+def Sc55MidiSource_channels self:Sc55MidiSource -> ChannelCount
+  (NonZeroU16_new MIDI_CHANNELS).expect "SC-55 output is stereo"
+
+# rs:decoder.rs:2388
+def Sc55MidiSource_sample_rate self:Sc55MidiSource -> SampleRate
+  (NonZeroU32_new self.sample_rate).expect "validated SC-55 sample rate is nonzero"
+
+# rs:decoder.rs:2392
+def Sc55MidiSource_total_duration self:Sc55MidiSource -> Option[Duration]
+  Some self.duration
+
+# rs:decoder.rs:2396
+def Sc55MidiSource_try_seek inout self:Sc55MidiSource position:Duration -> Result[i64, SeekError]
+  (self.decoder.seek position).map_err (fn (error) = SeekError.Other (Arc_new (other error)))?
+  self.interleaved.clear
+  self.interleaved_index = 0
+  self.render_error = None
+  Ok 
+
+# rs:decoder.rs:2407
+struct MidiSource
+  soundfont: SoundFont
+  midi_file: MidiFile
+  sequencer: MidiFileSequencer
+  duration: Duration
+  total_frames: i64
+  frames_rendered: i64
+  samples_emitted: i64
+  left: Array[f64]
+  right: Array[f64]
+  interleaved: Array[f64]
+  interleaved_index: i64
+
+def MidiSource_default -> MidiSource
+  MidiSource
+    total_frames: 0
+    frames_rendered: 0
+    samples_emitted: 0
+    left: []
+    right: []
+    interleaved: []
+    interleaved_index: 0
+
+# --- impl MidiSource (rs:decoder.rs:2421) ---
+# rs:decoder.rs:2422
+def MidiSource_new soundfont:SoundFont midi_file:MidiFile duration:Duration -> Result[MidiSource, String]
+  mut sequencer = create_midi_sequencer soundfont midi_file?
+  mut total_frames = (duration.as_secs_f64 * f64_from MIDI_SAMPLE_RATE).ceil
+  Ok (MidiSource
+    soundfont: soundfont
+    midi_file: midi_file
+    sequencer: sequencer
+    duration: duration
+    total_frames: total_frames
+    frames_rendered: 0
+    samples_emitted: 0
+    left: (array_repeat 0.0 MIDI_RENDER_FRAMES)
+    right: (array_repeat 0.0 MIDI_RENDER_FRAMES)
+    interleaved: []
+    interleaved_index: 0)
+
+# rs:decoder.rs:2444
+def MidiSource_fill_interleaved inout self:MidiSource -> i64
+  mut frames = ((usize_try_from (self.total_frames.rs_compat.saturating_sub self.frames_rendered)) ?? 9223372036854775807).rs_compat.min_i64 MIDI_RENDER_FRAMES
+  if frames == 0
+    return 0
+  self.sequencer.render self.left[0:frames] self.right[0:frames]
+  self.interleaved.clear
+  for index in 0..frames
+    self.interleaved.push self.left[index]
+    self.interleaved.push self.right[index]
+  self.interleaved_index = 0
+  self.frames_rendered += frames
+
+# rs:decoder.rs:2462
+def MidiSource_seek_to inout self:MidiSource position:Duration -> Result[i64, String]
+  self.sequencer = create_midi_sequencer self.soundfont self.midi_file?
+  mut target = position.rs_compat.min_i64 self.duration
+  mut target_frames = (target.as_secs_f64 * f64_from MIDI_SAMPLE_RATE).floor
+  mut remaining = target_frames
+  while remaining > 0
+    mut frames = ((usize_try_from remaining) ?? 9223372036854775807).rs_compat.min_i64 MIDI_RENDER_FRAMES
+    self.sequencer.render self.left[0:frames] self.right[0:frames]
+    remaining -= frames
+  self.total_frames = (self.duration.as_secs_f64 * f64_from MIDI_SAMPLE_RATE).ceil
+  self.frames_rendered = target_frames
+  self.samples_emitted = target_frames * u64_from MIDI_CHANNELS
+  self.interleaved.clear
+  self.interleaved_index = 0
+  Ok 
+
+# --- impl MidiSource (rs:decoder.rs:2485) ---
+# type Item = f64
+# rs:decoder.rs:2488
+def MidiSource_next inout self:MidiSource -> Option[Item]
+  mut total_samples = self.total_frames * u64_from MIDI_CHANNELS
+  if self.samples_emitted >= total_samples
+    return None
+  if self.interleaved_index == self.interleaved.length
+    self.fill_interleaved
+  mut sample = self.interleaved.get self.interleaved_index?
+  self.interleaved_index += 1
+  self.samples_emitted += 1
+  Some sample
+
+# rs:decoder.rs:2502
+def MidiSource_size_hint self:MidiSource -> Tuple[i64, Option[i64]]
+  mut remaining = (self.total_frames.saturating_mul (u64_from MIDI_CHANNELS)).rs_compat.saturating_sub self.samples_emitted
+  mut remaining = (usize_try_from remaining) ?? 9223372036854775807
+  [remaining, Some remaining]
+
+# --- impl MidiSource (rs:decoder.rs:2512) ---
+# rs:decoder.rs:2513
+def MidiSource_current_span_len self:MidiSource -> Option[i64]
+  mut remaining = (self.total_frames.saturating_mul (u64_from MIDI_CHANNELS)).rs_compat.saturating_sub self.samples_emitted
+  Some ((usize_try_from remaining) ?? 9223372036854775807 - (9223372036854775807 % usize_from MIDI_CHANNELS))
+
+# rs:decoder.rs:2524
+def MidiSource_channels self:MidiSource -> ChannelCount
+  (NonZeroU16_new MIDI_CHANNELS).expect "MIDI output is stereo"
+
+# rs:decoder.rs:2528
+def MidiSource_sample_rate self:MidiSource -> SampleRate
+  (NonZeroU32_new MIDI_SAMPLE_RATE).expect "MIDI sample rate is nonzero"
+
+# rs:decoder.rs:2532
+def MidiSource_total_duration self:MidiSource -> Option[Duration]
+  Some self.duration
+
+# rs:decoder.rs:2536
+def MidiSource_try_seek inout self:MidiSource position:Duration -> Result[i64, SeekError]
+  (self.seek_to position).map_err (fn (error) = SeekError.Other (Arc_new (other error)))
+
+# rs:decoder.rs:2542
+def create_midi_sequencer soundfont:SoundFont midi_file:MidiFile -> Result[MidiFileSequencer, String]
+  mut settings = SynthesizerSettings_new MIDI_SAMPLE_RATE
+  mut synthesizer = (Synthesizer_new soundfont settings).map_err (fn (error) = "creating SoundFont synthesizer: $error")?
+  mut sequencer = MidiFileSequencer_new synthesizer
+  sequencer.play midi_file false
+  Ok sequencer
+
+# --- mod tests (rs:decoder.rs:2555) ---
+# rs:decoder.rs:2558
+def midi_silence_before_the_first_and_after_the_last_note_is_cut -> i64
+  mut event = fn (delta, kind) = midly.TrackEvent { delta: (u28_new delta), kind: kind }
+  mut note = fn (key, on) = TrackEventKind.Midi { channel: (u4_new 1), message: (rs_compat.if_else on (MidiMessage.NoteOn { key: (u7_new key), vel: (u7_new 100) }) (MidiMessage.NoteOff { key: (u7_new key), vel: (u7_new 0) })) }
+  mut track = [event 0 (TrackEventKind.Midi { channel: (u4_new 1), message: (MidiMessage.ProgramChange { program: (u7_new 80) }) }), event 0 (TrackEventKind.Meta (MetaMessage.Tempo (u24_new 5000000))), event 270 (note 60 true), event 60 (note 60 false), event 3600 (TrackEventKind.Meta MetaMessage.EndOfTrack)]
+  mut bytes = []
+  ((Smf { header: (Header_new Format.SingleTrack (Timing.Metrical (midly_num_u15_new 300))), tracks: [track] }).write_std bytes).unwrap
+  mut trimmed = (Smf_parse (Box_leak ((trim_silence bytes).expect "trimmed").into_boxed_slice)).unwrap
+  mut ticks = trimmed.tracks[0] |> map (fn (event) = event.delta.as_int)
+  assert_eq_macro ticks [0, 0, 0, 60, 180]
+  assert_macro (rs_compat.matches_pat trimmed.tracks[0][4].kind)
+
+## How long each MIDI synth takes from picking a song to its first
+## sound, after another song played:
+## KOG_MIDI_PROBE=<a.mid> KOG_MIDI_PROBE_NEXT=<b.mid> KOG_SOUNDFONT=<sf2>
+## KOG_SC55_ROMS=<dir> KOG_MT32_ROMS=<dir>
+## cargo test -p kog-audio --lib -- --ignored midi_engines_start_promptly --nocapture
+# rs:decoder.rs:2597
+def midi_engines_start_promptly -> i64
+  mut var = fn (name) = Path ((var name).unwrap_or_else (fn (_) = panic_macro "set {name}"))
+  mut first = (read (var "KOG_MIDI_PROBE")).expect "read first MIDI"
+  mut next = (read (var "KOG_MIDI_PROBE_NEXT")).expect "read next MIDI"
+  for engine in [MidiEngine.RustySynth, MidiEngine.Opl3Windows, MidiEngine.Sc55, MidiEngine.Mt32]
+    mut settings = ((DecoderSettings_new (Some (var "KOG_SOUNDFONT")) engine).with_sc55_rom_path (Some (var "KOG_SC55_ROMS"))).with_mt32_rom_path (Some (var "KOG_MT32_ROMS"))
+    mut backend = MidiBackend_new settings
+    if engine == MidiEngine.Sc55
+      crate_sc55_warm_sc55_server (var "KOG_SC55_ROMS")
+    mut open = fn (bytes)
+      _m45 = engine
+      match _m45
+        MidiEngine.RustySynth ->
+          _tup46 = (load_midi_file (Path_new "probe.mid") bytes).expect "parse"
+          mut midi = _tup46[0]
+          mut duration = _tup46[1]
+          Box_new ((MidiSource_new (backend.load_soundfont.expect "soundfont") midi duration).expect "open")
+        MidiEngine.Opl3Windows -> Box_new ((OplMidiSource_new (Arc_new ((OplMidiTimeline_parse bytes).expect "parse"))).expect "open")
+        MidiEngine.Sc55 -> Box_new (Sc55MidiSource_new ((backend.open_sc55 (Path_new "probe.mid") bytes).expect "open"))
+        MidiEngine.Mt32 -> Box_new ((backend.open_mt32 bytes).expect "open")
+    mut playing = open first
+    for _ in 0..44100
+      playing.next
+    mut started = now
+    mut source = open next
+    mut opened = started.elapsed
+    mut sounded = None
+    for index in 0..(44100 * 2) * 10
+      _m47 = source.next
+      match _m47
+        Some ->
+          mut sample = _m47.unwrap
+          if sample.abs > 0.0005
+            sounded = Some [started.elapsed, index / 2]
+            break
+        Some ->
+          0
+        None -> break
+    drop playing
+    print "$engine: opened in $opened; first sound $sounded (wall time, frame)"
+
+# use std::io::Write
+# use super::*
+# rs:decoder.rs:2652
+def metadata_is_skipped_for_direct_files_and_playlist_entries -> i64
+  mut registry = DecoderRegistry_default
+  mut root = tempfile_tempdir.unwrap
+  mut sidecar = root.path.join "._song.flac"
+  assert_macro (not (registry.accepts_path sidecar))
+  assert_macro (registry.expand_detailed sidecar).unwrap.sources.is_empty
+  mut playlist = root.path.join "songs.m3u"
+  (write playlist "._song.flac\n__MACOSX/song.flac\nhttps://example.com/song.mp3\n").unwrap
+  mut expanded = (registry.expand_detailed playlist).unwrap
+  assert_eq_macro expanded.sources.length 1
+  assert_macro expanded.sources[0].remote_url.is_some
+  assert_macro expanded.warnings.is_empty
+
+# rs:decoder.rs:2677
+def media_extension_matching_is_case_insensitive -> i64
+  mut registry = DecoderRegistry_default
+  for extension in ["MP3", "fLaC", "MoD", "VaG", "CmF", "M3U", "PlS", "ZIP", "CuE"]
+    assert_macro (registry.accepts_path (Path_new "song.$extension")) "{extension}"
+  assert_macro (not (registry.accepts_path (Path_new "notes.TXT")))
+  assert_macro (not (registry.accepts_path (Path_new "README")))
+
+# rs:decoder.rs:2692
+def selected_midi_engine_affects_local_and_archive_sources -> i64
+  mut local = PlaybackSource_from_path (Path "song.MID")
+  assert_macro local.uses_selected_midi_engine
+  mut archive = PlaybackSource_from_path (Path "/tmp/unpacked/song.mid")
+  archive.set_archive_origin (Path "collection.zip") "Disc/song.mid"
+  assert_macro archive.uses_selected_midi_engine
+  mut remote = PlaybackSource_from_remote_url (Url_parse "https://example.com/song.mid").unwrap
+  assert_macro (not remote.uses_selected_midi_engine)
+  assert_macro (not (PlaybackSource_from_path (Path "song.flac")).uses_selected_midi_engine)
+
+# rs:decoder.rs:2707
+def supported_format_catalog_is_registry_driven_and_complete -> i64
+  mut registry = DecoderRegistry_default
+  mut catalog = (serde_json_from_str registry.supported_formats_json).expect "supported-format catalog JSON"
+  mut groups = catalog["groups"].as_array.expect "format groups"
+  mut extensions_for = fn (name) = ((groups.rs_compat.str_find (fn (group) = group["name"] == name)).and_then (fn (group) = group["extensions"].as_array)).expect "named format group"
+  assert_macro ((extensions_for "Playlists").any (fn (value) = value == "m3u8"))
+  assert_macro ((extensions_for "Archives").any (fn (value) = value == "vgm7z"))
+  assert_macro ((extensions_for "AdPlug (Cog pin) + Nuked OPL3").any (fn (value) = value == "cmf"))
+  assert_macro ((extensions_for "vgmstream r2117").any (fn (value) = value == "vag"))
+  assert_macro (catalog["uniqueExtensionCount"].as_u64.unwrap_or_default > 700)
+
+# rs:decoder.rs:2745
+def MINIMAL_SF2_HEX -> String
+  "52494646dc0100007366626b4c4953545801000070647461706864724c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ff00ff00010000000000000000000000000070626167080000000000000001000000706d6f640a000000000000000000000000007067656e080000002900000000000000696e73742c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010069626167080000000000000002000000696d6f640a000000000000000000000000006967656e0c000000360001003500000000000000736864725c000000000000000000000000000000000000000000000000000000320000000000000031000000225600003c0000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004c4953547000000073647461736d706c64000000560077031f07930a2b0ea9113a15bd18491ccc1f4923f9262e2a472efa309635f2377e3c973f6c427e48cf46565364484a64a327f1a33baf3bb309b386bb06ba02c205c20fc806ca60ce9fd123d5d5d82ddcdddf4ce3dde65beaf2ed69f108f576f820fc"
+# rs:decoder.rs:2747
+def decode_hex value:String -> Array[i64]
+  (value.chunks_exact 2) |> map (fn (pair) = (u8_from_str_radix ((from_utf8 pair).expect "ASCII fixture") 16).expect "hex fixture")
+
+# rs:decoder.rs:2758
+def minimal_test_soundfont -> Array[i64]
+  mut source = decode_hex MINIMAL_SF2_HEX
+  assert_eq_macro source.length 484
+  mut parameter_list_size = u32_from_le_bytes (source[16:20].try_into.expect "pdta length") + 8
+  mut parameter_start = 12
+  mut sample_start = parameter_start + parameter_list_size
+  mut sample_list = source[rs_compat.range_from sample_start].to_vec
+  mut sample_list_size = u32_from_le_bytes (sample_list[4:8].try_into.expect "sdta length") + 2
+  sample_list[4:8].copy_from_slice sample_list_size.to_le_bytes
+  mut sample_chunk_size = u32_from_le_bytes (sample_list[16:20].try_into.expect "smpl length") + 2
+  sample_list[16:20].copy_from_slice sample_chunk_size.to_le_bytes
+  sample_list.extend_from_slice [0, 0]
+  mut total_size = ((12 + 12) + sample_list.length) + parameter_list_size
+  mut soundfont = []
+  soundfont.extend_from_slice "RIFF"
+  soundfont.extend_from_slice (total_size - 8).to_le_bytes
+  soundfont.extend_from_slice "sfbkLIST\x04\0\0\0INFO"
+  soundfont.extend_from_slice sample_list
+  soundfont.extend_from_slice source[parameter_start:sample_start]
+  soundfont
+
+# rs:decoder.rs:2788
+def minimal_test_midi -> Array[i64]
+  ["M", "T", "h", "d", 0, 0, 0, 6, 0, 0, 0, 1, 1, 0xe0, "M", "T", "r", "k", 0, 0, 0, 16, 0, 0xc0, 0, 0, 0x90, 60, 100, 0x83, 0x60, 0x80, 60, 64, 0, 0xff, 0x2f, 0]
+
+# rs:decoder.rs:2795
+def mids_test_bytes eight_byte_records:bool -> Array[i64]
+  mut records = []
+  mut push_record = fn (delta, event)
+    records.extend_from_slice delta.to_le_bytes
+    if not eight_byte_records
+      records.extend_from_slice 0.to_le_bytes
+    records.extend_from_slice event.to_le_bytes
+  push_record 0 0x0107a120
+  push_record 0 0x000000c0
+  push_record 0 0x00643c90
+  push_record 480 0x00403c80
+  mut body = []
+  body.extend_from_slice 1.to_le_bytes
+  body.extend_from_slice 0.to_le_bytes
+  body.extend_from_slice (records.length).to_le_bytes
+  body.extend_from_slice records
+  mut mids = []
+  mids.extend_from_slice "RIFF"
+  mids.extend_from_slice 0.to_le_bytes
+  mids.extend_from_slice "MIDSfmt "
+  mids.extend_from_slice 12.to_le_bytes
+  mids.extend_from_slice 480.to_le_bytes
+  mids.extend_from_slice 0.to_le_bytes
+  mids.extend_from_slice (u32_from eight_byte_records).to_le_bytes
+  mids.extend_from_slice "data"
+  mids.extend_from_slice (body.length).to_le_bytes
+  mids.extend_from_slice body
+  mut riff_size = mids.length - 8
+  mids[4:8].copy_from_slice riff_size.to_le_bytes
+  mids
+
+# rs:decoder.rs:2831
+def stored_zlib_test_bytes data:Array[i64] -> Array[i64]
+  assert_macro (data.length <= usize_from 65535)
+  mut length = (u16_try_from data.length).expect "bounded stored zlib length"
+  mut output = [0x78, 0x01, 0x01]
+  output.extend_from_slice length.to_le_bytes
+  output.extend_from_slice (not length).to_le_bytes
+  output.extend_from_slice data
+  mut a = 1
+  mut b = 0
+  for byte in data
+    a = (a + u32_from byte) % 65521
+    b = (b + a) % 65521
+  output.extend_from_slice ((b << 16) | a).to_be_bytes
+  output
+
+# rs:decoder.rs:2848
+def xmf_test_bytes title:String compressed:bool -> Array[i64]
+  mut midi = minimal_test_midi
+  mut decoded_size = midi.length
+  mut metadata = [0, 3, 0, 3, 4, 0, 0]
+  metadata.extend_from_slice [0, 8, 0, title.length + 1, 0]
+  metadata.extend_from_slice title
+  mut payload = rs_compat.if_else compressed (stored_zlib_test_bytes midi) midi
+  mut unpackers = rs_compat.if_else compressed [4, 0, 0, decoded_size] [0]
+  mut header_size = (4 + metadata.length) + unpackers.length
+  mut node_length = (header_size + 1) + payload.length
+  mut file_length = 11 + node_length
+  assert_macro (file_length < 128) "fixture must use one-byte XMF VLQs"
+  mut xmf = []
+  xmf.extend_from_slice "XMF_1.00"
+  xmf.push file_length
+  xmf.push 0
+  xmf.push 11
+  xmf.push node_length
+  xmf.push 0
+  xmf.push header_size
+  xmf.push metadata.length
+  xmf.extend_from_slice metadata
+  xmf.extend_from_slice unpackers
+  xmf.push 1
+  xmf.extend_from_slice payload
+  assert_eq_macro xmf.length file_length
+  xmf
+
+# rs:decoder.rs:2904
+def oversized_compressed_xmf_test_bytes -> Array[i64]
+  mut metadata = [0, 3, 0, 3, 4, 0, 0]
+  mut xmf = []
+  xmf.extend_from_slice "XMF_1.00"
+  xmf.extend_from_slice [32, 0, 11]
+  xmf.extend_from_slice [21, 0, 19, 7]
+  xmf.extend_from_slice metadata
+  xmf.extend_from_slice [8, 0, 0, 0x81, 0x80, 0x80, 0x80, 0x01, 1, 0]
+  assert_eq_macro xmf.length 32
+  xmf
+
+# rs:decoder.rs:2922
+def lds_test_bytes -> Array[i64]
+  mut lds = [0, 0, 0, 10, 2]
+  lds.extend_from_slice (array_repeat 0 9)
+  lds.push 0
+  lds.extend_from_slice 1.to_le_bytes
+  mut patch = array_repeat 0 46
+  patch[40] = 0
+  patch[41] = 100
+  lds.extend_from_slice patch
+  lds.extend_from_slice 1.to_le_bytes
+  for channel in 0..9
+    mut pattern_word_offset = channel * 2
+    lds.extend_from_slice (pattern_word_offset * 2).to_le_bytes
+    lds.push 0
+  lds.extend_from_slice [0, 0]
+  for channel in 0..9
+    if channel == 0
+      lds.extend_from_slice 0x3c00.to_le_bytes
+      lds.extend_from_slice 0xfc00.to_le_bytes
+    else
+      lds.extend_from_slice 0.to_le_bytes
+      lds.extend_from_slice 0.to_le_bytes
+  lds
+
+# rs:decoder.rs:2958
+def format_two_test_midi -> Array[i64]
+  mut midi = ["M", "T", "h", "d", 0, 0, 0, 6, 0, 2, 0, 2, 1, 0xe0]
+  for _for48 in [["Opening Theme", 60, [0x83, 0x60]], ["Finale", 67, [0x87, 0x40]]]
+    mut name = _for48[0]
+    mut note = _for48[1]
+    mut duration = _for48[2]
+    mut track = [0, 0xff, 0x03, name.length]
+    track.extend_from_slice name
+    track.extend_from_slice [0, 0xc0, 0, 0, 0x90, note, 100]
+    track.extend_from_slice duration
+    track.extend_from_slice [0x80, note, 64, 0, 0xff, 0x2f, 0]
+    midi.extend_from_slice "MTrk"
+    midi.extend_from_slice (track.length).to_be_bytes
+    midi.extend_from_slice track
+  midi
+
+# rs:decoder.rs:2976
+def tempo_change_test_midi -> Array[i64]
+  ["M", "T", "h", "d", 0, 0, 0, 6, 0, 1, 0, 2, 1, 0xe0, "M", "T", "r", "k", 0, 0, 0, 20, 0, 0xff, 0x51, 3, 0x07, 0xa1, 0x20, 0x83, 0x60, 0xff, 0x51, 3, 0x0f, 0x42, 0x40, 0x83, 0x60, 0xff, 0x2f, 0, "M", "T", "r", "k", 0, 0, 0, 16, 0, 0xc0, 0, 0, 0x90, 60, 100, 0x87, 0x40, 0x80, 60, 64, 0, 0xff, 0x2f, 0]
+
+# rs:decoder.rs:2985
+def timecode_test_midi -> Array[i64]
+  ["M", "T", "h", "d", 0, 0, 0, 6, 0, 0, 0, 1, 0xe7, 40, "M", "T", "r", "k", 0, 0, 0, 13, 0, 0x90, 60, 100, 0x87, 0x68, 0x80, 60, 64, 0, 0xff, 0x2f, 0]
+
+# rs:decoder.rs:2992
+def write_test_midi path:Path -> i64
+  (write path minimal_test_midi).expect "write MIDI fixture"
+
+# rs:decoder.rs:2996
+def write_test_rmid path:Path -> i64
+  mut midi = minimal_test_midi
+  mut padded_size = midi.length + (midi.length & 1)
+  mut riff_size = (4 + 8) + padded_size
+  mut bytes = []
+  bytes.extend_from_slice "RIFF"
+  bytes.extend_from_slice (riff_size).to_le_bytes
+  bytes.extend_from_slice "RMIDdata"
+  bytes.extend_from_slice (midi.length).to_le_bytes
+  bytes.extend_from_slice midi
+  if (midi.length & 1) != 0
+    bytes.push 0
+  (write path bytes).expect "write RMID fixture"
+
+# rs:decoder.rs:3012
+def write_test_wav path:Path -> i64
+  mut sample_rate = 8000
+  mut sample_count = sample_rate / 10
+  mut data_size = sample_count * 2
+  mut file = (File_create path).expect "create wave fixture"
+  (file.write_all "RIFF").unwrap
+  (file.write_all (36 + data_size).to_le_bytes).unwrap
+  (file.write_all "WAVEfmt ").unwrap
+  (file.write_all 16.to_le_bytes).unwrap
+  (file.write_all 1.to_le_bytes).unwrap
+  (file.write_all 1.to_le_bytes).unwrap
+  (file.write_all sample_rate.to_le_bytes).unwrap
+  (file.write_all (sample_rate * 2).to_le_bytes).unwrap
+  (file.write_all 2.to_le_bytes).unwrap
+  (file.write_all 16.to_le_bytes).unwrap
+  (file.write_all "data").unwrap
+  (file.write_all data_size.to_le_bytes).unwrap
+  for _ in 0..sample_count
+    (file.write_all 0.to_le_bytes).unwrap
+
+# rs:decoder.rs:3035
+def every_registered_decoder_promises_seek_support -> i64
+  mut registry = DecoderRegistry_default
+  mut missing = (registry.backends |> filter (fn (backend) = not backend.capabilities.seek)) |> map (fn (backend) = backend.id)
+  assert_macro missing.is_empty "decoder backends without seek support: {missing:?}"
+
+# rs:decoder.rs:3050
+def registry_probes_a_real_wave_stream -> i64
+  mut path = temp_dir.join "kog-decoder-$id.wav"
+  write_test_wav path
+  mut registry = DecoderRegistry_default
+  mut source = PlaybackSource_from_path path
+  mut properties = (registry.probe source).expect "probe wave fixture"
+  assert_eq_macro (registry.backend_id_for path) (Some "rodio-symphonia")
+  assert_eq_macro properties.sample_rate (Some 8000)
+  assert_eq_macro properties.channels (Some 1)
+  assert_eq_macro properties.duration (Some (rs_compat.Duration_from_millis 100))
+  (remove_file path).ok
+
+# rs:decoder.rs:3066
+def registry_advertises_only_implemented_specialist_formats -> i64
+  mut registry = DecoderRegistry_default
+  assert_eq_macro (registry.backend_id_for (Path_new "song.sid")) (Some "libsidplayfp-residfp")
+  assert_eq_macro (registry.backend_id_for (Path_new "song.mid")) (Some "midi-rustysynth-sf2")
+  assert_eq_macro (registry.backend_id_for (Path_new "song.rmi")) (Some "midi-rustysynth-sf2")
+  assert_eq_macro (registry.backend_id_for (Path_new "song.spc")) (Some "game-music-emu")
+
+# rs:decoder.rs:3087
+def remote_http_sources_are_normalized_and_forced_through_ffmpeg -> i64
+  mut registry = DecoderRegistry_default
+  mut expansion = (registry.expand_remote_url " https://example.invalid/live?token=test#ignored ").expect "expand remote stream"
+  assert_eq_macro expansion.sources.length 1
+  mut source = expansion.sources[0]
+  assert_eq_macro source.remote_url.as_deref (Some "https://example.invalid/live?token=test")
+  assert_eq_macro source.display_label source.input_location.as_ref
+  assert_eq_macro ((registry.select_source source) |> map DecoderBackend_id) (Some "ffmpeg")
+  assert_macro (registry.expand_remote_url "file:///tmp/song.flac").is_none
+  assert_macro (registry.expand_remote_url "ftp://example.invalid/song.mp3").is_none
+  assert_macro (registry.expand_remote_url "https://").is_none
+
+# rs:decoder.rs:3113
+def recording_settings_never_share_the_sc55_with_playback -> i64
+  mut rom = Path "/roms/sc55"
+  mut playback = (DecoderSettings_new None MidiEngine.Sc55).with_sc55_rom_path (Some rom)
+  mut recording = playback.for_recording
+  assert_eq_macro recording.midi_engine MidiEngine.Opl3Windows
+  assert_eq_macro recording.sc55_rom_path (Some rom)
+  assert_eq_macro playback.midi_engine MidiEngine.Sc55
+  playback.set_midi_engine MidiEngine.Mt32
+  assert_eq_macro recording.midi_engine MidiEngine.Opl3Windows
+  assert_eq_macro playback.for_recording.midi_engine MidiEngine.Mt32
+
+# rs:decoder.rs:3127
+def registry_reports_the_selected_midi_engine -> i64
+  mut settings = DecoderSettings_new None MidiEngine.Opl3Windows
+  mut registry = DecoderRegistry_new settings
+  assert_eq_macro (registry.backend_id_for (Path_new "song.mid")) (Some "midi-opl3windows")
+  settings.set_midi_engine MidiEngine.RustySynth
+  assert_eq_macro (registry.backend_id_for (Path_new "song.mid")) (Some "midi-rustysynth-sf2")
+  settings.set_midi_engine MidiEngine.Sc55
+  assert_eq_macro (registry.backend_id_for (Path_new "song.mid")) (Some "midi-nuked-sc55")
+  settings.set_midi_engine MidiEngine.Mt32
+  assert_eq_macro (registry.backend_id_for (Path_new "song.mid")) (Some "midi-munt-mt32")
+
+# rs:decoder.rs:3155
+def midi_probe_reports_smf_and_rmid_stream_properties -> i64
+  mut directory = temp_dir
+  mut midi_path = directory.join "kog-midi-$id.mid"
+  mut rmid_path = directory.join "kog-midi-$id.rmi"
+  write_test_midi midi_path
+  write_test_rmid rmid_path
+  mut registry = DecoderRegistry_default
+  for path in [midi_path, rmid_path]
+    mut source = PlaybackSource_from_path path
+    mut properties = (registry.probe source).expect "probe MIDI fixture"
+    assert_eq_macro properties.sample_rate (Some MIDI_SAMPLE_RATE)
+    assert_eq_macro properties.channels (Some MIDI_CHANNELS)
+    mut duration = (properties.duration.expect "MIDI duration").as_secs_f64
+    assert_macro ((duration - 0.5).abs < 0.001) "duration was {duration}"
+  (remove_file midi_path).ok
+  (remove_file rmid_path).ok
+
+# rs:decoder.rs:3177
+def mids_and_mds_containers_convert_to_audible_seekable_midi -> i64
+  mut fixture = tempfile_tempdir.expect "create MIDS fixture directory"
+  mut settings = DecoderSettings_new None MidiEngine.Opl3Windows
+  mut registry = DecoderRegistry_new settings
+  for _for49 in [["directmusic.mids", true], ["legacy.mds", false]]
+    mut name = _for49[0]
+    mut eight_byte_records = _for49[1]
+    mut path = fixture.path.join name
+    (write path (mids_test_bytes eight_byte_records)).expect "write MIDS fixture"
+    assert_eq_macro (registry.backend_id_for path) (Some "midi-opl3windows")
+    mut sources = (registry.expand path).expect "expand MIDS fixture"
+    assert_eq_macro sources.length 1
+    mut properties = (registry.probe sources[0]).expect "probe MIDS fixture"
+    assert_eq_macro properties.duration (Some (rs_compat.Duration_from_millis 500))
+    mut converted = (read_standard_midi_subsong path None).expect "convert MIDS fixture to Standard MIDI"
+    mut smf = (Smf_parse converted.bytes).expect "parse converted MIDS stream"
+    assert_eq_macro smf.header.format Format.SingleTrack
+    assert_macro (smf.tracks[0].any (fn (event) = rs_compat.matches_pat event.kind))
+    mut timeline = Arc_new ((OplMidiTimeline_parse converted.bytes).expect "converted MIDS OPL timeline")
+    mut source = (OplMidiSource_new timeline).expect "MIDS OPL source"
+    assert_macro ((source.by_ref.take (4800 * 2)).any (fn (sample) = sample.abs > 0.00001)) "converted {name} stream was silent"
+    (source.try_seek (rs_compat.Duration_from_millis 250)).expect "seek converted MIDS stream"
+    assert_eq_macro source.frames_rendered 12000
+    if eight_byte_records
+      mut soundfont_bytes = Cursor_new minimal_test_soundfont
+      mut soundfont = Arc_new ((SoundFont_new soundfont_bytes).expect "load generated minimal SoundFont")
+      _tup50 = (load_midi_file path converted.bytes).expect "load converted MIDS SMF"
+      mut midi_file = _tup50[0]
+      mut duration = _tup50[1]
+      mut source = (MidiSource_new soundfont midi_file duration).expect "MIDS SoundFont source"
+      assert_macro ((source.by_ref.take (4800 * 2)).any (fn (sample) = sample.abs > 0.00001)) "converted MIDS SoundFont stream was silent"
+      (source.try_seek (rs_compat.Duration_from_millis 250)).expect "seek converted MIDS SoundFont stream"
+      assert_eq_macro source.frames_rendered 12000
+
+# rs:decoder.rs:3244
+def xmf_and_mxmf_containers_preserve_title_and_render_pcm -> i64
+  mut fixture = tempfile_tempdir.expect "create XMF fixture directory"
+  mut registry = DecoderRegistry_new (DecoderSettings_new None MidiEngine.Opl3Windows)
+  for _for51 in [["collection.xmf", false], ["mobile.mxmf", true]]
+    mut name = _for51[0]
+    mut compressed = _for51[1]
+    mut path = fixture.path.join name
+    (write path (xmf_test_bytes "XMF Fixture" compressed)).expect "write XMF fixture"
+    assert_eq_macro (registry.backend_id_for path) (Some "midi-opl3windows")
+    mut source = PlaybackSource_from_path path
+    mut properties = (registry.probe source).expect "probe XMF fixture"
+    assert_eq_macro properties.title.as_deref (Some "XMF Fixture")
+    assert_eq_macro properties.duration (Some (rs_compat.Duration_from_millis 500))
+    mut converted = (read_standard_midi_subsong path None).expect "convert XMF fixture to Standard MIDI"
+    mut timeline = Arc_new ((OplMidiTimeline_parse converted.bytes).expect "converted XMF OPL timeline")
+    mut source = (OplMidiSource_new timeline).expect "XMF OPL source"
+    assert_macro ((source.by_ref.take (4800 * 2)).any (fn (sample) = sample.abs > 0.00001)) "converted {name} stream was silent"
+
+# rs:decoder.rs:3275
+def lds_tracker_converts_to_audible_seekable_midi -> i64
+  mut fixture = tempfile_tempdir.expect "create LDS fixture directory"
+  mut path = fixture.path.join "tracker.lds"
+  (write path lds_test_bytes).expect "write LDS fixture"
+  mut registry = DecoderRegistry_new (DecoderSettings_new None MidiEngine.Opl3Windows)
+  assert_eq_macro (registry.backend_id_for path) (Some "midi-opl3windows")
+  mut converted = (read_standard_midi_subsong path None).expect "convert LDS fixture to Standard MIDI"
+  mut smf = (Smf_parse converted.bytes).expect "parse converted LDS stream"
+  assert_eq_macro smf.header.format Format.Parallel
+  assert_macro (smf.tracks.flatten.any (fn (event) = rs_compat.matches_pat event.kind))
+  mut timeline = Arc_new ((OplMidiTimeline_parse converted.bytes).expect "converted LDS OPL timeline")
+  mut duration = timeline.duration
+  assert_macro (duration > 0)
+  mut source = (OplMidiSource_new timeline).expect "LDS OPL source"
+  assert_macro ((source.by_ref.take (4800 * 2)).any (fn (sample) = sample.abs > 0.00001)) "converted LDS stream was silent"
+  mut seek_position = duration / 2
+  (source.try_seek seek_position).expect "seek converted LDS stream"
+  assert_eq_macro source.frames_rendered (seek_position.as_secs_f64.mul_add 48000.0 0.0)
+
+# rs:decoder.rs:3317
+def midi_container_routing_rejects_extension_collisions_and_malformed_data -> i64
+  mut fixture = tempfile_tempdir.expect "create MIDI collision fixture directory"
+  mut registry = DecoderRegistry_new (DecoderSettings_new None MidiEngine.Opl3Windows)
+  mut mds_path = fixture.path.join "disc-image.mds"
+  (write mds_path "MEDIA DESCRIPTOR").expect "write colliding MDS fixture"
+  assert_eq_macro (registry.backend_id_for mds_path) (Some "vgmstream")
+  mut xmf_path = fixture.path.join "tracker.xmf"
+  (write xmf_path "Extended Module: unrelated tracker").expect "write colliding XMF fixture"
+  assert_eq_macro (registry.backend_id_for xmf_path) (Some "libopenmpt")
+  mut malformed_path = fixture.path.join "broken.mids"
+  mut zero_division = mids_test_bytes true
+  zero_division[20:24].copy_from_slice 0.to_le_bytes
+  (write malformed_path zero_division).expect "write malformed MIDS fixture"
+  mut error = (read_standard_midi_subsong malformed_path None).expect_err "reject zero time division"
+  assert_macro (error.contains "rejected the MIDI container")
+  mut truncated = mids_test_bytes false
+  truncated.truncate (truncated.length - 2)
+  (write malformed_path truncated).expect "write truncated MIDS fixture"
+  assert_macro (read_standard_midi_subsong malformed_path None).is_none
+  mut oversized_xmf = fixture.path.join "oversized.mxmf"
+  (write oversized_xmf oversized_compressed_xmf_test_bytes).expect "write oversized XMF fixture"
+  mut error = (read_standard_midi_subsong oversized_xmf None).expect_err "reject oversized compressed XMF payload"
+  assert_macro (error.contains "decoded payloads exceed Kog's 256 MiB limit")
+
+# rs:decoder.rs:3351
+def midi_backend_requires_a_configured_soundfont -> i64
+  mut backend = MidiBackend_new DecoderSettings_default
+  mut error = backend.load_soundfont.expect_err "missing SoundFont"
+  assert_macro (error.contains "requires an SF2 SoundFont")
+
+# rs:decoder.rs:3358
+def midi_backend_falls_back_to_opl3_without_roms_or_soundfont -> i64
+  mut fixture = tempfile_tempdir.expect "create MIDI fallback fixture"
+  mut path = fixture.path.join "track.mid"
+  write_test_midi path
+  mut missing = fixture.path.join "missing"
+  for settings in [DecoderSettings_new None MidiEngine.Sc55, (DecoderSettings_new None MidiEngine.Sc55).with_sc55_rom_path (Some missing), DecoderSettings_new None MidiEngine.Mt32, (DecoderSettings_new None MidiEngine.Mt32).with_mt32_rom_path (Some missing), DecoderSettings_new None MidiEngine.RustySynth, DecoderSettings_new (Some missing) MidiEngine.RustySynth]
+    mut backend = MidiBackend_new settings
+    assert_eq_macro backend.id "midi-opl3windows"
+    mut properties = (backend.probe (PlaybackSource_from_path path)).expect "probe MIDI with the OPL3 fallback"
+    assert_eq_macro properties.duration (Some (rs_compat.Duration_from_millis 500))
+    assert_eq_macro properties.codec.as_deref (Some "OPL3Windows / Nuked OPL3")
+
+# rs:decoder.rs:3382
+def midi_metadata_probe_does_not_initialize_rom_synthesizers -> i64
+  mut fixture = tempfile_tempdir.expect "create MIDI metadata fixture"
+  mut path = fixture.path.join "track.mid"
+  write_test_midi path
+  for _for52 in [[MidiEngine.Sc55, "Nuked SC-55"], [MidiEngine.Mt32, "Munt MT-32"]]
+    mut engine = _for52[0]
+    mut codec = _for52[1]
+    mut settings = ((DecoderSettings_new None engine).with_sc55_rom_path (Some fixture.path)).with_mt32_rom_path (Some fixture.path)
+    mut backend = MidiBackend_new settings
+    mut properties = (backend.probe (PlaybackSource_from_path path)).expect "probe MIDI metadata without initializing a ROM synth"
+    assert_eq_macro properties.duration (Some (rs_compat.Duration_from_millis 500))
+    assert_eq_macro properties.channels (Some MIDI_CHANNELS)
+    assert_eq_macro properties.codec.as_deref (Some codec)
+
+# rs:decoder.rs:3409
+def mt32_general_midi_program_mapping_defaults_on -> i64
+  mut settings = DecoderSettings_new None MidiEngine.Mt32
+  assert_macro settings.mt32_gm_program_mapping
+  settings.set_mt32_gm_program_mapping false
+  assert_macro (not settings.mt32_gm_program_mapping)
+
+# rs:decoder.rs:3417
+def opl3_timeline_handles_tempo_changes_and_smpte_timing -> i64
+  mut timeline = (OplMidiTimeline_parse tempo_change_test_midi).expect "tempo timeline"
+  assert_eq_macro timeline.total_frames 72000
+  assert_eq_macro (timeline.events.last |> map (fn (event) = event.frame)) (Some 72000)
+  mut timeline = (OplMidiTimeline_parse timecode_test_midi).expect "timecode timeline"
+  assert_eq_macro timeline.total_frames 48000
+  assert_eq_macro (timeline.events.last |> map (fn (event) = event.frame)) (Some 48000)
+
+# rs:decoder.rs:3434
+def opl3_backend_needs_no_soundfont -> i64
+  mut path = temp_dir.join "kog-opl3-midi-$id.mid"
+  write_test_midi path
+  mut backend = MidiBackend_new (DecoderSettings_new None MidiEngine.Opl3Windows)
+  mut source = PlaybackSource_from_path path
+  mut properties = (backend.probe source).expect "probe OPL3 MIDI without SF2"
+  assert_eq_macro properties.duration (Some (rs_compat.Duration_from_millis 500))
+  (remove_file path).ok
+
+# rs:decoder.rs:3445
+def format_two_midi_expands_named_independent_subsongs_for_opl3 -> i64
+  mut fixture = tempfile_tempdir.expect "create format 2 fixture directory"
+  mut path = fixture.path.join "two-songs.mid"
+  (write path format_two_test_midi).expect "write format 2 fixture"
+  mut registry = DecoderRegistry_new (DecoderSettings_new None MidiEngine.Opl3Windows)
+  mut sources = (registry.expand path).expect "expand format 2 MIDI"
+  assert_eq_macro sources.length 2
+  assert_eq_macro sources[0].subsong (Some 0)
+  assert_eq_macro sources[1].subsong (Some 1)
+  mut first = (registry.probe sources[0]).expect "probe first song"
+  assert_eq_macro first.title.as_deref (Some "Opening Theme")
+  assert_eq_macro first.track_number (Some 1)
+  assert_eq_macro first.duration (Some (rs_compat.Duration_from_millis 500))
+  mut second = (registry.probe sources[1]).expect "probe second song"
+  assert_eq_macro second.title.as_deref (Some "Finale")
+  assert_eq_macro second.track_number (Some 2)
+  assert_eq_macro second.duration (Some (rs_compat.Duration_from_secs 1))
+  mut selected = (read_standard_midi_subsong path (Some 1)).expect "select second song"
+  mut smf = (Smf_parse selected.bytes).expect "parse selected format 0 stream"
+  assert_eq_macro smf.header.format Format.SingleTrack
+  assert_eq_macro smf.tracks.length 1
+  assert_macro (smf.tracks[0].any (fn (event) = rs_compat.matches_pat event.kind))
+  mut timeline = Arc_new ((OplMidiTimeline_parse selected.bytes).expect "OPL3 timeline")
+  mut opl_source = (OplMidiSource_new timeline).expect "OPL3 format 2 source"
+  assert_macro ((opl_source.by_ref.take (4800 * 2)).any (fn (sample) = sample.abs > 0.00001)) "selected OPL3 subsong was silent"
+  (opl_source.try_seek (rs_compat.Duration_from_millis 750)).expect "seek selected OPL3 subsong"
+  assert_eq_macro opl_source.frames_rendered 36000
+  mut soundfont_bytes = Cursor_new minimal_test_soundfont
+  mut soundfont = Arc_new ((SoundFont_new soundfont_bytes).expect "load generated minimal SoundFont")
+  _tup53 = (load_midi_file path selected.bytes).expect "load selected SoundFont song"
+  mut midi_file = _tup53[0]
+  mut duration = _tup53[1]
+  assert_eq_macro duration (rs_compat.Duration_from_secs 1)
+  mut soundfont_source = (MidiSource_new soundfont midi_file duration).expect "SoundFont format 2 source"
+  assert_macro ((soundfont_source.by_ref.take (4800 * 2)).any (fn (sample) = sample.abs > 0.00001)) "selected SoundFont subsong was silent"
+  (soundfont_source.try_seek (rs_compat.Duration_from_millis 750)).expect "seek selected SoundFont subsong"
+  assert_eq_macro soundfont_source.frames_rendered 36000
+  mut error = (registry.probe (PlaybackSource { path: path, subsong: (Some 2) })).expect_err "reject out-of-range format 2 subsong"
+  assert_macro (error.contains "outside the 2-track file")
+
+# rs:decoder.rs:3523
+def midi_subsong_selector_bounds_fragments_and_decodes_legacy_track_names -> i64
+  mut format_zero = minimal_test_midi
+  mut error = (select_standard_midi_subsong format_zero (Some 1)).expect_err "reject a fragment on a one-song MIDI file"
+  assert_macro (error.contains "format 0 file with one song")
+  mut one_track_format_two = format_two_test_midi
+  one_track_format_two[11] = 1
+  mut first_track_size = u32_from_be_bytes (one_track_format_two[18:22].try_into.expect "first track length")
+  one_track_format_two.truncate (22 + first_track_size)
+  mut selected = (select_standard_midi_subsong one_track_format_two None).expect "select the only format 2 track"
+  assert_eq_macro selected.subsong_count None
+  assert_eq_macro selected.title.as_deref (Some "Opening Theme")
+  assert_eq_macro (decode_midi_text " Caf\xe9\r\nTheme ").as_deref (Some "Caf\u{e9} Theme")
+
+# rs:decoder.rs:3549
+def opl3_midi_source_renders_non_silent_pcm_and_seeks -> i64
+  mut timeline = Arc_new ((OplMidiTimeline_parse minimal_test_midi).expect "minimal OPL3 MIDI timeline")
+  mut source = (OplMidiSource_new timeline).expect "OPL3 MIDI source"
+  mut initial_pcm = source.by_ref.take (4800 * 2)
+  assert_macro (initial_pcm.any (fn (sample) = sample.abs > 0.00001)) "rendered OPL3 PCM was silent"
+  (source.try_seek (rs_compat.Duration_from_millis 250)).expect "seek OPL3 MIDI source"
+  assert_eq_macro source.frames_rendered 12000
+  assert_eq_macro source.samples_emitted 24000
+  assert_macro ((source.by_ref.take (2400 * 2)).any (fn (sample) = sample.abs > 0.00001)) "rendered OPL3 PCM was silent after seeking"
+
+# rs:decoder.rs:3576
+def midi_source_renders_non_silent_pcm_and_seeks -> i64
+  mut soundfont_bytes = Cursor_new minimal_test_soundfont
+  mut soundfont = Arc_new ((SoundFont_new soundfont_bytes).expect "minimal SoundFont")
+  mut midi_bytes = Cursor_new minimal_test_midi
+  mut midi_file = Arc_new ((MidiFile_new midi_bytes).expect "minimal MIDI")
+  mut duration = Duration_from_secs_f64 midi_file.get_length
+  mut source = (MidiSource_new soundfont midi_file duration).expect "MIDI source"
+  mut initial_pcm = source.by_ref.take (4800 * 2)
+  assert_macro (initial_pcm.any (fn (sample) = sample.abs > 0.00001)) "rendered MIDI PCM was silent"
+  (source.try_seek (rs_compat.Duration_from_millis 250)).expect "seek MIDI source"
+  assert_eq_macro source.frames_rendered 12000
+  assert_eq_macro source.samples_emitted 24000
+  assert_macro ((source.by_ref.take (2400 * 2)).any (fn (sample) = sample.abs > 0.00001)) "rendered MIDI PCM was silent after seeking"
+

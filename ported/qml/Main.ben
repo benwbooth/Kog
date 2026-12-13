@@ -1,0 +1,4539 @@
+## Auto-ported from Main.qml via ben-port (QML -> BenUI).
+import ui
+
+# pragma ComponentBehavior : Bound
+# qml_import QtQuick
+# qml_import QtQuick . Controls
+# qml_import QtQuick . Controls . impl as ControlsImpl
+# qml_import QtQuick . Layouts
+# qml_import QtQuick . Templates as T
+# qml_import QtQml . Models
+# qml_import QtCore as QtCore
+# qml_import Qt . labs . platform as Platform
+# qml_import org . kog . player 1.0
+# qml_import org . kog . native 1.0
+# qml_import GlobalMenu
+# qml:Main.qml:16 (ApplicationWindow)
+ui.Window
+  palette:
+    # qml:Main.qml:17 (KogPalette)
+    ui.KogPalette
+  id = root
+  # qml:Main.qml:22 (IconTheme)
+  ui.IconTheme
+    dark = root.baseLuminance < 0.5
+  width = 1120
+  height = 540
+  minimumWidth = 800
+  minimumHeight = 380
+  objectName = "kogMainWindow"
+  visible = false
+  mut restoreMaximized: bool = false
+  mut startedHidden: bool = false
+  # qml:Main.qml:34 (Timer)
+  ui.Timer
+    interval = 3000
+    running = root.startedHidden
+    onTriggered = if(!root.visible and !(appController.show_tray_icon and trayIcon.available)) root.showFromTray()
+  flags = Qt.Window | Qt.FramelessWindowHint
+  title = playbackTitle.windowTitle
+  # qml:Main.qml:42 (PlaybackTitle)
+  ui.PlaybackTitle
+    id = playbackTitle
+    playbackState = appController.playback_state
+    trackTitle = appController.now_title
+  color = palette.window
+  mut sidebarVisible: Any = mainWindowSettings.sidebarVisible
+  mut sidebarWidth: Any = mainWindowSettings.sidebarWidth
+  mut treeSectionExpanded: Any = mainWindowSettings.treeSectionExpanded
+  mut playlistsSectionExpanded: Any = mainWindowSettings.playlistsSectionExpanded
+  mut playlistsHeight: Any = mainWindowSettings.playlistsHeight
+  # qml:Main.qml:54 (MainWindowSettings)
+  ui.MainWindowSettings
+    id = mainWindowSettings
+    app = appController
+  mut playlistHighlightQuery: String = ""
+  playlistViewMode: String = mainWindowSettings.playlistViewMode
+  # qml:Main.qml:59
+  def setPlaylistViewMode mode:Any -> Any
+    { mainWindowSettings.playlistViewMode = mode }
+  # qml:Main.qml:64
+  def openLibraryAlbum album:Any albumArtist:Any -> Any
+    { libraryAlbumPage.open(album, albumArtist) }
+  playlistTileMode: bool = playlistViewMode == = "grid" or playlistViewMode == = "flow"
+  playlistRowHeight: i64 = playlistViewMode == = "rows" ? 76 : 24
+  defaultPlaylistRowLines: Any = ["title", "artist", "album", "format", "length", "path"]
+  playlistRowLines: Any = { try { const saved = JSON.parse(mainWindowSettings.playlistRowLines) if(Array.isArray(saved)) { const fields =[] for(const item of saved) { for(const field of Array.isArray(item) ? item :[item]) { if(typeof field == = "string" and fields.indexOf(field) < 0) fields.push(field) } } if(fields.indexOf("title") < 0) fields.unshift("title") return fields } } catch(_) { } return defaultPlaylistRowLines }
+  # qml:Main.qml:94
+  def setPlaylistRowLines fields:Any -> Any
+    { mainWindowSettings.playlistRowLines = JSON.stringify(fields) == = JSON.stringify(defaultPlaylistRowLines) ? "" : JSON.stringify(fields) }
+  hasLoadedTrack: bool = appController.playback_state != = "stopped"
+  transportReady: bool = appController.playlist_count > 0 or appController.radio_active or hasLoadedTrack
+  activeSourceIndex: i64 = appController.current_index
+  onActiveSourceIndexChanged = Qt.callLater(root.revealPlayingTrack)
+  playlistRowCount: i64 = appController.playlist_count
+  onPlaylistRowCountChanged = { if(appController.radio_active) Qt.callLater(root.revealPlayingRadioTrack) }
+  mut selectedRow: i64 = - 1
+  mut selectionAnchor: i64 = - 1
+  mut selectedRows: Any = []
+  playlistWorkspace: Any = { appController.workspace_revision try { return JSON.parse(appController.workspace_json_for_selection(root.selectedRows.length)) } catch(_) { return { active : "queue", tabs :[], entries :[], selected :[] } } }
+  playableCount: i64 = Math.max(appController.playlist_count,(playlistWorkspace.entries or[]).length, appController.playback_state != = "stopped" ? 1 : 0)
+  mut previousWorkspaceTab: String = ""
+  mut editorTabs: ListModel = ListModel { Component.onCompleted : root.syncEditorTabs() }
+  onPlaylistWorkspaceChanged = syncEditorTabs()
+  # qml:Main.qml:130
+  def syncEditorTabs -> Any
+    { const keys =(playlistWorkspace.tabs or[]).map(tab => tab.key).filter(key => key != = "home") for(let i = editorTabs.count - 1; i >= 0; - - i) if(keys.indexOf(editorTabs.get(i).key) < 0) editorTabs.remove(i) for(const key of keys) { let found = false for(let i = 0; i < editorTabs.count and !found; + + i) found = editorTabs.get(i).key == = key if(!found) editorTabs.append({ key : key }) } }
+  workspaceTabKey: String = playlistWorkspace.active
+  onWorkspaceTabKeyChanged = { if(previousWorkspaceTab.length > 0 and workspaceTabKey == = "queue") appController.filter_playlist(root.playlistHighlightQuery) previousWorkspaceTab = workspaceTabKey }
+  mut playlistDropTarget: i64 = - 1
+  mut selectedPlaylistIds: Any = []
+  mut playlistSelectionAnchor: i64 = - 1
+  mut renamingPlaylistId: i64 = - 2
+  mut playlistInsertIndex: i64 = - 1
+  mut playlistMenuPid: i64 = - 1
+  mut playlistAppendTarget: String = ""
+  activePlaylistTab: Any = (playlistWorkspace.tabs or[]).find(tab => tab.key == = playlistWorkspace.active) or({ name : qsTr("Play Queue") }
+  canAppendToActiveTab: bool = canAppendToTab(playlistWorkspace.active)
+  appendPlaylistLabel: String = qsTr("Append to “%1”").arg(activePlaylistTab.name)
+  mut playlistRenamePid: i64 = - 1
+  mut volumeBeforeMute: i64 = 0.75
+  mut mprisRaiseSerialSeen: i64 = 0
+  mut notificationSerialSeen: i64 = 0
+  mut applicationQuitRequested: bool = false
+  mut treeSelectedPaths: Any = []
+  mut treeSelectionAnchorRow: i64 = - 1
+  mut pendingTreeExpanded: Any = []
+  mut treeExpandRestoreAttempts: i64 = 0
+  mut pendingShowPath: String = ""
+  mut showSelectAttempts: i64 = 0
+  mut treeContextPath: String = ""
+  selectedQueueState: String = { appController.playlist_revision return selectedRows.length > 0 ? appController.queue_selection_state(selectedRows.join(",")) : "none" }
+  selectedStopAfterState: String = { appController.playlist_revision return selectedRows.length > 0 ? appController.stop_after_selection_state(selectedRows.join(",")) : "none" }
+  compactToolbar: bool = width < 980
+  buildRevision: String = appController.build_revision()
+  buildStamp: String = { const when = appController.build_timestamp() const time = when > 0 ? Qt.formatDateTime(new Date(when), "yyyy-MM-dd HH:mm") : "" return[buildRevision, time].filter(part => part.length > 0).join(" · ") }
+  useMacWindowControls: bool = Qt.platform.os == = "osx"
+  playerShowing: bool = (root.visible and root.visibility != = Window.Hidden and root.visibility != = Window.Minimized) or(miniPlayer.visible and miniPlayer.visibility != = Window.Hidden and miniPlayer.visibility != = Window.Minimized) or(classicPlayer.visible and classicPlayer.visibility != = Window.Minimized) or(!!modernLoader.item and modernLoader.item.visible and modernLoader.item.visibility != = Window.Minimized)
+  baseLuminance: i64 = 0.2126 * palette.base.r + 0.7152 * palette.base.g + 0.0722 * palette.base.b
+  mutedText: String = Qt.rgba(palette.base.r +(palette.text.r - palette.base.r) * 0.66, palette.base.g +(palette.text.g - palette.base.g) * 0.66, palette.base.b +(palette.text.b - palette.base.b) * 0.66, 1)
+  themePalette: Any = ({ window : palette.window, windowText : palette.windowText, base : palette.base, alternateBase : palette.alternateBase, text : palette.text, button : palette.button, buttonText : palette.buttonText, highlight : palette.highlight, highlightedText : palette.highlightedText, placeholderText : palette.placeholderText, accent : palette.accent, mid : palette.mid, midlight : palette.midlight, light : palette.light, dark : palette.dark, shadow : palette.shadow, link : palette.link, brightText : palette.brightText, toolTipBase : palette.toolTipBase, toolTipText : palette.toolTipText }
+  fieldColor: String = baseLuminance < 0.5 ? "#0e1016" : palette.base
+  # qml:Main.qml:229
+  def homeRelative path:Any -> Any
+    { const home = String(QtCore.StandardPaths.writableLocation(QtCore.StandardPaths.HomeLocation)).replace(/ ^ file : \ / \ if(home.length > 1 and(path == = home or path.startsWith(home + "/"))) return "~" + path.slice(home.length) return path }
+  toolbarSurface: String = baseLuminance < 0.5 ? Qt.lighter(palette.base, 1.35) : palette.window
+  onClosing = close => { if(!applicationQuitRequested and appController.show_tray_icon and appController.close_to_tray and trayIcon.available) { close.accepted = false root.hide() return } applicationQuitRequested = true try { appController.flush_session(root.collectTreeExpanded()) } catch(error) { } appController.shutdown_synth_helpers() Qt.callLater(Qt.quit) }
+  onVisibilityChanged = function(visibility) { if(visibility == = Window.Minimized and appController.show_tray_icon and appController.minimize_to_tray and trayIcon.available) { Qt.callLater(function() { if(root.visibility == = Window.Minimized) root.hide() }) } }
+  WindowButton:
+    # qml:Main.qml:264 (AbstractButton)
+    ui.AbstractButton
+      id = windowControl
+      mut buttonColor: String = None
+      mut symbol: String = ""
+      implicitWidth = 14
+      implicitHeight = 14
+      Accessible.name = ToolTip.text
+      ToolTip.visible = hovered
+      ToolTip.delay = 700
+      contentItem:
+        # qml:Main.qml:275 (Label)
+        ui.Label
+          text = windowControl.symbol
+          visible = windowControl.hovered
+          horizontalAlignment = Text.AlignHCenter
+          verticalAlignment = Text.AlignVCenter
+          color = "#401b14"
+          font.pixelSize = 9
+          font.bold = true
+      background:
+        # qml:Main.qml:284 (Rectangle)
+        ui.Rect
+          radius = width / 2
+          color = windowControl.enabled ? windowControl.buttonColor : root.palette.mid
+          border.width = 1
+          border.color = Qt.darker(color, 1.18)
+          opacity = windowControl.pressed ? 0.72 : 1
+  TitleDragArea:
+    # qml:Main.qml:296 (ChromeTitleArea)
+    ui.ChromeTitleArea
+      window = root
+  DesktopWindowButton:
+    # qml:Main.qml:298 (ToolButton)
+    ui.Button
+      id = desktopWindowControl
+      mut themedIconName: String = None
+      mut description: String = None
+      Layout.preferredWidth = 32
+      Layout.preferredHeight = 34
+      icon.name = themedIconName
+      closeButton: bool = themedIconName == = "window-close"
+      closeLit: bool = closeButton and(hovered or down)
+      icon.color = closeLit ? "#ffffff" : root.palette.text
+      icon.width = 16
+      icon.height = 16
+      display = AbstractButton.IconOnly
+      hoverEnabled = true
+      palette.window = root.toolbarSurface
+      palette.button = root.toolbarSurface
+      palette.windowText = root.palette.text
+      palette.buttonText = root.palette.text
+      background:
+        # qml:Main.qml:320 (Item)
+        ui.Box
+          # qml:Main.qml:321 (Rectangle)
+          ui.Rect
+            side: i64 = 26
+            x = Math.round((parent.width - side) / 2)
+            y = Math.round((parent.height - side) / 2)
+            width = side
+            height = side
+            radius = side / 2
+            color = desktopWindowControl.closeButton ?(desktopWindowControl.down ? "#c42b1c" :(desktopWindowControl.hovered ? "#e81123" : "transparent")) : Qt.rgba(root.palette.text.r, root.palette.text.g, root.palette.text.b, desktopWindowControl.down ? 0.18 :(desktopWindowControl.hovered ? 0.10 : 0)) Behavior on
+            color:
+              duration = 120
+  Accessible.name = description
+  ToolTip.visible = hovered
+  ToolTip.delay = 700
+  ToolTip.text = description
+# qml:Main.qml:342 (component)
+ui.component
+# qml:Main.qml:342 (ToolbarButton)
+ui.ToolbarButton
+# qml:Main.qml:342 (:)
+ui.:
+# qml:Main.qml:342 (CogButton)
+ui.CogButton
+  iconBackground = root.toolbarSurface
+  forceLightIcon = root.baseLuminance < 0.5
+  palette.window = root.toolbarSurface
+  palette.button = root.toolbarSurface
+  palette.windowText = root.palette.text
+  palette.buttonText = root.palette.text
+# qml:Main.qml:355 (component)
+ui.component
+# qml:Main.qml:355 (MarqueeLabel)
+ui.MarqueeLabel
+# qml:Main.qml:355 (:)
+ui.:
+# qml:Main.qml:355 (Item)
+ui.Box
+  id = marquee
+  mut text: Any = marqueeText.text
+  mut font: Any = marqueeText.font
+  mut color: Any = marqueeText.color
+  implicitHeight = marqueeText.implicitHeight
+  clip = true
+  overflow: i64 = Math.max(0, marqueeText.implicitWidth - width)
+  glideDuration: i64 = Math.max(1500, overflow * 33)
+  # qml:Main.qml:365 (Label)
+  ui.Label
+    id = marqueeText
+    anchors.verticalCenter = parent.verticalCenter
+    onTextChanged = x = 0
+  # qml:Main.qml:371 (SequentialAnimation)
+  ui.SequentialAnimation
+    running = marquee.overflow > 0 and marquee.visible
+    loops = Animation.Infinite
+    onRunningChanged = if(!running) marqueeText.x = 0
+    # qml:Main.qml:375 (PauseAnimation)
+    ui.PauseAnimation
+      duration = 2000
+    # qml:Main.qml:376 (NumberAnimation)
+    ui.NumberAnimation
+      target = marqueeText
+      mut x: : = None
+      to = - marquee.overflow
+      duration = marquee.glideDuration
+      easing.type = Easing.InOutSine
+    # qml:Main.qml:380 (PauseAnimation)
+    ui.PauseAnimation
+      duration = 2000
+    # qml:Main.qml:381 (NumberAnimation)
+    ui.NumberAnimation
+      target = marqueeText
+      mut x: : = None
+      to = 0
+      duration = marquee.glideDuration
+      easing.type = Easing.InOutSine
+# qml:Main.qml:388 (component)
+ui.component
+# qml:Main.qml:388 (KogSlider)
+ui.KogSlider
+# qml:Main.qml:388 (:)
+ui.:
+# qml:Main.qml:388 (Slider)
+ui.Slider
+  id = kogSlider
+  dark: bool = root.baseLuminance < 0.5
+  mut knobColor: String = dark ? "#ffffff" : root.palette.base
+  mut knobBorder: bool = !dark
+  background:
+    # qml:Main.qml:393 (Rectangle)
+    ui.Rect
+      x = kogSlider.leftPadding
+      y = kogSlider.topPadding + kogSlider.availableHeight / 2 - height / 2
+      implicitWidth = 120
+      implicitHeight = 4
+      width = kogSlider.availableWidth
+      height = implicitHeight
+      radius = 2
+      color = Qt.rgba(root.palette.text.r, root.palette.text.g, root.palette.text.b, 0.14)
+      # qml:Main.qml:404 (Rectangle)
+      ui.Rect
+        width = kogSlider.visualPosition * parent.width
+        height = parent.height
+        radius = 2
+        color = kogSlider.enabled ? root.palette.accent : root.palette.mid
+  handle:
+    # qml:Main.qml:411 (Rectangle)
+    ui.Rect
+      x = kogSlider.leftPadding + kogSlider.visualPosition *(kogSlider.availableWidth - width)
+      y = kogSlider.topPadding + kogSlider.availableHeight / 2 - height / 2
+      implicitWidth = 14
+      implicitHeight = 14
+      radius = 7
+      visible = kogSlider.enabled
+      color = kogSlider.knobColor
+      border.width = kogSlider.knobBorder ? 1 : 0
+      border.color = root.palette.mid
+      scale = kogSlider.pressed ? 1.15 :(kogSlider.hovered ? 1.08 : 1) Behavior on
+      scale:
+        duration = 120
+        type = Easing.OutCubic
+# qml:Main.qml:425 (})
+ui.}
+# qml:Main.qml:427 (component)
+ui.component
+# qml:Main.qml:427 (ResizeHandle)
+ui.ResizeHandle
+# qml:Main.qml:427 (:)
+ui.:
+# qml:Main.qml:427 (MouseArea)
+ui.MouseArea
+  mut edges: i64 = None
+  visible = root.visibility == = Window.Windowed
+  acceptedButtons = Qt.LeftButton
+  hoverEnabled = true
+  onPressed = { root.startSystemResize(edges) }
+# qml:Main.qml:442 (component)
+ui.component
+# qml:Main.qml:442 (SidebarSectionHeader)
+ui.SidebarSectionHeader
+# qml:Main.qml:442 (:)
+ui.:
+# qml:Main.qml:442 (Rectangle)
+ui.Rect
+  id = sectionHeader
+  mut sectionTitle: String = None
+  mut sectionExpanded: bool = None
+  mut showAddButton: bool = false
+  mut addToolTip: String = ""
+  # signal toggled()
+  # signal addClicked()
+  Layout.fillWidth = true
+  Layout.preferredHeight = 30
+  color = "transparent"
+  # qml:Main.qml:455 (MouseArea)
+  ui.MouseArea
+    anchors.fill = parent
+    acceptedButtons = Qt.LeftButton
+    hoverEnabled = true
+    onClicked = sectionHeader.toggled()
+  # qml:Main.qml:462 (RowLayout)
+  ui.Row
+    anchors.fill = parent
+    anchors.leftMargin = 8
+    anchors.rightMargin = 6
+    spacing = 4
+    # qml:Main.qml:468 (Label)
+    ui.Label
+      text = sectionHeader.sectionExpanded ? "▾" : "▸"
+      font.pixelSize = 11
+      color = root.palette.placeholderText
+    # qml:Main.qml:473 (Label)
+    ui.Label
+      Layout.fillWidth = true
+      text = sectionHeader.sectionTitle
+      font.weight = Font.DemiBold
+      font.pixelSize = 10
+      font.capitalization = Font.AllUppercase
+      font.letterSpacing = 1
+      color = root.palette.placeholderText
+      elide = Text.ElideRight
+    # qml:Main.qml:484 (Rectangle)
+    ui.Rect
+      Layout.preferredWidth = 24
+      Layout.preferredHeight = 24
+      visible = sectionHeader.showAddButton
+      radius = width / 2
+      color = addMouse.containsMouse ? root.
+      palette.button = "transparent"
+      border.color = "transparent"
+      # qml:Main.qml:493 (Label)
+      ui.Label
+        anchors.centerIn = parent
+        text = "+"
+        font.pixelSize = 16
+        font.bold = true
+        color = root.palette.text
+      ToolTip.visible = addMouse.containsMouse and sectionHeader.addToolTip.length > 0
+      ToolTip.delay = 450
+      ToolTip.text = sectionHeader.addToolTip
+      # qml:Main.qml:505 (MouseArea)
+      ui.MouseArea
+        id = addMouse
+        anchors.fill = parent
+        acceptedButtons = Qt.LeftButton
+        hoverEnabled = true
+        cursorShape = Qt.PointingHandCursor
+        onClicked = mouse => { mouse.accepted = true sectionHeader.addClicked() }
+# qml:Main.qml:520 (function)
+ui.function
+# qml:Main.qml:520 (timeLabel)
+ui.timeLabel
+# qml:Main.qml:520 (()
+ui.(
+# qml:Main.qml:520 (seconds)
+ui.seconds
+# qml:Main.qml:520 ())
+ui.)
+  + = + String(minutes).padStart(2, "0") + ":" + String(remaining).padStart(2, "0") : minutes
+  + = + String(remaining).padStart(2, "0")
+# qml:Main.qml:530 (function)
+ui.function
+# qml:Main.qml:530 (chooseMusicFolder)
+ui.chooseMusicFolder
+# qml:Main.qml:530 (()
+ui.(
+# qml:Main.qml:530 ())
+ui.)
+# qml:Main.qml:537 (function)
+ui.function
+# qml:Main.qml:537 (useTreeRoot)
+ui.useTreeRoot
+# qml:Main.qml:537 (()
+ui.(
+# qml:Main.qml:537 (path)
+ui.path
+# qml:Main.qml:537 ())
+ui.)
+# qml:Main.qml:548 (function)
+ui.function
+# qml:Main.qml:548 (openFiles)
+ui.openFiles
+# qml:Main.qml:548 (()
+ui.(
+# qml:Main.qml:548 (json)
+ui.json
+# qml:Main.qml:548 ())
+ui.)
+# qml:Main.qml:552 (function)
+ui.function
+# qml:Main.qml:552 (showFromTray)
+ui.showFromTray
+# qml:Main.qml:552 (()
+ui.(
+# qml:Main.qml:552 ())
+ui.)
+  # qml:Main.qml:561
+  def ( -> Any
+    ) { root.raise() root.requestActivate() }
+# qml:Main.qml:567 (function)
+ui.function
+# qml:Main.qml:567 (toggleFromTray)
+ui.toggleFromTray
+# qml:Main.qml:567 (()
+ui.(
+# qml:Main.qml:567 ())
+ui.)
+  ):
+# qml:Main.qml:578 (function)
+ui.function
+# qml:Main.qml:578 (showMiniPlayer)
+ui.showMiniPlayer
+# qml:Main.qml:578 (()
+ui.(
+# qml:Main.qml:578 ())
+ui.)
+# qml:Main.qml:587 (function)
+ui.function
+# qml:Main.qml:587 (showClassicPlayer)
+ui.showClassicPlayer
+# qml:Main.qml:587 (()
+ui.(
+# qml:Main.qml:587 ())
+ui.)
+  ):
+    app = appController, mainWindow : root, skin : skin, libraryModel : modernLibraryModel
+# qml:Main.qml:601 (classicPlayer.skin)
+ui.classicPlayer.skin
+# qml:Main.qml:601 (=)
+ui.=
+# qml:Main.qml:601 (skin)
+ui.skin
+# qml:Main.qml:602 (if)
+ui.if
+# qml:Main.qml:602 (()
+ui.(
+# qml:Main.qml:602 (!)
+ui.!
+# qml:Main.qml:602 (classicPlayer.skin.assets)
+ui.classicPlayer.skin.assets
+# qml:Main.qml:602 ())
+ui.)
+# qml:Main.qml:602 (return)
+ui.return
+# qml:Main.qml:603 (if)
+ui.if
+# qml:Main.qml:603 (()
+ui.(
+# qml:Main.qml:603 (modernLoader.item)
+ui.modernLoader.item
+# qml:Main.qml:603 ())
+ui.)
+# qml:Main.qml:603 (modernLoader.item.hide)
+ui.modernLoader.item.hide
+# qml:Main.qml:603 (()
+ui.(
+# qml:Main.qml:603 ())
+ui.)
+# qml:Main.qml:604 (miniPlayer.hide)
+ui.miniPlayer.hide
+# qml:Main.qml:604 (()
+ui.(
+# qml:Main.qml:604 ())
+ui.)
+# qml:Main.qml:605 (classicPlayer.show)
+ui.classicPlayer.show
+# qml:Main.qml:605 (()
+ui.(
+# qml:Main.qml:605 ())
+ui.)
+# qml:Main.qml:606 (classicPlayer.raise)
+ui.classicPlayer.raise
+# qml:Main.qml:606 (()
+ui.(
+# qml:Main.qml:606 ())
+ui.)
+# qml:Main.qml:607 (classicPlayer.requestActivate)
+ui.classicPlayer.requestActivate
+# qml:Main.qml:607 (()
+ui.(
+# qml:Main.qml:607 ())
+ui.)
+# qml:Main.qml:608 (root.hide)
+ui.root.hide
+# qml:Main.qml:608 (()
+ui.(
+# qml:Main.qml:608 ())
+ui.)
+# qml:Main.qml:609 (})
+ui.}
+# qml:Main.qml:611 (function)
+ui.function
+# qml:Main.qml:611 (quitKog)
+ui.quitKog
+# qml:Main.qml:611 (()
+ui.(
+# qml:Main.qml:611 ())
+ui.)
+# qml:Main.qml:616 (function)
+ui.function
+# qml:Main.qml:616 (treePathAtRow)
+ui.treePathAtRow
+# qml:Main.qml:616 (()
+ui.(
+# qml:Main.qml:616 (row)
+ui.row
+# qml:Main.qml:616 ())
+ui.)
+# qml:Main.qml:625 (property)
+ui.property
+# qml:Main.qml:625 (var)
+ui.var
+# qml:Main.qml:625 (treeExpandedPaths)
+ui.treeExpandedPaths
+# qml:Main.qml:625 (:)
+ui.:
+# qml:Main.qml:625 ([)
+ui.[
+# qml:Main.qml:625 (])
+ui.]
+# qml:Main.qml:627 (function)
+ui.function
+# qml:Main.qml:627 (collectTreeExpanded)
+ui.collectTreeExpanded
+# qml:Main.qml:627 (()
+ui.(
+# qml:Main.qml:627 ())
+ui.)
+# qml:Main.qml:631 (function)
+ui.function
+# qml:Main.qml:631 (noteTreeExpanded)
+ui.noteTreeExpanded
+# qml:Main.qml:631 (()
+ui.(
+# qml:Main.qml:631 (row)
+ui.row
+# qml:Main.qml:631 ())
+ui.)
+# qml:Main.qml:639 (function)
+ui.function
+# qml:Main.qml:639 (noteTreeCollapsed)
+ui.noteTreeCollapsed
+# qml:Main.qml:639 (()
+ui.(
+# qml:Main.qml:639 (row)
+ui.row
+# qml:Main.qml:639 (,)
+ui.,
+# qml:Main.qml:639 (recursively)
+ui.recursively
+# qml:Main.qml:639 ())
+ui.)
+# qml:Main.qml:652 (function)
+ui.function
+# qml:Main.qml:652 (requestTreeExpandRestore)
+ui.requestTreeExpandRestore
+# qml:Main.qml:652 (()
+ui.(
+# qml:Main.qml:652 ())
+ui.)
+  try:
+  =>:
+# qml:Main.qml:670 (catch)
+ui.catch
+# qml:Main.qml:670 (()
+ui.(
+# qml:Main.qml:670 (error)
+ui.error
+# qml:Main.qml:670 ())
+ui.)
+# qml:Main.qml:673 (})
+ui.}
+# qml:Main.qml:675 (function)
+ui.function
+# qml:Main.qml:675 (clearTreeExpandRestore)
+ui.clearTreeExpandRestore
+# qml:Main.qml:675 (()
+ui.(
+# qml:Main.qml:675 ())
+ui.)
+# qml:Main.qml:685 (function)
+ui.function
+# qml:Main.qml:685 (showInFileTree)
+ui.showInFileTree
+# qml:Main.qml:685 (()
+ui.(
+# qml:Main.qml:685 (path)
+ui.path
+# qml:Main.qml:685 ())
+ui.)
+  ) = "/" if(!path.startsWith(music)) { root.useTreeRoot(folder) root.pendingShowPath = path root.showSelectAttempts = 0 showSelectTimer.restart() return }
+  ):
+    ) = "/"
+# qml:Main.qml:718 (function)
+ui.function
+# qml:Main.qml:718 (trySelectPendingShow)
+ui.trySelectPendingShow
+# qml:Main.qml:718 (()
+ui.(
+# qml:Main.qml:718 ())
+ui.)
+  ):
+  try:
+# qml:Main.qml:741 (catch)
+ui.catch
+# qml:Main.qml:741 (()
+ui.(
+# qml:Main.qml:741 (error)
+ui.error
+# qml:Main.qml:741 ())
+ui.)
+# qml:Main.qml:742 (root.showSelectAttempts)
+ui.root.showSelectAttempts
+# qml:Main.qml:742 (+=)
+ui.+=
+# qml:Main.qml:742 (1)
+ui.1
+# qml:Main.qml:743 (if)
+ui.if
+# qml:Main.qml:743 (()
+ui.(
+# qml:Main.qml:743 (root.showSelectAttempts)
+ui.root.showSelectAttempts
+# qml:Main.qml:743 (>=)
+ui.>=
+# qml:Main.qml:743 (40)
+ui.40
+# qml:Main.qml:743 ())
+ui.)
+# qml:Main.qml:747 (})
+ui.}
+# qml:Main.qml:749 (function)
+ui.function
+# qml:Main.qml:749 (expandPendingTreeFolders)
+ui.expandPendingTreeFolders
+# qml:Main.qml:749 (()
+ui.(
+# qml:Main.qml:749 ())
+ui.)
+  ):
+  try:
+# qml:Main.qml:768 (catch)
+ui.catch
+# qml:Main.qml:768 (()
+ui.(
+# qml:Main.qml:768 (error)
+ui.error
+# qml:Main.qml:768 ())
+ui.)
+# qml:Main.qml:769 (root.pendingTreeExpanded)
+ui.root.pendingTreeExpanded
+# qml:Main.qml:769 (=)
+ui.=
+# qml:Main.qml:769 (root.pendingTreeExpanded.filter)
+ui.root.pendingTreeExpanded.filter
+# qml:Main.qml:769 (()
+ui.(
+# qml:Main.qml:770 (path)
+ui.path
+# qml:Main.qml:770 (=>)
+ui.=>
+# qml:Main.qml:770 (!)
+ui.!
+# qml:Main.qml:770 (completed.has)
+ui.completed.has
+# qml:Main.qml:770 (()
+ui.(
+# qml:Main.qml:770 (path)
+ui.path
+# qml:Main.qml:770 ())
+ui.)
+# qml:Main.qml:770 ())
+ui.)
+# qml:Main.qml:771 (root.treeExpandRestoreAttempts)
+ui.root.treeExpandRestoreAttempts
+# qml:Main.qml:771 (+=)
+ui.+=
+# qml:Main.qml:771 (1)
+ui.1
+# qml:Main.qml:772 (if)
+ui.if
+# qml:Main.qml:772 (()
+ui.(
+# qml:Main.qml:772 (root.pendingTreeExpanded.length)
+ui.root.pendingTreeExpanded.length
+# qml:Main.qml:772 (==)
+ui.==
+# qml:Main.qml:772 (=)
+ui.=
+# qml:Main.qml:772 (0)
+ui.0
+# qml:Main.qml:773 (||)
+ui.||
+# qml:Main.qml:773 (root.treeExpandRestoreAttempts)
+ui.root.treeExpandRestoreAttempts
+# qml:Main.qml:773 (>=)
+ui.>=
+# qml:Main.qml:773 (40)
+ui.40
+# qml:Main.qml:773 ())
+ui.)
+# qml:Main.qml:774 (treeExpandRestoreTimer.stop)
+ui.treeExpandRestoreTimer.stop
+# qml:Main.qml:774 (()
+ui.(
+# qml:Main.qml:774 ())
+ui.)
+# qml:Main.qml:775 (})
+ui.}
+# qml:Main.qml:777 (function)
+ui.function
+# qml:Main.qml:777 (setTreeSelection)
+ui.setTreeSelection
+# qml:Main.qml:777 (()
+ui.(
+# qml:Main.qml:777 (paths)
+ui.paths
+# qml:Main.qml:777 (,)
+ui.,
+# qml:Main.qml:777 (currentRow)
+ui.currentRow
+# qml:Main.qml:777 (,)
+ui.,
+# qml:Main.qml:777 (anchorRow)
+ui.anchorRow
+# qml:Main.qml:777 ())
+ui.)
+  ):
+# qml:Main.qml:789 (found.sort)
+ui.found.sort
+# qml:Main.qml:789 (()
+ui.(
+# qml:Main.qml:789 (()
+ui.(
+# qml:Main.qml:789 (left)
+ui.left
+# qml:Main.qml:789 (,)
+ui.,
+# qml:Main.qml:789 (right)
+ui.right
+# qml:Main.qml:789 ())
+ui.)
+# qml:Main.qml:789 (=>)
+ui.=>
+# qml:Main.qml:789 (left.row)
+ui.left.row
+# qml:Main.qml:789 (-)
+ui.-
+# qml:Main.qml:789 (right.row)
+ui.right.row
+# qml:Main.qml:789 ())
+ui.)
+# qml:Main.qml:790 (for)
+ui.for
+# qml:Main.qml:790 (()
+ui.(
+# qml:Main.qml:790 (const)
+ui.const
+# qml:Main.qml:790 (entry)
+ui.entry
+# qml:Main.qml:790 (of)
+ui.of
+# qml:Main.qml:790 (found)
+ui.found
+# qml:Main.qml:790 ())
+ui.)
+# qml:Main.qml:796 (const)
+ui.const
+# qml:Main.qml:796 (included)
+ui.included
+# qml:Main.qml:796 (=)
+ui.=
+# qml:Main.qml:796 (new)
+ui.new
+# qml:Main.qml:796 (Set)
+ui.Set
+# qml:Main.qml:796 (()
+ui.(
+# qml:Main.qml:796 (ordered)
+ui.ordered
+# qml:Main.qml:796 ())
+ui.)
+# qml:Main.qml:797 (for)
+ui.for
+# qml:Main.qml:797 (()
+ui.(
+# qml:Main.qml:797 (const)
+ui.const
+# qml:Main.qml:797 (path)
+ui.path
+# qml:Main.qml:797 (of)
+ui.of
+# qml:Main.qml:797 (requested)
+ui.requested
+# qml:Main.qml:797 ())
+ui.)
+# qml:Main.qml:801 (treeSelectedPaths)
+ui.treeSelectedPaths
+# qml:Main.qml:801 (=)
+ui.=
+# qml:Main.qml:801 (ordered)
+ui.ordered
+# qml:Main.qml:802 (treeSelectionAnchorRow)
+ui.treeSelectionAnchorRow
+# qml:Main.qml:802 (=)
+ui.=
+# qml:Main.qml:802 (ordered.length)
+ui.ordered.length
+# qml:Main.qml:802 (>)
+ui.>
+# qml:Main.qml:802 (0)
+ui.0
+# qml:Main.qml:802 (?)
+ui.?
+# qml:Main.qml:802 (anchorRow)
+ui.anchorRow
+# qml:Main.qml:802 (:)
+ui.:
+# qml:Main.qml:802 (-)
+ui.-
+# qml:Main.qml:802 (1)
+ui.1
+# qml:Main.qml:803 (if)
+ui.if
+# qml:Main.qml:803 (()
+ui.(
+# qml:Main.qml:803 (currentRow)
+ui.currentRow
+# qml:Main.qml:803 (>=)
+ui.>=
+# qml:Main.qml:803 (0)
+ui.0
+# qml:Main.qml:803 (&&)
+ui.&&
+# qml:Main.qml:803 (currentRow)
+ui.currentRow
+# qml:Main.qml:803 (<)
+ui.<
+# qml:Main.qml:803 (directoryTree.rows)
+ui.directoryTree.rows
+# qml:Main.qml:803 ())
+ui.)
+# qml:Main.qml:804 (directoryTree.selectionModel.setCurrentIndex)
+ui.directoryTree.selectionModel.setCurrentIndex
+# qml:Main.qml:804 (()
+ui.(
+# qml:Main.qml:805 (directoryTree.index)
+ui.directoryTree.index
+# qml:Main.qml:805 (()
+ui.(
+# qml:Main.qml:805 (currentRow)
+ui.currentRow
+# qml:Main.qml:805 (,)
+ui.,
+# qml:Main.qml:805 (0)
+ui.0
+# qml:Main.qml:805 ())
+ui.)
+# qml:Main.qml:805 (,)
+ui.,
+# qml:Main.qml:806 (ItemSelectionModel.NoUpdate)
+ui.ItemSelectionModel.NoUpdate
+# qml:Main.qml:806 ())
+ui.)
+# qml:Main.qml:807 (})
+ui.}
+# qml:Main.qml:809 (function)
+ui.function
+# qml:Main.qml:809 (clearTreeSelection)
+ui.clearTreeSelection
+# qml:Main.qml:809 (()
+ui.(
+# qml:Main.qml:809 ())
+ui.)
+# qml:Main.qml:816 (function)
+ui.function
+# qml:Main.qml:816 (selectTreeRow)
+ui.selectTreeRow
+# qml:Main.qml:816 (()
+ui.(
+# qml:Main.qml:816 (row)
+ui.row
+# qml:Main.qml:816 (,)
+ui.,
+# qml:Main.qml:816 (path)
+ui.path
+# qml:Main.qml:816 (,)
+ui.,
+# qml:Main.qml:816 (modifiers)
+ui.modifiers
+# qml:Main.qml:816 ())
+ui.)
+  ):
+    ) = [] const included = new Set(paths) const first = Math.min(treeSelectionAnchorRow, row) const last = Math.max(treeSelectionAnchorRow, row) for(let candidate = first; candidate <= last; + + candidate) { const candidatePath = treePathAtRow(candidate) if(candidatePath.length > 0 and !included.has(candidatePath)) { paths.push(candidatePath) included.add(candidatePath) } }
+  ):
+# qml:Main.qml:853 (function)
+ui.function
+# qml:Main.qml:853 (selectedTreePathsFor)
+ui.selectedTreePathsFor
+# qml:Main.qml:853 (()
+ui.(
+# qml:Main.qml:853 (path)
+ui.path
+# qml:Main.qml:853 ())
+ui.)
+# qml:Main.qml:859 (function)
+ui.function
+# qml:Main.qml:859 (addTreeSelection)
+ui.addTreeSelection
+# qml:Main.qml:859 (()
+ui.(
+# qml:Main.qml:859 (path)
+ui.path
+# qml:Main.qml:859 (,)
+ui.,
+# qml:Main.qml:859 (activate)
+ui.activate
+# qml:Main.qml:859 ())
+ui.)
+# qml:Main.qml:865 (function)
+ui.function
+# qml:Main.qml:865 (isPlaylistRowSelected)
+ui.isPlaylistRowSelected
+# qml:Main.qml:865 (()
+ui.(
+# qml:Main.qml:865 (row)
+ui.row
+# qml:Main.qml:865 ())
+ui.)
+# qml:Main.qml:869 (function)
+ui.function
+# qml:Main.qml:869 (syncQueueSelection)
+ui.syncQueueSelection
+# qml:Main.qml:869 (()
+ui.(
+# qml:Main.qml:869 ())
+ui.)
+  1 = state.anchor root.selectedRow = state.indices.indexOf(root.selectedRow) >= 0 ?
+  root.selectedRow = (state.indices.length ? state.indices[0] : - 1)
+# qml:Main.qml:875 (Connections)
+ui.Connections
+  target = appController
+  # qml:Main.qml:877
+  def onQueue_selectionChanged -> Any
+    { root.syncQueueSelection() }
+# qml:Main.qml:880 (function)
+ui.function
+# qml:Main.qml:880 (setPlaylistSelection)
+ui.setPlaylistSelection
+# qml:Main.qml:880 (()
+ui.(
+# qml:Main.qml:880 (rows)
+ui.rows
+# qml:Main.qml:880 (,)
+ui.,
+# qml:Main.qml:880 (current)
+ui.current
+# qml:Main.qml:880 (,)
+ui.,
+# qml:Main.qml:880 (anchor)
+ui.anchor
+# qml:Main.qml:880 ())
+ui.)
+  (:
+    op = "set", indices : rows, anchor : anchor >= 0 ? anchor : null
+  current = selectedRows[0]) : - 1 selectionAnchor = state.anchor == = null ? - 1 : state.anchor
+# qml:Main.qml:887 (function)
+ui.function
+# qml:Main.qml:887 (selectPlaylistRow)
+ui.selectPlaylistRow
+# qml:Main.qml:887 (()
+ui.(
+# qml:Main.qml:887 (row)
+ui.row
+# qml:Main.qml:887 (,)
+ui.,
+# qml:Main.qml:887 (modifiers)
+ui.modifiers
+# qml:Main.qml:887 ())
+ui.)
+  (:
+    indices = selectedRows, anchor : selectionAnchor >= 0 ? selectionAnchor : null
+  (:
+    op = "choose", index : row, gesture : range ?(toggle ? "add_range" : "range") :(toggle ? "toggle" : "replace")
+  1 = state.anchor) if(playlistTileMode) queueCoverGrid.forceActiveFocus() else playlistView.forceActiveFocus()
+# qml:Main.qml:899 (function)
+ui.function
+# qml:Main.qml:899 (clearPlaylistSelection)
+ui.clearPlaylistSelection
+# qml:Main.qml:899 (()
+ui.(
+# qml:Main.qml:899 ())
+ui.)
+  (:
+    op = "clear"
+# qml:Main.qml:906 (function)
+ui.function
+# qml:Main.qml:906 (isPlaylistSelected)
+ui.isPlaylistSelected
+# qml:Main.qml:906 (()
+ui.(
+# qml:Main.qml:906 (pid)
+ui.pid
+# qml:Main.qml:906 ())
+ui.)
+# qml:Main.qml:910 (function)
+ui.function
+# qml:Main.qml:910 (setPlaylistSelectionById)
+ui.setPlaylistSelectionById
+# qml:Main.qml:910 (()
+ui.(
+# qml:Main.qml:910 (ids)
+ui.ids
+# qml:Main.qml:910 ())
+ui.)
+  ):
+# qml:Main.qml:921 (function)
+ui.function
+# qml:Main.qml:921 (selectPlaylistById)
+ui.selectPlaylistById
+# qml:Main.qml:921 (()
+ui.(
+# qml:Main.qml:921 (pid)
+ui.pid
+# qml:Main.qml:921 (,)
+ui.,
+# qml:Main.qml:921 (modifiers)
+ui.modifiers
+# qml:Main.qml:921 ())
+ui.)
+  ):
+    row = anchorRow, row) const last = Math.max(anchorRow < 0 ?
+    row = anchorRow, row) const ids = toggle ? selectedPlaylistIds.slice(
+    ) = [] for(let index = first; index <= last; + + index) { if(index >= 0 and index < items.length and ids.indexOf(items[index].pid) == = - 1) ids.push(items[index].pid) }
+  ):
+  else:
+# qml:Main.qml:953 (function)
+ui.function
+# qml:Main.qml:953 (clearPlaylistPickerSelection)
+ui.clearPlaylistPickerSelection
+# qml:Main.qml:953 (()
+ui.(
+# qml:Main.qml:953 ())
+ui.)
+# qml:Main.qml:959 (function)
+ui.function
+# qml:Main.qml:959 (playlistsModelItems)
+ui.playlistsModelItems
+# qml:Main.qml:959 (()
+ui.(
+# qml:Main.qml:959 ())
+ui.)
+# qml:Main.qml:966 (function)
+ui.function
+# qml:Main.qml:966 (orderedSelectedPlaylistIds)
+ui.orderedSelectedPlaylistIds
+# qml:Main.qml:966 (()
+ui.(
+# qml:Main.qml:966 ())
+ui.)
+  =:
+  =>:
+# qml:Main.qml:974 (function)
+ui.function
+# qml:Main.qml:974 (renamePlaylistById)
+ui.renamePlaylistById
+# qml:Main.qml:974 (()
+ui.(
+# qml:Main.qml:974 (pid)
+ui.pid
+# qml:Main.qml:974 (,)
+ui.,
+# qml:Main.qml:974 (name)
+ui.name
+# qml:Main.qml:974 ())
+ui.)
+  try:
+  ):
+# qml:Main.qml:985 (function)
+ui.function
+# qml:Main.qml:985 (quickCreatePlaylist)
+ui.quickCreatePlaylist
+# qml:Main.qml:985 (()
+ui.(
+# qml:Main.qml:985 ())
+ui.)
+# qml:Main.qml:989 (function)
+ui.function
+# qml:Main.qml:989 (canAppendToTab)
+ui.canAppendToTab
+# qml:Main.qml:989 (()
+ui.(
+# qml:Main.qml:989 (key)
+ui.key
+# qml:Main.qml:989 ())
+ui.)
+# qml:Main.qml:994 (function)
+ui.function
+# qml:Main.qml:994 (appendPlaylists)
+ui.appendPlaylists
+# qml:Main.qml:994 (()
+ui.(
+# qml:Main.qml:994 (ids)
+ui.ids
+# qml:Main.qml:994 (,)
+ui.,
+# qml:Main.qml:994 (key)
+ui.key
+# qml:Main.qml:994 ())
+ui.)
+# qml:Main.qml:999 (function)
+ui.function
+# qml:Main.qml:999 (openSelectedPlaylists)
+ui.openSelectedPlaylists
+# qml:Main.qml:999 (()
+ui.(
+# qml:Main.qml:999 ())
+ui.)
+  ):
+# qml:Main.qml:1006 (function)
+ui.function
+# qml:Main.qml:1006 (playlistDragTarget)
+ui.playlistDragTarget
+# qml:Main.qml:1006 (()
+ui.(
+# qml:Main.qml:1006 (from)
+ui.from
+# qml:Main.qml:1006 (,)
+ui.,
+# qml:Main.qml:1006 (x)
+ui.x
+# qml:Main.qml:1006 (,)
+ui.,
+# qml:Main.qml:1006 (y)
+ui.y
+# qml:Main.qml:1006 ())
+ui.)
+  key = "" const point = from.mapToItem(playlistPane, x, y) if(point.x >= 0 and point.x < playlistPane.width and point.y >= playlistWorkspaceBar.height and point.y < playlistPane.height and canAppendToTab(playlistWorkspace.active)) return playlistWorkspace.active return ""
+# qml:Main.qml:1017 (function)
+ui.function
+# qml:Main.qml:1017 (resetPlaylistDrag)
+ui.resetPlaylistDrag
+# qml:Main.qml:1017 (()
+ui.(
+# qml:Main.qml:1017 ())
+ui.)
+# qml:Main.qml:1023 (function)
+ui.function
+# qml:Main.qml:1023 (commitPlaylistDrag)
+ui.commitPlaylistDrag
+# qml:Main.qml:1023 (()
+ui.(
+# qml:Main.qml:1023 (draggedPid)
+ui.draggedPid
+# qml:Main.qml:1023 (,)
+ui.,
+# qml:Main.qml:1023 (insertIndex)
+ui.insertIndex
+# qml:Main.qml:1023 ())
+ui.)
+# qml:Main.qml:1045 (function)
+ui.function
+# qml:Main.qml:1045 (parsePlaylists)
+ui.parsePlaylists
+# qml:Main.qml:1045 (()
+ui.(
+# qml:Main.qml:1045 ())
+ui.)
+  try:
+  ):
+# qml:Main.qml:1054 (function)
+ui.function
+# qml:Main.qml:1054 (reloadPlaylists)
+ui.reloadPlaylists
+# qml:Main.qml:1054 (()
+ui.(
+# qml:Main.qml:1054 (parsed)
+ui.parsed
+# qml:Main.qml:1054 ())
+ui.)
+  =:
+  ):
+    pid = item.id, name : item.name, entryCount : item.entryCount
+# qml:Main.qml:1067 (const)
+ui.const
+# qml:Main.qml:1067 (row)
+ui.row
+# qml:Main.qml:1067 (=)
+ui.=
+# qml:Main.qml:1067 (playlistsModel.get)
+ui.playlistsModel.get
+# qml:Main.qml:1067 (()
+ui.(
+# qml:Main.qml:1067 (i)
+ui.i
+# qml:Main.qml:1067 ())
+ui.)
+# qml:Main.qml:1068 (if)
+ui.if
+# qml:Main.qml:1068 (()
+ui.(
+# qml:Main.qml:1068 (row.pid)
+ui.row.pid
+# qml:Main.qml:1068 (!=)
+ui.!=
+# qml:Main.qml:1068 (=)
+ui.=
+# qml:Main.qml:1068 (item.id)
+ui.item.id
+# qml:Main.qml:1068 ())
+ui.)
+# qml:Main.qml:1068 (playlistsModel.setProperty)
+ui.playlistsModel.setProperty
+# qml:Main.qml:1068 (()
+ui.(
+# qml:Main.qml:1068 (i)
+ui.i
+# qml:Main.qml:1068 (,)
+ui.,
+# qml:Main.qml:1068 (pid)
+ui.pid
+# qml:Main.qml:1068 (,)
+ui.,
+# qml:Main.qml:1068 (item.id)
+ui.item.id
+# qml:Main.qml:1068 ())
+ui.)
+# qml:Main.qml:1069 (if)
+ui.if
+# qml:Main.qml:1069 (()
+ui.(
+# qml:Main.qml:1069 (row.name)
+ui.row.name
+# qml:Main.qml:1069 (!=)
+ui.!=
+# qml:Main.qml:1069 (=)
+ui.=
+# qml:Main.qml:1069 (item.name)
+ui.item.name
+# qml:Main.qml:1069 ())
+ui.)
+# qml:Main.qml:1069 (playlistsModel.setProperty)
+ui.playlistsModel.setProperty
+# qml:Main.qml:1069 (()
+ui.(
+# qml:Main.qml:1069 (i)
+ui.i
+# qml:Main.qml:1069 (,)
+ui.,
+# qml:Main.qml:1069 (name)
+ui.name
+# qml:Main.qml:1069 (,)
+ui.,
+# qml:Main.qml:1069 (item.name)
+ui.item.name
+# qml:Main.qml:1069 ())
+ui.)
+# qml:Main.qml:1070 (if)
+ui.if
+# qml:Main.qml:1070 (()
+ui.(
+# qml:Main.qml:1070 (row.entryCount)
+ui.row.entryCount
+# qml:Main.qml:1070 (!=)
+ui.!=
+# qml:Main.qml:1070 (=)
+ui.=
+# qml:Main.qml:1070 (item.entryCount)
+ui.item.entryCount
+# qml:Main.qml:1070 ())
+ui.)
+# qml:Main.qml:1071 (playlistsModel.setProperty)
+ui.playlistsModel.setProperty
+# qml:Main.qml:1071 (()
+ui.(
+# qml:Main.qml:1071 (i)
+ui.i
+# qml:Main.qml:1071 (,)
+ui.,
+# qml:Main.qml:1071 (entryCount)
+ui.entryCount
+# qml:Main.qml:1071 (,)
+ui.,
+# qml:Main.qml:1071 (item.entryCount)
+ui.item.entryCount
+# qml:Main.qml:1071 ())
+ui.)
+# qml:Main.qml:1072 (})
+ui.}
+# qml:Main.qml:1073 (if)
+ui.if
+# qml:Main.qml:1073 (()
+ui.(
+# qml:Main.qml:1073 (playlistsModel.count)
+ui.playlistsModel.count
+# qml:Main.qml:1073 (>)
+ui.>
+# qml:Main.qml:1073 (items.length)
+ui.items.length
+# qml:Main.qml:1073 ())
+ui.)
+# qml:Main.qml:1074 (playlistsModel.remove)
+ui.playlistsModel.remove
+# qml:Main.qml:1074 (()
+ui.(
+# qml:Main.qml:1074 (items.length)
+ui.items.length
+# qml:Main.qml:1074 (,)
+ui.,
+# qml:Main.qml:1074 (playlistsModel.count)
+ui.playlistsModel.count
+# qml:Main.qml:1074 (-)
+ui.-
+# qml:Main.qml:1074 (items.length)
+ui.items.length
+# qml:Main.qml:1074 ())
+ui.)
+# qml:Main.qml:1075 (setPlaylistSelectionById)
+ui.setPlaylistSelectionById
+# qml:Main.qml:1075 (()
+ui.(
+# qml:Main.qml:1075 (selectedPlaylistIds.filter)
+ui.selectedPlaylistIds.filter
+# qml:Main.qml:1075 (()
+ui.(
+# qml:Main.qml:1075 (pid)
+ui.pid
+# qml:Main.qml:1075 (=>)
+ui.=>
+# qml:Main.qml:1075 (known)
+ui.known
+# qml:Main.qml:1075 ([)
+ui.[
+# qml:Main.qml:1075 (pid)
+ui.pid
+# qml:Main.qml:1075 (])
+ui.]
+# qml:Main.qml:1075 ())
+ui.)
+# qml:Main.qml:1075 ())
+ui.)
+# qml:Main.qml:1076 (if)
+ui.if
+# qml:Main.qml:1076 (()
+ui.(
+# qml:Main.qml:1076 (renamingPlaylistId)
+ui.renamingPlaylistId
+# qml:Main.qml:1076 (!=)
+ui.!=
+# qml:Main.qml:1076 (=)
+ui.=
+# qml:Main.qml:1076 (-)
+ui.-
+# qml:Main.qml:1076 (2)
+ui.2
+# qml:Main.qml:1076 (&&)
+ui.&&
+# qml:Main.qml:1076 (!)
+ui.!
+# qml:Main.qml:1076 (known)
+ui.known
+# qml:Main.qml:1076 ([)
+ui.[
+# qml:Main.qml:1076 (renamingPlaylistId)
+ui.renamingPlaylistId
+# qml:Main.qml:1076 (])
+ui.]
+# qml:Main.qml:1076 ())
+ui.)
+# qml:Main.qml:1077 (renamingPlaylistId)
+ui.renamingPlaylistId
+# qml:Main.qml:1077 (=)
+ui.=
+# qml:Main.qml:1077 (-)
+ui.-
+# qml:Main.qml:1077 (2)
+ui.2
+# qml:Main.qml:1078 (if)
+ui.if
+# qml:Main.qml:1078 (()
+ui.(
+# qml:Main.qml:1078 (playlistInsertIndex)
+ui.playlistInsertIndex
+# qml:Main.qml:1078 (>=)
+ui.>=
+# qml:Main.qml:1078 (playlistsModel.count)
+ui.playlistsModel.count
+# qml:Main.qml:1078 ())
+ui.)
+# qml:Main.qml:1079 (playlistInsertIndex)
+ui.playlistInsertIndex
+# qml:Main.qml:1079 (=)
+ui.=
+# qml:Main.qml:1079 (-)
+ui.-
+# qml:Main.qml:1079 (1)
+ui.1
+# qml:Main.qml:1080 (})
+ui.}
+# qml:Main.qml:1082 (function)
+ui.function
+# qml:Main.qml:1082 (removeSelectedTracks)
+ui.removeSelectedTracks
+# qml:Main.qml:1082 (()
+ui.(
+# qml:Main.qml:1082 ())
+ui.)
+# qml:Main.qml:1092 (function)
+ui.function
+# qml:Main.qml:1092 (keyboardSelectPlaylistRow)
+ui.keyboardSelectPlaylistRow
+# qml:Main.qml:1092 (()
+ui.(
+# qml:Main.qml:1092 (delta)
+ui.delta
+# qml:Main.qml:1092 (,)
+ui.,
+# qml:Main.qml:1092 (modifiers)
+ui.modifiers
+# qml:Main.qml:1092 ())
+ui.)
+  selectedRow = (delta > 0 ? - 1 : appController.playlist_count) const target = Math.max(0, Math.min(start + delta, appController.playlist_count - 1)) selectPlaylistRow(target, modifiers) if(playlistTileMode) queueCoverGrid.positionViewAtIndex(target, GridView.Contain) else playlistView.positionViewAtIndex(target, ListView.Contain)
+# qml:Main.qml:1108 (function)
+ui.function
+# qml:Main.qml:1108 (queueRowPressed)
+ui.queueRowPressed
+# qml:Main.qml:1108 (()
+ui.(
+# qml:Main.qml:1108 (row)
+ui.row
+# qml:Main.qml:1108 (,)
+ui.,
+# qml:Main.qml:1108 (modifiers)
+ui.modifiers
+# qml:Main.qml:1108 (,)
+ui.,
+# qml:Main.qml:1108 (button)
+ui.button
+# qml:Main.qml:1108 ())
+ui.)
+  ):
+# qml:Main.qml:1119 (function)
+ui.function
+# qml:Main.qml:1119 (queueRowActivated)
+ui.queueRowActivated
+# qml:Main.qml:1119 (()
+ui.(
+# qml:Main.qml:1119 (row)
+ui.row
+# qml:Main.qml:1119 ())
+ui.)
+# qml:Main.qml:1123 (function)
+ui.function
+# qml:Main.qml:1123 (queueRowDragStarted)
+ui.queueRowDragStarted
+# qml:Main.qml:1123 (()
+ui.(
+# qml:Main.qml:1123 (row)
+ui.row
+# qml:Main.qml:1123 ())
+ui.)
+# qml:Main.qml:1127 (function)
+ui.function
+# qml:Main.qml:1127 (queueRowDragMoved)
+ui.queueRowDragMoved
+# qml:Main.qml:1127 (()
+ui.(
+# qml:Main.qml:1127 (viewX)
+ui.viewX
+# qml:Main.qml:1127 (,)
+ui.,
+# qml:Main.qml:1127 (viewY)
+ui.viewY
+# qml:Main.qml:1127 ())
+ui.)
+  ) = - 1
+# qml:Main.qml:1133 (function)
+ui.function
+# qml:Main.qml:1133 (queueRowDragFinished)
+ui.queueRowDragFinished
+# qml:Main.qml:1133 (()
+ui.(
+# qml:Main.qml:1133 (viewX)
+ui.viewX
+# qml:Main.qml:1133 (,)
+ui.,
+# qml:Main.qml:1133 (viewY)
+ui.viewY
+# qml:Main.qml:1133 ())
+ui.)
+  ):
+    playlistDropTarget = playlistDropIndex(viewY) const moved = appController.move_tracks(selectedRows.join(","), target) applyMovedSelection(moved)
+# qml:Main.qml:1145 (function)
+ui.function
+# qml:Main.qml:1145 (revealPlayingRadioTrack)
+ui.revealPlayingRadioTrack
+# qml:Main.qml:1145 (()
+ui.(
+# qml:Main.qml:1145 ())
+ui.)
+# qml:Main.qml:1150 (function)
+ui.function
+# qml:Main.qml:1150 (revealPlayingTrack)
+ui.revealPlayingTrack
+# qml:Main.qml:1150 (()
+ui.(
+# qml:Main.qml:1150 ())
+ui.)
+  ):
+# qml:Main.qml:1165 (})
+ui.}
+# qml:Main.qml:1167 (function)
+ui.function
+# qml:Main.qml:1167 (playlistDropIndex)
+ui.playlistDropIndex
+# qml:Main.qml:1167 (()
+ui.(
+# qml:Main.qml:1167 (y)
+ui.y
+# qml:Main.qml:1167 ())
+ui.)
+  0 = appController.playlist_count const item = playlistView.itemAtIndex(row) return item and contentPosition >= item.y + item.height / 2 ? row +
+  1 = row
+# qml:Main.qml:1179 (function)
+ui.function
+# qml:Main.qml:1179 (applyMovedSelection)
+ui.applyMovedSelection
+# qml:Main.qml:1179 (()
+ui.(
+# qml:Main.qml:1179 (encodedRows)
+ui.encodedRows
+# qml:Main.qml:1179 ())
+ui.)
+  ):
+# qml:Main.qml:1188 (AppController)
+ui.AppController
+  id = appController
+# qml:Main.qml:1191 (Timer)
+ui.Timer
+  interval = 2000
+  running = true
+  repeat = true
+  onTriggered = appController.poll_library_changes()
+# qml:Main.qml:1197 (FileTreeModel)
+ui.FileTreeModel
+  id = fileTreeModel
+# qml:Main.qml:1198 (FileTreeModel)
+ui.FileTreeModel
+  id = modernLibraryModel
+# qml:Main.qml:1200 (Platform.SystemTrayIcon)
+ui.Platform.SystemTrayIcon
+  id = trayIcon
+  visible = appController.show_tray_icon and available
+  tooltip = appController.now_title == = "Not Playing" ? qsTr("Kog — Not Playing") : appController.now_title +(appController.now_artist.length > 0 ? "\n" + appController.now_artist : "") + "\n" +(appController.playback_state == = "playing" ? qsTr("Playing") :(appController.playback_state == = "paused" ? qsTr("Paused") : qsTr("Stopped"))) + qsTr(" — right-click for playback controls")
+  icon.source = { if(appController.playback_state == = "playing") return Qt.resolvedUrl("icons/kog-symbolic-play.svg") if(appController.playback_state == = "paused") return Qt.resolvedUrl("icons/kog-symbolic-pause.svg") return Qt.resolvedUrl("icons/kog-symbolic.svg") }
+  icon.mask = false
+  onActivated = function(reason) { if(reason == = Platform.SystemTrayIcon.Trigger or reason == = Platform.SystemTrayIcon.Unknown) Qt.callLater(function() { root.toggleFromTray() }) else if(reason == = Platform.SystemTrayIcon.DoubleClick) Qt.callLater(function() { root.showFromTray() }) }
+  menu = Platform.Menu { Platform.MenuItem { text : root.playerShowing ? qsTr("Hide Kog") : qsTr("Show Kog") icon.source : Qt.resolvedUrl("icons/kog.svg") onTriggered : Qt.callLater(function() { root.toggleFromTray() }) } Platform.MenuSeparator { } Platform.MenuItem { text : qsTr("Show Now Playing Notification") icon.name : "dialog-information" enabled : root.hasLoadedTrack onTriggered : appController.show_now_playing_notification() } Platform.MenuSeparator { } Platform.MenuItem { text : appController.playback_state == = "playing" ? qsTr("Pause") : qsTr("Play") icon.name : appController.playback_state == = "playing" ? "media-playback-pause" : "media-playback-start" enabled : root.transportReady onTriggered : appController.play_pause() } Platform.MenuItem { text : qsTr("Stop") icon.name : "media-playback-stop" enabled : root.hasLoadedTrack onTriggered : appController.stop() } Platform.MenuItem { text : qsTr("Previous") icon.name : "media-skip-backward" enabled : root.playableCount > 0 onTriggered : appController.previous() } Platform.MenuItem { text : qsTr("Next") icon.name : "media-skip-forward" enabled : root.playableCount > 0 or appController.radio_active onTriggered : appController.next() } Platform.MenuSeparator { } Platform.MenuItem { text : qsTr("About Kog…") icon.name : "help-about" onTriggered : aboutKog.open() } Platform.MenuItem { text : qsTr("Quit Kog") icon.name : "application-exit" onTriggered : root.quitKog() } }
+# qml:Main.qml:1285 (Component.onCompleted)
+ui.Component.onCompleted
+# qml:Main.qml:1285 (:)
+ui.:
+  try:
+  ):
+# qml:Main.qml:1303 (Timer)
+ui.Timer
+  interval = 200
+  running = true
+  repeat = true
+  onTriggered = { appController.poll_workspace() appController.poll_playback() appController.poll_cover_art() appController.poll_desktop_art() appController.poll_radio() if(root.notificationSerialSeen != = appController.notification_serial) { root.notificationSerialSeen = appController.notification_serial nowPlayingPopup.present() } if(root.mprisRaiseSerialSeen != = appController.mpris_raise_serial) { root.mprisRaiseSerialSeen = appController.mpris_raise_serial root.showFromTray() } }
+# qml:Main.qml:1324 (Timer)
+ui.Timer
+  interval = 50
+  running = true
+  repeat = true
+  onTriggered = appController.poll_audio_levels()
+# qml:Main.qml:1331 (Timer)
+ui.Timer
+  id = playlistSearchTimer
+  interval = 90
+  repeat = false
+  onTriggered = { if(root.playlistWorkspace.active == = "queue") { appController.filter_playlist(searchField.text) root.clearPlaylistSelection() } root.playlistHighlightQuery = searchField.text }
+# qml:Main.qml:1345 (Timer)
+ui.Timer
+  id = playlistRenameTimer
+  interval = 450
+  repeat = false
+  onTriggered = { if(root.playlistRenamePid >= 0) root.renamingPlaylistId = root.playlistRenamePid }
+# qml:Main.qml:1356 (Timer)
+ui.Timer
+  id = treeDeleteTimer
+  interval = 100
+  running = appController.tree_delete_active
+  repeat = true
+  onTriggered = { appController.poll_tree_delete() if(!appController.tree_delete_active and treeDeleteDialog.opened) { treeDeleteDialog.close() root.clearTreeSelection() root.clearPlaylistSelection() } }
+# qml:Main.qml:1372 (Timer)
+ui.Timer
+  id = directoryScanTimer
+  interval = 35
+  running = appController.directory_scan_active
+  repeat = true
+  onTriggered = { appController.poll_directory_scan() if(!appController.directory_scan_active and directoryScanDialog.opened) directoryScanDialog.close() }
+# qml:Main.qml:1386 (Timer)
+ui.Timer
+  interval = 2000
+  running = appController.directory_scan_active
+  repeat = false
+  onTriggered = if(appController.directory_scan_active) directoryScanDialog.open()
+# qml:Main.qml:1394 (Timer)
+ui.Timer
+  id = sessionFlushTimer
+  interval = 1500
+  running = true
+  repeat = true
+  onTriggered = { try { appController.flush_session(root.collectTreeExpanded()) } catch(error) { } }
+# qml:Main.qml:1408 (Timer)
+ui.Timer
+  id = treeExpandRestoreTimer
+  interval = 250
+  running = false
+  repeat = true
+  onTriggered = root.expandPendingTreeFolders()
+# qml:Main.qml:1417 (Timer)
+ui.Timer
+  id = showSelectTimer
+  interval = 300
+  running = false
+  repeat = true
+  onTriggered = root.trySelectPendingShow()
+# qml:Main.qml:1426 (InfoInspector)
+ui.InfoInspector
+  id = infoInspector
+  app = appController
+# qml:Main.qml:1427 (TagEditor)
+ui.TagEditor
+  id = tagEditor
+  app = appController
+# qml:Main.qml:1428 (Equalizer)
+ui.Equalizer
+  id = equalizerWindow
+  app = appController
+# qml:Main.qml:1429 (Lyrics)
+ui.Lyrics
+  id = lyricsWindow
+  app = appController
+# qml:Main.qml:1430 (MiniPlayer)
+ui.MiniPlayer
+  id = miniPlayer
+  app = appController
+  mainWindow = root
+# qml:Main.qml:1435 (Preferences)
+ui.Preferences
+  id = preferences
+  app = appController
+# qml:Main.qml:1436 (ExportDialog)
+ui.ExportDialog
+  id = exportDialog
+  app = appController
+# qml:Main.qml:1437 (Timer)
+ui.Timer
+  id = offlineTimer
+  interval = 500
+  repeat = true
+  onTriggered = if(!appController.offline_poll()) stop()
+# qml:Main.qml:1443 (AboutKog)
+ui.AboutKog
+  id = aboutKog
+  buildStamp = root.buildStamp
+# qml:Main.qml:1444 (RemoteBrowser)
+ui.RemoteBrowser
+  id = remoteBrowser
+  app = appController
+  onOpenPlayer = root.showFromTray()
+# qml:Main.qml:1449 (Shortcut)
+ui.Shortcut
+  sequence = "F1"
+  context = Qt.ApplicationShortcut
+  onActivated = aboutKog.open()
+# qml:Main.qml:1454 (Shortcut)
+ui.Shortcut
+  sequence = "F5"
+  enabled = root.sidebarVisible
+  onActivated = fileTreeModel.refresh_tree()
+# qml:Main.qml:1459 (SkinLibrary)
+ui.SkinLibrary
+  id = skinLibrary
+# qml:Main.qml:1460 (Timer)
+ui.Timer
+  interval = 100
+  running = skinLibrary.busy
+  repeat = true
+  onTriggered = skinLibrary.poll()
+# qml:Main.qml:1461 (SkinBrowser)
+ui.SkinBrowser
+  id = skinBrowser
+  library = skinLibrary
+  onOpenClassic = root.showClassicPlayer()
+# qml:Main.qml:1462 (Loader)
+ui.Loader
+  id = modernLoader
+# qml:Main.qml:1463 (Connections)
+ui.Connections
+  target = modernLoader.item
+  # qml:Main.qml:1465
+  def onOpenGallery -> Any
+    { skinBrowser.show() }
+  # qml:Main.qml:1466
+  def onOpenEqualizer -> Any
+    { equalizerWindow.show() }
+  # qml:Main.qml:1467
+  def onOpenVisualizer -> Any
+    { visualizerWindow.show() }
+# qml:Main.qml:1469 (ClassicPlayer)
+ui.ClassicPlayer
+  id = classicPlayer
+  app = appController
+  mainWindow = root
+  onOpenGallery = skinBrowser.show()
+  onOpenEqualizer = equalizerWindow.show()
+  onOpenVisualizer = visualizerWindow.show()
+# qml:Main.qml:1477 (Visualizer)
+ui.Visualizer
+  id = visualizerWindow
+  app = appController
+# qml:Main.qml:1478 (ChannelInspector)
+ui.ChannelInspector
+  id = channelInspector
+  app = appController
+# qml:Main.qml:1479 (NowPlayingNotification)
+ui.NowPlayingNotification
+  id = nowPlayingPopup
+  app = appController
+  screen = root.screen
+  onOpenPlayer = root.showFromTray()
+# qml:Main.qml:1486 (Dialog)
+ui.Dialog
+  id = directoryScanDialog
+  anchors.centerIn = parent
+  width = Math.min(520, root.width - 48)
+  modal = true
+  title = qsTr("Adding Music")
+  closePolicy = Popup.NoAutoClose
+  contentItem:
+    # qml:Main.qml:1495 (ColumnLayout)
+    ui.Column
+      spacing = 12
+      # qml:Main.qml:1498 (RowLayout)
+      ui.Row
+        Layout.fillWidth = true
+        spacing = 10
+        # qml:Main.qml:1502 (BusyIndicator)
+        ui.BusyIndicator
+          Layout.preferredWidth = 32
+          Layout.preferredHeight = 32
+          running = appController.directory_scan_active
+        # qml:Main.qml:1507 (ColumnLayout)
+        ui.Column
+          Layout.fillWidth = true
+          spacing = 2
+          # qml:Main.qml:1511 (Label)
+          ui.Label
+            Layout.fillWidth = true
+            text = qsTr("Finding files and loading music in the background…")
+            font.bold = true
+            wrapMode = Text.Wrap
+          # qml:Main.qml:1517 (Label)
+          ui.Label
+            Layout.fillWidth = true
+            text = qsTr("%1 files scanned   •   %2 tracks added to queue").arg(appController.directory_scan_files_scanned).arg(appController.directory_scan_tracks_added)
+            color = root.palette.placeholderText
+      # qml:Main.qml:1527 (Label)
+      ui.Label
+        Layout.fillWidth = true
+        text = appController.directory_scan_current_path
+        color = root.palette.placeholderText
+        clip = true
+        font.pixelSize = 11
+      # qml:Main.qml:1536 (Button)
+      ui.Button
+        Layout.alignment = Qt.AlignRight
+        text = qsTr("Cancel")
+        icon.name = "dialog-cancel"
+        enabled = appController.directory_scan_active
+        onClicked = appController.cancel_directory_scan()
+# qml:Main.qml:1546 (Dialog)
+ui.Dialog
+  id = treeDeleteConfirmDialog
+  mut deletePaths: Any = []
+  # qml:Main.qml:1551
+  def openFor paths:Any -> Any
+    { deletePaths = paths permanentCheckbox.checked = false open() }
+  anchors.centerIn = parent
+  width = Math.min(520, root.width - 48)
+  modal = true
+  title = qsTr("Delete Files")
+  closePolicy = Popup.CloseOnEscape
+  contentItem:
+    # qml:Main.qml:1563 (ColumnLayout)
+    ui.Column
+      spacing = 10
+      # qml:Main.qml:1566 (Label)
+      ui.Label
+        Layout.fillWidth = true
+        text = permanentCheckbox.checked ? qsTr("Permanently delete %n item(s)? This cannot be undone.", "", treeDeleteConfirmDialog.deletePaths.length) : qsTr("Move %n item(s) to the system trash?", "", treeDeleteConfirmDialog.deletePaths.length)
+        font.bold = true
+        wrapMode = Text.WordWrap
+      # qml:Main.qml:1574 (ColumnLayout)
+      ui.Column
+        Layout.fillWidth = true
+        spacing = 2
+        # qml:Main.qml:1578 (Repeater)
+        ui.List
+          model = Math.min(6, treeDeleteConfirmDialog.deletePaths.length)
+          # qml:Main.qml:1581 (Label)
+          ui.Label
+            mut index: i64 = None
+            Layout.fillWidth = true
+            text = treeDeleteConfirmDialog.deletePaths[index]
+            color = root.palette.placeholderText
+            font.pixelSize = 11
+            clip = true
+        # qml:Main.qml:1592 (Label)
+        ui.Label
+          Layout.fillWidth = true
+          visible = treeDeleteConfirmDialog.deletePaths.length > 6
+          text = qsTr("…and %1 more").arg(treeDeleteConfirmDialog.deletePaths.length - 6)
+          color = root.palette.placeholderText
+          font.pixelSize = 11
+      # qml:Main.qml:1600 (CheckBox)
+      ui.CheckBox
+        id = permanentCheckbox
+        text = qsTr("Delete permanently (cannot be undone)")
+      # qml:Main.qml:1605 (Label)
+      ui.Label
+        Layout.fillWidth = true
+        visible = !permanentCheckbox.checked
+        text = qsTr("Trashed items can be restored from your file manager. Playlist entries for deleted files are removed as well.")
+        color = root.palette.placeholderText
+        font.pixelSize = 11
+        wrapMode = Text.WordWrap
+  footer:
+    # qml:Main.qml:1615 (RowLayout)
+    ui.Row
+      spacing = 8
+      # qml:Main.qml:1618 (Item)
+      ui.Box
+        Layout.fillWidth = true
+      # qml:Main.qml:1619 (Button)
+      ui.Button
+        text = qsTr("Cancel")
+        icon.name = "dialog-cancel"
+        onClicked = treeDeleteConfirmDialog.reject()
+      # qml:Main.qml:1624 (Button)
+      ui.Button
+        text = permanentCheckbox.checked ? qsTr("Delete Permanently") : qsTr("Move to Trash")
+        icon.name = "edit-delete"
+        onClicked = treeDeleteConfirmDialog.accept()
+  onAccepted = { if(appController.start_tree_delete(JSON.stringify(treeDeleteConfirmDialog.deletePaths), permanentCheckbox.checked)) treeDeleteDialog.open() }
+# qml:Main.qml:1639 (Dialog)
+ui.Dialog
+  id = treeDeleteDialog
+  anchors.centerIn = parent
+  width = Math.min(520, root.width - 48)
+  modal = true
+  title = qsTr("Deleting Files")
+  closePolicy = Popup.NoAutoClose
+  contentItem:
+    # qml:Main.qml:1648 (ColumnLayout)
+    ui.Column
+      spacing = 10
+      # qml:Main.qml:1651 (ProgressBar)
+      ui.Progress
+        Layout.fillWidth = true
+        from = 0
+        to = Math.max(1, appController.tree_delete_total)
+        value = appController.tree_delete_done
+        Accessible.name = qsTr("Delete progress")
+      # qml:Main.qml:1658 (Label)
+      ui.Label
+        Layout.fillWidth = true
+        horizontalAlignment = Text.AlignHCenter
+        text = qsTr("%1 of %2").arg(appController.tree_delete_done).arg(appController.tree_delete_total)
+        color = root.palette.placeholderText
+      # qml:Main.qml:1664 (Label)
+      ui.Label
+        Layout.fillWidth = true
+        text = appController.tree_delete_current_path
+        color = root.palette.placeholderText
+        clip = true
+        font.pixelSize = 11
+      # qml:Main.qml:1672 (Label)
+      ui.Label
+        Layout.fillWidth = true
+        visible = appController.tree_delete_error.length > 0
+        text = appController.tree_delete_error
+        wrapMode = Text.WordWrap
+        font.pixelSize = 11
+      # qml:Main.qml:1679 (Button)
+      ui.Button
+        Layout.alignment = Qt.AlignRight
+        text = qsTr("Cancel")
+        icon.name = "dialog-cancel"
+        enabled = appController.tree_delete_active
+        onClicked = appController.cancel_tree_delete()
+# qml:Main.qml:1691 (Dialog)
+ui.Dialog
+  id = coverChooser
+  anchors.centerIn = parent
+  width = Math.min(760, root.width - 48)
+  height = Math.min(600, root.height - 48)
+  modal = true
+  title = qsTr("Choose a Cover")
+  standardButtons = Dialog.Cancel
+  mut chosenTab: i64 = - 1
+  onOpened = { chosenTab = - 1 kindTabs.currentIndex = Qt.binding(() => coverChooser.tab) appController.find_cover_candidates() }
+  listing: Any = { try { return JSON.parse(appController.cover_candidates_json) } catch(e) { return { } } }
+  all: Any = listing.candidates or[]
+  tab: i64 = chosenTab >= 0 ? chosenTab :(listing.game == = false ? 1 : 0)
+  candidates: Any = all.filter(candidate => candidate.kind == =(tab == = 0 ? "game" : "music"))
+  header:
+    # qml:Main.qml:1715 (Item)
+    ui.Box
+      implicitHeight = titleLabel.implicitHeight + kindTabs.implicitHeight + 24
+      # qml:Main.qml:1717 (Label)
+      ui.Label
+        id = titleLabel
+        x = 16
+        y = 12
+        text = coverChooser.title
+        font.bold = true
+        font.pixelSize = 15
+      # qml:Main.qml:1724 (TabBar)
+      ui.Tabs
+        id = kindTabs
+        x = 12
+        anchors.top = titleLabel.bottom
+        anchors.topMargin = 8
+        currentIndex = coverChooser.tab
+        # qml:Main.qml:1730 (TabButton)
+        ui.TabButton
+          text = qsTr("Game")
+          width = implicitWidth
+          onClicked = coverChooser.chosenTab = 0
+        # qml:Main.qml:1735 (TabButton)
+        ui.TabButton
+          text = qsTr("Music")
+          width = implicitWidth
+          onClicked = coverChooser.chosenTab = 1
+  contentItem:
+    # qml:Main.qml:1743 (Item)
+    ui.Box
+      # qml:Main.qml:1744 (BusyIndicator)
+      ui.BusyIndicator
+        anchors.centerIn = parent
+        running = appController.cover_candidates_loading
+        visible = running
+      # qml:Main.qml:1749 (Label)
+      ui.Label
+        anchors.centerIn = parent
+        visible = !appController.cover_candidates_loading and coverChooser.candidates.length == = 0
+        text = qsTr("No covers found")
+        color = root.mutedText
+      # qml:Main.qml:1755 (GridView)
+      ui.GridView
+        id = coverGrid
+        anchors.fill = parent
+        clip = true
+        cellWidth = 150
+        cellHeight = 182
+        model = coverChooser.candidates
+        ScrollBar.vertical:
+          # qml:Main.qml:1762 (FadingScrollBar)
+          ui.FadingScrollBar
+        delegate:
+          # qml:Main.qml:1763 (Item)
+          ui.Box
+            mut modelData: Any = None
+            width = coverGrid.cellWidth
+            height = coverGrid.cellHeight
+            # qml:Main.qml:1768 (Rectangle)
+            ui.Rect
+              anchors.fill = parent
+              anchors.margins = 4
+              radius = 6
+              color = candidateHover.hovered ? root.palette.button : "transparent"
+              # qml:Main.qml:1774 (Image)
+              ui.Image
+                id = candidateImage
+                x = 6
+                y = 6
+                width = parent.width - 12
+                height = width
+                source = modelData.url
+                sourceSize.width = 260
+                sourceSize.height = 260
+                fillMode = Image.PreserveAspectFit
+                asynchronous = true
+                mipmap = true
+              # qml:Main.qml:1786 (BusyIndicator)
+              ui.BusyIndicator
+                anchors.centerIn = candidateImage
+                width = 24
+                height = 24
+                running = candidateImage.status == = Image.Loading
+                visible = running
+              # qml:Main.qml:1792 (Label)
+              ui.Label
+                anchors.left = parent.left
+                anchors.right = parent.right
+                anchors.top = candidateImage.bottom
+                anchors.margins = 6
+                text = modelData.source
+                font.pixelSize = 10
+                color = root.mutedText
+                elide = Text.ElideRight
+                horizontalAlignment = Text.AlignHCenter
+              # qml:Main.qml:1803 (HoverHandler)
+              ui.HoverHandler
+                id = candidateHover
+              ToolTip.visible = candidateHover.hovered and modelData.title.length > 0
+              ToolTip.delay = 500
+              ToolTip.text = modelData.title
+              # qml:Main.qml:1807 (MouseArea)
+              ui.MouseArea
+                anchors.fill = parent
+                enabled = candidateImage.status == = Image.Ready
+                cursorShape = Qt.PointingHandCursor
+                onClicked = { appController.choose_cover(modelData.url) coverChooser.close() }
+# qml:Main.qml:1823 (Dialog)
+ui.Dialog
+  id = coverArtDialog
+  anchors.centerIn = parent
+  width = Math.min(480, root.width - 48)
+  height = Math.min(560, root.height - 48)
+  modal = true
+  title = playbackTitle.text.length > 0 ? playbackTitle.text : qsTr("Album cover")
+  closePolicy = Popup.CloseOnEscape | Popup.CloseOnPressOutside
+  contentItem:
+    # qml:Main.qml:1833 (ColumnLayout)
+    ui.Column
+      spacing = 10
+      # qml:Main.qml:1836 (Image)
+      ui.Image
+        Layout.fillWidth = true
+        Layout.fillHeight = true
+        source = appController.current_artwork_path.length > 0 ? "file://" +
+        appController.current_artwork_path = Qt.resolvedUrl("icons/kog.svg")
+        fillMode = Image.PreserveAspectFit
+        mipmap = true
+        asynchronous = true
+        cache = false
+        Accessible.name = qsTr("Album cover enlarged")
+        # qml:Main.qml:1848 (MouseArea)
+        ui.MouseArea
+          anchors.fill = parent
+          onClicked = coverArtDialog.close()
+      # qml:Main.qml:1853 (Label)
+      ui.Label
+        Layout.fillWidth = true
+        horizontalAlignment = Text.AlignHCenter
+        visible = root.footer.trackSubtitle.length > 0
+        text = root.footer.trackSubtitle
+        color = root.palette.placeholderText
+        font.pixelSize = 11
+        elide = Text.ElideRight
+# qml:Main.qml:1865 (Dialog)
+ui.Dialog
+  id = openUrlDialog
+  anchors.centerIn = parent
+  width = Math.min(480, root.width - 48)
+  modal = true
+  title = qsTr("Add URL")
+  standardButtons = Dialog.Ok | Dialog.Cancel
+  closePolicy = Popup.CloseOnEscape
+  # qml:Main.qml:1874
+  def updateAcceptButton -> Any
+    { const button = standardButton(Dialog.Ok) if(button) button.enabled = urlField.acceptableInput }
+  onOpened = { urlField.forceActiveFocus() urlField.selectAll() updateAcceptButton() }
+  onAccepted = { appController.add_url(urlField.text.trim()) urlField.text = "" }
+  contentItem:
+    # qml:Main.qml:1889 (ColumnLayout)
+    ui.Column
+      spacing = 10
+      # qml:Main.qml:1892 (Label)
+      ui.Label
+        Layout.fillWidth = true
+        text = qsTr("Enter an HTTP or HTTPS audio stream or HLS playlist URL.")
+        wrapMode = Text.WordWrap
+      # qml:Main.qml:1897 (TextField)
+      ui.TextField
+        id = urlField
+        Layout.fillWidth = true
+        placeholderText = qsTr("https://example.com/music.m3u8")
+        inputMethodHints = Qt.ImhUrlCharactersOnly | Qt.ImhNoPredictiveText
+        validator:
+          # qml:Main.qml:1903 (RegularExpressionValidator)
+          ui.RegularExpressionValidator
+            regularExpression = / ^ https ? : \ / \ / \ S + $ / i
+        onTextChanged = openUrlDialog.updateAcceptButton()
+        onAccepted = if(acceptableInput) openUrlDialog.accept()
+# qml:Main.qml:1912 (Dialog)
+ui.Dialog
+  id = savePlaylistDialog
+  mut forSelection: bool = false
+  mut pendingText: String = ""
+  # qml:Main.qml:1919
+  def openFor useSelection:Any -> Any
+    { forSelection = useSelection pendingText = "" open() }
+  # qml:Main.qml:1924
+  def updateAcceptButton -> Any
+    { const button = standardButton(Dialog.Ok) if(button) button.enabled = nameField.text.trim().length > 0 }
+  anchors.centerIn = parent
+  width = Math.min(480, root.width - 48)
+  modal = true
+  title = forSelection ? qsTr("Save Selection as Playlist") : qsTr("Save Playlist")
+  standardButtons = Dialog.Ok | Dialog.Cancel
+  closePolicy = Popup.CloseOnEscape
+  onOpened = { nameField.text = pendingText nameField.forceActiveFocus() nameField.selectAll() updateAcceptButton() }
+  onAccepted = { if(savePlaylistDialog.forSelection) appController.save_selection_as_playlist(root.selectedRows.join(","), nameField.text.trim()) else appController.save_pane_as_playlist(nameField.text.trim()) nameField.text = "" }
+  contentItem:
+    # qml:Main.qml:1951 (ColumnLayout)
+    ui.Column
+      spacing = 10
+      # qml:Main.qml:1954 (Label)
+      ui.Label
+        Layout.fillWidth = true
+        text = savePlaylistDialog.forSelection ? qsTr("Name the new playlist. The selected rows are saved into it.") : qsTr("Name the new playlist. It appears at the bottom of the playlists list.")
+        wrapMode = Text.WordWrap
+      # qml:Main.qml:1961 (TextField)
+      ui.TextField
+        id = nameField
+        Layout.fillWidth = true
+        placeholderText = qsTr("Playlist name")
+        maximumLength = 120
+        selectByMouse = true
+        onTextChanged = savePlaylistDialog.updateAcceptButton()
+        onAccepted = if(text.trim().length > 0) savePlaylistDialog.accept()
+# qml:Main.qml:1974 (Dialog)
+ui.Dialog
+  id = duplicatePlaylistDialog
+  mut sourcePid: i64 = - 1
+  mut pendingText: String = ""
+  # qml:Main.qml:1979
+  def openFor suggested:Any -> Any
+    { sourcePid = root.playlistMenuPid pendingText = suggested open() }
+  # qml:Main.qml:1984
+  def updateAcceptButton -> Any
+    { const button = standardButton(Dialog.Ok) if(button) button.enabled = duplicateNameField.text.trim().length > 0 }
+  anchors.centerIn = parent
+  width = Math.min(480, root.width - 48)
+  modal = true
+  title = qsTr("Duplicate Playlist")
+  standardButtons = Dialog.Ok | Dialog.Cancel
+  closePolicy = Popup.CloseOnEscape
+  onOpened = { duplicateNameField.text = pendingText duplicateNameField.forceActiveFocus() duplicateNameField.selectAll() updateAcceptButton() }
+  onAccepted = { appController.duplicate_playlist(sourcePid, duplicateNameField.text.trim()) duplicateNameField.text = "" }
+  contentItem:
+    # qml:Main.qml:2008 (ColumnLayout)
+    ui.Column
+      spacing = 10
+      # qml:Main.qml:2011 (Label)
+      ui.Label
+        Layout.fillWidth = true
+        text = qsTr("Name the duplicate. It appears at the bottom of the playlists list.")
+        wrapMode = Text.WordWrap
+      # qml:Main.qml:2016 (TextField)
+      ui.TextField
+        id = duplicateNameField
+        Layout.fillWidth = true
+        placeholderText = qsTr("Playlist name")
+        maximumLength = 120
+        selectByMouse = true
+        onTextChanged = duplicatePlaylistDialog.updateAcceptButton()
+        onAccepted = if(text.trim().length > 0) duplicatePlaylistDialog.accept()
+# qml:Main.qml:2029 (Dialog)
+ui.Dialog
+  id = clearHistoryConfirmDialog
+  anchors.centerIn = parent
+  width = Math.min(480, root.width - 48)
+  modal = true
+  title = qsTr("Clear History")
+  closePolicy = Popup.CloseOnEscape
+  onAccepted = appController.clear_history()
+  contentItem:
+    # qml:Main.qml:2037 (Label)
+    ui.Label
+      text = qsTr("Clear your listening history? The Home mixes learn what you like from it, so they start over.")
+      wrapMode = Text.WordWrap
+  footer:
+    # qml:Main.qml:2041 (RowLayout)
+    ui.Row
+      spacing = 8
+      # qml:Main.qml:2043 (Item)
+      ui.Box
+        Layout.fillWidth = true
+      # qml:Main.qml:2044 (Button)
+      ui.Button
+        text = qsTr("Cancel")
+        icon.name = "dialog-cancel"
+        onClicked = clearHistoryConfirmDialog.reject()
+      # qml:Main.qml:2049 (Button)
+      ui.Button
+        text = qsTr("Clear")
+        icon.name = "edit-clear-history"
+        onClicked = clearHistoryConfirmDialog.accept()
+# qml:Main.qml:2057 (Dialog)
+ui.Dialog
+  id = deletePlaylistConfirmDialog
+  mut deleteIds: Any = []
+  # qml:Main.qml:2062
+  def openFor ids:Any -> Any
+    { deleteIds = ids open() }
+  anchors.centerIn = parent
+  width = Math.min(480, root.width - 48)
+  modal = true
+  title = qsTr("Delete Playlists")
+  closePolicy = Popup.CloseOnEscape
+  onAccepted = { for(const pid of deleteIds) appController.delete_playlist(pid) deleteIds =[] }
+  contentItem:
+    # qml:Main.qml:2078 (ColumnLayout)
+    ui.Column
+      spacing = 10
+      # qml:Main.qml:2081 (Label)
+      ui.Label
+        Layout.fillWidth = true
+        text = deletePlaylistConfirmDialog.deleteIds.length == = 1 ? qsTr("Delete this playlist? Its songs stay in your library.") : qsTr("Delete %n playlists? Their songs stay in your library.", "", deletePlaylistConfirmDialog.deleteIds.length)
+        wrapMode = Text.WordWrap
+  footer:
+    # qml:Main.qml:2090 (RowLayout)
+    ui.Row
+      spacing = 8
+      # qml:Main.qml:2093 (Item)
+      ui.Box
+        Layout.fillWidth = true
+      # qml:Main.qml:2094 (Button)
+      ui.Button
+        text = qsTr("Cancel")
+        icon.name = "dialog-cancel"
+        onClicked = deletePlaylistConfirmDialog.reject()
+      # qml:Main.qml:2099 (Button)
+      ui.Button
+        text = qsTr("Delete")
+        icon.name = "edit-delete"
+        onClicked = deletePlaylistConfirmDialog.accept()
+# qml:Main.qml:2108 (Action)
+ui.Action
+  id = removeSelectedAction
+  objectName = "editRemoveAction"
+  text = qsTr("Remove Selected")
+  icon.name = "edit-delete"
+  shortcut = StandardKey.Delete
+  enabled = root.playlistWorkspace.active == = "queue" ? root.selectedRows.length > 0 : !!root.playlistWorkspace.actions.remove
+  onTriggered = { if(root.playlistWorkspace.active == = "queue") root.removeSelectedTracks() else appController.workspace_command(JSON.stringify({ op : "remove" })) }
+# qml:Main.qml:2121 (Action)
+ui.Action
+  id = selectAllAction
+  objectName = "editSelectAllAction"
+  text = qsTr("Select All")
+  icon.name = "edit-select-all"
+  shortcut = StandardKey.SelectAll
+  enabled = root.playlistWorkspace.active == = "queue" ? appController.playlist_count > 0 : !!root.playlistWorkspace.actions.select_all
+  onTriggered = { if(root.playlistWorkspace.active != = "queue") { const editor = playlistEditors.active(); if(editor) editor.selectAll(); return } const rows =[] for(let index = 0; index < appController.playlist_count; + + index) rows.push(index) root.setPlaylistSelection(rows, rows[0], rows[0]) }
+# qml:Main.qml:2137 (Action)
+ui.Action
+  id = savePlaylistAction
+  text = qsTr("Save As…")
+  icon.name = "document-save-as"
+  shortcut = StandardKey.Save
+  enabled = appController.playlist_count > 0 and root.playlistWorkspace.active == = "queue"
+  onTriggered = appController.save_playlist()
+# qml:Main.qml:2146 (Action)
+ui.Action
+  id = saveSelectionAction
+  text = qsTr("Save Selection As…")
+  icon.name = "document-save-as"
+  enabled = root.playlistWorkspace.active == = "queue" and root.selectedRows.length > 0
+  onTriggered = appController.save_playlist_selection(root.selectedRows.join(","))
+# qml:Main.qml:2155 (Action)
+ui.Action
+  id = importPlaylistsAction
+  text = qsTr("Import Playlists…")
+  icon.name = "document-import"
+  onTriggered = appController.import_playlists()
+# qml:Main.qml:2162 (Action)
+ui.Action
+  id = editTagsAction
+  text = qsTr("Edit Tags…")
+  icon.name = "document-edit"
+  shortcut = "Ctrl+Shift+E"
+  enabled = root.playlistWorkspace.active == = "queue" and root.selectedRows.length > 0
+  onTriggered = tagEditor.openForRows(root.selectedRows)
+# qml:Main.qml:2171 (Action)
+ui.Action
+  id = toggleQueueAction
+  text = root.selectedQueueState == = "all" ? qsTr("Remove from Queue") :(root.selectedQueueState == = "mixed" ? qsTr("Toggle Queue") : qsTr("Add to Queue"))
+  icon.name = root.selectedQueueState == = "all" ?
+  list-remove = "list-add"
+  enabled = root.playlistWorkspace.active == = "queue" and root.selectedRows.length > 0
+  onTriggered = appController.toggle_queue(root.selectedRows.join(","))
+# qml:Main.qml:2185 (Action)
+ui.Action
+  id = stopAfterSelectionAction
+  text = root.selectedStopAfterState == = "all" ? qsTr("Clear Stop After") :(root.selectedStopAfterState == = "mixed" ? qsTr("Toggle Stop After") : qsTr("Stop After Selection"))
+  icon.name = "media-playback-stop"
+  enabled = root.playlistWorkspace.active == = "queue" and root.selectedRows.length > 0
+  onTriggered = appController.toggle_stop_after(root.selectedRows.join(","))
+# qml:Main.qml:2197 (Action)
+ui.Action
+  id = clearQueueAction
+  text = qsTr("Clear Queue")
+  icon.name = "edit-clear-list"
+  enabled = appController.queue_count > 0
+  onTriggered = appController.clear_queue()
+# qml:Main.qml:2205 (Action)
+ui.Action
+  id = clearPlaylistAction
+  objectName = "editClearAction"
+  text = root.playlistWorkspace.active == = "queue" ? qsTr("Clear Play Queue") : qsTr("Clear Playlist")
+  icon.name = "edit-clear-list"
+  enabled = !!root.playlistWorkspace.actions.clear
+  onTriggered = { appController.workspace_command(JSON.stringify({ op : "clear" })) }
+# qml:Main.qml:2216 (Action)
+ui.Action
+  id = undoQueueAppendAction
+  objectName = "editUndoAction"
+  text = qsTr("Undo")
+  icon.name = "edit-undo"
+  shortcut = StandardKey.Undo
+  enabled = !!root.playlistWorkspace.actions.undo
+  onTriggered = appController.workspace_command(JSON.stringify({ op : "undo" }
+# qml:Main.qml:2225 (Shortcut)
+ui.Shortcut
+  id = moveUpShortcut
+  sequence = "Alt+Up"
+  enabled = !!root.playlistWorkspace.actions.move_up
+  onActivated = appController.workspace_command(JSON.stringify({ op : "nudge", delta : - 1 }
+# qml:Main.qml:2231 (Shortcut)
+ui.Shortcut
+  id = moveDownShortcut
+  sequence = "Alt+Down"
+  enabled = !!root.playlistWorkspace.actions.move_down
+  onActivated = appController.workspace_command(JSON.stringify({ op : "nudge", delta : 1 }
+# qml:Main.qml:2237 (Action)
+ui.Action
+  id = redoQueueAppendAction
+  objectName = "editRedoAction"
+  text = qsTr("Redo")
+  icon.name = "edit-redo"
+  shortcut = StandardKey.Redo
+  enabled = !!root.playlistWorkspace.actions.redo
+  onTriggered = appController.workspace_command(JSON.stringify({ op : "redo" }
+# qml:Main.qml:2247 (KogMenu)
+ui.KogMenu
+  id = playlistContextMenu
+  # qml:Main.qml:2249 (KogMenuItem)
+  ui.KogMenuItem
+    text = qsTr("Play")
+    icon.name = "media-playback-start"
+    enabled = root.selectedRow >= 0
+    onTriggered = appController.play_index(root.selectedRow)
+  # qml:Main.qml:2255 (KogMenuSeparator)
+  ui.KogMenuSeparator
+  # qml:Main.qml:2256 (KogMenuItem)
+  ui.KogMenuItem
+    text = qsTr("Show in File Tree")
+    icon.name = "folder-open"
+    enabled = root.selectedRow >= 0
+    onTriggered = root.showInFileTree(String(appController.track_value_at(root.selectedRow, "path")))
+  # qml:Main.qml:2263 (KogMenuItem)
+  ui.KogMenuItem
+    action = toggleQueueAction
+  # qml:Main.qml:2264 (KogMenuItem)
+  ui.KogMenuItem
+    action = stopAfterSelectionAction
+  # qml:Main.qml:2265 (KogMenuItem)
+  ui.KogMenuItem
+    action = removeSelectedAction
+    icon.name = "edit-delete"
+  # qml:Main.qml:2266 (KogMenuItem)
+  ui.KogMenuItem
+    action = undoQueueAppendAction
+  # qml:Main.qml:2267 (KogMenuItem)
+  ui.KogMenuItem
+    action = redoQueueAppendAction
+  # qml:Main.qml:2268 (KogMenuSeparator)
+  ui.KogMenuSeparator
+  # qml:Main.qml:2269 (KogMenuItem)
+  ui.KogMenuItem
+    action = saveSelectionAction
+  # qml:Main.qml:2270 (KogMenuItem)
+  ui.KogMenuItem
+    action = importPlaylistsAction
+  # qml:Main.qml:2271 (KogMenuItem)
+  ui.KogMenuItem
+    action = editTagsAction
+  # qml:Main.qml:2272 (KogMenuItem)
+  ui.KogMenuItem
+    offline: Any = playlistContextMenu.visible and root.selectedRows.length > 0 ? JSON.parse(appController.offline_rows(root.selectedRows.join(","))) :
+    (:
+      remote = 0, saved : 0
+    text = offline.saved > 0 and offline.saved == = offline.remote ? qsTr("Remove Offline Copy") : qsTr("Download for Offline")
+    icon.name = offline.saved > 0 and offline.saved == = offline.remote ? "edit-delete" : "download"
+    visible = offline.remote > 0
+    height = visible ? implicitHeight : 0
+    onTriggered = { if(offline.saved > 0 and offline.saved == = offline.remote) { appController.remove_offline(root.selectedRows.join(",")) } else { appController.download_offline(root.selectedRows.join(",")) offlineTimer.start() } }
+  # qml:Main.qml:2288 (KogMenuItem)
+  ui.KogMenuItem
+    text = qsTr("Export…")
+    icon.name = "document-export"
+    enabled = root.playlistWorkspace.active == = "queue" and root.selectedRows.length > 0
+    onTriggered = exportDialog.openFor(root.selectedRows)
+  # qml:Main.qml:2294 (KogMenuItem)
+  ui.KogMenuItem
+    text = qsTr("Blacklist Song")
+    icon.name = "list-remove"
+    enabled = root.selectedRows.length > 0
+    onTriggered = appController.blacklist_pane_selection(root.selectedRows.join(","), false)
+  # qml:Main.qml:2301 (KogMenuItem)
+  ui.KogMenuItem
+    text = qsTr("Blacklist Folder")
+    icon.name = "edit-delete"
+    enabled = root.selectedRows.length > 0
+    onTriggered = appController.blacklist_pane_selection(root.selectedRows.join(","), true)
+  # qml:Main.qml:2308 (KogMenuSeparator)
+  ui.KogMenuSeparator
+  # qml:Main.qml:2309 (KogMenuItem)
+  ui.KogMenuItem
+    text = qsTr("Select All")
+    icon.name = "edit-select-all"
+    enabled = appController.playlist_count > 0
+    onTriggered = selectAllAction.trigger()
+  # qml:Main.qml:2315 (KogMenuItem)
+  ui.KogMenuItem
+    action = clearPlaylistAction
+# qml:Main.qml:2318 (KogMenu)
+ui.KogMenu
+  id = treeContextMenu
+  # qml:Main.qml:2321 (KogMenuItem)
+  ui.KogMenuItem
+    text = qsTr("Use as Tree Root")
+    icon.name = "folder-open"
+    enabled = root.treeSelectedPaths.length <= 1 and fileTreeModel.is_path_directory(root.treeContextPath)
+    onTriggered = root.useTreeRoot(root.treeContextPath)
+  # qml:Main.qml:2328 (KogMenuSeparator)
+  ui.KogMenuSeparator
+  # qml:Main.qml:2329 (KogMenuItem)
+  ui.KogMenuItem
+    text = qsTr("Add to Playlist")
+    icon.name = "list-add"
+    onTriggered = root.addTreeSelection(root.treeContextPath, false)
+  # qml:Main.qml:2334 (KogMenuItem)
+  ui.KogMenuItem
+    text = qsTr("Blacklist Song")
+    icon.name = "list-remove"
+    enabled = !fileTreeModel.is_path_directory(root.treeContextPath)
+    onTriggered = appController.blacklist_tree_paths(JSON.stringify(root.selectedTreePathsFor(root.treeContextPath)), false)
+  # qml:Main.qml:2341 (KogMenuItem)
+  ui.KogMenuItem
+    text = qsTr("Blacklist Folder")
+    icon.name = "edit-delete"
+    enabled = fileTreeModel.is_path_directory(root.treeContextPath)
+    onTriggered = appController.blacklist_tree_paths(JSON.stringify(root.selectedTreePathsFor(root.treeContextPath)), true)
+  # qml:Main.qml:2348 (KogMenuItem)
+  ui.KogMenuItem
+    text = qsTr("Delete…")
+    icon.name = "edit-delete"
+    enabled = root.treeSelectedPaths.length > 0
+    onTriggered = { const paths = root.selectedTreePathsFor(root.treeContextPath).filter(path => path.length > 0) if(paths.length > 0) treeDeleteConfirmDialog.openFor(paths) }
+# qml:Main.qml:2361 (KogMenu)
+ui.KogMenu
+  id = playlistMenu
+  # qml:Main.qml:2364 (KogMenuItem)
+  ui.KogMenuItem
+    objectName = "openPlaylistTabMenuItem"
+    text = qsTr("Open in Tab")
+    icon.name = "tab-new"
+    onTriggered = root.openSelectedPlaylists()
+  # qml:Main.qml:2370 (KogMenuItem)
+  ui.KogMenuItem
+    objectName = "appendPlaylistMenuItem"
+    text = root.appendPlaylistLabel
+    icon.name = "list-add"
+    enabled = root.canAppendToTab(root.playlistWorkspace.active)
+    onTriggered = root.appendPlaylists(root.orderedSelectedPlaylistIds(), root.playlistWorkspace.active)
+  # qml:Main.qml:2377 (KogMenuSeparator)
+  ui.KogMenuSeparator
+  # qml:Main.qml:2378 (KogMenuItem)
+  ui.KogMenuItem
+    text = qsTr("Play")
+    icon.name = "media-playback-start"
+    onTriggered = { const ids = root.orderedSelectedPlaylistIds() for(let index = 0; index < ids.length; + + index) appController.enqueue_playlist(ids[index], index == = ids.length - 1) }
+  # qml:Main.qml:2387 (KogMenuItem)
+  ui.KogMenuItem
+    text = qsTr("Replace Play Queue")
+    icon.name = "document-open"
+    onTriggered = appController.load_playlist_into_pane(root.playlistMenuPid)
+  # qml:Main.qml:2392 (KogMenuItem)
+  ui.KogMenuItem
+    text = qsTr("Clear History")
+    icon.name = "edit-clear-history"
+    visible = root.playlistMenuPid == = - 9000
+    height = visible ? implicitHeight : 0
+    onTriggered = clearHistoryConfirmDialog.open()
+  # qml:Main.qml:2399 (KogMenuItem)
+  ui.KogMenuItem
+    text = qsTr("Remove Missing Files")
+    icon.name = "edit-clear"
+    enabled = root.playlistMenuPid > 0
+    onTriggered = appController.prune_missing_playlist_entries(root.playlistMenuPid)
+  # qml:Main.qml:2405 (KogMenuSeparator)
+  ui.KogMenuSeparator
+  # qml:Main.qml:2406 (KogMenuItem)
+  ui.KogMenuItem
+    text = qsTr("Rename")
+    icon.name = "edit-rename"
+    enabled = root.playlistMenuPid > 0
+    onTriggered = root.renamingPlaylistId = root.playlistMenuPid
+  # qml:Main.qml:2412 (KogMenuItem)
+  ui.KogMenuItem
+    text = qsTr("Duplicate")
+    icon.name = "edit-copy"
+    enabled = root.playlistMenuPid > 0
+    onTriggered = { const row = root.playlistsModelItems().find(item => item.pid == = root.playlistMenuPid) duplicatePlaylistDialog.openFor(row ? row.name + qsTr(" copy") : "") }
+  # qml:Main.qml:2423 (KogMenuItem)
+  ui.KogMenuItem
+    text = qsTr("Export as m3u…")
+    icon.name = "document-save-as"
+    onTriggered = appController.export_playlist(root.playlistMenuPid)
+  # qml:Main.qml:2428 (KogMenuItem)
+  ui.KogMenuItem
+    text = qsTr("Import Playlists…")
+    icon.name = "document-open"
+    onTriggered = appController.import_playlists()
+  # qml:Main.qml:2433 (KogMenuSeparator)
+  ui.KogMenuSeparator
+  # qml:Main.qml:2434 (KogMenuItem)
+  ui.KogMenuItem
+    text = qsTr("Delete…")
+    icon.name = "edit-delete"
+    enabled = root.playlistMenuPid > 0
+    onTriggered = { const ids = root.orderedSelectedPlaylistIds().filter(pid => pid > 0) if(ids.length > 0) deletePlaylistConfirmDialog.openFor(ids) else if(root.playlistMenuPid > 0) deletePlaylistConfirmDialog.openFor([root.playlistMenuPid]) }
+# qml:Main.qml:2453 (Action)
+ui.Action
+  id = addFilesAction
+  text = qsTr("Add Files…")
+  icon.name = "document-open"
+  shortcut = StandardKey.Open
+  onTriggered = appController.open_audio_files()
+# qml:Main.qml:2454 (Action)
+ui.Action
+  id = addUrlAction
+  text = qsTr("Add URL…")
+  icon.name = "network-connect"
+  shortcut = "Ctrl+Shift+O"
+  onTriggered = openUrlDialog.open()
+# qml:Main.qml:2455 (Action)
+ui.Action
+  id = editClearSelection
+  objectName = "editClearSelection"
+  text = qsTr("Clear Selection")
+  icon.name = "edit-select-none"
+  enabled = !!root.playlistWorkspace.actions.clear_selection
+  onTriggered = appController.workspace_command(JSON.stringify({ op : "selection", command : { op : "clear" } }
+# qml:Main.qml:2463 (Action)
+ui.Action
+  id = editMoveUp
+  objectName = "editMoveUp"
+  text = qsTr("Move Up")
+  icon.name = "go-up"
+  enabled = moveUpShortcut.enabled
+  onTriggered = moveUpShortcut.activated()
+# qml:Main.qml:2471 (Action)
+ui.Action
+  id = editMoveDown
+  objectName = "editMoveDown"
+  text = qsTr("Move Down")
+  icon.name = "go-down"
+  enabled = moveDownShortcut.enabled
+  onTriggered = moveDownShortcut.activated()
+# qml:Main.qml:2479 (Action)
+ui.Action
+  id = editSaveAction
+  objectName = "editSaveAction"
+  text = qsTr("Save Changes")
+  icon.name = "document-save"
+  shortcut = StandardKey.Save
+  enabled = root.playlistWorkspace.active != = "queue" and !!root.playlistWorkspace.actions.save
+  onTriggered = appController.workspace_command(JSON.stringify({ op : "save" }
+# qml:Main.qml:2488 (Action)
+ui.Action
+  id = editReload
+  objectName = "editReload"
+  text = qsTr("Reload Saved Playlist")
+  icon.name = "view-refresh"
+  enabled = !!root.playlistWorkspace.actions.reload
+  onTriggered = appController.workspace_command(JSON.stringify({ op : "reload" }
+# qml:Main.qml:2496 (Action)
+ui.Action
+  id = showFileTreeAction
+  text = qsTr("Show File Tree")
+  icon.name = "view-list-tree"
+  shortcut = "Ctrl+D"
+  checkable = true
+  checked = root.sidebarVisible
+  onTriggered = root.sidebarVisible = checked
+# qml:Main.qml:2505 (Action)
+ui.Action
+  id = infoInspectorAction
+  text = qsTr("Show Info Inspector")
+  icon.name = "dialog-information"
+  shortcut = "Ctrl+I"
+  onTriggered = infoInspector.show()
+# qml:Main.qml:2506 (Action)
+ui.Action
+  id = equalizerAction
+  text = qsTr("Show Equalizer")
+  icon.name = "view-media-equalizer"
+  shortcut = "Ctrl+E"
+  onTriggered = equalizerWindow.visible ? equalizerWindow.hide() : equalizerWindow.show()
+# qml:Main.qml:2507 (Action)
+ui.Action
+  id = lyricsAction
+  text = qsTr("Show Lyrics")
+  icon.name = "view-media-lyrics"
+  shortcut = "Ctrl+Shift+L"
+  onTriggered = lyricsWindow.show()
+# qml:Main.qml:2508 (Action)
+ui.Action
+  id = miniPlayerAction
+  text = qsTr("Show Mini Player")
+  icon.name = "view-restore"
+  shortcut = "Ctrl+Shift+M"
+  onTriggered = root.showMiniPlayer()
+# qml:Main.qml:2509 (Action)
+ui.Action
+  id = visualizerAction
+  text = qsTr("Visualizer")
+  icon.name = "view-media-visualization"
+  shortcut = "Ctrl+Shift+V"
+  onTriggered = visualizerWindow.visible ? visualizerWindow.hide() : visualizerWindow.show()
+# qml:Main.qml:2510 (Action)
+ui.Action
+  id = channelKeysTrackerAction
+  text = qsTr("Channel Keyboards + Tracker")
+  icon.name = "object-columns"
+  shortcut = "Ctrl+Shift+I"
+  onTriggered = channelInspector.visible and channelInspector.mode == = 2 ? channelInspector.hide() : channelInspector.showMode(2)
+# qml:Main.qml:2511 (Action)
+ui.Action
+  id = playPauseAction
+  text = qsTr("Play/Pause")
+  icon.name = "media-playback-start"
+  shortcut = "Space"
+  onTriggered = appController.play_pause()
+# qml:Main.qml:2512 (Action)
+ui.Action
+  id = stopAction
+  text = qsTr("Stop")
+  icon.name = "media-playback-stop"
+  shortcut = "Ctrl+."
+  onTriggered = appController.stop()
+# qml:Main.qml:2513 (Action)
+ui.Action
+  id = previousAction
+  text = qsTr("Previous")
+  icon.name = "media-skip-backward"
+  shortcut = "Ctrl+Left"
+  onTriggered = appController.previous()
+# qml:Main.qml:2514 (Action)
+ui.Action
+  id = nextAction
+  text = qsTr("Next")
+  icon.name = "media-skip-forward"
+  shortcut = "Ctrl+Right"
+  onTriggered = appController.next()
+# qml:Main.qml:2515 (Action)
+ui.Action
+  id = preferencesAction
+  text = qsTr("Preferences…")
+  icon.name = "configure"
+  shortcut = "Ctrl+,"
+  onTriggered = preferences.show()
+# qml:Main.qml:2516 (Action)
+ui.Action
+  id = quitAction
+  text = qsTr("Quit Kog")
+  icon.name = "application-exit"
+  shortcut = StandardKey.Quit
+  onTriggered = root.quitKog()
+# qml:Main.qml:2519 (function)
+ui.function
+# qml:Main.qml:2519 (menuItemFor)
+ui.menuItemFor
+# qml:Main.qml:2519 (()
+ui.(
+# qml:Main.qml:2519 (id)
+ui.id
+# qml:Main.qml:2519 (,)
+ui.,
+# qml:Main.qml:2519 (action)
+ui.action
+# qml:Main.qml:2519 (,)
+ui.,
+# qml:Main.qml:2519 (shortcut)
+ui.shortcut
+# qml:Main.qml:2519 ())
+ui.)
+  return:
+    id = id, text : action.text, enabled : action.enabled, shortcut : shortcut or "",
+    icon = action.icon.name, checkable : action.checkable, checked : action.checked
+# qml:Main.qml:2523 (function)
+ui.function
+# qml:Main.qml:2523 (menuChoice)
+ui.menuChoice
+# qml:Main.qml:2523 (()
+ui.(
+# qml:Main.qml:2523 (id)
+ui.id
+# qml:Main.qml:2523 (,)
+ui.,
+# qml:Main.qml:2523 (text)
+ui.text
+# qml:Main.qml:2523 (,)
+ui.,
+# qml:Main.qml:2523 (icon)
+ui.icon
+# qml:Main.qml:2523 (,)
+ui.,
+# qml:Main.qml:2523 (checked)
+ui.checked
+# qml:Main.qml:2523 (,)
+ui.,
+# qml:Main.qml:2523 (enabled)
+ui.enabled
+# qml:Main.qml:2523 ())
+ui.)
+  return:
+    id = id, text : text, icon : icon, checkable : true, checked : checked, enabled : enabled != = false
+# qml:Main.qml:2526 (readonly)
+ui.readonly
+# qml:Main.qml:2526 (property)
+ui.property
+# qml:Main.qml:2526 (var)
+ui.var
+# qml:Main.qml:2526 (menuActions)
+ui.menuActions
+# qml:Main.qml:2526 (:)
+ui.:
+# qml:Main.qml:2526 (()
+ui.(
+  file.addFiles = addFilesAction, "file.addUrl" : addUrlAction,
+  file.saveAs = savePlaylistAction, "file.saveSelection" : saveSelectionAction,
+  file.importPlaylists = importPlaylistsAction,
+  edit.undo = undoQueueAppendAction, "edit.redo" : redoQueueAppendAction,
+  edit.selectAll = selectAllAction, "edit.clearSelection" : editClearSelection,
+  edit.remove = removeSelectedAction, "edit.clear" : clearPlaylistAction,
+  edit.moveUp = editMoveUp, "edit.moveDown" : editMoveDown, "edit.tags" : editTagsAction,
+  edit.save = editSaveAction, "edit.reload" : editReload,
+  view.fileTree = showFileTreeAction, "view.info" : infoInspectorAction,
+  view.equalizer = equalizerAction, "view.lyrics" : lyricsAction,
+  view.miniPlayer = miniPlayerAction, "view.visualizer" : visualizerAction,
+  view.channelKeysTracker = channelKeysTrackerAction,
+  play.playPause = playPauseAction, "play.stop" : stopAction,
+  play.previous = previousAction, "play.next" : nextAction,
+  play.toggleQueue = toggleQueueAction, "play.stopAfter" : stopAfterSelectionAction,
+  play.clearQueue = clearQueueAction,
+  kog.preferences = preferencesAction, "kog.quit" : quitAction
+# qml:Main.qml:2544 ())
+ui.)
+# qml:Main.qml:2545 (readonly)
+ui.readonly
+# qml:Main.qml:2545 (property)
+ui.property
+# qml:Main.qml:2545 (var)
+ui.var
+# qml:Main.qml:2545 (menuModel)
+ui.menuModel
+# qml:Main.qml:2545 (:)
+ui.:
+  ||:
+  ) = tab.name, tab.key == = "queue" ?
+  media-playlist-play = "view-media-playlist", tab.key == = workspace.active)) return[{ title : qsTr("Kog"), icon : "applications-multimedia", items :[{ id : "kog.about", text : qsTr("About Kog…"), icon : "help-about", shortcut : "F1" }, { separator : true, inWindow : false }, menuItemFor("kog.preferences", preferencesAction, "Ctrl+,"), { separator : true, inWindow : false }, menuItemFor("kog.quit", quitAction, "Ctrl+Q")] }
+  ,:
+    title = qsTr("File"), icon : "folder-music", inline : true, items :[menuItemFor("file.addFiles", addFilesAction, "Ctrl+O"), menuItemFor("file.addUrl", addUrlAction, "Ctrl+Shift+O"), { id : "file.connect", text : qsTr("Connect to Server…"), icon : "network-server" }
+    id = "file.musicFolder", text : qsTr("Choose Music Folder…"), icon : "folder-open"
+  ,:
+    separator = true
+# qml:Main.qml:2572 (,)
+ui.,
+  title = qsTr("Edit"), icon : "document-edit", items :[menuItemFor("edit.undo", undoQueueAppendAction, "Ctrl+Z"), menuItemFor("edit.redo", redoQueueAppendAction, "Ctrl+Shift+Z"), { separator : true }
+  ,:
+    id = "edit.search", text : qsTr("Search Playlist"), icon : "edit-find"
+  ,:
+    separator = true
+  ,:
+    id = "edit.addPlayQueue", text : qsTr("Add Play Queue"), icon : "media-playlist-append", enabled : !!actions.add_play_queue
+  ,:
+    id = "edit.addQueueSelection", text : qsTr("Add Queue Selection"), icon : "list-add", enabled : !!actions.add_queue_selection
+# qml:Main.qml:2590 (,)
+ui.,
+  title = qsTr("View"), icon : "view-visible", items : tabs.concat([{ separator : true }
+  ,:
+    separator = true
+  ,:
+    id = "view.refreshTree", text : qsTr("Refresh File Tree"), icon : "view-refresh", shortcut : "F5", enabled : root.sidebarVisible
+  ,:
+    id = "view.skins", text : qsTr("Winamp Skins…"), icon : "preferences-desktop-theme"
+  ,:
+    id = "view.colors", text : qsTr("Colors"), icon : "color-management", items :[menuChoice("view.colors.system", qsTr("Follow the System"), "computer", KogAppearance.mode == = "system"), menuChoice("view.colors.light", qsTr("Light"), "brightness-high", KogAppearance.mode == = "light"), menuChoice("view.colors.dark", qsTr("Dark"), "brightness-low", KogAppearance.mode == = "dark")]
+  ,:
+    separator = true
+  ,:
+    id = "view.channelKeys", text : qsTr("Channel Keyboards"), icon : "input-keyboard"
+  ,:
+    id = "view.channelTracker", text : qsTr("Channel Tracker"), icon : "view-list-text"
+  ,:
+    id = "view.mml", text : qsTr("MML Score"), icon : "text-x-generic"
+  ,:
+    id = "view.pianoRoll", text : qsTr("Piano Roll"), icon : "audio-midi"
+# qml:Main.qml:2619 (,)
+ui.,
+  title = qsTr("Playback"), icon : "media-playback-start", items :[{ id : "play.playPause", text : playing ? qsTr("Pause") : qsTr("Play"), icon : playing ? "media-playback-pause" : "media-playback-start", shortcut : "Space", enabled : root.transportReady }
+  ,:
+    id = "play.stop", text : qsTr("Stop"), icon : "media-playback-stop", shortcut : "Ctrl+.", enabled : root.hasLoadedTrack
+  ,:
+    separator = true
+  ,:
+    id = "play.previous", text : qsTr("Previous"), icon : "media-skip-backward", shortcut : "Ctrl+Left", enabled : root.playableCount > 0
+  ,:
+    id = "play.next", text : qsTr("Next"), icon : "media-skip-forward", shortcut : "Ctrl+Right", enabled : root.playableCount > 0 or appController.radio_active
+  ,:
+    separator = true
+  ,:
+    id = "play.shuffle", text : qsTr("Shuffle"), icon : "media-playlist-shuffle", items :[menuChoice("play.shuffle.off", qsTr("Off"), "media-playlist-normal", appController.shuffle_mode == = "off"), menuChoice("play.shuffle.albums", qsTr("Albums"), "media-random-albums-amarok", appController.shuffle_mode == = "albums"), menuChoice("play.shuffle.all", qsTr("All Tracks"), "media-random-tracks-amarok", appController.shuffle_mode == = "all"), menuChoice("play.shuffle.spread", qsTr("All Tracks, Albums Spread Apart"), "distribute-horizontal", appController.shuffle_mode == = "spread")]
+  ,:
+    id = "play.repeat", text : qsTr("Repeat"), icon : "media-playlist-repeat", items :[menuChoice("play.repeat.off", qsTr("Off"), "media-repeat-none", appController.repeat_mode == = "off"), menuChoice("play.repeat.one", qsTr("One Track"), "media-repeat-single", appController.repeat_mode == = "one"), menuChoice("play.repeat.album", qsTr("Album"), "media-repeat-album-amarok", appController.repeat_mode == = "album"), menuChoice("play.repeat.all", qsTr("All Tracks"), "media-repeat-all", appController.repeat_mode == = "all")]
+  ,:
+    id = "play.reshuffle", text : qsTr("Reshuffle Radio"), icon : "view-refresh", enabled : appController.radio_active
+  ,:
+    separator = true
+  ,:
+    separator = true
+  ,:
+    id = "play.notification", text : qsTr("Show Now Playing Notification"), icon : "notifications", enabled : root.hasLoadedTrack
+# qml:Main.qml:2648 (,)
+ui.,
+  title = qsTr("Window"), icon : "window", inWindow : false, items :[{ id : "window.minimize", text : qsTr("Minimize"), icon : "window-minimize" }
+  ,:
+    id = "window.maximize", text : maximized ? qsTr("Restore") : qsTr("Maximize"),
+    icon = maximized ? "window-restore" : "window-maximize"
+  ,:
+    separator = true
+  ,:
+    id = "window.close", text : qsTr("Close Window"), icon : "window-close"
+# qml:Main.qml:2655 (,)
+ui.,
+  title = qsTr("Help"), icon : "system-help", inWindow : false, items :[{ id : "help.mml", text : qsTr("MML Guide"), icon : "help-contents" }
+  ,:
+    id = "help.about", text : qsTr("About Kog…"), icon : "help-about", shortcut : "F1"
+# qml:Main.qml:2660 (])
+ui.]
+# qml:Main.qml:2661 (})
+ui.}
+# qml:Main.qml:2663 (function)
+ui.function
+# qml:Main.qml:2663 (menuAction)
+ui.menuAction
+# qml:Main.qml:2663 (()
+ui.(
+# qml:Main.qml:2663 (id)
+ui.id
+# qml:Main.qml:2663 (,)
+ui.,
+# qml:Main.qml:2663 (target)
+ui.target
+# qml:Main.qml:2663 ())
+ui.)
+  ):
+  ):
+    op = "focus", key : id.slice(9)
+# qml:Main.qml:2674 (if)
+ui.if
+# qml:Main.qml:2674 (()
+ui.(
+# qml:Main.qml:2674 (id.startsWith)
+ui.id.startsWith
+# qml:Main.qml:2674 (()
+ui.(
+# qml:Main.qml:2674 (view.mode.)
+ui.view.mode.
+# qml:Main.qml:2674 ())
+ui.)
+# qml:Main.qml:2674 ())
+ui.)
+# qml:Main.qml:2678 (if)
+ui.if
+# qml:Main.qml:2678 (()
+ui.(
+# qml:Main.qml:2678 (id.startsWith)
+ui.id.startsWith
+# qml:Main.qml:2678 (()
+ui.(
+# qml:Main.qml:2678 (view.colors.)
+ui.view.colors.
+# qml:Main.qml:2678 ())
+ui.)
+# qml:Main.qml:2678 ())
+ui.)
+# qml:Main.qml:2682 (if)
+ui.if
+# qml:Main.qml:2682 (()
+ui.(
+# qml:Main.qml:2682 (id.startsWith)
+ui.id.startsWith
+# qml:Main.qml:2682 (()
+ui.(
+# qml:Main.qml:2682 (play.shuffle.)
+ui.play.shuffle.
+# qml:Main.qml:2682 ())
+ui.)
+# qml:Main.qml:2682 ())
+ui.)
+# qml:Main.qml:2686 (if)
+ui.if
+# qml:Main.qml:2686 (()
+ui.(
+# qml:Main.qml:2686 (id.startsWith)
+ui.id.startsWith
+# qml:Main.qml:2686 (()
+ui.(
+# qml:Main.qml:2686 (play.repeat.)
+ui.play.repeat.
+# qml:Main.qml:2686 ())
+ui.)
+# qml:Main.qml:2686 ())
+ui.)
+# qml:Main.qml:2690 (switch)
+ui.switch
+# qml:Main.qml:2690 (()
+ui.(
+# qml:Main.qml:2690 (id)
+ui.id
+# qml:Main.qml:2690 ())
+ui.)
+  kog.about = case "help.about" : aboutKog.open()
+  file.connect = remoteBrowser.show() remoteBrowser.raise() remoteBrowser.requestActivate() break case
+  file.musicFolder = root.chooseMusicFolder()
+  edit.search = if(!root.visible) root.showFromTray() searchField.forceActiveFocus() searchField.selectAll() break case
+  edit.addPlayQueue = appController.workspace_add_queue_selection("all")
+  edit.addQueueSelection = appController.workspace_add_queue_selection(root.selectedRows.join(","))
+  view.refreshTree = fileTreeModel.refresh_tree()
+  view.skins = skinBrowser.show()
+  view.channelKeys = channelInspector.showMode(0)
+  view.channelTracker = channelInspector.showMode(1)
+  view.mml = channelInspector.showMode(3)
+  view.pianoRoll = channelInspector.showMode(4)
+  play.reshuffle = appController.reshuffle_radio()
+  play.notification = appController.show_now_playing_notification()
+  window.minimize = win.showMinimized()
+  window.maximize = win.visibility == = Window.Maximized ? win.showNormal() : win.showMaximized()
+  window.close = win.close()
+  help.mml = channelInspector.guide.show() channelInspector.guide.raise() channelInspector.guide.requestActivate() break
+# qml:Main.qml:2722 (})
+ui.}
+# qml:Main.qml:2727 (component)
+ui.component
+# qml:Main.qml:2727 (WindowMenu)
+ui.WindowMenu
+# qml:Main.qml:2727 (:)
+ui.:
+# qml:Main.qml:2727 (GlobalMenuBar)
+ui.GlobalMenuBar
+  id = windowMenu
+  model = root.menuModel
+  onTriggered = id => root.menuAction(id, windowMenu.window)
+  shown: Connections = Connections { target : windowMenu.window function onVisibleChanged() { if(windowMenu.window and windowMenu.window.visible) Qt.callLater(windowMenu.attach) } }
+# qml:Main.qml:2738 (WindowMenu)
+ui.WindowMenu
+  window = root
+# qml:Main.qml:2739 (WindowMenu)
+ui.WindowMenu
+  window = miniPlayer
+# qml:Main.qml:2740 (WindowMenu)
+ui.WindowMenu
+  window = classicPlayer
+# qml:Main.qml:2741 (WindowMenu)
+ui.WindowMenu
+  window = modernLoader.item
+# qml:Main.qml:2742 (WindowMenu)
+ui.WindowMenu
+  window = equalizerWindow
+# qml:Main.qml:2743 (WindowMenu)
+ui.WindowMenu
+  window = lyricsWindow
+# qml:Main.qml:2744 (WindowMenu)
+ui.WindowMenu
+  window = infoInspector
+# qml:Main.qml:2745 (WindowMenu)
+ui.WindowMenu
+  window = visualizerWindow
+# qml:Main.qml:2746 (WindowMenu)
+ui.WindowMenu
+  window = channelInspector
+# qml:Main.qml:2747 (WindowMenu)
+ui.WindowMenu
+  window = skinBrowser
+# qml:Main.qml:2748 (WindowMenu)
+ui.WindowMenu
+  window = remoteBrowser
+# qml:Main.qml:2751 (AppMenu)
+ui.AppMenu
+  id = appMenu
+  objectName = "applicationMenu"
+  model = root.menuModel
+  onTriggered = id => root.menuAction(id, root)
+  appMenuAtEnd = true
+  accent = root.palette.highlight
+  dark = root.baseLuminance < 0.5
+  popupType = Popup.Item
+# qml:Main.qml:2765 (header)
+ui.header
+# qml:Main.qml:2765 (:)
+ui.:
+# qml:Main.qml:2765 (ToolBar)
+ui.ToolBar
+  id = mainToolbar
+  transform:
+    # qml:Main.qml:2771 (Translate)
+    ui.Translate
+      x = 0.001
+      y = 0.001
+  implicitHeight = 48
+  padding = 5
+  rightPadding = root.useMacWindowControls ? 5 : 0
+  palette.window = root.toolbarSurface
+  palette.button = root.toolbarSurface
+  palette.windowText = root.palette.text
+  palette.buttonText = root.palette.text
+  background:
+    # qml:Main.qml:2783 (Rectangle)
+    ui.Rect
+      color = root.toolbarSurface
+      border.width = 0
+      # qml:Main.qml:2787 (Rectangle)
+      ui.Rect
+        anchors.left = parent.left
+        anchors.right = parent.right
+        anchors.bottom = parent.bottom
+        height = 1
+        color = root.palette.mid
+  # qml:Main.qml:2796 (RowLayout)
+  ui.Row
+    anchors.fill = parent
+    anchors.leftMargin = root.useMacWindowControls ? 3 : 12
+    anchors.rightMargin = root.useMacWindowControls ? 12 : 0
+    spacing = 2
+    # qml:Main.qml:2803 (RowLayout)
+    ui.Row
+      visible = root.useMacWindowControls
+      Layout.leftMargin = 5
+      Layout.rightMargin = 6
+      spacing = 7
+      # qml:Main.qml:2809 (WindowButton)
+      ui.WindowButton
+        buttonColor = "#ff5f57"
+        symbol = "×"
+        ToolTip.text = qsTr("Close")
+        onClicked = root.close()
+      # qml:Main.qml:2815 (WindowButton)
+      ui.WindowButton
+        buttonColor = "#febc2e"
+        symbol = "−"
+        ToolTip.text = qsTr("Minimize")
+        onClicked = root.showMinimized()
+      # qml:Main.qml:2821 (WindowButton)
+      ui.WindowButton
+        buttonColor = "#28c840"
+        symbol = root.visibility == = Window.Maximized ? "−" : "+"
+        ToolTip.text = root.visibility == = Window.Maximized ? qsTr("Restore") : qsTr("Maximize")
+        onClicked = root.visibility == = Window.Maximized ? root.showNormal() : root.showMaximized()
+    # qml:Main.qml:2833 (Item)
+    ui.Box
+      Layout.preferredWidth = 34
+      Layout.preferredHeight = 34
+      Layout.alignment = Qt.AlignVCenter
+      Accessible.name = qsTr("Kog")
+      Accessible.role = Accessible.Button
+      # qml:Main.qml:2840 (Image)
+      ui.Image
+        anchors.centerIn = parent
+        width = 28
+        height = 28
+        source = Qt.resolvedUrl("icons/kog.svg")
+        sourceSize.width = 56
+        sourceSize.height = 56
+        fillMode = Image.PreserveAspectFit
+        mipmap = true
+      # qml:Main.qml:2851 (MouseArea)
+      ui.MouseArea
+        anchors.fill = parent
+        hoverEnabled = true
+        cursorShape = Qt.PointingHandCursor
+        Accessible.name = qsTr("About Kog")
+        Accessible.role = Accessible.Button
+        ToolTip.visible = containsMouse
+        ToolTip.text = qsTr("About Kog")
+        onClicked = aboutKog.open()
+    # qml:Main.qml:2862 (Label)
+    ui.Label
+      Layout.alignment = Qt.AlignVCenter
+      Layout.rightMargin = 6
+      text = "Kog"
+      font.pixelSize = 17
+      font.weight = Font.DemiBold
+      color = root.palette.text
+      Accessible.ignored = true
+    # qml:Main.qml:2871 (MacMenuButton)
+    ui.MacMenuButton
+      id = hamburgerButton
+      dark = root.baseLuminance < 0.5
+      fg = root.palette.text
+      menu = appMenu
+      tip = qsTr("Kog menu")
+    # qml:Main.qml:2878 (ToolbarButton)
+    ui.ToolbarButton
+      Layout.preferredWidth = 34
+      Layout.preferredHeight = 34
+      glyph = root.sidebarVisible ? "«" : "»"
+      iconName = "view-list-tree"
+      checkable = true
+      checked = root.sidebarVisible
+      toolTip = root.sidebarVisible ? qsTr("Hide File Tree") : qsTr("Show File Tree")
+      onToggled = root.sidebarVisible = checked
+    # qml:Main.qml:2888 (Item)
+    ui.Box
+      Layout.fillWidth = true
+      Layout.fillHeight = true
+      # qml:Main.qml:2892 (TitleDragArea)
+      ui.TitleDragArea
+        anchors.fill = parent
+      # qml:Main.qml:2894 (Rectangle)
+      ui.Rect
+        anchors.centerIn = parent
+        width = Math.max(140, Math.min(parent.width - 24, root.compactToolbar ? 340 : 460))
+        height = 34
+        radius = 17
+        color = root.fieldColor
+        border.width = 1
+        border.color = searchField.activeFocus ? root.palette.highlight : Qt.lighter(root.palette.mid, root.baseLuminance < 0.5 ? 1.7 : 0.9)
+        # qml:Main.qml:2904 (RowLayout)
+        ui.Row
+          anchors.fill = parent
+          anchors.leftMargin = 10
+          anchors.rightMargin = 5
+          spacing = 6
+          # qml:Main.qml:2910 (Image)
+          ui.Image
+            Layout.preferredWidth = 16
+            Layout.preferredHeight = 16
+            Layout.alignment = Qt.AlignVCenter
+            source = Qt.resolvedUrl("icons/edit-find" +(root.baseLuminance < 0.5 ? "-light" : "") + ".svg")
+            sourceSize.width = 32
+            sourceSize.height = 32
+            fillMode = Image.PreserveAspectFit
+            mipmap = true
+          # qml:Main.qml:2920 (TextField)
+          ui.TextField
+            id = searchField
+            Layout.fillWidth = true
+            Layout.fillHeight = true
+            verticalAlignment = TextInput.AlignVCenter
+            placeholderText = qsTr("Search playlist")
+            selectByMouse = true
+            background:
+              # qml:Main.qml:2927 (Item)
+              ui.Box
+            onTextChanged = { if(text.length == = 0) { playlistSearchTimer.stop() if(root.playlistWorkspace.active == = "queue") { appController.filter_playlist("") root.clearPlaylistSelection() } root.playlistHighlightQuery = "" } else { playlistSearchTimer.restart() } }
+            Keys.onEscapePressed = text = ""
+          # qml:Main.qml:2942 (ToolbarButton)
+          ui.ToolbarButton
+            Layout.preferredWidth = 26
+            Layout.preferredHeight = 26
+            visible = searchField.text.length > 0
+            glyph = "×"
+            toolTip = qsTr("Clear playlist search")
+            onClicked = searchField.clear()
+    # qml:Main.qml:2955 (Rectangle)
+    ui.Rect
+      Layout.alignment = Qt.AlignVCenter
+      Layout.leftMargin = 4
+      Layout.rightMargin = root.useMacWindowControls ? 0 : 6
+      implicitWidth = viewModeRow.implicitWidth + 4
+      implicitHeight = 34
+      radius = 9
+      color = "transparent"
+      border.width = 1
+      border.color = Qt.lighter(root.palette.mid, root.baseLuminance < 0.5 ? 1.7 : 0.9)
+      # qml:Main.qml:2966 (Row)
+      ui.Row
+        id = viewModeRow
+        anchors.centerIn = parent
+        spacing = 0
+        # qml:Main.qml:2971 (Repeater)
+        ui.List
+          model = [{ mode : "list", icon : "view-list-details", tip : qsTr("Show as List") }
+          ,:
+            mode = "rows", icon : "view-list-rows", tip : qsTr("Show as Rows")
+          ,:
+            mode = "grid", icon : "view-grid", tip : qsTr("Show as Cover Grid")
+          ,:
+            mode = "flow", icon : "view-coverflow", tip : qsTr("Show as Cover Flow")
+          # qml:Main.qml:2978 (ToolbarButton)
+          ui.ToolbarButton
+            mut modelData: Any = None
+            width = 30
+            height = 30
+            icon.width = 20
+            icon.height = 20
+            iconName = modelData.icon
+            checkable = true
+            checked = root.playlistViewMode == = modelData.mode
+            toolTip = modelData.tip
+            onClicked = { root.setPlaylistViewMode(modelData.mode) checked = Qt.binding(() => root.playlistViewMode == = modelData.mode) }
+    # qml:Main.qml:2999 (ChromeButtons)
+    ui.ChromeButtons
+      visible = !root.useMacWindowControls
+      window = root
+      Layout.leftMargin = 3
+      Layout.alignment = Qt.AlignVCenter
+# qml:Main.qml:3008 (footer)
+ui.footer
+# qml:Main.qml:3008 (:)
+ui.:
+# qml:Main.qml:3008 (Rectangle)
+ui.Rect
+  implicitHeight = 92
+  transform:
+    # qml:Main.qml:3014 (Translate)
+    ui.Translate
+      x = 0.001
+      y = 0.001
+  color = root.toolbarSurface
+  border.width = 0
+  # qml:Main.qml:3018 (Rectangle)
+  ui.Rect
+    anchors.left = parent.left
+    anchors.right = parent.right
+    anchors.top = parent.top
+    height = 1
+    color = root.palette.mid
+  trackSubtitle: String = { const artist = appController.now_artist const album = appController.current_album if(artist.length > 0 and album.length > 0) return artist + "  •  " + album if(artist.length > 0) return artist if(album.length > 0) return album return qsTr("Ready to play") }
+  transientStatus: bool = appController.status.length > 0 and appController.status != = "Drop audio files here or use the Kog menu to add files"
+  # qml:Main.qml:3041 (RowLayout)
+  ui.Row
+    anchors.fill = parent
+    anchors.leftMargin = 28
+    anchors.rightMargin = 12
+    anchors.topMargin = 1
+    anchors.bottomMargin = 0
+    spacing = 12
+    # qml:Main.qml:3051 (RowLayout)
+    ui.Row
+      Layout.preferredWidth = root.compactToolbar ? 230 : 310
+      Layout.maximumWidth = 330
+      Layout.fillHeight = true
+      spacing = 10
+      # qml:Main.qml:3059 (Rectangle)
+      ui.Rect
+        Layout.fillHeight = true
+        Layout.preferredWidth = height
+        Layout.alignment = Qt.AlignVCenter
+        color = root.palette.alternateBase
+        # qml:Main.qml:3065 (Image)
+        ui.Image
+          anchors.fill = parent
+          anchors.margins = appController.current_artwork_path.length > 0 ? 0 : 14
+          anchors.bottomMargin = appController.current_artwork_path.length > 0 ? 0 : appController.cover_art_source.length > 0 ?
+          20 = 14
+          source = appController.current_artwork_path.length > 0 ? "file://" +
+          appController.current_artwork_path = Qt.resolvedUrl("icons/kog.svg")
+          sourceSize.width = 160
+          sourceSize.height = 160
+          cache = false
+          fillMode = Image.PreserveAspectFit
+          mipmap = true
+          asynchronous = true
+          Accessible.name = qsTr("Album cover")
+        # qml:Main.qml:3086 (MouseArea)
+        ui.MouseArea
+          anchors.fill = parent
+          enabled = appController.current_index >= 0
+          acceptedButtons = Qt.LeftButton | Qt.RightButton
+          cursorShape = Qt.PointingHandCursor
+          Accessible.name = qsTr("Show album cover enlarged")
+          Accessible.role = Accessible.Button
+          onClicked = mouse => { if(mouse.button == = Qt.RightButton) coverArtMenu.popup() else if(appController.current_album.length > 0) root.openLibraryAlbum(appController.current_album, appController.current_album_artist()) else if(appController.current_artwork_path.length > 0) coverArtDialog.open() else coverChooser.open() }
+        # qml:Main.qml:3108 (KogMenu)
+        ui.KogMenu
+          id = coverArtMenu
+          # qml:Main.qml:3110 (KogMenuItem)
+          ui.KogMenuItem
+            text = qsTr("Show Enlarged")
+            enabled = appController.current_artwork_path.length > 0
+            onTriggered = coverArtDialog.open()
+          # qml:Main.qml:3115 (KogMenuItem)
+          ui.KogMenuItem
+            text = qsTr("Wrong Cover – Find Another")
+            enabled = appController.current_artwork_path.length > 0
+            onTriggered = appController.reject_current_cover()
+          # qml:Main.qml:3120 (KogMenuItem)
+          ui.KogMenuItem
+            text = qsTr("Choose Cover…")
+            onTriggered = coverChooser.open()
+        # qml:Main.qml:3128 (Row)
+        ui.Row
+          id = coverDownloadBadge
+          active: bool = appController.cover_art_source.length > 0
+          anchors.horizontalCenter = parent.horizontalCenter
+          anchors.bottom = parent.bottom
+          anchors.bottomMargin = 4
+          spacing = 3
+          opacity = active ? 0.7 : 0
+          visible = opacity > 0 Behavior on
+          opacity:
+            duration = 250
+        # qml:Main.qml:3139 (Canvas)
+        ui.Canvas
+          id = coverDownloadRing
+          anchors.verticalCenter = parent.verticalCenter
+          width = 9
+          height = 9
+          mut progress: i64 = appController.cover_art_progress Behavior on
+          progress:
+            duration = 400
+            type = Easing.OutCubic
+        onProgressChanged = requestPaint()
+        onPaint = { const context = getContext("2d") context.reset() const middle = width / 2 context.lineWidth = 1.5 context.strokeStyle = Qt.rgba(root.mutedText.r, root.mutedText.g, root.mutedText.b, 0.35) context.beginPath() context.arc(middle, middle, middle - 1, 0, Math.PI * 2) context.stroke() context.strokeStyle = root.mutedText context.beginPath() context.arc(middle, middle, middle - 1, - Math.PI / 2, - Math.PI / 2 + Math.PI * 2 * Math.max(0.05, progress)) context.stroke() }
+      # qml:Main.qml:3163 (Label)
+      ui.Label
+        anchors.verticalCenter = parent.verticalCenter
+        text = qsTr("Fetching art")
+        font.pixelSize = 9
+        color = root.mutedText
+    ToolTip.visible = coverArtHover.hovered and(coverDownloadBadge.active or appController.current_artwork_path.length > 0)
+    ToolTip.delay = 500
+    ToolTip.text = coverDownloadBadge.active ? qsTr("Looking for cover art on %1…").arg(appController.cover_art_source) : qsTr("Show enlarged")
+    # qml:Main.qml:3178 (HoverHandler)
+    ui.HoverHandler
+      id = coverArtHover
+  # qml:Main.qml:3184 (WaveformMeter)
+  ui.WaveformMeter
+    Layout.preferredWidth = 60
+    Layout.minimumWidth = 60
+    Layout.fillHeight = true
+    Layout.maximumHeight = 88
+    Layout.alignment = Qt.AlignVCenter
+    visible = appController.playback_state == = "playing"
+    app = appController
+    dark = root.baseLuminance < 0.5
+  # qml:Main.qml:3195 (ColumnLayout)
+  ui.Column
+    Layout.fillWidth = true
+    Layout.alignment = Qt.AlignVCenter
+    spacing = 2
+    # qml:Main.qml:3200 (MarqueeLabel)
+    ui.MarqueeLabel
+      Layout.fillWidth = true
+      text = playbackTitle.text
+      font.pixelSize = 14
+      color = root.palette.text
+    # qml:Main.qml:3206 (MarqueeLabel)
+    ui.MarqueeLabel
+      Layout.fillWidth = true
+      visible = !root.compactToolbar
+      text = root.footer.trackSubtitle
+      font.pixelSize = 12
+      font.underline = subtitlePointer.containsMouse and appController.current_album.length > 0
+      color = root.mutedText
+      # qml:Main.qml:3214 (MouseArea)
+      ui.MouseArea
+        id = subtitlePointer
+        anchors.fill = parent
+        hoverEnabled = true
+        enabled = appController.current_album.length > 0
+        cursorShape = Qt.PointingHandCursor
+        onClicked = root.openLibraryAlbum(appController.current_album, appController.current_album_artist())
+# qml:Main.qml:3227 (ColumnLayout)
+ui.Column
+  Layout.fillWidth = true
+  Layout.fillHeight = true
+  Layout.minimumWidth = 220
+  spacing = 4
+  # qml:Main.qml:3233 (RowLayout)
+  ui.Row
+    Layout.alignment = Qt.AlignHCenter
+    spacing = 2
+    # qml:Main.qml:3237 (ToolbarButton)
+    ui.ToolbarButton
+      Layout.preferredWidth = 34
+      Layout.preferredHeight = 34
+      glyph = "⇄"
+      iconName = "media-playlist-shuffle"
+      modeActive = appController.shuffle_mode != = "off"
+      badgeText = appController.shuffle_mode == = "albums" ? "A" :(appController.shuffle_mode == = "all" ? "•" :(appController.shuffle_mode == = "spread" ? "S" : ""))
+      toolTip = appController.shuffle_mode == = "off" ? qsTr("Shuffle Off — click for Albums") :(appController.shuffle_mode == = "albums" ? qsTr("Shuffle Albums — click for All Tracks") :(appController.shuffle_mode == = "all" ? qsTr("Shuffle All Tracks — click to spread albums apart") : qsTr("Shuffle All Tracks, Albums Spread Apart — click to turn off")))
+      enabled = root.playableCount > 1
+      opacity = enabled ?(modeActive ? 1 : 0.62) : 0.38
+      onClicked = appController.cycle_shuffle_mode()
+    # qml:Main.qml:3257 (ToolbarButton)
+    ui.ToolbarButton
+      Layout.preferredWidth = 34
+      Layout.preferredHeight = 34
+      glyph = "◀"
+      iconName = "media-skip-backward"
+      objectName = "previousTrackButton"
+      toolTip = qsTr("Previous")
+      enabled = root.playableCount > 0
+      onClicked = appController.previous()
+    # qml:Main.qml:3267 (ToolbarButton)
+    ui.ToolbarButton
+      id = transportPlayButton
+      Layout.preferredWidth = 40
+      Layout.preferredHeight = 40
+      glyph = appController.playback_state == = "playing" ? "Ⅱ" : "▶"
+      iconName = appController.playback_state == = "playing" ?
+      media-playback-pause = "media-playback-start"
+      toolTip = qsTr("Play/Pause")
+      enabled = root.transportReady
+      onClicked = appController.play_pause()
+      iconBackground = root.palette.text
+      forceLightIcon = false
+      background:
+        # qml:Main.qml:3284 (Rectangle)
+        ui.Rect
+          radius = width / 2
+          color = root.palette.text
+          opacity = transportPlayButton.enabled ?(transportPlayButton.pressed ? 0.8 : 1) : 0.45
+          scale = transportPlayButton.hovered and transportPlayButton.enabled ? 1.06 : 1 Behavior on
+          scale:
+            duration = 120
+    contentItem:
+      # qml:Main.qml:3292 (Item)
+      ui.Box
+        # qml:Main.qml:3293 (Image)
+        ui.Image
+          anchors.centerIn = parent
+          anchors.horizontalCenterOffset = appController.playback_state == = "playing" ? 0 : 1
+          width = 20
+          height = 20
+          sourceSize = Qt.size(20, 20)
+          source = transportPlayButton.icon.source
+          opacity = transportPlayButton.enabled ? 1 : 0.7
+  # qml:Main.qml:3306 (ToolbarButton)
+  ui.ToolbarButton
+    Layout.preferredWidth = 34
+    Layout.preferredHeight = 34
+    glyph = "■"
+    iconName = "media-playback-stop"
+    toolTip = qsTr("Stop")
+    enabled = root.hasLoadedTrack
+    onClicked = appController.stop()
+  # qml:Main.qml:3315 (ToolbarButton)
+  ui.ToolbarButton
+    Layout.preferredWidth = 34
+    Layout.preferredHeight = 34
+    glyph = "▶"
+    iconName = "media-skip-forward"
+    objectName = "nextTrackButton"
+    toolTip = qsTr("Next")
+    enabled = root.playableCount > 0 or appController.radio_active
+    onClicked = appController.next()
+  # qml:Main.qml:3325 (ToolbarButton)
+  ui.ToolbarButton
+    Layout.preferredWidth = 34
+    Layout.preferredHeight = 34
+    glyph = "↻"
+    iconName = "media-playlist-repeat"
+    modeActive = appController.repeat_mode != = "off"
+    badgeText = appController.repeat_mode == = "one" ? "1" :(appController.repeat_mode == = "album" ? "A" :(appController.repeat_mode == = "all" ? "∞" : ""))
+    toolTip = appController.repeat_mode == = "off" ? qsTr("Repeat Off — click for One Track") :(appController.repeat_mode == = "one" ? qsTr("Repeat One Track — click for Album") :(appController.repeat_mode == = "album" ? qsTr("Repeat Album — click for All Tracks") : qsTr("Repeat All Tracks — click to turn off")))
+    enabled = root.playableCount > 0
+    opacity = enabled ?(modeActive ? 1 : 0.62) : 0.38
+    onClicked = appController.cycle_repeat_mode()
+  # qml:Main.qml:3345 (ToolbarButton)
+  ui.ToolbarButton
+    Layout.preferredWidth = 34
+    Layout.preferredHeight = 34
+    glyph = "⚄"
+    iconName = "media-playlist-random"
+    toolTip = qsTr("Random Radio")
+    checkable = true
+    checked = appController.radio_active
+    modeActive = appController.radio_active
+    opacity = appController.radio_active ? 1 : 0.62
+    onToggled = appController.set_radio_enabled(checked)
+# qml:Main.qml:3359 (RowLayout)
+ui.Row
+  Layout.fillWidth = true
+  spacing = 8
+  # qml:Main.qml:3363 (Label)
+  ui.Label
+    Layout.preferredWidth = 48
+    horizontalAlignment = Text.AlignRight
+    text = root.timeLabel(appController.position_seconds)
+    color = root.palette.text
+    font.pixelSize = 11
+  # qml:Main.qml:3370 (KogSlider)
+  ui.KogSlider
+    Layout.fillWidth = true
+    from = 0
+    to = Math.max(1, appController.duration_seconds)
+    value = appController.position_seconds
+    enabled = root.hasLoadedTrack
+    Accessible.name = qsTr("Playback position")
+    onMoved = appController.seek(value)
+  # qml:Main.qml:3379 (Label)
+  ui.Label
+    Layout.preferredWidth = 48
+    text = root.timeLabel(appController.duration_seconds)
+    color = root.palette.text
+    font.pixelSize = 11
+# qml:Main.qml:3386 (})
+ui.}
+# qml:Main.qml:3388 (ColumnLayout)
+ui.Column
+  Layout.preferredWidth = root.compactToolbar ? 160 : 240
+  Layout.maximumWidth = 260
+  Layout.fillHeight = true
+  Layout.alignment = Qt.AlignVCenter
+  spacing = 4
+  # qml:Main.qml:3398 (RowLayout)
+  ui.Row
+    Layout.fillWidth = true
+    spacing = 8
+    # qml:Main.qml:3402 (BackgroundActivity)
+    ui.BackgroundActivity
+      app = appController
+      colors = root.palette
+    # qml:Main.qml:3406 (Label)
+    ui.Label
+      id = buildStampLabel
+      objectName = "buildStampFooter"
+      Layout.fillWidth = true
+      visible = !root.compactToolbar and root.buildStamp.length > 0
+      text = qsTr("v%1 · %2").arg(Qt.application.version).arg(root.buildStamp)
+      font.pixelSize = 10
+      color = Qt.darker(root.palette.placeholderText, 1.2)
+      elide = Text.ElideRight
+      Accessible.name = text
+      ToolTip.visible = buildStampCornerHover.hovered
+      ToolTip.text = qsTr("Version %1, build %2").arg(Qt.application.version).arg(root.buildStamp)
+      # qml:Main.qml:3420 (HoverHandler)
+      ui.HoverHandler
+        id = buildStampCornerHover
+    # qml:Main.qml:3422 (Label)
+    ui.Label
+      objectName = "songCountLabel"
+      Layout.fillWidth = !buildStampLabel.visible
+      horizontalAlignment = Text.AlignRight
+      text = { const workspace = root.playlistWorkspace const count = workspace.active == = "queue" ? appController.playlist_count :(workspace.entries or[]).length appController.playlist_revision appController.workspace_metadata_revision const songs = count == = 1 ? qsTr("1 song") : qsTr("%1 songs").arg(count.toLocaleString(Qt.locale(), "f", 0)) const total = appController.shown_total_time() return total == = "0:00" ? songs : songs + " · " + total }
+      font.pixelSize = 10
+      color = root.palette.placeholderText
+      elide = Text.ElideRight
+  # qml:Main.qml:3443 (RowLayout)
+  ui.Row
+    Layout.fillWidth = true
+    spacing = 2
+    # qml:Main.qml:3447 (Item)
+    ui.Box
+      Layout.fillWidth = true
+    # qml:Main.qml:3448 (ToolbarButton)
+    ui.ToolbarButton
+      Layout.preferredWidth = 34
+      Layout.preferredHeight = 34
+      glyph = "×"
+      iconName = "edit-clear-list"
+      toolTip = qsTr("Clear Playlist")
+      enabled = clearPlaylistAction.enabled
+      onClicked = clearPlaylistAction.trigger()
+    # qml:Main.qml:3457 (ToolbarButton)
+    ui.ToolbarButton
+      Layout.preferredWidth = 34
+      Layout.preferredHeight = 34
+      glyph = "♪"
+      iconName = "audio-volume-high"
+      toolTip = appController.volume <= 0 ? qsTr("Unmute") : qsTr("Mute")
+      onClicked = { if(appController.volume <= 0) appController.set_volume_level(root.volumeBeforeMute > 0 ? root.volumeBeforeMute : 0.75) else { root.volumeBeforeMute = appController.volume appController.set_volume_level(0) } }
+    # qml:Main.qml:3473 (KogSlider)
+    ui.KogSlider
+      id = volumeSlider
+      knobColor = root.palette.button
+      knobBorder = true
+      Layout.preferredWidth = root.compactToolbar ? 80 : 140
+      Layout.alignment = Qt.AlignVCenter
+      from = 0
+      to = 1
+      value = appController.volume
+      Accessible.name = qsTr("Volume")
+      onMoved = appController.set_volume_level(value)
+      # qml:Main.qml:3486 (HoverHandler)
+      ui.HoverHandler
+        id = volumeHover
+      ToolTip.visible = volumeHover.hovered or pressed
+      ToolTip.delay = 350
+      ToolTip.text = Math.round(value * 100) + qsTr("%")
+  # qml:Main.qml:3493 (Label)
+  ui.Label
+    Layout.fillWidth = true
+    horizontalAlignment = Text.AlignRight
+    text = { return root.footer.transientStatus ? appController.status : "" }
+    font.pixelSize = 10
+    color = root.palette.placeholderText
+    elide = Text.ElideRight
+# qml:Main.qml:3504 (})
+ui.}
+# qml:Main.qml:3505 (})
+ui.}
+# qml:Main.qml:3507 (PaneSplitView)
+ui.PaneSplitView
+  anchors.fill = parent
+  transform:
+    # qml:Main.qml:3513 (Translate)
+    ui.Translate
+      x = 0.001
+      y = 0.001
+  orientation = Qt.Horizontal
+  # qml:Main.qml:3516 (Rectangle)
+  ui.Rect
+    id = sidebarPane
+    SplitView.preferredWidth = root.sidebarVisible ? root.sidebarWidth : 0
+    SplitView.minimumWidth = root.sidebarVisible ? 170 : 0
+    visible = root.sidebarVisible
+    color = root.palette.window
+    onWidthChanged = { if(root.sidebarVisible and width >= 170) sidebarWidthSaver.restart() }
+    # qml:Main.qml:3529 (Timer)
+    ui.Timer
+      id = sidebarWidthSaver
+      interval = 800
+      repeat = false
+      onTriggered = { if(root.sidebarVisible and sidebarPane.width >= 170) root.sidebarWidth = sidebarPane.width }
+    # qml:Main.qml:3539 (ColumnLayout)
+    ui.Column
+      anchors.fill = parent
+      spacing = 0
+      # qml:Main.qml:3544 (SidebarSectionHeader)
+      ui.SidebarSectionHeader
+        sectionTitle = qsTr("Files")
+        sectionExpanded = root.treeSectionExpanded
+        onToggled = root.treeSectionExpanded = !root.treeSectionExpanded
+      # qml:Main.qml:3550 (ColumnLayout)
+      ui.Column
+        id = treeSection
+        Layout.fillWidth = true
+        Layout.fillHeight = true
+        visible = root.treeSectionExpanded
+        spacing = 0
+        # qml:Main.qml:3557 (Rectangle)
+        ui.Rect
+          Layout.fillWidth = true
+          Layout.preferredHeight = 40
+          color = root.palette.button
+          # qml:Main.qml:3562 (RowLayout)
+          ui.Row
+            anchors.fill = parent
+            anchors.leftMargin = 7
+            anchors.rightMargin = 7
+            spacing = 5
+            # qml:Main.qml:3568 (CogButton)
+            ui.CogButton
+              Layout.preferredWidth = 30
+              Layout.preferredHeight = 30
+              glyph = "▣"
+              iconName = "folder-open"
+              toolTip = qsTr("Choose music folder")
+              onClicked = root.chooseMusicFolder()
+            # qml:Main.qml:3576 (CogButton)
+            ui.CogButton
+              Layout.preferredWidth = 30
+              Layout.preferredHeight = 30
+              glyph = "↻"
+              iconName = "view-refresh"
+              toolTip = qsTr("Refresh file tree")
+              onClicked = fileTreeModel.refresh_tree()
+            # qml:Main.qml:3585 (Label)
+            ui.Label
+              id = treeRootLabel
+              Layout.fillWidth = true
+              text = root.homeRelative(appController.directory_path)
+              font.bold = true
+              clip = true
+              Accessible.name = qsTr("Music folder: %1").arg(text)
+              # qml:Main.qml:3594 (MouseArea)
+              ui.MouseArea
+                id = treeRootHover
+                anchors.fill = parent
+                hoverEnabled = true
+                acceptedButtons = Qt.NoButton
+              ToolTip.visible = treeRootHover.containsMouse and text.length > 0 and truncated
+              ToolTip.delay = 600
+              ToolTip.text = appController.directory_path
+        # qml:Main.qml:3609 (Rectangle)
+        ui.Rect
+          Layout.fillWidth = true
+          Layout.leftMargin = 6
+          Layout.rightMargin = 6
+          Layout.topMargin = 6
+          Layout.bottomMargin = 6
+          Layout.preferredHeight = 34
+          radius = 17
+          color = root.fieldColor
+          border.width = 1
+          border.color = treeSearchField.activeFocus ? root.palette.highlight : Qt.lighter(root.palette.mid, root.baseLuminance < 0.5 ? 1.7 : 0.9)
+          # qml:Main.qml:3622 (RowLayout)
+          ui.Row
+            anchors.fill = parent
+            anchors.leftMargin = 10
+            anchors.rightMargin = 5
+            spacing = 6
+            # qml:Main.qml:3628 (Image)
+            ui.Image
+              Layout.preferredWidth = 16
+              Layout.preferredHeight = 16
+              Layout.alignment = Qt.AlignVCenter
+              source = Qt.resolvedUrl("icons/edit-find" +(root.baseLuminance < 0.5 ? "-light" : "") + ".svg")
+              sourceSize.width = 32
+              sourceSize.height = 32
+              fillMode = Image.PreserveAspectFit
+              mipmap = true
+            # qml:Main.qml:3638 (TextField)
+            ui.TextField
+              id = treeSearchField
+              objectName = "treeSearchField"
+              Layout.fillWidth = true
+              Layout.fillHeight = true
+              verticalAlignment = TextInput.AlignVCenter
+              placeholderText = qsTr("Search files and folders…")
+              Accessible.name = qsTr("Search music folder, subfolders, and archive contents")
+              selectByMouse = true
+              maximumLength = 200
+              background:
+                # qml:Main.qml:3648 (Item)
+                ui.Box
+              onTextChanged = { root.clearTreeSelection() if(text.trim().length == = 0) { treeSearchDebounce.stop() fileTreeModel.searchText = "" } else { treeSearchDebounce.restart() } }
+              Keys.onEscapePressed = clear()
+            # qml:Main.qml:3660 (ToolbarButton)
+            ui.ToolbarButton
+              Layout.preferredWidth = 26
+              Layout.preferredHeight = 26
+              visible = treeSearchField.text.length > 0
+              glyph = "×"
+              toolTip = qsTr("Clear folder search")
+              onClicked = treeSearchField.clear()
+            # qml:Main.qml:3675 (Item)
+            ui.Box
+              id = treeSearchSpinner
+              objectName = "treeSearchSpinner"
+              Layout.preferredWidth = 18
+              Layout.preferredHeight = 18
+              visible = fileTreeModel.searching or treeSearchLayout.busy
+              opacity = fileTreeModel.searchPaused ? 0.55 : 1.0
+              Accessible.name = fileTreeModel.searchPaused ? qsTr("Search paused. Click to resume.") : qsTr("Searching files and archives. Click to pause.")
+              # qml:Main.qml:3689 (Image)
+              ui.Image
+                id = treeSearchGear
+                anchors.fill = parent
+                source = Qt.resolvedUrl("icons/gear" +(root.baseLuminance < 0.5 ? "-light" : "") + ".svg")
+                sourceSize.width = 36
+                sourceSize.height = 36
+                fillMode = Image.PreserveAspectFit
+                mipmap = true
+                asynchronous = true RotationAnimation on
+                rotation:
+                  from = 0
+                  to = 360
+                  duration = 1600
+                  loops = Animation.Infinite
+                  running = treeSearchSpinner.visible
+                  paused = fileTreeModel.searchPaused
+              # qml:Main.qml:3717 (Rectangle)
+              ui.Rect
+                visible = fileTreeModel.searchPaused
+                width = 10
+                height = 10
+                radius = 2
+                color = root.palette.window
+                border.color = root.palette.mid
+                border.width = 1
+                anchors.right = parent.right
+                anchors.bottom = parent.bottom
+                # qml:Main.qml:3728 (Row)
+                ui.Row
+                  spacing = 1
+                  anchors.centerIn = parent
+                  # qml:Main.qml:3732 (Rectangle)
+                  ui.Rect
+                    width = 1.5
+                    height = 4
+                    radius = 0.5
+                    color = root.palette.highlight
+                  # qml:Main.qml:3738 (Rectangle)
+                  ui.Rect
+                    width = 1.5
+                    height = 4
+                    radius = 0.5
+                    color = root.palette.highlight
+              # qml:Main.qml:3749 (MouseArea)
+              ui.MouseArea
+                anchors.fill = parent
+                cursorShape = Qt.PointingHandCursor
+                onClicked = fileTreeModel.searchPaused = !fileTreeModel.searchPaused
+        # qml:Main.qml:3759 (Timer)
+        ui.Timer
+          id = treeSearchDebounce
+          interval = 250
+          onTriggered = fileTreeModel.searchText = treeSearchField.text
+        # qml:Main.qml:3764 (Connections)
+        ui.Connections
+          target = fileTreeModel
+          # qml:Main.qml:3766
+          def onSearchResultsChanged -> Any
+            { root.clearTreeSelection() }
+        # qml:Main.qml:3770 (TreeSearchLayout)
+        ui.TreeSearchLayout
+          id = treeSearchLayout
+          view = directoryTree
+          model = fileTreeModel
+        # qml:Main.qml:3775 (Label)
+        ui.Label
+          Layout.fillWidth = true
+          Layout.leftMargin = 8
+          Layout.rightMargin = 8
+          Layout.bottomMargin = visible ? 5 : 0
+          visible = fileTreeModel.searchStatus.length > 0
+          text = fileTreeModel.searchStatus
+          font.pixelSize = Math.round((root.font.pixelSize > 0 ? root.font.pixelSize : root.font.pointSize * 4 / 3) * 0.9)
+          wrapMode = Text.Wrap
+          opacity = 0.75
+        # qml:Main.qml:3789 (ItemDelegate)
+        ui.ItemDelegate
+          id = parentDirectoryRow
+          Layout.fillWidth = true
+          Layout.preferredHeight = visible ? directoryTree.rowPitch : 0
+          visible = fileTreeModel.can_go_up
+          text = ".."
+          leftPadding = 4
+          rightPadding = 4
+          topPadding = 0
+          bottomPadding = 0
+          background:
+            # qml:Main.qml:3800 (Rectangle)
+            ui.Rect
+              anchors.fill = parent
+              anchors.leftMargin = 4
+              anchors.rightMargin = 4
+              radius = 6
+              color = parentDirectoryRow.down ? root.
+              palette.highlight = (parentDirectoryRow.hovered ? root.palette.button : "transparent")
+          contentItem:
+            # qml:Main.qml:3809 (RowLayout)
+            ui.Row
+              spacing = 2
+              # qml:Main.qml:3811 (Item)
+              ui.Box
+                Layout.preferredWidth = 14
+                Layout.preferredHeight = 14
+                # qml:Main.qml:3814 (Canvas)
+                ui.Canvas
+                  anchors.centerIn = parent
+                  width = 8
+                  height = 8
+                  fill: String = root.palette.placeholderText
+                  onFillChanged = requestPaint()
+                  onPaint = { const context = getContext("2d") context.reset() context.fillStyle = fill context.beginPath() context.moveTo(0.5, 6.5) context.lineTo(4, 1) context.lineTo(7.5, 6.5) context.closePath() context.fill() }
+              # qml:Main.qml:3833 (Image)
+              ui.Image
+                Layout.preferredWidth = 16
+                Layout.preferredHeight = 16
+                source = Qt.resolvedUrl("icons/folder" +(root.baseLuminance < 0.5 ? "-light" : "") + ".svg")
+                sourceSize.width = 16
+                sourceSize.height = 16
+                fillMode = Image.PreserveAspectFit
+                mipmap = true
+              # qml:Main.qml:3843 (Label)
+              ui.Label
+                Layout.fillWidth = true
+                leftPadding = 2
+                text = parentDirectoryRow.text
+                color = root.palette.text
+                elide = Text.ElideRight
+          Accessible.name = qsTr("Go to parent folder")
+          ToolTip.visible = hovered and fileTreeModel.parent_path.length > 0
+          ToolTip.delay = 700
+          ToolTip.text = fileTreeModel.display_name(fileTreeModel.parent_path)
+          onClicked = { appController.parent_directory() fileTreeModel.set_root_path_text(appController.directory_path) root.clearTreeSelection() root.clearTreeExpandRestore() }
+        # qml:Main.qml:3864 (TreeView)
+        ui.TreeView
+          id = directoryTree
+          mut tooltipOwner: Item = null
+          mut tooltipAnchor: Item = directoryTree
+          mut tooltipText: String = ""
+          # qml:Main.qml:3870
+          def showRowTooltip pointer:Any text:Any -> Any
+            { if(!text) return tooltipOwner = null tooltipText = text tooltipAnchor = pointer tooltipOwner = pointer }
+          # qml:Main.qml:3879
+          def hideRowTooltip pointer:Any -> Any
+            { if(tooltipOwner != = pointer) return tooltipOwner = null }
+          onExpanded = row => root.noteTreeExpanded(row)
+          onCollapsed = (row, recursively) => root.noteTreeCollapsed(row, recursively)
+          opacity = treeSearchLayout.ready ? 1 : 0
+          enabled = opacity == = 1
+          Layout.fillWidth = true
+          Layout.fillHeight = true
+          clip = true
+          model = fileTreeModel
+          rootIndex = fileTreeModel.viewRootIndex
+          alternatingRows = true
+          selectionBehavior = TableView.SelectRows
+          selectionMode = TableView.ExtendedSelection
+          pointerNavigationEnabled = false
+          selectionModel:
+            # qml:Main.qml:3902 (ItemSelectionModel)
+            ui.ItemSelectionModel
+              model = fileTreeModel
+          reuseItems = true
+          rowPitch: i64 = 20
+          rowHeightProvider = function(row) { return rowPitch }
+          contentHeight = rows * rowPitch
+          boundsBehavior = Flickable.StopAtBounds
+          maximumFlickVelocity = 12000
+          flickDeceleration = 2200
+          scrollGutter: i64 = directoryScrollBar.visible ? directoryScrollBar.implicitWidth +
+          4 = 0
+          columnWidthProvider = function(column) { return Math.max(0, width - scrollGutter) }
+          # qml:Main.qml:3926 (ToolTip)
+          ui.ToolTip
+            parent = directoryTree.tooltipAnchor
+            visible = directoryTree.tooltipOwner != = null and directoryTree.tooltipOwner.containsMouse and !directoryTree.moving and directoryTree.tooltipText.length > 0
+            delay = 700
+            text = directoryTree.tooltipText
+          delegate = T.TreeViewDelegate { id : treeDelegate required property int row required property var model readonly property real contentIndent : !isTreeNode ? 0 : depth * indentation + indicator.width + spacing indentation : 14 leftMargin : 4 rightMargin : 4 spacing : 2 leftPadding : leftMargin + contentIndent rightPadding : 4 implicitWidth : leftPadding + implicitContentWidth + rightPadding indicator : Item { x : treeDelegate.leftMargin + treeDelegate.depth * treeDelegate.indentation y :(treeDelegate.height - height) / 2 implicitWidth : 14 implicitHeight : 14 visible : treeDelegate.isTreeNode and treeDelegate.hasChildren Canvas { id : twisty anchors.centerIn : parent width : 8 height : 8 rotation : treeDelegate.expanded ? 90 : 0 Behavior on rotation { NumberAnimation { duration : 120; easing.type : Easing.OutCubic } } readonly property color fill : treeDelegate.selected ? treeDelegate.palette.highlightedText : treeDelegate.palette.placeholderText onFillChanged : requestPaint() onPaint : { const context = getContext("2d") context.reset() context.fillStyle = fill context.beginPath() context.moveTo(1.5, 0.5) context.lineTo(7, 4) context.lineTo(1.5, 7.5) context.closePath() context.fill() } } } required property string fileName required property string filePath required property string fileIcon readonly property string dragPath : filePath TableView.onPooled : treePointer.resetGesture() TableView.onReused : treePointer.resetGesture() readonly property bool revealTarget : root.pendingShowPath == = filePath and filePath.length > 0 onFilePathChanged : maybeRevealScroll() onSelectedChanged : maybeRevealScroll() Component.onCompleted : maybeRevealScroll() function maybeRevealScroll() { if(!revealTarget) return const center = mapToItem(directoryTree, 0, height / 2).y directoryTree.contentY += center - directoryTree.height / 2 root.pendingShowPath = "" } width : Math.max(0, directoryTree.width - directoryTree.scrollGutter) implicitHeight : directoryTree.rowPitch topPadding : 0 bottomPadding : 0 background : Rectangle { anchors.fill : parent anchors.leftMargin : 4 anchors.rightMargin : 4 radius : 6 color : treeDelegate.selected ? treeDelegate.palette.highlight :(treePointer.containsMouse ? treeDelegate.palette.button :(treeDelegate.row % 2 ? treeDelegate.palette.alternateBase : "transparent")) } readonly property bool customIcon : fileIcon.startsWith("kog-format-") readonly property bool svgIcon : customIcon or fileIcon == = "folder" readonly property bool useLightIcon : treeDelegate.selected or root.baseLuminance < 0.5 readonly property string iconExt : { if(fileIcon != = "kog-format-paper") return "" const dot = filePath.lastIndexOf(".") if(dot < 0) return "" return filePath.slice(dot + 1).toUpperCase().slice(0, 3) } icon.name : "" contentItem : RowLayout { spacing : 4 ControlsImpl.IconImage { Layout.preferredWidth : 16 Layout.preferredHeight : 16 visible : !treeDelegate.svgIcon name : treeDelegate.svgIcon ? "" : fileIcon sourceSize.width : 16 sourceSize.height : 16 fillMode : Image.PreserveAspectFit } Item { Layout.preferredWidth : 16 Layout.preferredHeight : 16 visible : treeDelegate.svgIcon clip : true Image { anchors.fill : parent source : treeDelegate.svgIcon ? Qt.resolvedUrl("icons/" + treeDelegate.fileIcon +(treeDelegate.useLightIcon ? "-light" : "") + ".svg") : "" sourceSize.width : 16 sourceSize.height : 16 fillMode : Image.PreserveAspectFit asynchronous : true mipmap : true } Label { anchors.left : parent.left anchors.right : parent.right anchors.bottom : parent.bottom visible : treeDelegate.iconExt.length > 0 text : treeDelegate.iconExt font.pixelSize : 7 font.bold : true horizontalAlignment : Text.AlignHCenter color : treeDelegate.useLightIcon ? "#ffffff" : "#111111" } } SearchHighlightLabel { id : treeNameLabel Layout.fillWidth : true sourceText : treeDelegate.fileName clipText : true query : fileTreeModel.searchText searchModel : fileTreeModel color : treeDelegate.selected ? treeDelegate.palette.highlightedText : treeDelegate.palette.text } } MouseArea { id : treePointer property real pressX : 0 property real pressY : 0 property bool manualDragging : false property bool collapseSelectionOnClick : false function resetGesture() { directoryTree.hideRowTooltip(treePointer) manualDragging = false collapseSelectionOnClick = false root.playlistDropTarget = - 1 } anchors.fill : parent z : 2 acceptedButtons : Qt.LeftButton | Qt.RightButton hoverEnabled : true onEntered : if(treeNameLabel.elided) directoryTree.showRowTooltip(treePointer, treeDelegate.fileName) onExited : directoryTree.hideRowTooltip(treePointer) preventStealing : true scrollGestureEnabled : false onPressed : mouse => { pressX = mouse.x pressY = mouse.y manualDragging = false if(mouse.button == = Qt.RightButton) { root.treeContextPath = treeDelegate.dragPath if(root.treeSelectedPaths.indexOf(treeDelegate.dragPath) == = - 1) root.setTreeSelection([treeDelegate.dragPath], treeDelegate.row, treeDelegate.row) treeContextMenu.popup() return } collapseSelectionOnClick = root.selectTreeRow(treeDelegate.row, treeDelegate.dragPath, mouse.modifiers) } onPositionChanged : mouse => { if((mouse.buttons & Qt.LeftButton) == = 0) return if(!manualDragging and(Math.abs(mouse.x - pressX) >= Application.styleHints.startDragDistance or Math.abs(mouse.y - pressY) >= Application.styleHints.startDragDistance)) manualDragging = true if(!manualDragging) return const point = mapToItem(playlistView, mouse.x, mouse.y) root.playlistDropTarget = point.x >= 0 and point.x <= playlistView.width and point.y >= 0 and point.y <= playlistView.height ? root.playlistDropIndex(point.y) : - 1 } onClicked : mouse => { if(mouse.button != = Qt.LeftButton) return if(collapseSelectionOnClick) root.setTreeSelection([treeDelegate.dragPath], treeDelegate.row, treeDelegate.row) collapseSelectionOnClick = false if((mouse.modifiers &(Qt.ControlModifier | Qt.MetaModifier | Qt.ShiftModifier)) == = 0 and fileTreeModel.is_directory(directoryTree.index(treeDelegate.row, 0))) directoryTree.toggleExpanded(treeDelegate.row) } onDoubleClicked : mouse => { const folder = fileTreeModel.is_directory(directoryTree.index(treeDelegate.row, 0)) if(mouse.button == = Qt.LeftButton) root.addTreeSelection(treeDelegate.dragPath, !folder) } onReleased : mouse => { if(manualDragging) { const point = mapToItem(playlistView, mouse.x, mouse.y) if(point.x >= 0 and point.x <= playlistView.width and point.y >= 0 and point.y <= playlistView.height) root.addTreeSelection(treeDelegate.dragPath, false) mouse.accepted = true } manualDragging = false collapseSelectionOnClick = false root.playlistDropTarget = - 1 } onCanceled : { manualDragging = false collapseSelectionOnClick = false root.playlistDropTarget = - 1 } } }
+          # qml:Main.qml:4224 (KineticWheelHandler)
+          ui.KineticWheelHandler
+            view = directoryTree
+          ScrollBar.vertical:
+            # qml:Main.qml:4227 (FadingScrollBar)
+            ui.FadingScrollBar
+              id = directoryScrollBar
+          onContentYChanged = directoryScrollBar.flash()
+      # qml:Main.qml:4235 (Rectangle)
+      ui.Rect
+        objectName = "playlistsResizeHandle"
+        Layout.fillWidth = true
+        Layout.preferredHeight = 5
+        visible = root.treeSectionExpanded and root.playlistsSectionExpanded
+        color = playlistsResize.containsMouse or playlistsResize.pressed ? root.
+        palette.highlight = "transparent"
+        # qml:Main.qml:4243 (Rectangle)
+        ui.Rect
+          anchors.verticalCenter = parent.verticalCenter
+          width = parent.width
+          height = 1
+          color = root.palette.mid
+        # qml:Main.qml:4249 (MouseArea)
+        ui.MouseArea
+          id = playlistsResize
+          anchors.fill = parent
+          anchors.topMargin = - 3
+          anchors.bottomMargin = - 3
+          hoverEnabled = true
+          cursorShape = Qt.SplitVCursor
+          mut startY: i64 = 0
+          mut startHeight: i64 = 0
+          onPressed = mouse => { startY = mapToItem(null, 0, mouse.y).y startHeight = playlistsSection.height }
+          onPositionChanged = mouse => { if(!pressed) return const y = mapToItem(null, 0, mouse.y).y const available = sidebarPane.height - 160 root.playlistsHeight = Math.max(60, Math.min(available, startHeight + startY - y)) }
+      # qml:Main.qml:4272 (SidebarSectionHeader)
+      ui.SidebarSectionHeader
+        sectionTitle = qsTr("Playlists")
+        sectionExpanded = root.playlistsSectionExpanded
+        showAddButton = true
+        addToolTip = root.selectedRows.length > 0 ? qsTr("Create playlist from selection") : qsTr("Create playlist from this pane")
+        onToggled = root.playlistsSectionExpanded = !root.playlistsSectionExpanded
+        onAddClicked = root.quickCreatePlaylist()
+      # qml:Main.qml:4283 (Item)
+      ui.Box
+        id = playlistsSection
+        Layout.fillWidth = true
+        Layout.preferredHeight = root.treeSectionExpanded ? root.playlistsHeight : 10000
+        Layout.maximumHeight = root.treeSectionExpanded ? root.playlistsHeight : 10000
+        Layout.fillHeight = !root.treeSectionExpanded
+        visible = root.playlistsSectionExpanded
+        clip = true
+        playlistsData: Any = { appController.playlists_revision return root.parsePlaylists() }
+        onPlaylistsDataChanged = root.reloadPlaylists(playlistsData)
+        # qml:Main.qml:4298 (ListModel)
+        ui.ListModel
+          id = playlistsModel
+        # qml:Main.qml:4302 (ListView)
+        ui.List
+          id = playlistsList
+          anchors.fill = parent
+          anchors.leftMargin = 4
+          anchors.rightMargin = 4
+          anchors.topMargin = 4
+          anchors.bottomMargin = 4
+          clip = true
+          model = playlistsModel
+          spacing = 1
+          reuseItems = true
+          cacheBuffer = 600
+          rowPitch: i64 = 22
+          ScrollBar.vertical:
+            # qml:Main.qml:4318 (FadingScrollBar)
+            ui.FadingScrollBar
+              id = playlistsScrollBar
+          onContentYChanged = playlistsScrollBar.flash()
+          delegate:
+            # qml:Main.qml:4323 (PlaylistSidebarRow)
+            ui.PlaylistSidebarRow
+              id = playlistRow
+              mut index: i64 = None
+              objectName = "sidebarPlaylist_" + pid
+              width = playlistsList.width
+              height = playlistsList.rowPitch - playlistsList.spacing
+              theme = root.themePalette
+              selected = root.isPlaylistSelected(pid)
+              renaming = root.renamingPlaylistId == = pid
+              canAppend = root.canAppendToActiveTab
+              destinationName = root.activePlaylistTab.name
+              coverUrl = { appController.desktop_art_revision return String(appController.playlist_icon(pid)) }
+              onSelectedWithModifiers = modifiers => { root.selectPlaylistById(pid, modifiers) playlistRenameTimer.stop() }
+              onOpened = { playlistRenameTimer.stop() root.renamingPlaylistId = - 2 appController.open_playlist_tab(pid, name) }
+              onAppendRequested = root.appendPlaylists([pid], root.playlistWorkspace.active)
+              onContextRequested = { if(!selected) { root.setPlaylistSelectionById([pid]) root.playlistSelectionAnchor = pid } root.playlistMenuPid = pid playlistMenu.popup() }
+              onRenameAccepted = value => { if(root.renamePlaylistById(pid, value)) root.renamingPlaylistId = - 2 }
+              onRenameCancelled = root.renamingPlaylistId = - 2
+              onNavigationRequested = (delta, modifiers) => { const next = Math.max(0, Math.min(playlistsModel.count - 1, index + delta)) root.selectPlaylistById(playlistsModel.get(next).pid, modifiers) playlistsList.positionViewAtIndex(next, ListView.Contain) const row = playlistsList.itemAtIndex(next) if(row) row.forceActiveFocus() }
+              onDragStarted = { playlistRenameTimer.stop() playlistsList.interactive = false if(!selected) { root.setPlaylistSelectionById([pid]) root.playlistSelectionAnchor = pid } }
+              onDragMoved = (x, y) => { root.playlistAppendTarget = root.playlistDragTarget(playlistRow, x, y) const point = playlistRow.mapToItem(playlistsList, x, y) root.playlistInsertIndex = !favorite and !root.playlistAppendTarget and point.x >= 0 and point.x < playlistsList.width and point.y >= 0 and point.y < playlistsList.height ? Math.max(1, Math.min(Math.floor((point.y + playlistsList.contentY) / playlistsList.rowPitch), playlistsModel.count)) : - 1 }
+              onDragFinished = (x, y) => { const key = root.playlistDragTarget(playlistRow, x, y) if(key) root.appendPlaylists(root.orderedSelectedPlaylistIds(), key) else if(root.playlistInsertIndex >= 0 and !favorite) root.commitPlaylistDrag(pid, root.playlistInsertIndex) root.resetPlaylistDrag() }
+              onDragCancelled = root.resetPlaylistDrag()
+          # qml:Main.qml:4396 (Rectangle)
+          ui.Rect
+            id = playlistInsertIndicator
+            width = parent.width - 8
+            x = 4
+            height = 2
+            radius = 1
+            color = root.palette.highlight
+            visible = root.playlistInsertIndex >= 0
+            y = root.playlistInsertIndex * playlistsList.rowPitch - playlistsList.contentY
+          maximumFlickVelocity = 12000
+          flickDeceleration = 2200
+          # qml:Main.qml:4409 (KineticWheelHandler)
+          ui.KineticWheelHandler
+            view = playlistsList
+      # qml:Main.qml:4412 (Item)
+      ui.Box
+        Layout.fillWidth = true
+        Layout.fillHeight = !root.treeSectionExpanded and !root.playlistsSectionExpanded
+  # qml:Main.qml:4421 (Rectangle)
+  ui.Rect
+    id = playlistPane
+    objectName = "playlistPane"
+    SplitView.fillWidth = true
+    SplitView.minimumWidth = 320
+    color = root.palette.base
+    # qml:Main.qml:4427 (Rectangle)
+    ui.Rect
+      anchors.left = parent.left
+      anchors.right = parent.right
+      anchors.top = parent.top
+      height = 340 + playlistWorkspaceBar.height
+      gradient:
+        # qml:Main.qml:4433 (Gradient)
+        ui.Gradient
+          # qml:Main.qml:4434 (GradientStop)
+          ui.GradientStop
+            position = 0
+            color = Qt.rgba(0x4d / 255, 0x78 / 255, 1, root.baseLuminance < 0.5 ? 0.18 : 0.09)
+          # qml:Main.qml:4440 (GradientStop)
+          ui.GradientStop
+            position = 0.45
+            color = Qt.rgba(0x4d / 255, 0x78 / 255, 1, root.baseLuminance < 0.5 ? 0.06 : 0.03)
+          # qml:Main.qml:4445 (GradientStop)
+          ui.GradientStop
+            position = 1
+            color = "transparent"
+    # qml:Main.qml:4450 (LibraryAlbumPage)
+    ui.LibraryAlbumPage
+      id = libraryAlbumPage
+      z = 30
+      anchors.fill = parent
+      app = appController
+      theme = root.themePalette
+      searchModel = fileTreeModel
+      rowLines = root.playlistRowLines
+    # qml:Main.qml:4459 (Rectangle)
+    ui.Rect
+      z = 10
+      anchors.fill = parent
+      anchors.topMargin = playlistWorkspaceBar.height
+      color = "transparent"
+      border.color = root.palette.highlight
+      border.width = 2
+      visible = root.playlistAppendTarget == = root.playlistWorkspace.active
+    # qml:Main.qml:4469 (ColumnLayout)
+    ui.Column
+      anchors.fill = parent
+      spacing = 0
+      # qml:Main.qml:4473 (PlaylistWorkspaceBar)
+      ui.PlaylistWorkspaceBar
+        id = playlistWorkspaceBar
+        appendTarget = root.playlistAppendTarget
+        Layout.fillWidth = true
+        app = appController
+        workspaceState = root.playlistWorkspace
+      # qml:Main.qml:4482 (Item)
+      ui.Box
+        id = playlistEditors
+        Layout.fillWidth = true
+        Layout.fillHeight = true
+        visible = root.playlistWorkspace.active != = "queue" and root.playlistWorkspace.active != = "home"
+        # qml:Main.qml:4488
+        def active -> Any
+          { for(let i = 0; i < editorRepeater.count; + + i) { const editor = editorRepeater.itemAt(i) if(editor and editor.live) return editor } return null }
+        # qml:Main.qml:4495 (Repeater)
+        ui.List
+          id = editorRepeater
+          model = root.editorTabs
+          # qml:Main.qml:4498 (PlaylistEditor)
+          ui.PlaylistEditor
+            mut key: String = None
+            anchors.fill = parent
+            tabKey = key
+            visible = live
+            app = appController
+            workspaceState = root.playlistWorkspace
+            theme = root.themePalette
+            queueSelection = root.selectedRows
+            searchModel = fileTreeModel
+            searchQuery = root.playlistHighlightQuery
+            viewMode = root.playlistViewMode
+            rowLines = root.playlistRowLines
+            defaultRowLines = root.defaultPlaylistRowLines
+            onRowLinesRequested = lines => root.setPlaylistRowLines(lines)
+            onOpenVisualizer = visualizerWindow.openWaveform()
+      # qml:Main.qml:4519 (HomeView)
+      ui.HomeView
+        id = homeView
+        Layout.fillWidth = true
+        Layout.fillHeight = true
+        visible = root.playlistWorkspace.active == = "home"
+        app = appController
+        theme = root.themePalette
+      # qml:Main.qml:4528 (PlaylistSortBar)
+      ui.PlaylistSortBar
+        visible = root.playlistWorkspace.active == = "queue" and root.playlistViewMode != = "list"
+        Layout.fillWidth = true
+        Layout.preferredHeight = implicitHeight
+        theme = root.themePalette
+        showLines = root.playlistViewMode == = "rows" or root.playlistViewMode == = "flow"
+        rowLines = root.playlistRowLines
+        defaultRowLines = root.defaultPlaylistRowLines
+        onRowLinesRequested = lines => root.setPlaylistRowLines(lines)
+        sortColumn = appController.playlist_sort_column
+        sortAscending = appController.playlist_sort_ascending
+        onSortRequested = column => { const selected = appController.sort_playlist(column, root.selectedRows.join(",")) root.applyMovedSelection(selected) }
+      # qml:Main.qml:4547 (Item)
+      ui.Box
+        id = playlistHeaderViewport
+        visible = root.playlistWorkspace.active == = "queue" and root.playlistViewMode == = "list"
+        Layout.fillWidth = true
+        Layout.preferredHeight = playlistHeader.implicitHeight
+        clip = true
+        # qml:Main.qml:4557 (PlaylistHeader)
+        ui.PlaylistHeader
+          id = playlistHeader
+          x = - playlistView.contentX
+          width = Math.max(playlistHeaderViewport.width, totalWidth)
+          height = implicitHeight
+          availableWidth = playlistHeaderViewport.width - playlistView.verticalScrollGutter
+          theme = root.themePalette
+          app = appController
+          savedLayout = appController.playlist_column_layout
+          sortColumn = appController.playlist_sort_column
+          sortAscending = appController.playlist_sort_ascending
+          onSortRequested = column => { const selected = appController.sort_playlist(column, root.selectedRows.join(",")) root.applyMovedSelection(selected) }
+          onColumnLayoutChanged = layout => appController.save_playlist_column_layout(layout)
+      # qml:Main.qml:4579 (CountPreservingListView)
+      ui.CountPreservingListView
+        id = playlistView
+        objectName = "queuePlaylistView"
+        visible = root.playlistWorkspace.active == = "queue" and !root.playlistTileMode
+        onVisibleChanged = if(!visible) root.playlistDropTarget = - 1
+        Layout.fillWidth = true
+        Layout.fillHeight = true
+        clip = true
+        rowCount = appController.playlist_count
+        reuseItems = true
+        cacheBuffer = Math.min(height * 1.5, 1200)
+        boundsBehavior = Flickable.StopAtBounds
+        verticalScrollGutter: i64 = playlistVerticalScrollBar.visible ? playlistVerticalScrollBar.implicitWidth +
+        4 = 0
+        horizontalScrollGutter: i64 = playlistHorizontalScrollBar.visible ? playlistHorizontalScrollBar.implicitHeight +
+        4 = 0
+        contentWidth = root.playlistViewMode == = "rows" ? width : Math.max(width, playlistHeader.totalWidth + verticalScrollGutter)
+        flickableDirection = Flickable.AutoFlickDirection
+        currentIndex = root.selectedRow
+        keyNavigationEnabled = true
+        focus = true
+        highlightMoveDuration = 0
+        maximumFlickVelocity = 12000
+        flickDeceleration = 2200
+        onDraggingChanged = if(dragging) { playlistKineticWheel.stop() playlistHorizontalWheel.stop() }
+        Keys.onReturnPressed = if(root.selectedRow >= 0) appController.play_index(root.selectedRow)
+        Keys.onEnterPressed = if(root.selectedRow >= 0) appController.play_index(root.selectedRow)
+        Keys.onDeletePressed = removeSelectedAction.trigger()
+        Keys.onUpPressed = event => { root.keyboardSelectPlaylistRow(- 1, event.modifiers) event.accepted = true }
+        Keys.onDownPressed = event => { root.keyboardSelectPlaylistRow(1, event.modifiers) event.accepted = true }
+        delegate = root.playlistViewMode == = "rows" ? queueCardRow : queueTableRow
+        # qml:Main.qml:4631 (Component)
+        ui.Component
+          id = queueTableRow
+          # qml:Main.qml:4633 (PlaylistRow)
+          ui.PlaylistRow
+            mut index: i64 = None
+            width = Math.max(0, playlistView.contentWidth - playlistView.verticalScrollGutter)
+            app = appController
+            columns = playlistHeader
+            searchModel = fileTreeModel
+            searchQuery = root.playlistHighlightQuery
+            theme = root.themePalette
+            rowIndex = index
+            selected = root.isPlaylistRowSelected(index)
+            onOpenVisualizer = visualizerWindow.openWaveform()
+            onPressed = (row, modifiers, button) => root.queueRowPressed(row, modifiers, button)
+            onActivated = row => root.queueRowActivated(row)
+            onDragStarted = row => root.queueRowDragStarted(row)
+            onDragMoved = (viewX, viewY) => root.queueRowDragMoved(viewX, viewY)
+            onDragFinished = (viewX, viewY) => root.queueRowDragFinished(viewX, viewY)
+            onDragCanceled = root.playlistDropTarget = - 1
+        # qml:Main.qml:4655 (Component)
+        ui.Component
+          id = queueCardRow
+          # qml:Main.qml:4657 (PlaylistCardRow)
+          ui.PlaylistCardRow
+            mut index: i64 = None
+            width = Math.max(0, playlistView.width - playlistView.verticalScrollGutter)
+            app = appController
+            searchModel = fileTreeModel
+            searchQuery = root.playlistHighlightQuery
+            theme = root.themePalette
+            lines = root.playlistRowLines
+            rowIndex = index
+            selected = root.isPlaylistRowSelected(index)
+            onOpenVisualizer = visualizerWindow.openWaveform()
+            onPressed = (row, modifiers, button) => root.queueRowPressed(row, modifiers, button)
+            onActivated = row => root.queueRowActivated(row)
+            onDragStarted = row => root.queueRowDragStarted(row)
+            onDragMoved = (viewX, viewY) => root.queueRowDragMoved(viewX, viewY)
+            onDragFinished = (viewX, viewY) => root.queueRowDragFinished(viewX, viewY)
+            onDragCanceled = root.playlistDropTarget = - 1
+        ScrollBar.vertical:
+          # qml:Main.qml:4679 (FadingScrollBar)
+          ui.FadingScrollBar
+            id = playlistVerticalScrollBar
+            edgeInset = 10
+            onPressedChanged = if(pressed) { playlistKineticWheel.stop() playlistHorizontalWheel.stop() }
+        ScrollBar.horizontal:
+          # qml:Main.qml:4689 (FadingScrollBar)
+          ui.FadingScrollBar
+            id = playlistHorizontalScrollBar
+            onPressedChanged = if(pressed) playlistHorizontalWheel.stop()
+        onContentYChanged = playlistVerticalScrollBar.flash()
+        onContentXChanged = playlistHorizontalScrollBar.flash()
+        footer:
+          # qml:Main.qml:4697 (Item)
+          ui.Box
+            width = 1
+            height = playlistView.horizontalScrollGutter
+        # qml:Main.qml:4705 (KineticWheelHandler)
+        ui.KineticWheelHandler
+          id = playlistKineticWheel
+          view = playlistView
+        # qml:Main.qml:4709 (KineticWheelHandler)
+        ui.KineticWheelHandler
+          id = playlistHorizontalWheel
+          view = playlistView
+          orientation = Qt.Horizontal
+        # qml:Main.qml:4715 (Item)
+        ui.Box
+          anchors.fill = parent
+          visible = appController.playlist_count == = 0
+          z = - 1
+          # qml:Main.qml:4720 (Repeater)
+          ui.List
+            model = Math.ceil(parent.height / 24)
+            # qml:Main.qml:4723 (Rectangle)
+            ui.Rect
+              mut index: i64 = None
+              x = 6
+              y = index * 24 + 3
+              width = Math.max(0, parent.width - 12 - playlistView.verticalScrollGutter)
+              height = 18
+              radius = 4
+              visible = index % 2 == = 1
+              color = root.palette.alternateBase
+      # qml:Main.qml:4738 (PlaylistCoverGrid)
+      ui.PlaylistCoverGrid
+        id = queueCoverGrid
+        objectName = "queueCoverGrid"
+        visible = root.playlistWorkspace.active == = "queue" and root.playlistTileMode
+        Layout.fillWidth = true
+        Layout.fillHeight = true
+        rowCount = visible ? appController.playlist_count : 0
+        app = appController
+        theme = root.themePalette
+        searchModel = fileTreeModel
+        searchQuery = root.playlistHighlightQuery
+        selectionTest = row => root.isPlaylistRowSelected(row)
+        groupSource = () => appController.album_groups()
+        flow = root.playlistViewMode == = "flow"
+        rowLines = root.playlistRowLines
+        onPressed = (row, modifiers, button) => root.queueRowPressed(row, modifiers, button)
+        onActivated = row => root.queueRowActivated(row)
+        onOpenVisualizer = visualizerWindow.openWaveform()
+        Keys.onReturnPressed = if(root.selectedRow >= 0) appController.play_index(root.selectedRow)
+        Keys.onEnterPressed = if(root.selectedRow >= 0) appController.play_index(root.selectedRow)
+        Keys.onDeletePressed = removeSelectedAction.trigger()
+        onVisibleChanged = if(visible and root.selectedRow >= 0) Qt.callLater(() => queueCoverGrid.positionViewAtIndex(root.selectedRow, GridView.Contain))
+    # qml:Main.qml:4770 (PlaylistDropIndicator)
+    ui.PlaylistDropIndicator
+      objectName = "queueDropIndicator"
+      rowHeight = root.playlistRowHeight
+      view = playlistView
+      target = root.playlistDropTarget
+      color = root.palette.highlight
+      rightInset = playlistView.verticalScrollGutter
+      bottomInset = playlistView.horizontalScrollGutter
+    # qml:Main.qml:4780 (DropArea)
+    ui.DropArea
+      enabled = root.playlistWorkspace.active == = "queue"
+      x = 0
+      y = root.playlistTileMode ? queueCoverGrid.y : playlistView.y
+      width = parent.width
+      height = root.playlistTileMode ? queueCoverGrid.height : playlistView.height
+      onEntered = drag => { if(drag.hasUrls or drag.formats.indexOf("text/uri-list") != = - 1) root.playlistDropTarget = root.playlistDropIndex(drag.y) }
+      onPositionChanged = drag => { if(drag.hasUrls or drag.formats.indexOf("text/uri-list") != = - 1) root.playlistDropTarget = root.playlistDropIndex(drag.y) }
+      onExited = root.playlistDropTarget = - 1
+      onDropped = drop => { const urls =[] if(!drop.hasUrls) { if(drop.formats.indexOf("text/uri-list") == = - 1) return const uriList = drop.getDataAsString("text/uri-list").split(/ \ r ? \ n /).filter(value => value.length > 0) for(const url of uriList) urls.push(url) } else { for(const url of drop.urls) urls.push(url.toString()) } appController.enqueue_urls_json(JSON.stringify(urls)) drop.acceptProposedAction() root.playlistDropTarget = - 1 }
+# qml:Main.qml:4819 (Rectangle)
+ui.Rect
+  parent = root.contentItem.parent
+  anchors.fill = parent
+  z = 9000
+  color = "transparent"
+  border.width = 1
+  border.color = root.palette.mid
+# qml:Main.qml:4830 (ResizeHandle)
+ui.ResizeHandle
+  z = 10000
+  edges = Qt.LeftEdge
+  width = 8
+  anchors:
+    left = parent.left
+    top = parent.top
+    bottom = parent.bottom
+  cursorShape = Qt.SizeHorCursor
+# qml:Main.qml:4837 (ResizeHandle)
+ui.ResizeHandle
+  z = 10000
+  edges = Qt.RightEdge
+  width = 8
+  anchors:
+    right = parent.right
+    top = parent.top
+    bottom = parent.bottom
+  cursorShape = Qt.SizeHorCursor
+# qml:Main.qml:4844 (ResizeHandle)
+ui.ResizeHandle
+  z = 10000
+  edges = Qt.LeftEdge
+  parent = root.header
+  width = 8
+  anchors:
+    left = parent.left
+    top = parent.top
+    bottom = parent.bottom
+  cursorShape = Qt.SizeHorCursor
+# qml:Main.qml:4852 (ResizeHandle)
+ui.ResizeHandle
+  z = 10000
+  edges = Qt.RightEdge
+  parent = root.header
+  width = 8
+  anchors:
+    right = parent.right
+    top = parent.top
+    bottom = parent.bottom
+  cursorShape = Qt.SizeHorCursor
+# qml:Main.qml:4860 (ResizeHandle)
+ui.ResizeHandle
+  z = 10000
+  edges = Qt.LeftEdge
+  parent = root.footer
+  width = 8
+  anchors:
+    left = parent.left
+    top = parent.top
+    bottom = parent.bottom
+  cursorShape = Qt.SizeHorCursor
+# qml:Main.qml:4868 (ResizeHandle)
+ui.ResizeHandle
+  z = 10000
+  edges = Qt.RightEdge
+  parent = root.footer
+  width = 8
+  anchors:
+    right = parent.right
+    top = parent.top
+    bottom = parent.bottom
+  cursorShape = Qt.SizeHorCursor
+# qml:Main.qml:4876 (ResizeHandle)
+ui.ResizeHandle
+  z = 10000
+  edges = Qt.TopEdge
+  parent = root.header
+  height = 8
+  anchors:
+    left = parent.left
+    top = parent.top
+    right = parent.right
+  cursorShape = Qt.SizeVerCursor
+# qml:Main.qml:4884 (ResizeHandle)
+ui.ResizeHandle
+  z = 10000
+  edges = Qt.BottomEdge
+  parent = root.footer
+  height = 8
+  anchors:
+    left = parent.left
+    right = parent.right
+    bottom = parent.bottom
+  cursorShape = Qt.SizeVerCursor
+# qml:Main.qml:4892 (ResizeHandle)
+ui.ResizeHandle
+  z = 10001
+  edges = Qt.TopEdge | Qt.LeftEdge
+  parent = root.header
+  width = 24
+  height = 24
+  anchors:
+    left = parent.left
+    top = parent.top
+  cursorShape = Qt.SizeFDiagCursor
+# qml:Main.qml:4901 (ResizeHandle)
+ui.ResizeHandle
+  id = topRightResizeHandle
+  z = 10001
+  edges = Qt.TopEdge | Qt.RightEdge
+  parent = root.header
+  width = 24
+  height = 24
+  anchors:
+    right = parent.right
+    top = parent.top
+  cursorShape = Qt.SizeBDiagCursor
+  containmentMask:
+    # qml:Main.qml:4911 (QtObject)
+    ui.QtObject
+      # qml:Main.qml:4912
+      def contains point:Any ::Any point:Any -> Any
+        : bool { return Qt.platform.os != = "linux" or point.x >= topRightResizeHandle.width - 8 or point.y < 8 }
+# qml:Main.qml:4918 (ResizeHandle)
+ui.ResizeHandle
+  z = 10001
+  edges = Qt.BottomEdge | Qt.LeftEdge
+  parent = root.footer
+  width = 24
+  height = 24
+  anchors:
+    left = parent.left
+    bottom = parent.bottom
+  cursorShape = Qt.SizeBDiagCursor
+# qml:Main.qml:4927 (ResizeHandle)
+ui.ResizeHandle
+  z = 10001
+  edges = Qt.BottomEdge | Qt.RightEdge
+  parent = root.footer
+  width = 24
+  height = 24
+  anchors:
+    right = parent.right
+    bottom = parent.bottom
+  cursorShape = Qt.SizeFDiagCursor
+# qml:Main.qml:4937 (})
+ui.}

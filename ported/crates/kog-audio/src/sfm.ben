@@ -1,0 +1,315 @@
+## Auto-ported from sfm.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Shared in-process SFM renderer (Cog SFM snapshots and higan SPC700).
+# use crate::embedded_helper::EmbeddedHelper
+# use std::io::{self,Read}
+# use std::path::{Path,PathBuf}
+# use std::time::Duration
+# rs:sfm.rs:8
+def HELPER_MAGIC -> Array[i64]
+  "KOGSFM1\0"
+# rs:sfm.rs:9
+def HELPER_PROTOCOL_VERSION -> i64
+  1
+# rs:sfm.rs:10
+def HELPER_MAX_STRING_BYTES -> i64
+  64 * 1024
+# rs:sfm.rs:12
+struct Sfm
+  path: Path
+  process: Option[SfmProcess]
+  sample_rate: i64
+  channels: i64
+  main_frames: i64
+  total_frames: i64
+  rendered_frames: i64
+  system: String
+  title: String
+  game: String
+  author: String
+  copyright: String
+  date: String
+  native_bytes: Array[i64]
+  inspection: Option[Monitor]
+
+def Sfm_default -> Sfm
+  Sfm
+    path: ""
+    process: None
+    sample_rate: 0
+    channels: 0
+    main_frames: 0
+    total_frames: 0
+    rendered_frames: 0
+    system: ""
+    title: ""
+    game: ""
+    author: ""
+    copyright: ""
+    date: ""
+    native_bytes: []
+    inspection: None
+
+# rs:sfm.rs:30
+struct SfmProcess
+  stdout: EmbeddedHelper
+
+# rs:sfm.rs:35
+struct HelperHeader
+  sample_rate: i64
+  channels: i64
+  total_frames: i64
+  main_frames: i64
+  system: String
+  title: String
+  game: String
+  author: String
+  copyright: String
+  date: String
+
+def HelperHeader_default -> HelperHeader
+  HelperHeader
+    sample_rate: 0
+    channels: 0
+    total_frames: 0
+    main_frames: 0
+    system: ""
+    title: ""
+    game: ""
+    author: ""
+    copyright: ""
+    date: ""
+
+# --- impl Sfm (rs:sfm.rs:48) ---
+# rs:sfm.rs:49
+def Sfm_open path:Path -> Result[Sfm, String]
+  mut path = path.to_path_buf
+  _tup0 = spawn_helper path 0?
+  mut process = _tup0[0]
+  mut header = _tup0[1]
+  match validate_header header path
+    Err error ->
+      mut process = process
+      stop_process process
+      return Err error
+    _ -> 0
+  Ok (Sfm
+    path: path
+    process: (Some process)
+    sample_rate: header.sample_rate
+    channels: header.channels
+    main_frames: header.main_frames
+    total_frames: header.total_frames
+    rendered_frames: 0
+    system: header.system
+    title: header.title
+    game: header.game
+    author: header.author
+    copyright: header.copyright
+    date: header.date
+    native_bytes: []
+    inspection: None)
+
+# rs:sfm.rs:76
+def Sfm_inspect inout self:Sfm monitor:Monitor -> i64
+  _if1 = self.process.as_mut
+  if _if1.is_some
+    mut process = _if1.unwrap
+    process.stdout.inspect monitor self.sample_rate
+  self.inspection = Some monitor
+
+# rs:sfm.rs:83
+def Sfm_duration self:Sfm -> Duration
+  duration_from_frames self.total_frames self.sample_rate
+
+# rs:sfm.rs:88
+def Sfm_total_frames self:Sfm -> i64
+  self.total_frames
+
+# rs:sfm.rs:92
+def Sfm_sample_rate self:Sfm -> i64
+  self.sample_rate
+
+# rs:sfm.rs:96
+def Sfm_channels self:Sfm -> i64
+  self.channels
+
+# rs:sfm.rs:100
+def Sfm_system self:Sfm -> String
+  self.system
+
+# rs:sfm.rs:104
+def Sfm_title self:Sfm -> String
+  self.title
+
+# rs:sfm.rs:108
+def Sfm_game self:Sfm -> String
+  self.game
+
+# rs:sfm.rs:112
+def Sfm_author self:Sfm -> String
+  self.author
+
+# rs:sfm.rs:116
+def Sfm_date self:Sfm -> String
+  self.date
+
+# rs:sfm.rs:120
+def Sfm_render inout self:Sfm inout output:Array[f64] -> Result[i64, String]
+  mut channels = usize_from self.channels
+  if output.is_empty or not (output.length.is_multiple_of channels)
+    return Err "SFM output must contain complete ${self.channels}-channel frames"
+  mut remaining = self.total_frames.rs_compat.saturating_sub self.rendered_frames
+  mut requested = (usize_try_from (remaining.rs_compat.min_i64 (output.length / channels))).expect "requested SFM frames fit the output buffer"
+  if requested == 0
+    return Ok 0
+  mut byte_count = ((requested.checked_mul channels).and_then (fn (samples) = samples.checked_mul 2)).ok_or_else (fn () = "SFM render request exceeds Kog's buffer limit")?
+  self.native_bytes.resize byte_count 0
+  match (self.process.as_mut.ok_or_else (fn () = "SFM renderer is not running")?).stdout.read_exact self.native_bytes
+    Err error ->
+      return Err (self.process_error "reading PCM from the SFM renderer: $error")
+    _ -> 0
+  for _for2 in output[0:(requested * channels)].iter_mut.zip (self.native_bytes.chunks_exact 2)
+    mut sample = _for2[0]
+    mut bytes = _for2[1]
+    sample = f32_from (i16_from_le_bytes [bytes[0], bytes[1]]) * (1.0 / 32768.0)
+  self.rendered_frames += requested
+  Ok requested
+
+# rs:sfm.rs:158
+def Sfm_seek inout self:Sfm position:Duration -> Result[Duration, String]
+  mut target = rs_compat.if_else (position >= self.duration) self.total_frames (frames_from_duration position self.sample_rate?)
+  _tup3 = spawn_helper self.path target?
+  mut process = _tup3[0]
+  mut header = _tup3[1]
+  if (((((((((header.sample_rate != self.sample_rate) or (header.channels != self.channels)) or (header.main_frames != self.main_frames)) or (header.total_frames != self.total_frames)) or (header.system != self.system)) or (header.title != self.title)) or (header.game != self.game)) or (header.author != self.author)) or (header.copyright != self.copyright)) or (header.date != self.date)
+    mut process = process
+    stop_process process
+    return Err "SFM renderer reported different stream properties after seek"
+  _if4 = self.process.replace process
+  if _if4.is_some
+    mut old_process = _if4.unwrap
+    stop_process old_process
+  _if5 = self.inspection
+  if _if5.is_some
+    mut monitor = _if5.unwrap
+    self.inspect monitor
+  self.rendered_frames = target
+  Ok (duration_from_frames target self.sample_rate)
+
+# rs:sfm.rs:188
+def Sfm_process_error inout self:Sfm context:String -> String
+  _opt6 = self.process.take
+  if _opt6.is_none
+    return context
+  mut process = _opt6.unwrap
+  process.stdout.failure.map_or_else (fn () = context) (fn (error) = "$context: $error")
+
+# --- impl Sfm (rs:sfm.rs:199) ---
+# rs:sfm.rs:200
+def Sfm_drop inout self:Sfm -> i64
+  _if7 = self.process.take
+  if _if7.is_some
+    mut process = _if7.unwrap
+    stop_process process
+
+# --- impl HelperHeader (rs:sfm.rs:207) ---
+# rs:sfm.rs:208
+def HelperHeader_read inout reader:Read -> Result[HelperHeader]
+  mut magic = array_repeat 0 8
+  reader.read_exact magic?
+  if magic != HELPER_MAGIC
+    return Err (io_Error_new io_ErrorKind_InvalidData "invalid SFM renderer protocol magic")
+  mut version = read_u32_le reader?
+  if version != HELPER_PROTOCOL_VERSION
+    return Err (io_Error_new io_ErrorKind_InvalidData "unsupported SFM renderer protocol $version")
+  Ok (HelperHeader
+    sample_rate: (read_u32_le reader?)
+    channels: ((u16_try_from (read_u32_le reader?)).map_err (fn (_) = io_Error_new io_ErrorKind_InvalidData "invalid SFM channel count")?)
+    total_frames: (read_u64_le reader?)
+    main_frames: (read_u64_le reader?)
+    system: (read_string reader?)
+    title: (read_string reader?)
+    game: (read_string reader?)
+    author: (read_string reader?)
+    copyright: (read_string reader?)
+    date: (read_string reader?))
+
+# rs:sfm.rs:241
+def validate_header header:HelperHeader path:Path -> Result[i64, String]
+  if (((header.sample_rate != 32000) or (header.channels != 2)) or (header.main_frames == 0)) or (header.main_frames > header.total_frames)
+    return Err "SFM renderer reported invalid stream properties for ${path.display}"
+  Ok 
+
+# rs:sfm.rs:256
+def kog_sfm_embedded_run path:c_char start_frame:i64 default_length_ms:i64 default_fade_ms:i64 descriptor:i64 error:c_char error_capacity:i64 -> i64
+  0
+
+# rs:sfm.rs:267
+def spawn_helper path:Path start_frame:i64 -> Result[Tuple[SfmProcess, HelperHeader], String]
+  mut path = (rs_compat.default_new path.to_string_lossy).map_err (fn (_) = "SFM path contains a NUL byte")?
+  mut stdout = EmbeddedHelper_spawn (fn (descriptor, error) = kog_sfm_embedded_run path.as_ptr start_frame 150000 8000 descriptor error.as_mut_ptr error.length)?
+  mut header = (HelperHeader_read stdout).map_err fn (error)
+    mut detail = stdout.failure.unwrap_or_default
+    "Opening SFM stream failed: $error: $detail"?
+  Ok [SfmProcess { stdout: stdout }, header]
+
+# rs:sfm.rs:288
+def stop_process inout process:SfmProcess -> i64
+  process.stdout.cancel
+
+# rs:sfm.rs:292
+def read_u32_le inout reader:Read -> Result[i64]
+  mut bytes = array_repeat 0 4
+  reader.read_exact bytes?
+  Ok (u32_from_le_bytes bytes)
+
+# rs:sfm.rs:298
+def read_u64_le inout reader:Read -> Result[i64]
+  mut bytes = array_repeat 0 8
+  reader.read_exact bytes?
+  Ok (u64_from_le_bytes bytes)
+
+# rs:sfm.rs:304
+def read_string inout reader:Read -> Result[String]
+  mut length = (usize_try_from (read_u32_le reader?)).map_err (fn (_) = io_Error_new io_ErrorKind_InvalidData "SFM string length overflow")?
+  if length > HELPER_MAX_STRING_BYTES
+    return Err (io_Error_new io_ErrorKind_InvalidData "SFM renderer metadata string exceeds Kog's limit")
+  mut bytes = array_repeat 0 length
+  reader.read_exact bytes?
+  Ok (kog_core_text_encoding_decode bytes).trim
+
+# rs:sfm.rs:318
+def frames_from_duration duration:Duration sample_rate:i64 -> Result[i64, String]
+  mut frames = duration.as_nanos.saturating_mul (u128_from sample_rate) / 1000000000
+  (u64_try_from frames).map_err (fn (_) = "SFM duration exceeds Kog's limit")
+
+# rs:sfm.rs:323
+def duration_from_frames frames:i64 sample_rate:i64 -> Duration
+  mut seconds = frames / u64_from sample_rate
+  mut remainder = frames % u64_from sample_rate
+  Duration_new seconds ((remainder * 1000000000) / u64_from sample_rate)
+
+# rs:sfm.rs:333
+def test_sfm_bytes -> Array[i64]
+  # rs:sfm.rs:337
+  SPC_PROGRAM = [0xe8, 0x10, 0xc5, 0x00, 0x03, 0xe8, 0x03, 0xc5, 0x01, 0x03, 0xe8, 0x10, 0xc5, 0x02, 0x03, 0xe8, 0x03, 0xc5, 0x03, 0x03, 0xe8, 0x93, 0xc5, 0x10, 0x03, 0xe8, 0x77, 0xc5, 0x11, 0x03, 0xc5, 0x12, 0x03, 0xe8, 0x99, 0xc5, 0x13, 0x03, 0xc5, 0x14, 0x03, 0xe8, 0x77, 0xc5, 0x15, 0x03, 0xc5, 0x16, 0x03, 0xe8, 0x99, 0xc5, 0x17, 0x03, 0xc5, 0x18, 0x03, 0xe8, 0x6c, 0xc4, 0xf2, 0xe8, 0x00, 0xc4, 0xf3, 0xe8, 0x5d, 0xc4, 0xf2, 0xe8, 0x03, 0xc4, 0xf3, 0xe8, 0x0c, 0xc4, 0xf2, 0xe8, 0x7f, 0xc4, 0xf3, 0xe8, 0x1c, 0xc4, 0xf2, 0xe8, 0x7f, 0xc4, 0xf3, 0xe8, 0x00, 0xc4, 0xf2, 0xe8, 0x60, 0xc4, 0xf3, 0xe8, 0x01, 0xc4, 0xf2, 0xe8, 0x60, 0xc4, 0xf3, 0xe8, 0x02, 0xc4, 0xf2, 0xe8, 0x00, 0xc4, 0xf3, 0xe8, 0x03, 0xc4, 0xf2, 0xe8, 0x10, 0xc4, 0xf3, 0xe8, 0x04, 0xc4, 0xf2, 0xe8, 0x00, 0xc4, 0xf3, 0xe8, 0x05, 0xc4, 0xf2, 0xe8, 0x8f, 0xc4, 0xf3, 0xe8, 0x06, 0xc4, 0xf2, 0xe8, 0xe0, 0xc4, 0xf3, 0xe8, 0x4c, 0xc4, 0xf2, 0xe8, 0x01, 0xc4, 0xf3, 0x2f, 0xfe]
+  # rs:sfm.rs:350
+  METADATA = "information\n  title: Synthetic SFM\n  game: Kog test suite\n  author: Kog tests\n  copyright: Original generated fixture\n  date: 2026-08-31\ntiming\n  length: 500\n  fade: 100\n  loopstart: 0\nsmp\n  iplrom: 0\n  regs\n    pc: 512\n    a: 0\n    x: 0\n    y: 0\n    s: 239\n    psw: 2\ndsp\n  voice\n    vbit: 1\n    vidx: 0\n  voice\n    vbit: 2\n    vidx: 16\n  voice\n    vbit: 4\n    vidx: 32\n  voice\n    vbit: 8\n    vidx: 48\n  voice\n    vbit: 16\n    vidx: 64\n  voice\n    vbit: 32\n    vidx: 80\n  voice\n    vbit: 64\n    vidx: 96\n  voice\n    vbit: 128\n    vidx: 112\n"
+  mut ram = array_repeat 0 65536
+  ram[0x0200:0x0200 + SPC_PROGRAM.length].copy_from_slice SPC_PROGRAM
+  mut metadata = METADATA
+  mut output = []
+  output.extend_from_slice "SFM1"
+  output.extend_from_slice (u32_try_from metadata.length).unwrap.to_le_bytes
+  output.extend_from_slice metadata
+  output.extend_from_slice ram
+  output.extend_from_slice (array_repeat 0 128)
+  output.push 0
+  output
+

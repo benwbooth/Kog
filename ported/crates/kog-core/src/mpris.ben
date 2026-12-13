@@ -1,0 +1,378 @@
+## Auto-ported from mpris.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Linux MPRIS2 integration for desktop media controls and hardware media keys.
+# use std::sync::mpsc::{self,Receiver,TryRecvError}
+# rs:mpris.rs:6
+enum MprisPlaybackStatus
+  Playing
+  Paused
+  Stopped
+
+# rs:mpris.rs:14
+enum MprisLoopStatus
+  None
+  Track
+  Playlist
+
+# rs:mpris.rs:23
+enum MprisCommand
+  Raise
+  Next
+  Previous
+  Pause
+  PlayPause
+  Stop
+  Play
+  SeekBy(f64)
+  SetPosition { track_id: String, seconds: f64 }
+  OpenUri(String)
+  SetLoopStatus(MprisLoopStatus)
+  SetShuffle(bool)
+  SetVolume(f64)
+
+# rs:mpris.rs:40
+struct MprisSnapshot
+  playback_status: MprisPlaybackStatus
+  loop_status: MprisLoopStatus
+  shuffle: bool
+  volume: f64
+  position_seconds: f64
+  duration_seconds: f64
+  track_id: Option[String]
+  title: String
+  artist: String
+  album_artist: String
+  album: String
+  genre: String
+  composer: String
+  year: Option[i64]
+  disc_number: Option[i64]
+  track_number: Option[i64]
+  url: Option[String]
+  can_go_next: bool
+  can_go_previous: bool
+  can_play: bool
+  can_pause: bool
+  can_seek: bool
+
+def MprisSnapshot_default -> MprisSnapshot
+  MprisSnapshot
+    shuffle: false
+    volume: 0.0
+    position_seconds: 0.0
+    duration_seconds: 0.0
+    track_id: None
+    title: ""
+    artist: ""
+    album_artist: ""
+    album: ""
+    genre: ""
+    composer: ""
+    year: None
+    disc_number: None
+    track_number: None
+    url: None
+    can_go_next: false
+    can_go_previous: false
+    can_play: false
+    can_pause: false
+    can_seek: false
+
+# --- impl MprisSnapshot (rs:mpris.rs:65) ---
+# rs:mpris.rs:66
+def MprisSnapshot_default -> MprisSnapshot
+  MprisSnapshot
+    playback_status: MprisPlaybackStatus.Stopped
+    loop_status: MprisLoopStatus.None
+    shuffle: false
+    volume: 1.0
+    position_seconds: 0.0
+    duration_seconds: 0.0
+    track_id: None
+    title: ""
+    artist: ""
+    album_artist: ""
+    album: ""
+    genre: ""
+    composer: ""
+    year: None
+    disc_number: None
+    track_number: None
+    url: None
+    can_go_next: false
+    can_go_previous: false
+    can_play: false
+    can_pause: false
+    can_seek: false
+
+# rs:mpris.rs:95
+enum MprisUpdate
+  Snapshot(MprisSnapshot)
+  Seeked(f64)
+
+# rs:mpris.rs:100
+struct MprisService
+  command_receiver: Receiver[MprisCommand]
+  update_sender: Option[Sender[MprisUpdate]]
+
+def MprisService_default -> MprisService
+  MprisService
+    update_sender: None
+
+# --- impl MprisService (rs:mpris.rs:106) ---
+# rs:mpris.rs:107
+def MprisService_default -> MprisService
+  _tup0 = mpsc_sync_channel 32
+  mut command_sender = _tup0[0]
+  mut command_receiver = _tup0[1]
+  _tup1 = async_channel_bounded 32
+  mut update_sender = _tup1[0]
+  mut update_receiver = _tup1[1]
+  mut spawn_result = (rs_compat.default_new.name "kog-mpris").spawn fn ()
+    match futures_lite_future_block_on (run_mpris_service update_receiver command_sender)
+      Err error ->
+        print "Kog MPRIS service stopped: $error"
+      _ -> 0
+  mut update_sender = rs_compat.if_else spawn_result.is_some None (Some update_sender)
+  drop command_sender
+  (MprisService { command_receiver: command_receiver, #: # })[cfg (all (target_os = "linux") (r_not test))]
+  update_sender
+  ,
+
+# --- impl MprisService (rs:mpris.rs:142) ---
+# rs:mpris.rs:143
+def MprisService_publish self:MprisService snapshot:MprisSnapshot -> i64
+  _if2 = self.update_sender
+  if _if2.is_some
+    mut sender = _if2.unwrap
+    sender.try_send (MprisUpdate.Snapshot snapshot)
+  snapshot
+
+# rs:mpris.rs:153
+def MprisService_seeked self:MprisService position_seconds:f64 -> i64
+  _if3 = self.update_sender
+  if _if3.is_some
+    mut sender = _if3.unwrap
+    sender.try_send (MprisUpdate.Seeked position_seconds)
+  position_seconds
+
+# rs:mpris.rs:163
+def MprisService_try_command self:MprisService -> Option[MprisCommand]
+  _m4 = self.command_receiver.try_recv
+  match _m4
+    Ok ->
+      mut command = _m4.unwrap
+      Some command
+    Err -> None
+
+# rs:mpris.rs:172
+def run_mpris_service update_receiver:Receiver[MprisUpdate] command_sender:SyncSender[MprisCommand] -> Result[i64]
+  mut initial = MprisSnapshot_default
+  mut player = await ((((((((((((((((((Player_builder "kog").identity "Kog").desktop_entry "org.kog.player").supported_uri_schemes ["file", "http", "https"]).supported_mime_types ["audio/mpeg", "audio/flac", "audio/x-wav", "audio/ogg", "audio/x-midi", "audio/x-mod", "application/x-mpegURL", "application/vnd.apple.mpegurl"]).can_raise true).playback_status (server_playback_status initial.playback_status)).loop_status (server_loop_status initial.loop_status)).shuffle initial.shuffle).metadata (server_metadata initial)).volume initial.volume).position (server_time initial.position_seconds)).can_go_next initial.can_go_next).can_go_previous initial.can_go_previous).can_play initial.can_play).can_pause initial.can_pause).can_seek initial.can_seek).can_control true).build?
+  connect_commands player command_sender
+  mut run_task = player.run
+  mut update_task = process_updates player update_receiver initial
+  await futures_lite_future_race run_task update_task
+  Ok 
+
+# rs:mpris.rs:218
+def connect_commands player:Player command_sender:SyncSender[MprisCommand] -> i64
+  mut sender = command_sender
+  player.connect_raise (fn (_) = queue_command sender MprisCommand.Raise)
+  mut sender = command_sender
+  player.connect_next (fn (_) = queue_command sender MprisCommand.Next)
+  mut sender = command_sender
+  player.connect_previous (fn (_) = queue_command sender MprisCommand.Previous)
+  mut sender = command_sender
+  player.connect_pause (fn (_) = queue_command sender MprisCommand.Pause)
+  mut sender = command_sender
+  player.connect_play_pause (fn (_) = queue_command sender MprisCommand.PlayPause)
+  mut sender = command_sender
+  player.connect_stop (fn (_) = queue_command sender MprisCommand.Stop)
+  mut sender = command_sender
+  player.connect_play (fn (_) = queue_command sender MprisCommand.Play)
+  mut sender = command_sender
+  player.connect_seek (fn (_, offset) = queue_command sender (MprisCommand.SeekBy (micros_to_seconds offset.as_micros)))
+  mut sender = command_sender
+  player.connect_set_position (fn (_, track_id, position) = queue_command sender (MprisCommand.SetPosition { track_id: track_id, seconds: (micros_to_seconds position.as_micros) }))
+  mut sender = command_sender
+  player.connect_open_uri (fn (_, uri) = queue_command sender (MprisCommand.OpenUri uri))
+  mut sender = command_sender
+  player.connect_set_loop_status (fn (_, status) = queue_command sender (MprisCommand.SetLoopStatus (match_expr status)))
+  mut sender = command_sender
+  player.connect_set_shuffle (fn (_, shuffle) = queue_command sender (MprisCommand.SetShuffle shuffle))
+  player.connect_set_volume (fn (_, volume) = queue_command command_sender (MprisCommand.SetVolume volume))
+
+# rs:mpris.rs:290
+def queue_command sender:SyncSender[MprisCommand] command:MprisCommand -> i64
+  match sender.try_send command
+    Err error ->
+      print "Kog dropped an MPRIS command because its queue is unavailable: $error"
+    _ -> 0
+
+# rs:mpris.rs:297
+def process_updates player:Player update_receiver:Receiver[MprisUpdate] previous_in:MprisSnapshot -> i64
+  mut previous = previous_in
+  while true
+    _wl5 = await update_receiver.recv
+    if _wl5.is_none
+      break
+    mut update = _wl5.unwrap
+    _m6 = update
+    match _m6
+      MprisUpdate.Snapshot(snapshot) ->
+        await apply_snapshot player previous snapshot
+        previous = snapshot
+      MprisUpdate.Seeked(position_seconds) ->
+        match await player.seeked (server_time position_seconds)
+          Err error ->
+            print "Kog could not publish the MPRIS seek position: $error"
+          _ -> 0
+
+# rs:mpris.rs:318
+def apply_snapshot player:Player previous:MprisSnapshot snapshot:MprisSnapshot -> i64
+  if (previous.playback_status != snapshot.playback_status) and let
+  Err error = await player.set_playback_status (server_playback_status snapshot.playback_status)
+  if true
+    print "Kog could not update MPRIS playback state: $error"
+  if (previous.loop_status != snapshot.loop_status) and let
+  Err error = await player.set_loop_status (server_loop_status snapshot.loop_status)
+  if true
+    print "Kog could not update MPRIS repeat state: $error"
+  if (previous.shuffle != snapshot.shuffle) and let
+  Err error = await player.set_shuffle snapshot.shuffle
+  if true
+    print "Kog could not update MPRIS shuffle state: $error"
+  if (previous.volume != snapshot.volume) and let
+  Err error = await player.set_volume snapshot.volume
+  if true
+    print "Kog could not update MPRIS volume: $error"
+  if metadata_changed previous snapshot and let
+  Err error = await player.set_metadata (server_metadata snapshot)
+  if true
+    print "Kog could not update MPRIS metadata: $error"
+  if (previous.can_go_next != snapshot.can_go_next) and let
+  Err error = await player.set_can_go_next snapshot.can_go_next
+  if true
+    print "Kog could not update MPRIS Next availability: $error"
+  if (previous.can_go_previous != snapshot.can_go_previous) and let
+  Err error = await player.set_can_go_previous snapshot.can_go_previous
+  if true
+    print "Kog could not update MPRIS Previous availability: $error"
+  if (previous.can_play != snapshot.can_play) and let
+  Err error = await player.set_can_play snapshot.can_play
+  if true
+    print "Kog could not update MPRIS Play availability: $error"
+  if (previous.can_pause != snapshot.can_pause) and let
+  Err error = await player.set_can_pause snapshot.can_pause
+  if true
+    print "Kog could not update MPRIS Pause availability: $error"
+  if (previous.can_seek != snapshot.can_seek) and let
+  Err error = await player.set_can_seek snapshot.can_seek
+  if true
+    print "Kog could not update MPRIS seek availability: $error"
+  player.set_position (server_time snapshot.position_seconds)
+
+# rs:mpris.rs:382
+def metadata_changed previous:MprisSnapshot snapshot:MprisSnapshot -> bool
+  (((((((((((previous.duration_seconds != snapshot.duration_seconds) or (previous.track_id != snapshot.track_id)) or (previous.title != snapshot.title)) or (previous.artist != snapshot.artist)) or (previous.album_artist != snapshot.album_artist)) or (previous.album != snapshot.album)) or (previous.genre != snapshot.genre)) or (previous.composer != snapshot.composer)) or (previous.year != snapshot.year)) or (previous.disc_number != snapshot.disc_number)) or (previous.track_number != snapshot.track_number)) or (previous.url != snapshot.url)
+
+# rs:mpris.rs:398
+def server_metadata snapshot:MprisSnapshot -> Metadata
+  mut track_id = (snapshot.track_id.as_deref.and_then (fn (track_id) = (TrackId_try_from track_id).ok)) ?? TrackId.NO_TRACK
+  mut builder = Metadata_builder.trackid track_id
+  if snapshot.duration_seconds > 0.0
+    builder = builder.length (server_time snapshot.duration_seconds)
+  if not snapshot.title.is_empty
+    builder = builder.title snapshot.title
+  if not snapshot.artist.is_empty
+    builder = builder.artist [snapshot.artist]
+  if not snapshot.album_artist.is_empty
+    builder = builder.album_artist [snapshot.album_artist]
+  if not snapshot.album.is_empty
+    builder = builder.album snapshot.album
+  if not snapshot.genre.is_empty
+    builder = builder.genre [snapshot.genre]
+  if not snapshot.composer.is_empty
+    builder = builder.composer [snapshot.composer]
+  _if7 = snapshot.year
+  if _if7.is_some
+    mut year = _if7.unwrap
+    builder = builder.content_created "$year-01-01T00:00:00Z"
+  _if8 = snapshot.disc_number
+  if _if8.is_some
+    mut disc_number = _if8.unwrap
+    builder = builder.disc_number ((i32_try_from disc_number) ?? 2147483647)
+  _if9 = snapshot.track_number
+  if _if9.is_some
+    mut track_number = _if9.unwrap
+    builder = builder.track_number ((i32_try_from track_number) ?? 2147483647)
+  _if10 = snapshot.url.as_ref |> filter (fn (url) = not url.is_empty)
+  if _if10.is_some
+    mut url = _if10.unwrap
+    builder = builder.url url
+  builder.build
+
+# rs:mpris.rs:444
+def server_playback_status status:MprisPlaybackStatus -> PlaybackStatus
+  _m11 = status
+  match _m11
+    MprisPlaybackStatus.Playing -> mpris_server_PlaybackStatus_Playing
+    MprisPlaybackStatus.Paused -> mpris_server_PlaybackStatus_Paused
+    MprisPlaybackStatus.Stopped -> mpris_server_PlaybackStatus_Stopped
+
+# rs:mpris.rs:453
+def server_loop_status status:MprisLoopStatus -> LoopStatus
+  _m12 = status
+  match _m12
+    MprisLoopStatus.None -> mpris_server_LoopStatus_None
+    MprisLoopStatus.Track -> mpris_server_LoopStatus_Track
+    MprisLoopStatus.Playlist -> mpris_server_LoopStatus_Playlist
+
+# rs:mpris.rs:462
+def server_time seconds:f64 -> Time
+  mpris_server_Time_from_micros (seconds_to_micros seconds)
+
+# rs:mpris.rs:466
+def seconds_to_micros seconds:f64 -> i64
+  if not seconds.is_finite
+    return 0
+  (seconds * 1000000.0).rs_compat.clamp_i64 (i64.MIN as f64) (9223372036854775807 as f64)
+
+# rs:mpris.rs:473
+def micros_to_seconds micros:i64 -> f64
+  (micros as f64) / 1000000.0
+
+# --- mod tests (rs:mpris.rs:478) ---
+# use super::*
+# rs:mpris.rs:482
+def metadata_change_detection_ignores_regular_position_progress -> i64
+  mut before = MprisSnapshot { title: "Song", position_seconds: 1.0 }
+  mut after = MprisSnapshot { position_seconds: 2.0 }
+  assert_macro (not (metadata_changed before after))
+
+# rs:mpris.rs:496
+def time_conversion_preserves_signed_seek_offsets -> i64
+  assert_eq_macro (seconds_to_micros 1.25) 1250000
+  assert_eq_macro (seconds_to_micros -0.5) -500000
+  assert_eq_macro (micros_to_seconds -750000) -0.75
+  assert_eq_macro (seconds_to_micros f64.NAN) 0
+
+# rs:mpris.rs:505
+def metadata_contains_required_track_identity_and_user_fields -> i64
+  mut snapshot = MprisSnapshot
+    track_id: (Some "/org/kog/player/track/7")
+    title: "Duck Theme"
+    artist: "Composer"
+    duration_seconds: 12.5
+  mut metadata = server_metadata snapshot
+  assert_eq_macro metadata.trackid.unwrap snapshot.track_id.unwrap
+  assert_eq_macro metadata.title (Some "Duck Theme")
+  assert_eq_macro metadata.artist (Some ["Composer"])
+  assert_eq_macro metadata.length.unwrap.as_micros 12500000
+

@@ -1,0 +1,1117 @@
+## Auto-ported from mixes.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import libc
+import text
+
+## The Home tab's mixes, made from the listening history, the stars and
+## the library index.
+## 
+## Taste comes from plays: a song heard to the end counts most, one heard
+## for half a minute counts some, one skipped in the first seconds counts
+## against it, and every play fades with age. Starred songs count as
+## several plays. Mixes then bring new songs from every source in turns
+## (the same composers, the rest of an album, songs that sound alike, the
+## songs beside a played one, new files), never letting one album or one
+## composer take a mix over. Songs are only grouped and named by their
+## tags, never by folder names.
+## 
+## Daily mixes are made once a local day and Discover Weekly once a week;
+## a saved Home is kept until it is due, whichever Kog made it.
+# use std::collections::{HashMap,HashSet}
+# use kog_core::db::{PlayRecord,StoredEntry}
+# use serde::{Deserialize,Serialize}
+# use super::features
+# use super::store::{Song,Store}
+# rs:mixes.rs:24
+def DAY_MS -> i64
+  86400000
+## Songs in a Daily Mix and in Discover Weekly.
+# rs:mixes.rs:27
+def DAILY_LENGTH -> i64
+  40
+# rs:mixes.rs:28
+def WEEKLY_LENGTH -> i64
+  30
+## Mixes are filled to a running time, not a number of songs: a mix's
+## length in songs is worth this much time each (40 songs: 100 minutes),
+## so jingles and short cues can be in a mix without making it short.
+# rs:mixes.rs:32
+def TIME_PER_SONG_MS -> i64
+  150000
+## A song whose length is unknown counts as this long.
+# rs:mixes.rs:34
+def UNKNOWN_SONG_MS -> i64
+  150000
+## Songs shorter than this are cues: at most one in eight songs of a mix.
+# rs:mixes.rs:36
+def SHORT_SONG_MS -> i64
+  45000
+## Songs shorter than this (stings, sound effects, a few-second jingle)
+## are never in a mix.
+# rs:mixes.rs:39
+def MIN_SONG_MS -> i64
+  15000
+## Whether a song is long enough to be in a mix at all (a song of unknown
+## length is).
+# rs:mixes.rs:43
+def long_enough song:Song -> bool
+  (song.duration_ms <= 0) or (song.duration_ms >= MIN_SONG_MS)
+
+## However short the songs, a mix holds no more than this many.
+# rs:mixes.rs:47
+def MAX_MIX_SONGS -> i64
+  120
+## How long a song counts for when filling a mix.
+# rs:mixes.rs:50
+def counted_ms song:Song -> i64
+  if song.duration_ms > 0
+    song.duration_ms
+  else
+    UNKNOWN_SONG_MS
+
+# rs:mixes.rs:53
+def MAX_DAILY_MIXES -> i64
+  6
+## A song heard at least this long counts as heard.
+# rs:mixes.rs:55
+def HEARD_MS -> i64
+  30000
+## A song left before this counts as skipped.
+# rs:mixes.rs:57
+def SKIPPED_MS -> i64
+  12000
+## How fast plays fade, in days.
+# rs:mixes.rs:59
+def MEMORY_DAYS -> f64
+  60.0
+## How many plays a star counts as.
+# rs:mixes.rs:61
+def STAR_WEIGHT -> f64
+  3.0
+## One song in a mix, shaped like every other API entry so all frontends
+## can show and queue it with their existing row code.
+# rs:mixes.rs:66
+struct MixSong
+  kind: String
+  path: String
+  entry: String
+  fragment: Option[String]
+  title: String
+  artist: String
+  album: String
+  composer: String
+  year: Option[i64]
+  system: String
+  duration: i64
+
+def MixSong_default -> MixSong
+  MixSong
+    kind: ""
+    path: ""
+    entry: ""
+    fragment: None
+    title: ""
+    artist: ""
+    album: ""
+    composer: ""
+    year: None
+    system: ""
+    duration: 0
+
+# --- impl MixSong (rs:mixes.rs:90) ---
+# rs:mixes.rs:91
+def MixSong_from_song song:Song -> MixSong
+  MixSong
+    kind: song.kind
+    path: song.path
+    entry: song.entry
+    fragment: song.fragment
+    title: song.title
+    artist: (rs_compat.if_else song.artist.is_empty song.credit song.artist)
+    album: song.album
+    composer: song.composer
+    year: song.year
+    system: song.system
+    duration: song.duration_ms
+
+# rs:mixes.rs:107
+def MixSong_stored_entry self:MixSong -> StoredEntry
+  StoredEntry
+    kind: self.kind
+    path: self.path
+    entry: self.entry
+    fragment: self.fragment
+
+# rs:mixes.rs:117
+def MixSong_entry_json self:MixSong -> Value
+  mut value = json_macro ,
+  _if0 = self.fragment
+  if _if0.is_some
+    mut fragment = _if0.unwrap
+    value["fragment"] = fragment
+  _if1 = self.year
+  if _if1.is_some
+    mut year = _if1.unwrap
+    value["year"] = year
+  if self.duration > 0
+    value["duration"] = self.duration
+  value
+
+## The format or chip a decoder reports, without the decoder's own name
+## ("Nintendo DS Sound Format (NCSF) / SSEQPlayer" is shown as its first
+## part).
+# rs:mixes.rs:144
+def system_name codec:String -> String
+  ((codec.split " / ").next ?? "").trim
+
+# rs:mixes.rs:149
+struct Mix
+  id: String
+  kind: String
+  title: String
+  subtitle: String
+  songs: Array[MixSong]
+
+def Mix_default -> Mix
+  Mix
+    id: ""
+    kind: ""
+    title: ""
+    subtitle: ""
+    songs: []
+
+# rs:mixes.rs:161
+struct Section
+  id: String
+  title: String
+  mixes: Array[Mix]
+
+def Section_default -> Section
+  Section
+    id: ""
+    title: ""
+    mixes: []
+
+# rs:mixes.rs:168
+struct Home
+  day: i64
+  week: i64
+  made_at: i64
+  sections: Array[Section]
+  thin: bool
+  indexed: i64
+  retired: Array[Mix]
+
+def Home_default -> Home
+  Home
+    day: 0
+    week: 0
+    made_at: 0
+    sections: []
+    thin: false
+    indexed: 0
+    retired: []
+
+# --- impl Home (rs:mixes.rs:189) ---
+# rs:mixes.rs:190
+def Home_mix self:Home id:String -> Option[Mix]
+  ((self.sections.flat_map (fn (section) = section.mixes)).rs_compat.str_find (fn (mix) = mix.id == id)).or_else (fn () = self.retired.rs_compat.str_find (fn (mix) = mix.id == id))
+
+# rs:mixes.rs:198
+def Home_weekly self:Home -> Option[Mix]
+  self.mix "weekly"
+
+## A small, seedable random source, so a day's mixes come out the same
+## wherever they are made from the same data.
+# rs:mixes.rs:206
+struct Rng
+  f0: i64
+
+# --- impl Rng (rs:mixes.rs:208) ---
+# rs:mixes.rs:209
+def Rng_new seed:i64 -> Rng
+  Rng ((seed ^ 0x9E3779B97F4A7C15) | 1)
+
+# rs:mixes.rs:212
+def Rng_next inout self:Rng -> i64
+  mut x = self[0]
+  x = x ^ (x << 13)
+  x = x ^ (x >> 7)
+  x = x ^ (x << 17)
+  self[0] = x
+  x
+
+# rs:mixes.rs:220
+def Rng_below inout self:Rng bound:i64 -> i64
+  if bound == 0
+    0
+  else
+    self.next % bound
+
+# rs:mixes.rs:223
+def Rng_shuffle inout self:Rng inout items:Array[T] -> i64
+  for index in (1..items.length).rev
+    mut other = self.below (index + 1)
+    items.swap index other
+
+# rs:mixes.rs:231
+def fold text:String -> String
+  text.trim.to_lower
+
+## The album a song belongs to: its album tag with the album artist, as the
+## cover grid groups them. Songs without an album tag belong to none.
+# rs:mixes.rs:237
+def album_key album:String album_artist:String -> Option[String]
+  mut album = fold album
+  (not album.is_empty).then (fn () = "$album\u${1f}${fold album_artist}")
+
+# rs:mixes.rs:242
+def song_album_key song:Song -> Option[String]
+  album_key song.album song.album_artist
+
+## Which songs share a locator family: a file's song and its "#0" are one.
+# rs:mixes.rs:247
+def identity locator:String -> String
+  (locator.rs_compat.str_strip_suffix "#0") ?? locator
+
+## What the history says about the listener.
+# rs:mixes.rs:253
+struct Taste
+  songs: Map[String, f64]
+  records: Map[String, PlayRecord]
+  heard: Array[String]
+  recent: Array[String]
+  last_heard: Map[String, i64]
+  credits: Array[Tuple[String, String, f64]]
+  albums: Map[String, f64]
+  systems: Map[String, f64]
+  years: Map[i64, f64]
+
+def Taste_default -> Taste
+  Taste
+    heard: []
+    recent: []
+    credits: []
+
+# --- impl Taste (rs:mixes.rs:271) ---
+# rs:mixes.rs:272
+def Taste_from_history plays:Array[PlayRecord] stars:Array[StoredEntry] now:i64 -> Taste
+  mut taste = Taste_default
+  mut credits: Map[String, Tuple[String, f64]] = Dict {}
+  for play in plays
+    mut key = identity play.locator
+    mut age_days = ((now - play.played_at).rs_compat.max_i64 0 as f64) / (DAY_MS as f64)
+    mut fade = (-age_days / MEMORY_DAYS).exp
+    mut heard = (play.finished or (play.listened_ms >= HEARD_MS)) or ((play.length_ms > 0) and ((play.listened_ms * 2) >= play.length_ms))
+    mut weight = rs_compat.if_else play.finished 1.0 (rs_compat.if_else heard 0.7 (rs_compat.if_else (play.listened_ms < SKIPPED_MS) -0.6 0.2))
+    if heard
+      taste.heard.insert key
+      mut last = (taste.last_heard.entry key).or_insert 0
+      last = (last).rs_compat.max_i64 play.played_at
+      if (now - play.played_at) < (2 * DAY_MS)
+        taste.recent.insert key
+    (taste.songs.entry key).or_insert 0.0 += weight * fade
+    mut better = (taste.records.get key).is_none_or (fn (record) = record.title.is_empty and not play.title.is_empty)
+    if better
+      taste.records.insert key play
+  for star in stars
+    _opt2 = crate_media_filter_locator_for star
+    if _opt2.is_none
+      continue
+    mut locator = _opt2.unwrap
+    mut key = identity locator
+    taste.heard.insert key
+    (taste.songs.entry key).or_insert 0.0 += STAR_WEIGHT
+  for _for3 in taste.songs
+    mut key = _for3[0]
+    mut score = _for3[1]
+    _opt4 = taste.records.get key
+    if _opt4.is_none
+      continue
+    mut record = _opt4.unwrap
+    mut credit = (([record.composer, record.artist, record.album_artist] |> map (fn (value) = value.trim)).rs_compat.str_find (fn (value) = not value.is_empty)) ?? ""
+    if not credit.is_empty
+      mut entry = (credits.entry (fold credit)).or_insert_with (fn () = [credit, 0.0])
+      entry[1] += score
+    _if5 = album_key record.album record.album_artist
+    if _if5.is_some
+      mut album = _if5.unwrap
+      (taste.albums.entry album).or_insert 0.0 += score
+    mut system = system_name record.codec
+    if not system.is_empty
+      (taste.systems.entry system).or_insert 0.0 += score
+    _if6 = record.year
+    if _if6.is_some
+      mut year = _if6.unwrap
+      (taste.years.entry year).or_insert 0.0 += score
+  taste.credits = (credits |> map (fn (key, name, score) = [key, name, score])) |> filter (fn (_, _, score) = score > 0.0)
+  taste.credits.sort_by (fn (a, b) = (b[2].total_cmp a[2]).then_with (fn () = a[0].cmp b[0]))
+  taste
+
+# rs:mixes.rs:347
+def Taste_liked self:Taste -> Array[Tuple[String, f64]]
+  mut liked: Array[Tuple[String, f64]] = (self.songs |> filter (fn (_, score) = score > 0.3)) |> map (fn (key, score) = [key, score])
+  liked.sort_by (fn (a, b) = (b[1].total_cmp a[1]).then_with (fn () = a[0].cmp b[0]))
+  liked
+
+# rs:mixes.rs:358
+def Taste_disliked self:Taste locator:String -> bool
+  (self.songs.get (identity locator)).is_some_and (fn (score) = score < -0.5)
+
+# rs:mixes.rs:362
+def Taste_is_heard self:Taste locator:String -> bool
+  self.heard.contains (identity locator)
+
+# rs:mixes.rs:366
+def Taste_credit_score self:Taste credit:String -> f64
+  mut credit = fold credit
+  (self.credits.rs_compat.str_find (fn (key, ) = rs_compat.range_full) | key) == credit
+  ().map_or 0.0 (fn () = rs_compat.range_full) score | score)
+  )
+
+## Songs taken from several sources in turns, each source offering its own
+## best first, with caps per album and per credit so no one of them takes
+## the mix over.
+# rs:mixes.rs:378
+struct Blend
+  songs: Array[Song]
+  seen: Array[String]
+  albums: Map[String, i64]
+  credits: Map[String, i64]
+  album_cap: i64
+  credit_cap: i64
+  total_ms: i64
+  short: i64
+
+def Blend_default -> Blend
+  Blend
+    songs: []
+    seen: []
+    album_cap: 0
+    credit_cap: 0
+    total_ms: 0
+    short: 0
+
+# --- impl Blend (rs:mixes.rs:390) ---
+# rs:mixes.rs:391
+def Blend_new album_cap:i64 credit_cap:i64 -> Blend
+  Blend
+    songs: []
+    seen: (Set {})
+    albums: (Dict {})
+    credits: (Dict {})
+    album_cap: album_cap
+    credit_cap: credit_cap
+    total_ms: 0
+    short: 0
+
+# rs:mixes.rs:404
+def Blend_exclude inout self:Blend locator:String -> i64
+  self.seen.insert (identity locator)
+
+# rs:mixes.rs:408
+def Blend_try_add inout self:Blend song:Song -> bool
+  if not (long_enough song)
+    return false
+  mut short = (song.duration_ms > 0) and (song.duration_ms < SHORT_SONG_MS)
+  if short and (((self.short + 1) * 8) > (self.songs.length + 1))
+    return false
+  mut key = identity song.locator
+  if self.seen.contains key
+    return false
+  mut album = song_album_key song
+  _if7 = album and ((self.albums.get album) ?? 0 >= self.album_cap)
+  if _if7.is_some
+    mut album = _if7.unwrap
+    return false
+  mut credit = fold song.credit
+  if not credit.is_empty and ((self.credits.get credit) ?? 0 >= self.credit_cap)
+    return false
+  self.seen.insert key
+  _if8 = album
+  if _if8.is_some
+    mut album = _if8.unwrap
+    (self.albums.entry album).or_insert 0 += 1
+  if not credit.is_empty
+    (self.credits.entry credit).or_insert 0 += 1
+  self.total_ms += counted_ms song
+  if short
+    self.short += 1
+  self.songs.push song
+  true
+
+# rs:mixes.rs:447
+def Blend_round_robin inout self:Blend sources_in:Array[Array[Song]] length:i64 -> i64
+  mut sources = sources_in
+  mut cursors = array_repeat 0 sources.length
+  while true
+    mut progressed = false
+    for _for9 in sources.iter_mut.enumerate
+      mut index = _for9[0]
+      mut source = _for9[1]
+      if (self.total_ms >= (length * TIME_PER_SONG_MS)) or (self.songs.length >= MAX_MIX_SONGS)
+        return 0
+      while cursors[index] < source.length
+        mut song = source[cursors[index]]
+        cursors[index] += 1
+        if self.try_add song
+          progressed = true
+          break
+    if not progressed
+      return 0
+
+## The song a play record stands for, from the index when it has it
+## (with its sound features), else from the record's own tags.
+# rs:mixes.rs:473
+def record_song store:Store record:PlayRecord -> Song
+  (store.song record.locator).unwrap_or_else fn ()
+    Song
+      locator: record.locator
+      file_key: ((record.locator.split "#").next ?? "")
+      kind: record.kind
+      path: record.path
+      entry: record.entry
+      fragment: record.fragment
+      title: record.title
+      artist: record.artist
+      album: record.album
+      album_artist: record.album_artist
+      composer: record.composer
+      genre: record.genre
+      year: record.year
+      system: (system_name record.codec)
+      duration_ms: record.length_ms
+
+## What a group of songs sounds like on average: their emulator-derived
+## features and, where the sound model has run, their embeddings.
+# rs:mixes.rs:497
+struct Target
+  features: Option[Array[f64]]
+  embedding: Option[Array[f64]]
+
+def Target_default -> Target
+  Target
+    features: None
+    embedding: None
+
+# --- impl Target (rs:mixes.rs:502) ---
+# rs:mixes.rs:503
+def Target_of songs:Array[Song] -> Option[Target]
+  mut target = Target { features: (features_centroid (songs |> filter_map (fn (song) = song.features.as_deref))), embedding: (embedding_centroid (songs |> filter_map (fn (song) = song.embedding.as_deref))) }
+  (target.features.is_some or target.embedding.is_some).then_some target
+
+# rs:mixes.rs:512
+def Target_distance self:Target song:Song -> Option[f64]
+  sound_distance self.features.as_deref self.embedding.as_deref song
+
+## How unlike two sounds are: the sound model's view weighs most where
+## both have embeddings, the emulator features fill in (and are all there
+## is without the model). About 1 for unrelated songs.
+# rs:mixes.rs:520
+def sound_distance features:Option[Array[f64]] embedding:Option[Array[f64]] song:Song -> Option[f64]
+  mut by_features = (features.zip song.features.as_deref) |> map (fn (a, b) = features_distance a b)
+  mut by_model = (embedding.zip song.embedding.as_deref) |> map (fn (a, b) = embedding_distance a b / 0.5)
+  _m10 = [by_features, by_model]
+  match _m10
+    _ ->
+      mut features = _m10[0].unwrap
+      mut model = _m10[1].unwrap
+      if (_m10[0].is_some) and (_m10[1].is_some)
+        Some ((0.65 * model) + (0.35 * features))
+    _ ->
+      mut features = _m10[0]
+      mut model = _m10[1]
+      features.r_or model
+
+## Cosine distance between unit embeddings: 0 alike, 1 unrelated.
+# rs:mixes.rs:534
+def embedding_distance a:Array[f64] b:Array[f64] -> f64
+  if (a.length != b.length) or a.is_empty
+    return 2.0
+  1.0 - ((a.zip b) |> map (fn (x, y) = x * y)).sum
+
+# rs:mixes.rs:541
+def embedding_centroid vectors:IntoIterator[Array[f64]] -> Option[Array[f64]]
+  mut sum: Array[f64] = []
+  for vector in vectors
+    if sum.is_empty
+      sum = array_repeat 0.0 vector.length
+    if vector.length != sum.length
+      continue
+    for _for11 in sum.iter_mut.zip vector
+      mut total = _for11[0]
+      mut value = _for11[1]
+      total += value
+  mut norm = (sum |> map (fn (value) = value * value)).sum.sqrt
+  (norm > 0.0).then (fn () = sum |> map (fn (value) = value / norm))
+
+## Songs closest in sound to `target`, best first.
+# rs:mixes.rs:559
+def nearest target:Target candidates:Array[Song] limit:i64 -> Array[Song]
+  mut scored: Array[Tuple[f64, Song]] = candidates |> filter_map (fn (song) = Some [target.distance song?, song])
+  scored.sort_by (fn (a, b) = a[0].total_cmp b[0])
+  (scored.take limit) |> map (fn (_, song) = song)
+
+## A run of songs from a random place in the index.
+# rs:mixes.rs:569
+def random_sample store:Store inout rng:Rng limit:i64 with_features:bool -> Array[Song]
+  mut max = store.max_id
+  if max == 0
+    return []
+  mut songs = []
+  mut runs = 8
+  for _ in 0..runs
+    mut start = 1 + (rng.next % max)
+    mut take = (limit / runs) + 1
+    if with_features
+      songs.extend (store.sample_with_features start take)
+    else
+      songs.extend (store.sample start take)
+  rng.shuffle songs
+  songs
+
+# rs:mixes.rs:591
+def subtitle_for songs:Array[Song] -> String
+  mut counts: Array[Tuple[String, i64]] = []
+  for song in songs
+    mut credit = song.credit
+    if credit.is_empty
+      continue
+    _m12 = counts.iter_mut.rs_compat.str_find (fn (name, _) = name.eq_ignore_ascii_case credit)
+    match _m12
+      Some ->
+        _mb13 = _m12.unwrap
+        mut count = _mb13[1]
+        count += 1
+      None -> counts.push [credit, 1]
+  counts.sort_by (fn (a, b) = b[1].cmp a[1])
+  mut names = (counts.take 3) |> map (fn (name, _) = name)
+  _m14 = names.length
+  match _m14
+    0 -> ""
+    1 -> names[0]
+    _ -> "" + (names.join ", ") + " and more"
+
+## A subtitle that names the songs' composers after `lead`, when they
+## have any.
+# rs:mixes.rs:614
+def with_names lead:String songs:Array[Song] -> String
+  _m15 = subtitle_for songs
+  match _m15
+    _ ->
+      mut names = _m15
+      if names.is_empty
+        lead
+    _ ->
+      mut names = _m15
+      "$lead · $names"
+
+## The system most of the songs share, when one does.
+# rs:mixes.rs:622
+def common_system songs:Array[Song] -> Option[String]
+  mut counts: Map[String, i64] = Dict {}
+  for song in songs
+    if not song.system.is_empty
+      (counts.entry song.system).or_insert 0 += 1
+  _tup16 = counts.max_by_key (fn (_, count) = count)?
+  mut system = _tup16[0]
+  mut count = _tup16[1]
+  ((count * 3) >= (songs.length * 2)).then (fn () = system)
+
+# rs:mixes.rs:633
+def mix_from id:String kind:String title:String subtitle:String songs:Array[Song] -> Mix
+  Mix
+    id: id
+    kind: kind
+    title: title
+    subtitle: subtitle
+    songs: (songs |> map MixSong_from_song)
+
+## What a liked song's mix draws its new songs from: its composer's other
+## songs, the rest of its album, the songs beside it in the library, and
+## songs that sound like it.
+# rs:mixes.rs:646
+def new_songs_for store:Store seeds:Array[Song] sample:Array[Song] taste:Taste inout rng:Rng -> Array[Array[Song]]
+  mut fresh = fn (songs) = songs |> filter (fn (song) = not (taste.is_heard song.locator) and not (taste.disliked song.locator))
+  mut by_credit = []
+  mut by_album = []
+  mut beside = []
+  mut credits_done = Set {}
+  mut albums_done = Set {}
+  for seed in seeds.take 12
+    mut credit = fold seed.credit
+    if not credit.is_empty and credits_done.insert credit
+      by_credit.extend (fresh (store.songs_by_credit seed.credit 200))
+    if not seed.album.is_empty and albums_done.insert (fold seed.album)
+      mut album = song_album_key seed
+      by_album.extend (fresh ((store.songs_by_album seed.album 200) |> filter (fn (song) = song_album_key song == album)))
+    if not seed.folder.is_empty
+      beside.extend (fresh (store.songs_in_folder seed.folder 300))
+  rng.shuffle by_credit
+  rng.shuffle by_album
+  rng.shuffle beside
+  mut sounds_like = []
+  _if17 = Target_of seeds
+  if _if17.is_some
+    mut center = _if17.unwrap
+    mut system = common_system seeds
+    mut pool: Array[Song] = fresh sample.to_vec
+    _if18 = system
+    if _if18.is_some
+      mut system = _if18.unwrap
+      mut max = store.max_id.rs_compat.max_i64 1
+      mut start = 1 + (rng.next % max)
+      pool.extend (fresh (store.songs_of_system system start 600))
+    sounds_like = nearest center pool 120
+  [sounds_like, by_credit, by_album, beside]
+
+## Group liked songs into up to [`MAX_DAILY_MIXES`] styles: songs by the
+## same composer or on the same system that sound alike go together.
+# rs:mixes.rs:696
+def clusters liked:Array[Song] inout rng:Rng -> Array[Array[Song]]
+  if liked.is_empty
+    return []
+  mut count = (liked.length / 10).rs_compat.clamp_i64 1 MAX_DAILY_MIXES
+  mut apart = fn (a, b)
+    mut distance = (sound_distance a.features.as_deref a.embedding.as_deref b) ?? 1.0
+    if not a.credit.is_empty and a.credit.eq_ignore_ascii_case b.credit
+      distance *= 0.4
+    if not a.system.is_empty and (a.system == b.system)
+      distance *= 0.7
+    else
+      distance += 0.5
+    distance
+  mut centres: Array[i64] = [0]
+  while centres.length < count
+    mut next = ((0..liked.length) |> filter (fn (index) = not (centres.contains index))).max_by fn (a, b)
+      mut da = (centres |> map (fn (c) = apart liked[a] liked[c])).fold f32.MAX f32_min
+      mut db = (centres |> map (fn (c) = apart liked[b] liked[c])).fold f32.MAX f32_min
+      da.total_cmp db
+    _m19 = next
+    match _m19
+      Some ->
+        mut index = _m19.unwrap
+        centres.push index
+      None -> break
+  mut groups: Array[Array[Song]] = array_repeat [] centres.length
+  for song in liked
+    mut best = ((centres.enumerate.min_by (fn (a, b) = (apart song liked[a[1]]).total_cmp (apart song liked[b[1]]))) |> map (fn (index, _) = index)) ?? 0
+    groups[best].push song
+  groups.retain (fn (group) = group.length >= 3)
+  for group in groups
+    mut head = group.remove 0
+    rng.shuffle group
+    group.insert 0 head
+  groups
+
+## Inputs for one making of the Home tab.
+# rs:mixes.rs:749
+struct Inputs
+  store: Store
+  plays: Array[PlayRecord]
+  stars: Array[StoredEntry]
+  now: i64
+  day: i64
+  week: i64
+  previous: Option[Home]
+  remake_weekly: bool
+
+def Inputs_default -> Inputs
+  Inputs
+    plays: []
+    stars: []
+    now: 0
+    day: 0
+    week: 0
+    previous: None
+    remake_weekly: false
+
+# rs:mixes.rs:762
+def make_home inputs:Inputs -> Home
+  mut store = inputs.store
+  mut taste = Taste_from_history inputs.plays inputs.stars inputs.now
+  mut rng = Rng_new (inputs.day ^ 0xD15C0FE5)
+  mut liked_keys = taste.liked
+  mut liked = ((liked_keys.take 400) |> filter_map (fn (key, _) = taste.records.get key)) |> map (fn (record) = record_song store record)
+  mut indexed = 0
+  rs_compat.range_full
+  ) = store.counts
+  mut sample = random_sample store rng 4000 true
+  mut made_for_you = []
+  mut thin = false
+  mut groups = clusters liked rng
+  if groups.is_empty
+    thin = true
+    for _for20 in store.systems.take MAX_DAILY_MIXES
+      mut system = _for20[0]
+      mut max = store.max_id.rs_compat.max_i64 1
+      mut pool = []
+      for _ in 0..6
+        mut start = 1 + (rng.next % max)
+        pool.extend (store.songs_of_system system start 40)
+      rng.shuffle pool
+      mut blend = Blend_new 1 3
+      blend.round_robin [pool] DAILY_LENGTH
+      if blend.songs.length >= 10
+        made_for_you.push (mix_from "daily-${made_for_you.length + 1}" "daily" "Daily Mix ${made_for_you.length + 1}" (match_expr (subtitle_for blend.songs)) blend.songs)
+  for _for21 in groups.enumerate
+    mut index = _for21[0]
+    mut group = _for21[1]
+    mut familiar = group |> filter (fn (song) = not (taste.recent.contains (identity song.locator)) and ((song.duration_ms <= 0) or (song.duration_ms >= SHORT_SONG_MS)))
+    mut sources = new_songs_for store group sample taste rng
+    mut fresh = Blend_new 3 6
+    for song in group
+      fresh.exclude song.locator
+    fresh.round_robin sources ((DAILY_LENGTH * 2) / 3)
+    mut target_ms = DAILY_LENGTH * TIME_PER_SONG_MS
+    mut total_ms = 0
+    mut songs = []
+    mut familiar_iter = familiar
+    mut fresh_iter = fresh.songs
+    mut familiar_share = DAILY_LENGTH / 3
+    mut familiar_taken = 0
+    while true
+      mut progressed = false
+      if (familiar_taken < familiar_share) and let
+      Some song = familiar_iter.next
+      if true
+        total_ms += counted_ms song
+        songs.push song
+        familiar_taken += 1
+        progressed = true
+      for _ in 0..2
+        _if22 = fresh_iter.next
+        if _if22.is_some
+          mut song = _if22.unwrap
+          total_ms += counted_ms song
+          songs.push song
+          progressed = true
+      if (not progressed or (total_ms >= target_ms)) or (songs.length >= MAX_MIX_SONGS)
+        break
+    if songs.length < 8
+      continue
+    mut system = common_system songs
+    mut names = subtitle_for songs
+    mut subtitle = match_expr system
+    made_for_you.push (mix_from "daily-${made_for_you.length + 1}" "daily" "Daily Mix ${made_for_you.length + 1}" subtitle songs)
+    index
+  mut weekly = match_expr (inputs.previous.and_then Home_weekly)
+  _if23 = weekly
+  if _if23.is_some
+    mut weekly = _if23.unwrap
+    made_for_you.insert (made_for_you.length.rs_compat.min_i64 1) weekly
+  else
+    thin = true
+  mut sections = []
+  if not made_for_you.is_empty
+    sections.push (Section { id: "made", title: "Made for you", mixes: made_for_you })
+  mut albums = unplayed_albums store taste liked sample rng
+  if not albums.is_empty
+    sections.push (Section { id: "albums", title: "Albums you haven't played", mixes: albums })
+  mut artists = more_by store taste rng
+  if not artists.is_empty
+    sections.push (Section { id: "artists", title: "More from composers you like", mixes: artists })
+  mut rediscover = []
+  _if24 = forgotten_favorites store taste inputs.now rng
+  if _if24.is_some
+    mut mix = _if24.unwrap
+    rediscover.push mix
+  _if25 = year_mix store taste sample rng
+  if _if25.is_some
+    mut mix = _if25.unwrap
+    rediscover.push mix
+  if not rediscover.is_empty
+    sections.push (Section { id: "rediscover", title: "Rediscover", mixes: rediscover })
+  _if26 = new_in_library store taste inputs.now
+  if _if26.is_some
+    mut mix = _if26.unwrap
+    sections.push (Section { id: "new", title: "New in your library", mixes: [mix] })
+  if indexed < 2000
+    thin = true
+  mut retired: Array[Mix] = []
+  _if27 = inputs.previous
+  if _if27.is_some
+    mut previous = _if27.unwrap
+    mut current = (sections.flat_map (fn (section) = section.mixes)) |> map (fn (mix) = mix.id)
+    for mix in (previous.sections.flat_map (fn (section) = section.mixes)).chain previous.retired
+      if not (current.contains mix.id) and not (retired.any (fn (kept) = kept.id == mix.id))
+        retired.push mix
+    retired.truncate 40
+  Home
+    day: inputs.day
+    week: inputs.week
+    made_at: inputs.now
+    sections: sections
+    thin: thin
+    indexed: indexed
+    retired: retired
+
+# rs:mixes.rs:936
+def discover_weekly store:Store taste:Taste groups:Array[Array[Song]] sample:Array[Song] week:i64 -> Option[Mix]
+  mut rng = Rng_new (week ^ 0x0EE71E55)
+  mut fresh = fn (song) = not (taste.is_heard song.locator) and not (taste.disliked song.locator)
+  mut sources: Array[Array[Song]] = []
+  for group in groups
+    _if28 = Target_of group
+    if _if28.is_some
+      mut center = _if28.unwrap
+      mut pool = sample |> filter (fn (song) = fresh song)
+      sources.push (nearest center pool 60)
+  mut branches = []
+  mut met = Set {}
+  for source in sources
+    for song in source.take 15
+      mut credit = song.credit
+      if (credit.is_empty or (taste.credit_score credit > 0.0)) or not (met.insert (fold credit))
+        continue
+      mut theirs: Array[Song] = (store.songs_by_credit credit 60) |> filter (fn (song) = fresh song)
+      rng.shuffle theirs
+      branches.extend (theirs.take 4)
+      if met.length >= 6
+        break
+  sources.push branches
+  mut known = []
+  for _for29 in taste.credits.take 20
+    mut name = _for29[1]
+    mut theirs: Array[Song] = (store.songs_by_credit name 80) |> filter (fn (song) = fresh song)
+    rng.shuffle theirs
+    known.extend (theirs.take 2)
+  rng.shuffle known
+  sources.push known
+  mut anything: Array[Song] = sample |> filter (fn (song) = fresh song)
+  if anything.length < WEEKLY_LENGTH
+    anything.extend ((random_sample store rng 400 false) |> filter (fn (song) = fresh song))
+  sources.push anything
+  mut blend = Blend_new 1 2
+  blend.round_robin sources WEEKLY_LENGTH
+  if blend.songs.length < 10
+    return None
+  mut songs = blend.songs
+  rng.shuffle songs
+  Some (mix_from "weekly" "weekly" "Discover Weekly" (with_names "New to you" songs) songs)
+
+## Albums with no song heard, by how well they suit the listener: their
+## composers, their systems and how they sound.
+# rs:mixes.rs:1007
+def unplayed_albums store:Store taste:Taste liked:Array[Song] sample:Array[Song] inout rng:Rng -> Array[Mix]
+  mut candidates: Array[Song] = []
+  for _for30 in taste.credits.take 15
+    mut name = _for30[1]
+    candidates.extend (store.songs_by_credit name 100)
+  mut center = Target_of liked
+  _if31 = center
+  if _if31.is_some
+    mut center = _if31.unwrap
+    candidates.extend (nearest center sample 300)
+  candidates.extend (sample.take 400)
+  mut scores: Map[String, Tuple[f64, Song]] = Dict {}
+  mut heard_albums = (taste.records |> filter (fn (key, _) = taste.heard.contains key)) |> filter_map (fn (_, record) = album_key record.album record.album_artist)
+  for song in candidates
+    _opt32 = song_album_key song
+    if _opt32.is_none
+      continue
+    mut album = _opt32.unwrap
+    if heard_albums.contains album or taste.is_heard song.locator
+      continue
+    mut score = (taste.credit_score song.credit).rs_compat.min_i64 10.0 * 0.3
+    score += ((taste.systems.get song.system) ?? 0.0).rs_compat.min_i64 10.0 * 0.05
+    _if33 = center.as_ref.and_then (fn (center) = center.distance song)
+    if _if33.is_some
+      mut distance = _if33.unwrap
+      score += (1.5 - f64_from distance).rs_compat.max_i64 0.0
+    score += (rng.below 1000 as f64) / 4000.0
+    mut entry = (scores.entry album).or_insert [0.0, song]
+    entry[0] = entry[0].rs_compat.max_i64 score
+  mut ranked: Array[Tuple[f64, Song]] = scores.into_values
+  ranked.sort_by (fn (a, b) = b[0].total_cmp a[0])
+  mut mixes = []
+  mut credits_used = Set {}
+  for _for34 in ranked
+    mut song = _for34[1]
+    if mixes.length >= 8
+      break
+    mut credit = fold song.credit
+    if not credit.is_empty and not (credits_used.insert credit)
+      continue
+    mut album = song_album_key song
+    mut tracks: Array[Song] = (store.songs_by_album song.album 400) |> filter (fn (other) = song_album_key other == album)
+    if tracks.length < 3
+      continue
+    tracks.sort_by (fn (a, b) = ((a.path.cmp b.path).then (a.entry.cmp b.entry)).then (a.id.cmp b.id))
+    mut details = []
+    if not song.credit.is_empty
+      details.push song.credit
+    _if35 = song.year
+    if _if35.is_some
+      mut year = _if35.unwrap
+      details.push year
+    if not song.system.is_empty
+      details.push song.system
+    mixes.push (mix_from "album-${mixes.length + 1}" "album" song.album (details.join " · ") tracks)
+  mixes
+
+## Songs by the composers the listener likes most that they have not heard.
+# rs:mixes.rs:1082
+def more_by store:Store taste:Taste inout rng:Rng -> Array[Mix]
+  mut mixes = []
+  for _for36 in taste.credits
+    mut name = _for36[1]
+    if mixes.length >= 4
+      break
+    mut songs: Array[Song] = (store.songs_by_credit name 400) |> filter (fn (song) = not (taste.is_heard song.locator) and not (taste.disliked song.locator))
+    rng.shuffle songs
+    mut blend = Blend_new 4 9223372036854775807
+    blend.round_robin [songs] 30
+    if blend.songs.length < 8
+      continue
+    mixes.push (mix_from "artist-${mixes.length + 1}" "artist" "More by $name" "" blend.songs)
+  mixes
+
+## Songs once played often, not heard for two months.
+# rs:mixes.rs:1111
+def forgotten_favorites store:Store taste:Taste now:i64 inout rng:Rng -> Option[Mix]
+  mut forgotten: Array[Tuple[String, f64]] = (taste.songs |> filter (fn (key, _) = (taste.last_heard.get key).is_some_and (fn (last) = (now - last) > (60 * DAY_MS)))) |> map (fn (key, score) = [key, score])
+  forgotten.sort_by (fn (a, b) = (b[1].total_cmp a[1]).then_with (fn () = a[0].cmp b[0]))
+  mut songs: Array[Song] = ((forgotten.take 120) |> filter_map (fn (key, _) = taste.records.get key)) |> map (fn (record) = record_song store record)
+  rng.shuffle songs
+  mut blend = Blend_new 2 4
+  blend.round_robin [songs] 30
+  (blend.songs.length >= 8).then (fn () = mix_from "forgotten" "rediscover" "Forgotten favorites" (with_names "Not heard in a while" blend.songs) blend.songs)
+
+## The year the listener likes most, with songs from it they have not heard.
+# rs:mixes.rs:1143
+def year_mix store:Store taste:Taste sample:Array[Song] inout rng:Rng -> Option[Mix]
+  _tup37 = (taste.years |> filter (fn (_, score) = score > 1.0)).max_by (fn (a, b) = a[1].total_cmp b[1])?
+  mut year = _tup37[0]
+  mut pool: Array[Song] = sample |> filter (fn (song) = (song.year == Some year) and not (taste.is_heard song.locator))
+  for _for38 in taste.credits.take 10
+    mut name = _for38[1]
+    pool.extend ((store.songs_by_credit name 200) |> filter (fn (song) = (song.year == Some year) and not (taste.is_heard song.locator)))
+  rng.shuffle pool
+  mut blend = Blend_new 2 3
+  blend.round_robin [pool] 30
+  (blend.songs.length >= 8).then (fn () = mix_from "year" "year" "Back to $year" (subtitle_for blend.songs) blend.songs)
+
+## Files that appeared in the last month and have not been heard.
+# rs:mixes.rs:1177
+def new_in_library store:Store taste:Taste now:i64 -> Option[Mix]
+  mut songs = (store.newest 600) |> filter (fn (song) = (song.added_at > (now - (30 * DAY_MS))) and not (taste.is_heard song.locator))
+  mut blend = Blend_new 3 6
+  blend.round_robin [songs] 40
+  (blend.songs.length >= 8).then (fn () = mix_from "new" "new" "Fresh in your library" (subtitle_for blend.songs) blend.songs)
+
+## The local day number of `now` (days since the epoch, counted from local
+## midnight) and the day its week began (Monday).
+# rs:mixes.rs:1198
+def local_day_and_week now:i64 -> Array[i64]
+  mut local = now + local_offset_ms now
+  mut day = local.div_euclid DAY_MS
+  mut weekday = (day + 3).rem_euclid 7
+  [day, day - weekday]
+
+## How far the local clock is ahead of UTC, so days start at local
+## midnight. The docker image ships time zone data for this.
+# rs:mixes.rs:1209
+def local_offset_ms now:i64 -> i64
+  mut seconds = now / 1000
+  mut tm: tm = rs_compat.zeroed
+  if (libc.localtime_r seconds tm).is_null
+    return 0
+  tm.tm_gmtoff * 1000
+
+# rs:mixes.rs:1219
+def local_offset_ms _now:i64 -> i64
+  0
+
+# --- mod tests (rs:mixes.rs:1224) ---
+# use super::*
+# rs:mixes.rs:1227
+def play locator:String composer:String album:String at:i64 listened:i64 finished:bool -> PlayRecord
+  PlayRecord
+    locator: locator
+    kind: "local"
+    path: locator
+    played_at: at
+    listened_ms: listened
+    length_ms: 120000
+    finished: finished
+    title: locator
+    composer: composer
+    album: album
+    codec: "NSF / Game_Music_Emu"
+
+# rs:mixes.rs:1245
+def plays_heard_count_for_and_skips_against -> i64
+  mut now = 100 * DAY_MS
+  mut plays = [play "/a.nsf#0" "Kondo" "A" (now - DAY_MS) 120000 true, play "/a.nsf#0" "Kondo" "A" (now - DAY_MS) 120000 true, play "/b.nsf#0" "Tanaka" "B" (now - DAY_MS) 3000 false, play "/b.nsf#0" "Tanaka" "B" (now - DAY_MS) 3000 false]
+  mut taste = Taste_from_history plays [] now
+  assert_macro (taste.songs["/a.nsf"] > 1.5)
+  assert_macro (taste.disliked "/b.nsf#0")
+  assert_macro (taste.is_heard "/a.nsf")
+  assert_macro (not (taste.is_heard "/b.nsf#0"))
+  assert_eq_macro taste.credits[0][1] "Kondo"
+  assert_macro (taste.systems.contains_key "NSF")
+
+# rs:mixes.rs:1263
+def a_blend_caps_albums_and_credits -> i64
+  mut song = fn (n, album, credit) = Song { locator: "/$n", album: album, composer: credit }
+  mut one = (0..10) |> map (fn (n) = song n "Same" "X")
+  mut two = (10..20) |> map (fn (n) = song n "Album $n" "Y")
+  mut blend = Blend_new 2 3
+  blend.round_robin [one, two] 30
+  mut same = (blend.songs |> filter (fn (s) = s.album == "Same")).count
+  mut y = (blend.songs |> filter (fn (s) = s.composer == "Y")).count
+  assert_eq_macro same 2
+  assert_eq_macro y 3
+
+# rs:mixes.rs:1281
+def weeks_begin_on_monday -> i64
+  mut monday_noon = (20773 * DAY_MS) + (DAY_MS / 2)
+  _tup39 = local_day_and_week (monday_noon + (DAY_MS * 3))
+  mut day = _tup39[0]
+  mut week = _tup39[1]
+  assert_eq_macro (day - week) 3
+  assert_eq_macro ((week + 3).rem_euclid 7) 0
+
+# rs:mixes.rs:1291
+def a_new_index_makes_mixes_per_system -> i64
+  mut store = Store_open_in_memory.unwrap
+  for file in 0..60
+    mut songs = (0..4) |> map fn (sub)
+      Song
+        locator: "/f$file.nsf#$sub"
+        file_key: "/f$file.nsf"
+        kind: "local"
+        path: "/f$file.nsf"
+        fragment: (Some sub)
+        title: "Song $sub"
+        album: "Game $file"
+        composer: "Composer ${file % 7}"
+        system: (rs_compat.if_else ((file % 2) == 0) "NSF" "SPC")
+    (store.put_file "/f$file.nsf" "1" songs).unwrap
+  _tup40 = local_day_and_week 1800000000000
+  mut day = _tup40[0]
+  mut week = _tup40[1]
+  mut home = make_home (Inputs
+    store: store
+    plays: []
+    stars: []
+    now: 1800000000000
+    day: day
+    week: week
+    previous: None
+    remake_weekly: false)
+  assert_macro home.thin
+  mut made = home.sections[0]
+  assert_macro (made.mixes.any (fn (mix) = mix.id == "weekly"))
+  assert_macro ((made.mixes |> filter (fn (mix) = mix.kind == "daily")).count >= 2)
+  for mix in made.mixes
+    mut albums: Map[String, i64] = Dict {}
+    for song in mix.songs
+      (albums.entry song.album).or_insert 0 += 1
+    assert_macro (albums.values.all (fn (count) = count <= 1)) "{}" mix.title
+

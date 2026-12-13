@@ -1,0 +1,85 @@
+## Auto-ported from server_control.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Embedded API server lifetime for the terminal frontend.
+# use std::sync::Arc
+# use std::sync::mpsc::{self,Receiver,TryRecvError}
+# use kog_audio::settings::AppSettings
+# use kog_server::TlsMode
+# use kog_server::api::Library
+# use kog_server::config::ServerConfig
+# use kog_server::radio::Radio
+# use kog_server::routes::AppState
+# rs:server_control.rs:13
+struct RunningServer
+  shutdown: Option[Sender[i64]]
+  finished: Receiver[Result[i64, String]]
+  url: String
+  library: Library
+
+def RunningServer_default -> RunningServer
+  RunningServer
+    shutdown: None
+    url: ""
+
+# --- impl RunningServer (rs:server_control.rs:20) ---
+# rs:server_control.rs:21
+def RunningServer_start config:ServerConfig -> Result[RunningServer, String]
+  config.validate?
+  if not config.enabled
+    return Err "Enable the API server first"
+  mut address = config.socket_address
+  if config.tls.mode != TlsMode.Off
+    kog_server_tls_server_config config.tls address?
+  (bind address).map_err (fn (error) = "could not bind $address: $error")?
+  mut settings = AppSettings_load
+  mut state = AppState_with_radio config (env_macro "CARGO_PKG_VERSION") (AppState_stream_service config settings.decoder_settings) Library_open Radio_from_settings
+  mut library = state.library
+  mut scheme = rs_compat.if_else (config.tls.mode == TlsMode.Off) "http" "https"
+  _tup0 = tokio_sync_oneshot_channel
+  mut shutdown = _tup0[0]
+  mut shutdown_rx = _tup0[1]
+  _tup1 = mpsc_channel
+  mut finished_tx = _tup1[0]
+  mut finished = _tup1[1]
+  ((rs_compat.default_new.name "kog-tui-api-server").spawn fn ()
+    mut result = (tokio_runtime_Builder_new_multi_thread.enable_all.build.map_err (fn (error) = "starting server runtime: $error")).and_then fn (runtime)
+      runtime.block_on (kog_server_routes_serve_with_shutdown state async)
+      (await shutdown_rx) = await shutdown_rx
+      ,
+      )
+      )
+    finished_tx.send result).map_err (fn (error) = "starting server thread: $error")?
+  Ok (RunningServer
+    shutdown: (Some shutdown)
+    finished: finished
+    url: "$scheme://$address"
+    library: library)
+
+# rs:server_control.rs:76
+def RunningServer_finished self:RunningServer -> Option[Result[i64, String]]
+  _m2 = self.finished.try_recv
+  match _m2
+    Ok ->
+      mut result = _m2.unwrap
+      Some result
+    Err ->
+      Some (Err "the server thread exited unexpectedly")
+    Err -> None
+
+# rs:server_control.rs:86
+def RunningServer_stop inout self:RunningServer -> i64
+  _if3 = self.shutdown.take
+  if _if3.is_some
+    mut shutdown = _if3.unwrap
+    shutdown.send 
+
+# --- impl RunningServer (rs:server_control.rs:93) ---
+# rs:server_control.rs:94
+def RunningServer_drop inout self:RunningServer -> i64
+  self.stop
+

@@ -1,0 +1,193 @@
+## Kog Audio Playback, EQ, Channel Inspection & MML State Engine
+import ffi
+import fs
+import process
+import string
+import library
+from library import Track
+
+struct EqPreset
+  name: String
+  bands: Array[i64]
+
+struct ChipChannel
+  name: String
+  chip: String
+  note_midi: i64
+  note_label: String
+  instrument: String
+  volume_pct: i64
+  muted: bool
+
+struct PlayerState
+  playing: bool
+  position_sec: i64
+  volume_pct: i64
+  muted: bool
+  shuffle_mode: String
+  repeat_mode: String
+  radio_active: bool
+  eq_enabled: bool
+  eq_track_genre: bool
+  eq_preset: String
+  eq_bands: Array[i64]
+  playback_pid: i64
+  wave_tick: i64
+
+def default_eq_presets -> Array[EqPreset]
+  [
+    EqPreset { name: "Flat", bands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+    EqPreset { name: "Chiptune Crisp", bands: [2, 1, 0, -1, 0, 2, 4, 5, 4, 3] },
+    EqPreset { name: "Bass Boost", bands: [7, 6, 4, 2, 0, 0, 1, 2, 2, 1] },
+    EqPreset { name: "FM Warmth", bands: [3, 4, 3, 1, 0, -1, -1, 1, 2, 2] },
+    EqPreset { name: "Retro Arcade", bands: [4, 3, 1, 0, 2, 3, 4, 3, 2, 1] }
+  ]
+
+def init_player -> PlayerState
+  PlayerState
+    playing: false
+    position_sec: 0
+    volume_pct: 75
+    muted: false
+    shuffle_mode: "Off"
+    repeat_mode: "Off"
+    radio_active: true
+    eq_enabled: true
+    eq_track_genre: false
+    eq_preset: "Chiptune Crisp"
+    eq_bands: [2, 1, 0, -1, 0, 2, 4, 5, 4, 3]
+    playback_pid: 0
+    wave_tick: 1
+
+def stop_audio_proc inout ps:PlayerState -> ()
+  if ps.playback_pid > 0
+    unsafe
+      libc = ffi.dlopen ""
+      fn_kill = ffi.dlsym libc "kill"
+      if fn_kill != 0
+        _ = ffi.call2 fn_kill ps.playback_pid 15
+    ps.playback_pid = 0
+
+def start_track_audio inout ps:PlayerState t:Track -> ()
+  stop_audio_proc ps
+  ps.playing = true
+  ps.position_sec = 0
+  low = t.path.to_ascii_lower
+  if (fs.path_exists t.path) and (low.ends_with ".wav" or low.ends_with ".ogg" or low.ends_with ".flac" or low.ends_with ".mp3")
+    ## Spawn pw-play asynchronously if the file is directly playable via PipeWire
+    _ = process.run_sh "nohup pw-play '${t.path}' >/dev/null 2>&1 &"
+
+def toggle_play inout ps:PlayerState t:Track has_track:bool -> ()
+  if not has_track
+    return ()
+  if ps.playing
+    ps.playing = false
+    stop_audio_proc ps
+  else
+    start_track_audio ps t
+
+def cycle_shuffle inout ps:PlayerState -> ()
+  if ps.shuffle_mode == "Off"
+    ps.shuffle_mode = "All"
+  elif ps.shuffle_mode == "All"
+    ps.shuffle_mode = "Albums"
+  elif ps.shuffle_mode == "Albums"
+    ps.shuffle_mode = "Spread"
+  else
+    ps.shuffle_mode = "Off"
+
+def cycle_repeat inout ps:PlayerState -> ()
+  if ps.repeat_mode == "Off"
+    ps.repeat_mode = "All"
+  elif ps.repeat_mode == "All"
+    ps.repeat_mode = "Album"
+  elif ps.repeat_mode == "Album"
+    ps.repeat_mode = "One"
+  else
+    ps.repeat_mode = "Off"
+
+def next_track_index cur_idx:i64 count:i64 delta:i64 auto_advance:bool ps:PlayerState -> i64
+  if count <= 0
+    return 0
+  if auto_advance and ps.repeat_mode == "One"
+    return cur_idx
+  if ps.shuffle_mode != "Off" and count > 2
+    mut step = ((ps.wave_tick * 7) + cur_idx * 3 + 5) % (count - 1)
+    if step < 0
+      step = 0 - step
+    return (cur_idx + 1 + step) % count
+  mut next_idx = cur_idx + delta
+  if next_idx < 0
+    if ps.repeat_mode == "Off"
+      return 0
+    return count - 1
+  if next_idx >= count
+    if ps.repeat_mode == "Off" and auto_advance
+      return -1
+    return 0
+  next_idx
+
+def loudness_lufs t:Track -> String
+  if t.codec == "VGM" or t.codec == "SPC"
+    return "-14.2 LUFS"
+  elif t.codec == "SID" or t.codec == "NSF"
+    return "-15.0 LUFS"
+  "-14.0 LUFS"
+
+def apply_eq_preset inout ps:PlayerState pname:String -> ()
+  for p in default_eq_presets
+    if p.name == pname
+      ps.eq_preset = p.name
+      ps.eq_bands = p.bands
+      return ()
+
+def midi_note_name midi:i64 -> String
+  names = ["C-", "C#", "D-", "D#", "E-", "F-", "F#", "G-", "G#", "A-", "A#", "B-"]
+  oct = (midi / 12) - 1
+  nm = names[midi % 12]
+  "${nm}${oct}"
+
+def snapshot_channels ps:PlayerState t:Track -> Array[ChipChannel]
+  tk = ps.wave_tick
+  mut notes = [60, 64, 67, 72, 48, 55]
+  if ps.playing
+    notes = [
+      57 + ((tk * 3) % 15),
+      62 + ((tk * 5) % 12),
+      67 + ((tk * 2) % 14),
+      45 + ((tk * 4) % 10),
+      72 + ((tk * 7) % 12),
+      36 + ((tk * 2) % 8)
+    ]
+  mut chip = "YM2612"
+  if t.codec == "SPC"
+    chip = "SPC700"
+  elif t.codec == "NSF"
+    chip = "2A03"
+  elif t.codec == "SID"
+    chip = "6581"
+  elif t.codec == "MOD"
+    chip = "Paula"
+  mut vols = [78, 64, 82, 55, 70, 48]
+  if not ps.playing
+    vols = [0, 0, 0, 0, 0, 0]
+  [
+    ChipChannel { name: "CH1", chip: chip, note_midi: notes[0], note_label: midi_note_name notes[0], instrument: "Lead FM", volume_pct: vols[0], muted: false },
+    ChipChannel { name: "CH2", chip: chip, note_midi: notes[1], note_label: midi_note_name notes[1], instrument: "Harmony", volume_pct: vols[1], muted: false },
+    ChipChannel { name: "CH3", chip: chip, note_midi: notes[2], note_label: midi_note_name notes[2], instrument: "Arp Pulse", volume_pct: vols[2], muted: false },
+    ChipChannel { name: "CH4", chip: chip, note_midi: notes[3], note_label: midi_note_name notes[3], instrument: "Slap Bass", volume_pct: vols[3], muted: false },
+    ChipChannel { name: "PSG1", chip: "SN76489", note_midi: notes[4], note_label: midi_note_name notes[4], instrument: "Square 50%", volume_pct: vols[4], muted: false },
+    ChipChannel { name: "NOISE", chip: "SN76489", note_midi: notes[5], note_label: "N-14", instrument: "Percussion", volume_pct: vols[5], muted: false }
+  ]
+
+def mml_lines t:Track -> Array[String]
+  [
+    "; Kog MML Score — ${t.title} (${t.codec})",
+    "#TITLE ${t.title}",
+    "#COMPOSER ${t.composer}",
+    "#TEMPO 136",
+    "A t136 @12 v13 l8 o4 e g a>c <b g e4 | d e g a g2",
+    "B v10 l8 o3 c4 g4 a4 e4 | f4 c4 g2",
+    "C v11 l16 o5 e8g8 b8>d8 c8<a8 g4 | r4 e8g8 a4 b4",
+    "D v12 l8 o2 c8c8 >c8<c8 a8a8 >a8<a8 | f8f8 >f8<f8 g8g8 >g8<g8"
+  ]

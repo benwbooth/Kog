@@ -1,0 +1,721 @@
+## Auto-ported from ChannelInspector.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls
+# qml_import QtQuick . Layouts
+# qml_import Qt . labs . platform as Platform
+# qml:ChannelInspector.qml:6 (ApplicationWindow)
+ui.Window
+  id = root
+  mut app: Any = None
+  title = qsTr("Kog — %1").arg(mode == = 3 ? qsTr("MML Score") : qsTr("Channel Inspector"))
+  width = Math.min(1800, Screen.desktopAvailableWidth)
+  height = 740
+  minimumWidth = 640
+  minimumHeight = 400
+  color = "#10191f"
+  palette:
+    # qml:ChannelInspector.qml:15 (KogPalette)
+    ui.KogPalette
+      window = "#10191f"
+      windowText = "#d7e6ed"
+      text = "#d7e6ed"
+      button = "#253944"
+      buttonText = "#d7e6ed"
+      base = "#192832"
+      highlight = "#50c8ef"
+  mut frame: Any = ({ channels :[], rows :[], description : { }, global :[] }
+  channels: Any = frame.channels or[]
+  mut rows: Any = []
+  mut roll: Any = ({ position : 0, lanes :[], bars :[] }
+  rollSeconds: i64 = 8
+  mut rollReceived: f64 = 0
+  mut rollSeparate: bool = true
+  mut follow: bool = true
+  mut mode: i64 = 2
+  modeNames: Any = [qsTr("Keyboards"), qsTr("Tracker"), qsTr("Keyboards + tracker"), qsTr("MML score"), qsTr("Piano roll")]
+  # qml:ChannelInspector.qml:37
+  def showMode next:Any -> Any
+    { mode = next show() raise() requestActivate() }
+  mut mmlMessage: String = ""
+  mut mmlHeader: String = ""
+  mut mmlRevision: i64 = 0
+  guide: Any = mmlGuide
+  mut mmlCurrent: i64 = - 1
+  mut mmlCurrentHtml: String = ""
+  # qml:ChannelInspector.qml:54
+  def refresh -> Any
+    { if(!visible or visibility == = Window.Minimized) return if(mode == = 3) { try { const next = JSON.parse(app.mml_state()) if(next.message != = mmlMessage) mmlMessage = next.message if((next.header or "") != = mmlHeader) mmlHeader = next.header or "" while(mmlModel.count < next.bars) mmlModel.append({ }) if(mmlModel.count > next.bars) mmlModel.remove(next.bars, mmlModel.count - next.bars) if(next.revision != = mmlRevision) mmlRevision = next.revision if(next.current != = mmlCurrent) mmlCurrent = next.current if(next.currentHtml != = mmlCurrentHtml) mmlCurrentHtml = next.currentHtml } catch(_) { } return } if(mode == = 4) { try { roll = JSON.parse(app.piano_roll()) rollReceived = Date.now() pianoRoll.update() } catch(_) { } return } try { const next = JSON.parse(app.channel_snapshot(mode != = 0)) const nextRows = mode == = 0 ?[] :(next.rows or[]) if(!sameRows(rows, nextRows)) rows = nextRows frame = next } catch(_) { } }
+  # qml:ChannelInspector.qml:86
+  def sameFields a:Any b:Any -> Any
+    { if(a.length != = b.length) return false for(let i = 0; i < a.length; + + i) if(a[i].name != = b[i].name or a[i].value != = b[i].value) return false return true }
+  # qml:ChannelInspector.qml:92
+  def sameRows a:Any b:Any -> Any
+    { if(a.length != = b.length) return false for(let i = 0; i < a.length; + + i) { const x = a[i], y = b[i] if(x.time != = y.time or x.label != = y.label or x.cells.length != = y.cells.length or !sameFields(x.global or[], y.global or[])) return false for(let j = 0; j < x.cells.length; + + j) { const p = x.cells[j], q = y.cells[j] if(p.channel != = q.channel or p.notes != = q.notes or p.instrument != = q.instrument or p.volume != = q.volume or !sameFields(p.effects or[], q.effects or[])) return false } } return true }
+  # qml:ChannelInspector.qml:104
+  def fields items:Any -> Any
+    { return(items or[]).map(f => f.name + " " + f.value).join(" · ") }
+  # qml:ChannelInspector.qml:105
+  def relativePitch channel:Any -> Any
+    { return(channel.fields or[]).some(f => f.name == = "Pitch basis" and f.value.indexOf("Relative") == = 0) }
+  # qml:ChannelInspector.qml:108
+  def noteText notes:Any showOffsets:Any =:Any true:Any -> Any
+    { return(notes or[]).map(n => { const k = Math.round(n.key) const names =["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"] return names[((k % 12) + 12) % 12] +(Math.floor(k / 12) - 1) +(showOffsets and Math.abs(n.key - k) > 0.02 ? " " + Math.round((n.key - k) * 100) + "¢" : "") }).join("  ") }
+  # qml:ChannelInspector.qml:115
+  def cellText row:Any channel:Any -> Any
+    { return(row.cells or[]).filter(c => c.channel == = channel).map(c =>[c.notes, c.instrument, c.volume, fields(c.effects)].filter(v => v).join(" ")).join(" | ") }
+  # qml:ChannelInspector.qml:122
+  def cellParts row:Any channel:Any -> Any
+    { const cells =(row.cells or[]).filter(c => c.channel == = channel) const first = key =>(cells.find(c => c[key]) or { })[key] or "" return[cells.map(c => c.notes).filter(v => v).join(" "), first("instrument"), first("volume"), cells.reduce((all, c) => all.concat(c.effects or[]),[]).map(f => / ^ FX \ d * $ /.test(f.name) ? f.value : f.name + " " + f.value).join(" ")] }
+  trackerLimits: Any = [[3, 7],[2, 8],[2, 4],[3, 18]]
+  mut trackerWidths: Any = ({ }
+  mut trackerSource: String = ""
+  mut channelIds: Any = []
+  mut trackerFitted: i64 = - 1
+  # qml:ChannelInspector.qml:142
+  def fitTracker -> Any
+    { const source =(frame.description and frame.description.backend or "") + "/" + channelIds.join(",") const fresh = source != = trackerSource const widths = fresh ? { } : Object.assign({ }, trackerWidths) let changed = fresh const after = fresh ? - 1 : trackerFitted for(const row of rows) { if(row.time <= after) continue trackerFitted = Math.max(trackerFitted, row.time) for(const id of channelIds) { const channel = { id : id } const parts = cellParts(row, channel.id) const current = widths[channel.id] or trackerLimits.map(l => l[0]) const next = current.map((w, i) => Math.max(w, Math.min(trackerLimits[i][1], parts[i].length))) if(next.some((w, i) => w != = current[i]) or !widths[channel.id]) { widths[channel.id] = next; changed = true } } } trackerSource = source if(changed) trackerWidths = widths }
+  # qml:ChannelInspector.qml:162
+  def columnChars channel:Any -> Any
+    { return trackerWidths[channel] or trackerLimits.map(l => l[0]) }
+  trackerChar: i64 = 6
+  # qml:ChannelInspector.qml:165
+  def naturalWidth channel:Any -> Any
+    { const chars = columnChars(channel) return(chars[0] + chars[1] + chars[2] + chars[3] + 3) * trackerChar + 12 }
+  mut trackerRoom: i64 = 0
+  trackerSpare: i64 = channelIds.length ? Math.max(0,(trackerRoom - channelIds.reduce((sum, id) => sum + naturalWidth(id), 0)) / channelIds.length) : 0
+  # qml:ChannelInspector.qml:173
+  def channelWidth channel:Any -> Any
+    { return naturalWidth(channel) + trackerSpare }
+  onRowsChanged = fitTracker()
+  # qml:ChannelInspector.qml:175 (FontLoader)
+  ui.FontLoader
+    source = Qt.resolvedUrl("fonts/spleen-6x12.otf")
+  onChannelsChanged = { const ids = channels.map(c => c.id) if(ids.join(",") != = channelIds.join(",")) { channelIds = ids trackerFitted = - 1 fitTracker() } }
+  onVisibleChanged = if(visible) refresh()
+  # qml:ChannelInspector.qml:185 (Timer)
+  ui.Timer
+    interval = 33
+    repeat = true
+    running = root.visible and root.visibility != = Window.Minimized
+    onTriggered = root.refresh()
+  # qml:ChannelInspector.qml:186 (Shortcut)
+  ui.Shortcut
+    sequence = "Escape"
+    onActivated = root.hide()
+  header:
+    # qml:ChannelInspector.qml:187 (ToolBar)
+    ui.ToolBar
+      # qml:ChannelInspector.qml:188 (RowLayout)
+      ui.Row
+        anchors.fill = parent
+        anchors.leftMargin = 12
+        anchors.rightMargin = 12
+        # qml:ChannelInspector.qml:192 (Label)
+        ui.Label
+          text = qsTr("Channels")
+          font.bold = true
+        # qml:ChannelInspector.qml:194 (TabBar)
+        ui.Tabs
+          objectName = "channelInspectorMode"
+          currentIndex = root.mode
+          # qml:ChannelInspector.qml:197 (Repeater)
+          ui.List
+            model = root.modeNames
+            # qml:ChannelInspector.qml:199 (TabButton)
+            ui.TabButton
+              mut modelData: String = None
+              mut index: i64 = None
+              text = modelData
+              width = implicitWidth
+              onClicked = root.mode = index
+        # qml:ChannelInspector.qml:208 (CheckBox)
+        ui.CheckBox
+          objectName = "rollSeparate"
+          visible = root.mode == = 4
+          text = qsTr("A roll per channel")
+          checked = root.rollSeparate
+          onToggled = { root.rollSeparate = checked; pianoRoll.update() }
+        # qml:ChannelInspector.qml:215 (Label)
+        ui.Label
+          visible = root.mode == = 3
+          text = qsTr("Bars per line")
+        # qml:ChannelInspector.qml:216 (SpinBox)
+        ui.SpinBox
+          objectName = "mmlBarsPerLine"
+          visible = root.mode == = 3
+          from = 1
+          to = 16
+          value = 4
+          onValueModified = root.app.set_mml_bars_per_line(value)
+        # qml:ChannelInspector.qml:222 (Button)
+        ui.Button
+          objectName = "mmlCopyButton"
+          visible = root.mode == = 3
+          text = qsTr("Copy")
+          enabled = root.mmlRevision > 0
+          ToolTip.visible = hovered
+          ToolTip.text = qsTr("Copy the whole MML score")
+          onClicked = { mmlClipboard.text = root.app.mml_text() mmlClipboard.selectAll() mmlClipboard.copy() root.mmlNotice = root.mmlMessage.length ? qsTr("Copied the score recorded so far") : qsTr("Copied the MML score") }
+        # qml:ChannelInspector.qml:236 (Button)
+        ui.Button
+          objectName = "mmlExportButton"
+          visible = root.mode == = 3
+          text = qsTr("Export…")
+          enabled = root.mmlRevision > 0
+          ToolTip.visible = hovered
+          ToolTip.text = qsTr("Save the MML score as a .mml file")
+          onClicked = mmlExportDialog.open()
+        # qml:ChannelInspector.qml:245 (Button)
+        ui.Button
+          objectName = "mmlGuideButton"
+          visible = root.mode == = 3
+          text = qsTr("Guide")
+          ToolTip.visible = hovered
+          ToolTip.text = qsTr("Read the Kog MML guide")
+          onClicked = { mmlGuide.show(); mmlGuide.raise(); mmlGuide.requestActivate() }
+        # qml:ChannelInspector.qml:253 (Item)
+        ui.Box
+          Layout.fillWidth = true
+        # qml:ChannelInspector.qml:254 (Label)
+        ui.Label
+          text = root.frame.seeking ? qsTr("Seeking…") : root.frame.playing ? qsTr("Playing") : qsTr("Paused / stopped")
+        # qml:ChannelInspector.qml:255 (Button)
+        ui.Button
+          text = root.frame.playing ? qsTr("Pause") : qsTr("Play")
+          onClicked = root.app.play_pause()
+  # qml:ChannelInspector.qml:258 (ColumnLayout)
+  ui.Column
+    anchors.fill = parent
+    anchors.margins = 12
+    spacing = 8
+    # qml:ChannelInspector.qml:262 (Label)
+    ui.Label
+      text = root.app.now_title or qsTr("Channel Inspector")
+      color = "#edf4f7"
+      font.pixelSize = 19
+      font.bold = true
+      textFormat = Text.PlainText
+      elide = Text.ElideRight
+      Layout.fillWidth = true
+    # qml:ChannelInspector.qml:267 (Label)
+    ui.Label
+      objectName = "channelCoverage"
+      text = (root.frame.description.backend or "") + " · " +(root.frame.description.detail or qsTr("Play a track to inspect its channels."))
+      color = "#a8bdc9"
+      wrapMode = Text.Wrap
+      textFormat = Text.PlainText
+      Layout.fillWidth = true
+    # qml:ChannelInspector.qml:272 (Label)
+    ui.Label
+      text = root.fields(root.frame.global)
+      color = "#83d4bb"
+      textFormat = Text.PlainText
+      elide = Text.ElideRight
+      Layout.fillWidth = true
+    # qml:ChannelInspector.qml:273 (Label)
+    ui.Label
+      objectName = "mmlNotice"
+      visible = root.mode == = 3 and root.mmlNotice.length > 0
+      text = root.mmlNotice
+      color = "#83d4bb"
+      textFormat = Text.PlainText
+      Layout.fillWidth = true
+    # qml:ChannelInspector.qml:279 (Label)
+    ui.Label
+      visible = root.mode == = 3 and root.mmlMessage.length > 0
+      text = root.mmlMessage
+      color = "#a8bdc9"
+      textFormat = Text.PlainText
+      Layout.fillWidth = true
+    # qml:ChannelInspector.qml:284 (ListView)
+    ui.List
+      id = mmlBars
+      objectName = "mmlScore"
+      visible = root.mode == = 3
+      Layout.fillWidth = true
+      Layout.fillHeight = true
+      clip = true
+      spacing = 0
+      model:
+        # qml:ChannelInspector.qml:292 (ListModel)
+        ui.ListModel
+          id = mmlModel
+      boundsBehavior = Flickable.StopAtBounds
+      ScrollBar.vertical:
+        # qml:ChannelInspector.qml:294 (ScrollBar)
+        ui.ScrollBar
+      # qml:ChannelInspector.qml:295 (KineticWheelHandler)
+      ui.KineticWheelHandler
+        view = mmlBars
+      playing: i64 = root.mmlCurrent
+      reuseItems = true
+      cacheBuffer = height
+      onPlayingChanged = if(root.follow and playing >= 0) positionViewAtIndex(playing, ListView.Beginning)
+      header:
+        # qml:ChannelInspector.qml:300 (Text)
+        ui.Label
+          width = mmlBars.width
+          text = root.mmlHeader
+          textFormat = Text.StyledText
+          wrapMode = Text.Wrap
+          color = "#6f8794"
+          font.family = "monospace"
+          font.pixelSize = 12
+          bottomPadding = 8
+      delegate:
+        # qml:ChannelInspector.qml:307 (Rectangle)
+        ui.Rect
+          id = mmlBar
+          mut index: i64 = None
+          current: bool = index == = root.mmlCurrent
+          html: String = root.mmlRevision >= 0 ? root.app.mml_bar(index) : ""
+          width = mmlBars.width
+          height = barText.implicitHeight + 12
+          radius = 0
+          color = current ? "#13303b" : index % 2 ? "#111b21" : "#0f171c"
+          # qml:ChannelInspector.qml:317 (Rectangle)
+          ui.Rect
+            width = 3
+            height = parent.height
+            color = "#50c8ef"
+            visible = mmlBar.current
+          # qml:ChannelInspector.qml:318 (Text)
+          ui.Label
+            id = barText
+            objectName = "mmlBarText"
+            x = 8
+            y = 6
+            width = parent.width - 16
+            text = mmlBar.current and root.mmlCurrentHtml ? root.mmlCurrentHtml : mmlBar.html
+            textFormat = mmlBar.current ? Text.RichText : Text.StyledText
+            wrapMode = Text.Wrap
+            color = "#dce3e8"
+            font.family = "monospace"
+            font.pixelSize = 12
+    # qml:ChannelInspector.qml:337 (Item)
+    ui.Box
+      id = pianoRoll
+      objectName = "pianoRoll"
+      visible = root.mode == = 4
+      Layout.fillWidth = true
+      Layout.fillHeight = true
+      clip = true
+      gutter: i64 = 34
+      pixelsPerSecond: i64 = Math.max(1,(width - gutter) / root.rollSeconds)
+      lead: i64 = 0.3
+      mut paintedAt: i64 = 0
+      mut clock: i64 = 0
+      mut bands: Any = []
+      # qml:ChannelInspector.qml:354
+      def layout -> Any
+        { const lanes = root.roll.lanes or[] const groups = root.rollSeparate ? lanes.map((_, index) => index) :(lanes.length ?[- 1] :[]) const half = root.rollSeparate ? 6 : 12 const band = groups.length ? height / groups.length : height const next = groups.map((group, index) => { const played =(group < 0 ? lanes :[lanes[group]]).filter(lane => lane.low <= lane.high) let low = 60 - half, high = 60 + half if(played.length) { low = Math.floor(Math.min(... played.map(lane => lane.low))) - 1 high = Math.ceil(Math.max(... played.map(lane => lane.high))) + 1 const middle =(low + high) / 2 low = Math.min(low, middle - half) high = Math.max(high, middle + half) } return { group : group, low : low, high : high, top : index * band, height : band, row : band /(high - low + 1), names :(group < 0 ? lanes :[lanes[group]]).map(lane =>[lane.name, lane.hue]) } }) if(JSON.stringify(next) != = JSON.stringify(bands)) { bands = next rollGrid.requestPaint() } }
+      # qml:ChannelInspector.qml:377
+      def update -> Any
+        { layout() paintedAt = root.roll.position if(root.app.playback_state != = "playing") clock = paintedAt rollBars.requestPaint() }
+      onWidthChanged = update()
+      onHeightChanged = update()
+      # qml:ChannelInspector.qml:388 (FrameAnimation)
+      ui.FrameAnimation
+        running = pianoRoll.visible and root.app.playback_state == = "playing"
+        onTriggered = { const target = root.roll.position + Math.min(pianoRoll.lead,(Date.now() - root.rollReceived) / 1000) let next = pianoRoll.clock + frameTime const error = target - next next = Math.abs(error) > 0.25 ? target : next + error * 0.08 pianoRoll.clock = next }
+      # qml:ChannelInspector.qml:398 (Canvas)
+      ui.Canvas
+        id = rollGrid
+        anchors.fill = parent
+        onPaint = { const ctx = getContext("2d") ctx.fillStyle = "#0f171c" ctx.fillRect(0, 0, width, height) ctx.font = "10px monospace" for(const band of pianoRoll.bands) { const y = key => band.top + band.height -(key - band.low + 1) * band.row for(let key = Math.ceil(band.low); key <= band.high; + + key) { if([1, 3, 6, 8, 10].indexOf(((key % 12) + 12) % 12) >= 0) { ctx.fillStyle = "#121d23" ctx.fillRect(pianoRoll.gutter, y(key), width - pianoRoll.gutter, band.row) } if(key % 12 == = 0 and band.row * 12 > 14) { ctx.fillStyle = "#6f8794" ctx.fillText("C" +(key / 12 - 1), 4, y(key) + band.row - 1) } } ctx.fillStyle = "#2a3a44" ctx.fillRect(0, band.top + band.height - 1, width, 1) } }
+      # qml:ChannelInspector.qml:423 (Item)
+      ui.Box
+        x = pianoRoll.gutter
+        width = pianoRoll.width - pianoRoll.gutter
+        height = pianoRoll.height
+        clip = true
+        # qml:ChannelInspector.qml:428 (Canvas)
+        ui.Canvas
+          id = rollBars
+          x = -(pianoRoll.clock - pianoRoll.paintedAt) * pianoRoll.pixelsPerSecond
+          width = parent.width + pianoRoll.lead * pianoRoll.pixelsPerSecond
+          height = parent.height
+          renderTarget = Canvas.FramebufferObject
+          onPaint = { const ctx = getContext("2d") ctx.clearRect(0, 0, width, height) const roll = root.roll const lanes = roll.lanes or[] const since = pianoRoll.paintedAt - root.rollSeconds const x = time =>(time - since) * pianoRoll.pixelsPerSecond for(const band of pianoRoll.bands) { const y = key => band.top + band.height -(key - band.low + 1) * band.row for(const bar of roll.bars or[]) { if(bar.end < since or(band.group >= 0 and bar.lane != = band.group)) continue const lane = lanes[bar.lane] const start = Math.max(0, x(bar.start)) const end = bar.end >= roll.position - 0.000001 ? roll.position + pianoRoll.lead : bar.end ctx.fillStyle = Qt.hsla(lane.hue / 360, 0.75, 0.6, 0.45 + 0.55 * Math.min(1, bar.velocity)) ctx.fillRect(start, y(bar.key) + 1, Math.max(2, x(end) - start), Math.max(2, band.row - 2)) } } }
+      # qml:ChannelInspector.qml:457 (Repeater)
+      ui.List
+        model = pianoRoll.bands
+        # qml:ChannelInspector.qml:459 (Row)
+        ui.Row
+          mut modelData: Any = None
+          x = pianoRoll.gutter + 6
+          y = modelData.top + 2
+          spacing = 14
+          # qml:ChannelInspector.qml:464 (Repeater)
+          ui.List
+            model = parent.modelData.names
+            # qml:ChannelInspector.qml:466 (Text)
+            ui.Label
+              mut modelData: Any = None
+              text = modelData[0]
+              color = Qt.hsla(modelData[1] / 360, 0.75, 0.6, 1)
+              font.family = "monospace"
+              font.pixelSize = 10
+    # qml:ChannelInspector.qml:476 (SplitView)
+    ui.Split
+      visible = root.mode < 3
+      Layout.fillWidth = true
+      Layout.fillHeight = true
+      orientation = Qt.Vertical
+      # qml:ChannelInspector.qml:481 (ListView)
+      ui.List
+        id = keyboards
+        objectName = "channelKeyboards"
+        visible = root.mode != = 1
+        clip = true
+        spacing = 8
+        SplitView.fillHeight = root.mode == = 0
+        SplitView.preferredHeight = root.height * 0.43
+        SplitView.minimumHeight = 100
+        model = root.mode == = 1 ? 0 : root.channels.length
+        reuseItems = true
+        cacheBuffer = height
+        boundsBehavior = Flickable.StopAtBounds
+        maximumFlickVelocity = 12000
+        flickDeceleration = 2200
+        # qml:ChannelInspector.qml:496 (KineticWheelHandler)
+        ui.KineticWheelHandler
+          view = keyboards
+        # qml:ChannelInspector.qml:497 (KineticWheelHandler)
+        ui.KineticWheelHandler
+          view = keyboards
+          orientation = Qt.Horizontal
+        contentWidth = Math.max(width, 1742)
+        flickableDirection = Flickable.AutoFlickIfNeeded
+        ScrollBar.vertical:
+          # qml:ChannelInspector.qml:502 (ScrollBar)
+          ui.ScrollBar
+        ScrollBar.horizontal:
+          # qml:ChannelInspector.qml:503 (ScrollBar)
+          ui.ScrollBar
+        delegate:
+          # qml:ChannelInspector.qml:504 (Rectangle)
+          ui.Rect
+            mut index: i64 = None
+            channel: Any = root.channels[index] or({ }
+            width = keyboards.contentWidth - 14
+            height = 108
+            radius = 5
+            color = "#192832"
+            # qml:ChannelInspector.qml:511 (RowLayout)
+            ui.Row
+              anchors.fill = parent
+              anchors.margins = 8
+              spacing = 12
+              # qml:ChannelInspector.qml:513 (ColumnLayout)
+              ui.Column
+                Layout.preferredWidth = 180
+                Layout.minimumWidth = 180
+                Layout.maximumWidth = 180
+                # qml:ChannelInspector.qml:517 (Label)
+                ui.Label
+                  text = channel.name or ""
+                  textFormat = Text.PlainText
+                  color = "#eff5f7"
+                  font.bold = true
+                  elide = Text.ElideRight
+                  Layout.fillWidth = true
+                # qml:ChannelInspector.qml:518 (Label)
+                ui.Label
+                  text = channel.instrument or channel.kind or ""
+                  textFormat = Text.PlainText
+                  color = "#a8bdc9"
+                  font.pixelSize = 10
+                  wrapMode = Text.Wrap
+                  maximumLineCount = 2
+                  elide = Text.ElideRight
+                  Layout.fillWidth = true
+                # qml:ChannelInspector.qml:519 (RowLayout)
+                ui.Row
+                  Layout.fillWidth = true
+                  spacing = 5
+                  # qml:ChannelInspector.qml:522 (Label)
+                  ui.Label
+                    text = qsTr("Level")
+                    color = "#a8bdc9"
+                    font.pixelSize = 10
+                  # qml:ChannelInspector.qml:523 (ProgressBar)
+                  ui.Progress
+                    id = channelLevel
+                    objectName = "channelLevelMeter"
+                    from = 0
+                    to = 1
+                    value = Number.isFinite(channel.level) ? Math.max(0, Math.min(1, channel.level)) : 0
+                    Layout.fillWidth = true
+                    Layout.preferredHeight = 8
+                    padding = 0
+                    Accessible.name = qsTr("%1 level").arg(channel.name or "")
+                    background:
+                      # qml:ChannelInspector.qml:532 (Rectangle)
+                      ui.Rect
+                        color = "#33434d"
+                        radius = 3
+                    contentItem:
+                      # qml:ChannelInspector.qml:533 (Item)
+                      ui.Box
+                        # qml:ChannelInspector.qml:534 (Rectangle)
+                        ui.Rect
+                          width = parent.width * channelLevel.position
+                          height = parent.height
+                          color = "#50c8ef"
+                          radius = 3
+                  # qml:ChannelInspector.qml:542 (Label)
+                  ui.Label
+                    text = Math.round(channelLevel.value * 100) + "%"
+                    color = "#a8bdc9"
+                    font.pixelSize = 10
+                    Layout.minimumWidth = 31
+                    horizontalAlignment = Text.AlignRight
+                # qml:ChannelInspector.qml:549 (Label)
+                ui.Label
+                  text = root.noteText(channel.notes, !root.relativePitch(channel)) or(channel.active ?(channel.kind or qsTr("Active")).toUpperCase() : "—")
+                  textFormat = Text.PlainText
+                  color = "#50c8ef"
+                  font.pixelSize = 10
+                  elide = Text.ElideRight
+                  Layout.fillWidth = true
+              # qml:ChannelInspector.qml:551 (ColumnLayout)
+              ui.Column
+                Layout.fillWidth = true
+                # qml:ChannelInspector.qml:553 (ChannelPads)
+                ui.ChannelPads
+                  visible = (channel.pads or[]).length > 0
+                  pads = channel.pads or[]
+                  Layout.minimumWidth = implicitWidth
+                  Layout.preferredWidth = implicitWidth
+                  Layout.maximumWidth = implicitWidth
+                  Layout.preferredHeight = implicitHeight
+                  Layout.alignment = Qt.AlignHCenter
+                # qml:ChannelInspector.qml:562 (ChannelKeyboard)
+                ui.ChannelKeyboard
+                  objectName = "channelKeyboard"
+                  visible = (channel.pads or[]).length == = 0
+                  notes = channel.notes or[]
+                  showPitchOffsets = !root.relativePitch(channel)
+                  Layout.minimumWidth = implicitWidth
+                  Layout.preferredWidth = implicitWidth
+                  Layout.maximumWidth = implicitWidth
+                  Layout.preferredHeight = implicitHeight
+                  Layout.alignment = Qt.AlignHCenter
+                # qml:ChannelInspector.qml:573 (Label)
+                ui.Label
+                  text = root.fields(channel.fields)
+                  textFormat = Text.PlainText
+                  color = "#91aab8"
+                  font.pixelSize = 10
+                  elide = Text.ElideRight
+                  Layout.fillWidth = true
+      # qml:ChannelInspector.qml:578 (ColumnLayout)
+      ui.Column
+        visible = root.mode != = 0
+        SplitView.fillHeight = true
+        SplitView.minimumHeight = 120
+        spacing = 4
+        # qml:ChannelInspector.qml:583 (RowLayout)
+        ui.Row
+          # qml:ChannelInspector.qml:584 (Label)
+          ui.Label
+            text = qsTr("Tracker · note / instrument / volume / effects")
+            color = "#b6cbd5"
+            Layout.fillWidth = true
+          # qml:ChannelInspector.qml:585 (CheckBox)
+          ui.CheckBox
+            text = qsTr("Follow playback")
+            checked = root.follow
+            onToggled = root.follow = checked
+        # qml:ChannelInspector.qml:590 (Rectangle)
+        ui.Rect
+          Layout.fillWidth = true
+          Layout.fillHeight = true
+          color = "#070b0e"
+          border.color = "#1d2a32"
+          # qml:ChannelInspector.qml:594 (Flickable)
+          ui.Scroll
+            id = trackerHorizontal
+            anchors.fill = parent
+            anchors.margins = 1
+            clip = true
+            labelWidth: i64 = 13 * root.trackerChar
+            onWidthChanged = root.trackerRoom = width - labelWidth
+            Component.onCompleted = root.trackerRoom = width - labelWidth
+            contentWidth = Math.max(width, labelWidth + root.channelIds.reduce((sum, id) => sum + root.channelWidth(id), 0))
+            contentHeight = height
+            flickableDirection = Flickable.HorizontalFlick
+            ScrollBar.horizontal:
+              # qml:ChannelInspector.qml:605 (ScrollBar)
+              ui.ScrollBar
+            # qml:ChannelInspector.qml:606 (Column)
+            ui.Column
+              width = trackerHorizontal.contentWidth
+              height = trackerHorizontal.height - 14
+              # qml:ChannelInspector.qml:609 (Rectangle)
+              ui.Rect
+                width = parent.width
+                height = 20
+                color = "#101a21"
+                # qml:ChannelInspector.qml:612 (Row)
+                ui.Row
+                  anchors.verticalCenter = parent.verticalCenter
+                  # qml:ChannelInspector.qml:614 (TrackerText)
+                  ui.TrackerText
+                    width = trackerHorizontal.labelWidth
+                    height = 20
+                    leftPadding = 6
+                    text = qsTr("ROW")
+                    color = "#6c8494"
+                  # qml:ChannelInspector.qml:615 (Repeater)
+                  ui.List
+                    model = root.mode == = 0 ? 0 : root.channels.length
+                    # qml:ChannelInspector.qml:617 (Item)
+                    ui.Box
+                      mut index: i64 = None
+                      channel: Any = root.channels[index]
+                      width = root.channelWidth(channel.id)
+                      height = 20
+                      # qml:ChannelInspector.qml:621 (Rectangle)
+                      ui.Rect
+                        width = 1
+                        height = parent.height
+                        color = "#2a3b46"
+                      # qml:ChannelInspector.qml:622 (TrackerText)
+                      ui.TrackerText
+                        anchors.verticalCenter = parent.verticalCenter
+                        x = 6
+                        width = parent.width - 8
+                        text = String(index + 1).padStart(2, "0") + " " + channel.name
+                        color = "#a9c4d2"
+              # qml:ChannelInspector.qml:632 (ListView)
+              ui.List
+                id = tracker
+                objectName = "channelTracker"
+                width = parent.width
+                height = parent.height - 20
+                clip = true
+                model = root.mode == = 0 ? 0 : root.rows.length
+                currentIndex = root.frame.current_row == = null or root.frame.current_row == = undefined ? - 1 : root.frame.current_row
+                # qml:ChannelInspector.qml:639
+                def followRow -> Any
+                  { if(!root.follow or currentIndex < 0) return positionViewAtIndex(currentIndex, ListView.Center) if(contentHeight > height) contentY = Math.max(originY, Math.min(contentY, originY + contentHeight - height)) }
+                onCurrentIndexChanged = followRow()
+                onCountChanged = followRow()
+                # qml:ChannelInspector.qml:648 (Connections)
+                ui.Connections
+                  target = root
+                  # qml:ChannelInspector.qml:648
+                  def onRowsChanged -> Any
+                    { tracker.followRow() }
+                ScrollBar.vertical:
+                  # qml:ChannelInspector.qml:649 (ScrollBar)
+                  ui.ScrollBar
+                delegate:
+                  # qml:ChannelInspector.qml:650 (Rectangle)
+                  ui.Rect
+                    id = trackerRow
+                    mut index: i64 = None
+                    row: Any = root.rows[index] or({ }
+                    current: bool = index == = tracker.currentIndex
+                    width = tracker.width
+                    height = row.global and row.global.length ? 28 : 15
+                    color = current ? "#1d4a5e" : index % 4 == = 0 ? "#0f171d" : "#070b0e"
+                    # qml:ChannelInspector.qml:658 (Row)
+                    ui.Row
+                      # qml:ChannelInspector.qml:659 (TrackerText)
+                      ui.TrackerText
+                        width = trackerHorizontal.labelWidth
+                        height = 15
+                        leftPadding = 6
+                        text = trackerRow.row.label or ""
+                        color = trackerRow.current ? "#ffffff" : "#d8b85a"
+                      # qml:ChannelInspector.qml:664 (Repeater)
+                      ui.List
+                        model = root.channelIds.length
+                        # qml:ChannelInspector.qml:666 (Item)
+                        ui.Box
+                          id = cell
+                          mut index: i64 = None
+                          channelId: i64 = root.channelIds[index] == = undefined ? - 1 : root.channelIds[index]
+                          parts: Any = root.cellParts(trackerRow.row, channelId)
+                          chars: Any = root.columnChars(channelId)
+                          width = root.channelWidth(channelId)
+                          height = 15
+                          # qml:ChannelInspector.qml:673 (Rectangle)
+                          ui.Rect
+                            width = 1
+                            height = trackerRow.height
+                            color = "#2a3b46"
+                          # qml:ChannelInspector.qml:674 (Row)
+                          ui.Row
+                            x = 6
+                            spacing = root.trackerChar
+                            # qml:ChannelInspector.qml:677 (Repeater)
+                            ui.List
+                              model = 4
+                              # qml:ChannelInspector.qml:679 (TrackerText)
+                              ui.TrackerText
+                                mut index: i64 = None
+                                width = cell.chars[index] * root.trackerChar +(index == = 3 ? root.trackerSpare : 0)
+                                height = 15
+                                empty: bool = !cell.parts[index]
+                                text = empty ?(index == = 0 ? "---" : "..") : cell.parts[index]
+                                color = empty ? "#33454f" :["#eef4f7", "#58c8f0", "#8fdc7c", "#e39cf2"][index]
+                          # qml:ChannelInspector.qml:691 (HoverHandler)
+                          ui.HoverHandler
+                            id = cellHover
+                          ToolTip.visible = cellHover.hovered and cell.parts.some(p => p.length > 0)
+                          ToolTip.text = root.cellText(trackerRow.row, cell.channelId)
+                    # qml:ChannelInspector.qml:697 (TrackerText)
+                    ui.TrackerText
+                      anchors.left = parent.left
+                      anchors.leftMargin = trackerHorizontal.labelWidth + 6
+                      anchors.bottom = parent.bottom
+                      anchors.bottomMargin = 1
+                      text = root.fields(trackerRow.row.global)
+                      color = "#83d4bb"
+    # qml:ChannelInspector.qml:710 (Label)
+    ui.Label
+      visible = root.mode < 3 and root.channels.length == = 0
+      text = root.frame.seeking ? qsTr("Waiting for the decoder to finish seeking…") : qsTr("No channel data at this position.")
+      color = "#a8bdc9"
+      Layout.fillWidth = true
+    # qml:ChannelInspector.qml:715 (Label)
+    ui.Label
+      visible = (root.frame.dropped_frames or 0) > 0
+      text = qsTr("%1 older snapshots skipped while the view was idle.").arg(root.frame.dropped_frames or 0)
+      color = "#dfba78"
+      font.pixelSize = 10
+  # qml:ChannelInspector.qml:721 (MmlGuide)
+  ui.MmlGuide
+    id = mmlGuide
+    app = root.app
+  # qml:ChannelInspector.qml:723 (TextEdit)
+  ui.TextEdit
+    id = mmlClipboard
+    visible = false
+  mut mmlNotice: String = ""
+  # qml:ChannelInspector.qml:725 (Timer)
+  ui.Timer
+    interval = 4000
+    running = root.mmlNotice.length > 0
+    onTriggered = root.mmlNotice = ""
+  # qml:ChannelInspector.qml:726 (Platform.FileDialog)
+  ui.Platform.FileDialog
+    id = mmlExportDialog
+    title = qsTr("Export MML score")
+    fileMode = Platform.FileDialog.SaveFile
+    defaultSuffix = "mml"
+    nameFilters = [qsTr("Kog MML (*.mml)"), qsTr("All files (*)")]
+    currentFile = Platform.StandardPaths.writableLocation(Platform.StandardPaths.DocumentsLocation) + "/" +((root.app.now_title or "score").replace(/[\ \ / : * ? "<>|]/g, " _ ")) + ".mml "
+        onAccepted: {
+            const error = root.app.export_mml(file.toString())
+            root.mmlNotice = error.length ? error : qsTr(" Exported % 1 ").arg(decodeURIComponent(file.toString().replace(/^file:\/\//, " ")))
+        }
+    }
+}
+"

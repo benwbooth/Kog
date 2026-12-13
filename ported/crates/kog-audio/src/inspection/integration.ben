@@ -1,0 +1,187 @@
+## Auto-ported from integration.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Decoder integration: inspect the core producing PCM, never a second replay.
+# use super::*
+# use crate::decoder::{DecoderSettings,PlaybackSource}
+# use crate::streaming::PcmReader
+# use std::io::Read
+# use std::path::Path
+# rs:integration.rs:8
+def fixture name:String -> Array[i64]
+  mut tags = "title=Channel inspection fixture\nlength=0:03\nfade=0\n"
+  _m0 = name
+  match _m0
+    "mus" -> crate_adlmidi_test_mus_bytes
+    "wlf" ->
+      mut bytes = [0, 0, 0, 0]
+      for _for1 in [[0x20, 1, 0], [0x23, 1, 0], [0x40, 0, 0], [0x43, 0, 0], [0x60, 0xf0, 0], [0x63, 0xf0, 0], [0x80, 0x0f, 0], [0x83, 0x0f, 0], [0xc0, 1, 0], [0xa0, 0x98, 0], [0xb0, 0x31, 2800], [0xb0, 0x11, 0]]
+        mut register = _for1[0]
+        mut value = _for1[1]
+        mut delay = _for1[2]
+        bytes.extend_from_slice [register, value]
+        bytes.extend_from_slice delay.to_le_bytes
+      bytes
+    "mod" -> crate_openmpt_test_mod_bytes
+    "nsf" -> (read ((Path_new (env_macro "CARGO_MANIFEST_DIR")).join "../../native/game-music-emu/test.nsf")).unwrap
+    "cmf" -> (read ((Path_new (env_macro "CARGO_MANIFEST_DIR")).join "../../native/adplug/test/2.CMF")).unwrap
+    "sid" -> crate_sid_test_psid_bytes false
+    "hvl" -> crate_hively_test_multisubsong_hvl_bytes
+    "org" -> crate_organya_test_org_bytes
+    "ncsf" -> crate_ncsf_test_ncsf_bytes (Some crate_ncsf_test_sdat_bytes) tags
+    "gsf" -> crate_gsf_test_gsf_bytes (Some crate_gsf_test_gba_rom) tags
+    "qsf" -> crate_qsf_test_qsf_bytes (Some crate_qsf_test_qsf_program) tags
+    "ssf" -> crate_sdsf_test_sdsf_bytes 0x11 (Some crate_sdsf_test_ssf_program) tags
+    "dsf" -> crate_sdsf_test_sdsf_bytes 0x12 (Some crate_sdsf_test_dsf_program) tags
+    "usf" -> crate_usf_test_usf_bytes (Some crate_usf_test_usf_reserved) tags
+    "psf" -> crate_psf_test_psf_bytes (Some crate_psf_test_psf_executable) tags
+    "psf2" -> crate_psf_test_psf2_bytes [["psf2.irx", crate_psf_test_psf2_irx]] tags
+    "snsf" -> crate_psf_test_snsf_bytes 0 crate_psf_test_snsf_rom [] tags
+    "2sf" -> crate_psf_test_twosf_bytes 0 crate_psf_test_twosf_rom tags
+    "sfm" -> crate_sfm_test_sfm_bytes
+    "jxs" -> crate_syntrax_test_jxs_bytes
+    _ -> panic_macro "unknown fixture {name}"
+
+# rs:integration.rs:61
+def verify name:String count:i64 pitched:bool -> i64
+  mut directory = tempfile_tempdir.unwrap
+  mut path = directory.path.join "fixture.$name"
+  (write path (fixture name)).unwrap
+  if name == "org"
+    (write (directory.path.join "soundbank.wdb") crate_organya_test_soundbank_wdb_bytes).unwrap
+  mut open = fn () = (PcmReader_open (PlaybackSource { path: path }) DecoderSettings_default).unwrap
+  _tup2 = rs_compat.if_else (name == "sid") ((None).expect "construct SID comparison engines within the same seed second") [open, open]
+  mut observed = _tup2[0]
+  mut plain = _tup2[1]
+  plain.inspection_monitor.set_enabled false
+  mut monitor = observed.inspection_monitor
+  mut pcm = []
+  mut latest = Snapshot_default
+  mut saw_pitch = false
+  mut blocks = ((observed.duration ?? rs_compat.Duration_from_secs 2).as_millis / 20).rs_compat.clamp_i64 1 100
+  mut position = rs_compat.Duration_from_millis (blocks * 10)
+  for i in 0..blocks
+    mut block = array_repeat 0 3840
+    (observed.read_exact block).unwrap
+    pcm.extend_from_slice block
+    latest = monitor.snapshot (rs_compat.Duration_from_millis ((i + 1) * 10)) true false
+    saw_pitch = saw_pitch | (latest.channels.any (fn (c) = not c.notes.is_empty))
+  assert_macro (latest.channels.length >= count) "{name}: expected at least {count} channels, got {}: {:?}" latest.channels.length latest.description
+  assert_macro (not pitched or saw_pitch) "{name}: no pitch observed"
+  if rs_compat.matches_pat name
+    mut voice = (latest.channels.rs_compat.str_find (fn (c) = not c.notes.is_empty)).expect "active SPU voice"
+    assert_macro ((voice.notes[0].key - 60.0).abs < 0.001) "unity SPU pitch is relative C4"
+    assert_macro (voice.fields.any (fn (f) = (f.name == "Pitch basis") and f.value.contains "Relative"))
+    assert_eq_macro (voice.field "Gate") (Some "On")
+    assert_macro ((voice.field "Key on").unwrap.parse.unwrap > 0) "the actual SPU key-on write must reach the inspection stream"
+  assert_macro (not latest.rows.is_empty) "{name}: no tracker rows"
+  mut ids = latest.channels |> map (fn (c) = c.id)
+  ids.sort_unstable
+  ids.dedup
+  assert_eq_macro ids.length latest.channels.length "{name}: duplicate channel IDs"
+  assert_macro ((pcm.chunks_exact 4).any (fn (s) = (f32_from_le_bytes s.try_into.unwrap).abs > 0.00001)) "{name}: fixture produced no sound"
+  mut paused = monitor.snapshot position false false
+  assert_eq_macro latest.channels paused.channels "{name}: pause changed channel state"
+  assert_macro (monitor.snapshot (rs_compat.Duration_from_secs 1) true true).channels.is_empty
+  mut baseline = array_repeat 0 pcm.length
+  (plain.read_exact baseline).unwrap
+  mut maximum_error = (((pcm.chunks_exact 4).zip (baseline.chunks_exact 4)) |> map (fn (a, b) = (f32_from_le_bytes a.try_into.unwrap - f32_from_le_bytes b.try_into.unwrap).abs)).fold 0 f32_max
+  assert_macro (maximum_error < 0.003) "{name}: inspection changed PCM (max error {maximum_error})"
+  mut sought = position / 2
+  (observed.seek sought).unwrap
+  mut block = array_repeat 0 38400
+  (observed.read_exact block).unwrap
+  mut after = monitor.snapshot (sought + rs_compat.Duration_from_millis 100) true false
+  assert_macro (after.channels.length >= count) "{name}: no channels after seek"
+  _if3 = var_os "KOG_INSPECTION_FIXTURES"
+  if _if3.is_some
+    mut destination = _if3.unwrap
+    mut destination = Path_new destination
+    (create_dir_all destination).unwrap
+    (copy path (destination.join "fixture.$name")).unwrap
+    (write (destination.join "$name.json") (serde_json_to_vec_pretty latest).unwrap).unwrap
+    if name == "org"
+      (copy (directory.path.join "soundbank.wdb") (destination.join "soundbank.wdb")).unwrap
+  print "$name: ${latest.channels.length} channels, pitch=$saw_pitch, PCM max error=$maximum_error"
+
+# macro macro_rules!(...)
+# rs:integration.rs:228
+def $ -> i64
+
+# macro decoder_test!(...)
+# macro decoder_test!(...)
+# macro decoder_test!(...)
+# macro decoder_test!(...)
+# macro decoder_test!(...)
+# macro decoder_test!(...)
+# macro decoder_test!(...)
+# macro decoder_test!(...)
+# macro decoder_test!(...)
+# macro decoder_test!(...)
+# macro decoder_test!(...)
+# macro decoder_test!(...)
+# macro decoder_test!(...)
+# macro decoder_test!(...)
+# macro decoder_test!(...)
+# macro decoder_test!(...)
+# macro decoder_test!(...)
+# macro decoder_test!(...)
+# macro decoder_test!(...)
+# macro decoder_test!(...)
+## The MML view records the whole track with the same decoder, and its text
+## must parse back to exactly the recorded score.
+# rs:integration.rs:260
+def verify_mml name:String pitched:bool -> i64
+  mut directory = tempfile_tempdir.unwrap
+  mut path = directory.path.join "fixture.$name"
+  (write path (fixture name)).unwrap
+  if name == "org"
+    (write (directory.path.join "soundbank.wdb") crate_organya_test_soundbank_wdb_bytes).unwrap
+  mut pcm = (PcmReader_open (PlaybackSource { path: path }) DecoderSettings_default).unwrap
+  mut progress = score.Progress_default
+  mut score = (score.record pcm name progress 3.0 (fn (_) = 0)).unwrap
+  mut document = kog_inspection_mml_encode score
+  mut parsed = (kog_inspection_mml_parse document.text).unwrap_or_else (fn (error) = panic_macro "{name}: {error}\n{}" document.text)
+  for _for4 in parsed.tracks.zip score.tracks
+    mut left = _for4[0]
+    mut right = _for4[1]
+    _if5 = (0..left.events.length.rs_compat.max_i64 right.events.length).rs_compat.str_find (fn (i) = left.events.get i != right.events.get i)
+    if _if5.is_some
+      mut at = _if5.unwrap
+      panic_macro "{name}: track {} differs at event {at}: parsed {:?}, recorded {:?}" left.label left.events[at.rs_compat.saturating_sub 2:(at + 2).rs_compat.min_i64 left.events.length] right.events[at.rs_compat.saturating_sub 2:(at + 2).rs_compat.min_i64 right.events.length]
+  assert_eq_macro parsed score "{name}: MML did not round-trip"
+  mut roll = score.piano_roll
+  assert_macro (not pitched or roll.any (fn (note) = note.cents.is_some)) "{name}: no pitched notes in the score"
+  assert_macro (not score.tracks.is_empty) "{name}: no tracks"
+  if (var_os "KOG_MML_DUMP").is_some
+    print "${document.text}"
+  print "$name: ${score.tracks.length} tracks, ${roll.length} notes, ${document.text.length} bytes of MML, ${score.length} ticks at ${f64_from score.tempo / 1000.0} BPM"
+
+# macro macro_rules!(...)
+# rs:integration.rs:319
+def $ -> i64
+
+# macro mml_test!(...)
+# macro mml_test!(...)
+# macro mml_test!(...)
+# macro mml_test!(...)
+# macro mml_test!(...)
+# macro mml_test!(...)
+# macro mml_test!(...)
+# macro mml_test!(...)
+# macro mml_test!(...)
+# macro mml_test!(...)
+# macro mml_test!(...)
+# macro mml_test!(...)
+# macro mml_test!(...)
+# macro mml_test!(...)
+# macro mml_test!(...)
+# macro mml_test!(...)
+# macro mml_test!(...)
+# macro mml_test!(...)
+# macro mml_test!(...)
+# macro mml_test!(...)

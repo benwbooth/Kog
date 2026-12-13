@@ -1,0 +1,269 @@
+## Auto-ported from PlaylistCardRow.qml via ben-port (QML -> BenUI).
+import ui
+
+# pragma ComponentBehavior : Bound
+# qml_import QtQuick
+# qml_import QtQuick . Controls
+# qml_import QtQuick . Controls . impl as ControlsImpl
+# qml:PlaylistCardRow.qml:12 (Item)
+ui.Box
+  id = root
+  mut app: Any = None
+  mut rowIndex: i64 = None
+  mut theme: Any = None
+  mut searchModel: Any = None
+  mut searchQuery: String = ""
+  mut selected: bool = false
+  mut hovered: bool = false
+  mut revision: i64 = app.playlist_revision
+  isCurrentTrack: bool = { revision if(app.current_index >= 0) return Number(app.track_number_at(rowIndex)) == = app.current_index + 1 const playing = String(app.current_file or "") return playing.length > 0 and app.playback_state != = "stopped" and value("source") == = playing }
+  isPlaying: bool = isCurrentTrack and app.playback_state == = "playing"
+  isActiveTrack: bool = isCurrentTrack and app.playback_state != = "stopped"
+  isMissing: bool = { revision return app.track_missing_at(rowIndex) }
+  darkRows: bool = 0.2126 * theme.base.r + 0.7152 * theme.base.g + 0.0722 * theme.base.b < 0.5
+  mutedText: String = Qt.rgba(theme.base.r +(theme.text.r - theme.base.r) * 0.66, theme.base.g +(theme.text.g - theme.base.g) * 0.66, theme.base.b +(theme.text.b - theme.base.b) * 0.66, 1)
+  textColor: String = selected ? theme.highlightedText :(isMissing ? theme.placeholderText : theme.text)
+  quietColor: String = selected ? Qt.rgba(theme.highlightedText.r, theme.highlightedText.g, theme.highlightedText.b, 0.78) : mutedText
+  # qml:PlaylistCardRow.qml:56
+  def value column:Any -> Any
+    { revision return String(app.track_value_at(rowIndex, column)) }
+  trackPath: String = value("path")
+  mut lines: Any = ["title", "artist", "album", "format", "length", "path"]
+  # qml:PlaylistCardRow.qml:69
+  def shows field:Any -> Any
+    { return field == = "title" or(Array.isArray(lines) and lines.indexOf(field) >= 0) }
+  formatText: String = { const codec = value("codec") if(codec.length > 0) return codec const name = trackPath.slice(trackPath.lastIndexOf("/") + 1) const dot = name.lastIndexOf(".") return dot > 0 ? name.slice(dot + 1).toUpperCase() : "" }
+  lineTexts: Any = { revision const artist = value("artist") const albumArtist = value("albumartist") const people =[] if(shows("artist")) people.push(artist.length > 0 ? artist : albumArtist) if(shows("albumartist") and albumArtist.length > 0 and people.indexOf(albumArtist) < 0) people.push(albumArtist) const track = value("track") const details =[shows("album") ? value("album") : "", shows("date") ? value("date") : "", shows("track") and track.length > 0 ? "#" + track : "", shows("genre") ? value("genre") : "", shows("format") ? formatText : "", shows("length") ? value("length") : "", shows("playcount") ? value("playcount") : ""] const file = shows("path") ? trackPath :(shows("filename") ? value("filename") : "") return[value("title"), people.filter(part => part.length > 0).join("  ·  "), details.filter(part => part.length > 0).join("  ·  "), file] }
+  starred: bool = value("star").length > 0
+  # signal pressed(int rowIndex , int modifiers , int button)
+  # signal activated(int rowIndex)
+  # signal openVisualizer()
+  # signal dragStarted(int rowIndex)
+  # signal dragMoved(real viewX , real viewY)
+  # signal dragFinished(real viewX , real viewY)
+  # signal dragCanceled()
+  implicitHeight = Math.max(76, Math.ceil(copy.implicitHeight) + 14)
+  height = implicitHeight
+  ListView.onPooled = { root.hovered = false pointer.manualDragging = false pointer.suppressNextClick = false pointer.hoverX = - 1 pointer.hoverY = - 1 coverWanted = false }
+  ListView.onReused = if(trackPath.length > 0) coverSettle.restart()
+  # qml:PlaylistCardRow.qml:133 (Rectangle)
+  ui.Rect
+    anchors.fill = parent
+    anchors.leftMargin = 6
+    anchors.rightMargin = 6
+    anchors.topMargin = 2
+    anchors.bottomMargin = 2
+    radius = 6
+    color = root.selected ? root.
+    theme.highlight = (root.hovered ? root.theme.button :(root.rowIndex % 2 ? root.theme.alternateBase : "transparent"))
+  formatIcon: String = { if(trackPath.length == = 0) return "kog-format-audio" const name = String(searchModel.icon_name(trackPath)) return name.startsWith("kog-format-") ? name : "kog-format-audio" }
+  mut coverWanted: bool = false
+  onTrackPathChanged = { coverWanted = false if(trackPath.length > 0) coverSettle.restart() else coverSettle.stop() }
+  Component.onCompleted = if(trackPath.length > 0) coverSettle.restart()
+  # qml:PlaylistCardRow.qml:166 (Timer)
+  ui.Timer
+    id = coverSettle
+    interval = 150
+    onTriggered = root.coverWanted = true
+  mut fallbackCover: String = ""
+  knownCover: String = { revision app.desktop_art_revision return app.track_known_image_at ? String(app.track_known_image_at(rowIndex, false)) : "?" }
+  coverKnown: bool = knownCover != = "?"
+  coverUrl: String = { if(coverKnown) return knownCover.length > 0 ? knownCover : fallbackCover if(!coverWanted) return fallbackCover revision app.desktop_art_revision const url = String(app.track_cover_at(rowIndex)) return url.length > 0 ? url : fallbackCover }
+  # qml:PlaylistCardRow.qml:192 (Item)
+  ui.Box
+    id = art
+    x = 14
+    anchors.verticalCenter = parent.verticalCenter
+    anchors.verticalCenterOffset = - 10
+    width = 42
+    height = 42
+    # qml:PlaylistCardRow.qml:201 (Rectangle)
+    ui.Rect
+      anchors.fill = parent
+      radius = 6
+      visible = !cover.visible
+      color = root.selected ? Qt.rgba(root.theme.highlightedText.r, root.theme.highlightedText.g, root.theme.highlightedText.b, 0.14) : Qt.rgba(root.theme.text.r, root.theme.text.g, root.theme.text.b, root.darkRows ? 0.07 : 0.06)
+      # qml:PlaylistCardRow.qml:211 (Image)
+      ui.Image
+        anchors.centerIn = parent
+        width = 22
+        height = 22
+        source = Qt.resolvedUrl("icons/" + root.formatIcon +(root.selected or root.darkRows ? "-light" : "") + ".svg")
+        sourceSize.width = 44
+        sourceSize.height = 44
+        fillMode = Image.PreserveAspectFit
+        opacity = 0.8
+    # qml:PlaylistCardRow.qml:224 (Image)
+    ui.Image
+      id = cover
+      anchors.fill = parent
+      source = root.coverUrl
+      visible = status == = Image.Ready
+      asynchronous = !root.coverKnown
+      cache = true
+      smooth = true
+      mipmap = true
+      fillMode = Image.PreserveAspectFit
+  # qml:PlaylistCardRow.qml:242 (Item)
+  ui.Box
+    id = playingMark
+    anchors.horizontalCenter = art.horizontalCenter
+    anchors.top = art.bottom
+    anchors.topMargin = 3
+    width = 36
+    height = 16
+    visible = root.isActiveTrack
+    # qml:PlaylistCardRow.qml:251 (ControlsImpl.IconImage)
+    ui.ControlsImpl.IconImage
+      anchors.left = parent.left
+      anchors.verticalCenter = parent.verticalCenter
+      width = 10
+      height = 10
+      sourceSize.width = 10
+      sourceSize.height = 10
+      name = root.isPlaying ? "media-playback-start" : "media-playback-pause"
+      color = root.selected ? root.theme.highlightedText : root.theme.accent
+    # qml:PlaylistCardRow.qml:261 (Loader)
+    ui.Loader
+      anchors.right = parent.right
+      anchors.verticalCenter = parent.verticalCenter
+      width = 22
+      height = 16
+      active = root.isPlaying
+      sourceComponent:
+        # qml:PlaylistCardRow.qml:267 (WaveformMeter)
+        ui.WaveformMeter
+          app = root.app
+          highlighted = root.selected
+          highlightColor = root.theme.highlightedText
+          dark = root.darkRows
+  # qml:PlaylistCardRow.qml:276 (Item)
+  ui.Box
+    id = trailing
+    anchors.right = parent.right
+    anchors.rightMargin = 14
+    anchors.verticalCenter = parent.verticalCenter
+    width = 22
+    height = 24
+    # qml:PlaylistCardRow.qml:284 (Image)
+    ui.Image
+      id = star
+      anchors.right = parent.right
+      anchors.verticalCenter = parent.verticalCenter
+      width = 16
+      height = 16
+      source = Qt.resolvedUrl(root.starred ? "icons/star-filled.svg" : "icons/star-outline.svg")
+      opacity = root.starred ? 1 :(pointer.overStar ? 0.9 :(root.hovered ? 0.45 : 0))
+      fillMode = Image.PreserveAspectFit
+      mipmap = true
+      Accessible.name = root.starred ? qsTr("Unstar") : qsTr("Star")
+      Accessible.role = Accessible.Button
+  # qml:PlaylistCardRow.qml:301 (Column)
+  ui.Column
+    id = copy
+    anchors.left = art.right
+    anchors.leftMargin = 12
+    anchors.right = trailing.left
+    anchors.rightMargin = 10
+    anchors.verticalCenter = parent.verticalCenter
+    spacing = 1
+    # qml:PlaylistCardRow.qml:310 (SearchHighlightLabel)
+    ui.SearchHighlightLabel
+      id = titleLabel
+      visible = root.lineTexts[0].length > 0
+      width = copy.width
+      sourceText = root.lineTexts[0]
+      wrap = true
+      query = root.searchQuery
+      searchModel = root.searchModel
+      wholeQuery = true
+      font.pixelSize = 13
+      font.bold = true
+      color = root.isActiveTrack and !root.selected ? root.theme.accent : root.textColor
+    # qml:PlaylistCardRow.qml:324 (SearchHighlightLabel)
+    ui.SearchHighlightLabel
+      id = artistLabel
+      visible = root.lineTexts[1].length > 0
+      width = copy.width
+      sourceText = root.lineTexts[1]
+      wrap = true
+      query = root.searchQuery
+      searchModel = root.searchModel
+      wholeQuery = true
+      font.pixelSize = 12
+      color = root.textColor
+    # qml:PlaylistCardRow.qml:336 (SearchHighlightLabel)
+    ui.SearchHighlightLabel
+      id = detailLabel
+      visible = root.lineTexts[2].length > 0
+      width = copy.width
+      sourceText = root.lineTexts[2]
+      wrap = true
+      query = root.searchQuery
+      searchModel = root.searchModel
+      wholeQuery = true
+      font.pixelSize = 11
+      color = root.quietColor
+    # qml:PlaylistCardRow.qml:349 (SearchHighlightLabel)
+    ui.SearchHighlightLabel
+      id = pathLabel
+      visible = root.lineTexts[3].length > 0
+      width = copy.width
+      sourceText = root.lineTexts[3]
+      wrap = true
+      query = root.searchQuery
+      searchModel = root.searchModel
+      wholeQuery = true
+      font.pixelSize = 10
+      color = root.quietColor
+      opacity = root.selected ? 1 : 0.85
+  # qml:PlaylistCardRow.qml:364 (TextMetrics)
+  ui.TextMetrics
+    id = albumMetrics
+    font = detailLabel.font
+  # qml:PlaylistCardRow.qml:371
+  def lineTip x:Any y:Any -> Any
+    { if(x < 0) return "" for(const line of[titleLabel, artistLabel, detailLabel, pathLabel]) { if(!line.visible) continue const point = line.mapFromItem(root, x, y) if(point.x >= 0 and point.x < line.width and point.y >= 0 and point.y < line.height) return line.elided ? line.sourceText : "" } return "" }
+  hoverTip: String = { revision return lineTip(pointer.hoverX, pointer.hoverY) }
+  # qml:PlaylistCardRow.qml:389 (MouseArea)
+  ui.MouseArea
+    id = pointer
+    mut pressX: i64 = 0
+    mut pressY: i64 = 0
+    mut manualDragging: bool = false
+    mut suppressNextClick: bool = false
+    mut hoverX: i64 = - 1
+    mut hoverY: i64 = - 1
+    # qml:PlaylistCardRow.qml:399
+    def albumHit x:Any y:Any -> Any
+      { const album = root.shows("album") ? root.value("album") : "" if(album.length == = 0 or !detailLabel.visible or !ApplicationWindow.window or !ApplicationWindow.window.openLibraryAlbum) return false const point = detailLabel.mapFromItem(root, x, y) if(point.x < 0 or point.y < 0 or point.x >= detailLabel.width or point.y >= detailLabel.height) return false albumMetrics.text = album const lineHeight = albumMetrics.height if(albumMetrics.advanceWidth >= detailLabel.width) return point.y < lineHeight * Math.ceil(albumMetrics.advanceWidth / detailLabel.width) return point.y < lineHeight and point.x < albumMetrics.advanceWidth }
+    overAlbum: bool = hoverX >= 0 and albumHit(hoverX, hoverY)
+    overStar: bool = hoverX >= 0 and hoverX >= trailing.x + star.x - 6 and hoverX <= trailing.x + star.x + star.width + 6
+    # qml:PlaylistCardRow.qml:420
+    def starHit x:Any -> Any
+      { return x >= trailing.x + star.x - 6 and x <= trailing.x + star.x + star.width + 6 }
+    # qml:PlaylistCardRow.qml:425
+    def meterHit x:Any y:Any -> Any
+      { if(!root.isPlaying) return false const point = playingMark.mapFromItem(root, x, y) return point.x >= - 4 and point.x < playingMark.width + 4 and point.y >= - 4 and point.y < playingMark.height + 4 }
+    anchors.fill = parent
+    acceptedButtons = Qt.LeftButton | Qt.RightButton
+    hoverEnabled = true
+    preventStealing = true
+    scrollGestureEnabled = false
+    cursorShape = overStar or overAlbum ? Qt.PointingHandCursor : Qt.ArrowCursor
+    onEntered = root.hovered = true
+    onExited = { root.hovered = false hoverX = - 1 hoverY = - 1 }
+    onPressed = mouse => { pressX = mouse.x pressY = mouse.y manualDragging = false suppressNextClick = false }
+    onPositionChanged = mouse => { hoverX = mouse.x hoverY = mouse.y if((mouse.buttons & Qt.LeftButton) == = 0) return if(!manualDragging and(Math.abs(mouse.x - pressX) >= Application.styleHints.startDragDistance or Math.abs(mouse.y - pressY) >= Application.styleHints.startDragDistance)) { manualDragging = true root.dragStarted(root.rowIndex) } if(!manualDragging) return const point = root.mapToItem(root.ListView.view, mouse.x, mouse.y) root.dragMoved(point.x, point.y) }
+    onClicked = mouse => { if(suppressNextClick) { suppressNextClick = false return } if(mouse.button == = Qt.LeftButton and meterHit(mouse.x, mouse.y)) { root.openVisualizer() return } if(mouse.button == = Qt.LeftButton and starHit(mouse.x)) { root.app.toggle_stars(String(root.rowIndex)) return } if(mouse.button == = Qt.LeftButton and mouse.modifiers == = Qt.NoModifier and albumHit(mouse.x, mouse.y)) { ApplicationWindow.window.openLibraryAlbum(root.value("album"), root.value("albumartist")) return } root.pressed(root.rowIndex, mouse.modifiers, mouse.button) }
+    onDoubleClicked = mouse => { if(meterHit(mouse.x, mouse.y)) { root.openVisualizer() return } if(starHit(mouse.x)) return root.activated(root.rowIndex) }
+    onReleased = mouse => { if(manualDragging) { const point = root.mapToItem(root.ListView.view, mouse.x, mouse.y) root.dragFinished(point.x, point.y) suppressNextClick = true mouse.accepted = true } manualDragging = false }
+    onCanceled = { manualDragging = false suppressNextClick = false root.dragCanceled() }
+  # qml:PlaylistCardRow.qml:514 (ToolTip)
+  ui.ToolTip
+    id = lineToolTip
+    x = Math.round(Math.max(0, Math.min(pointer.hoverX - width / 2, root.width - width)))
+    y = Math.round(pointer.hoverY - height - 10)
+    delay = 650
+    visible = root.hovered and !pointer.manualDragging and root.hoverTip.length > 0
+    text = root.hoverTip

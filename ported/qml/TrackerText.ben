@@ -1,0 +1,15 @@
+## Auto-ported from TrackerText.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml:TrackerText.qml:5 (Text)
+ui.Label
+  font.family = "Spleen 6x12"
+  font.pixelSize = 12
+  font.hintingPreference = Font.PreferNoHinting
+  renderType = Text.NativeRendering
+  antialiasing = false
+  textFormat = Text.PlainText
+  elide = Text.ElideRight
+  verticalAlignment = Text.AlignVCenter
+  color = "#d7e6ed"

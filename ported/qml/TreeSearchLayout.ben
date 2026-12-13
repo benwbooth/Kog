@@ -1,0 +1,24 @@
+## Auto-ported from TreeSearchLayout.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml:TreeSearchLayout.qml:5 (QtObject)
+ui.QtObject
+  id = layout
+  mut view: Any = None
+  mut model: Any = None
+  mut ready: bool = true
+  mut busy: bool = false
+  mut nextRow: i64 = - 1
+  mut anotherPass: bool = false
+  mut settlingFrames: i64 = 0
+  mut openedAncestors: Any = ({ }
+  mut work: Timer = Timer { interval : 16 repeat : true onTriggered : layout.expandBatch() }
+  mut results: Connections = Connections { target : layout.model function onSearchResultsChanged() { layout.prepare(true) } function onSearchBatchChanged() { layout.prepare(false) } }
+  mut frames: Connections = Connections { target : layout.view ? layout.view.Window.window : null function onAfterAnimating() { if(layout.settlingFrames <= 0) return if(- - layout.settlingFrames == = 0) layout.ready = true else layout.view.Window.window.update() } }
+  # qml:TreeSearchLayout.qml:37
+  def prepare reset:Any -> Any
+    { if(reset) { work.stop() busy = false nextRow = - 1 ready = false openedAncestors =({ }) settlingFrames = 0 } if(reset and model.searching) return anotherPass = true busy = true work.start() }
+  # qml:TreeSearchLayout.qml:52
+  def expandBatch -> Any
+    { view.forceLayout() if(nextRow < 0) { nextRow = view.rows - 1 anotherPass = false } const started = Date.now() if(!model.searchText.trim().length) { nextRow = - 1 anotherPass = false } for(let count = 0; nextRow >= 0 and count < 512 and Date.now() - started < 3; + + count) { const row = nextRow - - if(model.isSearchAncestor(view.index(row, 0))) { const key = model.filePath(view.index(row, 0)) if(!openedAncestors[key]) { view.expand(row) if(view.isExpanded(row)) { openedAncestors[key] = true anotherPass = true } } } } const window = view.Window.window if(!ready and settlingFrames == = 0 and window and window.visible) { settlingFrames = 2 window.update() } else if(!window or !window.visible) { ready = true } if(nextRow < 0 and !anotherPass) { busy = false work.stop() } }

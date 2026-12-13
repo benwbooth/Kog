@@ -1,0 +1,5 @@
+[package]
+name = "kog_ben"
+version = "0.1.0"
+entry = "src/main.ben"
+backend = "cpp"

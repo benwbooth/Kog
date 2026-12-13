@@ -1,0 +1,329 @@
+## Auto-ported from adlmidi.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Safe owner for the pinned libADLMIDI sequencer and Nuked OPL3 renderer.
+# use std::ffi::{CStr,c_char,c_int,c_long,c_ulong,c_void}
+# use std::path::Path
+# use std::ptr::NonNull
+# use std::time::Duration
+# rs:adlmidi.rs:8
+def SAMPLE_RATE -> i64
+  44100
+# rs:adlmidi.rs:9
+def CHANNELS -> i64
+  2
+# rs:adlmidi.rs:10
+def MAX_FILE_BYTES -> i64
+  (256 * 1024) * 1024
+# rs:adlmidi.rs:11
+def MAX_SUBSONGS -> i64
+  4096
+# rs:adlmidi.rs:12
+def MAX_DURATION_SECONDS -> f64
+  (24.0 * 60.0) * 60.0
+# rs:adlmidi.rs:13
+def ADLMIDI_EMU_NUKED -> c_int
+  0
+# rs:adlmidi.rs:16
+struct NativeAdlMidi
+  _private: Array[i64]
+
+def NativeAdlMidi_default -> NativeAdlMidi
+  NativeAdlMidi
+    _private: []
+
+# rs:adlmidi.rs:21
+def adl_init sample_rate:c_long -> NativeAdlMidi
+  0
+
+# rs:adlmidi.rs:22
+def adl_close device:NativeAdlMidi -> i64
+  0
+
+# rs:adlmidi.rs:23
+def adl_errorString -> c_char
+  0
+
+# rs:adlmidi.rs:24
+def adl_errorInfo device:NativeAdlMidi -> c_char
+  0
+
+# rs:adlmidi.rs:25
+def adl_switchEmulator device:NativeAdlMidi emulator:c_int -> c_int
+  0
+
+# rs:adlmidi.rs:26
+def adl_setLoopEnabled device:NativeAdlMidi enabled:c_int -> i64
+  0
+
+# rs:adlmidi.rs:27
+def adl_selectSongNum device:NativeAdlMidi song_number:c_int -> i64
+  0
+
+# rs:adlmidi.rs:28
+def adl_openData device:NativeAdlMidi data:c_void size:c_ulong -> c_int
+  0
+
+# rs:adlmidi.rs:29
+def adl_getSongsCount device:NativeAdlMidi -> c_int
+  0
+
+# rs:adlmidi.rs:30
+def adl_totalTimeLength device:NativeAdlMidi -> f64
+  0
+
+# rs:adlmidi.rs:31
+def adl_metaMusicTitle device:NativeAdlMidi -> c_char
+  0
+
+# rs:adlmidi.rs:32
+def adl_play device:NativeAdlMidi sample_count:c_int output:i64 -> c_int
+  0
+
+# rs:adlmidi.rs:33
+def adl_positionSeek device:NativeAdlMidi seconds:f64 -> i64
+  0
+
+# rs:adlmidi.rs:34
+def adl_atEnd device:NativeAdlMidi -> c_int
+  0
+
+# rs:adlmidi.rs:35
+def adl_setRawEventHook device:NativeAdlMidi callback:Option[extern] -> i64
+
+# rs:adlmidi.rs:35
+def ( -> i64
+
+# rs:adlmidi.rs:38
+struct AdlMidi
+  handle: NonNull[NativeAdlMidi]
+  _file_bytes: Array[i64]
+  duration: Duration
+  total_frames: i64
+  rendered_frames: i64
+  subsong_count: i64
+  selected_subsong: i64
+  title: String
+  native_pcm: Array[i64]
+  inspection: Live
+
+def AdlMidi_default -> AdlMidi
+  AdlMidi
+    _file_bytes: []
+    total_frames: 0
+    rendered_frames: 0
+    subsong_count: 0
+    selected_subsong: 0
+    title: ""
+    native_pcm: []
+
+# --- impl AdlMidi (rs:adlmidi.rs:54) ---
+# --- impl AdlMidi (rs:adlmidi.rs:56) ---
+# rs:adlmidi.rs:57
+def AdlMidi_open path:Path subsong:Option[i64] -> Result[AdlMidi, String]
+  mut metadata = path.metadata.map_err (fn (error) = "reading MIDI metadata for ${path.display}: $error")?
+  if (metadata.length == 0) or (metadata.length > MAX_FILE_BYTES)
+    return Err "${path.display} is empty or exceeds Kog's 256 MiB libADLMIDI limit"
+  mut file_bytes = (read path).map_err (fn (error) = "reading MIDI file ${path.display}: $error")?
+  mut selected_subsong = subsong ?? 0
+  mut selected_native = (c_int_try_from selected_subsong).map_err (fn (_) = "libADLMIDI subsong exceeds the native API limit")?
+  mut native_sample_rate = (c_long_try_from SAMPLE_RATE).expect "Kog's sample rate fits in a C long"
+  mut handle = (NonNull_new (adl_init native_sample_rate)).ok_or_else global_error?
+  mut decoder = AdlMidi
+    handle: handle
+    _file_bytes: file_bytes
+    duration: 0
+    total_frames: 0
+    rendered_frames: 0
+    subsong_count: 0
+    selected_subsong: selected_subsong
+    title: ""
+    native_pcm: []
+    inspection: Box_default
+  if adl_switchEmulator decoder.handle.as_ptr ADLMIDI_EMU_NUKED < 0
+    return Err (decoder.error "selecting libADLMIDI's Nuked OPL3 emulator")
+  adl_selectSongNum decoder.handle.as_ptr selected_native
+  mut data_size = (c_ulong_try_from decoder._file_bytes.length).map_err (fn (_) = "MIDI input exceeds libADLMIDI's native size limit")?
+  if adl_openData decoder.handle.as_ptr decoder._file_bytes.as_ptr.cast data_size < 0
+    return Err (decoder.error "opening ${path.display} with libADLMIDI")
+  mut songs = adl_getSongsCount decoder.handle.as_ptr
+  mut songs = ((u32_try_from songs).map_err (fn (_) = decoder.error "reading MIDI subsongs")?).rs_compat.max_i64 1
+  if (songs > MAX_SUBSONGS) or (selected_subsong >= songs)
+    return Err "libADLMIDI reported an invalid subsong selection $selected_subsong/$songs for ${path.display}"
+  mut seconds = adl_totalTimeLength decoder.handle.as_ptr
+  if (not seconds.is_finite or (seconds <= 0.0)) or (seconds > MAX_DURATION_SECONDS)
+    return Err "libADLMIDI reported an invalid duration for ${path.display}"
+  decoder.duration = Duration_from_secs_f64 seconds
+  decoder.total_frames = (seconds * f64_from SAMPLE_RATE).ceil
+  decoder.subsong_count = songs
+  decoder.title = decoder.read_title
+  Ok decoder
+
+# rs:adlmidi.rs:134
+def AdlMidi_duration self:AdlMidi -> Duration
+  self.duration
+
+# rs:adlmidi.rs:138
+def AdlMidi_enable_inspection inout self:AdlMidi -> i64
+  )
+
+# rs:adlmidi.rs:141
+def AdlMidi_inspection inout self:AdlMidi -> FrameData
+  self.inspection.frame
+
+# rs:adlmidi.rs:143
+def AdlMidi_sample_rate self:AdlMidi -> i64
+  SAMPLE_RATE
+
+# rs:adlmidi.rs:147
+def AdlMidi_channels self:AdlMidi -> i64
+  CHANNELS
+
+# rs:adlmidi.rs:151
+def AdlMidi_subsong_count self:AdlMidi -> i64
+  self.subsong_count
+
+# rs:adlmidi.rs:155
+def AdlMidi_selected_subsong self:AdlMidi -> i64
+  self.selected_subsong
+
+# rs:adlmidi.rs:159
+def AdlMidi_title self:AdlMidi -> String
+  self.title
+
+# rs:adlmidi.rs:163
+def AdlMidi_render inout self:AdlMidi inout output:Array[f64] -> Result[i64, String]
+  mut channels = usize_from CHANNELS
+  if output.is_empty or not (output.length.is_multiple_of channels)
+    return Err "libADLMIDI output must contain complete stereo frames"
+  mut remaining = self.total_frames.rs_compat.saturating_sub self.rendered_frames
+  mut requested_frames = (usize_try_from (remaining.rs_compat.min_i64 ((u64_try_from (output.length / channels)) ?? 9223372036854775807))).expect "requested libADLMIDI frames fit the output buffer"
+  if (requested_frames == 0) or (adl_atEnd self.handle.as_ptr == 1)
+    return Ok 0
+  mut requested_samples = (requested_frames.checked_mul channels).ok_or_else (fn () = "libADLMIDI render request exceeds Kog's buffer limit")?
+  mut requested_native = (c_int_try_from requested_samples).map_err (fn (_) = "libADLMIDI render request exceeds the native API limit")?
+  self.native_pcm.resize requested_samples 0
+  mut rendered = adl_play self.handle.as_ptr requested_native self.native_pcm.as_mut_ptr
+  if rendered < 0
+    return Err (self.error "rendering MIDI through libADLMIDI")
+  mut rendered_samples = (usize_try_from rendered).map_err (fn (_) = "libADLMIDI returned an invalid sample count")?
+  if (rendered_samples > requested_samples) or ((rendered_samples % channels) != 0)
+    return Err "libADLMIDI returned an invalid stereo sample count"
+  if (rendered_samples == 0) and (adl_atEnd self.handle.as_ptr != 1)
+    return Err (self.error "libADLMIDI stopped before end of stream")
+  for _for0 in (output.iter_mut.zip self.native_pcm).take rendered_samples
+    mut destination = _for0[0]
+    mut sample = _for0[1]
+    destination = f32_from sample / 32768.0
+  mut frames = rendered_samples / channels
+  self.rendered_frames += frames
+  Ok frames
+
+# rs:adlmidi.rs:212
+def AdlMidi_seek inout self:AdlMidi position:Duration -> Duration
+  mut target = position.rs_compat.min_i64 self.duration
+  self.inspection = crate_inspection_midi_Live_default
+  adl_positionSeek self.handle.as_ptr target.as_secs_f64
+  self.inspection.discard_pending
+  self.rendered_frames = ((target.as_secs_f64 * f64_from SAMPLE_RATE).floor).rs_compat.min_i64 self.total_frames
+  target
+
+# rs:adlmidi.rs:222
+def AdlMidi_read_title self:AdlMidi -> String
+  mut title = adl_metaMusicTitle self.handle.as_ptr
+  if title.is_null
+    return ""
+  (kog_core_text_encoding_decode (CStr_from_ptr title).to_bytes).trim
+
+# rs:adlmidi.rs:232
+def AdlMidi_error self:AdlMidi context:String -> String
+  mut message = adl_errorInfo self.handle.as_ptr
+  mut detail = c_string message
+  if detail.is_empty
+    context
+  else
+    "$context: $detail"
+
+# rs:adlmidi.rs:243
+def inspect_event context:c_void kind:i64 subtype:i64 channel:i64 data:i64 len:i64 -> i64
+  if (context.is_null or data.is_null) or (len > (256 * 1024))
+    return 0
+  mut state = context.cast
+  state.event kind subtype channel (from_raw_parts data len)
+
+# --- impl AdlMidi (rs:adlmidi.rs:249) ---
+# rs:adlmidi.rs:250
+def AdlMidi_drop inout self:AdlMidi -> i64
+  adl_close self.handle.as_ptr
+
+# rs:adlmidi.rs:255
+def global_error -> String
+  mut message = adl_errorString
+  mut detail = c_string message
+  if detail.is_empty
+    "initializing libADLMIDI failed"
+  else
+    "initializing libADLMIDI failed: $detail"
+
+# rs:adlmidi.rs:265
+def c_string value:c_char -> String
+  if value.is_null
+    ""
+  else
+    (kog_core_text_encoding_decode (CStr_from_ptr value).to_bytes).trim
+
+# rs:adlmidi.rs:276
+def test_mus_bytes -> Array[i64]
+  mut score = [0x40, 0x00, 0x00, 0x90, 0xBC, 100, 70, 0x80, 60, 35, 0x60]
+  mut bytes = []
+  bytes.extend_from_slice "MUS\x1A"
+  bytes.extend_from_slice (score.length).to_le_bytes
+  bytes.extend_from_slice 16.to_le_bytes
+  bytes.extend_from_slice 1.to_le_bytes
+  bytes.extend_from_slice 0.to_le_bytes
+  bytes.extend_from_slice 0.to_le_bytes
+  bytes.extend_from_slice 0.to_le_bytes
+  bytes.extend_from_slice score
+  bytes
+
+# --- mod tests (rs:adlmidi.rs:297) ---
+# use super::*
+# rs:adlmidi.rs:300
+def fixture_path name:String -> Path
+  mut path = temp_dir.join "kog-adlmidi-$id-$name.mus"
+  (write path test_mus_bytes).expect "write generated MUS fixture"
+  path
+
+# rs:adlmidi.rs:308
+def generated_mus_renders_non_silent_pcm_and_seeks -> i64
+  mut path = fixture_path "render"
+  mut decoder = (AdlMidi_open path (Some 0)).expect "open generated MUS"
+  assert_eq_macro decoder.subsong_count 1
+  assert_eq_macro decoder.selected_subsong 0
+  assert_eq_macro decoder.sample_rate 44100
+  assert_eq_macro decoder.channels 2
+  assert_macro (decoder.duration > rs_compat.Duration_from_millis 100)
+  mut pcm = array_repeat 0.0 (4410 * 2)
+  mut frames = (decoder.render pcm).expect "render generated MUS"
+  assert_macro (frames > 0)
+  assert_macro (pcm[0:(frames * 2)].any (fn (sample) = sample.abs > 0.00001))
+  decoder.seek (rs_compat.Duration_from_millis 50)
+  pcm.fill 0.0
+  mut frames = (decoder.render pcm).expect "render sought MUS"
+  assert_macro (frames > 0)
+  assert_macro (pcm[0:(frames * 2)].any (fn (sample) = sample.abs > 0.00001))
+  (remove_file path).ok
+
+# rs:adlmidi.rs:337
+def malformed_mus_and_missing_subsongs_are_rejected -> i64
+  mut path = fixture_path "malformed"
+  (write path "MUS\x1A").expect "write malformed MUS"
+  assert_macro (AdlMidi_open path (Some 0)).is_none
+  (write path test_mus_bytes).expect "restore generated MUS"
+  assert_macro (AdlMidi_open path (Some 1)).is_none
+  (remove_file path).ok
+

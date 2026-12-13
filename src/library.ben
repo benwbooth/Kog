@@ -1,0 +1,312 @@
+## Kog Library, SQLite Store (~/.local/share/kog/kog.db), and Filesystem Scanner
+import env
+import fs
+import sqlite
+import string
+from sqlite import Db
+
+struct Track
+  id: String
+  title: String
+  artist: String
+  album: String
+  composer: String
+  codec: String
+  duration: i64
+  path: String
+  starred: bool
+
+struct Playlist
+  id: i64
+  key: String
+  name: String
+  count: i64
+  kind: String
+
+struct AlbumGroup
+  title: String
+  subtitle: String
+  codec: String
+  count: i64
+  seed: String
+  tracks: Array[Track]
+
+struct DirEntry
+  name: String
+  path: String
+  is_dir: bool
+  depth: i64
+  expanded: bool
+
+struct LibraryStore
+  db_path: String
+  music_dir: String
+  db: Db
+  read_only_real_db: bool
+
+def is_audio_ext name:String -> bool
+  low = name.to_ascii_lower
+  exts = [".vgm", ".vgz", ".spc", ".nsf", ".nsfe", ".sid", ".gym", ".hes", ".kss", ".ay", ".gbs", ".sap", ".mid", ".midi", ".mod", ".xm", ".it", ".s3m", ".fur", ".ahx", ".hvl", ".psf", ".usf", ".gsf", ".2sf", ".mp3", ".flac", ".ogg", ".opus", ".wav", ".m4a", ".aac", ".m3u"]
+  for e in exts
+    if low.ends_with e
+      return true
+  false
+
+def codec_for_path path:String -> String
+  low = path.to_ascii_lower
+  if low.ends_with ".vgm" or low.ends_with ".vgz"
+    return "VGM"
+  elif low.ends_with ".spc"
+    return "SPC"
+  elif low.ends_with ".nsf" or low.ends_with ".nsfe"
+    return "NSF"
+  elif low.ends_with ".sid"
+    return "SID"
+  elif low.ends_with ".mid" or low.ends_with ".midi"
+    return "MIDI"
+  elif low.ends_with ".mod" or low.ends_with ".xm" or low.ends_with ".it" or low.ends_with ".s3m"
+    return "MOD"
+  elif low.ends_with ".fur"
+    return "FUR"
+  elif low.ends_with ".flac"
+    return "FLAC"
+  elif low.ends_with ".mp3"
+    return "MP3"
+  elif low.ends_with ".ogg" or low.ends_with ".opus"
+    return "OGG"
+  elif low.ends_with ".wav"
+    return "WAV"
+  "CHIP"
+
+def default_music_dir -> String
+  home = env.get "HOME" ?? "/home/ben"
+  cfg = "${home}/.config/kog/music-directory"
+  if fs.path_exists cfg
+    txt = ((fs.read_text cfg) ?? "").trim
+    if not txt.is_empty and (fs.path_exists txt)
+      return txt
+  if fs.path_exists "/mnt/stuff/Music"
+    return "/mnt/stuff/Music"
+  if fs.path_exists "${home}/Music"
+    return "${home}/Music"
+  home
+
+def open_library -> LibraryStore
+  home = env.get "HOME" ?? "/home/ben"
+  custom_dir = env.get "KOG_DATA_DIR" ?? ""
+  mdir = default_music_dir
+  if not custom_dir.is_empty
+    _ = fs.mkdir_p custom_dir
+    dbp = "${custom_dir}/kog.db"
+    db = sqlite.open dbp
+    if sqlite.is_open db
+      _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS playlists (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, position INTEGER NOT NULL);"
+      _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS playlist_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, playlist_id INTEGER NOT NULL, position INTEGER NOT NULL, kind TEXT NOT NULL, path TEXT NOT NULL, entry TEXT NOT NULL DEFAULT '', fragment TEXT);"
+      _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS stars (locator TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', entry TEXT NOT NULL DEFAULT '', fragment TEXT, starred_at INTEGER NOT NULL DEFAULT 0);"
+    return LibraryStore { db_path: dbp, music_dir: mdir, db: db, read_only_real_db: false }
+
+  real_dbp = "${home}/.local/share/kog/kog.db"
+  if fs.path_exists real_dbp
+    db = sqlite.open real_dbp
+    return LibraryStore { db_path: real_dbp, music_dir: mdir, db: db, read_only_real_db: true }
+
+  local_dir = "${home}/.local/share/kog-ben"
+  _ = fs.mkdir_p local_dir
+  dbp = "${local_dir}/kog.db"
+  db = sqlite.open dbp
+  LibraryStore { db_path: dbp, music_dir: mdir, db: db, read_only_real_db: false }
+
+def fallback_playlists -> Array[Playlist]
+  [
+    Playlist { id: -1, key: "favorites", name: "Favorites", count: 19, kind: "special" },
+    Playlist { id: -2, key: "history", name: "History", count: 192, kind: "special" },
+    Playlist { id: 1, key: "pl:1", name: "Arcade Classics", count: 1018, kind: "user" },
+    Playlist { id: 2, key: "pl:2", name: "Chip - MSX (PSG, SCC+)", count: 3865, kind: "user" },
+    Playlist { id: 3, key: "pl:3", name: "Chip - Yamaha FM (Genesis)", count: 676, kind: "user" },
+    Playlist { id: 4, key: "pl:4", name: "Commodore 64 Classics", count: 1000, kind: "user" },
+    Playlist { id: 5, key: "pl:5", name: "Composer - Hiroki Kikuta", count: 124, kind: "user" },
+    Playlist { id: 6, key: "pl:6", name: "Composer - Michiru Yamane", count: 729, kind: "user" },
+    Playlist { id: 7, key: "pl:7", name: "Composer - Nobuo Uematsu", count: 1292, kind: "user" },
+    Playlist { id: 8, key: "pl:8", name: "Composer - Yuzo Koshiro", count: 825, kind: "user" },
+    Playlist { id: 9, key: "pl:9", name: "Era - 16-bit", count: 583, kind: "user" },
+    Playlist { id: 10, key: "pl:10", name: "Era - 8-bit", count: 1483, kind: "user" },
+    Playlist { id: 11, key: "pl:11", name: "Game Boy Classics", count: 1021, kind: "user" },
+    Playlist { id: 12, key: "pl:12", name: "NES Classics", count: 1007, kind: "user" },
+    Playlist { id: 13, key: "pl:13", name: "SNES Classics", count: 1017, kind: "user" }
+  ]
+
+def load_playlists store:LibraryStore -> Array[Playlist]
+  if not (sqlite.is_open store.db)
+    return fallback_playlists
+  mut out: Array[Playlist] = []
+  mut fav_cnt: i64 = 0
+  fav_rows = sqlite.query store.db "SELECT COUNT(*) FROM stars;"
+  if fav_rows.length > 0 and fav_rows[0].length > 0
+    fav_cnt = fav_rows[0][0].to_i64 ?? 0
+  out.push (Playlist { id: -1, key: "favorites", name: "Favorites", count: fav_cnt, kind: "special" })
+
+  mut hist_cnt: i64 = 0
+  hist_rows = sqlite.query store.db "SELECT COUNT(*) FROM plays;"
+  if hist_rows.length > 0 and hist_rows[0].length > 0
+    hist_cnt = hist_rows[0][0].to_i64 ?? 0
+  out.push (Playlist { id: -2, key: "history", name: "History", count: hist_cnt, kind: "special" })
+
+  pl_rows = sqlite.query store.db "SELECT p.id, p.name, (SELECT COUNT(*) FROM playlist_entries e WHERE e.playlist_id = p.id) FROM playlists p ORDER BY p.position, p.id LIMIT 42;"
+  for r in pl_rows
+    if r.length >= 3
+      pid = r[0].to_i64 ?? 0
+      pname = r[1]
+      cnt = r[2].to_i64 ?? 0
+      out.push (Playlist { id: pid, key: "pl:$pid", name: pname, count: cnt, kind: "user" })
+
+  if out.length <= 2
+    return fallback_playlists
+  out
+
+def fallback_tracks -> Array[Track]
+  [
+    Track { id: "t1", title: "Streets of Rage — Moon Beach", artist: "Yuzo Koshiro", album: "Bare Knuckle (YM2612)", composer: "Yuzo Koshiro", codec: "VGM", duration: 152, path: "/mnt/stuff/Music/Chiptune/BareKnuckle/03_Moon_Beach.vgz", starred: true },
+    Track { id: "t2", title: "Green Hill Zone (Act 1)", artist: "Masato Nakamura", album: "Sonic the Hedgehog", composer: "Masato Nakamura", codec: "VGM", duration: 118, path: "/mnt/stuff/Music/Chiptune/Sonic/01_Green_Hill.vgz", starred: true },
+    Track { id: "t3", title: "Dr. Wily Stage 1", artist: "Takashi Tateishi", album: "Mega Man 2 (2A03)", composer: "Takashi Tateishi", codec: "NSF", duration: 134, path: "/mnt/stuff/Music/Chiptune/MegaMan2/08_Wily1.nsf", starred: false },
+    Track { id: "t4", title: "Corridors of Time", artist: "Yasunori Mitsuda", album: "Chrono Trigger (SPC700)", composer: "Yasunori Mitsuda", codec: "SPC", duration: 181, path: "/mnt/stuff/Music/Soundtracks/ChronoTrigger/22_Corridors_of_Time.spc", starred: true },
+    Track { id: "t5", title: "Monty on the Run (Main)", artist: "Rob Hubbard", album: "C64 SID Collection", composer: "Rob Hubbard", codec: "SID", duration: 196, path: "/mnt/stuff/Music/Chiptune/C64/Monty_on_the_Run.sid", starred: true },
+    Track { id: "t6", title: "Space Manbow — Level 1", artist: "Konami Kukeiha Club", album: "MSX2 SCC+ Classics", composer: "Tsuyoshi Sekito", codec: "VGM", duration: 145, path: "/mnt/stuff/Music/Chiptune/MSX/Space_Manbow_01.vgz", starred: false },
+    Track { id: "t7", title: "Bloody Tears", artist: "Kenichi Matsubara", album: "Castlevania II", composer: "Kenichi Matsubara", codec: "NSF", duration: 109, path: "/mnt/stuff/Music/Chiptune/Castlevania2/03_Bloody_Tears.nsf", starred: true },
+    Track { id: "t8", title: "Stickerbrush Symphony", artist: "David Wise", album: "Donkey Kong Country 2", composer: "David Wise", codec: "SPC", duration: 224, path: "/mnt/stuff/Music/Soundtracks/DKC2/17_Stickerbrush.spc", starred: true },
+    Track { id: "t9", title: "OutRun — Magical Sound Shower", artist: "Hiroshi Kawaguchi", album: "Sega Arcade YM2151", composer: "Hiroshi Kawaguchi", codec: "VGM", duration: 173, path: "/mnt/stuff/Music/Chiptune/Arcade/OutRun_01.vgz", starred: false },
+    Track { id: "t10", title: "Terra's Theme", artist: "Nobuo Uematsu", album: "Final Fantasy VI", composer: "Nobuo Uematsu", codec: "SPC", duration: 215, path: "/mnt/stuff/Music/Soundtracks/FF6/02_Terras_Theme.spc", starred: true }
+  ]
+
+def _track_from_path path:String starred:bool -> Track
+  base = fs.basename path
+  mut title = base
+  dot = str_rfind base "."
+  if dot > 0
+    title = base[0:dot]
+  title = title.replace "_" " "
+  parent = fs.basename (fs.parent_dir path)
+  mut album = parent
+  if album.is_empty or album == "."
+    album = "Local Folder"
+  codec = codec_for_path path
+  Track { id: path, title: title, artist: "Chiptune / Local", album: album, composer: "", codec: codec, duration: 148, path: path, starred: starred }
+
+def load_playlist_tracks store:LibraryStore pl_key:String -> Array[Track]
+  if not (sqlite.is_open store.db)
+    return fallback_tracks
+  mut out: Array[Track] = []
+  if pl_key == "favorites"
+    rows = sqlite.query store.db "SELECT path, entry FROM stars ORDER BY starred_at DESC LIMIT 80;"
+    for r in rows
+      if r.length >= 1 and not r[0].is_empty
+        mut p = r[0]
+        if r.length >= 2 and not r[1].is_empty
+          p = "${r[0]} :: ${r[1]}"
+        out.push (_track_from_path p true)
+  elif pl_key == "history"
+    rows = sqlite.query store.db "SELECT path, title, artist, album, codec, length_ms FROM plays ORDER BY played_at DESC LIMIT 80;"
+    for r in rows
+      if r.length >= 6
+        p = r[0]
+        mut title = r[1]
+        if title.is_empty
+          title = fs.basename p
+        mut artist = r[2]
+        if artist.is_empty
+          artist = "Unknown Artist"
+        mut album = r[3]
+        if album.is_empty
+          album = fs.basename (fs.parent_dir p)
+        mut codec = r[4]
+        if codec.is_empty
+          codec = codec_for_path p
+        dur = (r[5].to_i64 ?? 120000) / 1000
+        out.push (Track { id: p, title: title, artist: artist, album: album, composer: artist, codec: codec, duration: dur, path: p, starred: false })
+  elif pl_key.starts_with "pl:"
+    pid = pl_key[3:].to_i64 ?? 0
+    rows = sqlite.query store.db "SELECT path, entry FROM playlist_entries WHERE playlist_id = $pid ORDER BY position LIMIT 80;"
+    for r in rows
+      if r.length >= 1 and not r[0].is_empty
+        mut p = r[0]
+        if r.length >= 2 and not r[1].is_empty
+          p = "${r[0]} :: ${r[1]}"
+        out.push (_track_from_path p false)
+  if out.is_empty
+    return fallback_tracks
+  out
+
+def group_albums tracks:Array[Track] -> Array[AlbumGroup]
+  mut albums: Array[AlbumGroup] = []
+  mut keys: Array[String] = []
+  for t in tracks
+    mut aname = t.album
+    if aname.is_empty
+      aname = "Unknown Album"
+    mut found_idx: i64 = -1
+    mut i: i64 = 0
+    while i < keys.length
+      if keys[i] == aname
+        found_idx = i
+        break
+      i += 1
+    if found_idx < 0
+      keys.push aname
+      albums.push (AlbumGroup { title: aname, subtitle: "1 song", codec: t.codec, count: 1, seed: "${aname}:${t.title}", tracks: [t] })
+    else
+      mut g = albums[found_idx]
+      g.count = g.count + 1
+      g.tracks.push t
+      if g.count == 1
+        g.subtitle = "1 song"
+      else
+        g.subtitle = "${g.count} songs"
+      albums.set found_idx g
+  albums
+
+def scan_dir dir:String filter_q:String expanded_dirs:Array[String] -> Array[DirEntry]
+  mut out: Array[DirEntry] = []
+  out.push (DirEntry { name: "..", path: fs.parent_dir dir, is_dir: true, depth: 0, expanded: false })
+  if not (fs.path_exists dir)
+    return out
+  names = fs.list_dir dir
+  q = filter_q.trim.to_ascii_lower
+  mut dirs: Array[String] = []
+  mut files: Array[String] = []
+  for n in names
+    if n.starts_with "."
+      continue
+    if not q.is_empty and not (n.to_ascii_lower.contains q)
+      continue
+    full = "$dir/$n"
+    if fs_is_dir full
+      dirs.push n
+    elif is_audio_ext n
+      files.push n
+  mut cnt: i64 = 0
+  for d in dirs
+    if cnt >= 24
+      break
+    full = "$dir/$d"
+    mut exp = false
+    for ex in expanded_dirs
+      if ex == full
+        exp = true
+        break
+    out.push (DirEntry { name: d, path: full, is_dir: true, depth: 0, expanded: exp })
+    cnt += 1
+    if exp
+      sub_names = fs.list_dir full
+      mut sc: i64 = 0
+      for sn in sub_names
+        if sn.starts_with "." or sc >= 10
+          continue
+        sfull = "$full/$sn"
+        if (fs_is_dir sfull) or (is_audio_ext sn)
+          out.push (DirEntry { name: sn, path: sfull, is_dir: (fs_is_dir sfull), depth: 1, expanded: false })
+          sc += 1
+  for f in files
+    if cnt >= 34
+      break
+    out.push (DirEntry { name: f, path: "$dir/$f", is_dir: false, depth: 0, expanded: false })
+    cnt += 1
+  out

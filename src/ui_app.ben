@@ -1,0 +1,861 @@
+## Kog BenUI Interface — 1-to-1 Visual & Functional Parity with Kog Qt/QML
+import string
+import ui
+import ui_canvas
+import vulkan
+import theme
+import icons
+import library
+import player
+from theme import KogTheme
+from library import Track, Playlist, AlbumGroup, DirEntry
+from player import PlayerState
+
+struct AppState
+  win_w: i64
+  win_h: i64
+  scroll_y: i64
+  sidebar_visible: bool
+  files_expanded: bool
+  playlists_expanded: bool
+  mini_mode: bool
+  active_tab: String
+  active_playlist_key: String
+  active_playlist_name: String
+  view_mode: String
+  sort_field: String
+  sort_asc: bool
+  show_menu: bool
+  show_sort_menu: bool
+  modal: String
+  modal_input: String
+  focus_input: String
+  playlist_search: String
+  file_search: String
+  current_dir: String
+  expanded_dirs: Array[String]
+  dir_entries: Array[DirEntry]
+  playlists: Array[Playlist]
+  tracks: Array[Track]
+  albums: Array[AlbumGroup]
+  selected_album_idx: i64
+  opened_album_idx: i64
+  selected_track_idx: i64
+  current_track: Track
+  has_current: bool
+  ps: PlayerState
+  insp_mode: String
+  toast_msg: String
+
+def _icon_btn iname:String action:String sz:i64=28 bg:Color=(ui.rgba 0 0 0 0) -> El
+  ui.Row width=sz height=sz radius=(sz / 2) has_bg=true bg=bg action="ico:${iname}:${action}" children=[]
+
+def _chrome_buttons th:KogTheme -> El
+  ui.Row spacing=6 pad=0 width=78 height=24 children=[
+    ui.Button text="⌄" width=22 height=22 pad=0 radius=11 size=12 bold=true enabled=true has_bg=true bg=th.transparent has_fg=true fg=th.text action="window:minimize",
+    ui.Button text="⌃" width=22 height=22 pad=0 radius=11 size=12 bold=true enabled=true has_bg=true bg=th.transparent has_fg=true fg=th.text action="window:maximize",
+    ui.Button text="×" width=22 height=22 pad=0 radius=11 size=13 bold=true enabled=true has_bg=true bg=th.transparent has_fg=true fg=th.text action="window:close"
+  ]
+
+def _menu_item label:String action:String checked:bool=false shortcut:String="" th:KogTheme=(theme.dark_theme) -> El
+  mut mark = " "
+  if checked
+    mark = "✓"
+  mut kids: Array[El] = [
+    ui.Label text=mark size=12 bold=true fg=th.accent width=16 height=18 action=action,
+    ui.Label text=label size=12 fg=th.text height=18 flex=1 action=action
+  ]
+  if not shortcut.is_empty
+    kids.push (ui.Label text=shortcut size=11 fg=th.text_faint width=44 height=18 align=2 action=action)
+  ui.Row spacing=4 pad=5 height=28 radius=7 has_bg=true bg=th.transparent action=action children=kids
+
+def _build_header st:AppState th:KogTheme -> El
+  mut sb_bg = th.transparent
+  if st.sidebar_visible
+    sb_bg = th.surface_raised
+  mut sp_txt = st.playlist_search
+  mut sp_fg = th.text
+  if sp_txt.is_empty
+    sp_txt = "Search playlist"
+    sp_fg = th.text_faint
+
+  mut r_bg = th.transparent
+  mut d_bg = th.transparent
+  mut g_bg = th.transparent
+  mut f_bg = th.transparent
+  if st.view_mode == "rows"
+    r_bg = th.surface_hover
+  elif st.view_mode == "details"
+    d_bg = th.surface_hover
+  elif st.view_mode == "grid"
+    g_bg = th.surface_hover
+  else
+    f_bg = th.surface_hover
+
+  mut m_w: i64 = 340
+  if st.win_w < 900
+    m_w = 220
+
+  ui.Row spacing=8 pad=10 height=50 has_bg=true bg=th.header children=[
+    ui.Row width=28 height=28 radius=6 action="brand:logo" children=[],
+    ui.Label text="Kog" size=15 bold=true width=38 height=24 fg=th.text action="window:drag",
+    _icon_btn "application-menu-light" "menu:toggle" 28 th.transparent,
+    ui.Row width=30 height=28 radius=6 has_bg=true bg=sb_bg action="ico:view-list-tree-light:view:sidebar" children=[],
+    ui.Spacer flex=1,
+    ui.Row spacing=8 pad=8 width=m_w height=32 radius=16 has_bg=true bg=th.surface action="input:playlist_search" children=[
+      ui.Row width=16 height=16 action="ico:edit-find-light:input:playlist_search" children=[],
+      ui.Label text=sp_txt size=12 fg=sp_fg height=18 flex=1
+    ],
+    ui.Spacer flex=1,
+    ui.Row spacing=2 pad=3 height=30 radius=8 has_bg=true bg=th.surface action="mode:bar" children=[
+      ui.Row width=26 height=24 radius=6 has_bg=true bg=r_bg action="ico:view-list-rows-light:mode:rows" children=[],
+      ui.Row width=26 height=24 radius=6 has_bg=true bg=d_bg action="ico:view-list-details-light:mode:details" children=[],
+      ui.Row width=26 height=24 radius=6 has_bg=true bg=g_bg action="ico:view-grid-light:mode:grid" children=[],
+      ui.Row width=26 height=24 radius=6 has_bg=true bg=f_bg action="ico:view-coverflow-light:mode:flow" children=[]
+    ],
+    _chrome_buttons th
+  ]
+
+def _build_sidebar st:AppState th:KogTheme -> El
+  mut kids: Array[El] = []
+  mut f_arrow = "▾"
+  if not st.files_expanded
+    f_arrow = "▸"
+  kids.push (ui.Row spacing=4 pad=2 height=22 action="sec:files" children=[
+    ui.Label text="$f_arrow FILES" size=11 bold=true fg=th.text_faint height=18 flex=1
+  ])
+
+  if st.files_expanded
+    kids.push (ui.Row spacing=6 pad=2 height=24 children=[
+      _icon_btn "folder-open-light" "dir:home" 22 th.transparent,
+      _icon_btn "view-refresh-light" "dir:refresh" 22 th.transparent,
+      ui.Label text=(theme.truncate_text st.current_dir 24) size=12 bold=true fg=th.text height=18 flex=1
+    ])
+    mut fs_txt = st.file_search
+    mut fs_fg = th.text
+    if fs_txt.is_empty
+      fs_txt = "Search files and folders..."
+      fs_fg = th.text_faint
+    kids.push (ui.Row spacing=6 pad=6 height=28 radius=14 has_bg=true bg=th.surface action="input:file_search" children=[
+      ui.Row width=14 height=14 action="ico:edit-find-light:input:file_search" children=[],
+      ui.Label text=fs_txt size=11 fg=fs_fg height=16 flex=1
+    ])
+    mut fi: i64 = 0
+    mut max_dirs: i64 = 12
+    if st.win_h > 850
+      max_dirs = 16
+    while fi < st.dir_entries.length and fi < max_dirs
+      de = st.dir_entries[fi]
+      mut indent_w: i64 = 4
+      if de.depth > 0
+        indent_w = 18
+      mut tri = "▸"
+      if de.expanded
+        tri = "▾"
+      if not de.is_dir
+        tri = " "
+      mut ico_n = "folder-light"
+      if not de.is_dir
+        ico_n = "kog-format-chip-light"
+      mut fg_c = th.text_muted
+      if de.is_dir
+        fg_c = th.text
+      kids.push (ui.Row spacing=4 pad=2 height=21 radius=5 action="dir:item:${fi}" children=[
+        ui.Row width=indent_w height=16 children=[],
+        ui.Label text=tri size=10 fg=th.text_faint width=10 height=16,
+        ui.Row width=14 height=14 action="ico:${ico_n}:dir:item:${fi}" children=[],
+        ui.Label text=(theme.truncate_text de.name 22) size=12 fg=fg_c height=16 flex=1
+      ])
+      fi += 1
+
+  kids.push (ui.Divider)
+
+  mut p_arrow = "▾"
+  if not st.playlists_expanded
+    p_arrow = "▸"
+  kids.push (ui.Row spacing=4 pad=2 height=22 children=[
+    ui.Label text="$p_arrow PLAYLISTS" size=11 bold=true fg=th.text_faint height=18 flex=1 action="sec:playlists",
+    ui.Button text="+" width=22 height=20 pad=0 radius=5 size=13 bold=true has_bg=true bg=th.transparent has_fg=true fg=th.text action="pl:new"
+  ])
+
+  if st.playlists_expanded
+    mut pi: i64 = 0
+    mut max_pl: i64 = 14
+    if st.win_h > 850
+      max_pl = 24
+    while pi < st.playlists.length and pi < max_pl
+      pl = st.playlists[pi]
+      is_sel = st.active_playlist_key == pl.key
+      mut rbg = th.transparent
+      mut rfg = th.text_muted
+      if is_sel
+        rbg = th.surface_raised
+        rfg = th.text
+      kids.push (ui.Row spacing=8 pad=4 height=24 radius=6 has_bg=true bg=rbg action="pl:sel:${pl.key}" children=[
+        ui.Row width=16 height=16 radius=3 action="plbadge:${pl.key}" children=[],
+        ui.Label text=(theme.truncate_text pl.name 21) size=12 bold=is_sel fg=rfg height=18 flex=1,
+        ui.Label text="${pl.count}" size=11 fg=th.text_faint width=38 height=16 align=2
+      ])
+      pi += 1
+
+  ui.Column spacing=4 pad=10 width=248 has_bg=true bg=th.sidebar children=kids
+
+def _tab_btn label:String action:String active:bool th:KogTheme -> El
+  mut bg = th.transparent
+  mut fg = th.text_muted
+  if active
+    bg = th.surface_raised
+    fg = th.text
+  ui.Button text=label height=28 pad=14 radius=8 size=12 bold=active has_bg=true bg=bg has_fg=true fg=fg action=action
+
+def _build_workspace_tabs st:AppState th:KogTheme -> El
+  mut q_lbl = "Play Queue"
+  if not st.active_playlist_name.is_empty and st.active_playlist_key != "queue"
+    q_lbl = st.active_playlist_name
+  ui.Row spacing=6 pad=8 height=42 has_bg=true bg=th.bg children=[
+    _tab_btn "Home" "tab:home" (st.active_tab == "home") th,
+    _tab_btn q_lbl "tab:queue" (st.active_tab == "queue") th,
+    _tab_btn "Equalizer" "tab:equalizer" (st.active_tab == "equalizer") th,
+    _tab_btn "Inspector" "tab:inspector" (st.active_tab == "inspector") th,
+    ui.Spacer flex=1
+  ]
+
+def _filtered_tracks st:AppState -> Array[Track]
+  q = st.playlist_search.trim.to_ascii_lower
+  if q.is_empty
+    return st.tracks
+  mut out: Array[Track] = []
+  for t in st.tracks
+    if (t.title.to_ascii_lower.contains q) or (t.artist.to_ascii_lower.contains q) or (t.album.to_ascii_lower.contains q) or (t.codec.to_ascii_lower.contains q)
+      out.push t
+  out
+
+def _build_home_view st:AppState th:KogTheme -> Array[El]
+  mut kids: Array[El] = []
+  kids.push (ui.Label text="Good afternoon" size=24 bold=true fg=th.text height=32)
+  kids.push (ui.Label text="${st.tracks.length} tracks ready · ${st.playlists.length} playlists · Native BenLang chiptune & PCM engine" size=12 fg=th.text_muted height=20)
+
+  ## Quick Mixes row
+  kids.push (ui.Label text="Chiptune & Retro Mixes" size=16 bold=true fg=th.text height=26)
+  mix_titles = ["8-Bit NES & GB", "16-Bit FM Genesis", "SNES SPC700", "C64 SID & Demo"]
+  mix_subs = ["2A03 · DMG", "YM2612 · SN76489", "BRR Echo · Mitsuda", "6581 · Hubbard"]
+  mut mrow: Array[El] = []
+  mut mi: i64 = 0
+  while mi < 4
+    mrow.push (ui.Card pad=14 spacing=6 flex=1 height=92 radius=12 bg=th.surface border=th.border action="mix:${mi}" children=[
+      ui.Label text=mix_titles[mi] size=14 bold=true fg=th.white height=20,
+      ui.Label text=mix_subs[mi] size=12 fg=th.text_muted height=16
+    ])
+    mi += 1
+  kids.push (ui.Row spacing=12 children=mrow)
+
+  kids.push (ui.Label text="Recently Played" size=16 bold=true fg=th.text height=26)
+  mut ti: i64 = 0
+  while ti < st.tracks.length and ti < 8
+    t = st.tracks[ti]
+    is_cur = st.has_current and st.current_track.id == t.id
+    mut rbg = th.surface
+    mut tfg = th.text
+    if is_cur
+      rbg = th.card_selected_bg
+      tfg = th.accent_hover
+    kids.push (ui.Row spacing=12 pad=8 height=48 radius=8 has_bg=true bg=rbg action="play:idx:${ti}" children=[
+      ui.Row width=32 height=32 radius=6 action="trcover:${ti}:${t.album}:${t.codec}" children=[],
+      ui.Column spacing=2 flex=1 children=[
+        ui.Label text=t.title size=13 bold=true fg=tfg height=18,
+        ui.Label text="${t.artist} · ${t.album}" size=11 fg=th.text_muted height=15
+      ],
+      ui.Button text=t.codec width=52 height=22 pad=4 radius=6 size=11 bold=true has_bg=true bg=th.surface_raised has_fg=true fg=th.accent2 action="play:idx:${ti}",
+      ui.Label text=(theme.format_duration t.duration) size=12 mono=true fg=th.text_muted width=46 height=18 align=2
+    ])
+    ti += 1
+  kids
+
+def _build_album_card ag:AlbumGroup idx:i64 selected:bool card_w:i64 th:KogTheme -> El
+  mut bg = th.transparent
+  mut bd = th.transparent
+  if selected
+    bg = th.card_selected_bg
+    bd = th.accent
+  art_sz = card_w - 18
+  ui.Card pad=9 spacing=6 width=card_w radius=10 bg=bg border=bd action="album:sel:${idx}" children=[
+    ui.Row width=art_sz height=art_sz radius=8 action="albcover:${idx}:${ag.seed}:${ag.codec}" children=[],
+    ui.Label text=(theme.truncate_text ag.title 21) size=12 bold=true fg=th.text height=18,
+    ui.Label text=ag.subtitle size=11 fg=th.text_muted height=16
+  ]
+
+def _build_queue_view st:AppState th:KogTheme -> Array[El]
+  mut kids: Array[El] = []
+  mut dir_sym = "▼"
+  if not st.sort_asc
+    dir_sym = "▲"
+  vis_tracks = _filtered_tracks st
+  kids.push (ui.Row spacing=8 pad=2 height=28 children=[
+    ui.Label text="Sort by" size=12 fg=th.text_muted width=48 height=20,
+    ui.Button text="${st.sort_field} ▾" width=96 height=24 pad=8 radius=6 size=12 bold=true has_bg=true bg=th.surface has_fg=true fg=th.text action="sort:menu",
+    ui.Button text=dir_sym width=26 height=24 pad=0 radius=6 size=11 bold=true has_bg=true bg=th.transparent has_fg=true fg=th.text action="sort:dir",
+    ui.Spacer flex=1,
+    ui.Label text="${vis_tracks.length} tracks" size=11 fg=th.text_faint width=72 height=18 align=2
+  ])
+
+  if st.view_mode == "grid"
+    albs = library.group_albums vis_tracks
+    if st.opened_album_idx >= 0 and st.opened_album_idx < albs.length
+      ag = albs[st.opened_album_idx]
+      kids.push (ui.Row spacing=10 height=30 children=[
+        ui.Button text="← Back to Grid" width=116 height=28 pad=10 radius=14 size=12 bold=true has_bg=true bg=th.surface_raised has_fg=true fg=th.text action="album:back",
+        ui.Spacer flex=1
+      ])
+      kids.push (ui.Row spacing=18 pad=14 radius=12 has_bg=true bg=th.surface children=[
+        ui.Row width=160 height=160 radius=10 action="albcover:${st.opened_album_idx}:${ag.seed}:${ag.codec}" children=[],
+        ui.Column spacing=8 flex=1 children=[
+          ui.Label text=ag.title size=22 bold=true fg=th.text height=28,
+          ui.Label text="${ag.subtitle} · ${ag.codec}" size=13 fg=th.text_muted height=20,
+          ui.Row spacing=10 height=32 children=[
+            ui.Button text="▶ Play Album" width=118 height=30 pad=14 radius=15 size=12 bold=true primary=true action="album:play:${st.opened_album_idx}"
+          ]
+        ]
+      ])
+      mut ati: i64 = 0
+      while ati < ag.tracks.length
+        at = ag.tracks[ati]
+        is_acur = st.has_current and st.current_track.id == at.id
+        mut abg = th.transparent
+        mut afg = th.text
+        if is_acur
+          abg = th.card_selected_bg
+          afg = th.accent_hover
+        kids.push (ui.Row spacing=10 pad=6 height=36 radius=6 has_bg=true bg=abg action="album:track:${st.opened_album_idx}:${ati}" children=[
+          ui.Label text="${ati + 1}" size=11 mono=true fg=th.text_faint width=24 height=18 align=1,
+          ui.Label text=at.title size=13 bold=is_acur fg=afg height=18 flex=1,
+          ui.Label text=at.artist size=12 fg=th.text_muted width=150 height=18,
+          ui.Label text=at.codec size=11 bold=true fg=th.accent2 width=46 height=18,
+          ui.Label text=(theme.format_duration at.duration) size=12 mono=true fg=th.text_muted width=44 height=18 align=2
+        ])
+        ati += 1
+      return kids
+    mut main_w = st.win_w - 40
+    if st.sidebar_visible
+      main_w = st.win_w - 290
+    mut cols: i64 = 4
+    if main_w < 680
+      cols = 3
+    elif main_w > 1020
+      cols = 5
+    mut card_w: i64 = 186
+    if main_w > 300
+      cw = (main_w - (cols - 1) * 14) / cols
+      if cw >= 148 and cw <= 215
+        card_w = cw
+    mut i: i64 = 0
+    while i < albs.length
+      mut row_cards: Array[El] = []
+      mut c: i64 = 0
+      while c < cols and (i + c) < albs.length
+        ai = i + c
+        row_cards.push (_build_album_card albs[ai] ai (st.selected_album_idx == ai) card_w th)
+        c += 1
+      kids.push (ui.Row spacing=14 children=row_cards)
+      i += cols
+  elif st.view_mode == "flow"
+    albs = library.group_albums vis_tracks
+    mut sel_i = st.selected_album_idx
+    if sel_i < 0 or sel_i >= albs.length
+      sel_i = 0
+    if albs.length > 0
+      ag = albs[sel_i]
+      kids.push (ui.Row spacing=16 pad=12 radius=12 has_bg=true bg=th.surface children=[
+        ui.Row width=176 height=176 radius=10 action="albcover:${sel_i}:${ag.seed}:${ag.codec}" children=[],
+        ui.Column spacing=8 flex=1 children=[
+          ui.Label text=ag.title size=20 bold=true fg=th.text height=26,
+          ui.Label text="${ag.subtitle} · ${ag.codec}" size=13 fg=th.text_muted height=20,
+          ui.Row spacing=8 height=32 children=[
+            ui.Button text="Play Album" width=110 height=30 pad=14 radius=15 size=12 bold=true primary=true action="album:play:${sel_i}",
+            ui.Button text="Next Album" width=104 height=30 pad=14 radius=15 size=12 has_bg=true bg=th.surface_raised has_fg=true fg=th.text action="album:next"
+          ]
+        ]
+      ])
+    mut ti: i64 = 0
+    while ti < vis_tracks.length
+      t = vis_tracks[ti]
+      is_cur = st.has_current and st.current_track.id == t.id
+      mut rbg = th.transparent
+      if is_cur
+        rbg = th.card_selected_bg
+      kids.push (ui.Row spacing=10 pad=6 height=34 radius=6 has_bg=true bg=rbg action="play:idx:${ti}" children=[
+        ui.Label text="${ti + 1}" size=11 mono=true fg=th.text_faint width=24 height=18 align=1,
+        ui.Label text=t.title size=13 bold=is_cur fg=th.text height=18 flex=1,
+        ui.Label text=t.codec size=11 bold=true fg=th.accent2 width=46 height=18,
+        ui.Label text=(theme.format_duration t.duration) size=12 mono=true fg=th.text_muted width=44 height=18 align=2
+      ])
+      ti += 1
+  else
+    ## "details" or "rows"
+    mut row_h: i64 = 52
+    if st.view_mode == "rows"
+      row_h = 30
+    mut ti: i64 = 0
+    while ti < vis_tracks.length
+      t = vis_tracks[ti]
+      is_cur = st.has_current and st.current_track.id == t.id
+      mut rbg = th.transparent
+      mut tfg = th.text
+      if is_cur
+        rbg = th.card_selected_bg
+        tfg = th.accent_hover
+      elif st.selected_track_idx == ti
+        rbg = th.surface_raised
+      mut star_ico = "star-outline"
+      if t.starred
+        star_ico = "star-filled"
+      if st.view_mode == "rows"
+        kids.push (ui.Row spacing=10 pad=4 height=row_h radius=6 has_bg=true bg=rbg action="play:idx:${ti}" children=[
+          ui.Label text="${ti + 1}" size=11 mono=true fg=th.text_faint width=26 height=18 align=1,
+          ui.Label text=t.title size=12 bold=is_cur fg=tfg height=18 flex=1,
+          ui.Label text=t.artist size=12 fg=th.text_muted width=150 height=18,
+          ui.Label text=t.album size=12 fg=th.text_faint width=160 height=18,
+          ui.Label text=t.codec size=11 bold=true fg=th.accent2 width=44 height=18,
+          ui.Label text=(theme.format_duration t.duration) size=11 mono=true fg=th.text_muted width=44 height=18 align=2,
+          _icon_btn star_ico "track:star:${ti}" 22 th.transparent
+        ])
+      else
+        kids.push (ui.Row spacing=12 pad=8 height=row_h radius=8 has_bg=true bg=rbg action="play:idx:${ti}" children=[
+          ui.Row width=36 height=36 radius=6 action="trcover:${ti}:${t.album}:${t.codec}" children=[],
+          ui.Column spacing=2 flex=1 children=[
+            ui.Label text=t.title size=13 bold=true fg=tfg height=18,
+            ui.Label text="${t.artist} · ${t.album}" size=11 fg=th.text_muted height=15
+          ],
+          ui.Button text=t.codec width=50 height=22 pad=4 radius=6 size=11 bold=true has_bg=true bg=th.surface_raised has_fg=true fg=th.accent2 action="play:idx:${ti}",
+          _icon_btn star_ico "track:star:${ti}" 24 th.transparent,
+          ui.Label text=(theme.format_duration t.duration) size=12 mono=true fg=th.text_muted width=44 height=18 align=2
+        ])
+      ti += 1
+  kids
+
+def _build_equalizer_view st:AppState th:KogTheme -> Array[El]
+  mut kids: Array[El] = []
+  kids.push (ui.Row spacing=12 height=32 children=[
+    ui.Label text="10-Band Equalizer" size=18 bold=true fg=th.text height=26 flex=1,
+    ui.Checkbox label="Enabled" checked=st.ps.eq_enabled action="eq:toggle",
+    ui.Checkbox label="Track genre" checked=st.ps.eq_track_genre action="eq:genre",
+    ui.Button text="Flatten EQ" width=94 height=28 pad=10 radius=8 size=12 has_bg=true bg=th.surface_raised has_fg=true fg=th.text action="eq:flat",
+    ui.Button text="Preset: ${st.ps.eq_preset}" width=165 height=28 pad=10 radius=8 size=12 bold=true primary=true action="eq:preset"
+  ])
+  kids.push (ui.Row height=240 radius=10 action="eq:canvas" children=[])
+  kids.push (ui.Label text="Click preset to cycle curves (Flat, Chiptune Crisp, Bass Boost, FM Warmth, Retro Arcade) or click bands to adjust gain." size=12 fg=th.text_muted height=20)
+  kids
+
+def _build_inspector_view st:AppState th:KogTheme -> Array[El]
+  mut kids: Array[El] = []
+  mut t = library.fallback_tracks[0]
+  if st.has_current
+    t = st.current_track
+  kids.push (ui.Row spacing=10 height=32 children=[
+    ui.Label text="Channel Inspector & MML Score — ${t.title} [${t.codec}]" size=16 bold=true fg=th.text height=24 flex=1,
+    _tab_btn "Keyboards + Tracker" "insp:mode:kbd" (st.insp_mode != "mml") th,
+    _tab_btn "MML Score" "insp:mode:mml" (st.insp_mode == "mml") th
+  ])
+
+  if st.insp_mode == "mml"
+    lines = player.mml_lines t
+    mut mrows: Array[El] = []
+    for ln in lines
+      mrows.push (ui.Label text=ln size=12 mono=true fg=th.accent2 height=20)
+    kids.push (ui.Card pad=14 spacing=6 radius=10 bg=th.surface border=th.border children=mrows)
+  else
+    chs = player.snapshot_channels st.ps t
+    mut ci: i64 = 0
+    while ci < chs.length
+      ch = chs[ci]
+      kids.push (ui.Row spacing=10 pad=8 height=50 radius=8 has_bg=true bg=th.surface children=[
+        ui.Label text=ch.name size=12 bold=true mono=true fg=th.accent2 width=52 height=18,
+        ui.Label text=ch.chip size=11 fg=th.text_faint width=62 height=18,
+        ui.Label text=ch.note_label size=12 bold=true mono=true fg=th.text width=44 height=18,
+        ui.Label text=ch.instrument size=12 fg=th.text_muted width=92 height=18,
+        ui.Row flex=1 height=34 radius=4 action="insp:piano:${ci}:${ch.note_midi}" children=[]
+      ])
+      ci += 1
+  kids
+
+def _build_player_bar st:AppState th:KogTheme -> El
+  mut np_title = "Kog"
+  mut np_sub = ""
+  mut dur: i64 = 17
+  if st.has_current
+    np_title = st.current_track.title
+    np_sub = "${st.current_track.artist} · ${st.current_track.codec}"
+    dur = st.current_track.duration
+  if dur <= 0
+    dur = 17
+
+  mut play_ico = "media-playback-start-light"
+  if st.ps.playing
+    play_ico = "media-playback-pause-light"
+
+  mut total_secs: i64 = 0
+  for tr in st.tracks
+    total_secs += tr.duration
+  mut sum_txt = "${st.tracks.length} songs · ${theme.format_duration total_secs}"
+
+  mut shuf_bg = th.transparent
+  if st.ps.shuffle_mode != "Off"
+    shuf_bg = ui.rgba 59 130 246 42
+  mut rep_bg = th.transparent
+  if st.ps.repeat_mode != "Off"
+    rep_bg = ui.rgba 59 130 246 42
+  mut rad_bg = th.transparent
+  if st.ps.radio_active
+    rad_bg = ui.rgba 59 130 246 42
+  mut mute_bg = th.transparent
+  if st.ps.muted
+    mute_bg = ui.rgba 248 113 113 42
+
+  ui.Row spacing=14 pad=12 height=76 has_bg=true bg=th.header children=[
+    ## Left: Cover + Title
+    ui.Row spacing=12 width=250 height=52 children=[
+      ui.Row width=48 height=48 radius=8 action="player:cover" children=[],
+      ui.Column spacing=2 flex=1 children=[
+        ui.Label text=(theme.truncate_text np_title 28) size=13 bold=true fg=th.text height=18,
+        ui.Label text=(theme.truncate_text np_sub 30) size=11 fg=th.text_muted height=16
+      ]
+    ],
+    ## Center: Transport + Seek
+    ui.Column spacing=6 flex=1 children=[
+      ui.Row spacing=12 height=34 children=[
+        ui.Spacer flex=1,
+        _icon_btn "media-playlist-shuffle-light" "player:shuffle" 28 shuf_bg,
+        _icon_btn "media-skip-backward-light" "player:prev" 28 th.transparent,
+        _icon_btn play_ico "player:toggle" 36 th.white,
+        _icon_btn "media-playback-stop-light" "player:stop" 28 th.transparent,
+        _icon_btn "media-skip-forward-light" "player:next" 28 th.transparent,
+        _icon_btn "media-playlist-repeat-light" "player:repeat" 28 rep_bg,
+        _icon_btn "media-playlist-random-light" "player:radio" 28 rad_bg,
+        ui.Spacer flex=1
+      ],
+      ui.Row spacing=10 height=16 children=[
+        ui.Label text=(theme.format_duration st.ps.position_sec) size=11 mono=true fg=th.text_muted width=38 height=14 align=2,
+        ui.Row flex=1 height=14 action="player:seek" children=[],
+        ui.Label text=(theme.format_duration dur) size=11 mono=true fg=th.text_muted width=38 height=14 align=0
+      ]
+    ],
+    ## Right: Summary + EQ/Inspector + Volume
+    ui.Column spacing=6 width=230 children=[
+      ui.Label text=sum_txt size=11 fg=th.text_faint height=14 align=2,
+      ui.Row spacing=8 height=28 children=[
+        ui.Spacer flex=1,
+        _icon_btn "view-list-details-light" "tab:inspector" 24 th.transparent,
+        _icon_btn "gear-light" "tab:equalizer" 24 th.transparent,
+        _icon_btn "audio-volume-high-light" "player:mute" 24 mute_bg,
+        ui.Row width=90 height=14 action="player:volume" children=[]
+      ]
+    ]
+  ]
+
+def _build_menu_popup st:AppState th:KogTheme -> El
+  ui.Popup x=82 y=50 width=240 dismiss_action="menu:close" children=[
+    ui.Card pad=6 spacing=2 radius=12 bg=(ui.rgba 26 30 42 226) border=(ui.rgba 255 255 255 46) action="menu:panel" children=[
+      _menu_item "Home Overview" "tab:home" (st.active_tab == "home") "" th,
+      _menu_item "Play Queue" "tab:queue" (st.active_tab == "queue") "" th,
+      ui.MenuSeparator,
+      _menu_item "Equalizer…" "tab:equalizer" (st.active_tab == "equalizer") "" th,
+      _menu_item "Channel Inspector…" "tab:inspector" (st.active_tab == "inspector" and st.insp_mode != "mml") "" th,
+      _menu_item "MML Score…" "insp:mode:mml" (st.active_tab == "inspector" and st.insp_mode == "mml") "" th,
+      ui.MenuSeparator,
+      _menu_item "Play / Pause" "player:toggle" st.ps.playing "Space" th,
+      _menu_item "Random Radio" "player:radio" st.ps.radio_active "" th,
+      ui.MenuSeparator,
+      _menu_item "Mini Player Mode" "view:mini" st.mini_mode "" th,
+      _menu_item "Preferences…" "modal:prefs" false "" th,
+      _menu_item "About Kog" "modal:about" false "" th,
+      _menu_item "Quit Kog" "app:quit" false "" th
+    ]
+  ]
+
+def _build_sort_popup st:AppState th:KogTheme -> El
+  mut sx: i64 = 315
+  if not st.sidebar_visible
+    sx = 72
+  ui.Popup x=sx y=132 width=168 dismiss_action="sort:close" children=[
+    ui.Card pad=6 spacing=2 radius=12 bg=(ui.rgba 26 30 42 226) border=(ui.rgba 255 255 255 46) action="menu:panel" children=[
+      _menu_item "Title" "sort:set:Title" (st.sort_field == "Title") "" th,
+      _menu_item "Artist" "sort:set:Artist" (st.sort_field == "Artist") "" th,
+      _menu_item "Album" "sort:set:Album" (st.sort_field == "Album") "" th,
+      _menu_item "Codec" "sort:set:Codec" (st.sort_field == "Codec") "" th,
+      _menu_item "Duration" "sort:set:Duration" (st.sort_field == "Duration") "" th
+    ]
+  ]
+
+def _build_modal st:AppState th:KogTheme -> El
+  if st.modal == "about"
+    return ui.Sheet children=[
+      ui.Card pad=22 spacing=12 width=400 radius=14 bg=(ui.rgba 22 28 44 246) border=(ui.rgba 120 165 255 70) action="modal:card" children=[
+        ui.Row spacing=12 height=40 children=[
+          ui.Row width=36 height=36 radius=8 action="brand:logo" children=[],
+          ui.Column spacing=2 flex=1 children=[
+            ui.Label text="Kog 0.11.4 (Pure BenLang)" size=16 bold=true fg=th.text height=22,
+            ui.Label text="Local-first chiptune & retro audio player" size=12 fg=th.text_muted height=16
+          ]
+        ],
+        ui.WrapLabel text="Supports VGM, SPC, NSF, SID, MOD, XM, IT, Furnace, MIDI, FLAC, MP3, and OGG with BenUI, TUI, and HTTP Web server modes." size=12 fg=th.text_muted,
+        ui.Row spacing=8 height=32 children=[
+          ui.Spacer flex=1,
+          ui.Button text="Close" width=88 height=30 pad=14 radius=15 size=12 bold=true primary=true action="modal:close"
+        ]
+      ]
+    ]
+  if st.modal == "prefs"
+    return ui.Sheet children=[
+      ui.Card pad=22 spacing=12 width=430 radius=14 bg=(ui.rgba 22 28 44 246) border=(ui.rgba 120 165 255 70) action="modal:card" children=[
+        ui.Label text="Preferences" size=17 bold=true fg=th.text height=24,
+        ui.Label text="Music Directory: ${theme.truncate_text st.current_dir 38}" size=12 fg=th.text_muted height=18,
+        ui.Row spacing=10 height=26 children=[
+          ui.Label text="Playback Shuffle: ${st.ps.shuffle_mode}" size=12 fg=th.text height=18 flex=1,
+          ui.Button text="Cycle" width=72 height=24 pad=8 radius=8 size=11 has_bg=true bg=th.surface_raised has_fg=true fg=th.text action="player:shuffle"
+        ],
+        ui.Row spacing=10 height=26 children=[
+          ui.Label text="Playback Repeat: ${st.ps.repeat_mode}" size=12 fg=th.text height=18 flex=1,
+          ui.Button text="Cycle" width=72 height=24 pad=8 radius=8 size=11 has_bg=true bg=th.surface_raised has_fg=true fg=th.text action="player:repeat"
+        ],
+        ui.Row spacing=10 height=26 children=[
+          ui.Checkbox label="Enable 10-Band Equalizer" checked=st.ps.eq_enabled action="eq:toggle"
+        ],
+        ui.Row spacing=8 height=32 children=[
+          ui.Spacer flex=1,
+          ui.Button text="Done" width=88 height=30 pad=14 radius=15 size=12 bold=true primary=true action="modal:close"
+        ]
+      ]
+    ]
+  ui.Sheet children=[
+    ui.Card pad=20 spacing=12 width=380 radius=14 bg=(ui.rgba 22 28 44 246) border=(ui.rgba 120 165 255 70) action="modal:card" children=[
+      ui.Label text="New Playlist" size=16 bold=true fg=th.text height=22,
+      ui.TextField text=st.modal_input placeholder="Playlist name…" focused=true width=340 action="modal:input",
+      ui.Row spacing=8 height=32 children=[
+        ui.Spacer flex=1,
+        ui.Button text="Cancel" width=80 height=28 pad=12 radius=14 size=12 has_bg=true bg=th.surface_raised has_fg=true fg=th.text action="modal:close",
+        ui.Button text="Create" width=84 height=28 pad=12 radius=14 size=12 bold=true primary=true action="modal:submit"
+      ]
+    ]
+  ]
+
+def build_tree st:AppState -> UiTree
+  th = theme.dark_theme
+  if st.mini_mode
+    mut np_t = "Kog"
+    if st.has_current
+      np_t = st.current_track.title
+    mut play_ico = "media-playback-start-light"
+    if st.ps.playing
+      play_ico = "media-playback-pause-light"
+    mini_root = ui.Column spacing=8 pad=12 flex=1 has_bg=true bg=th.header children=[
+      ui.Row spacing=10 height=48 children=[
+        ui.Row width=44 height=44 radius=8 action="player:cover" children=[],
+        ui.Column spacing=2 flex=1 children=[
+          ui.Label text=np_t size=14 bold=true fg=th.text height=20,
+          ui.Label text="Kog Mini Player" size=11 fg=th.text_muted height=16
+        ],
+        _icon_btn "media-skip-backward-light" "player:prev" 28 th.transparent,
+        _icon_btn play_ico "player:toggle" 34 th.white,
+        _icon_btn "media-skip-forward-light" "player:next" 28 th.transparent,
+        ui.Button text="Restore" width=72 height=28 pad=10 radius=14 size=12 has_bg=true bg=th.surface_raised has_fg=true fg=th.text action="view:mini"
+      ]
+    ]
+    return ui.build mini_root st.win_w st.win_h
+
+  mut body_kids: Array[El] = []
+  if st.sidebar_visible
+    body_kids.push (_build_sidebar st th)
+    body_kids.push (ui.Row width=1 has_bg=true bg=th.border children=[])
+
+  mut content_kids: Array[El] = []
+  if st.active_tab == "home"
+    content_kids = _build_home_view st th
+  elif st.active_tab == "equalizer"
+    content_kids = _build_equalizer_view st th
+  elif st.active_tab == "inspector"
+    content_kids = _build_inspector_view st th
+  else
+    content_kids = _build_queue_view st th
+
+  right_col = ui.Column spacing=0 flex=1 has_bg=true bg=th.bg children=[
+    _build_workspace_tabs st th,
+    ui.Scroll scroll_y=st.scroll_y pad=14 spacing=12 flex=1 children=content_kids
+  ]
+  body_kids.push right_col
+
+  mut root_kids: Array[El] = [
+    _build_header st th,
+    ui.Row spacing=0 flex=1 children=body_kids,
+    _build_player_bar st th
+  ]
+  if st.show_menu
+    root_kids.push (_build_menu_popup st th)
+  if st.show_sort_menu
+    root_kids.push (_build_sort_popup st th)
+  if not st.modal.is_empty
+    root_kids.push (_build_modal st th)
+
+  root = ui.Column spacing=0 flex=1 has_bg=true bg=th.bg children=root_kids
+  ui.build root st.win_w st.win_h
+
+## ── Post-Render Custom Vector / SVG / Cover / Slider / EQ / Piano Overlay Pass ─
+
+def _draw_playlist_badge c:i64 n:UiNode key:String -> ()
+  r = n.rect
+  if key == "favorites"
+    _ = icons.draw_svg c "star-filled" r.x r.y r.w (ui.rgb 250 204 21) false
+  elif key == "history"
+    _ = icons.draw_svg c "history-light" r.x r.y r.w (ui.rgb 144 156 180) false
+  else
+    icons.draw_cover c r.x r.y r.w r.h 3 key "CHIP"
+
+def _draw_icon_node c:i64 n:UiNode st:AppState hovered:String th:KogTheme -> ()
+  r = n.rect
+  rest = n.action[4:]
+  parts = rest.split ":"
+  if parts.length < 1
+    return ()
+  iname = parts[0]
+  mut isz = 16
+  if r.w >= 34
+    isz = 18
+  elif r.w <= 18
+    isz = 13
+  mut ic_col = th.text_muted
+  if iname == "star-filled"
+    ic_col = th.warning
+  elif iname == "media-playback-start-light" or iname == "media-playback-pause-light"
+    if r.w >= 32
+      ic_col = th.header
+  elif iname == "media-playlist-shuffle-light" and st.ps.shuffle_mode != "Off"
+    ic_col = th.accent
+  elif iname == "media-playlist-repeat-light" and st.ps.repeat_mode != "Off"
+    ic_col = th.accent
+  elif iname == "media-playlist-random-light" and st.ps.radio_active
+    ic_col = th.accent
+  elif hovered == n.action or iname == "media-skip-backward-light" or iname == "media-skip-forward-light" or iname == "media-playback-stop-light"
+    ic_col = th.text
+  ix = r.x + (r.w - isz) / 2
+  iy = r.y + (r.h - isz) / 2
+  _ = icons.draw_svg c iname ix iy isz ic_col false
+
+def render_with_overlays c:i64 tree:UiTree st:AppState hovered:String -> ()
+  ui.render_tree_hovered c tree hovered
+  th = theme.dark_theme
+
+  mut has_scroll = false
+  mut srect = Rect { x: 0, y: 0, w: st.win_w, h: st.win_h }
+  mut popup_id: i64 = -1
+  mut sheet_id: i64 = -1
+  for n in tree.nodes
+    if n.kind == "scroll"
+      has_scroll = true
+      srect = n.rect
+    elif n.kind == "popup"
+      popup_id = n.id
+    elif n.kind == "center"
+      sheet_id = n.id
+
+  ## Non-scroll chrome / sidebar / player bar overlays
+  for n in tree.nodes
+    r = n.rect
+    if r.w <= 0 or r.h <= 0
+      continue
+    if n.action == "brand:logo"
+      icons.draw_kog_badge c r.x r.y r.w 6
+    elif n.action == "input:playlist_search" or n.action == "input:file_search"
+      mut bc = th.border
+      if st.focus_input == n.action
+        bc = th.accent
+      ui.ui_stroke_rect c r.x r.y r.w r.h n.radius bc.r bc.g bc.b 255
+    elif n.action == "mode:bar" or n.action == "tab:${st.active_tab}"
+      ui.ui_stroke_rect c r.x r.y r.w r.h n.radius th.border.r th.border.g th.border.b 255
+    elif n.action.starts_with "plbadge:"
+      _draw_playlist_badge c n n.action[8:]
+    elif n.action == "player:cover"
+      if st.has_current
+        icons.draw_cover c r.x r.y r.w r.h 8 "${st.current_track.album}:${st.current_track.title}" st.current_track.codec
+      else
+        icons.draw_kog_badge c r.x r.y r.w 10
+    elif n.action == "player:seek"
+      mut pct: i64 = 0
+      if st.has_current and st.current_track.duration > 0
+        pct = (st.ps.position_sec * 100) / st.current_track.duration
+      icons.draw_slider c r.x r.y r.w r.h pct (hovered == "player:seek") false th
+    elif n.action == "player:volume"
+      mut vpct = st.ps.volume_pct
+      if st.ps.muted
+        vpct = 0
+      icons.draw_slider c r.x r.y r.w r.h vpct (hovered == "player:volume") true th
+    elif n.action.starts_with "ico:"
+      if has_scroll and r.x >= srect.x and r.y >= srect.y and r.y < srect.y + srect.h
+        continue
+      _draw_icon_node c n st hovered th
+
+  ## Scrolled content overlays clipped inside srect
+  if has_scroll
+    ui.ui_clip_set c srect.x srect.y srect.w srect.h
+    for n in tree.nodes
+      r = n.rect
+      if r.w <= 0 or r.h <= 0
+        continue
+      if r.y + r.h < srect.y or r.y > srect.y + srect.h
+        continue
+      if n.action.starts_with "albcover:"
+        parts = n.action.split ":"
+        mut seed = n.action
+        mut fmt = "CHIP"
+        if parts.length >= 3
+          seed = parts[2]
+        if parts.length >= 4
+          fmt = parts[3]
+        icons.draw_cover c r.x r.y r.w r.h 8 seed fmt
+      elif n.action.starts_with "trcover:"
+        parts = n.action.split ":"
+        mut seed = n.action
+        mut fmt = "CHIP"
+        if parts.length >= 3
+          seed = parts[2]
+        if parts.length >= 4
+          fmt = parts[3]
+        icons.draw_cover c r.x r.y r.w r.h 6 seed fmt
+      elif n.action == "eq:canvas"
+        icons.draw_eq_graph c r.x r.y r.w r.h st.ps.eq_bands st.ps.eq_enabled th
+      elif n.action.starts_with "insp:piano:"
+        parts = n.action.split ":"
+        mut midi: i64 = 60
+        if parts.length >= 4
+          midi = parts[3].to_i64 ?? 60
+        icons.draw_piano_row c r.x r.y r.w r.h midi th.accent2
+      elif n.action.starts_with "ico:"
+        _draw_icon_node c n st hovered th
+    ui.ui_clip_clear c
+
+  ## Hairline dividers
+  ui.ui_draw_line c 0 49 st.win_w 49 th.border.r th.border.g th.border.b 255
+  ui.ui_draw_line c 0 (st.win_h - 76) st.win_w (st.win_h - 76) th.border.r th.border.g th.border.b 255
+
+  ## Re-render Hearth/Arbor Liquid Glass Popups & Modals on top
+  if popup_id >= 0
+    for n in tree.nodes
+      if n.action == "menu:panel"
+        pr = n.rect
+        if pr.w > 0 and pr.h > 0
+          ui.ui_fill_shadow c pr.x pr.y pr.w pr.h 12 18 135
+          ui.ui_fill_rect c (pr.x + 12) (pr.y + 1) (pr.w - 24) 1 0 255 255 255 60
+        break
+    ui.ui_render_node c tree popup_id
+    if not hovered.is_empty
+      for n in tree.nodes
+        if n.id > popup_id and n.action == hovered and n.action != "menu:panel"
+          rr = n.rect
+          if rr.w > 0 and rr.h > 0
+            ui.ui_fill_rect c rr.x rr.y rr.w rr.h 7 59 130 246 95
+            ui.ui_render_node c tree n.id
+          break
+  if sheet_id >= 0
+    ui.ui_render_node c tree sheet_id
+    for n in tree.nodes
+      if n.id > sheet_id and n.action == "brand:logo"
+        rr = n.rect
+        if rr.w > 0 and rr.h > 0
+          icons.draw_kog_badge c rr.x rr.y rr.w 8

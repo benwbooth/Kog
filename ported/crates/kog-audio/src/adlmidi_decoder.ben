@@ -1,0 +1,226 @@
+## Auto-ported from adlmidi_decoder.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+# use std::num::{NonZeroU16,NonZeroU32}
+# use std::path::Path
+# use std::time::Duration
+# use rodio::source::SeekError
+# use rodio::{ChannelCount,Player,SampleRate,Source}
+# use crate::adlmidi::AdlMidi
+# use crate::decoder::{DecoderBackend,DecoderCapabilities,PlaybackSource,StreamProperties}
+# rs:adlmidi_decoder.rs:11
+def ADLMIDI_EXTENSIONS -> Array[String]
+  ["hmi", "hmp", "hmq", "mus", "xmi"]
+# rs:adlmidi_decoder.rs:12
+def RENDER_FRAMES -> i64
+  2048
+# rs:adlmidi_decoder.rs:14
+struct AdlMidiBackend
+
+# --- impl AdlMidiBackend (rs:adlmidi_decoder.rs:16) ---
+# rs:adlmidi_decoder.rs:17
+def AdlMidiBackend_open source:PlaybackSource -> Result[AdlMidi, String]
+  AdlMidi_open source.path source.subsong
+
+# --- impl AdlMidiBackend (rs:adlmidi_decoder.rs:22) ---
+# rs:adlmidi_decoder.rs:23
+def AdlMidiBackend_id self:AdlMidiBackend -> String
+  "adlmidi"
+
+# rs:adlmidi_decoder.rs:27
+def AdlMidiBackend_display_name self:AdlMidiBackend -> String
+  "libADLMIDI d114c31 (Nuked OPL3)"
+
+# rs:adlmidi_decoder.rs:31
+def AdlMidiBackend_extensions self:AdlMidiBackend -> Array[String]
+  ADLMIDI_EXTENSIONS
+
+# rs:adlmidi_decoder.rs:35
+def AdlMidiBackend_capabilities self:AdlMidiBackend -> DecoderCapabilities
+  DecoderCapabilities { seek: true, subsongs: true, loop_metadata: true }
+
+# rs:adlmidi_decoder.rs:44
+def AdlMidiBackend_accepts self:AdlMidiBackend path:Path -> bool
+  mut extension = path.extension.and_then (fn (value) = value.to_str)
+  if extension.is_some_and (fn (extension) = extension.eq_ignore_ascii_case "mus")
+    mut signature = array_repeat 0 4
+    return ((open path).and_then (fn (file) = read_exact file signature)).is_ok_and (fn (_) = signature == "MUS\x1A")
+  extension.is_some_and (fn (extension) = ADLMIDI_EXTENSIONS.any (fn (candidate) = candidate.eq_ignore_ascii_case extension))
+
+# rs:adlmidi_decoder.rs:59
+def AdlMidiBackend_subsong_count self:AdlMidiBackend path:Path -> Result[Option[i64], String]
+  Ok (Some (AdlMidi_open path (Some 0)?).subsong_count)
+
+# rs:adlmidi_decoder.rs:63
+def AdlMidiBackend_probe self:AdlMidiBackend source:PlaybackSource -> Result[StreamProperties, String]
+  mut decoder = AdlMidiBackend_open source?
+  Ok (StreamProperties
+    duration: (Some decoder.duration)
+    sample_rate: (Some decoder.sample_rate)
+    channels: (Some decoder.channels)
+    title: ((not decoder.title.is_empty).then (fn () = decoder.title))
+    track_number: (Some (decoder.selected_subsong + 1))
+    codec: (Some (format_name source.path))
+    bits_per_sample: (Some 16))
+
+# rs:adlmidi_decoder.rs:77
+def AdlMidiBackend_append self:AdlMidiBackend source:PlaybackSource player:Player -> Result[i64, String]
+  crate_silence_append_trimmed player (AdlMidiSource_new (AdlMidiBackend_open source?))
+  Ok 
+
+# rs:adlmidi_decoder.rs:82
+def AdlMidiBackend_append_observed self:AdlMidiBackend source:PlaybackSource player:Player monitor:Monitor -> Result[i64, String]
+  mut decoder = AdlMidiBackend_open source?
+  decoder.enable_inspection
+  mut audio = AdlMidiSource_new decoder
+  audio.inspection = Some (monitor.producer audio.decoder.sample_rate)
+  monitor.describe self.display_name "events" "Live legacy MIDI sequencer notes, controllers and original events. Keyboards follow commanded pitch and sustain; OPL envelopes and instrument tuning are not inferred."
+  crate_silence_append_trimmed player audio
+  Ok 
+
+# rs:adlmidi_decoder.rs:92
+def format_name path:Path -> String
+  _m0 = ((path.extension.and_then (fn (value) = value.to_str)) |> map str_to_ascii_lowercase).as_deref
+  match _m0
+    Some -> "HMI MIDI"
+    Some -> "HMP MIDI"
+    Some -> "DMX MUS"
+    Some -> "Miles XMIDI"
+    _ -> "MIDI"
+
+# rs:adlmidi_decoder.rs:107
+struct AdlMidiSource
+  decoder: AdlMidi
+  inspection: Option[Producer]
+  duration: Duration
+  pcm: Array[f64]
+  pcm_samples: i64
+  pcm_index: i64
+
+def AdlMidiSource_default -> AdlMidiSource
+  AdlMidiSource
+    inspection: None
+    pcm: []
+    pcm_samples: 0
+    pcm_index: 0
+
+# --- impl AdlMidiSource (rs:adlmidi_decoder.rs:116) ---
+# rs:adlmidi_decoder.rs:117
+def AdlMidiSource_new decoder:AdlMidi -> AdlMidiSource
+  mut duration = decoder.duration
+  mut channels = usize_from decoder.channels
+  AdlMidiSource
+    decoder: decoder
+    inspection: None
+    duration: duration
+    pcm: (array_repeat 0.0 (RENDER_FRAMES * channels))
+    pcm_samples: 0
+    pcm_index: 0
+
+# rs:adlmidi_decoder.rs:130
+def AdlMidiSource_fill_pcm inout self:AdlMidiSource -> i64
+  self.pcm_index = 0
+  mut frames = self.inspection.as_ref.map_or RENDER_FRAMES (fn (p) = p.render_frames RENDER_FRAMES)
+  self.pcm_samples = match_expr (self.decoder.render self.pcm[0:(frames * usize_from self.decoder.channels)])
+  _if1 = self.inspection
+  if _if1.is_some
+    mut producer = _if1.unwrap
+    producer.advance (self.pcm_samples / usize_from self.decoder.channels)
+    if producer.enabled
+      producer.publish self.decoder.inspection
+
+# --- impl AdlMidiSource (rs:adlmidi_decoder.rs:147) ---
+# type Item = f64
+# rs:adlmidi_decoder.rs:150
+def AdlMidiSource_next inout self:AdlMidiSource -> Option[Item]
+  if self.pcm_index == self.pcm_samples
+    self.fill_pcm
+  mut sample = (self.pcm.get self.pcm_index) |> filter (fn (_) = self.pcm_index < self.pcm_samples)?
+  self.pcm_index += 1
+  Some sample
+
+# rs:adlmidi_decoder.rs:162
+def AdlMidiSource_size_hint self:AdlMidiSource -> Tuple[i64, Option[i64]]
+  [0, None]
+
+# --- impl AdlMidiSource (rs:adlmidi_decoder.rs:167) ---
+# rs:adlmidi_decoder.rs:168
+def AdlMidiSource_current_span_len self:AdlMidiSource -> Option[i64]
+  None
+
+# rs:adlmidi_decoder.rs:172
+def AdlMidiSource_channels self:AdlMidiSource -> ChannelCount
+  (NonZeroU16_new self.decoder.channels).expect "libADLMIDI output is stereo"
+
+# rs:adlmidi_decoder.rs:176
+def AdlMidiSource_sample_rate self:AdlMidiSource -> SampleRate
+  (NonZeroU32_new self.decoder.sample_rate).expect "libADLMIDI sample rate is nonzero"
+
+# rs:adlmidi_decoder.rs:180
+def AdlMidiSource_total_duration self:AdlMidiSource -> Option[Duration]
+  Some self.duration
+
+# rs:adlmidi_decoder.rs:184
+def AdlMidiSource_try_seek inout self:AdlMidiSource position:Duration -> Result[i64, SeekError]
+  mut actual = self.decoder.seek position
+  _if2 = self.inspection
+  if _if2.is_some
+    mut producer = _if2.unwrap
+    producer.seek actual
+  self.pcm_samples = 0
+  self.pcm_index = 0
+  Ok 
+
+# --- mod tests (rs:adlmidi_decoder.rs:194) ---
+# use super::*
+# use crate::decoder::{DecoderRegistry,DecoderSettings}
+# rs:adlmidi_decoder.rs:198
+def fixture_path name:String -> Path
+  mut path = temp_dir.join "kog-adlmidi-backend-$id-$name.mus"
+  (write path crate_adlmidi_test_mus_bytes).expect "write generated MUS fixture"
+  path
+
+# rs:adlmidi_decoder.rs:209
+def registry_content_routes_and_probes_dmx_mus -> i64
+  mut path = fixture_path "probe"
+  mut registry = DecoderRegistry_new DecoderSettings_default
+  assert_eq_macro (registry.backend_id_for path) (Some "adlmidi")
+  mut sources = (registry.expand path).expect "expand MUS"
+  assert_eq_macro sources.length 1
+  assert_eq_macro sources[0].subsong (Some 0)
+  mut properties = (registry.probe sources[0]).expect "probe MUS"
+  assert_eq_macro properties.sample_rate (Some 44100)
+  assert_eq_macro properties.channels (Some 2)
+  assert_eq_macro properties.bits_per_sample (Some 16)
+  assert_eq_macro properties.track_number (Some 1)
+  assert_eq_macro properties.codec.as_deref (Some "DMX MUS")
+  (remove_file path).ok
+
+# rs:adlmidi_decoder.rs:226
+def source_renders_non_silent_pcm_seeks_and_ends -> i64
+  mut path = fixture_path "source"
+  mut decoder = (AdlMidiBackend_open (PlaybackSource_from_path path)).expect "open generated MUS"
+  mut source = AdlMidiSource_new decoder
+  mut first = source.by_ref.take 8820
+  assert_eq_macro first.length 8820
+  assert_macro (first.any (fn (sample) = sample.abs > 0.00001))
+  (source.try_seek (rs_compat.Duration_from_millis 50)).expect "seek generated MUS"
+  assert_macro ((source.take 4410).any (fn (sample) = sample.abs > 0.00001))
+  mut decoder = (AdlMidiBackend_open (PlaybackSource_from_path path)).expect "reopen generated MUS"
+  mut rendered = (AdlMidiSource_new decoder).count
+  assert_macro (rendered > 8820)
+  assert_macro (rendered < (44100 * 10))
+  (remove_file path).ok
+
+# rs:adlmidi_decoder.rs:248
+def non_dmx_mus_keeps_the_openmpt_route -> i64
+  mut path = fixture_path "tracker"
+  (write path "not a DMX MUS file").expect "write non-DMX MUS"
+  mut registry = DecoderRegistry_new DecoderSettings_default
+  assert_eq_macro (registry.backend_id_for path) (Some "libopenmpt")
+  (remove_file path).ok
+

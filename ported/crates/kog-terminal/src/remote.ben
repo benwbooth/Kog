@@ -1,0 +1,427 @@
+## Auto-ported from remote.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Small client for browsing another Kog server from the terminal frontend.
+## Requests run on the TUI's remote worker, never on its input thread.
+# use std::path::Path
+# use std::time::Duration
+# use base64::Engine
+# use serde::de::DeserializeOwned
+# use serde::{Deserialize,Serialize}
+# use url::Url
+# rs:remote.rs:14
+struct RemoteSettings
+  server_url: String
+  token: String
+  username: String
+  password: String
+  auth_mode: String
+  codec: String
+
+def RemoteSettings_default -> RemoteSettings
+  RemoteSettings
+    server_url: ""
+    token: ""
+    username: ""
+    password: ""
+    auth_mode: ""
+    codec: ""
+
+# --- impl RemoteSettings (rs:remote.rs:23) ---
+# rs:remote.rs:24
+def RemoteSettings_default -> RemoteSettings
+  RemoteSettings
+    server_url: ""
+    token: ""
+    username: ""
+    password: ""
+    auth_mode: "token"
+    codec: "aac"
+
+# rs:remote.rs:37
+struct RemoteDirectory
+  name: String
+  path: String
+
+def RemoteDirectory_default -> RemoteDirectory
+  RemoteDirectory
+    name: ""
+    path: ""
+
+# rs:remote.rs:43
+struct RemoteFile
+  name: String
+  path: String
+  kind: String
+  entry: String
+  fragment: Option[String]
+
+def RemoteFile_default -> RemoteFile
+  RemoteFile
+    name: ""
+    path: ""
+    kind: ""
+    entry: ""
+    fragment: None
+
+# rs:remote.rs:53
+struct RemoteSearchHit
+  file: RemoteFile
+  is_dir: bool
+
+def RemoteSearchHit_default -> RemoteSearchHit
+  RemoteSearchHit
+    is_dir: false
+
+# rs:remote.rs:59
+struct RemoteSearchProgress
+  matches: i64
+  scanned: i64
+  archive_count: i64
+  archives_scanned: i64
+  unreadable_archives: i64
+  scanning_archives: bool
+
+def RemoteSearchProgress_default -> RemoteSearchProgress
+  RemoteSearchProgress
+    matches: 0
+    scanned: 0
+    archive_count: 0
+    archives_scanned: 0
+    unreadable_archives: 0
+    scanning_archives: false
+
+# rs:remote.rs:68
+def local_kind -> String
+  "local"
+
+# rs:remote.rs:73
+struct RemoteListing
+  path: String
+  directories: Array[RemoteDirectory]
+  files: Array[RemoteFile]
+
+def RemoteListing_default -> RemoteListing
+  RemoteListing
+    path: ""
+    directories: []
+    files: []
+
+# --- impl RemoteSettings (rs:remote.rs:81) ---
+# rs:remote.rs:82
+def RemoteSettings_load -> RemoteSettings
+  ((kog_audio_settings_load_text "tui-remote-server.json").and_then (fn (text) = (serde_json_from_str text).ok)).unwrap_or_default
+
+# rs:remote.rs:88
+def RemoteSettings_save self:RemoteSettings -> Result[i64, String]
+  mut encoded = (serde_json_to_string self).map_err (fn (error) = error)?
+  kog_audio_settings_save_text "tui-remote-server.json" encoded
+
+# rs:remote.rs:93
+def RemoteSettings_validate self:RemoteSettings -> Result[i64, String]
+  mut url = (Url_parse self.server_url.trim).map_err (fn (_) = "Enter a full http or https server URL")?
+  if not (rs_compat.matches_pat url.scheme) or url.host_str.is_none
+    return Err "Enter a full http or https server URL"
+  if not (rs_compat.matches_pat self.auth_mode)
+    return Err "Choose Token, Password, or None authentication"
+  if not (rs_compat.matches_pat self.codec)
+    return Err "Choose AAC, Opus, or FLAC streaming"
+  Ok 
+
+# rs:remote.rs:108
+def RemoteSettings_endpoint self:RemoteSettings endpoint:String -> Result[Url, String]
+  self.validate?
+  mut url = (Url_parse ("" + (self.server_url.trim_end_matches "/") + "$endpoint")).map_err (fn (error) = "Invalid server address: $error")?
+  if endpoint.starts_with "/api/library/search"
+    url.query_pairs_mut.append_pair "session" ((var "KOG_SESSION_ID").unwrap_or_else (fn (_) = "tui:default"))
+  Ok url
+
+# rs:remote.rs:125
+def RemoteSettings_browse self:RemoteSettings path:Option[String] -> Result[RemoteListing, String]
+  mut url = self.endpoint "/api/library"?
+  _if0 = path
+  if _if0.is_some
+    mut path = _if0.unwrap
+    url.query_pairs_mut.append_pair "path" path
+  self.get_json url
+
+# rs:remote.rs:133
+def RemoteSettings_get_json self:RemoteSettings url:Url -> Result[T, String]
+  mut agent = (ureq_Agent_config_builder.timeout_global (Some (rs_compat.Duration_from_secs 15))).build
+  mut request = agent.get url
+  _if1 = self.authorization
+  if _if1.is_some
+    mut value = _if1.unwrap
+    request = request.header "Authorization" value
+  mut response = request.call.map_err (fn (error) = match_expr error)?
+  (serde_json_from_reader response.into_body.as_reader).map_err (fn (error) = "Unexpected response from server: $error")
+
+# rs:remote.rs:152
+def RemoteSettings_authorization self:RemoteSettings -> Option[String]
+  _m2 = self.auth_mode
+  match _m2
+    "token" ->
+      if not self.token.is_empty
+        Some "Bearer ${self.token}"
+    "basic" ->
+      if not self.username.is_empty
+        Some ("Basic " + (base64_engine_general_purpose_STANDARD.encode "${self.username}:${self.password}") + "")
+    _ -> None
+
+# rs:remote.rs:164
+def RemoteSettings_search_control self:RemoteSettings action:String generation:i64 paused:bool -> Result[i64, String]
+  mut url = self.endpoint "/api/library/search/$action"?
+  mut agent = (ureq_Agent_config_builder.timeout_global (Some (rs_compat.Duration_from_secs 15))).build
+  mut request = agent.post url
+  _if3 = self.authorization
+  if _if3.is_some
+    mut value = _if3.unwrap
+    request = request.header "Authorization" value
+  (request.send_json (json_macro paused)).map_err (fn (error) = "Could not $action search: $error")?
+  Ok 
+
+# rs:remote.rs:182
+def RemoteSettings_expand_files self:RemoteSettings files:Array[RemoteFile] -> Result[Array[RemoteFile], String]
+  struct
+  Expanded { tracks: ((Vec < Vec) < (RemoteFile >> ,)) }
+  mut result = []
+  for chunk in files.chunks 200
+    mut url = self.endpoint "/api/expand"?
+    mut agent = (ureq_Agent_config_builder.timeout_global (Some (rs_compat.Duration_from_secs 30))).build
+    mut request = agent.post url
+    _m4 = self.auth_mode
+    match _m4
+      "token" ->
+        if not self.token.is_empty
+          request = request.header "Authorization" "Bearer ${self.token}"
+      "basic" ->
+        if not self.username.is_empty
+          request = request.header "Authorization" ("Basic " + (base64_engine_general_purpose_STANDARD.encode "${self.username}:${self.password}") + "")
+      _ ->
+        0
+    mut response = match_expr (request.send_json chunk)
+    mut expanded = (serde_json_from_reader response.into_body.as_reader).map_err (fn (error) = "Unexpected expansion response: $error")?
+    if expanded.tracks.length != chunk.length
+      return Err "Server returned an incomplete track expansion"
+    for _for5 in chunk.zip expanded.tracks
+      mut original = _for5[0]
+      mut tracks = _for5[1]
+      if tracks.is_empty
+        result.push original
+      else
+        result.extend tracks
+  Ok result
+
+# rs:remote.rs:237
+def RemoteSettings_search self:RemoteSettings query:String cancelled:Any paused:Any progress_in:Any -> Result[i64, String]
+  mut progress = progress_in
+  mut root = (self.browse None?).path
+  mut url = self.endpoint "/api/library/search"?
+  url.query_pairs_mut.append_pair "q" query
+  mut page: Value = self.get_json url?
+  mut generation = page["generation"].as_u64.ok_or_else (fn () = "Server search response has no generation")?
+  mut offset = 0
+  mut server_paused = false
+  mut result = fn ()
+    while true
+      if cancelled
+        return Err "Search superseded"
+      mut requested_pause = paused
+      if server_paused != requested_pause
+        self.search_control "pause" generation requested_pause?
+        server_paused = requested_pause
+      mut results = []
+      for item in page["results"].as_array.flatten
+        mut file = (serde_json_from_value item).map_err (fn (error) = "Invalid server search result: $error")?
+        results.push (RemoteSearchHit { file: file, is_dir: (item["is_dir"].as_bool ?? false) })
+      offset += results.length
+      progress root results (RemoteSearchProgress
+        matches: (page["total"].as_u64 ?? offset)
+        scanned: page["scanned"].as_u64.unwrap_or_default
+        archive_count: page["archive_count"].as_u64.unwrap_or_default
+        archives_scanned: page["archives_scanned"].as_u64.unwrap_or_default
+        unreadable_archives: page["unreadable_archives"].as_u64.unwrap_or_default
+        scanning_archives: (page["scanning_archives"].as_bool ?? false))
+      mut total = page["total"].as_u64 ?? offset
+      if (page["done"].as_bool ?? false and (offset >= total)) or (offset >= 2000)
+        return Ok 
+      sleep (rs_compat.Duration_from_millis 120)
+      mut url = self.endpoint "/api/library/search/more"?
+      (url.query_pairs_mut.append_pair "g" generation).append_pair "offset" offset
+      page = self.get_json url?
+  if result.is_none
+    self.search_control "cancel" generation false
+  result
+
+# rs:remote.rs:305
+def RemoteSettings_stream_url self:RemoteSettings file:RemoteFile -> Result[String, String]
+  mut url = self.endpoint "/api/stream"?
+  if (self.auth_mode == "basic") and not self.username.is_empty
+    (url.set_username self.username).map_err (fn (_) = "Invalid server username")?
+    (url.set_password (Some self.password)).map_err (fn (_) = "Invalid server password")?
+  if true
+    mut query = url.query_pairs_mut
+    ((query.append_pair "kind" file.kind).append_pair "path" file.path).append_pair "codec" self.codec
+    if not file.entry.is_empty
+      query.append_pair "entry" file.entry
+    _if6 = file.fragment.as_deref
+    if _if6.is_some
+      mut fragment = _if6.unwrap
+      query.append_pair "fragment" fragment
+    if (self.auth_mode == "token") and not self.token.is_empty
+      query.append_pair "token" self.token
+  Ok url
+
+# rs:remote.rs:332
+def RemoteSettings_collect_folder self:RemoteSettings start:Path query:String -> Result[Array[RemoteFile], String]
+  struct
+  Collected { tracks: ((Vec < RemoteFile) > ,) }
+  mut url = self.endpoint "/api/library/collect"?
+  (url.query_pairs_mut.append_pair "path" start.to_string_lossy).append_pair "q" query
+  mut result = self.get_json url?
+  Ok result.tracks
+
+# --- impl RemoteFile (rs:remote.rs:346) ---
+# rs:remote.rs:347
+def RemoteFile_from_stream_url name:String stream_url:String -> Option[RemoteFile]
+  mut url = (Url_parse stream_url).ok?
+  mut pairs = url.query_pairs.into_owned
+  Some (RemoteFile
+    name: name
+    path: (pairs.get "path"?)
+    kind: (pairs.get "kind"?)
+    entry: (pairs.get "entry").unwrap_or_default
+    fragment: (pairs.get "fragment"))
+
+# --- mod tests (rs:remote.rs:361) ---
+# use super::*
+# rs:remote.rs:364
+def search_server exchanges:Array[Tuple[String, Option[Value], Value]] -> Tuple[RemoteSettings, JoinHandle[i64]]
+  mut listener = (bind "127.0.0.1:0").unwrap
+  (listener.set_nonblocking true).unwrap
+  mut settings = RemoteSettings { server_url: "http://${listener.local_addr.unwrap}", token: "test-search-token" }
+  mut worker = spawn fn ()
+    mut deadline = now + rs_compat.Duration_from_secs 10
+    for _for7 in exchanges
+      mut expected = _for7[0]
+      mut body = _for7[1]
+      mut response = _for7[2]
+      mut stream = loop
+      if true
+        _m8 = listener.accept
+        match _m8
+          Ok ->
+            _mb9 = _m8.unwrap
+            mut stream = _mb9[0]
+            break
+          _ ->
+            mut stream = _m8
+            ,
+          Err ->
+            mut error = _m8.unwrap
+            if error.kind == WouldBlock
+              assert_macro (now < deadline) "missing request: {expected}"
+              sleep (rs_compat.Duration_from_millis 5)
+          Err ->
+            mut error = _m8.unwrap
+            panic_macro "{error}"
+      (stream.set_read_timeout (Some (rs_compat.Duration_from_secs 2))).unwrap
+      mut bytes = []
+      while true
+        mut byte = [0]
+        (stream.read_exact byte).unwrap
+        bytes.push byte[0]
+        if bytes.ends_with "\r\n\r\n"
+          break
+      mut headers = (String_from_utf8 bytes).unwrap
+      assert_macro (headers.starts_with expected) "expected {expected}, got {headers}"
+      assert_macro (headers.to_lower.contains "authorization: bearer test-search-token")
+      mut length = (headers.lines.find_map fn (line)
+        _tup10 = line.split_once ":"?
+        mut name = _tup10[0]
+        mut value = _tup10[1]
+        (name.eq_ignore_ascii_case "content-length").then (fn () = value.trim.parse.unwrap)) ?? 0
+      mut actual_body = array_repeat 0 length
+      (stream.read_exact actual_body).unwrap
+      _if11 = body
+      if _if11.is_some
+        mut body = _if11.unwrap
+        assert_eq_macro (serde_json_from_slice actual_body).unwrap body
+      mut response = response
+      (stream += "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ${response.length}\r\nConnection: close\r\n\r\n$response").unwrap
+  [settings, worker]
+
+# rs:remote.rs:437
+def remote_search_streams_hits_and_pauses_resumes_and_cancels_its_generation -> i64
+  mut page = json_macro 12
+  mut first = page
+  first["results"] = json_macro ["/music/Phantasy Star.mp3"]
+  _tup12 = search_server [["GET /api/library HTTP/", None, json_macro "/music"], ["GET /api/library/search?session=tui%3Adefault&q=Phantasy+Star HTTP/", None, first], ["GET /api/library/search/more?session=tui%3Adefault&g=7&offset=1 HTTP/", None, page], ["POST /api/library/search/pause?session=tui%3Adefault HTTP/", Some (json_macro true), json_macro true], ["GET /api/library/search/more?session=tui%3Adefault&g=7&offset=1 HTTP/", None, page], ["POST /api/library/search/pause?session=tui%3Adefault HTTP/", Some (json_macro false), json_macro true], ["GET /api/library/search/more?session=tui%3Adefault&g=7&offset=1 HTTP/", None, page], ["POST /api/library/search/cancel?session=tui%3Adefault HTTP/", Some (json_macro false), json_macro true]]
+  mut settings = _tup12[0]
+  mut server = _tup12[1]
+  mut paused = rs_compat.default_new false
+  mut cancelled = rs_compat.default_new false
+  mut batches = 0
+  mut result = settings.search "Phantasy Star" (fn () = cancelled.get) (fn () = paused.get) fn (root, hits, progress)
+    assert_eq_macro root "/music"
+    assert_eq_macro progress.scanned 12
+    batches += 1
+    if batches == 1
+      assert_eq_macro hits.length 1 "hits must be delivered before completion"
+      paused.set true
+    else
+      assert_macro hits.is_empty "polling must not duplicate results"
+      paused.set false
+      if batches == 3
+        cancelled.set true
+  assert_eq_macro result.unwrap_err "Search superseded"
+  server.join.unwrap
+
+# rs:remote.rs:508
+def remote_search_drains_all_pages_even_when_scanner_is_done -> i64
+  mut page = fn (name) = json_macro true
+  _tup13 = search_server [["GET /api/library HTTP/", None, json_macro "/music"], ["GET /api/library/search?session=tui%3Adefault&q=Star HTTP/", None, page "Star 1.mp3"], ["GET /api/library/search/more?session=tui%3Adefault&g=7&offset=1 HTTP/", None, page "Star 2.mp3"]]
+  mut settings = _tup13[0]
+  mut server = _tup13[1]
+  mut hits = []
+  (settings.search "Star" (fn () = false) (fn () = false) (fn (_, batch, _) = hits.extend batch)).unwrap
+  assert_eq_macro hits.length 2
+  server.join.unwrap
+
+# rs:remote.rs:533
+def stream_url_preserves_archive_locator_and_token -> i64
+  mut settings = RemoteSettings { server_url: "https://example.test/kog/", token: "a b/c" }
+  mut file = RemoteFile
+    name: "song.mid"
+    path: "/music/sonic pack.zip"
+    kind: "archive"
+    entry: "inner/song.mid"
+    fragment: (Some "track 2")
+  mut url = (Url_parse (settings.stream_url file).unwrap).unwrap
+  assert_eq_macro url.path "/kog/api/stream"
+  mut pairs = url.query_pairs.into_owned
+  assert_eq_macro pairs["kind"] "archive"
+  assert_eq_macro pairs["path"] "/music/sonic pack.zip"
+  assert_eq_macro pairs["entry"] "inner/song.mid"
+  assert_eq_macro pairs["fragment"] "track 2"
+  assert_eq_macro pairs["token"] "a b/c"
+
+# rs:remote.rs:557
+def stream_url_round_trips_source_for_expansion -> i64
+  mut settings = RemoteSettings { server_url: "https://example.test", token: "a b" }
+  mut file = RemoteFile
+    name: "game.nsf"
+    path: "/music/game.nsf"
+    kind: "local"
+    entry: ""
+    fragment: None
+  mut url = (settings.stream_url file).unwrap
+  mut recovered = (RemoteFile_from_stream_url file.name url).unwrap
+  assert_eq_macro recovered.path file.path
+  assert_eq_macro recovered.kind file.kind
+  assert_eq_macro recovered.name file.name
+

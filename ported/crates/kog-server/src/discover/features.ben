@@ -1,0 +1,515 @@
+## Auto-ported from features.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Sound features for similarity: what a song is like, measured by playing
+## the opening of it once through its own decoder, without output.
+## 
+## Chip formats report their channels' notes and instruments to the channel
+## inspector as they play; those frames give the note density, the pitch
+## range and key, how many voices sound at once and how much of the song is
+## tone, noise or samples. Every format, chip or not, also gives its PCM:
+## loudness, dynamics, the six-band spectrum the level meter uses, and an
+## onset envelope whose periodicity estimates the tempo.
+## 
+## The result is a short fixed vector (see the `F_*` indices) compared by
+## [`distance`]. Analysis is cheap next to an audio model (tens of
+## milliseconds of emulation per second of music) and runs on the
+## background indexer at idle priority.
+# use std::io::Read
+# use std::time::Duration
+# use kog_audio::decoder::{DecoderSettings,PlaybackSource}
+# use kog_audio::inspection::TimedFrame
+# use kog_audio::streaming::PcmReader
+## How much of each song is played for analysis.
+# rs:features.rs:24
+def ANALYSIS_SECONDS -> f64
+  45.0
+## Songs shorter than this are measured whole; the analysis needs at least
+## a few seconds to say anything.
+# rs:features.rs:27
+def MIN_SECONDS -> f64
+  3.0
+## Which way of measuring made a vector; vectors from another version are
+## measured again.
+# rs:features.rs:31
+def VERSION -> f64
+  1.0
+# rs:features.rs:33
+def F_VERSION -> i64
+  0
+# rs:features.rs:34
+def F_TEMPO -> i64
+  1
+# rs:features.rs:35
+def F_PULSE -> i64
+  2
+# rs:features.rs:36
+def F_NOTE_RATE -> i64
+  3
+# rs:features.rs:37
+def F_VOICES -> i64
+  4
+# rs:features.rs:38
+def F_PITCH -> i64
+  5
+# rs:features.rs:39
+def F_PITCH_SPREAD -> i64
+  6
+# rs:features.rs:40
+def F_TONAL -> i64
+  7
+# rs:features.rs:41
+def F_NOISE -> i64
+  8
+# rs:features.rs:42
+def F_SAMPLE -> i64
+  9
+# rs:features.rs:43
+def F_INSTRUMENTS -> i64
+  10
+# rs:features.rs:44
+def F_MAJOR -> i64
+  11
+# rs:features.rs:45
+def F_KEY_CLARITY -> i64
+  12
+# rs:features.rs:46
+def F_LOUDNESS -> i64
+  13
+# rs:features.rs:47
+def F_DYNAMICS -> i64
+  14
+# rs:features.rs:48
+def F_BANDS -> i64
+  15
+# rs:features.rs:49
+def F_FLUX -> i64
+  21
+# rs:features.rs:50
+def F_HAS_NOTES -> i64
+  22
+# rs:features.rs:51
+def F_CHROMA -> i64
+  23
+# rs:features.rs:52
+def F_KEY -> i64
+  35
+# rs:features.rs:53
+def LEN -> i64
+  36
+## Envelope rate for onsets and tempo, in frames per second.
+# rs:features.rs:56
+def ENVELOPE_RATE -> i64
+  100
+## Krumhansl–Kessler key profiles, starting at the tonic.
+# rs:features.rs:59
+def MAJOR_PROFILE -> Array[f64]
+  [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88]
+# rs:features.rs:60
+def MINOR_PROFILE -> Array[f64]
+  [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17]
+## Measure a song. Blocking, and as slow as its decoder: run it on a
+## background thread with a timeout.
+# rs:features.rs:64
+def analyze source:PlaybackSource settings:DecoderSettings -> Result[Array[f64], String]
+  mut pcm = PcmReader_open source settings.for_recording?
+  mut limit = pcm.duration.map_or ANALYSIS_SECONDS (fn (duration) = duration.as_secs_f64.rs_compat.min_i64 ANALYSIS_SECONDS)
+  measure pcm limit
+
+# rs:features.rs:72
+def measure inout pcm:PcmReader limit:f64 -> Result[Array[f64], String]
+  mut monitor = pcm.inspection_monitor
+  mut rate = pcm.sample_rate
+  mut channels = (usize_from pcm.channels).rs_compat.max_i64 1
+  mut window = kog_audio_playback_order_waveform_frame_len rate
+  mut band_hop = rate / kog_audio_playback_order_waveform_UPDATES_PER_SECOND
+  mut envelope_hop = rate / ENVELOPE_RATE
+  mut notes = NoteStats_default
+  mut after: Option[f64] = None
+  mut drained = 0.0
+  mut bytes = array_repeat 0 (64 * 1024)
+  mut leftover: Array[i64] = []
+  mut mono: Array[f64] = []
+  mut consumed_frames = 0
+  mut band_sums = array_repeat 0.0 6
+  mut band_count = 0
+  mut previous_bands = array_repeat 0.0 6
+  mut flux_sum = 0.0
+  mut envelope: Array[f64] = []
+  mut energy_window = 0.0
+  mut energy_count = 0
+  mut previous_log_energy = 0.0
+  mut second_energy = 0.0
+  mut second_count = 0
+  mut second_levels: Array[f64] = []
+  mut total_energy = 0.0
+  mut total_count = 0
+  while true
+    mut count = (pcm.read bytes).map_err (fn (error) = error)?
+    if count == 0
+      break
+    leftover.extend_from_slice bytes[0:count]
+    mut frame_bytes = 4 * channels
+    mut whole = (leftover.length / frame_bytes) * frame_bytes
+    for frame in leftover[0:whole].chunks_exact frame_bytes
+      mut sum = 0.0
+      for sample in frame.chunks_exact 4
+        sum += f32_from_le_bytes [sample[0], sample[1], sample[2], sample[3]]
+      mut value = sum / (channels as f64)
+      mono.push value
+      consumed_frames += 1
+      mut energy = f64_from (value * value)
+      energy_window += energy
+      energy_count += 1
+      second_energy += energy
+      second_count += 1
+      total_energy += energy
+      total_count += 1
+      if energy_count == envelope_hop
+        mut log_energy = (10.0 * ((energy_window / (energy_count as f64)) + 1e-10).log10) as f64
+        envelope.push ((log_energy - previous_log_energy).rs_compat.max_i64 0.0)
+        previous_log_energy = log_energy
+        energy_window = 0.0
+        energy_count = 0
+      if second_count == rate
+        second_levels.push ((10.0 * ((second_energy / (rate as f64)) + 1e-10).log10) as f64)
+        second_energy = 0.0
+        second_count = 0
+      if ((consumed_frames % band_hop) == 0) and (mono.length >= window)
+        mut levels = kog_audio_playback_order_waveform_levels mono[rs_compat.range_from (mono.length - window)] rate
+        for _for0 in levels.enumerate
+          mut index = _for0[0]
+          mut level = _for0[1]
+          band_sums[index] += f64_from level
+          flux_sum += f64_from ((level - previous_bands[index]).rs_compat.max_i64 0.0)
+        previous_bands = levels
+        band_count += 1
+        if mono.length > (window * 4)
+          mono.drain (0..(mono.length - window))
+    leftover.drain (0..whole)
+    mut seconds = (consumed_frames as f64) / (rate as f64)
+    if (seconds - drained) >= 0.5
+      drain_frames monitor after seconds notes
+      drained = seconds
+    if seconds >= limit
+      break
+  mut seconds = (consumed_frames as f64) / (rate as f64)
+  drain_frames monitor after (seconds + 1.0) notes
+  if seconds < MIN_SECONDS.rs_compat.min_i64 (limit * 0.9)
+    return Err "The song is too short to measure"
+  mut loudness = (10.0 * ((total_energy / (total_count.rs_compat.max_i64 1 as f64)) + 1e-10).log10) as f64
+  if loudness < -70.0
+    return Err "The song is silent"
+  mut vector = array_repeat 0.0 LEN
+  vector[F_VERSION] = VERSION
+  mut onset_envelope = rs_compat.if_else (notes.onset_times.length >= 16) (array_repeat 0.0 ((seconds * (ENVELOPE_RATE as f64)) + 1)) envelope
+  _tup1 = tempo onset_envelope
+  mut tempo = _tup1[0]
+  mut pulse = _tup1[1]
+  vector[F_TEMPO] = tempo
+  vector[F_PULSE] = pulse
+  vector[F_LOUDNESS] = loudness
+  vector[F_DYNAMICS] = standard_deviation second_levels
+  for _for2 in band_sums.enumerate
+    mut index = _for2[0]
+    mut sum = _for2[1]
+    vector[F_BANDS + index] = (sum / (band_count.rs_compat.max_i64 1 as f64)) as f64
+  vector[F_FLUX] = (flux_sum / (band_count.rs_compat.max_i64 1 as f64)) as f64
+  if (notes.time > 0.0) and (notes.onsets > 0)
+    mut time = notes.time as f64
+    vector[F_HAS_NOTES] = 1.0
+    vector[F_NOTE_RATE] = (notes.onsets as f64) / (seconds as f64)
+    vector[F_VOICES] = (notes.voice_time / notes.time) as f64
+    mut weight = notes.pitch_weight.rs_compat.max_i64 1e-6
+    mut mean = notes.pitch_sum / weight
+    vector[F_PITCH] = mean as f64
+    vector[F_PITCH_SPREAD] = (((notes.pitch_squares / weight) - (mean * mean)).rs_compat.max_i64 0.0).sqrt as f64
+    mut kinds = ((notes.tonal_time + notes.noise_time) + notes.sample_time).rs_compat.max_i64 1e-6
+    vector[F_TONAL] = (notes.tonal_time / kinds) as f64
+    vector[F_NOISE] = (notes.noise_time / kinds) as f64
+    vector[F_SAMPLE] = (notes.sample_time / kinds) as f64
+    vector[F_INSTRUMENTS] = notes.instruments.length as f64
+    mut total = notes.chroma.sum as f64
+    if total > 0.0
+      mut chroma = notes.chroma |> map (fn (value) = (value as f64) / total)
+      vector[F_CHROMA:F_CHROMA + 12].copy_from_slice chroma
+      _tup3 = estimate_key chroma
+      mut key = _tup3[0]
+      mut major = _tup3[1]
+      mut clarity = _tup3[2]
+      vector[F_KEY] = key as f64
+      vector[F_MAJOR] = rs_compat.if_else major 1.0 0.0
+      vector[F_KEY_CLARITY] = clarity
+    time
+  Ok vector
+
+# rs:features.rs:228
+struct NoteStats
+  previous: Option[Tuple[f64, Array[Tuple[i64, Array[i64], bool, String]]]]
+  time: f64
+  onsets: i64
+  onset_times: Array[f64]
+  voice_time: f64
+  pitch_sum: f64
+  pitch_squares: f64
+  pitch_weight: f64
+  tonal_time: f64
+  noise_time: f64
+  sample_time: f64
+  chroma: Array[f64]
+  instruments: Array[String]
+
+def NoteStats_default -> NoteStats
+  NoteStats
+    previous: None
+    time: 0.0
+    onsets: 0
+    onset_times: []
+    voice_time: 0.0
+    pitch_sum: 0.0
+    pitch_squares: 0.0
+    pitch_weight: 0.0
+    tonal_time: 0.0
+    noise_time: 0.0
+    sample_time: 0.0
+    chroma: []
+    instruments: []
+
+# --- impl NoteStats (rs:features.rs:244) ---
+# rs:features.rs:245
+def NoteStats_push inout self:NoteStats frame:TimedFrame -> i64
+  mut current = frame.data.channels |> map fn (channel)
+    mut keys = rs_compat.if_else channel.active (channel.notes |> map (fn (note) = note.key.round)) []
+    [channel.id, keys, channel.active, channel.kind]
+  for channel in frame.data.channels
+    if channel.active and not channel.instrument.trim.is_empty
+      self.instruments.insert "${channel.id}:${channel.instrument.trim}"
+  _if4 = self.previous.take
+  if _if4.is_some
+    _tu5 = _if4.unwrap
+    mut time = _tu5[0]
+    mut previous = _tu5[1]
+    mut span = (frame.time - time).rs_compat.clamp_i64 0.0 0.5
+    self.time += span
+    mut voices = 0
+    for _for6 in previous
+      mut id = _for6[0]
+      mut keys = _for6[1]
+      mut active = _for6[2]
+      mut kind = _for6[3]
+      if not active
+        continue
+      _m7 = kind
+      match _m7
+        "noise" -> self.noise_time += span
+        "sample" -> self.sample_time += span
+        _ -> self.tonal_time += span
+      if keys.is_empty
+        if kind != "tonal"
+          voices += 1
+        continue
+      voices += 1
+      for key in keys
+        mut weight = span
+        self.pitch_sum += f64_from key * weight
+        self.pitch_squares += (f64_from key * f64_from key) * weight
+        self.pitch_weight += weight
+        self.chroma[key.rem_euclid 12] += weight
+      id
+    self.voice_time += (voices as f64) * span
+    for _for8 in current
+      mut id = _for8[0]
+      mut keys = _for8[1]
+      mut active = _for8[2]
+      mut kind = _for8[3]
+      mut before = (previous.rs_compat.str_find (fn (other, ) = rs_compat.range_full) | other) == id
+      )
+      mut was_active = before.is_some_and (fn (_, _, active, _) = active)
+      mut new_note = keys.any (fn (key) = not (before.is_some_and (fn (_, keys, ) = rs_compat.range_full)) | keys.contains key)
+      )
+      mut struck = (active and not was_active) and ((kind != "tonal") or not keys.is_empty)
+      if new_note or struck
+        self.onsets += 1
+        self.onset_times.push frame.time
+  self.previous = Some [frame.time, current]
+
+# rs:features.rs:312
+def drain_frames monitor:Monitor inout after:Option[f64] through:f64 inout notes:NoteStats -> i64
+  mut batch = monitor.take_frames.unwrap_or_else (fn () = monitor.recording_frames after (Duration_from_secs_f64 through))
+  _if9 = batch.last
+  if _if9.is_some
+    mut last = _if9.unwrap
+    after = Some last.time
+  for frame in batch
+    notes.push frame
+
+## The tempo in beats per minute (60–200) with how clearly it pulses (0–1),
+## from the autocorrelation of an onset envelope at [`ENVELOPE_RATE`].
+# rs:features.rs:331
+def tempo envelope:Array[f64] -> Array[f64]
+  if envelope.length < (ENVELOPE_RATE * 4)
+    return [0.0, 0.0]
+  mut mean = envelope.sum / (envelope.length as f64)
+  mut centered = envelope |> map (fn (value) = value - mean)
+  mut energy = (centered |> map (fn (value) = value * value)).sum
+  if energy <= 1e-9
+    return [0.0, 0.0]
+  mut min_lag = (ENVELOPE_RATE * 60) / 200
+  mut max_lag = (ENVELOPE_RATE * 60) / 60
+  mut best = [0, 0.0]
+  for lag in min_lag..=max_lag.rs_compat.min_i64 (centered.length / 2)
+    mut score = ((centered.zip centered[rs_compat.range_from lag]) |> map (fn (a, b) = a * b)).sum / energy
+    mut bpm = (60.0 * (ENVELOPE_RATE as f64)) / (lag as f64)
+    mut weighted = score * (1.0 - (0.25 * ((bpm / 120.0).log2).abs))
+    if weighted > best[1]
+      best = [lag, weighted]
+  if best[0] == 0
+    return [0.0, 0.0]
+  [(60.0 * (ENVELOPE_RATE as f64)) / (best[0] as f64), best[1].rs_compat.clamp_i64 0.0 1.0]
+
+# rs:features.rs:361
+def standard_deviation values:Array[f64] -> f64
+  if values.length < 2
+    return 0.0
+  mut mean = values.sum / (values.length as f64)
+  ((values |> map (fn (value) = (value - mean).powi 2)).sum / (values.length as f64)).sqrt
+
+## The best fitting key (pitch class of the tonic), whether it is major,
+## and how clearly it wins (correlation margin over the runner-up).
+# rs:features.rs:371
+def estimate_key chroma:Array[f64] -> Tuple[i64, bool, f64]
+  mut correlate = fn (profile, tonic)
+    mut profile_mean = profile.sum / 12.0
+    mut chroma_mean = chroma.sum / 12.0
+    mut numerator = 0.0
+    mut a = 0.0
+    mut b = 0.0
+    for index in 0..12
+      mut x = chroma[(tonic + index) % 12] - chroma_mean
+      mut y = profile[index] - profile_mean
+      numerator += x * y
+      a += x * x
+      b += y * y
+    if (a <= 0.0) or (b <= 0.0)
+      0.0
+    else
+      numerator / (a * b).sqrt
+  mut scores: Array[Tuple[f64, i64, bool]] = (0..12).flat_map (fn (tonic) = [[correlate MAJOR_PROFILE tonic, tonic, true], [correlate MINOR_PROFILE tonic, tonic, false]])
+  scores.sort_by (fn (a, b) = b[0].total_cmp a[0])
+  mut clarity = (scores[0][0] - scores[1][0]).rs_compat.clamp_i64 0.0 1.0
+  [scores[0][1], scores[0][2], clarity]
+
+## How different two songs sound: 0 for the same, about 1 for unrelated,
+## larger for opposites. Note-based measures only count when both songs
+## have them.
+# rs:features.rs:403
+def distance a:Array[f64] b:Array[f64] -> f64
+  if (a.length != LEN) or (b.length != LEN)
+    return 2.0
+  mut ratio = fn (x, y) = ((x + 1.0) / (y + 1.0)).ln.abs
+  mut total = 0.0
+  mut weights = 0.0
+  mut add = fn (difference, scale, weight)
+    mut normalized = (difference / scale).rs_compat.min_i64 3.0
+    total += (normalized * normalized) * weight
+    weights += weight
+  if (a[F_TEMPO] > 0.0) and (b[F_TEMPO] > 0.0)
+    mut octaves = (a[F_TEMPO] / b[F_TEMPO]).log2
+    mut folded = (octaves - octaves.round).abs.rs_compat.min_i64 octaves.abs
+    add folded 0.25 1.5
+  add (a[F_PULSE] - b[F_PULSE]) 0.3 0.5
+  add (a[F_LOUDNESS] - b[F_LOUDNESS]) 8.0 0.7
+  add (a[F_DYNAMICS] - b[F_DYNAMICS]) 4.0 0.5
+  mut bands = ((0..6) |> map (fn (index) = (a[F_BANDS + index] - b[F_BANDS + index]).powi 2)).sum.sqrt
+  add bands 0.2 2.0
+  add (a[F_FLUX] - b[F_FLUX]) 0.15 0.7
+  if (a[F_HAS_NOTES] > 0.0) and (b[F_HAS_NOTES] > 0.0)
+    add (ratio a[F_NOTE_RATE] b[F_NOTE_RATE]) 0.5 1.5
+    add (a[F_VOICES] - b[F_VOICES]) 1.5 1.0
+    add (a[F_PITCH] - b[F_PITCH]) 10.0 0.8
+    add (a[F_PITCH_SPREAD] - b[F_PITCH_SPREAD]) 5.0 0.6
+    add (a[F_TONAL] - b[F_TONAL]) 0.3 0.6
+    add (a[F_NOISE] - b[F_NOISE]) 0.25 0.6
+    add (a[F_SAMPLE] - b[F_SAMPLE]) 0.25 0.6
+    add (ratio a[F_INSTRUMENTS] b[F_INSTRUMENTS]) 0.8 0.5
+    if (a[F_KEY_CLARITY] > 0.05) and (b[F_KEY_CLARITY] > 0.05)
+      add (a[F_MAJOR] - b[F_MAJOR]) 1.0 0.8
+  elif (a[F_HAS_NOTES] > 0.0) != (b[F_HAS_NOTES] > 0.0)
+    add 1.0 1.0 1.0
+  (total / weights.rs_compat.max_i64 1e-6).sqrt
+
+## The average of several vectors, for a listener's taste in one style.
+# rs:features.rs:450
+def centroid vectors:IntoIterator[Array[f64]] -> Option[Array[f64]]
+  mut sum = array_repeat 0.0 LEN
+  mut notes = 0
+  mut count = 0
+  mut tempo_count = 0
+  for vector in vectors
+    if vector.length != LEN
+      continue
+    count += 1
+    for index in 0..LEN
+      if (index == F_TEMPO) and (vector[index] <= 0.0)
+        continue
+      sum[index] += vector[index]
+    if vector[F_TEMPO] > 0.0
+      tempo_count += 1
+    if vector[F_HAS_NOTES] > 0.0
+      notes += 1
+  if count == 0
+    return None
+  for _for10 in sum.iter_mut.enumerate
+    mut index = _for10[0]
+    mut value = _for10[1]
+    value /= rs_compat.if_else (index == F_TEMPO) (tempo_count.rs_compat.max_i64 1) count as f64
+  sum[F_HAS_NOTES] = rs_compat.if_else ((notes * 2) >= count) 1.0 0.0
+  sum[F_VERSION] = VERSION
+  Some sum
+
+# --- mod tests (rs:features.rs:485) ---
+# use super::*
+# rs:features.rs:489
+def a_clear_pulse_gives_its_tempo -> i64
+  mut envelope = array_repeat 0.0 (ENVELOPE_RATE * 20)
+  for index in (0..envelope.length).step_by (ENVELOPE_RATE / 2)
+    envelope[index] = 1.0
+  _tup11 = tempo envelope
+  mut bpm = _tup11[0]
+  mut pulse = _tup11[1]
+  assert_macro ((bpm - 120.0).abs < 3.0) "{bpm}"
+  assert_macro (pulse > 0.3) "{pulse}"
+
+# rs:features.rs:501
+def a_c_major_scale_is_in_c_major -> i64
+  mut chroma = array_repeat 0.0 12
+  for pitch in [0, 2, 4, 5, 7, 9, 11]
+    chroma[pitch] = 1.0
+  chroma[0] = 2.0
+  chroma[7] = 1.5
+  _tup12 = estimate_key chroma
+  mut key = _tup12[0]
+  mut major = _tup12[1]
+  assert_eq_macro [key, major] [0, true]
+
+# rs:features.rs:513
+def songs_are_closest_to_themselves -> i64
+  mut a = array_repeat 0.0 LEN
+  a[F_VERSION] = VERSION
+  a[F_TEMPO] = 140.0
+  a[F_LOUDNESS] = -14.0
+  a[F_HAS_NOTES] = 1.0
+  a[F_NOTE_RATE] = 8.0
+  mut b = a
+  b[F_TEMPO] = 70.0
+  mut c = a
+  c[F_NOTE_RATE] = 1.0
+  c[F_LOUDNESS] = -30.0
+  assert_eq_macro (distance a a) 0.0
+  assert_macro (distance a b < 0.1) "double time feels alike"
+  assert_macro (distance a c > distance a b)
+

@@ -1,0 +1,203 @@
+## Auto-ported from RemoteBrowser.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls
+# qml_import QtQuick . Layouts
+# qml:RemoteBrowser.qml:13 (Window)
+ui.Window
+  palette:
+    # qml:RemoteBrowser.qml:14 (KogPalette)
+    ui.KogPalette
+  id = root
+  mut app: Any = None
+  # signal openPlayer()
+  mut settingsFile: Any = connection.fileName
+  connected: bool = serverUrl.length > 0
+  scheme: String = tlsMode == = "off" ? "http" : "https"
+  baseUrl: String = serverUrl.replace(/ \ / + $ /, "")
+  mut serverUrl: String = connection.serverUrl
+  mut token: String = connection.token
+  mut codec: String = connection.codec
+  mut tlsMode: String = connection.tlsMode
+  mut authMode: String = connection.authMode
+  mut username: String = connection.username
+  mut password: String = connection.password
+  mut currentPath: String = "" Breadcrumb of visited paths, so Up is exact instead of string surgery.
+  mut pathStack: Any = []
+  mut directories: Any = []
+  mut files: Any = []
+  mut statusText: String = qsTr("Enter your server address and connect.")
+  mut busy: bool = false
+  # qml:RemoteBrowser.qml:40
+  def base64 value:Any -> Any
+    { return Qt.btoa(value) }
+  # qml:RemoteBrowser.qml:44
+  def request path:Any onSuccess:Any -> Any
+    { const xhr = new XMLHttpRequest() const url = root.baseUrl + path xhr.open("GET", url) if(root.authMode == = "basic" and root.username.length > 0) xhr.setRequestHeader("Authorization", "Basic " + base64(root.username + ":" + root.password)) else if(root.token.length > 0) xhr.setRequestHeader("Authorization", "Bearer " + root.token) root.busy = true xhr.onreadystatechange = function() { if(xhr.readyState != = XMLHttpRequest.DONE) return root.busy = false if(xhr.status == = 401) { root.statusText = qsTr("Authentication failed — check the token or password.") return } if(xhr.status != = 200) { root.statusText = qsTr("Request failed (%1)").arg(xhr.status) return } try { onSuccess(JSON.parse(xhr.responseText)) } catch(error) { root.statusText = qsTr("Unexpected response from the server.") } } xhr.send() }
+  # qml:RemoteBrowser.qml:74
+  def connect -> Any
+    { if(!connected) { statusText = qsTr("Enter your server address first.") return } connection.serverUrl = serverUrl connection.token = token connection.codec = codec connection.tlsMode = tlsMode request("/api/version", function(payload) { root.statusText = qsTr("Connected to Kog %1").arg(payload.version) root.pathStack =[] root.browse("") }) }
+  # qml:RemoteBrowser.qml:91
+  def browse path:Any fromStack:Any -> Any
+    { const query = path.length > 0 ? "?path=" + encodeURIComponent(path) : "" request("/api/library" + query, function(payload) { if(fromStack != = true and root.currentPath.length > 0 and root.currentPath != = payload.path) root.pathStack = root.pathStack.concat([root.currentPath]) root.currentPath = payload.path root.directories = payload.directories or[] root.files = payload.files or[] }) }
+  # qml:RemoteBrowser.qml:103
+  def goUp -> Any
+    { if(root.pathStack.length == = 0) return const stack = root.pathStack.slice() const previous = stack.pop() root.pathStack = stack root.browse(previous, true) }
+  # qml:RemoteBrowser.qml:112
+  def streamUrlFor file:Any -> Any
+    { const codec = root.codec.length > 0 ? root.codec : "aac" const fragment = file.fragment ? "&fragment=" + encodeURIComponent(file.fragment) : "" return root.baseUrl + "/api/stream?kind=local&path=" + encodeURIComponent(file.path) + "&codec=" + codec + fragment }
+  # qml:RemoteBrowser.qml:119
+  def queue file:Any -> Any
+    { root.app.enqueue_url(streamUrlFor(file)) root.statusText = qsTr("Queued %1").arg(file.name) }
+  # qml:RemoteBrowser.qml:124
+  def queueAll -> Any
+    { for(const file of root.files) root.app.enqueue_url(streamUrlFor(file)) root.statusText = qsTr("Queued %1 tracks").arg(root.files.length) }
+  objectName = "kogRemoteBrowser"
+  title = qsTr("Kog — Remote Library")
+  width = 520
+  height = 620
+  visible = false
+  color = palette.window
+  # qml:RemoteBrowser.qml:137 (SqliteSettings)
+  ui.SqliteSettings
+    app = root.app
+    id = connection
+    category = "RemoteServer"
+    mut serverUrl: String = ""
+    mut token: String = ""
+    mut username: String = ""
+    mut password: String = ""
+    mut authMode: String = "token"
+    mut codec: String = "aac"
+    mut tlsMode: String = "off"
+    values = ({ serverUrl : connection.serverUrl, token : connection.token, username : connection.username, password : connection.password, authMode : connection.authMode, codec : connection.codec, tlsMode : connection.tlsMode }
+  # qml:RemoteBrowser.qml:152 (ColumnLayout)
+  ui.Column
+    anchors.fill = parent
+    anchors.margins = 12
+    spacing = 8
+    # qml:RemoteBrowser.qml:157 (GridLayout)
+    ui.Grid
+      Layout.fillWidth = true
+      columns = 4
+      columnSpacing = 8
+      rowSpacing = 6
+      # qml:RemoteBrowser.qml:163 (Label)
+      ui.Label
+        text = qsTr("Server")
+      # qml:RemoteBrowser.qml:164 (TextField)
+      ui.TextField
+        id = urlField
+        Layout.fillWidth = true
+        Layout.columnSpan = 3
+        placeholderText = qsTr("https://my-desktop:8420")
+        text = root.serverUrl
+        selectByMouse = true
+        onTextChanged = root.serverUrl = text.trim()
+        onAccepted = root.connect()
+      # qml:RemoteBrowser.qml:175 (Label)
+      ui.Label
+        text = qsTr("Auth")
+      # qml:RemoteBrowser.qml:176 (MacComboBox)
+      ui.MacComboBox
+        Layout.preferredWidth = 110
+        model = [qsTr("Token"), qsTr("Password"), qsTr("None")]
+        currentIndex = root.authMode == = "basic" ? 1 :(root.authMode == = "none" ? 2 : 0)
+        onActivated = { connection.authMode =["token", "basic", "none"][currentIndex] root.authMode = connection.authMode }
+      # qml:RemoteBrowser.qml:185 (TextField)
+      ui.TextField
+        Layout.fillWidth = true
+        Layout.columnSpan = 2
+        visible = root.authMode != = "basic"
+        placeholderText = qsTr("API token")
+        text = root.token
+        echoMode = TextInput.Password
+        selectByMouse = true
+        onTextChanged = root.token = text.trim()
+      # qml:RemoteBrowser.qml:195 (TextField)
+      ui.TextField
+        Layout.fillWidth = true
+        visible = root.authMode == = "basic"
+        placeholderText = qsTr("Username")
+        text = root.username
+        selectByMouse = true
+        onTextChanged = root.username = text.trim()
+      # qml:RemoteBrowser.qml:203 (TextField)
+      ui.TextField
+        Layout.fillWidth = true
+        visible = root.authMode == = "basic"
+        placeholderText = qsTr("Password")
+        text = root.password
+        echoMode = TextInput.Password
+        selectByMouse = true
+        onTextChanged = root.password = text
+      # qml:RemoteBrowser.qml:213 (Label)
+      ui.Label
+        text = qsTr("Stream")
+      # qml:RemoteBrowser.qml:214 (MacComboBox)
+      ui.MacComboBox
+        id = codecBox
+        model = ["aac", "opus", "flac"]
+        currentIndex = Math.max(0, model.indexOf(root.codec))
+        onActivated = root.codec = model[currentIndex]
+      # qml:RemoteBrowser.qml:220 (Button)
+      ui.Button
+        text = qsTr("Connect")
+        enabled = !root.busy
+        onClicked = root.connect()
+      # qml:RemoteBrowser.qml:225 (Button)
+      ui.Button
+        text = qsTr("Queue All")
+        enabled = root.files.length > 0
+        onClicked = root.queueAll()
+    # qml:RemoteBrowser.qml:232 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      # qml:RemoteBrowser.qml:234 (Button)
+      ui.Button
+        text = qsTr("Up")
+        enabled = root.pathStack.length > 0
+        onClicked = root.goUp()
+      # qml:RemoteBrowser.qml:239 (Label)
+      ui.Label
+        Layout.fillWidth = true
+        text = root.currentPath.length > 0 ? root.currentPath : qsTr("Not connected")
+        elide = Text.ElideMiddle
+        color = root.palette.placeholderText
+      # qml:RemoteBrowser.qml:245 (BusyIndicator)
+      ui.BusyIndicator
+        running = root.busy
+        Layout.preferredWidth = 20
+        Layout.preferredHeight = 20
+    # qml:RemoteBrowser.qml:252 (ListView)
+    ui.List
+      id = entries
+      Layout.fillWidth = true
+      Layout.fillHeight = true
+      clip = true
+      model = { const rows =[] for(const directory of root.directories) rows.push({ name : directory.name, path : directory.path, isDir : true }) for(const file of root.files) rows.push({ name : file.name, path : file.path, isDir : false, fragment : file.fragment }) return rows }
+      delegate:
+        # qml:RemoteBrowser.qml:265 (ItemDelegate)
+        ui.ItemDelegate
+          mut modelData: Any = None
+          width = entries.width
+          text = (modelData.isDir ? "▸ " : "") + modelData.name
+          onClicked = { if(modelData.isDir) root.browse(modelData.path) else root.queue(modelData) }
+    # qml:RemoteBrowser.qml:278 (Label)
+    ui.Label
+      Layout.fillWidth = true
+      text = root.statusText
+      wrapMode = Text.WordWrap
+      color = root.palette.placeholderText
+    # qml:RemoteBrowser.qml:285 (RowLayout)
+    ui.Row
+      Layout.alignment = Qt.AlignRight
+      # qml:RemoteBrowser.qml:287 (Button)
+      ui.Button
+        text = qsTr("Show Player")
+        onClicked = root.openPlayer()
+      # qml:RemoteBrowser.qml:291 (Button)
+      ui.Button
+        text = qsTr("Close")
+        onClicked = root.hide()

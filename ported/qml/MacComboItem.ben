@@ -1,0 +1,67 @@
+## Auto-ported from MacComboItem.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls . Basic
+# qml:MacComboItem.qml:7 (ItemDelegate)
+ui.ItemDelegate
+  id = row
+  mut index: i64 = None
+  mut model: Any = None
+  mut combo: ComboBox = null
+  st: MacMenuStyle = combo and combo.popup and combo.popup.macStyle ? combo.popup.macStyle : ownStyle
+  # qml:MacComboItem.qml:13 (MacMenuStyle)
+  ui.MacMenuStyle
+    id = ownStyle
+    window = row.palette.window
+    highlight = row.palette.highlight
+  label: String = { if(!combo) return "" const m = row.model const role = combo.textRole if(role) { if(m and m[role] != = undefined) return String(m[role]) if(m and m.modelData and m.modelData[role] != = undefined) return String(m.modelData[role]) } if(m and m.modelData != = undefined) return String(m.modelData) return combo.textAt(index) }
+  current: bool = combo and combo.currentIndex == = index
+  lit: bool = enabled and combo and combo.highlightedIndex == = index
+  width = ListView.view ? ListView.view.width : implicitWidth
+  implicitWidth = st.gutter + lbl.implicitWidth + 2 * st.textInset
+  implicitHeight = st.rowHeight
+  padding = 0
+  leftPadding = 0
+  rightPadding = 0
+  topPadding = 0
+  bottomPadding = 0
+  hoverEnabled = true
+  highlighted = lit
+  background:
+    # qml:MacComboItem.qml:39 (Rectangle)
+    ui.Rect
+      radius = row.st.selectionRadius
+      color = row.st.accent
+      opacity = row.lit ? 1 : 0
+  textColor: String = !enabled ? st.fgDisabled : lit ? st.accentText : st.fg
+  contentItem:
+    # qml:MacComboItem.qml:45 (Item)
+    ui.Box
+      # qml:MacComboItem.qml:46 (Text)
+      ui.Label
+        x = Math.round(5 * row.st.pt) +(row.st.gutter - Math.round(5 * row.st.pt) - width) / 2 - 2
+        anchors.verticalCenter = parent.verticalCenter
+        anchors.verticalCenterOffset = 0.001
+        visible = row.current
+        text = "✓"
+        color = row.textColor
+        font.family = row.st.family
+        font.pixelSize = row.st.fontSize
+        font.weight = Font.DemiBold
+        renderType = Text.NativeRendering
+      # qml:MacComboItem.qml:58 (Text)
+      ui.Label
+        id = lbl
+        x = row.st.gutter + 0.001
+        width = parent.width - row.st.gutter - row.st.textInset
+        anchors.verticalCenter = parent.verticalCenter
+        anchors.verticalCenterOffset = 0.001
+        text = row.label
+        color = row.textColor
+        font.family = row.st.family
+        font.pixelSize = row.st.fontSize
+        font.letterSpacing = row.st.letterSpacing
+        elide = Text.ElideRight
+        textFormat = Text.PlainText
+        renderType = Text.NativeRendering

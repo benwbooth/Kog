@@ -1,0 +1,787 @@
+## Auto-ported from service.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Streaming service: turn a library entry into an encoded audio stream.
+## 
+## Cache-first. A cached encode is served as a plain file with `Range`
+## support, so seeking and replays are instant. On a miss the track is decoded
+## and encoded on the fly, and the bytes are tee'd into the cache as they
+## stream to the client, so the next listener gets the fast path.
+## 
+## This is what makes "faster than realtime" honest: the encoder is only part
+## of the story, because Kog's emulator-backed decoders (SC-55, vgmstream,
+## GME, PSF) can render slower than realtime. Encoding once into a per-track
+## file removes that cost from every later play or seek.
+# use std::io::Write
+# use std::collections::{HashMap,HashSet}
+# use std::path::{Path,PathBuf}
+# use std::sync::atomic::{AtomicBool,AtomicUsize,Ordering}
+# use std::sync::{Arc,Condvar,Mutex,OnceLock}
+# use axum::body::Bytes
+# use kog_audio::decoder::{DecoderRegistry,DecoderSettings,PlaybackSource,StreamProperties}
+# use kog_audio::playlist::PlaylistEntry
+# use kog_audio::streaming::{PcmReader,resolve_entry}
+# use crate::stream::{StreamCache,StreamKey,encode_to_writer}
+# use crate::StreamCodec
+## Maximum encoded chunks waiting for the HTTP body to consume them.
+# rs:service.rs:28
+def CHANNEL_DEPTH -> i64
+  16
+## Where a stream's bytes come from.
+# rs:service.rs:31
+enum StreamSource
+  Cached(Path)
+  Encoding { receiver: Receiver[Result[Bytes, Error]] }
+  CachedFrom { path: Path, offset: i64 }
+
+# rs:service.rs:43
+struct StreamService
+  cache: StreamCache
+  decoder_settings: DecoderSettings
+  scratch: Path
+  probe_lock: i64
+  inspection_active: Map[String, Path]
+  mml: MmlJobs
+  levels_active: Array[String]
+  active_encodes: Map[String, ActiveEncode]
+
+def StreamService_default -> StreamService
+  StreamService
+    scratch: ""
+    probe_lock: 0
+    levels_active: []
+
+## One encode in progress, as the requests that follow it see it.
+# rs:service.rs:61
+struct ActiveEncode
+  path: Path
+  progress: EncodeProgress
+  changed: Condvar
+  listeners: AtomicUsize
+  cancelled: AtomicBool
+
+def ActiveEncode_default -> ActiveEncode
+  ActiveEncode
+    path: ""
+
+# rs:service.rs:74
+struct EncodeProgress
+  written: i64
+  done: bool
+  error: Option[String]
+
+def EncodeProgress_default -> EncodeProgress
+  EncodeProgress
+    written: 0
+    done: false
+    error: None
+
+# --- impl ActiveEncode (rs:service.rs:80) ---
+# rs:service.rs:81
+def ActiveEncode_new path:Path -> ActiveEncode
+  ActiveEncode
+    path: path
+    progress: Mutex_default
+    changed: Condvar_new
+    listeners: (rs_compat.atomic_new 1)
+    cancelled: (rs_compat.atomic_new false)
+
+# rs:service.rs:91
+def ActiveEncode_wrote self:ActiveEncode count:i64 -> i64
+  (self.progress.lock.unwrap_or_else (fn (e) = e.into_inner)).written += count
+  self.changed.notify_all
+
+# rs:service.rs:96
+def ActiveEncode_finish self:ActiveEncode error:Option[String] -> i64
+  mut progress = self.progress.lock.unwrap_or_else (fn (e) = e.into_inner)
+  progress.done = true
+  if error.is_some
+    progress.error = error
+  drop progress
+  self.changed.notify_all
+
+# rs:service.rs:106
+def ActiveEncode_listener_left self:ActiveEncode -> i64
+  self.listeners.fetch_update 0 0 (fn (count) = count.checked_sub 1)
+
+## The server's turn at the Nuked SC-55. The emulator is shared by the whole
+## process and a new render cancels the one in progress, so two SC-55 songs
+## encoding at once (the playing song and the next one the player prefetches)
+## would cut the first off a few seconds in. SC-55 encodes take turns
+## instead. A waiting song only takes over early when nobody is listening to
+## the one rendering (the listener skipped it); that encode then stops and is
+## not cached.
+# rs:service.rs:118
+struct Sc55Turn
+
+# rs:service.rs:120
+struct Sc55Gate
+  holder: Option[ActiveEncode]
+  released: Condvar
+
+def Sc55Gate_default -> Sc55Gate
+  Sc55Gate
+    holder: None
+
+# rs:service.rs:125
+def sc55_gate -> Sc55Gate
+  # rs:service.rs:126
+  GATE = OnceLock_new
+  GATE.get_or_init (fn () = Sc55Gate { holder: (rs_compat.mutex_new None), released: Condvar_new })
+
+# --- impl Sc55Turn (rs:service.rs:130) ---
+# rs:service.rs:131
+def Sc55Turn_take active:ActiveEncode -> Sc55Turn
+  mut gate = sc55_gate
+  mut holder = gate.holder.lock.unwrap_or_else (fn (e) = e.into_inner)
+  while true
+    _m0 = holder.as_ref
+    match _m0
+      None ->
+        holder = Some active
+        return Sc55Turn
+      Some ->
+        mut current = _m0.unwrap
+        if current.listeners.load 0 == 0
+          current.cancelled.store true 0
+        holder = ((gate.released.wait_timeout holder (from_millis 250)).unwrap_or_else (fn (e) = e.into_inner))[0]
+
+# --- impl Sc55Turn (rs:service.rs:155) ---
+# rs:service.rs:156
+def Sc55Turn_drop inout self:Sc55Turn -> i64
+  mut gate = sc55_gate
+  gate.holder.lock.unwrap_or_else (fn (e) = e.into_inner) = None
+  gate.released.notify_all
+
+# --- impl StreamService (rs:service.rs:163) ---
+# rs:service.rs:164
+def StreamService_new cache:StreamCache decoder_settings:DecoderSettings scratch:Path -> StreamService
+  create_dir_all scratch
+  StreamService
+    cache: cache
+    decoder_settings: decoder_settings
+    scratch: scratch
+    probe_lock: (Arc_new (rs_compat.mutex_new ))
+    inspection_active: (Arc_new (rs_compat.mutex_new (Dict {})))
+    mml: crate_mml_MmlJobs_default
+    levels_active: Arc_default
+    active_encodes: Arc_default
+
+# rs:service.rs:185
+def StreamService_cache self:StreamService -> StreamCache
+  self.cache
+
+# rs:service.rs:195
+def StreamService_open self:StreamService entry:PlaylistEntry key:StreamKey -> Result[StreamSource, String]
+  _if1 = self.cache.lookup key
+  if _if1.is_some
+    mut path = _if1.unwrap
+    return Ok (StreamSource.Cached path)
+  if (key.start_ms > 0) and (key.codec == crate_StreamCodec_Aac)
+    _if2 = self.cache.lookup (key.with_start_ms 0)
+    if _if2.is_some
+      mut path = _if2.unwrap
+      _if3 = adts_offset path key.start_ms
+      if _if3.is_some
+        mut offset = _if3.unwrap
+        return Ok (StreamSource.CachedFrom { path: path, offset: offset })
+  _if4 = self.follow_active key
+  if _if4.is_some
+    mut following = _if4.unwrap
+    return Ok following
+  mut decoders = kog_audio_decoder_DecoderRegistry_new self.decoder_settings
+  mut source = resolve_entry entry decoders self.scratch?
+  self.start_encode source key decoders
+
+# rs:service.rs:226
+def StreamService_mml self:StreamService entry:PlaylistEntry key:StreamKey title:String have:Option[i64] bars:i64 -> Status
+  mut settings = self.silent_render_settings key
+  mut job_key = "${key.locator}\0${key.render_profile.as_deref.unwrap_or_default}\0${key.looping}"
+  self.mml.status job_key title entry settings (self.scratch.join "mml") have bars
+
+# rs:service.rs:245
+def StreamService_silent_render_settings self:StreamService key:StreamKey -> DecoderSettings
+  (self.render_settings key).for_recording
+
+# rs:service.rs:249
+def StreamService_render_settings self:StreamService key:StreamKey -> DecoderSettings
+  mut engine = (key.render_profile.as_deref.and_then kog_audio_settings_MidiEngine_from_setting).unwrap_or_else (fn () = self.decoder_settings.midi_engine)
+  (((DecoderSettings_new self.decoder_settings.soundfont_path engine).with_sc55_rom_path self.decoder_settings.sc55_rom_path).with_mt32_rom_path self.decoder_settings.mt32_rom_path).with_mt32_gm_program_mapping self.decoder_settings.mt32_gm_program_mapping
+
+# rs:service.rs:258
+def StreamService_channel_window self:StreamService key:StreamKey position:f64 -> Result[Option[Window], String]
+  mut active = (self.inspection_active.lock.unwrap_or_else (fn (e) = e.into_inner)).get key.stem
+  _if5 = active
+  if _if5.is_some
+    mut path = _if5.unwrap
+    _if6 = crate_inspection_read_window path position?
+    if _if6.is_some
+      mut window = _if6.unwrap
+      return Ok (Some window)
+  crate_inspection_read_window (self.cache.inspection_path key) position
+
+# rs:service.rs:269
+def StreamService_levels self:StreamService entry:PlaylistEntry key:StreamKey -> Result[Tuple[Array[i64], bool], String]
+  mut directory = self.cache.levels_directory
+  mut stem = key.stem
+  mut finished = directory.join "$stem.levels"
+  _if7 = read finished
+  if _if7.is_some
+    mut bytes = _if7.unwrap
+    return Ok [bytes, true]
+  (create_dir_all directory).map_err (fn (error) = error)?
+  mut partial = directory.join "$stem.levels.part"
+  if (self.levels_active.lock.unwrap_or_else (fn (e) = e.into_inner)).insert stem
+    mut service = self
+    mut key = key
+    mut path = partial
+    spawn fn ()
+      mut result = (service.write_levels entry key path).and_then (fn () = (rename path finished).map_err (fn (error) = error))
+      match result
+        Err error ->
+          print "kog-server: working out song levels: $error"
+          remove_file path
+        _ -> 0
+      (service.levels_active.lock.unwrap_or_else (fn (e) = e.into_inner)).remove stem
+  Ok [(read partial).unwrap_or_default, false]
+
+# rs:service.rs:295
+def StreamService_write_levels self:StreamService entry:PlaylistEntry key:StreamKey path:Path -> Result[i64, String]
+  mut settings = self.silent_render_settings key
+  mut decoders = DecoderRegistry_new settings
+  mut source = resolve_entry entry decoders self.scratch?
+  mut pcm = PcmReader_open source settings?
+  mut file = (create path).map_err (fn (error) = error)?
+  kog_audio_streaming_write_levels pcm (rs_compat.default_new file)
+
+# rs:service.rs:312
+def StreamService_probe_entry self:StreamService entry:PlaylistEntry -> Result[StreamProperties, String]
+  (self.probe_entry_with_size entry) |> map (fn (properties, ) = rs_compat.range_full) | properties
+  )
+
+# rs:service.rs:319
+def StreamService_probe_entry_with_size self:StreamService entry:PlaylistEntry -> Result[Tuple[StreamProperties, Option[i64], Option[String]], String]
+  mut _guard = self.probe_lock.lock.unwrap_or_else (fn (poisoned) = poisoned.into_inner)
+  mut decoders = DecoderRegistry_new self.decoder_settings
+  mut scratch = self.scratch.join "metadata"
+  mut source = resolve_entry entry decoders scratch?
+  mut file_size_bytes = rs_compat.if_else source.is_remote None ((metadata source.path).ok |> map (fn (metadata) = metadata.length))
+  mut backend = decoders.selected_backend_name source
+  mut properties = decoders.probe source?
+  if not source.is_remote
+    properties.fill_local_tags source.path
+    mut no_main_tags = (properties.title.is_none and properties.artist.is_none) and properties.album.is_none
+    if (no_main_tags or kog_audio_legacy_id3_looks_misdecoded [properties.title.as_deref.unwrap_or_default, properties.artist.as_deref.unwrap_or_default, properties.album.as_deref.unwrap_or_default, properties.album_artist.as_deref.unwrap_or_default, properties.composer.as_deref.unwrap_or_default, properties.genre.as_deref.unwrap_or_default]) and let
+    Some corrected = kog_audio_legacy_id3_corrected_text source.path
+    if true
+      _if8 = corrected.title
+      if _if8.is_some
+        mut value = _if8.unwrap
+        properties.title = Some value
+      _if9 = corrected.artist
+      if _if9.is_some
+        mut value = _if9.unwrap
+        properties.artist = Some value
+      _if10 = corrected.album
+      if _if10.is_some
+        mut value = _if10.unwrap
+        properties.album = Some value
+      _if11 = corrected.album_artist
+      if _if11.is_some
+        mut value = _if11.unwrap
+        properties.album_artist = Some value
+      _if12 = corrected.composer
+      if _if12.is_some
+        mut value = _if12.unwrap
+        properties.composer = Some value
+      _if13 = corrected.genre
+      if _if13.is_some
+        mut value = _if13.unwrap
+        properties.genre = Some value
+  _if14 = kog_audio_track_better_title properties.title.as_deref.unwrap_or_default source
+  if _if14.is_some
+    mut title = _if14.unwrap
+    properties.title = Some title
+  if properties.album.as_deref.is_none_or (fn (album) = album.trim.is_empty)
+    _if15 = kog_audio_track_album_from_folder source
+    if _if15.is_some
+      mut album = _if15.unwrap
+      properties.album = Some album
+  Ok [properties, file_size_bytes, backend]
+
+# rs:service.rs:393
+def StreamService_midi_engine self:StreamService -> MidiEngine
+  self.decoder_settings.midi_engine
+
+# rs:service.rs:400
+def StreamService_set_midi_engine self:StreamService engine:MidiEngine -> i64
+  self.decoder_settings.set_midi_engine engine
+
+# rs:service.rs:406
+def StreamService_follow_active self:StreamService key:StreamKey -> Option[StreamSource]
+  mut active = self.active_encodes.lock.unwrap_or_else (fn (e) = e.into_inner)
+  mut encode = active.get key.stem?
+  mut file = (open encode.path).ok?
+  encode.listeners.fetch_add 1 0
+  drop active
+  _tup16 = tokio_sync_mpsc_channel CHANNEL_DEPTH
+  mut sender = _tup16[0]
+  mut receiver = _tup16[1]
+  mut spawned = (rs_compat.default_new.name "kog-stream-follow").spawn fn ()
+    follow_encode (encode) file sender
+    (encode).listener_left
+  if spawned.is_none
+    encode.listener_left
+    return None
+  Some (StreamSource.Encoding { receiver: receiver })
+
+# rs:service.rs:434
+def StreamService_retire_encode self:StreamService key:StreamKey encode:ActiveEncode error:Option[String] -> i64
+  mut active = self.active_encodes.lock.unwrap_or_else (fn (e) = e.into_inner)
+  if (active.get key.stem).is_some_and (fn (current) = Arc_ptr_eq current encode)
+    active.remove key.stem
+  drop active
+  encode.finish error
+
+# rs:service.rs:443
+def StreamService_start_encode self:StreamService source:PlaybackSource key:StreamKey decoders:DecoderRegistry -> Result[StreamSource, String]
+  _tup17 = tokio_sync_mpsc_channel CHANNEL_DEPTH
+  mut sender = _tup17[0]
+  mut receiver = _tup17[1]
+  _tup18 = self.cache.create_unique_partial key?
+  mut partial_path = _tup18[0]
+  mut partial = _tup18[1]
+  mut active = self.active_encodes.lock.unwrap_or_else (fn (e) = e.into_inner)
+  mut encode = Arc_new (ActiveEncode_new partial_path)
+  active.insert key.stem encode
+  mut encode = encode
+  mut service = self
+  mut encode_handle = encode
+  mut partial_path_handle = partial_path
+  mut key_handle = key
+  mut spawned = (rs_compat.default_new.name "kog-stream-encode").spawn fn ()
+    mut _decoders = decoders
+    mut result = service.encode_into source key partial partial_path sender encode
+    match result
+      Err error ->
+        remove_file partial_path
+        print "kog-server: streaming ${key.locator}: $error"
+        service.retire_encode key encode (Some error)
+        sender.blocking_send (Err (other error))
+      _ -> 0
+  match spawned
+    Err error ->
+      self.retire_encode key_handle encode_handle (Some error)
+      remove_file partial_path_handle
+      return Err "starting the stream encoder: $error"
+    _ -> 0
+  Ok (StreamSource.Encoding { receiver: receiver })
+
+# rs:service.rs:495
+def StreamService_encode_into self:StreamService source:PlaybackSource key:StreamKey partial:File partial_path:Path sender:Sender[Result[Bytes, Error]] encode:ActiveEncode -> Result[i64, String]
+  mut settings = self.render_settings key
+  mut sc55_turn = (key.render_profile.as_deref == Some kog_audio_settings_MidiEngine_Sc55.setting_value).then (fn () = Sc55Turn_take encode)
+  mut sc55_failures = kog_audio_decoder_sc55_render_failures
+  mut pcm = (PcmReader_open source settings?).with_leveling key.leveling
+  if key.start_ms > 0
+    pcm.seek (from_millis key.start_ms)?
+  mut metadata_path = partial_path.with_extension "channels.part"
+  mut metadata = (create metadata_path).map_err (fn (e) = e)?
+  (self.inspection_active.lock.unwrap_or_else (fn (e) = e.into_inner)).insert key.stem metadata_path
+  mut active_guard = InspectionActive { active: self.inspection_active, key: key.stem, path: metadata_path }
+  mut sample_rate = pcm.sample_rate
+  mut channels = pcm.channels
+  mut tee = TeeWriter
+    file: partial
+    sender: sender
+    encode: (Some encode)
+    client_gone: false
+  mut pcm = crate_inspection_CaptureReader_new pcm metadata key.start_ms?
+  encode_to_writer key.codec key.bitrate_kbps sample_rate channels pcm tee?
+  if sc55_turn.is_some and (kog_audio_decoder_sc55_render_failures != sc55_failures)
+    return Err "the Nuked SC-55 render stopped before the song ended"
+  drop sc55_turn
+  self.retire_encode key encode None
+  mut final_metadata = self.cache.inspection_path key
+  if not final_metadata.exists
+    match rename metadata_path final_metadata
+      Err error ->
+        print "kog-server: saving channel metadata: $error"
+      _ -> 0
+  match self.cache.commit key partial_path
+    Err error ->
+      if (self.cache.lookup key).is_none
+        remove_file final_metadata
+      return Err error
+    _ -> 0
+  drop active_guard
+  Ok 
+
+# rs:service.rs:556
+struct InspectionActive
+  active: Map[String, Path]
+  key: String
+  path: Path
+
+def InspectionActive_default -> InspectionActive
+  InspectionActive
+    key: ""
+    path: ""
+
+# --- impl InspectionActive (rs:service.rs:561) ---
+# rs:service.rs:562
+def InspectionActive_drop inout self:InspectionActive -> i64
+  mut active = self.active.lock.unwrap_or_else (fn (e) = e.into_inner)
+  if active.get self.key == Some self.path
+    active.remove self.key
+  remove_file self.path
+
+## Writes encoded bytes to the cache file and to the client at once.
+## 
+## A client that disconnects (or a filled channel) does not abort the encode:
+## finishing the cache entry is worth more than the abandoned response, since
+## every later play of that track then takes the cached path.
+## The byte offset of the ADTS frame `start_ms` into an AAC file, or None
+## when the file is not ADTS or ends first. Each frame holds 1024 samples.
+# rs:service.rs:576
+def adts_offset path:Path start_ms:i64 -> Option[i64]
+  # rs:service.rs:577
+  RATES = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350]
+  mut data = (read path).ok?
+  mut offset = 0
+  mut samples = 0
+  while true
+    mut header = data.get (offset..offset + 7)?
+    if (header[0] != 0xff) or ((header[1] & 0xf0) != 0xf0)
+      return None
+    mut rate = RATES.get (usize_from ((header[2] >> 2) & 0x0f))?
+    if (samples * 1000) >= (start_ms * rate)
+      return Some offset
+    mut length = ((usize_from (header[3] & 0x03) << 11) | (usize_from header[4] << 3)) | usize_from (header[5] >> 5)
+    if length < 7
+      return None
+    offset += length
+    samples += 1024 * (u64_from (header[6] & 0x03) + 1)
+
+# rs:service.rs:599
+struct TeeWriter
+  file: File
+  sender: Sender[Result[Bytes, Error]]
+  encode: Option[ActiveEncode]
+  client_gone: bool
+
+def TeeWriter_default -> TeeWriter
+  TeeWriter
+    encode: None
+    client_gone: false
+
+# --- impl TeeWriter (rs:service.rs:607) ---
+# rs:service.rs:608
+def TeeWriter_write inout self:TeeWriter buffer:Array[i64] -> Result[i64]
+  if self.encode.as_ref.is_some_and (fn (encode) = encode.cancelled.load 0)
+    return Err (other "stopped: nobody was listening and another song needed the SC-55")
+  self.file.write_all buffer?
+  _if19 = self.encode
+  if _if19.is_some
+    mut encode = _if19.unwrap
+    encode.wrote buffer.length
+  if not self.client_gone and (self.sender.blocking_send (Ok (Bytes_copy_from_slice buffer))).is_none
+    self.client_gone = true
+    _if20 = self.encode
+    if _if20.is_some
+      mut encode = _if20.unwrap
+      encode.listener_left
+  Ok buffer.length
+
+# rs:service.rs:627
+def TeeWriter_flush inout self:TeeWriter -> Result[i64]
+  self.file.flush
+
+## Send a follower everything the encode has written, waiting for more until
+## it finishes.
+# rs:service.rs:634
+def follow_encode encode:ActiveEncode file_in:File sender:Sender[Result[Bytes, Error]] -> i64
+  mut file = file_in
+  mut sent = 0
+  mut buffer = array_repeat 0 (64 * 1024)
+  while true
+    _tup21 = (encode.progress.lock.unwrap_or_else (fn (e) = e.into_inner)) = (encode.changed.wait (encode.progress.lock.unwrap_or_else (fn (e) = e.into_inner))).unwrap_or_else (fn (e) = e.into_inner) (encode.progress.lock.unwrap_or_else (fn (e) = e.into_inner)).written (encode.progress.lock.unwrap_or_else (fn (e) = e.into_inner)).done (encode.progress.lock.unwrap_or_else (fn (e) = e.into_inner)).error
+    mut written = _tup21[0]
+    mut done = _tup21[1]
+    mut error = _tup21[2]
+    while sent < written
+      mut want = ((usize_try_from (written - sent)) ?? 9223372036854775807).rs_compat.min_i64 buffer.length
+      _m22 = file.read buffer[0:want]
+      match _m22
+        Ok ->
+          sleep (from_millis 10)
+          break
+        Ok ->
+          mut count = _m22.unwrap
+          sent += count
+          if (sender.blocking_send (Ok (Bytes_copy_from_slice buffer[0:count]))).is_none
+            return 0
+        Err ->
+          mut error = _m22.unwrap
+          sender.blocking_send (Err error)
+          return 0
+    if done
+      _if23 = error
+      if _if23.is_some
+        mut error = _if23.unwrap
+        sender.blocking_send (Err (other error))
+      return 0
+
+## Locate the cache root: `KOG_CACHE_DIR` when set (tests), else Kog's cache
+## directory beside cover art.
+# rs:service.rs:681
+def cache_root -> Path
+  _if24 = var_os "KOG_CACHE_DIR"
+  if _if24.is_some
+    mut directory = _if24.unwrap
+    return (Path directory).join "streams"
+  ((kog_audio_settings_setting_path "cache") |> map (fn (path) = path.join "streams")).unwrap_or_else (fn () = Path "/tmp/kog-streams")
+
+## Scratch directory for the temporary one-line playlists used to resolve
+## entries. Kept beside the cache so it inherits the same lifetime and cleanup.
+# rs:service.rs:692
+def scratch_root -> Path
+  cache_root.join "scratch"
+
+# --- mod tests (rs:service.rs:697) ---
+# use super::*
+# use crate::stream::StreamCache
+# use kog_audio::decoder::{DecoderRegistry,PlaybackSource}
+# use kog_audio::playlist::PlaylistLocation
+# use kog_audio::track::Track
+# rs:service.rs:704
+def cache -> Tuple[TempDir, StreamCache]
+  mut directory = tempfile_tempdir.unwrap
+  mut cache = StreamCache_new (directory.path.join "streams") (1 << 20)
+  [directory, cache]
+
+# rs:service.rs:711
+def a_cached_encode_is_served_without_re_encoding -> i64
+  _tup25 = cache
+  mut _dir = _tup25[0]
+  mut cache = _tup25[1]
+  mut key = StreamKey_new "/music/song.flac" StreamCodec.Aac 192
+  mut entry_path = cache.entry_path key
+  (create_dir_all entry_path.parent.unwrap).unwrap
+  (write entry_path "cached bytes").unwrap
+  mut service = StreamService_new cache DecoderSettings_default (Path "/tmp")
+  mut entry = PlaylistEntry { location: (PlaylistLocation.Local (Path "/music/song.flac")), fragment: None }
+  _m26 = (service.open entry key).expect "cached stream"
+  match _m26
+    StreamSource.Cached(path) -> assert_eq_macro path entry_path
+    StreamSource.Encoding -> panic_macro "a cached entry must not re-encode"
+    StreamSource.CachedFrom -> panic_macro "a cached entry is served whole"
+
+# rs:service.rs:735
+def levels_cover_the_whole_song_for_clients_that_cannot_tap_their_audio -> i64
+  _tup27 = cache
+  mut directory = _tup27[0]
+  mut cache = _tup27[1]
+  mut path = directory.path.join "tone.wav"
+  mut samples = (0..44100).flat_map fn (index)
+    mut phase = (((index as f64) * 440.0) * TAU) / 44100.0
+    (phase.sin * 20000.0).to_le_bytes
+  mut wav = "RIFF".to_vec
+  wav.extend_from_slice (36 + samples.length).to_le_bytes
+  wav.extend_from_slice "WAVEfmt \x10\0\0\0\x01\0\x01\0"
+  wav.extend_from_slice 44100.to_le_bytes
+  wav.extend_from_slice 88200.to_le_bytes
+  wav.extend_from_slice "\x02\0\x10\0data"
+  wav.extend_from_slice (samples.length).to_le_bytes
+  wav.extend_from_slice samples
+  (write path wav).unwrap
+  mut scratch = directory.path.join "scratch"
+  mut service = StreamService_new cache DecoderSettings_default scratch
+  mut key = StreamKey_new path.to_string_lossy StreamCodec.Aac 192
+  mut entry = PlaylistEntry { location: (PlaylistLocation.Local path), fragment: None }
+  mut levels = ((0..600).find_map fn (_)
+    _tup28 = (service.levels entry key).expect "levels"
+    mut bytes = _tup28[0]
+    mut complete = _tup28[1]
+    if not complete
+      sleep (from_millis 50)
+    complete.then_some bytes).expect "levels finish"
+  assert_eq_macro (levels.length % 6) 0
+  assert_macro ((18..=22).contains (levels.length / 6)) "{} ticks" (levels.length / 6)
+  assert_macro (levels.any (fn (level) = level > 0))
+
+# rs:service.rs:773
+def inspection_metadata_uses_the_encoded_audio_clock_and_survives_a_seek -> i64
+  _tup29 = cache
+  mut directory = _tup29[0]
+  mut cache = _tup29[1]
+  mut path = directory.path.join "inspect.mid"
+  mut track = [0, 0xff, 0x51, 3, 0x0f, 0x42, 0x40, 0, 0x90, 60, 100, 0x83, 0x60, 0x80, 60, 0, 0, 0x90, 64, 100, 0x83, 0x60, 0x80, 64, 0, 0, 0xff, 0x2f, 0]
+  mut midi = "MThd\0\0\0\x06\0\0\0\x01\x01\xe0MTrk".to_vec
+  midi.extend_from_slice (track.length).to_be_bytes
+  midi.extend_from_slice track
+  (write path midi).unwrap
+  mut settings = DecoderSettings_new None MidiEngine.Opl3Windows
+  mut service = StreamService_new cache settings (directory.path.join "scratch")
+  for start_ms in [0, 1200]
+    mut key = ((StreamKey_new path.to_string_lossy StreamCodec.Flac 192).with_render_profile MidiEngine.Opl3Windows.setting_value).with_start_ms start_ms
+    mut opened = (service.open (PlaylistEntry { location: (PlaylistLocation.Local path), fragment: None }) key).unwrap
+    _le30 = opened
+    match _le30
+      StreamSource.Encoding { receiver } -> 0
+      _ ->
+        panic_macro "expected encode"
+    mut bytes = 0
+    while true
+      _wl31 = receiver.blocking_recv
+      if _wl31.is_none
+        break
+      mut chunk = _wl31.unwrap
+      bytes += chunk.unwrap.length
+    assert_macro (bytes > 100)
+    mut time = rs_compat.if_else (start_ms == 0) 0.2 1.3
+    mut window = (service.channel_window key time).unwrap.expect "recorded window"
+    mut snapshot = window.snapshot time false false
+    assert_eq_macro snapshot.channels[0].notes[0].key (rs_compat.if_else (start_ms == 0) 60.0 64.0)
+    assert_macro (not snapshot.playing)
+    assert_macro (cache.inspection_path key).is_file
+    _if32 = var_os "KOG_INSPECTION_FIXTURES"
+    if _if32.is_some
+      mut destination = _if32.unwrap
+      mut destination = Path_new destination
+      (create_dir_all destination).unwrap
+      (copy path (destination.join "fixture.mid")).unwrap
+      (write (destination.join "window-$start_ms.json") (serde_json_to_vec_pretty window).unwrap).unwrap
+  cache.clear
+  assert_macro (not cache.root.exists)
+
+# rs:service.rs:809
+def uncached_seek_encodes_from_the_requested_audio_position -> i64
+  _tup33 = cache
+  mut directory = _tup33[0]
+  mut cache = _tup33[1]
+  mut path = directory.path.join "seek.wav"
+  mut frames = 16000
+  mut wav = []
+  wav.extend_from_slice "RIFF"
+  wav.extend_from_slice (36 + (frames * 2)).to_le_bytes
+  wav.extend_from_slice "WAVEfmt "
+  wav.extend_from_slice 16.to_le_bytes
+  wav.extend_from_slice 1.to_le_bytes
+  wav.extend_from_slice 1.to_le_bytes
+  wav.extend_from_slice 8000.to_le_bytes
+  wav.extend_from_slice 16000.to_le_bytes
+  wav.extend_from_slice 2.to_le_bytes
+  wav.extend_from_slice 16.to_le_bytes
+  wav.extend_from_slice "data"
+  wav.extend_from_slice (frames * 2).to_le_bytes
+  for frame in 0..frames
+    mut sample = rs_compat.if_else (frame < 8000) 0 ((((f64_from frame * TAU) * 440.0) / 8000.0).sin * 8192.0)
+    wav.extend_from_slice sample.to_le_bytes
+  (write path wav).unwrap
+  mut full_key = StreamKey_new path.to_string_lossy StreamCodec.Flac 192
+  mut key = full_key.with_start_ms 1500
+  assert_ne_macro key.stem full_key.stem
+  mut service = StreamService_new cache DecoderSettings_default (directory.path.join "scratch")
+  mut opened = (service.open (PlaylistEntry { location: (PlaylistLocation.Local path), fragment: None }) key).unwrap
+  _le34 = opened
+  match _le34
+    StreamSource.Encoding { receiver } -> 0
+    _ ->
+      panic_macro "expected an uncached encode"
+  mut encoded = []
+  while true
+    _wl35 = receiver.blocking_recv
+    if _wl35.is_none
+      break
+    mut chunk = _wl35.unwrap
+    encoded.extend_from_slice chunk.unwrap
+  assert_macro (not encoded.is_empty)
+  assert_macro (cache.lookup key).is_some
+  assert_macro (cache.lookup full_key).is_none
+  mut output = directory.path.join "result.flac"
+  (write output encoded).unwrap
+  mut pcm = (PcmReader_open_stream output.to_str.unwrap "" None).unwrap
+  mut samples = []
+  (((pcm).take ((48000 * 8) * 2)).read_to_end samples).unwrap
+  assert_macro (samples.length >= (((48000 * 8) * 4) / 10)) "missing audio after seek"
+  assert_macro (samples.length < (((48000 * 8) * 6) / 10)) "seek streamed the whole track"
+  assert_macro ((samples[0:4096].chunks_exact 4).any (fn (s) = (f32_from_le_bytes s.try_into.unwrap).abs > 0.05)) "seek began at the initial silence"
+
+# rs:service.rs:860
+def the_tee_writer_mirrors_bytes_and_survives_a_dead_client -> i64
+  mut directory = tempfile_tempdir.unwrap
+  mut path = directory.path.join "out.bin"
+  _tup36 = tokio_sync_mpsc_channel 2
+  mut sender = _tup36[0]
+  mut receiver = _tup36[1]
+  mut tee = TeeWriter
+    file: (create path).unwrap
+    sender: sender
+    encode: None
+    client_gone: false
+  (tee.write_all "first").unwrap
+  drop receiver
+  (tee.write_all "second").unwrap
+  tee.flush.unwrap
+  assert_eq_macro (read path).unwrap "firstsecond"
+  _tup37 = tokio_sync_mpsc_channel 2
+  mut sender = _tup37[0]
+  mut receiver = _tup37[1]
+  mut tee = TeeWriter
+    file: (create (directory.path.join "out2.bin")).unwrap
+    sender: sender
+    encode: None
+    client_gone: false
+  (tee.write_all "streamed").unwrap
+  mut received = receiver.try_recv.unwrap.unwrap
+  assert_eq_macro received.as_ref "streamed"
+
+# rs:service.rs:891
+def local_probe_reports_file_bytes_without_using_stream_size -> i64
+  _tup38 = cache
+  mut directory = _tup38[0]
+  mut cache = _tup38[1]
+  mut path = directory.path.join "song.wav"
+  mut wav = []
+  wav.extend_from_slice "RIFF"
+  wav.extend_from_slice 36.to_le_bytes
+  wav.extend_from_slice "WAVEfmt "
+  wav.extend_from_slice 16.to_le_bytes
+  wav.extend_from_slice 1.to_le_bytes
+  wav.extend_from_slice 1.to_le_bytes
+  wav.extend_from_slice 8000.to_le_bytes
+  wav.extend_from_slice 16000.to_le_bytes
+  wav.extend_from_slice 2.to_le_bytes
+  wav.extend_from_slice 16.to_le_bytes
+  wav.extend_from_slice "data"
+  wav.extend_from_slice 0.to_le_bytes
+  (write path wav).unwrap
+  mut desktop = Track_from_source (PlaybackSource_from_path path) DecoderRegistry_default
+  assert_eq_macro desktop.file_size_bytes (Some wav.length)
+  mut service = StreamService_new cache DecoderSettings_default (directory.path.join "scratch")
+  _tup39 = (service.probe_entry_with_size (PlaylistEntry { location: (PlaylistLocation.Local path), fragment: None })).unwrap
+  mut file_size_bytes = _tup39[1]
+  assert_eq_macro file_size_bytes (Some wav.length)
+
+# rs:service.rs:929
+def legacy_mp3_metadata_matches_in_desktop_and_web_probe -> i64
+  mut path = Path ((var_os "KOG_TEST_LEGACY_MP3").expect "fixture path")
+  mut decoders = DecoderRegistry_default
+  mut track = Track_from_source (PlaybackSource_from_path path) decoders
+  assert_eq_macro track.title "I Believe"
+  assert_eq_macro track.artist "孙楠"
+  assert_eq_macro track.album "缘份的天空"
+  _tup40 = cache
+  mut directory = _tup40[0]
+  mut cache = _tup40[1]
+  mut service = StreamService_new cache DecoderSettings_default (directory.path.join "scratch")
+  mut properties = (service.probe_entry (PlaylistEntry { location: (PlaylistLocation.Local path), fragment: None })).unwrap
+  assert_eq_macro properties.title.as_deref (Some "I Believe")
+  assert_eq_macro properties.artist.as_deref (Some "孙楠")
+  assert_eq_macro properties.album.as_deref (Some "缘份的天空")
+

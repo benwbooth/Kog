@@ -1,0 +1,263 @@
+## Auto-ported from LibraryAlbumPage.qml via ben-port (QML -> BenUI).
+import ui
+
+# pragma ComponentBehavior : Bound
+# qml_import QtQuick
+# qml_import QtQuick . Controls
+# qml_import QtQuick . Controls . impl as ControlsImpl
+# qml:LibraryAlbumPage.qml:14 (FocusScope)
+ui.FocusScope
+  id = page
+  mut app: Any = None
+  mut theme: Any = None
+  mut searchModel: Any = None
+  mut rowLines: Any = ["title", "artist", "album", "format", "length", "path"]
+  mut album: Any = null
+  mut ticket: i64 = 0
+  shown: bool = album != = null
+  visible = shown
+  darkTheme: bool = 0.2126 * theme.base.r + 0.7152 * theme.base.g + 0.0722 * theme.base.b < 0.5
+  mutedText: String = Qt.rgba(theme.base.r +(theme.text.r - theme.base.r) * 0.66, theme.base.g +(theme.text.g - theme.base.g) * 0.66, theme.base.b +(theme.text.b - theme.base.b) * 0.66, 1)
+  # qml:LibraryAlbumPage.qml:35
+  def open albumName:Any albumArtist:Any -> Any
+    { if(!albumName or String(albumName).trim().length == = 0) return ticket = app.request_album(String(albumName), String(albumArtist or "")) poll.restart() }
+  # qml:LibraryAlbumPage.qml:41
+  def close -> Any
+    { ticket = 0 poll.stop() album = null }
+  # qml:LibraryAlbumPage.qml:46 (Timer)
+  ui.Timer
+    id = poll
+    interval = 40
+    repeat = true
+    onTriggered = { if(page.ticket == = 0) { stop() return } const json = String(page.app.album_result(page.ticket)) if(json.length == = 0) return stop() page.ticket = 0 try { const found = JSON.parse(json) if(found.songs and found.songs.length > 0) { page.album = found songList.positionViewAtBeginning() songList.forceActiveFocus() } } catch(_) { } }
+  songs: Any = album ? album.songs :[]
+  entriesJson: String = JSON.stringify(songs.map(song => song.entry))
+  # qml:LibraryAlbumPage.qml:73
+  def lengthLabel ms:Any -> Any
+    { const seconds = Math.round(ms / 1000) if(seconds < 3600) return seconds < 60 ? qsTr("%1 sec").arg(seconds) : qsTr("%1 min %2 sec").arg(Math.floor(seconds / 60)).arg(seconds % 60) return qsTr("%1 hr %2 min").arg(Math.floor(seconds / 3600)).arg(Math.floor(seconds / 60) % 60) }
+  # qml:LibraryAlbumPage.qml:80
+  def clock ms:Any -> Any
+    { const seconds = Math.round(ms / 1000) const minutes = Math.floor(seconds / 60) const rest = String(seconds % 60).padStart(2, "0") return minutes >= 60 ? Math.floor(minutes / 60) + ":" + String(minutes % 60).padStart(2, "0") + ":" + rest : minutes + ":" + rest }
+  # qml:LibraryAlbumPage.qml:91
+  def fileOf song:Any -> Any
+    { const entry = song.entry or { } if(entry.kind == = "archive") return entry.path + " :: " + entry.entry return String(entry.path or "") }
+  # qml:LibraryAlbumPage.qml:97
+  def source song:Any -> Any
+    { const fragment = String((song.entry or { }).fragment or "") return / ^[0 - 9] + $ /.test(fragment) ? fileOf(song) + "#" +(Number(fragment) + 1) : fileOf(song) }
+  # qml:LibraryAlbumPage.qml:103
+  def playingRow -> Any
+    { const playing = String(page.app.current_file or "") if(playing.length == = 0 or page.app.playback_state == = "stopped") return - 1 for(let row = 0; row < songs.length; + + row) { if(playing == = source(songs[row])) return row } for(let row = 0; row < songs.length; + + row) { if(source(songs[row]) == = fileOf(songs[row]) and playing.startsWith(fileOf(songs[row]) + "#")) return row } return - 1 }
+  playingIndex: i64 = { page.app.current_file page.app.playback_state return shown ? playingRow() : - 1 }
+  albumPlaying: bool = playingIndex >= 0 and app.playback_state == = "playing"
+  # qml:LibraryAlbumPage.qml:127 (QtObject)
+  ui.QtObject
+    id = rows
+    playlist_revision: i64 = page.songs.length
+    current_index: i64 = - 1
+    current_file: String = page.app.current_file
+    playback_state: String = page.app.playback_state
+    audio_level_low: i64 = page.app.audio_level_low
+    audio_level_low_mid: i64 = page.app.audio_level_low_mid
+    audio_level_mid: i64 = page.app.audio_level_mid
+    audio_level_high_mid: i64 = page.app.audio_level_high_mid
+    audio_level_high: i64 = page.app.audio_level_high
+    audio_level_air: i64 = page.app.audio_level_air
+    desktop_art_revision: i64 = page.app.desktop_art_revision
+    # qml:LibraryAlbumPage.qml:140
+    def track_value_at row:Any column:Any -> Any
+      { const song = page.songs[row] if(!song) return "" const entry = song.entry or { } const path = String(entry.kind == = "archive" ? entry.path + "/" + entry.entry : entry.path or "") switch(column) { case "title" : return song.title or path.slice(path.lastIndexOf("/") + 1) case "artist" : return song.artist or "" case "album" : return song.album or "" case "albumartist" : return song.albumArtist or "" case "date" : return song.year ? String(song.year) : "" case "genre" : return song.genre or "" case "length" : return song.durationMs > 0 ? page.clock(song.durationMs) : "" case "codec" : return song.system or "" case "path" : return path case "filename" : return path.slice(path.lastIndexOf("/") + 1) case "source" : return page.source(song) default : return "" } }
+    # qml:LibraryAlbumPage.qml:161
+    def track_number_at row:Any -> Any
+      { return "" }
+    # qml:LibraryAlbumPage.qml:162
+    def track_missing_at row:Any -> Any
+      { return false }
+    # qml:LibraryAlbumPage.qml:163
+    def track_known_image_at row:Any tile:Any -> Any
+      { return "?" }
+    # qml:LibraryAlbumPage.qml:164
+    def track_cover_at row:Any -> Any
+      { const song = page.songs[row] if(!song) return "" const entry = song.entry or { } return page.app.mix_cover(entry.kind or "local", entry.path or "", entry.entry or "", song.album or "", song.artist or "") }
+  # qml:LibraryAlbumPage.qml:174 (Rectangle)
+  ui.Rect
+    anchors.fill = parent
+    color = page.theme.base
+  # qml:LibraryAlbumPage.qml:179 (ListView)
+  ui.List
+    id = songList
+    anchors.fill = parent
+    clip = true
+    focus = true
+    model = page.songs.length
+    boundsBehavior = Flickable.StopAtBounds
+    maximumFlickVelocity = 12000
+    flickDeceleration = 2200
+    reuseItems = true
+    verticalScrollGutter: i64 = albumBar.visible ? albumBar.implicitWidth + 4 : 0
+    mut cursor: i64 = - 1
+    Keys.onEscapePressed = event => { page.close(); event.accepted = true }
+    Keys.onPressed = event => { if(event.key == = Qt.Key_Backspace or event.key == = Qt.Key_Back) { page.close() event.accepted = true } }
+    Keys.onUpPressed = event => { cursor = Math.max(0, cursor - 1); positionViewAtIndex(cursor, ListView.Contain); event.accepted = true }
+    Keys.onDownPressed = event => { cursor = Math.min(count - 1, cursor + 1); positionViewAtIndex(cursor, ListView.Contain); event.accepted = true }
+    Keys.onReturnPressed = event => { if(cursor >= 0) page.app.play_entries(page.entriesJson, cursor); event.accepted = true }
+    onContentYChanged = albumBar.flash()
+    ScrollBar.vertical:
+      # qml:LibraryAlbumPage.qml:204 (FadingScrollBar)
+      ui.FadingScrollBar
+        id = albumBar
+        edgeInset = 10
+        onPressedChanged = if(pressed) albumWheel.stop()
+    # qml:LibraryAlbumPage.qml:209 (KineticWheelHandler)
+    ui.KineticWheelHandler
+      id = albumWheel
+      view = songList
+    header:
+      # qml:LibraryAlbumPage.qml:214 (Item)
+      ui.Box
+        id = head
+        width = songList.width - songList.verticalScrollGutter
+        height = Math.max(cover.height, details.implicitHeight) + 72
+        first: Any = page.songs.length > 0 ? page.songs[0] : null
+        coverUrl: String = { page.app.desktop_art_revision const song = head.first if(!song) return "" const entry = song.entry or { } return String(page.app.mix_cover(entry.kind or "local", entry.path or "", entry.entry or "", song.album or "", song.artist or "")) }
+        # qml:LibraryAlbumPage.qml:229 (AbstractButton)
+        ui.AbstractButton
+          id = back
+          x = 12
+          y = 10
+          width = 32
+          height = 32
+          hoverEnabled = true
+          focusPolicy = Qt.NoFocus
+          Accessible.name = qsTr("Back")
+          onClicked = page.close()
+          background:
+            # qml:LibraryAlbumPage.qml:239 (Rectangle)
+            ui.Rect
+              radius = 16
+              color = Qt.rgba(page.theme.text.r, page.theme.text.g, page.theme.text.b, back.pressed ? 0.16 :(back.hovered ? 0.1 : 0.05))
+          contentItem:
+            # qml:LibraryAlbumPage.qml:244 (Item)
+            ui.Box
+              # qml:LibraryAlbumPage.qml:245 (Image)
+              ui.Image
+                anchors.centerIn = parent
+                width = 16
+                height = 16
+                rotation = - 90
+                source = Qt.resolvedUrl("icons/go-up" +(page.darkTheme ? "-light" : "") + ".svg")
+                sourceSize.width = 32
+                sourceSize.height = 32
+          ToolTip.visible = hovered
+          ToolTip.delay = 650
+          ToolTip.text = qsTr("Back (Esc)")
+        # qml:LibraryAlbumPage.qml:260 (Item)
+        ui.Box
+          id = cover
+          x = 24
+          y = 52
+          width = Math.min(220, Math.max(120, head.width * 0.28))
+          height = width
+          # qml:LibraryAlbumPage.qml:266 (Rectangle)
+          ui.Rect
+            anchors.fill = parent
+            radius = 10
+            visible = !art.visible
+            color = Qt.rgba(page.theme.text.r, page.theme.text.g, page.theme.text.b, 0.07)
+          # qml:LibraryAlbumPage.qml:272 (Image)
+          ui.Image
+            id = art
+            anchors.fill = parent
+            source = head.coverUrl
+            visible = status == = Image.Ready
+            asynchronous = false
+            smooth = true
+            mipmap = true
+            fillMode = Image.PreserveAspectFit
+            verticalAlignment = Image.AlignBottom
+        # qml:LibraryAlbumPage.qml:285 (Column)
+        ui.Column
+          id = details
+          anchors.left = cover.right
+          anchors.leftMargin = 24
+          anchors.right = parent.right
+          anchors.rightMargin = 24
+          anchors.bottom = cover.bottom
+          spacing = 6
+          # qml:LibraryAlbumPage.qml:294 (Label)
+          ui.Label
+            text = qsTr("Album")
+            font.pixelSize = 12
+            font.bold = true
+            color = page.theme.text
+          # qml:LibraryAlbumPage.qml:300 (Label)
+          ui.Label
+            width = parent.width
+            text = page.album ? page.album.album : ""
+            font.pixelSize = Math.round(Math.max(22, Math.min(44, head.width / 18)))
+            font.bold = true
+            color = page.theme.text
+            elide = Text.ElideRight
+            maximumLineCount = 2
+            wrapMode = Text.Wrap
+          # qml:LibraryAlbumPage.qml:310 (Label)
+          ui.Label
+            width = parent.width
+            text = { const album = page.album if(!album) return "" const count = page.songs.length return[album.artist or "", album.year ? String(album.year) : "", count == = 1 ? qsTr("1 song") : qsTr("%1 songs").arg(count)].filter(part => part.length > 0).join("  ·  ") +(album.lengthMs > 0 ? ", " + page.lengthLabel(album.lengthMs) : "") }
+            font.pixelSize = 13
+            color = page.mutedText
+            elide = Text.ElideRight
+          # qml:LibraryAlbumPage.qml:326 (Item)
+          ui.Box
+            width = 1
+            height = 8
+          # qml:LibraryAlbumPage.qml:332 (AbstractButton)
+          ui.AbstractButton
+            id = play
+            width = 56
+            height = 56
+            hoverEnabled = true
+            focusPolicy = Qt.NoFocus
+            Accessible.name = page.albumPlaying ? qsTr("Pause") : qsTr("Play album")
+            onClicked = { if(page.playingIndex >= 0) page.app.play_pause() else page.app.play_entries(page.entriesJson, 0) }
+            scale = pressed ? 0.96 :(hovered ? 1.05 : 1) Behavior on
+            scale:
+              duration = 90
+          background:
+            # qml:LibraryAlbumPage.qml:347 (Rectangle)
+            ui.Rect
+              radius = 28
+              color = page.theme.accent
+          contentItem:
+            # qml:LibraryAlbumPage.qml:351 (Item)
+            ui.Box
+              # qml:LibraryAlbumPage.qml:352 (ControlsImpl.IconImage)
+              ui.ControlsImpl.IconImage
+                anchors.centerIn = parent
+                anchors.horizontalCenterOffset = page.albumPlaying ? 0 : 2
+                width = 22
+                height = 22
+                sourceSize.width = 22
+                sourceSize.height = 22
+                name = page.albumPlaying ? "media-playback-pause" : "media-playback-start"
+                color = "white"
+  delegate:
+    # qml:LibraryAlbumPage.qml:367 (PlaylistCardRow)
+    ui.PlaylistCardRow
+      mut index: i64 = None
+      width = songList.width - songList.verticalScrollGutter
+      app = rows
+      theme = page.theme
+      searchModel = page.searchModel
+      lines = page.rowLines
+      rowIndex = index
+      selected = songList.cursor == = index
+      fallbackCover = songList.headerItem ? songList.headerItem.coverUrl : ""
+      onPressed = (row, modifiers, button) => { songList.forceActiveFocus() songList.cursor = row }
+      onActivated = row => page.app.play_entries(page.entriesJson, row)
+# qml:LibraryAlbumPage.qml:386 (MouseArea)
+ui.MouseArea
+  anchors.fill = parent
+  acceptedButtons = Qt.BackButton
+  onClicked = page.close()
+# qml:LibraryAlbumPage.qml:391 (})
+ui.}

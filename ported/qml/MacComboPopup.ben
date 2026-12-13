@@ -1,0 +1,70 @@
+## Auto-ported from MacComboPopup.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls . Basic
+# qml:MacComboPopup.qml:8 (Popup)
+ui.Dialog
+  id = pop
+  mut combo: ComboBox = null
+  mut dark: Any = style.dark
+  mut accent: Any = style.appAccent
+  macStyle: MacMenuStyle = MacMenuStyle { id : style window : pop.combo ? pop.combo.palette.window : "#2a2a2e" highlight : pop.combo ? pop.combo.palette.highlight : "#0a84ff" }
+  mut textX: i64 = combo ? combo.leftPadding : 0
+  popupType = Popup.Item
+  padding = style.padding
+  topPadding = style.padding + 0.001
+  leftPadding = style.padding + 0.001
+  margins = Math.round(4 * style.pt)
+  x = below ? 0 : Math.round(textX - style.gutter - style.padding)
+  mut below: bool = combo ? combo.editable : false
+  mut maxRows: i64 = 16
+  y = !combo ? 0 : below ? combo.height + 2 : Math.round((combo.height - style.rowHeight) / 2 - style.padding - Math.max(0, combo.currentIndex) * style.rowHeight)
+  width = Math.max(combo ? combo.width - x : 0, list.implicitWidth + leftPadding + rightPadding)
+  implicitHeight = Math.min(list.contentHeight, maxRows * style.rowHeight) + topPadding + bottomPadding
+  font.family = style.family
+  font.pixelSize = style.fontSize
+  background:
+    # qml:MacComboPopup.qml:37 (MacMenuBackground)
+    ui.MacMenuBackground
+      style = pop.macStyle
+      popup = pop
+  contentItem:
+    # qml:MacComboPopup.qml:38 (ListView)
+    ui.List
+      id = list
+      clip = true
+      implicitHeight = contentHeight
+      implicitWidth = { void count let w = 0 for(let i = 0; i < count; i + +) { const it = itemAtIndex(i) if(it) w = Math.max(w, it.implicitWidth) } return w }
+      model = pop.combo and pop.visible ? pop.combo.delegateModel : null
+      currentIndex = pop.combo ? pop.combo.highlightedIndex : - 1
+      highlightMoveDuration = 0
+      boundsBehavior = Flickable.StopAtBounds
+      ScrollIndicator.vertical:
+        # qml:MacComboPopup.qml:55 (ScrollIndicator)
+        ui.ScrollIndicator
+  enter:
+    # qml:MacComboPopup.qml:57 (Transition)
+    ui.Transition
+      # qml:MacComboPopup.qml:57 (NumberAnimation)
+      ui.NumberAnimation
+        mut opacity: : = None
+        from = 0
+        to = 1
+        duration = style.inMs
+        easing.type = Easing.OutCubic
+  exit:
+    # qml:MacComboPopup.qml:58 (Transition)
+    ui.Transition
+      # qml:MacComboPopup.qml:59 (SequentialAnimation)
+      ui.SequentialAnimation
+        # qml:MacComboPopup.qml:60 (PauseAnimation)
+        ui.PauseAnimation
+          duration = style.blinkMs * 2
+        # qml:MacComboPopup.qml:61 (NumberAnimation)
+        ui.NumberAnimation
+          mut opacity: : = None
+          from = 1
+          to = 0
+          duration = style.outMs
+          easing.type = Easing.InCubic

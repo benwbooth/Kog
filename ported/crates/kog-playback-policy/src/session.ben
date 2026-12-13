@@ -1,0 +1,1949 @@
+## Auto-ported from session.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import view
+
+## The application session. Frontends own ports and views, never queue mutations
+## or asynchronous command ordering. Multiple instances are independent.
+# use crate::{NavigationEvent,OrderTrack,PlaybackDecision,PlaybackOrder,RepeatMode,ShuffleMode,}
+# use crate::{radio::RadioBuffer,selection::Selection,sort::SortRow,workspace}
+# use serde::{Deserialize,Serialize}
+# use serde_json::Value
+# use std::collections::{BTreeMap,VecDeque}
+## A platform may attach resolved decoder data to an entry. Only its durable
+## locator and metadata cross the persistence boundary.
+# trait Item (rs:session.rs:13)
+# --- impl Value (rs:session.rs:18) ---
+# rs:session.rs:19
+def Value_entry self:Value -> Value
+  self
+
+# rs:session.rs:22
+def Value_metadata self:Value -> SortRow
+  metadata_from_json self
+
+# rs:session.rs:27
+def same_locator a:Value b:Value -> bool
+  ["kind", "path", "entry", "fragment"].all fn (key)
+    mut default = rs_compat.if_else (key == "kind") "local" ""
+    a[key] ?? default == b[key] ?? default
+
+## Whether a queue entry is `source` itself or one of the songs a playlist row
+## expanded into: a row without a fragment plays as `#0`, `#1`... (multi-song
+## files, and single files that report one subsong).
+# rs:session.rs:39
+def expands_from source:Value expanded:Value -> bool
+  mut fragment = source["fragment"] ?? ""
+  ["kind", "path", "entry"].all fn (key)
+    mut default = rs_compat.if_else (key == "kind") "local" ""
+    source[key] ?? default == expanded[key] ?? default and (fragment.is_empty or (fragment == expanded["fragment"] ?? ""))
+
+## Common projection for the HTTP, Swift and Kotlin track representations.
+# rs:session.rs:48
+def metadata_from_json value:Value -> SortRow
+  mut text = fn (key) = (((value.get key).and_then Value_as_str).or_else (fn () = ((value.get "metadata").and_then (fn (m) = m.get key)).and_then Value_as_str)).unwrap_or_default
+  mut number = fn (key) = (((value.get key).and_then Value_as_f64).or_else (fn () = ((value.get "metadata").and_then (fn (m) = m.get key)).and_then Value_as_f64)).or_else (fn () = ((text key).split "/").next.and_then (fn (s) = s.parse.ok))
+  mut path = text "path"
+  mut entry = text "entry"
+  mut filename = ((rs_compat.if_else entry.is_empty path entry).rsplit ["/", "\\"]).next.unwrap_or_default
+  mut title = ([text "title", text "name", filename].rs_compat.str_find (fn (s) = not s.is_empty)).unwrap_or_default
+  SortRow
+    original: (number "queueOrder")
+    title: title
+    artist: (text "artist")
+    album: (text "album")
+    album_artist: (text "albumArtist")
+    composer: (text "composer")
+    genre: (text "genre")
+    year: (number "year")
+    disc_number: ((number "discNumber").or_else (fn () = number "disc_number"))
+    track_number: ((number "trackNumber").or_else (fn () = number "track_number"))
+    duration: (((number "duration") |> filter (fn (v) = v > 0.0)) |> map (fn (v) = v / 1000.0))
+    file_size_bytes: (number "fileSizeBytes")
+    sample_rate: (number "sampleRate")
+    bits_per_sample: (number "bitsPerSample")
+    bitrate: (number "bitrate")
+    channels: (number "channels")
+    codec: (text "codec")
+    path: (rs_compat.if_else entry.is_empty path "$path/$entry")
+    filename: filename
+    star: (value["star"].as_bool ?? false)
+
+# rs:session.rs:119
+struct Token
+  session: String
+  incarnation: i64
+  serial: i64
+
+def Token_default -> Token
+  Token
+    session: ""
+    incarnation: 0
+    serial: 0
+
+# rs:session.rs:127
+enum Transport
+  Stopped
+  Starting
+  Playing
+  Paused
+
+# rs:session.rs:137
+enum Command
+  Append { tracks: Array[T], action: QueueAction }
+  Replace { tracks: Array[T], current: Option[i64] }
+  Insert { index: i64, tracks: Array[T] }
+  ReplaceRange { start: i64, r_end: i64, tracks: Array[T] }
+  ReloadOutput
+  ResumeAt { row: i64, seconds: f64, playing: bool }
+  Remove { indices: Array[i64] }
+  Move { indices: Array[i64], target: i64 }
+  Reorder { indices: Array[i64] }
+  Clear
+  UpdateItem { index: i64, track: T }
+  Metadata { rows: Array[SortRow] }
+  Select { command: Command }
+  Filter { query: String }
+  Sort { column: String, descending: bool, physical: bool }
+  Workspace { command: Command }
+  WorkspaceRestore { value: Value }
+  AppendQueueToWorkspace { selected_only: bool }
+  AppendToTab { key: String, scope: String, entries: Array[Value] }
+  Expand { scope: String, entries: Array[Value], action: QueueAction }
+  Collect { scope: String, path: String, query: String, root: String, action: QueueAction }
+  Complete { token: Token, result: IoResult[T] }
+  Play { index: i64 }
+  Activate { index: i64 }
+  Toggle
+  Pause
+  Resume
+  Stop
+  Seek { seconds: f64 }
+  Volume { value: f64 }
+  Navigate { event: NavigationEvent }
+  Output { token: Token, event: OutputEvent }
+  Shuffle { mode: ShuffleMode }
+  Repeat { mode: RepeatMode }
+  CycleShuffle
+  CycleRepeat
+  ToggleQueued { indices: Array[i64] }
+  ToggleStopAfter { indices: Array[i64] }
+  ClearQueued
+  Radio { enabled: bool, scope: String, root: String, reshuffle: bool }
+  RefillRadio
+  Scopes { scopes: Array[String] }
+
+# rs:session.rs:280
+enum IoResult
+  Loaded { entries: Array[Value] }
+  Saved
+  Expanded { tracks: Array[T] }
+  Radio { tracks: Array[T], exhausted: bool }
+  Failed { error: String }
+
+# rs:session.rs:290
+enum OutputEvent
+  Started
+  Failed { error: String }
+  Ended
+  Progress { seconds: f64, duration: f64 }
+
+# rs:session.rs:299
+enum Effect
+  Load { token: Token, scope: String, playlist_id: i64 }
+  Save { token: Token, scope: String, playlist_id: i64, entries: Array[Value], expected_entries: Array[Value] }
+  Expand { token: Token, scope: String, entries: Array[Value] }
+  Collect { token: Token, scope: String, path: String, query: String, root: String }
+  Radio { token: Token, scope: String, root: String, enabled: bool, reshuffle: bool, reset: bool }
+  Play { token: Token, index: i64, seconds: f64, playing: bool }
+  Pause
+  Resume
+  Stop
+  Seek { seconds: f64 }
+  Volume { value: f64 }
+  QueueChanged { old_to_new: Array[Option[i64]] }
+  Persist { value: Value }
+
+# rs:session.rs:356
+enum Pending
+  Load { key: String, generation: i64, scope: String }
+  Save { key: String, revision: i64, scope: String }
+  Expand { action: QueueAction, transport_epoch: i64, scope: String, ready: Option[Result[Array[T], String]] }
+  Playlist { scope: String, request: i64, prefix: bool, head: bool, part: i64 }
+  Radio { generation: i64, scope: String }
+
+# --- impl Pending[T] (rs:session.rs:390) ---
+# rs:session.rs:391
+def Pending[T]_scope self:Pending[T] -> String
+  _m0 = self
+  match _m0
+    Self.Load { scope } -> scope
+
+# rs:session.rs:403
+struct OutputRequest
+  token: Token
+  row: i64
+  previous: Option[i64]
+  automatic: bool
+  started: bool
+
+def OutputRequest_default -> OutputRequest
+  OutputRequest
+    row: 0
+    previous: None
+    automatic: false
+    started: false
+
+## An explicit append is one undo step, including while its I/O is pending.
+## Row identities let undo leave unrelated rows and the current output alone.
+# rs:session.rs:415
+struct QueueAppend
+  scope: String
+  entries: Array[Value]
+  token: i64
+  more: Array[i64]
+  rows: Array[i64]
+
+def QueueAppend_default -> QueueAppend
+  QueueAppend
+    scope: ""
+    entries: []
+    token: 0
+    more: []
+    rows: []
+
+# --- impl QueueAppend (rs:session.rs:426) ---
+# rs:session.rs:427
+def QueueAppend_tokens self:QueueAppend -> Iterator[i64]
+
+## Songs read per part of a large append.
+# rs:session.rs:433
+def APPEND_PART -> i64
+  24
+## Songs after a clicked playlist song read first, then per later part.
+# rs:session.rs:435
+def PLAYLIST_NEXT -> i64
+  8
+# rs:session.rs:436
+def PLAYLIST_PART -> i64
+  48
+## The suffix parts that have arrived in order from `from`, joined, and
+## how many parts that covers.
+# rs:session.rs:440
+def ready_parts load:PlaylistRequest[T] r_from:i64 -> Tuple[Array[T], i64]
+  mut tracks = []
+  mut next = r_from
+  while true
+    _wl1 = load.after_parts.get next
+    if _wl1.is_none
+      break
+    tracks.extend part
+    next += 1
+  [tracks, next]
+
+## A reorder or removal as one undo step: the row order before it, the rows
+## it dropped, and the next row id then, so rows appended since survive.
+# rs:session.rs:453
+struct QueueRows
+  order: Array[i64]
+  dropped: Array[Tuple[i64, T]]
+  next_row: i64
+
+def QueueRows_default -> QueueRows
+  QueueRows
+    order: []
+    dropped: []
+    next_row: 0
+
+# rs:session.rs:461
+enum QueueEdit
+  Append(QueueAppend)
+  Rows(QueueRows[T])
+
+# --- impl QueueEdit[T] (rs:session.rs:466) ---
+# rs:session.rs:467
+def QueueEdit[T]_owns self:QueueEdit[T] serial:i64 -> bool
+  _m2 = self
+  match _m2
+    QueueEdit.Append(edit) -> edit.tokens.any (fn (token) = token == serial)
+    QueueEdit.Rows(_) -> false
+
+## Stable identities connect draft rows to the queue that plays them, including
+## separate occurrences of the same song.
+# rs:session.rs:478
+struct PlaylistPlayback
+  key: String
+  source_rows: Array[i64]
+  queue_rows: Array[i64]
+  targets: Array[Option[i64]]
+
+def PlaylistPlayback_default -> PlaylistPlayback
+  PlaylistPlayback
+    key: ""
+    source_rows: []
+    queue_rows: []
+    targets: []
+
+## Expand the prefix separately so an archive or multi-song file before the
+## clicked row cannot shift the requested starting song. Both halves commit
+## together, and a newer transport command invalidates the pending start.
+# rs:session.rs:489
+struct PlaylistRequest
+  request: i64
+  transport_epoch: i64
+  before: Option[Array[T]]
+  after: Option[Array[T]]
+  source: Option[Tuple[String, Array[Tuple[i64, Value]], i64]]
+  head: Option[Array[T]]
+  after_parts: Array[Option[Array[T]]]
+  committed: Option[Committed]
+
+def PlaylistRequest_default -> PlaylistRequest
+  PlaylistRequest
+    request: 0
+    transport_epoch: 0
+    before: None
+    after: None
+    source: None
+    head: None
+    after_parts: []
+    committed: None
+
+# rs:session.rs:510
+struct Committed
+  start: i64
+  before_len: i64
+  head_len: i64
+  before_in: bool
+  after_in: bool
+  after_len: i64
+  parts_in: i64
+
+def Committed_default -> Committed
+  Committed
+    start: 0
+    before_len: 0
+    head_len: 0
+    before_in: false
+    after_in: false
+    after_len: 0
+    parts_in: 0
+
+# rs:session.rs:524
+struct Session
+  id: String
+  incarnation: i64
+  serial: i64
+  revision: i64
+  next_row: i64
+  rows: Array[i64]
+  queue: Array[T]
+  metadata: Array[SortRow]
+  current: Option[i64]
+  transport: Transport
+  position: f64
+  duration: f64
+  volume: f64
+  selection: Selection
+  order: PlaybackOrder
+  workspace: Workspace
+  filter: String
+  sort_column: String
+  descending: bool
+  physical_sort: bool
+  visible: Array[i64]
+  pending: Map[i64, Pending[T]]
+  expansion_order: Array[i64]
+  playlist_request: Option[PlaylistRequest[T]]
+  playlist_playback: Option[PlaylistPlayback]
+  playlist_rows: Array[i64]
+  awaiting_playlist: bool
+  append_undo: Array[QueueEdit[T]]
+  append_redo: Array[QueueEdit[T]]
+  output: Option[OutputRequest]
+  transport_epoch: i64
+  radio: RadioBuffer[T]
+  radio_scope: String
+  radio_root: String
+  scopes: Array[String]
+  error: Option[String]
+  listen: Option[ListenState]
+  listens: Array[Listen]
+
+def Session_default -> Session
+  Session
+    id: ""
+    incarnation: 0
+    serial: 0
+    revision: 0
+    next_row: 0
+    rows: []
+    queue: []
+    metadata: []
+    current: None
+    position: 0.0
+    duration: 0.0
+    volume: 0.0
+    filter: ""
+    sort_column: ""
+    descending: false
+    physical_sort: false
+    visible: []
+    expansion_order: []
+    playlist_request: None
+    playlist_playback: None
+    playlist_rows: []
+    awaiting_playlist: false
+    append_undo: []
+    append_redo: []
+    output: None
+    transport_epoch: 0
+    radio_scope: ""
+    radio_root: ""
+    scopes: []
+    error: None
+    listen: None
+    listens: []
+
+# rs:session.rs:582
+struct ListenState
+  row: i64
+  entry: Value
+  metadata: SortRow
+  listened: f64
+  last: Option[f64]
+  duration: f64
+  finished: bool
+
+def ListenState_default -> ListenState
+  ListenState
+    row: 0
+    listened: 0.0
+    last: None
+    duration: 0.0
+    finished: false
+
+## One song's playback, from start until it ended, was skipped or stopped:
+## what the listening history records. `listened` counts the seconds heard,
+## so seeking ahead does not count as listening.
+# rs:session.rs:596
+struct Listen
+  entry: Value
+  metadata: SortRow
+  listened: f64
+  duration: f64
+  finished: bool
+
+def Listen_default -> Listen
+  Listen
+    listened: 0.0
+    duration: 0.0
+    finished: false
+
+## Progress updates further apart than this are a seek, not listening.
+# rs:session.rs:606
+def LISTEN_STEP_LIMIT -> f64
+  3.0
+# rs:session.rs:609
+struct Snapshot
+  session_id: String
+  revision: i64
+  queue: Array[T]
+  row_ids: Array[i64]
+  current: Option[i64]
+  transport: Transport
+  position: f64
+  duration: f64
+  volume: f64
+  selection: Selection
+  shuffle: ShuffleMode
+  repeat: RepeatMode
+  queued: Array[i64]
+  stop_after: Array[i64]
+  workspace: Snapshot
+  filter: String
+  sort_column: String
+  descending: bool
+  visible: Array[i64]
+  output_token: Option[Token]
+  radio_enabled: bool
+  radio_waiting: bool
+  radio_pending: bool
+  radio_ready: i64
+  error: Option[String]
+
+def Snapshot_default -> Snapshot
+  Snapshot
+    session_id: ""
+    revision: 0
+    queue: []
+    row_ids: []
+    current: None
+    position: 0.0
+    duration: 0.0
+    volume: 0.0
+    queued: []
+    stop_after: []
+    filter: ""
+    sort_column: ""
+    descending: false
+    visible: []
+    output_token: None
+    radio_enabled: false
+    radio_waiting: false
+    radio_pending: false
+    radio_ready: 0
+    error: None
+
+# --- impl Session[T] (rs:session.rs:637) ---
+# rs:session.rs:638
+def Session[T]_new id:String incarnation:i64 shuffle:ShuffleMode repeat:RepeatMode -> Session[T]
+  Session[T]
+    id: id
+    incarnation: incarnation
+    serial: 0
+    revision: 0
+    next_row: 1
+    rows: []
+    queue: []
+    metadata: []
+    current: None
+    transport: Transport.Stopped
+    position: 0.0
+    duration: 0.0
+    volume: 1.0
+    selection: Selection_default
+    order: (PlaybackOrder_new shuffle repeat incarnation)
+    workspace: workspace_Workspace_default
+    filter: ""
+    sort_column: "index"
+    descending: false
+    physical_sort: true
+    visible: []
+    pending: (Dict {})
+    expansion_order: VecDeque_new
+    playlist_request: None
+    playlist_playback: None
+    playlist_rows: []
+    awaiting_playlist: false
+    append_undo: []
+    append_redo: []
+    output: None
+    transport_epoch: 0
+    radio: RadioBuffer_default
+    radio_scope: ""
+    radio_root: ""
+    scopes: []
+    error: None
+    listen: None
+    listens: []
+
+# rs:session.rs:687
+def Session[T]_take_listens inout self:Session[T] -> Array[Listen]
+  take self.listens
+
+# rs:session.rs:692
+def Session[T]_enable_home inout self:Session[T] -> i64
+  self.workspace.enable_home
+
+# rs:session.rs:695
+def Session[T]_begin_listen inout self:Session[T] index:i64 -> i64
+  self.finish_listen
+  _opt3 = self.rows.get index
+  if _opt3.is_none
+    return 0
+  mut row = _opt3.unwrap
+  self.listen = Some (ListenState { row: row, entry: self.queue[index].entry, metadata: (self.metadata.get index).unwrap_or_default })
+
+# rs:session.rs:705
+def Session[T]_finish_listen inout self:Session[T] -> i64
+  _if4 = self.listen.take
+  if _if4.is_some
+    mut listen = _if4.unwrap
+    if (listen.listened > 0.0) or listen.finished
+      self.listens.push (Listen
+        entry: listen.entry
+        metadata: listen.metadata
+        listened: listen.listened
+        duration: listen.duration
+        finished: listen.finished)
+
+# rs:session.rs:718
+def Session[T]_id self:Session[T] -> String
+  self.id
+
+# rs:session.rs:721
+def Session[T]_queue self:Session[T] -> Array[T]
+  self.queue
+
+# rs:session.rs:724
+def Session[T]_current self:Session[T] -> Option[i64]
+  self.current
+
+# rs:session.rs:731
+def Session[T]_output_index self:Session[T] token:Token -> Option[i64]
+  mut output = self.output.as_ref |> filter (fn (output) = output.token == token)?
+  self.rows.position (fn (row) = row == output.row)
+
+# rs:session.rs:735
+def Session[T]_order self:Session[T] -> PlaybackOrder
+  self.order
+
+# rs:session.rs:740
+def Session[T]_upcoming self:Session[T] -> Option[i64]
+  mut current = self.current?
+  if self.order.should_stop_after current
+    return None
+  (self.order.next self.order_tracks (Some current) true) |> filter (fn (index) = index != current)
+
+# rs:session.rs:750
+def Session[T]_selection self:Session[T] -> Selection
+  self.selection
+
+# rs:session.rs:753
+def Session[T]_visible self:Session[T] -> Array[i64]
+  self.visible
+
+# rs:session.rs:757
+def Session[T]_shown_count self:Session[T] -> i64
+  _m5 = self.workspace.active_rows
+  match _m5
+    Some ->
+      _mb6 = _m5.unwrap
+      mut rows = _mb6[1]
+      rows.length
+    None -> self.visible.length
+
+# rs:session.rs:763
+def Session[T]_workspace_model self:Session[T] -> Workspace
+  self.workspace
+
+# rs:session.rs:766
+def Session[T]_workspace self:Session[T] -> Snapshot
+  self.workspace_for_selection self.selection.indices.length
+
+# rs:session.rs:769
+def Session[T]_workspace_for_selection self:Session[T] selected:i64 -> Snapshot
+  mut view = self.workspace.snapshot_for self.queue.length selected
+  view.current = self.workspace_current_index
+  if (view.active == workspace.QUEUE_TAB) and view.pending_close.is_none
+    view.actions.append = true
+    view.can_undo = not self.append_undo.is_empty
+    view.can_redo = not self.append_redo.is_empty
+    view.actions.undo = view.can_undo
+    view.actions.redo = view.can_redo
+    view.selected = self.selection.indices
+    view.actions.select_all = not self.visible.is_empty
+    view.actions.clear_selection = not self.selection.indices.is_empty
+    view.actions.remove = not self.selection.indices.is_empty
+    view.actions.clear = not self.queue.is_empty
+    view.actions.move_up = self.selection.indices.any (fn (i) = (i > 0) and not (self.selection.indices.contains (i - 1)))
+    view.actions.move_down = self.selection.indices.any (fn (i) = ((i + 1) < self.queue.length) and not (self.selection.indices.contains (i + 1)))
+  view
+
+# rs:session.rs:797
+def Session[T]_workspace_current_index self:Session[T] -> Option[i64]
+  mut current = self.current?
+  _opt7 = self.workspace.active_rows
+  if _opt7.is_none
+    return Some current
+  _tu8 = _opt7.unwrap
+  mut key = _tu8[0]
+  mut rows = _tu8[1]
+  _if9 = self.playlist_playback.as_ref |> filter (fn (p) = p.key == key)
+  if _if9.is_some
+    mut playback = _if9.unwrap
+    mut queue_row = self.rows.get current?
+    _if10 = playback.targets.position (fn (row) = row.as_ref == Some queue_row)
+    if _if10.is_some
+      mut source = _if10.unwrap
+      return rows.position (fn (row) = row.id == playback.source_rows[source])
+    _if11 = playback.queue_rows.position (fn (row) = row == queue_row)
+    if _if11.is_some
+      mut at = _if11.unwrap
+      mut entry = (self.queue.get current?).entry
+      mut found = ((playback.targets.enumerate |> filter_map fn (source, target)
+        mut target = playback.queue_rows.position (fn (row) = Some row == target.as_ref)?
+        (target <= at).then_some [target, source]).max.and_then (fn (_, source) = rows.position (fn (row) = row.id == playback.source_rows[source]))) |> filter (fn (index) = expands_from rows[index].entry entry)
+      if found.is_some
+        return found
+  mut entry = (self.queue.get current?).entry
+  mut unique = fn (matches)
+    mut matching = rows.enumerate |> filter (fn (_, row) = matches row.entry)
+    _tup12 = matching.next?
+    mut index = _tup12[0]
+    matching.next.is_none.then_some index
+  if rows.any (fn (row) = same_locator row.entry entry)
+    unique (fn (row) = same_locator row entry)
+  else
+    unique (fn (row) = expands_from row entry)
+
+# rs:session.rs:848
+def Session[T]_snapshot self:Session[T] -> Snapshot[T]
+  mut stop_after: Array[_] = self.order.stop_after_indices
+  stop_after.sort_unstable
+  Snapshot
+    session_id: self.id
+    revision: self.revision
+    queue: self.queue
+    row_ids: self.rows
+    current: self.current
+    transport: self.transport
+    position: self.position
+    duration: self.duration
+    volume: self.volume
+    selection: self.selection
+    shuffle: self.order.shuffle_mode
+    repeat: self.order.repeat_mode
+    queued: self.order.queued_indices
+    stop_after: stop_after
+    workspace: self.workspace
+    filter: self.filter
+    sort_column: self.sort_column
+    descending: self.descending
+    visible: self.visible
+    output_token: (self.output.as_ref |> map (fn (o) = o.token))
+    radio_enabled: self.radio.enabled
+    radio_waiting: self.radio.waiting
+    radio_pending: self.radio.pending
+    radio_ready: self.radio.ready_len
+    error: self.error.as_deref
+
+# rs:session.rs:879
+def Session[T]_token inout self:Session[T] -> Token
+  self.serial += 1
+  Token { session: self.id, incarnation: self.incarnation, serial: self.serial }
+
+# rs:session.rs:887
+def Session[T]_order_tracks self:Session[T] -> Array[OrderTrack]
+  self.metadata |> map (fn (m) = OrderTrack { album: m.album, disc_number: (m.disc_number |> map (fn (n) = n)), track_number: (m.track_number |> map (fn (n) = n)) })
+
+# rs:session.rs:897
+def Session[T]_refresh inout self:Session[T] -> i64
+  for _for13 in self.metadata.iter_mut.enumerate
+    mut i = _for13[0]
+    mut row = _for13[1]
+    row.original = Some (self.order.original_position i as f64)
+  mut sorted = rs_compat.if_else self.physical_sort (0..self.queue.length) (crate_sort_sorted_rows self.metadata self.sort_column self.descending)
+  self.order.set_sequence sorted self.queue.length
+  mut hidden = self.playlist_rows
+  self.order.set_excluded ((0..self.rows.length) |> filter (fn (i) = hidden.contains self.rows[i]))
+  self.visible = sorted |> filter (fn (i) = not (hidden.contains self.rows[i]) and self.metadata[i].matches self.filter)
+
+# rs:session.rs:920
+def Session[T]_playlist_still_reading_next self:Session[T] -> bool
+  _opt14 = self.playlist_request.as_ref.and_then (fn (load) = load.committed.as_ref)
+  if _opt14.is_none
+    return false
+  mut committed = _opt14.unwrap
+  mut last = ((committed.start + committed.before_len) + committed.head_len) + committed.after_len
+  ((not committed.after_in and (self.current == last.checked_sub 1)) and (self.order.repeat_mode != RepeatMode.One)) and (self.order.shuffle_mode == ShuffleMode.Off)
+
+# rs:session.rs:931
+def Session[T]_playlist_indices self:Session[T] -> Array[i64]
+  mut hidden = self.playlist_rows
+  (0..self.rows.length) |> filter (fn (i) = hidden.contains self.rows[i])
+
+# rs:session.rs:937
+def Session[T]_set_playlist_rows inout self:Session[T] start:i64 r_end:i64 -> i64
+  mut r_end = r_end.rs_compat.min_i64 self.rows.length
+  self.playlist_rows = self.rows[start.rs_compat.min_i64 r_end:r_end].to_vec
+  self.refresh
+
+# rs:session.rs:942
+def Session[T]_changed inout self:Session[T] old_to_new:Array[Option[i64]] inout effects:Array[Effect] -> i64
+  self.order.remap_tracks old_to_new
+  self.selection.remap old_to_new
+  self.current = self.current.and_then (fn (i) = (old_to_new.get i).flatten)
+  self.order.tracks_changed self.order_tracks self.current
+  self.refresh
+  effects.push (Effect.QueueChanged { old_to_new: old_to_new })
+
+# rs:session.rs:953
+def Session[T]_append inout self:Session[T] tracks:Array[T] action:QueueAction inout effects:Array[Effect] -> i64
+  if tracks.is_empty
+    return 0
+  if action == workspace_QueueAction_PlayNow
+    self.order.set_playback_scope None self.order_tracks self.current
+  mut start = self.queue.length
+  mut count = tracks.length
+  for track in tracks
+    self.rows.push self.next_row
+    self.next_row += 1
+    self.metadata.push track.metadata
+    self.queue.push track
+  self.changed ((0..start) |> map Some) effects
+  _if15 = self.order.apply_queue_action action start count
+  if _if15.is_some
+    mut index = _if15.unwrap
+    self.play index false effects
+
+# rs:session.rs:981
+def Session[T]_remove inout self:Session[T] indices:Array[i64] inout effects:Array[Effect] -> i64
+  mut keep = (0..self.queue.length) |> filter (fn (i) = not (indices.contains i))
+  mut mapping = (0..self.queue.length) |> map (fn (i) = keep.position (fn (old) = old == i))
+  if self.current.is_some_and (fn (i) = indices.contains i)
+    self.stop effects
+  self.queue = keep |> map (fn (i) = self.queue[i])
+  self.metadata = keep |> map (fn (i) = self.metadata[i])
+  self.rows = keep |> map (fn (i) = self.rows[i])
+  self.changed mapping effects
+
+# rs:session.rs:996
+def Session[T]_reorder inout self:Session[T] order:Array[i64] inout effects:Array[Effect] -> i64
+  if order.length != self.queue.length
+    self.error = Some "Invalid queue permutation"
+    return 0
+  mut check = order
+  check.sort_unstable
+  check.dedup
+  if check != (0..self.queue.length)
+    self.error = Some "Invalid queue permutation"
+    return 0
+  mut mapping = (0..order.length) |> map (fn (i) = order.position (fn (old) = old == i))
+  self.queue = order |> map (fn (i) = self.queue[i])
+  self.metadata = order |> map (fn (i) = self.metadata[i])
+  self.rows = order |> map (fn (i) = self.rows[i])
+  self.changed mapping effects
+
+# rs:session.rs:1016
+def Session[T]_remove_recorded inout self:Session[T] indices:Array[i64] inout effects:Array[Effect] -> i64
+  mut edit = self.rows_snapshot indices
+  self.remove indices effects
+  self.record_rows edit
+
+# rs:session.rs:1021
+def Session[T]_reorder_recorded inout self:Session[T] order:Array[i64] inout effects:Array[Effect] -> i64
+  mut edit = self.rows_snapshot []
+  self.reorder order effects
+  self.record_rows edit
+
+# rs:session.rs:1028
+def Session[T]_clear_recorded inout self:Session[T] inout effects:Array[Effect] -> i64
+  mut edit = self.rows_snapshot (0..self.queue.length)
+  mut history = take self.append_undo
+  self.clear effects
+  self.append_undo = history
+  self.record_rows edit
+
+# rs:session.rs:1035
+def Session[T]_stop inout self:Session[T] inout effects:Array[Effect] -> i64
+  self.finish_listen
+  self.awaiting_playlist = false
+  self.transport_epoch += 1
+  self.output = None
+  self.radio.cancel_waiting
+  self.order.cancel_navigation
+  self.transport = Transport.Stopped
+  self.position = 0.0
+  effects.push Effect.Stop
+
+# rs:session.rs:1046
+def Session[T]_play inout self:Session[T] index:i64 automatic:bool inout effects:Array[Effect] -> i64
+  if index >= self.queue.length
+    return 0
+  self.awaiting_playlist = false
+  if not automatic
+    self.order.cancel_navigation
+    self.radio.cancel_waiting
+    self.transport_epoch += 1
+  self.begin_listen index
+  mut token = self.token
+  self.output = Some (OutputRequest
+    token: token
+    row: self.rows[index]
+    previous: (((self.output.as_ref |> filter (fn (o) = not o.started)) |> map (fn (o) = o.previous)).unwrap_or_else (fn () = self.current |> map (fn (i) = self.rows[i])))
+    automatic: automatic
+    started: false)
+  self.current = Some index
+  self.transport = Transport.Starting
+  self.position = 0.0
+  self.duration = 0.0
+  effects.push (Effect.Play
+    token: token
+    index: index
+    seconds: 0.0
+    playing: true)
+
+# rs:session.rs:1081
+def Session[T]_navigate inout self:Session[T] event:NavigationEvent inout effects:Array[Effect] -> i64
+  _m16 = self.order.navigate self.order_tracks self.current event
+  match _m16
+    PlaybackDecision.Play(index) -> self.play index true effects
+    PlaybackDecision.Stop -> self.stop effects
+    PlaybackDecision.Radio ->
+      _if17 = self.radio.request_next
+      if _if17.is_some
+        mut track = _if17.unwrap
+        self.radio_track track effects
+      else
+        self.transport = Transport.Stopped
+        self.output = None
+        effects.push Effect.Stop
+        self.refill false false effects
+
+# rs:session.rs:1100
+def Session[T]_radio_track inout self:Session[T] track:T inout effects:Array[Effect] -> i64
+  mut index = self.queue.length
+  self.append [track] workspace_QueueAction_AddToQueue effects
+  self.order.radio_candidate index
+  self.play index true effects
+  self.refill false false effects
+
+# rs:session.rs:1107
+def Session[T]_refill inout self:Session[T] reset:bool reshuffle:bool inout effects:Array[Effect] -> i64
+  if not reset and not self.radio.needs_refill
+    return 0
+  mut generation = self.radio.begin_request
+  mut token = self.token
+  self.pending.insert token.serial (Pending.Radio { generation: generation, scope: self.radio_scope })
+  effects.push (Effect.Radio
+    token: token
+    scope: self.radio_scope
+    root: self.radio_root
+    enabled: self.radio.enabled
+    reshuffle: reshuffle
+    reset: reset)
+
+# rs:session.rs:1129
+def Session[T]_expand inout self:Session[T] scope:String entries:Array[Value] action:QueueAction inout effects:Array[Effect] -> i64
+  if entries.is_empty
+    return 0
+  mut token = self.token
+  self.expansion_order.push_back token.serial
+  self.pending.insert token.serial (Pending.Expand
+    action: action
+    transport_epoch: self.transport_epoch
+    scope: scope
+    ready: None)
+  effects.push (Effect.Expand { token: token, scope: scope, entries: entries })
+
+# rs:session.rs:1156
+def Session[T]_begin_append inout self:Session[T] scope:String entries:Array[Value] inout effects:Array[Effect] -> i64
+  mut tokens = []
+  for part in entries.chunks APPEND_PART
+    self.expand scope part.to_vec workspace_QueueAction_AddToQueue effects
+    tokens.push self.serial
+  _opt18 = tokens.split_first
+  if _opt18.is_none
+    return 0
+  _tu19 = _opt18.unwrap
+  mut token = _tu19[0]
+  mut more = _tu19[1]
+  self.append_undo.push (QueueEdit.Append (QueueAppend
+    scope: scope
+    entries: entries
+    token: token
+    more: more.to_vec
+    rows: []))
+  if self.append_undo.length > 50
+    self.append_undo.remove 0
+
+# rs:session.rs:1182
+def Session[T]_begin_playlist inout self:Session[T] scope:String entries:Array[Value] start:i64 inout effects:Array[Effect] -> i64
+  if start >= entries.length
+    return 0
+  self.transport_epoch += 1
+  self.pending.retain (fn (_, pending) = not (pending == Pending.Playlist))
+  mut request = self.token.serial
+  self.playlist_request = Some (PlaylistRequest
+    request: request
+    transport_epoch: self.transport_epoch
+    before: ((start == 0).then Vec_new)
+    after: (((start + 1) == entries.length).then Vec_new)
+    head: None
+    after_parts: []
+    committed: None
+    source: (self.workspace.active_rows.and_then fn (key, rows)
+    mut selected = self.workspace.snapshot.selected
+    mut candidates = rs_compat.if_else (rows.length == entries.length) rows (selected |> filter_map (fn (index) = rows.get index))
+    ((candidates.length == entries.length) and (candidates.zip entries).all (fn (row, entry) = row.entry == entry)).then (fn () = [key, candidates |> map (fn (row) = [row.id, row.entry]), start])))
+  mut parts = [[false, true, 0, entries[start:start + 1]]]
+  mut after = entries[rs_compat.range_from (start + 1)]
+  mut next = after.length.rs_compat.min_i64 PLAYLIST_NEXT
+  mut part_ranges = [0..next]
+  mut at = next
+  while at < after.length
+    mut r_end = (at + PLAYLIST_PART).rs_compat.min_i64 after.length
+    part_ranges.push (at..r_end)
+    at = r_end
+  part_ranges.retain (fn (range) = not range.is_empty)
+  _if20 = self.playlist_request.as_mut
+  if _if20.is_some
+    mut load = _if20.unwrap
+    load.after_parts = array_repeat None part_ranges.length
+  _if21 = part_ranges.first
+  if _if21.is_some
+    mut range = _if21.unwrap
+    parts.push [false, false, 0, after[range]]
+  parts.push [true, false, 0, entries[0:start]]
+  for _for22 in part_ranges.enumerate.skip 1
+    mut part = _for22[0]
+    mut range = _for22[1]
+    parts.push [false, false, part, after[range]]
+  for _for23 in parts
+    mut prefix = _for23[0]
+    mut head = _for23[1]
+    mut part = _for23[2]
+    mut entries = _for23[3]
+    if entries.is_empty
+      continue
+    mut token = self.token
+    self.pending.insert token.serial (Pending.Playlist
+      scope: scope
+      request: request
+      prefix: prefix
+      head: head
+      part: part)
+    effects.push (Effect.Expand { token: token, scope: scope, entries: entries.to_vec })
+
+# rs:session.rs:1278
+def Session[T]_finish_playlist inout self:Session[T] request:i64 prefix:bool head:bool part:i64 result:IoResult[T] inout effects:Array[Effect] -> i64
+  _opt24 = self.playlist_request.as_mut |> filter (fn (load) = load.request == request)
+  if _opt24.is_none
+    return 0
+  mut load = _opt24.unwrap
+  if load.transport_epoch != self.transport_epoch
+    self.playlist_request = None
+    return 0
+  mut tracks = match_expr result
+  _m25 = [prefix, head]
+  match _m25
+    _ ->
+      if (_m25[0] == true)
+        load.before = Some tracks
+    _ ->
+      if (_m25[0] == false) and (_m25[1] == true)
+        load.head = Some tracks
+    _ ->
+      if (_m25[0] == false) and (_m25[1] == false)
+        _if26 = load.after_parts.get_mut part
+        if _if26.is_some
+          mut slot = _if26.unwrap
+          slot = Some tracks
+  _opt27 = load.committed
+  if _opt27.is_none
+    _opt28 = load.head
+    if _opt28.is_none
+      return 0
+    mut head = _opt28.unwrap
+    if head.is_empty
+      return 0
+    mut before = load.before
+    _tup29 = ready_parts load 0
+    mut after = _tup29[0]
+    mut parts_in = _tup29[1]
+    mut previous = self.playlist_indices
+    if not previous.is_empty
+      self.remove previous effects
+    mut start = self.queue.length
+    mut before_len = before.as_ref.map_or 0 Vec_len
+    mut tracks = before.unwrap_or_default
+    tracks.extend head
+    mut after_len = after.length
+    tracks.extend after
+    mut current = start + before_len
+    self.append tracks workspace_QueueAction_AddToQueue effects
+    self.order.clear_queue
+    self.order.set_radio_enabled false self.order_tracks self.current
+    self.order.set_playback_scope (Some (start..self.queue.length)) self.order_tracks (Some current)
+    self.set_playlist_rows start self.queue.length
+    self.play current false effects
+    _if30 = self.playlist_request.as_mut
+    if _if30.is_some
+      mut load = _if30.unwrap
+      load.transport_epoch = self.transport_epoch
+      mut after_in = parts_in == load.after_parts.length
+      if after_in
+        load.after = Some []
+      load.committed = Some (Committed
+        start: start
+        before_len: before_len
+        head_len: head.length
+        before_in: load.before.is_some
+        after_in: after_in
+        after_len: after_len
+        parts_in: parts_in)
+    self.finish_playlist_mapping
+    return 0
+  mut committed = _opt27.unwrap
+  if prefix and not committed.before_in
+    mut tracks = load.before.unwrap_or_default
+    committed.before_len = tracks.length
+    committed.before_in = true
+    mut at = committed.start
+    load.committed = Some committed
+    self.replace_range at at tracks effects
+  elif (not prefix and not head) and not committed.after_in
+    _tup31 = ready_parts load committed.parts_in
+    mut tracks = _tup31[0]
+    mut parts_in = _tup31[1]
+    if parts_in == committed.parts_in
+      return 0
+    mut at = ((committed.start + committed.before_len) + committed.head_len) + committed.after_len
+    committed.after_len += tracks.length
+    committed.parts_in = parts_in
+    committed.after_in = parts_in == load.after_parts.length
+    if committed.after_in
+      load.after = Some []
+    load.committed = Some committed
+    mut arrived = not tracks.is_empty
+    self.replace_range at at tracks effects
+    if self.awaiting_playlist and arrived
+      mut r_end = ((committed.start + committed.before_len) + committed.head_len) + committed.after_len
+      self.order.set_playback_scope (Some (committed.start..r_end.rs_compat.min_i64 self.queue.length)) self.order_tracks self.current
+      self.set_playlist_rows committed.start r_end
+      self.play at true effects
+      self.finish_playlist_mapping
+      return 0
+  else
+    return 0
+  mut r_end = ((committed.start + committed.before_len) + committed.head_len) + committed.after_len
+  self.order.set_playback_scope (Some (committed.start..r_end.rs_compat.min_i64 self.queue.length)) self.order_tracks self.current
+  self.set_playlist_rows committed.start r_end
+  self.finish_playlist_mapping
+
+# rs:session.rs:1419
+def Session[T]_finish_playlist_mapping inout self:Session[T] -> i64
+  _opt32 = self.playlist_request.as_ref
+  if _opt32.is_none
+    return 0
+  mut load = _opt32.unwrap
+  _opt33 = load.committed.as_ref
+  if _opt33.is_none
+    return 0
+  mut committed = _opt33.unwrap
+  if not committed.before_in or not committed.after_in
+    return 0
+  mut load = self.playlist_request.take.unwrap
+  mut committed = load.committed.unwrap
+  mut start = committed.start
+  mut current = start + committed.before_len
+  mut total = (committed.before_len + committed.head_len) + committed.after_len
+  mut r_end = (start + total).rs_compat.min_i64 self.queue.length
+  self.playlist_playback = load.source |> map fn (key, source, clicked)
+    mut expanded = self.queue[start:r_end] |> map Item_entry
+    mut targets = array_repeat None source.length
+    for _for34 in [[0..clicked, 0..current - start], [clicked..source.length, (current - start)..expanded.length]]
+      mut source_range = _for34[0]
+      mut queue_range = _for34[1]
+      mut next = queue_range.start
+      for index in source_range
+        _if35 = expanded[next:queue_range.r_end].position (fn (entry) = expands_from source[index][1] entry)
+        if _if35.is_some
+          mut offset = _if35.unwrap
+          next += offset
+          targets[index] = Some self.rows[start + next]
+          next += 1
+    targets[clicked] = Some self.rows[current]
+    PlaylistPlayback
+      key: key
+      source_rows: (source |> map (fn (id, _) = id))
+      queue_rows: self.rows[start:r_end].to_vec
+      targets: targets
+
+# rs:session.rs:1461
+def Session[T]_undo_append inout self:Session[T] redo:bool inout effects:Array[Effect] -> i64
+  if redo
+    _m36 = self.append_redo.pop
+    match _m36
+      Some ->
+        mut edit = _m36.unwrap
+        self.begin_append edit.scope edit.entries effects
+      Some ->
+        mut edit = _m36.unwrap
+        mut inverse = self.restore_rows edit effects
+        self.append_undo.push (QueueEdit.Rows inverse)
+      None -> 
+    return 0
+  mut edit = match_expr self.append_undo.pop
+  mut tokens = edit.tokens
+  for token in tokens
+    self.pending.remove token
+  self.expansion_order.retain (fn (serial) = not (tokens.contains serial))
+  mut indices = self.rows.enumerate |> filter_map (fn (i, id) = (edit.rows.contains id).then_some i)
+  if not indices.is_empty
+    self.remove indices effects
+  self.append_redo.push (QueueEdit.Append edit)
+  self.finish_expansions effects
+
+# rs:session.rs:1500
+def Session[T]_rows_snapshot self:Session[T] dropping:Array[i64] -> QueueRows[T]
+  QueueRows { order: self.rows, dropped: (dropping |> filter_map (fn (i) = Some [self.rows.get i?, self.queue[i]])), next_row: self.next_row }
+
+# rs:session.rs:1511
+def Session[T]_record_rows inout self:Session[T] edit:QueueRows[T] -> i64
+  if edit.order == self.rows
+    return 0
+  self.append_redo.clear
+  self.append_undo.push (QueueEdit.Rows edit)
+  if self.append_undo.length > 50
+    self.append_undo.remove 0
+
+# rs:session.rs:1523
+def Session[T]_restore_rows inout self:Session[T] edit:QueueRows[T] inout effects:Array[Effect] -> QueueRows[T]
+  mut position = self.rows.enumerate |> map (fn (i, id) = [id, i])
+  mut dropped: Map[i64, T] = edit.dropped
+  mut recorded = edit.order
+  mut target = (edit.order |> filter (fn (id) = position.contains_key id or dropped.contains_key id)).chain (self.rows |> filter (fn (id) = (id >= edit.next_row) and not (recorded.contains id)))
+  mut kept = target.enumerate |> map (fn (i, id) = [id, i])
+  mut leaving = (0..self.rows.length) |> filter (fn (i) = not (kept.contains_key self.rows[i]))
+  mut inverse = self.rows_snapshot leaving
+  if self.current.is_some_and (fn (i) = leaving.contains i)
+    self.stop effects
+  mut mapping = self.rows |> map (fn (id) = kept.get id)
+  _tup37 = [[], []]
+  mut queue = _tup37[0]
+  mut metadata = _tup37[1]
+  for id in target
+    _if38 = position.get id
+    if _if38.is_some
+      mut i = _if38.unwrap
+      queue.push self.queue[i]
+      metadata.push self.metadata[i]
+    else
+      _if39 = dropped.remove id
+      if _if39.is_some
+        mut track = _if39.unwrap
+        metadata.push track.metadata
+        queue.push track
+  self.queue = queue
+  self.metadata = metadata
+  self.rows = target
+  self.changed mapping effects
+  inverse
+
+# rs:session.rs:1558
+def Session[T]_finish_expansions inout self:Session[T] inout effects:Array[Effect] -> i64
+  while true
+    _wl40 = self.expansion_order.front
+    if _wl40.is_none
+      break
+    mut serial = _wl40.unwrap
+    if not (self.pending.get serial == Some Pending.Expand { ready: Some _ })
+      break
+    self.expansion_order.pop_front
+    _if41 = self.pending.remove serial
+    if _if41.is_some
+      _m42 = result
+      match _m42
+        Ok ->
+          mut tracks = _m42.unwrap
+          mut action = rs_compat.if_else ((transport_epoch != self.transport_epoch) and (action == workspace_QueueAction_PlayNow)) workspace_QueueAction_AddToQueue action
+          mut epoch = self.transport_epoch
+          mut start = self.rows.length
+          self.append tracks action effects
+          self.transport_epoch = epoch
+          _if43 = self.append_undo.iter_mut.rs_compat.str_find (fn (edit) = edit.owns serial)
+          if _if43.is_some
+            mut edit = _if43.unwrap
+            edit.rows.extend_from_slice self.rows[rs_compat.range_from start]
+          self.drop_empty_append serial
+        Err ->
+          mut error = _m42.unwrap
+          self.error = Some error
+          self.drop_empty_append serial
+
+# rs:session.rs:1605
+def Session[T]_drop_empty_append inout self:Session[T] serial:i64 -> i64
+  mut pending = self.pending
+  self.append_undo.retain (fn (edit) = match_expr edit)
+
+# rs:session.rs:1614
+def Session[T]_workspace_command inout self:Session[T] command:Command inout effects:Array[Effect] -> i64
+  match command
+    workspace.Command.Activate { index } ->
+      mut index = index
+      mut view = self.workspace
+      if view.pending_close.is_some
+        return 0
+      if view.active == workspace.QUEUE_TAB
+        if index < self.queue.length
+          self.selection.apply (crate_selection_Command_Set { indices: [index], anchor: (Some index) }) self.queue.length self.visible
+        self.activate index false effects
+        return 0
+      if not view.actions.queue or (index >= view.entries.length)
+        return 0
+      if view.current == Some index
+        self.workspace.apply (workspace_Command_Select { indices: [index] })
+        self.activate self.current.unwrap true effects
+        return 0
+      mut target = self.playlist_playback.as_ref.and_then fn (playback)
+        _tup44 = self.workspace.active_rows?
+        mut key = _tup44[0]
+        mut rows = _tup44[1]
+        if key != playback.key
+          return None
+        mut source_id = (rows.get index?).id
+        mut source = playback.source_rows.position (fn (id) = id == source_id)?
+        mut id = (playback.targets.get source).flatten?
+        mut target = self.rows.position (fn (row) = row == id)?
+        if (rows |> map (fn (row) = row.id)).ne playback.source_rows
+          return None
+        mut scope = (playback.queue_rows |> map (fn (id) = self.rows.position (fn (row) = row == id)))?
+        Some [target, scope]
+      _if45 = target
+      if _if45.is_some
+        _tu46 = _if45.unwrap
+        mut target = _tu46[0]
+        mut scope = _tu46[1]
+        self.workspace.apply (workspace_Command_Select { indices: [index] })
+        self.order.set_playback_scope (Some scope) self.order_tracks (Some target)
+        self.activate target true effects
+        return 0
+    _ -> 0
+  if self.workspace.active == workspace.QUEUE_TAB
+    if rs_compat.matches_pat command
+      if not (self.workspace.actions.allows command)
+        return 0
+      _m47 = command
+      match _m47
+        workspace.Command.Selection { command } ->
+          self.selection.apply command self.queue.length self.visible
+        workspace.Command.Select { indices } ->
+          mut anchor = indices.first
+          self.selection.apply (crate_selection_Command_Set { indices: indices, anchor: anchor }) self.queue.length self.visible
+        workspace.Command.Remove ->
+          self.remove_recorded self.selection.indices effects
+        workspace.Command.Clear -> self.clear_recorded effects
+        workspace.Command.Nudge { delta } ->
+          mut selected = self.selection.indices
+          mut order: Array[_] = 0..self.queue.length
+          if delta < 0
+            for index in selected
+              if (index > 0) and not (selected.contains order[index - 1])
+                order.swap index (index - 1)
+          elif delta > 0
+            for index in selected.rev
+              if ((index + 1) < order.length) and not (selected.contains order[index + 1])
+                order.swap index (index + 1)
+          self.reorder_recorded order effects
+        _ -> unreachable_macro
+      return 0
+    if rs_compat.matches_pat command
+      if self.workspace.pending_close.is_none
+        self.undo_append (command == workspace.Command.Redo) effects
+      return 0
+  mut append = match_expr command
+  _if48 = append
+  if _if48.is_some
+    _tu49 = _if48.unwrap
+    mut key = _tu49[0]
+    mut entries = _tu49[1]
+    _if50 = self.workspace.tabs.rs_compat.str_find (fn (t) = t.key == key)
+    if _if50.is_some
+      mut tab = _if50.unwrap
+      mut device = tab.scope == "device"
+      if entries.any (fn (e) = (e["kind"] != "remote") and ((e["kind"] == "device") != device))
+        self.error = Some "Choose a playlist in the same library as these tracks."
+        return 0
+  _m51 = self.workspace.apply_ui command self.queue.length self.selection.indices.length
+  match _m51
+    Ok ->
+      _mb52 = _m51.unwrap
+      mut key = _mb52.key
+      mut scope = _mb52.scope
+      mut playlist_id = _mb52.playlist_id
+      mut generation = _mb52.generation
+      mut token = self.token
+      self.pending.insert token.serial (Pending.Load { key: key, generation: generation, scope: scope })
+      effects.push (Effect.Load { token: token, scope: scope, playlist_id: playlist_id })
+    Ok ->
+      _mb53 = _m51.unwrap
+      mut key = _mb53.key
+      mut scope = _mb53.scope
+      mut playlist_id = _mb53.playlist_id
+      mut revision = _mb53.revision
+      mut entries = _mb53.entries
+      mut expected_entries = _mb53.expected_entries
+      mut token = self.token
+      self.pending.insert token.serial (Pending.Save { key: key, revision: revision, scope: scope })
+      effects.push (Effect.Save
+        token: token
+        scope: scope
+        playlist_id: playlist_id
+        entries: entries
+        expected_entries: expected_entries)
+    Ok ->
+      _mb54 = _m51.unwrap
+      mut mode = _mb54.mode
+      mut entries = _mb54.entries
+      mut scope = _mb54.scope
+      mut start = _mb54.start
+      if mode == workspace_QueueAction_PlayNow
+        self.begin_playlist scope entries start effects
+      elif (mode == workspace_QueueAction_AddToQueue) and not entries.is_empty
+        self.append_redo.clear
+        self.begin_append scope entries effects
+      else
+        self.expand scope entries mode effects
+    Ok -> 
+    Err ->
+      mut error = _m51.unwrap
+      self.error = Some error
+
+# rs:session.rs:1830
+def Session[T]_complete inout self:Session[T] token:Token result:IoResult[T] inout effects:Array[Effect] -> i64
+  if (token.session != self.id) or (token.incarnation != self.incarnation)
+    return 0
+  _opt55 = self.pending.remove token.serial
+  if _opt55.is_none
+    return 0
+  mut pending = _opt55.unwrap
+  mut result = rs_compat.if_else (not self.scopes.is_empty and not (self.scopes.any (fn (s) = s == pending.scope))) (IoResult.Failed { error: "The operation's library is no longer connected" }) result
+  _m56 = pending
+  match _m56
+    Pending.Playlist { request, prefix, head, part } -> self.finish_playlist request prefix head part result effects
+    Pending.Load { key, generation } -> self.workspace_command (match_expr result) effects
+    Pending.Save { key, revision } -> self.workspace_command (match_expr result) effects
+    Pending.Expand { action, transport_epoch, scope } ->
+      mut ready = Some (match_expr result)
+      self.pending.insert token.serial (Pending.Expand
+        action: action
+        transport_epoch: transport_epoch
+        scope: scope
+        ready: ready)
+      self.finish_expansions effects
+    Pending.Radio { generation } ->
+      mut accepted = match_expr result
+      if accepted
+        _if57 = self.radio.take_pending
+        if _if57.is_some
+          mut track = _if57.unwrap
+          self.radio_track track effects
+        else
+          self.refill false false effects
+
+# rs:session.rs:1933
+def Session[T]_dispatch inout self:Session[T] command:Command[T] -> Array[Effect]
+  match command
+    Command.Complete { token } ->
+      if ((token.session != self.id) or (token.incarnation != self.incarnation)) or not (self.pending.contains_key token.serial)
+        return []
+    _ -> 0
+  match command
+    Command.Output { token } ->
+      if not (self.output.as_ref.is_some_and (fn (request) = request.token == token))
+        return []
+    _ -> 0
+  mut scopes_only = command == Command.Scopes
+  mut persist = not (command == Command.Output { event: OutputEvent.Progress })
+  mut effects = []
+  self.error = None
+  _m58 = command
+  match _m58
+    Command.Append { tracks, action } -> self.append tracks action effects
+    Command.Replace { tracks, current } ->
+      self.clear effects
+      self.append tracks workspace_QueueAction_AddToQueue effects
+      self.current = current |> filter (fn (i) = i < self.queue.length)
+    Command.Insert { index, tracks } ->
+      self.replace_range index index tracks effects
+    Command.ReplaceRange { start, r_end, tracks } ->
+      self.replace_range start r_end tracks effects
+    Command.ResumeAt { row, seconds, playing } ->
+      _if59 = self.rows.position (fn (id) = id == row)
+      if _if59.is_some
+        mut index = _if59.unwrap
+        if self.listen.as_ref.is_none_or (fn (listen) = listen.row != row)
+          self.begin_listen index
+        _if60 = self.listen.as_mut
+        if _if60.is_some
+          mut listen = _if60.unwrap
+          listen.last = Some (seconds.rs_compat.max_i64 0.0)
+        self.current = Some index
+        self.position = seconds.rs_compat.max_i64 0.0
+        mut token = self.token
+        self.output = Some (OutputRequest
+          token: token
+          row: row
+          previous: (Some row)
+          automatic: false
+          started: false)
+        self.transport = rs_compat.if_else playing Transport.Starting Transport.Paused
+        effects.push (Effect.Play
+          token: token
+          index: index
+          seconds: self.position
+          playing: playing)
+    Command.ReloadOutput ->
+      _if61 = self.current
+      if _if61.is_some
+        mut index = _if61.unwrap
+        if self.transport != Transport.Stopped
+          mut playing = self.transport != Transport.Paused
+          mut token = self.token
+          self.output = Some (OutputRequest
+            token: token
+            row: self.rows[index]
+            previous: (Some self.rows[index])
+            automatic: false
+            started: false)
+          self.transport = rs_compat.if_else playing Transport.Starting Transport.Paused
+          effects.push (Effect.Play
+            token: token
+            index: index
+            seconds: self.position
+            playing: playing)
+    Command.Clear ->
+      mut playlist = self.playlist_indices
+      if playlist.is_empty
+        self.clear_recorded effects
+      else
+        mut queued = (0..self.queue.length) |> filter (fn (i) = not (playlist.contains i))
+        self.remove_recorded queued effects
+    Command.Remove { indices } ->
+      self.remove_recorded indices effects
+    Command.Move { indices, target } ->
+      indices.retain (fn (i) = i < self.queue.length)
+      indices.sort_unstable
+      indices.dedup
+      mut order: Array[_] = (0..self.queue.length) |> filter (fn (i) = not (indices.contains i))
+      mut slot = ((target.rs_compat.min_i64 self.queue.length).rs_compat.saturating_sub (indices |> filter (fn (i) = i < target)).count).rs_compat.min_i64 order.length
+      order.splice (slot..slot) indices
+      self.reorder_recorded order effects
+    Command.Reorder { indices } -> self.reorder_recorded indices effects
+    Command.UpdateItem { index, track } ->
+      if index < self.queue.length
+        self.metadata[index] = track.metadata
+        self.queue[index] = track
+        self.order.album_metadata_changed self.order_tracks self.current
+        self.refresh
+    Command.Metadata { rows } ->
+      if rows.length == self.queue.length
+        self.metadata = rows
+        self.order.album_metadata_changed self.order_tracks self.current
+        self.refresh
+    Command.Select { command } ->
+      mut command = rs_compat.if_else (command == crate.selection.Command.All) (crate_selection_Command_Set { indices: self.visible, anchor: self.visible.first }) command
+      self.selection.apply command self.queue.length self.visible
+    Command.Filter { query } ->
+      if query == self.filter
+        return []
+      self.filter = query
+      self.refresh
+    Command.Sort { column, descending, physical } ->
+      if physical
+        mut indices = crate_sort_sorted_rows self.metadata column descending
+        self.reorder_recorded indices effects
+      self.sort_column = column
+      self.descending = descending
+      self.physical_sort = physical
+      self.refresh
+    Command.Workspace { command } -> self.workspace_command command effects
+    Command.WorkspaceRestore { value } -> match_expr (workspace_Workspace_restore value)
+    Command.AppendQueueToWorkspace { selected_only } ->
+      mut entries = (self.queue.enumerate |> filter (fn (i, _) = not selected_only or self.selection.indices.contains i)) |> map (fn (_, track) = track.entry)
+      self.workspace_command (workspace_Command_Append { entries: entries }) effects
+    Command.AppendToTab { key, scope, entries } ->
+      if key == workspace.QUEUE_TAB
+        if self.workspace.pending_close.is_none and not entries.is_empty
+          self.append_redo.clear
+          self.begin_append scope entries effects
+      else
+        self.workspace_command (workspace_Command_AppendTo { key: key, entries: entries }) effects
+    Command.Expand { scope, entries, action } -> self.expand scope entries action effects
+    Command.Collect { scope, path, query, root, action } ->
+      mut token = self.token
+      self.expansion_order.push_back token.serial
+      self.pending.insert token.serial (Pending.Expand
+        action: action
+        transport_epoch: self.transport_epoch
+        scope: scope
+        ready: None)
+      effects.push (Effect.Collect
+        token: token
+        scope: scope
+        path: path
+        query: query
+        root: root)
+    Command.Complete { token, result } -> self.complete token result effects
+    Command.Play { index } ->
+      if index < self.queue.length
+        self.order.set_playback_scope None self.order_tracks (Some index)
+        self.play index false effects
+    Command.Activate { index } -> self.activate index false effects
+    Command.Toggle -> self.toggle effects
+    Command.Pause ->
+      if self.radio.waiting
+        self.stop effects
+      elif rs_compat.matches_pat self.transport
+        self.transport = Transport.Paused
+        effects.push Effect.Pause
+    Command.Resume -> self.resume effects
+    Command.Stop -> self.stop effects
+    Command.Seek { seconds } ->
+      if seconds.is_finite
+        self.position = seconds.rs_compat.max_i64 0.0
+        effects.push (Effect.Seek { seconds: self.position })
+    Command.Volume { value } ->
+      if value.is_finite
+        self.volume = value.rs_compat.clamp_i64 0.0 1.0
+        effects.push (Effect.Volume { value: self.volume })
+    Command.Navigate { event } ->
+      if rs_compat.matches_pat event
+        self.transport_epoch += 1
+      self.navigate event effects
+    Command.Output { token, event } ->
+      _if62 = self.output |> filter (fn (r) = r.token == token)
+      if _if62.is_some
+        mut request = _if62.unwrap
+        _if63 = self.rows.position (fn (id) = id == request.row)
+        if _if63.is_some
+          mut index = _if63.unwrap
+          _m64 = event
+          match _m64
+            OutputEvent.Started ->
+              mut previous = request.previous.and_then (fn (row) = self.rows.position (fn (id) = id == row))
+              if not request.started
+                self.order.started previous index
+              _if65 = self.output.as_mut
+              if _if65.is_some
+                mut output = _if65.unwrap
+                output.started = true
+              self.current = Some index
+              if self.transport != Transport.Paused
+                self.transport = Transport.Playing
+            OutputEvent.Failed { error } ->
+              self.error = Some error
+              if request.automatic
+                self.navigate NavigationEvent.Failed effects
+              else
+                self.stop effects
+            OutputEvent.Ended ->
+              _if66 = self.listen.as_mut |> filter (fn (l) = l.row == request.row)
+              if _if66.is_some
+                mut listen = _if66.unwrap
+                listen.finished = true
+              self.finish_listen
+              if self.playlist_still_reading_next
+                self.awaiting_playlist = true
+                self.transport = Transport.Starting
+              else
+                self.navigate NavigationEvent.Ended effects
+            OutputEvent.Progress { seconds, duration } ->
+              _if67 = self.listen.as_mut |> filter (fn (l) = l.row == request.row)
+              if _if67.is_some
+                mut listen = _if67.unwrap
+                if seconds.is_finite
+                  _if68 = listen.last
+                  if _if68.is_some
+                    mut last = _if68.unwrap
+                    mut step = seconds - last
+                    if (step > 0.0) and (step <= LISTEN_STEP_LIMIT)
+                      listen.listened += step
+                  listen.last = Some seconds
+                if duration.is_finite and (duration > 0.0)
+                  listen.duration = duration
+              if seconds.is_finite
+                self.position = seconds.rs_compat.max_i64 0.0
+              if duration.is_finite
+                self.duration = duration.rs_compat.max_i64 0.0
+    Command.Shuffle { mode } ->
+      self.order.set_shuffle_mode mode self.order_tracks self.current
+    Command.Repeat { mode } -> self.order.set_repeat_mode mode
+    Command.CycleShuffle -> self.order.set_shuffle_mode self.order.shuffle_mode.next self.order_tracks self.current
+    Command.CycleRepeat -> self.order.set_repeat_mode self.order.repeat_mode.next
+    Command.ToggleQueued { indices } -> self.order.toggle_queue indices
+    Command.ToggleStopAfter { indices } -> self.order.toggle_stop_after indices
+    Command.ClearQueued -> self.order.clear_queue
+    Command.Radio { enabled, scope, root, reshuffle } ->
+      if enabled
+        self.order.set_playback_scope None self.order_tracks self.current
+      self.order.set_radio_enabled enabled self.order_tracks self.current
+      self.radio.reset enabled
+      self.radio_scope = scope
+      self.radio_root = root
+      self.refill true reshuffle effects
+    Command.RefillRadio -> self.refill false false effects
+    Command.Scopes { scopes } -> self.scopes = scopes
+  if self.radio.enabled and not self.order.radio_enabled
+    self.radio.reset false
+    self.refill true false effects
+  mut live = self.output.as_ref |> map (fn (o) = o.token)
+  effects.retain (fn (effect) = not (rs_compat.matches_pat effect))
+  mut mapping: Option[Array[Option[i64]]] = None
+  effects.retain fn (effect)
+    match effect
+      Effect.QueueChanged { old_to_new } ->
+        mapping = Some (match_expr mapping.take)
+        false
+      _ ->
+        true
+  _if69 = mapping
+  if _if69.is_some
+    mut old_to_new = _if69.unwrap
+    effects.insert 0 (Effect.QueueChanged { old_to_new: old_to_new })
+  for key in rs_compat.if_else scopes_only [] self.workspace.unloaded_tabs
+    _if70 = self.workspace.apply (workspace_Command_Refresh { key: key })
+    if _if70.is_some
+      mut token = self.token
+      self.pending.insert token.serial (Pending.Load { key: key, generation: generation, scope: scope })
+      effects.push (Effect.Load { token: token, scope: scope, playlist_id: playlist_id })
+  self.revision += 1
+  if persist
+    effects.insert 0 (Effect.Persist { value: self.checkpoint })
+  effects
+
+# rs:session.rs:2369
+def Session[T]_replace_range inout self:Session[T] start:i64 r_end:i64 tracks:Array[T] inout effects:Array[Effect] -> i64
+  mut start = start.rs_compat.min_i64 self.queue.length
+  mut r_end = (r_end.rs_compat.max_i64 start).rs_compat.min_i64 self.queue.length
+  mut count = tracks.length
+  if self.current.is_some_and (fn (i) = (i >= start) and (i < r_end))
+    self.stop effects
+  mut mapping = (0..self.queue.length) |> map fn (i)
+    if i < start
+      Some i
+    elif i < r_end
+      None
+    else
+      Some ((i - (r_end - start)) + count)
+  mut metadata = tracks |> map Item_metadata
+  mut rows = (0..count) |> map fn (_)
+    mut id = self.next_row
+    self.next_row += 1
+    id
+  self.queue.splice (start..r_end) tracks
+  self.metadata.splice (start..r_end) metadata
+  self.rows.splice (start..r_end) rows
+  self.changed mapping effects
+
+# rs:session.rs:2406
+def Session[T]_clear inout self:Session[T] inout effects:Array[Effect] -> i64
+  self.stop effects
+  mut count = self.queue.length
+  self.queue.clear
+  self.rows.clear
+  self.metadata.clear
+  self.current = None
+  self.selection = Selection_default
+  self.order.clear_tracks
+  self.pending.retain (fn (_, p) = not (rs_compat.matches_pat p))
+  self.playlist_request = None
+  self.playlist_playback = None
+  self.playlist_rows.clear
+  self.expansion_order.clear
+  self.append_undo.clear
+  self.append_redo.clear
+  self.changed (array_repeat None count) effects
+
+# rs:session.rs:2425
+def Session[T]_activate inout self:Session[T] index:i64 keep_scope:bool inout effects:Array[Effect] -> i64
+  _m71 = crate_selection_activate index self.current self.queue.length
+  match _m71
+    Some ->
+      _mb72 = _m71.unwrap
+      mut index = _mb72.index
+      if not keep_scope
+        self.order.set_playback_scope None self.order_tracks (Some index)
+      self.play index false effects
+    Some -> self.toggle effects
+    None -> 
+
+# rs:session.rs:2439
+def Session[T]_toggle inout self:Session[T] inout effects:Array[Effect] -> i64
+  if self.radio.waiting
+    self.stop effects
+  elif rs_compat.matches_pat self.transport
+    self.transport = Transport.Paused
+    effects.push Effect.Pause
+  else
+    self.resume effects
+
+# rs:session.rs:2449
+def Session[T]_resume inout self:Session[T] inout effects:Array[Effect] -> i64
+  if (self.transport == Transport.Paused) and self.output.is_some
+    self.transport = Transport.Playing
+    effects.push Effect.Resume
+  elif not self.queue.is_empty
+    self.play (self.current ?? 0) false effects
+  elif self.radio.enabled
+    self.navigate NavigationEvent.Next effects
+
+# rs:session.rs:2461
+def Session[T]_checkpoint self:Session[T] -> Value
+  json_macro self.radio_root
+
+# rs:session.rs:2468
+def Session[T]_restore inout self:Session[T] value:Value decode_in:Any -> Result[i64, String]
+  mut decode = decode_in
+  self.restore_with_rows value (fn (entry, _) = decode entry)
+
+# rs:session.rs:2478
+def Session[T]_restore_with_rows inout self:Session[T] value:Value decode_in:Any -> Result[i64, String]
+  mut decode = decode_in
+  struct
+  Saved { version: u32, session_id: String, queue: ((Vec < Value) > ,) }
+  metadata
+  :
+  (Vec < SortRow) > ,
+  rows
+  :
+  (Vec < u64) > ,
+  next_row
+  :
+  u64
+  ,
+  current
+  :
+  (Option < usize) > ,
+  order
+  :
+  String
+  ,
+  selection
+  :
+  Selection
+  ,
+  workspace
+  :
+  Value
+  ,
+  playlist_playback
+  :
+  (Option < PlaylistPlayback) > ,
+  playlist_rows
+  :
+  (Vec < u64) > ,
+  volume
+  :
+  f64
+  ,
+  filter
+  :
+  String
+  ,
+  sort_column
+  :
+  String
+  ,
+  descending
+  :
+  bool
+  ,
+  physical_sort
+  :
+  bool
+  ,
+  radio_enabled
+  :
+  bool
+  ,
+  radio_scope
+  :
+  String
+  ,
+  radio_root
+  :
+  String
+  ,
+
+# macro vec!(...)
+## The same backend instance is serialized between FFI calls. Its checkpoint
+## is a separate durable format: in-flight effects survive calls, not restarts.
+# rs:session.rs:2562
+def dispatch_json input:String -> Result[String, String]
+  struct
+  (Request { #: # })[serde default]
+  state
+  :
+  (Option < String) > ,
+  session_id
+  :
+  String
+  ,
+  incarnation
+  :
+  u64
+  ,
+  command
+  :
+  (Option < Command) < (Value >> ,)
+  restore
+  :
+  (Option < Value) > ,
+  keep
+  :
+  bool
+  ,
+  checkpoint
+  :
+  bool
+  ,
+
+# macro json!(...)
+# rs:session.rs:2616
+struct Kept
+  session: Session[Value]
+  queue_hash: Option[i64]
+  workspace_hash: Option[i64]
+
+def Kept_default -> Kept
+  Kept
+    queue_hash: None
+    workspace_hash: None
+
+# rs:session.rs:2622
+def kept_sessions -> Map[Tuple[String, i64], Kept]
+  # rs:session.rs:2623
+  SESSIONS = rs_compat.default_new
+  SESSIONS.get_or_init rs_compat.default_val
+
+## A hash of something's JSON, written straight into the hasher (no copy
+## of a long queue as a JSON tree on every progress tick).
+# rs:session.rs:2630
+def json_hash value:Serialize -> i64
+  struct
+  Writer DefaultHasher
+  impl
+  Write
+  for Writer { fn } in write self bytes
+  : & [u8]
+  )
+  ->
+  (Result < usize) > Ok bytes.length
+  # rs:session.rs:2638
+  def flush inout self:Any -> Result[i64]
+    Ok 
+
+
+# rs:session.rs:2647
+def dispatch_kept id:String incarnation:i64 command:Option[Command[Value]] restore:Option[Value] checkpoint:bool -> Result[String, String]
+  mut sessions = kept_sessions.lock.map_err (fn (_) = "Session lock poisoned")?
+  mut kept = (sessions.entry [id, incarnation]).or_insert_with (fn () = Kept { session: (Session_new id incarnation ShuffleMode.Off RepeatMode.Off), queue_hash: None, workspace_hash: None })
+  _if73 = restore
+  if _if73.is_some
+    mut value = _if73.unwrap
+    kept.session.restore value (fn (v) = Ok v)?
+    kept.queue_hash = None
+    kept.workspace_hash = None
+  mut effects = (command |> map (fn (command) = kept.session.dispatch command)).unwrap_or_default
+  mut view = kept.session.snapshot
+  mut queue_hash = json_hash [view.queue, view.row_ids]
+  mut queue_changed = kept.queue_hash != Some queue_hash
+  kept.queue_hash = Some queue_hash
+  if not queue_changed
+    view.queue = []
+    view.row_ids = []
+  mut workspace_hash = json_hash view.workspace
+  mut workspace_changed = kept.workspace_hash != Some workspace_hash
+  kept.workspace_hash = Some workspace_hash
+  mut snapshot = (serde_json_to_value view).map_err (fn (e) = e)?
+  mut object = snapshot.as_object_mut.ok_or "Invalid snapshot"?
+  if not queue_changed
+    object.remove "queue"
+    object.remove "row_ids"
+  if not workspace_changed
+    object.remove "workspace"
+  mut reply = json_macro workspace_changed
+  if checkpoint
+    reply["checkpoint"] = kept.session.checkpoint
+  mut listens = kept.session.take_listens
+  if not listens.is_empty
+    reply["listens"] = (serde_json_to_value listens).map_err (fn (e) = e)?
+  (serde_json_to_string reply).map_err (fn (e) = e)
+

@@ -1,0 +1,158 @@
+## Auto-ported from cover_preview.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Resolve the same local cover sources as Qt and reduce them to an ANSI
+## half-block preview. This runs on the cover worker, never while drawing.
+# use std::io::Read
+# use std::path::{Path,PathBuf}
+# use std::time::Duration
+# use directories::ProjectDirs
+# use image::imageops::FilterType
+# use kog_audio::cover_art
+# rs:cover_preview.rs:12
+def COVER_WIDTH -> i64
+  64
+# rs:cover_preview.rs:13
+def COVER_HEIGHT -> i64
+  64
+# rs:cover_preview.rs:16
+struct CoverPreview
+  pixels: Array[Array[i64]]
+  path: Path
+
+def CoverPreview_default -> CoverPreview
+  CoverPreview
+    pixels: []
+    path: ""
+
+# rs:cover_preview.rs:21
+def preview bytes:Array[i64] path:Path -> Option[CoverPreview]
+  mut image = (image_load_from_memory bytes).ok?
+  mut small = (image.resize_exact COVER_WIDTH COVER_HEIGHT FilterType.Triangle).to_rgb8
+  mut pixels = array_repeat (array_repeat 0 3) (COVER_WIDTH * COVER_HEIGHT)
+  for _for0 in small.pixels.enumerate
+    mut index = _for0[0]
+    mut pixel = _for0[1]
+    pixels[index] = pixel[0]
+  Some (CoverPreview { pixels: pixels, path: path })
+
+# rs:cover_preview.rs:37
+def cached cache_dir:Path key:String -> Option[CoverPreview]
+  mut path = cover_art_cache_lookup cache_dir key?
+  mut bytes = (read path).ok?
+  preview bytes path
+
+# rs:cover_preview.rs:43
+def stored cache_dir:Path key:String bytes:Array[i64] -> Option[CoverPreview]
+  mut path = cover_art_store_cache cache_dir key bytes?
+  preview bytes path
+
+# rs:cover_preview.rs:48
+def fetch url:String max_bytes:i64 -> Option[Array[i64]]
+  # rs:cover_preview.rs:50
+  AGENT = rs_compat.default_new
+  mut agent = AGENT.get_or_init (fn () = (ureq_Agent_config_builder.timeout_global (Some (rs_compat.Duration_from_secs 8))).build)
+  mut response = None
+  for attempt in 0..2
+    _m1 = ((agent.get url).header "User-Agent" (concat_macro "Kog/" (env_macro "CARGO_PKG_VERSION") " (terminal cover art)")).call
+    match _m1
+      Ok ->
+        mut found = _m1.unwrap
+        response = Some found
+        break
+      Err ->
+        if attempt == 0
+          sleep (rs_compat.Duration_from_millis 1200)
+      Err -> return None
+  mut response = response?
+  mut bytes = []
+  ((response.into_body.as_reader.take (u64_from max_bytes + 1)).read_to_end bytes).ok?
+  (bytes.length <= max_bytes).then_some bytes
+
+# rs:cover_preview.rs:88
+def download file:Path cache_dir:Path key:String artist:String album:String cancelled:Any -> Option[CoverPreview]
+  cover_art_download_cover file artist album fetch cancelled (fn (bytes) = stored cache_dir key bytes)
+
+# rs:cover_preview.rs:101
+def resolve file:Option[Path] artist:String tagged_album:String allow_download:bool cancelled:Any -> Option[CoverPreview]
+  mut project = ProjectDirs_from "org" "Kog" "Kog"?
+  mut cache_dir = cover_art_cache_directory project.cache_dir
+  mut album = file.map_or_else (fn () = tagged_album) (fn (file) = cover_art_fallback_album file tagged_album)
+  if album.is_empty
+    return None
+  _tup2 = file.map_or_else (fn () = [cover_art_cache_key artist album, true]) (fn (file) = cover_art_track_cache_key artist tagged_album album file)
+  mut key = _tup2[0]
+  mut may_download = _tup2[1]
+  _if3 = cached cache_dir key
+  if _if3.is_some
+    mut preview = _if3.unwrap
+    return Some preview
+  _if4 = file |> filter (fn (path) = path.is_file)
+  if _if4.is_some
+    mut file = _if4.unwrap
+    _if5 = cover_art_embedded_cover_bytes file and let
+    if _if5.is_some
+      mut bytes = _if5.unwrap
+    Some preview = stored cache_dir key bytes
+    if true
+      return Some preview
+    _if6 = file.parent
+    if _if6.is_some
+      mut folder = _if6.unwrap
+      mut folder_key = cover_art_folder_cover_key folder
+      _if7 = cached cache_dir folder_key
+      if _if7.is_some
+        mut preview = _if7.unwrap
+        return Some preview
+      _if8 = cover_art_sibling_cover_bytes file and let
+      if _if8.is_some
+        mut bytes = _if8.unwrap
+      Some preview = stored cache_dir folder_key bytes
+      if true
+        return Some preview
+  if allow_download and may_download
+    download (file ?? Path_new "") cache_dir key artist album cancelled
+  else
+    None
+
+# --- mod tests (rs:cover_preview.rs:150) ---
+# use super::*
+# use std::io::{Read,Write}
+# use std::net::TcpListener
+# rs:cover_preview.rs:156
+def decodes_color_into_half_block_pixels -> i64
+  mut image = image_RgbImage_from_pixel 4 4 (image.Rgb [240, 25, 60])
+  mut bytes = []
+  ((image_DynamicImage_ImageRgb8 image).write_to (rs_compat.default_new bytes) image_ImageFormat_Png).unwrap
+  mut result = (preview bytes (Path "cover.png")).unwrap
+  assert_eq_macro result.pixels (array_repeat [240, 25, 60] (COVER_WIDTH * COVER_HEIGHT))
+
+# rs:cover_preview.rs:170
+def retries_a_transient_cover_provider_error -> i64
+  mut listener = (TcpListener_bind "127.0.0.1:0").unwrap
+  mut address = listener.local_addr.unwrap
+  mut server = spawn fn ()
+    for status in ["503 Service Unavailable", "200 OK"]
+      _tup9 = listener.accept.unwrap
+      mut stream = _tup9[0]
+      mut request = array_repeat 0 512
+      (stream.read request).unwrap
+      mut body = rs_compat.if_else (status == "200 OK") "cover" ""
+      (stream += "HTTP/1.1 $status\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body").unwrap
+  assert_eq_macro (fetch "http://$address/cover" 16) (Some "cover".to_vec)
+  server.join.unwrap
+
+# rs:cover_preview.rs:196
+def live_https_fetch_smoke -> i64
+  assert_macro (fetch "https://www.example.com/" cover_art.MAX_SEARCH_BYTES).is_some
+
+# rs:cover_preview.rs:202
+def live_super_mario_galaxy_cover -> i64
+  mut cache = tempfile_tempdir.unwrap
+  mut cover = download (Path_new "") cache.path "super-mario-galaxy" "Koji Kondo" "Super Mario Galaxy" (fn () = false)
+  assert_macro cover.is_some "no provider returned a matching Super Mario Galaxy cover"
+

@@ -1,0 +1,49 @@
+## Auto-ported from column_fit.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Auto-fit widths for the desktop and web playlists: wide enough for the
+## values most rows hold, without stretching a column for a few outliers.
+## (The terminal player fits every value.) The Qt header carries the same
+## rule in QML, in PlaylistHeader's `typicalWidth`.
+## The share of values that fit whole; the widest rest are cut off.
+# rs:column_fit.rs:7
+def TYPICAL -> f64
+  0.9
+## Below this many values there is no telling an outlier from the norm.
+# rs:column_fit.rs:9
+def FEWEST -> i64
+  8
+## The width that fits 90% of the values whole: the 90th-percentile width.
+# rs:column_fit.rs:12
+def width_without_outliers widths:Array[f64] -> f64
+  mut sorted: Array[f64] = widths |> filter (fn (width) = width.is_finite)
+  if sorted.is_empty
+    return 0.0
+  sorted.sort_by f64_total_cmp
+  mut widest = sorted.last.unwrap
+  if sorted.length < FEWEST
+    return widest
+  mut index = (((sorted.length as f64) * TYPICAL).ceil).rs_compat.clamp_i64 1 sorted.length - 1
+  sorted[index]
+
+# --- mod tests (rs:column_fit.rs:27) ---
+# use super::*
+# rs:column_fit.rs:31
+def one_long_value_does_not_widen_the_column -> i64
+  mut widths = array_repeat 100.0 40
+  widths.push 900.0
+  assert_eq_macro (width_without_outliers widths) 100.0
+
+# rs:column_fit.rs:38
+def the_widest_tenth_is_cut_off -> i64
+  mut widths = (0..40) |> map (fn (index) = 80.0 + ((index as f64) * 2.0))
+  assert_eq_macro (width_without_outliers widths) 150.0
+
+# rs:column_fit.rs:44
+def a_few_values_fit_the_widest -> i64
+  assert_eq_macro (width_without_outliers [40.0, 300.0, 60.0]) 300.0
+

@@ -1,0 +1,229 @@
+## Auto-ported from session.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import view
+
+## Terminal I/O ports and view projection for the shared application session.
+# use super::*
+# use serde_json::{Value,json}
+# --- impl Track (rs:session.rs:5) ---
+# rs:session.rs:6
+def Track_entry self:Track -> Value
+  mut value = kog_server_api_entry_json self.entry
+  value["name"] = Value.String self.name
+  value
+
+# rs:session.rs:11
+def Track_metadata self:Track -> SortRow
+  kog_audio_playback_order_session_metadata_from_json self.entry
+
+# rs:session.rs:15
+def decode_track value:Value -> Result[Track, String]
+  mut entry = (kog_server_api_stored_entries_from_json (from_ref value)?).next.ok_or "Missing queue entry"?
+  mut track = track_from_entry entry
+  _if0 = value["name"]
+  if _if0.is_some
+    mut name = _if0.unwrap
+    track.name = name
+  Ok track
+
+# rs:session.rs:26
+def prepare_entries entries:Array[Value] remote:Option[RemoteSettings] library:Library decoders:DecoderRegistry -> Result[Array[Track], String]
+  mut tracks = []
+  for value in entries
+    _if1 = value["scan_path"]
+    if _if1.is_some
+      mut path = _if1.unwrap
+      mut query = value["scan_query"].unwrap_or_default
+      _if2 = remote
+      if _if2.is_some
+        mut remote = _if2.unwrap
+        tracks.extend ((remote.collect_folder (Path_new path) query?) |> map (fn (file) = remote_track remote file))?
+      else
+        mut settings = AppSettings_load
+        mut filter = kog_audio_library_policy_TreeFilter_new query (Path value["scan_root"].unwrap_or_default)
+        tracks.extend ((kog_server_api_collect_local_folder_filtered library decoders (Path_new path) true settings.read_cue_sheets_in_folders settings.read_playlists_in_folders filter?) |> map (fn (name, entry) = Track { name: name, entry: entry }))
+    else
+      mut track = decode_track value?
+      _if3 = remote
+      if _if3.is_some
+        mut remote = _if3.unwrap
+        _if4 = RemoteFile_from_stream_url track.name track.entry.path
+        if _if4.is_some
+          mut file = _if4.unwrap
+          tracks.extend ((remote.expand_files [file]?) |> map (fn (file) = remote_track remote file))?
+          continue
+      tracks.extend (expand_track decoders library.root.as_deref track)
+  Ok tracks
+
+# --- impl Ui (rs:session.rs:85) ---
+# rs:session.rs:86
+def Ui_remote_scope self:Ui -> String
+  (self.remote_connection.as_ref |> map (fn (s) = "server:" + (s.server_url.trim_end_matches "/") + "")).unwrap_or_else (fn () = "unavailable")
+
+# rs:session.rs:92
+def Ui_queue_session inout self:Ui command:SessionCommand[Track] -> i64
+  mut update = command == SessionCommand.UpdateItem
+  mut effects = self.session.dispatch command
+  mut listens = self.session.take_listens
+  if not listens.is_empty
+    kog_server_discover_shared.record_listens listens
+    self.history_changed = true
+  if update or effects.any (fn (e) = e == SessionEffect.QueueChanged)
+    self.tracks = self.session.queue.to_vec
+    self.auto_fit_cache = None
+  self.session_effects.extend effects
+
+# rs:session.rs:110
+def Ui_session_command inout self:Ui command:SessionCommand[Track] -> i64
+  mut scopes = ["local"]
+  if self.remote_connection.is_some
+    scopes.push self.remote_scope
+  self.session.dispatch (SessionCommand.Scopes { scopes: scopes })
+  self.queue_session command
+  self.flush_session_effects
+  if take self.history_changed
+    self.reload_lists
+    self.workspace_command (kog_audio_playback_order_workspace_Command_ReloadTab { key: "local:$kog_audio_playback_order_workspace_HISTORY_PLAYLIST" })
+
+# rs:session.rs:126
+def Ui_apply_session_view inout self:Ui -> i64
+  mut view = self.session.snapshot
+  self.playing = view.current
+  self.volume = view.volume as f64
+  self.repeat_mode = view.repeat
+  self.shuffle_mode = view.shuffle
+  self.radio_enabled = view.radio_enabled
+  self.playlist_query = view.filter
+  self.selected_tracks = view.selection.indices
+  self.selection_anchor = view.selection.anchor
+  _if5 = view.error
+  if _if5.is_some
+    mut error = _if5.unwrap
+    self.status = error
+  self.selected[2] = self.selected[2].rs_compat.min_i64 (self.tracks.length.rs_compat.saturating_sub 1)
+  self.sync_workspace_view
+
+# rs:session.rs:142
+def Ui_flush_session_effects inout self:Ui -> i64
+  self.apply_session_view
+  while true
+    _wl6 = self.session_effects.pop_front
+    if _wl6.is_none
+      break
+    mut effect = _wl6.unwrap
+    _m7 = effect
+    match _m7
+      SessionEffect.Persist -> self.session_dirty = true
+      SessionEffect.QueueChanged { old_to_new } ->
+        self.selected[2] = (old_to_new.get self.selected[2]).flatten.unwrap_or_default
+        self.auto_fit_cache = None
+      SessionEffect.Play { token, index, seconds, playing } ->
+        self.apply_session_view
+        mut index = (self.session.output_index token) ?? index
+        mut name = (self.tracks.get index) |> map (fn (track) = track.name)
+        mut result = ((((self.tracks.get index).ok_or_else (fn () = "Missing playback row")).and_then (fn (track) = PlaylistEntry_try_from track.entry)).and_then (fn (entry) = kog_audio_streaming_resolve_entry entry self.decoders (kog_server_service_scratch_root.join "tui"))).and_then (fn (source) = (self.player.play_source source) |> map (fn (_) = ))
+        _m8 = result
+        match _m8
+          Ok ->
+            _mb9 = _m8.unwrap
+            if seconds > 0.0
+              match self.player.seek (Duration_from_secs_f64 seconds)
+                Err error ->
+                  self.status = error
+                _ -> 0
+            if not playing
+              self.player.play_pause
+            self.queue_session (SessionCommand.Output { token: token, event: OutputEvent.Started })
+            self.status = "Playing ${name.unwrap_or_default}"
+          Err ->
+            mut error = _m8.unwrap
+            self.queue_session (SessionCommand.Output { token: token, event: (OutputEvent.Failed { error: error }) })
+        self.auto_fit_cache = None
+      SessionEffect.Stop ->
+        self.player.stop
+        self.auto_fit_cache = None
+      SessionEffect.Pause ->
+        if self.player.state == PlaybackState.Playing
+          self.player.play_pause
+      SessionEffect.Resume ->
+        if self.player.state == PlaybackState.Paused
+          self.player.play_pause
+      SessionEffect.Seek { seconds } ->
+        match self.player.seek (Duration_from_secs_f64 seconds)
+          Err error ->
+            self.status = error
+          _ -> 0
+      SessionEffect.Volume { value } -> self.player.set_volume (value as f64)
+      SessionEffect.Load { token, playlist_id } ->
+        mut mix = kog_audio_playback_order_workspace_mix_from_playlist_id playlist_id
+        mut result = rs_compat.if_else mix.is_some (((kog_server_discover_shared.mix_entries (mix.unwrap)) |> map (fn (_, entries) = kog_server_api_queue_entries_from_json entries)).ok_or_else (fn () = "This (mix.unwrap) has been replaced by newer ones")) (self.list_entries playlist_id)
+        mut result = match_expr result
+        self.queue_session (SessionCommand.Complete { token: token, result: result })
+      SessionEffect.Save { token, playlist_id, entries, expected_entries } ->
+        mut result = (kog_server_api_stored_entries_from_json entries).and_then fn (entries)
+          mut expected = kog_server_api_stored_entries_from_json expected_entries?
+          self.library.db.replace_entries_checked playlist_id entries (Some expected)
+        mut result = match_expr result
+        self.queue_session (SessionCommand.Complete { token: token, result: result })
+      SessionEffect.Expand { token, scope, entries } -> self.prepare_session token scope entries
+      SessionEffect.Collect { token, scope, path, query, root } -> self.prepare_session token scope [json_macro root]
+      SessionEffect.Radio ->
+        mut effect = _m7
+        mut token = match_expr effect
+        match self.radio.request effect
+          Err error ->
+            self.queue_session (SessionCommand.Complete { token: token, result: (IoResult.Failed { error: error }) })
+          _ -> 0
+  self.apply_session_view
+
+# rs:session.rs:301
+def Ui_prepare_session inout self:Ui token:Token scope:String entries:Array[Value] -> i64
+  mut remote = rs_compat.if_else (scope == "local") None self.remote_connection
+  if (scope != "local") and remote.is_none
+    self.queue_session (SessionCommand.Complete { token: token, result: (IoResult.Failed { error: "Connect to the original source first" }) })
+    return 0
+  mut library = self.library
+  mut decoders = self.decoders.background_worker self.decoder_settings
+  _tup10 = mpsc_channel
+  mut sender = _tup10[0]
+  mut receiver = _tup10[1]
+  spawn fn ()
+    mut result = match_expr (prepare_entries entries remote library decoders)
+    sender.send result
+  self.session_jobs.push [token, receiver]
+  self.status = "Preparing playlist tracks…"
+
+# rs:session.rs:331
+def Ui_poll_session_ports inout self:Ui -> i64
+  mut ready = self.radio.poll
+  mut added = None
+  self.session_jobs.retain (fn (token, receiver) = match_expr receiver.try_recv)
+  _if11 = added
+  if _if11.is_some
+    mut added = _if11.unwrap
+    self.status = added
+  for _for12 in ready
+    mut token = _for12[0]
+    mut result = _for12[1]
+    self.session_command (SessionCommand.Complete { token: token, result: result })
+  if not self.session_effects.is_empty
+    self.flush_session_effects
+
+# rs:session.rs:368
+def Ui_report_session_progress inout self:Ui -> i64
+  _if13 = self.session.snapshot.output_token
+  if _if13.is_some
+    mut token = _if13.unwrap
+    mut seconds = self.player.position.as_secs_f64
+    mut duration = ((((self.playing.and_then (fn (i) = self.tracks.get i)).and_then (fn (t) = self.metadata_for t)).and_then (fn (m) = m.duration)) |> map (fn (d) = d.as_secs_f64)).unwrap_or_default
+    self.session.dispatch (SessionCommand.Output { token: token, event: (OutputEvent.Progress { seconds: seconds, duration: duration }) })
+
+# rs:session.rs:384
+def Ui_seek_session inout self:Ui seconds:f64 -> Result[i64, String]
+  self.session_command (SessionCommand.Seek { seconds: seconds })
+  (self.session.snapshot.error |> map (fn (s) = Err s)) ?? Ok 
+

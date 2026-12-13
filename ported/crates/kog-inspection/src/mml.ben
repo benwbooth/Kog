@@ -1,0 +1,3252 @@
+## Auto-ported from mml.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import text
+
+## Kog MML: one text notation for every chip and sequencer Kog can inspect.
+## 
+## A [`Score`] is the piano roll recorded from the decoder that produced the
+## audio: per-voice notes on an integer tick grid, plus the chip parameters
+## that changed while they played. [`encode`] writes it as MML split into
+## tracks and bars, and [`parse`] reads that text back into the identical
+## score, so the notation can be edited or stored without losing events.
+## 
+## The syntax follows classic MML (`o4 l8 c d+ > e-4. r ^16`) with a few
+## extensions; see `docs/KOG_MML.md`.
+# use serde::{Deserialize,Serialize}
+# use std::collections::{BTreeMap,HashMap}
+# use std::fmt::Writeas_
+# use crate::{Description,TimedFrame}
+# rs:mml.rs:17
+def FORMAT -> String
+  "KOG-MML 1"
+# rs:mml.rs:20
+struct Score
+  title: String
+  backend: String
+  tempo: i64
+  quarter: i64
+  beats: i64
+  inferred: bool
+  length: i64
+  tracks: Array[Track]
+  macros: Array[Macro]
+  transpose: Array[Tuple[String, i64]]
+  pickup: i64
+  timing: Array[Array[i64]]
+
+def Score_default -> Score
+  Score
+    title: ""
+    backend: ""
+    tempo: 0
+    quarter: 0
+    beats: 0
+    inferred: false
+    length: 0
+    tracks: []
+    macros: []
+    transpose: []
+    pickup: 0
+    timing: []
+
+# rs:mml.rs:48
+enum Target
+  Level
+  Pan
+  Bend
+  Param(String)
+
+# rs:mml.rs:56
+struct Macro
+  target: Target
+  steps: Array[Tuple[i64, String]]
+
+def Macro_default -> Macro
+  Macro
+    steps: []
+
+# rs:mml.rs:63
+struct Track
+  label: String
+  channel: i64
+  voice: i64
+  name: String
+  kind: String
+  events: Array[Event]
+  pitched: Array[PitchedParam]
+  tuning: Array[Array[i64]]
+
+def Track_default -> Track
+  Track
+    label: ""
+    channel: 0
+    voice: 0
+    name: ""
+    kind: ""
+    events: []
+    pitched: []
+    tuning: []
+
+# --- impl Track (rs:mml.rs:80) ---
+# rs:mml.rs:81
+def Track_tuning self:Track key:i64 -> i64
+  (self.tuning.rs_compat.str_find (fn (k, _) = k == key)).map_or 0 (fn (_, cents) = cents)
+
+## Record each key's most common detune on this track.
+# rs:mml.rs:87
+def extract_tuning inout track:Track -> i64
+  mut counts: Map[Array[i64], i64] = Dict {}
+  for event in track.events
+    match event.kind
+      EventKind.Note { key, cents } ->
+        (counts.entry [key, cents]).or_default += 1
+      _ -> 0
+  mut best: Map[i64, Array[i64]] = Dict {}
+  for _for0 in counts
+    mut key = _for0[0][0]
+    mut cents = _for0[0][1]
+    mut count = _for0[1]
+    mut entry = (best.entry key).or_insert [0, 0]
+    if [count, -cents.abs] > [entry[0], -entry[1].abs]
+      entry = [count, cents]
+  track.tuning = (best |> filter (fn (_, _, cents) = cents != 0)) |> map (fn (key, _, cents) = [key, cents])
+
+# rs:mml.rs:110
+struct PitchedParam
+  name: String
+  values: Array[Tuple[i64, i64, String]]
+
+def PitchedParam_default -> PitchedParam
+  PitchedParam
+    name: ""
+    values: []
+
+# --- impl PitchedParam (rs:mml.rs:116) ---
+# rs:mml.rs:117
+def PitchedParam_value self:PitchedParam key:i64 cents:i64 -> Option[String]
+  (self.values.rs_compat.str_find (fn (k, c, _) = (k == key) and (c == cents))) |> map (fn (_, _, value) = value)
+
+## Leave out what cannot be heard: bends while no note sounds (a note sets
+## its own pitch), and settings made between notes that are set again before
+## the next note starts.
+# rs:mml.rs:128
+def drop_inaudible inout events:Array[Event] -> i64
+  mut sounds = (events |> filter (fn (e) = e.kind.length > 0)) |> map (fn (e) = [e.tick, e.tick + e.kind.length])
+  mut latest_end = []
+  mut r_end = 0
+  for _for1 in sounds
+    mut sound_end = _for1[1]
+    r_end = r_end.rs_compat.max_i64 sound_end
+    latest_end.push r_end
+  mut place = fn (tick)
+    mut after = sounds.partition_point (fn (start, _) = start <= tick)
+    mut inside = (after > 0) and (tick < latest_end[after - 1])
+    [inside, (sounds.get after).map_or 9223372036854775807 (fn (start, _) = start)]
+  mut keep = array_repeat true events.length
+  for _for2 in events.enumerate
+    mut index = _for2[0]
+    mut event = _for2[1]
+    if event.kind.length > 0
+      continue
+    _tup3 = place event.tick
+    mut inside = _tup3[0]
+    mut next = _tup3[1]
+    if inside
+      continue
+    if rs_compat.matches_pat event.kind
+      keep[index] = false
+      continue
+    _opt4 = target_value event.kind
+    if _opt4.is_none
+      continue
+    _tu5 = _opt4.unwrap
+    mut target = _tu5[0]
+    keep[index] = not ((events[rs_compat.range_from (index + 1)].take_while (fn (later) = later.tick <= next)).any (fn (later) = (target_value later.kind).is_some_and (fn (t, _) = t == target)))
+  mut index = 0
+  events.retain fn (_)
+    index += 1
+    keep[index - 1]
+
+## Keep only the last value a command sets at each tick.
+# rs:mml.rs:169
+def drop_overwritten inout events:Array[Event] -> i64
+  mut keep = array_repeat true events.length
+  for _for6 in events.enumerate
+    mut index = _for6[0]
+    mut event = _for6[1]
+    _opt7 = target_value event.kind
+    if _opt7.is_none
+      continue
+    _tu8 = _opt7.unwrap
+    mut target = _tu8[0]
+    keep[index] = not ((events[rs_compat.range_from (index + 1)].take_while (fn (later) = later.tick == event.tick)).any (fn (later) = (target_value later.kind).is_some_and (fn (t, _) = t == target)))
+  mut index = 0
+  events.retain fn (_)
+    index += 1
+    keep[index - 1]
+
+## A pitch event (a note's start, or a bend while it sounds) for one
+## register: its event index, its pitch, the register's value in force after
+## its tick, and the setting made at that tick (if any).
+# type PitchEvent = Tuple[i64, Array[i64], String, Option[i64]]
+## The register's usual value for each pitch, if it follows the pitch.
+# rs:mml.rs:191
+def pitch_table events:Array[Event] name:String -> Option[Tuple[Map[Array[i64], String], Array[PitchEvent]]]
+  mut notes: Array[PitchEvent] = []
+  mut current: Option[String] = None
+  mut sounding: Option[Array[i64]] = None
+  mut group = 0
+  while group < events.length
+    mut tick = events[group].tick
+    mut r_end = group + (events[rs_compat.range_from group].take_while (fn (e) = e.tick == tick)).count
+    mut setting = (group..r_end).rev.rs_compat.str_find (fn (i) = rs_compat.matches_pat events[i].kind)
+    _if9 = setting
+    if _if9.is_some
+      mut setting = _if9.unwrap
+      match events[setting].kind
+        EventKind.Param(_, value) ->
+          current = Some value
+        _ -> 0
+    for index in group..r_end
+      mut pitch = match_expr events[index].kind
+      _if10 = current
+      if _if10.is_some
+        mut value = _if10.unwrap
+        notes.push [index, pitch, value, setting]
+    group = r_end
+  mut counts: Map[Tuple[Array[i64], String], i64] = Dict {}
+  for _for11 in notes
+    mut pitch = _for11[1]
+    mut value = _for11[2]
+    (counts.entry [pitch, value]).or_default += 1
+  mut best: Map[Array[i64], Tuple[String, i64]] = Dict {}
+  for _for12 in counts
+    mut pitch = _for12[0][0]
+    mut value = _for12[0][1]
+    mut count = _for12[1]
+    mut entry = (best.entry pitch).or_insert [value, 0]
+    if count > entry[1]
+      entry = [value, count]
+  mut matching = (notes |> filter (fn (_, pitch, value, _) = best[pitch][0] == value)).count
+  mut distinct = best.values |> map (fn (value, _) = value)
+  mut numbers = best.values |> map (fn (value, _) = value.parse.ok)
+  mut monotonic = numbers.is_some_and fn (numbers)
+    mut pairs = (numbers.length.rs_compat.saturating_sub 1).rs_compat.max_i64 1
+    mut rises = ((numbers.windows 2) |> filter (fn (pair) = pair[0] < pair[1])).count
+    mut falls = ((numbers.windows 2) |> filter (fn (pair) = pair[0] > pair[1])).count
+    (rises.rs_compat.min_i64 falls * 10) <= pairs
+  mut follows = (distinct.length >= 3.rs_compat.max_i64 (best.length / 2)) or (monotonic and (distinct.length >= 2))
+  if (not follows or (matching < 4)) or ((matching * 5) < (notes.length * 4))
+    return None
+  mut table = best |> map (fn (pitch, value, _) = [pitch, value])
+  Some [table, notes]
+
+## Move registers that follow the pitch into a per-track table. Each note
+## (and each bend) sets the register to its pitch's table value, unless a
+## setting at its own tick says otherwise; those exceptions stay in the
+## events.
+# rs:mml.rs:259
+def extract_pitched inout track:Track -> i64
+  mut r_end = 0
+  for event in track.events |> filter (fn (e) = e.kind.length > 0)
+    if event.tick < r_end
+      return 0
+    r_end = event.tick + event.kind.length
+  mut names: Array[String] = []
+  for event in track.events
+    match event.kind
+      EventKind.Param(name, _) ->
+        if not (names.contains name)
+          names.push name
+      _ -> 0
+  mut candidates = names |> filter (fn (name) = (pitch_table track.events name).is_some)
+  mut instrument_change = fn (tick) = (track.events |> filter (fn (e) = e.tick == tick)).any (fn (e) = match_expr e.kind)
+  mut pitched = candidates |> filter fn (name)
+    mut changes = (track.events |> filter (fn (e) = rs_compat.matches_pat e.kind)) |> map (fn (e) = e.tick)
+    mut together = (changes |> filter (fn (tick) = instrument_change tick)).count
+    (together * 2) <= changes.length
+  for name in pitched
+    _opt13 = pitch_table track.events name
+    if _opt13.is_none
+      continue
+    _tu14 = _opt13.unwrap
+    mut table = _tu14[0]
+    mut notes = _tu14[1]
+    mut remove = Set {}
+    mut insert = []
+    for _for15 in notes
+      mut index = _for15[0]
+      mut pitch = _for15[1]
+      mut value = _for15[2]
+      mut setting = _for15[3]
+      mut usual = table[pitch]
+      _m16 = setting
+      match _m16
+        Some ->
+          mut setting = _m16.unwrap
+          if value == usual
+            remove.insert setting
+        None ->
+          if value != usual
+            insert.push [index, Event { tick: track.events[index].tick, kind: (EventKind.Param name value) }]
+        _ ->
+          0
+    mut events = []
+    mut pending = insert.peekable
+    for _for17 in (take track.events).enumerate
+      mut index = _for17[0]
+      mut event = _for17[1]
+      while pending.peek.is_some_and (fn (before, _) = before == index)
+        events.push pending.next.unwrap[1]
+      if not (remove.contains index)
+        events.push event
+    track.events = events
+    mut values = table |> map (fn (key, cents, value) = [key, cents, value])
+    track.pitched.push (PitchedParam { name: name, values: values })
+
+# rs:mml.rs:334
+struct Event
+  tick: i64
+  kind: EventKind
+
+def Event_default -> Event
+  Event
+    tick: 0
+
+# rs:mml.rs:340
+enum EventKind
+  Note { key: i64, cents: i64, velocity: i64, legato: bool, length: i64 }
+  Hit { velocity: i64, length: i64 }
+  Bend(i64)
+  Level(i64)
+  Pan(i64)
+  Instrument(String)
+  Param(String, String)
+  Macro(i64)
+
+# --- impl EventKind (rs:mml.rs:363) ---
+# rs:mml.rs:364
+def EventKind_length self:EventKind -> i64
+  _m18 = self
+  match _m18
+    Self.Note { length } -> length
+    _ -> 0
+
+## One sounding note in the piano roll.
+# rs:mml.rs:374
+struct RollNote
+  channel: i64
+  voice: i64
+  cents: Option[i64]
+  start: i64
+  r_end: i64
+  velocity: i64
+
+def RollNote_default -> RollNote
+  RollNote
+    channel: 0
+    voice: 0
+    cents: None
+    start: 0
+    r_end: 0
+    velocity: 0
+
+# --- impl Score (rs:mml.rs:384) ---
+# rs:mml.rs:385
+def Score_tick_seconds self:Score -> f64
+  (60000.0 / f64_from (self.tempo.rs_compat.max_i64 1)) / f64_from (self.quarter.rs_compat.max_i64 1)
+
+# rs:mml.rs:390
+def Score_seconds_at self:Score tick:i64 -> f64
+  seconds_at self.timing_seconds self.tick_seconds tick
+
+# rs:mml.rs:394
+def Score_timing_seconds self:Score -> Array[Tuple[i64, f64]]
+  self.timing |> map (fn (tick, micros) = [tick, (micros as f64) / 1e6])
+
+# rs:mml.rs:398
+def Score_bar_ticks self:Score -> i64
+  u64_from (self.quarter.rs_compat.max_i64 1) * u64_from (self.beats.rs_compat.max_i64 1)
+
+# rs:mml.rs:403
+def Score_next_bar self:Score tick:i64 -> i64
+  mut bar = self.bar_ticks
+  self.pickup + (((tick.rs_compat.saturating_sub self.pickup / bar) + 1) * bar)
+
+# rs:mml.rs:408
+def Score_bar_start self:Score index:i64 -> i64
+  if index == 0
+    0
+  else
+    self.pickup + (index * self.bar_ticks)
+
+# rs:mml.rs:412
+def Score_bar_count self:Score -> i64
+  mut count = 1
+  while self.bar_start count < self.length
+    count += 1
+  count
+
+# rs:mml.rs:420
+def Score_piano_roll self:Score -> Array[RollNote]
+  mut roll = []
+  for track in self.tracks
+    for event in track.events
+      _tup19 = match_expr event.kind
+      mut cents = _tup19[0]
+      mut velocity = _tup19[1]
+      mut length = _tup19[2]
+      roll.push (RollNote
+        channel: track.channel
+        voice: track.voice
+        cents: cents
+        start: event.tick
+        r_end: (event.tick + length)
+        velocity: velocity)
+  roll.sort_by_key (fn (note) = [note.start, note.channel, note.voice])
+  roll
+
+# rs:mml.rs:454
+struct Sounding
+  key: i64
+  voice: i64
+  start: i64
+  event: i64
+  bend: i64
+
+def Sounding_default -> Sounding
+  Sounding
+    key: 0
+    voice: 0
+    start: 0
+    event: 0
+    bend: 0
+
+# rs:mml.rs:463
+struct ChannelState
+  relative: bool
+  name: String
+  kind: String
+  voices: Array[Option[i64]]
+  sounding: Array[Sounding]
+  hit: Option[Array[i64]]
+  key_on: Option[String]
+  instrument: Option[String]
+  level: Option[i64]
+  pan: Option[i64]
+  fields: Map[String, String]
+  events: Array[Array[Event]]
+
+def ChannelState_default -> ChannelState
+  ChannelState
+    relative: false
+    name: ""
+    kind: ""
+    voices: []
+    sounding: []
+    hit: None
+    key_on: None
+    instrument: None
+    level: None
+    pan: None
+    events: []
+
+# --- impl ChannelState (rs:mml.rs:480) ---
+# rs:mml.rs:481
+def ChannelState_voice_events inout self:ChannelState voice:i64 -> Array[Event]
+  if self.events.length <= voice
+    self.events.resize_with (voice + 1) Vec_new
+  self.events[voice]
+
+# rs:mml.rs:488
+def ChannelState_free_voice inout self:ChannelState key:i64 -> i64
+  mut voice = (self.voices.position Option_is_none) ?? self.voices.length
+  if voice == self.voices.length
+    self.voices.push None
+  self.voices[voice] = Some key
+  voice
+
+# rs:mml.rs:501
+def ChannelState_end inout self:ChannelState index:i64 tick:i64 -> i64
+  mut sounding = self.sounding.remove index
+  self.voices[sounding.voice] = None
+  match self.events[sounding.voice][sounding.event].kind
+    EventKind.Note { length } ->
+      length = (tick.rs_compat.saturating_sub sounding.start).rs_compat.max_i64 1
+    _ -> 0
+
+# rs:mml.rs:511
+def ChannelState_end_hit inout self:ChannelState tick:i64 -> i64
+  _if20 = self.hit.take
+  if _if20.is_some
+    _tu21 = _if20.unwrap
+    mut start = _tu21[0]
+    mut event = _tu21[1]
+    match self.events[0][event].kind
+      EventKind.Hit { length } ->
+        length = (tick.rs_compat.saturating_sub start).rs_compat.max_i64 1
+      _ -> 0
+
+# rs:mml.rs:520
+def KEY_FIELDS -> Array[String]
+  ["Gate", "Key on"]
+# rs:mml.rs:522
+def gate channel:Channel -> bool
+  channel.active and (channel.field "Gate" != Some "Off")
+
+# rs:mml.rs:526
+def unit value:f64 -> i64
+  if value.is_finite
+    (value.rs_compat.clamp_i64 -1.0 1.0 * 1000.0).round
+  else
+    0
+
+# rs:mml.rs:534
+def velocity value:f64 -> i64
+  if value.is_finite
+    (value.rs_compat.clamp_i64 0.0 1.0 * 127.0).round
+  else
+    0
+
+## Values that move on nearly every frame (envelopes, sample addresses,
+## measured levels) are recorded at key-on only. Writing every 5 ms sample of
+## them would bury the notes; the live values remain in the channel inspector.
+## Rates are measured as frames arrive, so long songs need not be buffered.
+# rs:mml.rs:547
+struct Continuity
+  previous: Map[i64, Channel]
+  active: Map[i64, i64]
+  changes: Map[Tuple[i64, String], i64]
+
+# --- impl Continuity (rs:mml.rs:553) ---
+# rs:mml.rs:554
+def Continuity_observe inout self:Continuity frame:TimedFrame -> i64
+  for channel in frame.data.channels
+    if gate channel
+      (self.active.entry channel.id).or_default += 1
+      _if22 = (self.previous.get channel.id) |> filter (fn (old) = gate old)
+      if _if22.is_some
+        mut old = _if22.unwrap
+        mut changed = fn (name) = (self.changes.entry [channel.id, name]).or_default += 1
+        if unit old.level != unit channel.level
+          changed "\0level"
+        if unit old.pan != unit channel.pan
+          changed "\0pan"
+        for field in channel.fields
+          if old.field field.name != Some field.value
+            changed field.name
+
+# rs:mml.rs:582
+def Continuity_remember inout self:Continuity frame:TimedFrame -> i64
+  for channel in frame.data.channels
+    self.previous.insert channel.id channel
+
+# rs:mml.rs:588
+def Continuity_continuous self:Continuity channel:i64 name:String -> bool
+  mut active = (self.active.get channel).unwrap_or_default
+  mut changes = (self.changes.get [channel, name]).unwrap_or_default
+  (active >= 16) and ((changes * 2) > active)
+
+# rs:mml.rs:599
+def mode values:Iterator[i64] -> Option[i64]
+  mut counts = Dict {}
+  for value in values
+    (counts.entry value).or_default += 1
+  (counts.max_by_key (fn (value, count) = [count, Reverse value])) |> map (fn (value, _) = value)
+
+# rs:mml.rs:610
+def tempo_bpm frame:TimedFrame -> Option[f64]
+  ((frame.data.global.rs_compat.str_find (fn (field) = field.name == "Tempo")).and_then (fn (field) = field.value.split_whitespace.next?.parse.ok)) |> filter (fn (bpm) = bpm.is_finite and (bpm > 0.0))
+
+# rs:mml.rs:620
+def meter frame:TimedFrame -> Option[i64]
+  mut field = frame.data.global.rs_compat.str_find (fn (field) = field.name == "Event FF:58")?
+  mut bytes = field.value.split_whitespace |> filter_map (fn (byte) = (u32_from_str_radix byte 16).ok)
+  _tup23 = [bytes.first?, bytes.get 1?]
+  mut numerator = _tup23[0]
+  mut denominator = _tup23[1]
+  ((numerator > 0) and (denominator < 8)).then (fn () = (numerator * 4) / (1 << denominator))
+
+## Build the score from every frame a decoder produced for one track.
+# rs:mml.rs:637
+def score_from_frames frames:Array[TimedFrame] description:Description title:String rate:i64 duration:Option[f64] -> Score
+  mut builder = ScoreBuilder_new rate
+  for frame in frames
+    builder.push frame
+  builder.finish description title duration
+
+## Frames used to find the decoder's frame step before streaming begins.
+# rs:mml.rs:652
+def WARMUP_FRAMES -> i64
+  256
+## Turns a decoder's frames into a score as they arrive, so a long song never
+## has to be held in memory as raw channel snapshots.
+# rs:mml.rs:657
+struct ScoreBuilder
+  rate: i64
+  warmup: Array[TimedFrame]
+  timebase: Option[Tuple[i64, i64, f64]]
+  continuity: Continuity
+  channels: Map[i64, ChannelState]
+  last_tick: i64
+  tempo: Option[f64]
+  tempo_changes: Array[Tuple[i64, f64]]
+  meter: Option[i64]
+
+def ScoreBuilder_default -> ScoreBuilder
+  ScoreBuilder
+    rate: 0
+    warmup: []
+    timebase: None
+    last_tick: 0
+    tempo: None
+    tempo_changes: []
+    meter: None
+
+# --- impl ScoreBuilder (rs:mml.rs:670) ---
+# rs:mml.rs:671
+def ScoreBuilder_new rate:i64 -> ScoreBuilder
+  ScoreBuilder
+    rate: (rate.rs_compat.max_i64 1)
+    warmup: []
+    timebase: None
+    continuity: Continuity_default
+    channels: (Dict {})
+    last_tick: 0
+    tempo: None
+    tempo_changes: []
+    meter: None
+
+# rs:mml.rs:685
+def ScoreBuilder_push inout self:ScoreBuilder frame:TimedFrame -> i64
+  if self.timebase.is_some
+    self.process frame
+    self.continuity.remember frame
+    return 0
+  self.warmup.push frame
+  if self.warmup.length >= WARMUP_FRAMES
+    self.start
+
+# rs:mml.rs:700
+def ScoreBuilder_start inout self:ScoreBuilder -> i64
+  mut rate = self.rate
+  mut steps: Array[f64] = ((self.warmup.windows 2) |> map (fn (pair) = (pair[1].time - pair[0].time) * f64_from rate)) |> filter (fn (step) = step.is_finite and (step > 0.5))
+  steps.sort_by f64_total_cmp
+  mut step = (steps.get (steps.length / 2)) ?? f64_from rate / 200.0
+  mut scale = ((1..=20).rs_compat.str_find fn (scale)
+    mut scaled = step * f64_from scale
+    (scaled - scaled.round).abs < 0.02) ?? 1
+  mut tick_samples = ((step * f64_from scale).round).rs_compat.max_i64 1
+  mut rate = rate * scale
+  self.timebase = Some [rate, tick_samples, f64_from tick_samples / f64_from rate]
+  for frame in take self.warmup
+    self.process frame
+    self.continuity.remember frame
+
+# rs:mml.rs:728
+def ScoreBuilder_to_tick self:ScoreBuilder time:f64 -> i64
+  mut tick_seconds = self.timebase.map_or 1.0 (fn (_, _, seconds) = seconds)
+  (time.rs_compat.max_i64 0.0 / tick_seconds).round
+
+# rs:mml.rs:733
+def ScoreBuilder_process inout self:ScoreBuilder frame:TimedFrame -> i64
+  _if24 = tempo_bpm frame
+  if _if24.is_some
+    mut bpm = _if24.unwrap
+    if self.tempo.is_none
+      self.tempo = Some bpm
+    if self.tempo_changes.last.is_none_or (fn (_, last) = ((bpm / last) - 1.0).abs > 0.005)
+      mut tick = self.to_tick frame.time
+      self.tempo_changes.push [tick, bpm]
+  if self.meter.is_none
+    self.meter = meter frame
+  self.continuity.observe frame
+  mut continuity = self.continuity
+  mut tick = self.to_tick frame.time
+  mut channels = self.channels
+  self.last_tick = self.last_tick.rs_compat.max_i64 tick
+  mut present = frame.data.channels |> map (fn (c) = c.id)
+  for _for25 in channels.iter_mut
+    mut id = _for25[0]
+    mut state = _for25[1]
+    if not (present.contains id)
+      while not state.sounding.is_empty
+        state.r_end 0 tick
+      state.end_hit tick
+  for channel in frame.data.channels
+    mut state = (channels.entry channel.id).or_default
+    state.name.clone_from channel.name
+    state.relative = state.relative | channel.has_relative_pitch
+    if state.kind.is_empty or not channel.notes.is_empty
+      state.kind.clone_from channel.kind
+    mut down = gate channel
+    mut key_on = (channel.field "Key on") |> map str_to_owned
+    mut retrigger = ((down and key_on.is_some) and state.key_on.is_some) and (key_on != state.key_on)
+    state.key_on = key_on
+    mut keys: Array[Array[i64]] = rs_compat.if_else down ((channel.notes |> filter (fn (note) = note.key.is_finite)) |> map fn (note)
+      mut cents = (f64_from note.key * 100.0).round
+      mut key = cents.div_euclid 100 + i32_from (cents.rem_euclid 100 > 50)
+      [key, cents - (key * 100), velocity note.velocity]) []
+    keys.sort_unstable
+    keys.dedup_by_key (fn (key, _, _) = key)
+    _if26 = [keys.as_mut_slice, state.sounding.as_slice]
+    if true
+      mut heard = (key * 100) + cents
+      if (not retrigger and (key != sounding.key)) and ((heard - ((sounding.key * 100) + sounding.bend)).abs < 75)
+        key = sounding.key
+        cents = heard - (sounding.key * 100)
+    mut index = 0
+    while index < state.sounding.length
+      mut key = state.sounding[index].key
+      if retrigger or not (keys.any (fn (k, _, _) = k == key))
+        state.r_end index tick
+      else
+        index += 1
+    mut hit_down = down and channel.notes.is_empty
+    if not hit_down or retrigger
+      state.end_hit tick
+    mut onset = (keys.length > state.sounding.length) or (hit_down and state.hit.is_none)
+    mut commands = []
+    if channel.active
+      if state.instrument.as_deref != Some channel.instrument
+        if not (channel.instrument.is_empty and state.instrument.is_none)
+          commands.push (EventKind.Instrument channel.instrument)
+        state.instrument = Some channel.instrument
+      mut value_change = fn (name, value, last_in)
+        mut last = last_in
+        if (last != Some value) and (onset or not (continuity.continuous channel.id name))
+          last = Some value
+          Some value
+        else
+          None
+      _if27 = value_change "\0level" (unit channel.level) state.level
+      if _if27.is_some
+        mut level = _if27.unwrap
+        commands.push (EventKind.Level level)
+      _if28 = value_change "\0pan" (unit channel.pan) state.pan
+      if _if28.is_some
+        mut pan = _if28.unwrap
+        commands.push (EventKind.Pan pan)
+      for field in channel.fields
+        if KEY_FIELDS.contains field.name
+          continue
+        mut changed = state.fields.get field.name != Some field.value
+        if changed and (onset or not (continuity.continuous channel.id field.name))
+          state.fields.insert field.name field.value
+          commands.push (EventKind.Param field.name field.value)
+    if not commands.is_empty
+      mut events = state.voice_events 0
+      events.extend (commands |> map (fn (kind) = Event { tick: tick, kind: kind }))
+    for sounding in state.sounding
+      _if29 = keys.rs_compat.str_find (fn (k, _, _) = k == sounding.key)
+      if _if29.is_some
+        _tu30 = _if29.unwrap
+        mut cents = _tu30[1]
+        if cents != sounding.bend
+          sounding.bend = cents
+          mut voice = sounding.voice
+          if state.events.length <= voice
+            state.events.resize_with (voice + 1) Vec_new
+          state.events[voice].push (Event { tick: tick, kind: (EventKind.Bend cents) })
+    mut ended_here = fn (state) = state.events.any (fn (events) = (events.rev.take 4).any (fn (event) = ((event.kind == EventKind.Note) and ((event.tick + event.kind.length) == tick)) and (tick > event.tick)))
+    mut legato = ((down and not retrigger) and state.key_on.is_some) and ended_here state
+    for _for31 in keys
+      mut key = _for31[0]
+      mut cents = _for31[1]
+      mut velocity = _for31[2]
+      if state.sounding.any (fn (sounding) = sounding.key == key)
+        continue
+      mut voice = state.free_voice key
+      mut events = state.voice_events voice
+      events.push (Event { tick: tick, kind: (EventKind.Note
+        key: key
+        cents: cents
+        velocity: velocity
+        legato: legato
+        length: 0) })
+      mut event = events.length - 1
+      state.sounding.push (Sounding
+        key: key
+        voice: voice
+        start: tick
+        event: event
+        bend: cents)
+    if hit_down and state.hit.is_none
+      mut events = state.voice_events 0
+      events.push (Event { tick: tick, kind: (EventKind.Hit { velocity: (velocity channel.level), length: 0 }) })
+      state.hit = Some [tick, events.length - 1]
+
+# rs:mml.rs:919
+def ScoreBuilder_finish inout self:ScoreBuilder description:Description title:String duration:Option[f64] -> Score
+  if self.timebase.is_none
+    self.start
+  mut tick_seconds = self.timebase.map_or 1.0 (fn (_, _, seconds) = seconds)
+  mut last_tick = self.last_tick
+  mut r_end = ((duration |> map (fn (seconds) = self.to_tick seconds)) ?? last_tick).rs_compat.max_i64 (last_tick + 1)
+  mut channels = take self.channels
+  for state in channels.values_mut
+    while not state.sounding.is_empty
+      state.r_end 0 r_end
+    state.end_hit r_end
+  mut tracks = []
+  mut relative = []
+  for _for32 in channels
+    mut id = _for32[0]
+    mut state = _for32[1]
+    for _for33 in state.events.enumerate
+      mut voice = _for33[0]
+      mut events = _for33[1]
+      if events.is_empty and (voice > 0)
+        continue
+      relative.push state.relative
+      tracks.push (Track
+        label: ""
+        channel: id
+        voice: voice
+        name: state.name
+        kind: (rs_compat.if_else state.kind.is_empty "tonal" state.kind)
+        events: events
+        pitched: []
+        tuning: [])
+  mut index = 0
+  relative.retain fn (_)
+    index += 1
+    not tracks[index - 1].events.is_empty
+  tracks.retain (fn (track) = not track.events.is_empty)
+  mut grid = match_expr self.tempo
+  mut steps = grid.steps
+  mut unit_frames = grid.quarter.rs_compat.max_i64 1.0 / steps
+  mut unit_ticks = (f64_from QUARTER / steps).round
+  mut finest = rs_compat.if_else ((unit_frames * tick_seconds) < 0.1) 2 4
+  mut subdivisions = ([1, 2, 3, 4] |> filter (fn (parts) = (((unit_ticks % parts) == 0) and (parts <= finest.rs_compat.max_i64 3)) and ((parts != 3) or grid.triplets))) |> filter (fn (parts) = (parts == 3) or (parts <= finest))
+  mut onsets = rhythmic_onsets tracks tick_seconds
+  mut sections = rs_compat.if_else self.tempo.is_some ([]) (tempo_sections onsets tick_seconds unit_frames grid.jitter)
+  mut anchors: Array[Tuple[f64, i64]] = []
+  for _for34 in sections.enumerate
+    mut index = _for34[0]
+    mut start = _for34[1][0]
+    mut section_unit = _for34[1][1]
+    mut jitter = _for34[1][2]
+    mut r_end = (sections.get (index + 1)).map_or onsets.length (fn (next) = next[0])
+    mut part = track_beats onsets[start:r_end] section_unit unit_ticks subdivisions jitter
+    mut offset = match_expr [anchors.last, part.first]
+    anchors.extend (part |> map (fn (frame, tick) = [frame, tick + offset]))
+  mut timeline = Timeline { anchors: anchors, unit_frames: unit_frames, unit_ticks: unit_ticks }
+  mut resolution = ([4, 2, 1].rs_compat.str_find (fn (parts) = (unit_ticks % parts) == 0)).map_or 1 (fn (parts) = unit_ticks / parts)
+  mut on_grid = fn (tick) = ((tick as f64) / (resolution as f64)).round * resolution
+  mut near_line = fn (tick)
+    for parts in subdivisions
+      mut line = (unit_ticks / parts) as f64
+      mut nearest = ((tick as f64) / line).round
+      if ((tick as f64) - (nearest * line)).abs <= (0.35 * line)
+        return nearest * line
+    on_grid tick
+  mut place = fn (frame)
+    mut tick = timeline.tick (frame as f64)
+    if timeline.is_anchor (frame as f64)
+      tick
+    else
+      near_line tick
+  mut snap_end = fn (frame, start)
+    mut tick = timeline.tick (frame as f64)
+    for parts in subdivisions
+      mut line = (unit_ticks / parts) as f64
+      mut nearest = ((tick as f64) / line).round * line
+      if (nearest > start) and (((tick as f64) - nearest).abs <= (0.45 * line))
+        return nearest
+    near_line tick
+  for track in tracks
+    mut sounding = (track.events |> filter (fn (event) = event.kind.length > 0)) |> map (fn (event) = [event.tick, event.tick + event.kind.length])
+    mut inside = fn (frame)
+      mut after = sounding.partition_point (fn (start, _) = start < frame)
+      (after > 0) and (frame < sounding[after - 1][1])
+    mut events: Array[Event] = (take track.events) |> filter_map fn (event_in)
+      mut event = event_in
+      mut start = rs_compat.if_else ((event.kind.length == 0) and inside event.tick) (timeline.tick (event.tick as f64)) (place event.tick)
+      _m35 = event.kind
+      match _m35
+        EventKind.Note { length } ->
+          mut r_end = snap_end (event.tick + length) start
+          mut r_end = rs_compat.if_else (r_end > start) r_end ((place (event.tick + length)).rs_compat.max_i64 (start + resolution))
+          length = r_end.rs_compat.saturating_sub start
+          if length == 0
+            return None
+        _ ->
+          0
+      event.tick = start
+      Some event
+    mut starts = (events |> filter (fn (e) = e.kind.length > 0)) |> map (fn (e) = e.tick)
+    mut next = 1
+    for event in events
+      match event.kind
+        EventKind.Note { length } | EventKind.Hit { length } ->
+          _if36 = starts.get next
+          if _if36.is_some
+            mut following = _if36.unwrap
+            if (event.tick < following) and ((event.tick + length) > following)
+              length = following - event.tick
+          next += 1
+        _ -> 0
+    mut previous_end = 0
+    events.retain_mut fn (event)
+      mut length = event.kind.length
+      if length == 0
+        return true
+      mut start = event.tick.rs_compat.max_i64 previous_end
+      mut r_end = (event.tick + length).rs_compat.max_i64 start
+      if r_end == start
+        return false
+      match event.kind
+        EventKind.Note { length } | EventKind.Hit { length } ->
+          length = r_end - start
+        _ -> 0
+      event.tick = start
+      previous_end = r_end
+      true
+    events.sort_by_key (fn (event) = [event.tick, event.kind.length > 0])
+    track.events = events
+  mut length = (snap_end r_end 0).rs_compat.max_i64 1
+  for track in tracks
+    track.events.retain_mut fn (event)
+      event.tick = event.tick.rs_compat.min_i64 length
+      match event.kind
+        EventKind.Note { length: l } | EventKind.Hit { length: l } ->
+          l = (l).rs_compat.min_i64 (length - event.tick)
+          return l > 0
+        _ -> 0
+      true
+  mut relative_of = (tracks.zip relative) |> map (fn (track, relative) = [track.channel, relative])
+  mut tracks = merge_chords tracks
+  mut relative = tracks |> map (fn (track) = relative_of[track.channel])
+  mut starts: Map[i64, i64] = Dict {}
+  for track in tracks
+    for event in track.events |> filter (fn (e) = e.kind.length > 0)
+      (starts.entry event.tick).or_default += 1
+  mut downbeat = fn (bar)
+    mut residues: Map[i64, i64] = Dict {}
+    for _for37 in starts
+      mut tick = _for37[0]
+      mut voices = _for37[1]
+      if (tick % unit_ticks) == 0
+        (residues.entry (tick % bar)).or_default += voices * voices
+    (residues.max_by_key (fn (residue, count) = [count, Reverse residue])).map_or 0 (fn (residue, _) = residue)
+  mut beats = (self.meter.unwrap_or_else fn ()
+    mut ties = fn (beats)
+      mut bar = u64_from QUARTER * beats
+      mut pickup = downbeat bar
+      ((tracks.flat_map (fn (track) = track.events)) |> filter fn (event)
+        mut length = event.kind.length
+        (length > 0) and ((((event.tick + bar) - (pickup % bar)) % bar) + length) > bar).count
+    if (ties 3 * 5) < (ties 4 * 4)
+      3
+    else
+      4).rs_compat.max_i64 1
+  mut pickup = downbeat (u64_from QUARTER * u64_from beats)
+  mut timing = timeline.timing tick_seconds length
+  mut seconds = (timing.last.map_or 0 (fn (_, micros) = micros) as f64) / 1e6
+  mut ticks = timing.last.map_or 0 (fn (tick, _) = tick) as f64
+  mut tempo = rs_compat.if_else ((ticks > 0.0) and (seconds > 0.0)) ((((60000.0 * ticks) / f64_from QUARTER) / seconds).round.rs_compat.max_i64 1.0) ((60000.0 / ((unit_frames * steps) * tick_seconds)).round.rs_compat.max_i64 1.0)
+  for track in tracks
+    mut channel = track.channel
+    mut continuity = self.continuity
+    track.events.retain (fn (event) = not (rs_compat.matches_pat event.kind))
+    decimal_params track.events
+  mut transpose = relative_transpose tracks relative
+  for track in tracks
+    drop_overwritten track.events
+    drop_inaudible track.events
+    extract_pitched track
+    extract_tuning track
+  mut macros = []
+  for track in tracks
+    fold_macros track.events macros
+  for _for38 in tracks.iter_mut.enumerate
+    mut index = _for38[0]
+    mut track = _for38[1]
+    track.label = track_label index
+  Score
+    title: title
+    backend: description.backend
+    tempo: tempo
+    quarter: QUARTER
+    beats: beats
+    inferred: self.tempo.is_none
+    length: length
+    tracks: tracks
+    macros: macros
+    transpose: transpose
+    pickup: pickup
+    timing: timing
+
+## A polyphonic channel (a MIDI channel, a tracker channel with background
+## voices) becomes one track: notes that start together are a chord, and a
+## note may hold on while later notes play. Chips with one voice per channel
+## keep their one track, as do channels with drum hits.
+# rs:mml.rs:1247
+def merge_chords tracks:Array[Track] -> Array[Track]
+  mut channels: Array[Tuple[i64, Array[Track]]] = []
+  for track in tracks
+    _m39 = channels.iter_mut.rs_compat.str_find (fn (id, _) = id == track.channel)
+    match _m39
+      Some ->
+        _mb40 = _m39.unwrap
+        mut group = _mb40[1]
+        group.push track
+      None -> channels.push [track.channel, [track]]
+  mut out = []
+  for _for41 in channels
+    mut group = _for41[1]
+    _m42 = merge_channel group
+    match _m42
+      Some ->
+        mut merged = _m42.unwrap
+        out.push merged
+      None -> out.extend group
+  out
+
+# rs:mml.rs:1265
+def merge_channel group:Array[Track] -> Option[Track]
+  if (group.length < 2) or (group.flat_map (fn (t) = t.events)).any (fn (e) = e.kind == EventKind.Hit)
+    return None
+  mut events = []
+  mut bends: Map[i64, i64] = Dict {}
+  mut voices: Array[Track] = group
+  voices.sort_by_key (fn (track) = Reverse (track.events |> filter (fn (e) = rs_compat.matches_pat e.kind)).count)
+  for event in voices.flat_map (fn (track) = track.events)
+    _m43 = event.kind
+    match _m43
+      EventKind.Bend(cents) ->
+        (bends.entry event.tick).or_insert cents
+      _ -> events.push event
+  events.extend (bends |> map (fn (tick, cents) = Event { tick: tick, kind: (EventKind.Bend cents) }))
+  events.sort_by_key fn (event)
+    mut key = match_expr event.kind
+    [event.tick, event.kind.length > 0, key]
+  mut first = group[0]
+  Some (Track
+    label: ""
+    channel: first.channel
+    voice: 0
+    name: first.name
+    kind: first.kind
+    events: events
+    pitched: []
+    tuning: [])
+
+## How many notes start together at `index` (a chord); 1 for a lone note or
+## a hit.
+# rs:mml.rs:1308
+def group_len events:Array[Event] index:i64 -> i64
+  mut Event { tick, kind } = events[index]
+  if not (kind == EventKind.Note)
+    return 1
+  1 + (events[rs_compat.range_from (index + 1)].take_while (fn (e) = (e.tick == tick) and (e.kind == EventKind.Note))).count
+
+## Where the sound at `index` (with `count` notes) hands over to what follows:
+## its longest note's end, or the next onset if that comes first. Notes that
+## end there are written without a length of their own and follow the
+## track; others carry their own length.
+# rs:mml.rs:1323
+def follow_end events:Array[Event] index:i64 count:i64 -> i64
+  mut group = events[index:index + count]
+  mut r_end = (group |> map (fn (e) = e.tick + e.kind.length)).max ?? 0
+  mut next = (events[rs_compat.range_from (index + count)].rs_compat.str_find (fn (e) = e.kind.length > 0)).map_or 9223372036854775807 (fn (e) = e.tick)
+  r_end.rs_compat.min_i64 next
+
+## Give each onset its place on the beat. Onsets near a beat line (or a half,
+## third, quarter … of one) become anchors; the step length follows the
+## measured gaps between anchors so slow tempo drift does not accumulate.
+# rs:mml.rs:1333
+def track_beats onsets:Array[i64] unit:f64 unit_ticks:i64 subdivisions:Array[i64] jitter:f64 -> Array[Tuple[f64, i64]]
+  _opt44 = onsets.first
+  if _opt44.is_none
+    return []
+  mut first = _opt44.unwrap
+  mut anchors = [[first as f64, 0]]
+  mut step = unit
+  for onset in onsets[rs_compat.range_from 1]
+    _tup45 = anchors.last.unwrap
+    mut at = _tup45[0]
+    mut tick = _tup45[1]
+    mut steps_in = ((onset as f64) - at) / step
+    for parts in subdivisions
+      mut lines = steps_in * (parts as f64)
+      mut nearest = lines.round
+      mut line = step / (parts as f64)
+      mut drift = rs_compat.if_else (parts == 1) (0.04 * ((onset as f64) - at)) 0.0
+      mut tolerance = (0.3 * line).rs_compat.max_i64 ((1.5 * jitter).rs_compat.min_i64 (0.4 * line)) + drift
+      if (nearest >= 1.0) and (((lines - nearest).abs * line) <= tolerance)
+        mut ticks = nearest * (unit_ticks / parts)
+        if ticks >= unit_ticks
+          mut measured = (((onset as f64) - at) * (unit_ticks as f64)) / (ticks as f64)
+          step = ((0.8 * step) + (0.2 * measured)).rs_compat.clamp_i64 (unit * 0.9) (unit * 1.1)
+        anchors.push [onset as f64, tick + ticks]
+        break
+  anchors
+
+## Frame-to-tick mapping through the beat anchors.
+# rs:mml.rs:1367
+struct Timeline
+  anchors: Array[Tuple[f64, i64]]
+  unit_frames: f64
+  unit_ticks: i64
+
+def Timeline_default -> Timeline
+  Timeline
+    anchors: []
+    unit_frames: 0.0
+    unit_ticks: 0
+
+# --- impl Timeline (rs:mml.rs:1373) ---
+# rs:mml.rs:1374
+def Timeline_is_anchor self:Timeline frame:f64 -> bool
+  (self.anchors.binary_search_by (fn (at, _) = at.total_cmp frame)).is_some
+
+# rs:mml.rs:1378
+def Timeline_tick self:Timeline frame:f64 -> i64
+  mut per_frame = (self.unit_ticks as f64) / self.unit_frames
+  _opt46 = self.anchors.first
+  if _opt46.is_none
+    return (frame * per_frame).round.rs_compat.max_i64 0.0
+  _tu47 = _opt46.unwrap
+  mut first_frame = _tu47[0]
+  mut first_tick = _tu47[1]
+  if frame <= first_frame
+    return ((first_tick as f64) - ((first_frame - frame) * per_frame)).round.rs_compat.max_i64 0.0
+  mut after = self.anchors.partition_point (fn (at, _) = at <= frame)
+  if after == self.anchors.length
+    _tup48 = self.anchors[after - 1]
+    mut at = _tup48[0]
+    mut tick = _tup48[1]
+    mut rate = rs_compat.if_else (after >= 2) (((tick - ((self.anchors[after - 2])[1])) as f64) / (at - ((self.anchors[after - 2])[0]))) per_frame
+    return tick + ((frame - at) * rate).round
+  _tup49 = self.anchors[after - 1]
+  mut a_frame = _tup49[0]
+  mut a_tick = _tup49[1]
+  _tup50 = self.anchors[after]
+  mut b_frame = _tup50[0]
+  mut b_tick = _tup50[1]
+  a_tick + (((frame - a_frame) / (b_frame - a_frame)) * ((b_tick - a_tick) as f64)).round
+
+# rs:mml.rs:1404
+def Timeline_timing self:Timeline tick_seconds:f64 length:i64 -> Array[Array[i64]]
+  mut points: Array[Tuple[i64, f64]] = [[0, 0.0]]
+  mut first_seconds = self.anchors.first.map_or 0.0 (fn (frame, _) = frame * tick_seconds)
+  _if51 = self.anchors.first
+  if _if51.is_some
+    _tu52 = _if51.unwrap
+    mut frame = _tu52[0]
+    mut tick = _tu52[1]
+    if (tick == 0) and (frame > 0.0)
+      points[0] = [0, first_seconds]
+  points.extend ((self.anchors.skip 1) |> map (fn (frame, tick) = [tick, frame * tick_seconds]))
+  if points.last.is_some_and (fn (tick, _) = tick < length)
+    mut seconds_per_tick = (self.unit_frames * tick_seconds) / (self.unit_ticks as f64)
+    _tup53 = points.last.unwrap
+    mut tick = _tup53[0]
+    mut at = _tup53[1]
+    points.push [length, at + (((length - tick) as f64) * seconds_per_tick)]
+  (simplify points 0.005) |> map (fn (tick, seconds) = [tick, (seconds * 1e6).round.rs_compat.max_i64 0.0])
+
+## Drop timing points that a straight line between their neighbours already
+## gives to within `tolerance` seconds (Douglas–Peucker).
+# rs:mml.rs:1428
+def simplify points:Array[Tuple[i64, f64]] tolerance:f64 -> Array[Tuple[i64, f64]]
+  if points.length <= 2
+    return points.to_vec
+  _tup54 = [points[0], points[points.length - 1]]
+  mut first = _tup54[0]
+  mut last = _tup54[1]
+  mut span = (last[0] - first[0]).rs_compat.max_i64 1 as f64
+  _tup55 = (points[1:points.length - 1].enumerate |> map fn (index, tick, seconds)
+    mut expected = first[1] + (((last[1] - first[1]) * ((tick - first[0]) as f64)) / span)
+    [index + 1, (seconds - expected).abs]).fold [0, 0.0] (fn (best, item) = rs_compat.if_else (item[1] > best[1]) item best)
+  mut worst = _tup55[0]
+  mut distance = _tup55[1]
+  if distance <= tolerance
+    return [first, last]
+  mut left = simplify points[0:worst] tolerance
+  left.pop
+  left.extend (simplify points[rs_compat.range_from worst] tolerance)
+  left
+
+## Registers are reported in hex. Write a parameter in decimal when every
+## value it takes is made only of hex numbers (separated by spaces, `/` or
+## `:`) and at least one of them uses a hex letter, so `Period=0FD` becomes
+## `Period=253` and `"Volume L/R"=02EE/0120` becomes `750/288`. Values wider
+## than 16 bits stay hex: they are memory addresses or packed registers,
+## which read better that way.
+# rs:mml.rs:1457
+def decimal_params inout events:Array[Event] -> i64
+  mut names: Map[String, bool] = Dict {}
+  for event in events
+    match event.kind
+      EventKind.Param(name, value) ->
+        mut tokens = (value.split [" ", "/", ":"]) |> filter (fn (t) = not t.is_empty)
+        mut all_hex = not tokens.is_empty and tokens.all (fn (t) = t.bytes.all (fn (b) = b.is_ascii_hexdigit) and (t.length <= 4))
+        mut letters = tokens.any (fn (t) = t.bytes.any (fn (b) = rs_compat.matches_pat b))
+        mut zero_padded = tokens.any (fn (t) = (t.length > 1) and t.starts_with "0")
+        mut entry = (names.entry name).or_insert true
+        entry = entry & all_hex
+        if all_hex and (letters or zero_padded)
+          (names.entry "\0$name").or_insert true
+      _ -> 0
+  mut convert = (names |> filter (fn (name, hex) = (hex and not (name.starts_with "\0")) and names.contains_key "\0$name")) |> map (fn (name, _) = name)
+  if convert.is_empty
+    return 0
+  mut convert = convert
+  mut clearly_hex = fn (token) = ((((token.length >= 3) and token.bytes.all (fn (b) = b.is_ascii_digit or (b == "A"..="F"))) and token.bytes.any (fn (b) = b.is_ascii_digit)) and token.bytes.any (fn (b) = b == "A"..="F")) and (token.length <= 4)
+  for _event in events.iter_mut
+    mut event = _event
+    match event.kind
+      EventKind.Param(name, value) ->
+        if not (convert.contains name)
+          if (value.split " ").any clearly_hex
+            value = ((value.split " ") |> map fn (token)
+              if clearly_hex token
+                (u64_from_str_radix token 16) ?? 0
+              else
+                token).join " "
+          continue
+        if true
+          mut out = ""
+          mut digits = ""
+          for character in value.rs_compat.str_chars.chain (once " ")
+            if character.is_ascii_hexdigit
+              digits.push character
+            else
+              if not digits.is_empty
+                out += (u64_from_str_radix digits 16) ?? 0
+                digits.clear
+              out.push character
+          out.pop
+          value = out
+      _ -> 0
+
+## Seconds at `tick` through `timing` points, or at a fixed rate without them.
+# rs:mml.rs:1530
+def seconds_at timing:Array[Tuple[i64, f64]] tick_seconds:f64 tick:i64 -> f64
+  mut after = timing.partition_point (fn (at, _) = at <= tick)
+  _m56 = [(after.checked_sub 1) |> map (fn (i) = timing[i]), timing.get after]
+  match _m56
+    _ ->
+      _sv57 = _m56[0].unwrap
+      mut a = _sv57[0]
+      mut sa = _sv57[1]
+      _sv58 = _m56[1].unwrap
+      mut b = _sv58[0]
+      mut sb = _sv58[1]
+      if (_m56[0].is_some) and (_m56[1].is_some)
+        sa + (((sb - sa) * ((tick - a) as f64)) / ((b - a).rs_compat.max_i64 1 as f64))
+    _ ->
+      _sv59 = _m56[0].unwrap
+      mut a = _sv59[0]
+      mut sa = _sv59[1]
+      if (_m56[0].is_some) and (_m56[1].is_none)
+        sa + (((tick - a) as f64) * tick_seconds)
+    _ ->
+      _sv60 = _m56[1].unwrap
+      mut b = _sv60[0]
+      mut sb = _sv60[1]
+      if (_m56[0].is_none) and (_m56[1].is_some)
+        sb - (((b - tick) as f64) * tick_seconds)
+    _ ->
+      if (_m56[0].is_none) and (_m56[1].is_none)
+        (tick as f64) * tick_seconds
+
+## Ticks per quarter note in recorded scores: 1/128 notes and triplets of
+## every note value down to 1/96 are whole numbers of ticks.
+# rs:mml.rs:1542
+def QUARTER -> i64
+  96
+## Sample playback rates give pitches relative to an unknown original key, so
+## they can sit many octaves away from the music. Move each sample by whole
+## octaves until its middle note is near middle C.
+# rs:mml.rs:1547
+def relative_transpose tracks:Array[Track] relative:Array[bool] -> Array[Tuple[String, i64]]
+  mut keys: Map[String, Array[i64]] = Dict {}
+  for _for61 in (tracks.zip relative) |> filter (fn (_, relative) = relative)
+    mut track = _for61[0]
+    mut instrument = ""
+    for event in track.events
+      _m62 = event.kind
+      match _m62
+        EventKind.Instrument(name) -> instrument.clone_from name
+        EventKind.Note { key } ->
+          if not instrument.is_empty
+            (keys.entry instrument).or_default.push key
+        _ ->
+          0
+  keys |> filter_map fn (instrument, keys)
+    keys.sort_unstable
+    mut middle = keys[keys.length / 2]
+    mut shift = (((60 - middle) as f64) / 12.0).round * 12
+    (shift != 0).then_some [instrument, shift]
+
+# rs:mml.rs:1571
+def target_value kind:EventKind -> Option[Tuple[Target, String]]
+  Some (match_expr kind)
+
+# rs:mml.rs:1581
+def target_event target:Target value:String -> Option[EventKind]
+  Some (match_expr target)
+
+## Replace a value that steps more than once inside a sounding note with a
+## macro started at the note's onset. Identical step lists share one macro.
+# rs:mml.rs:1592
+def fold_macros inout events:Array[Event] inout macros:Array[Macro] -> i64
+  mut sounds = (events.enumerate |> filter (fn (_, event) = event.kind.length > 0)) |> map (fn (index, event) = [index, event.tick, event.tick + event.kind.length])
+  mut removed = array_repeat false events.length
+  mut inserts: Array[Tuple[i64, Event]] = []
+  mut previous = None
+  for _for63 in sounds
+    mut sound = _for63[0]
+    mut start = _for63[1]
+    mut r_end = _for63[2]
+    if previous.replace start == Some start
+      continue
+    mut groups: Array[Tuple[Target, Array[i64]]] = []
+    for _for64 in events.enumerate.skip (sound + 1)
+      mut index = _for64[0]
+      mut event = _for64[1]
+      if event.tick >= r_end
+        break
+      if event.tick <= start
+        continue
+      if removed[index]
+        continue
+      _if65 = target_value event.kind
+      if _if65.is_some
+        _tu66 = _if65.unwrap
+        mut target = _tu66[0]
+        _m67 = groups.iter_mut.rs_compat.str_find (fn (t, _) = t == target)
+        match _m67
+          Some ->
+            _mb68 = _m67.unwrap
+            mut members = _mb68[1]
+            members.push index
+          None -> groups.push [target, [index]]
+    for _for69 in groups
+      mut target = _for69[0]
+      mut members = _for69[1]
+      if members.length < 2
+        continue
+      mut members = members
+      _if70 = ((0..sound).rev.take_while (fn (i) = events[i].tick == start)).rs_compat.str_find (fn (i) = not removed[i] and (target_value events[i].kind).is_some_and (fn (t, _) = t == target))
+      if _if70.is_some
+        mut onset = _if70.unwrap
+        members.insert 0 onset
+      mut steps = members |> map fn (index)
+        mut event = events[index]
+        [event.tick - start, (target_value event.kind).unwrap[1]]
+      mut candidate = Macro { target: target, steps: steps }
+      mut id = (macros.position (fn (existing) = existing == candidate)).unwrap_or_else fn ()
+        macros.push candidate
+        macros.length - 1
+      for index in members
+        removed[index] = true
+      inserts.push [sound, Event { tick: start, kind: (EventKind.Macro id) }]
+  if inserts.is_empty
+    return 0
+  mut folded = []
+  mut pending = inserts.peekable
+  for _for71 in (take events).enumerate
+    mut index = _for71[0]
+    mut event = _for71[1]
+    while pending.peek.is_some_and (fn (before, _) = before == index)
+      folded.push pending.next.unwrap[1]
+    if not removed[index]
+      folded.push event
+  events = folded
+
+# --- impl Score (rs:mml.rs:1673) ---
+# rs:mml.rs:1675
+def Score_expanded_events self:Score track:Track -> Array[Event]
+  mut events = []
+  for event in track.events
+    _m72 = event.kind
+    match _m72
+      EventKind.Macro(id) ->
+        _if73 = self.macros.get id
+        if _if73.is_some
+          mut found = _if73.unwrap
+          for _for74 in found.steps
+            mut offset = _for74[0]
+            mut value = _for74[1]
+            _if75 = target_event found.target value
+            if _if75.is_some
+              mut kind = _if75.unwrap
+              events.push (Event { tick: (event.tick + offset), kind: kind })
+      _ -> events.push event
+  events.sort_by_key (fn (event) = [event.tick, event.kind.length > 0])
+  events
+
+## Note starts that show the beat, sorted and without repeats. Tracks whose
+## notes mostly follow each other faster than any beat (fast arpeggios, drum
+## pitch sweeps written as notes) are left out: they would hide the beat.
+# rs:mml.rs:1699
+def rhythmic_onsets tracks:Array[Track] tick_seconds:f64 -> Array[i64]
+  mut onsets = []
+  for track in tracks
+    mut starts = (track.events |> filter (fn (event) = rs_compat.matches_pat event.kind)) |> map (fn (event) = event.tick)
+    mut gaps: Array[i64] = ((starts.windows 2) |> map (fn (pair) = pair[1] - pair[0])) |> filter (fn (gap) = gap > 0)
+    gaps.sort_unstable
+    if (gaps.get (gaps.length / 2)).is_some_and (fn (median) = ((median as f64) * tick_seconds) < 0.045)
+      continue
+    onsets.extend starts
+  onsets.sort_unstable
+  onsets.dedup
+  onsets
+
+## Find the rhythmic grid: the longest step that nearly every gap between
+## onsets is a whole multiple of, and where that grid starts. Returns frames
+## per quarter note (taking the step as a sixteenth or eighth as the tempo
+## allows) and the grid's offset in frames.
+# rs:mml.rs:1724
+def infer_grid tracks:Array[Track] tick_seconds:f64 -> Grid
+  mut onsets = rhythmic_onsets tracks tick_seconds
+  (grid_from_onsets onsets tick_seconds).unwrap_or_else fn ()
+    mut quarter = f64_from (infer_quarter tracks tick_seconds)
+    Grid
+      quarter: quarter
+      steps: 4.0
+      jitter: 1.0
+      triplets: true
+
+## Where the tempo changes: stretches of about eight seconds whose own beat
+## step differs from the song's by more than 6% (allowing for steps twice or
+## half as long), joined while they agree. Each section is its first onset,
+## its step in frames and its timing jitter.
+# rs:mml.rs:1736
+def tempo_sections onsets:Array[i64] tick_seconds:f64 unit:f64 jitter:f64 -> Array[Tuple[i64, f64, f64]]
+  mut window = 8.0 / tick_seconds
+  mut sections = [[0, unit, jitter]]
+  mut start = 0
+  while start < onsets.length
+    mut until = (onsets[start] as f64) + window
+    mut r_end = (onsets[rs_compat.range_from start].position (fn (onset) = (onset as f64) >= until)).map_or onsets.length (fn (n) = start + n)
+    mut local = (((r_end - start) >= 24).then (fn () = grid_from_onsets onsets[start:r_end] tick_seconds)).flatten
+    mut part = onsets[start:r_end]
+    mut step = local.as_ref.map_or unit fn (grid)
+      mut ratio = (grid.quarter / grid.steps) / unit
+      while ratio >= 1.5
+        ratio /= 2.0
+      while ratio < 0.75
+        ratio *= 2.0
+      mut clearly = step_fit part (unit * ratio) >= (step_fit part unit + 0.15)
+      if ((ratio - 1.0).abs <= 0.06) or not clearly
+        unit
+      else
+        unit * ratio
+    _tup76 = sections.last ?? [0, unit, jitter]
+    mut current = _tup76[1]
+    if ((step / current) - 1.0).abs > 0.04
+      if start == 0
+        sections[0][1] = step
+      else
+        mut floor = sections.last.map_or 0 (fn (section) = section[0]) + 1
+        mut off = fn (gap, unit)
+          mut steps = (gap / unit).round.rs_compat.max_i64 1.0
+          ((gap / unit) - steps).abs / steps
+        mut begin = start
+        while begin > floor
+          mut gap = (onsets[begin] - onsets[begin - 1]) as f64
+          if (off gap step + 0.05) < off gap current
+            begin -= 1
+          else
+            break
+        sections.push [begin, step, local.map_or jitter (fn (grid) = grid.jitter)]
+    start = r_end.rs_compat.max_i64 (start + 1)
+  sections
+
+## The share of onsets within 8% of a step of `unit` frames, on the phase
+## that fits them best.
+# rs:mml.rs:1790
+def step_fit onsets:Array[i64] unit:f64 -> f64
+  if onsets.is_empty or (unit <= 0.0)
+    return 0.0
+  _tup77 = [0.0, 0.0]
+  mut x = _tup77[0]
+  mut y = _tup77[1]
+  for onset in onsets
+    mut angle = TAU * ((onset as f64) / unit).fract
+    x += angle.cos
+    y += angle.sin
+  mut phase = (y.atan2 x / TAU).rem_euclid 1.0 * unit
+  mut tolerance = (0.08 * unit).rs_compat.max_i64 0.75
+  ((onsets |> filter fn (onset)
+    mut offset = (((onset as f64) - phase) / unit).rem_euclid 1.0 * unit
+    offset.rs_compat.min_i64 (unit - offset) <= tolerance).count as f64) / (onsets.length as f64)
+
+## The grid of a run of onsets (frames), if there are enough to find one.
+# rs:mml.rs:1813
+def grid_from_onsets onsets:Array[i64] tick_seconds:f64 -> Option[Grid]
+  if onsets.length < 8
+    return None
+  mut times = onsets |> map (fn (tick) = tick as f64)
+  mut fit = fn (unit)
+    _tup78 = [0.0, 0.0]
+    mut x = _tup78[0]
+    mut y = _tup78[1]
+    for time in times
+      mut angle = TAU * (time / unit).fract
+      x += angle.cos
+      y += angle.sin
+    mut phase = (y.atan2 x / TAU).rem_euclid 1.0 * unit
+    mut tolerance = (0.08 * unit).rs_compat.max_i64 0.75
+    mut hits = (times |> filter fn (time)
+      mut offset = ((time - phase) / unit).rem_euclid 1.0 * unit
+      offset.rs_compat.min_i64 (unit - offset) <= tolerance).count
+    [(hits as f64) / (times.length as f64), phase]
+  mut first = (0.045 / tick_seconds).rs_compat.max_i64 2.0
+  mut last = 1.2 / tick_seconds
+  mut candidates = []
+  mut unit = first
+  while unit <= last
+    _tup79 = fit unit
+    mut score = _tup79[0]
+    mut phase = _tup79[1]
+    candidates.push [unit, score, phase]
+    unit += 0.1
+  mut coarse = candidates
+  coarse.sort_by (fn (a, b) = b[1].total_cmp a[1])
+  for _for80 in coarse.take 12
+    mut around = _for80[0]
+    mut unit = around - 0.1
+    while unit <= (around + 0.1)
+      _tup81 = fit unit
+      mut score = _tup81[0]
+      mut phase = _tup81[1]
+      candidates.push [unit, score, phase]
+      unit += 0.002
+  candidates.sort_by (fn (a, b) = a[0].total_cmp b[0])
+  mut best = (candidates |> map (fn (c) = c[1])).fold 0.0 f64_max
+  if (var_os "KOG_MML_DEBUG").is_some
+    mut sorted = candidates
+    sorted.sort_by (fn (a, b) = b[1].total_cmp a[1])
+    print "onsets ${times.length} tick ${tick_seconds}s"
+    for _for82 in sorted.take 15
+      mut unit = _for82[0]
+      mut fit = _for82[1]
+      mut phase = _for82[2]
+      print "unit $unit frames (${unit * tick_seconds}s) fit $fit phase $phase"
+    mut gaps = ((times.windows 2).take 60) |> map (fn (w) = w[1] - w[0])
+    print "first gaps $gaps"
+  _tup83 = candidates.rev.rs_compat.str_find (fn (c) = c[1] >= (best - 0.03))?
+  mut unit = _tup83[0]
+  mut unit_fit = _tup83[1]
+  mut phase = _tup83[2]
+  _tup84 = fit (unit / 3.0)
+  mut third_fit = _tup84[0]
+  mut third_phase = _tup84[1]
+  if (third_fit >= (unit_fit - 0.03)) and ((fit (unit / 2.0))[0] < (third_fit - 0.05))
+    unit /= 3.0
+    phase = third_phase
+  mut offsets: Array[f64] = (times |> map fn (time)
+    mut offset = ((time - phase) / unit).rem_euclid 1.0 * unit
+    offset.rs_compat.min_i64 (unit - offset)) |> filter (fn (offset) = offset <= (0.08 * unit).rs_compat.max_i64 0.75)
+  offsets.sort_by f64_total_cmp
+  mut jitter = ((offsets.get ((offsets.length * 3) / 4)) ?? 0.0).rs_compat.max_i64 0.5
+  mut gaps = ((times.windows 2) |> map (fn (pair) = ((pair[1] - pair[0]) / unit).round)) |> filter (fn (gap) = gap > 0)
+  mut bpm = fn (quarter) = 60.0 / (quarter * tick_seconds)
+  mut plain = fn (gap, steps)
+    _tup85 = [gap * 32, steps]
+    mut numerator = _tup85[0]
+    mut denominator = _tup85[1]
+    if (numerator % denominator) != 0
+      return 0
+    mut length = numerator / denominator
+    if length.is_power_of_two
+      2
+    elif ((length % 3) == 0) and (length / 3).is_power_of_two
+      1
+    else
+      0
+  mut steps = (([1, 2, 3, 4, 6, 8, 12, 16] |> filter (fn (steps) = (60.0..=200.0).contains (bpm (unit * (steps as f64))))).max_by fn (a, b)
+    mut score = fn (steps) = (gaps |> map (fn (gap) = plain gap steps)).sum
+    ((score a).cmp (score b)).then ((bpm (unit * (b as f64)) - 125.0).abs.total_cmp (bpm (unit * (a as f64)) - 125.0).abs)).map_or 4.0 (fn (steps) = steps as f64)
+  mut between = fn (parts)
+    (times |> filter fn (time)
+      mut position = ((time - phase) / unit).rem_euclid 1.0
+      mut off = (position.rs_compat.min_i64 (1.0 - position) * unit) > (0.08 * unit).rs_compat.max_i64 0.75
+      off and parts.any (fn (line) = ((position - line).abs * unit) <= (0.06 * unit).rs_compat.max_i64 0.75)).count
+  mut thirds = between [1.0 / 3.0, 2.0 / 3.0]
+  mut straight = between [0.25, 0.5, 0.75]
+  mut triplets = ((thirds * 10) >= times.length) and (thirds > straight)
+  Some (Grid
+    quarter: (unit * steps)
+    steps: steps
+    jitter: jitter
+    triplets: triplets)
+
+## A rhythmic grid in decoder frames.
+# rs:mml.rs:1948
+struct Grid
+  quarter: f64
+  steps: f64
+  jitter: f64
+  triplets: bool
+
+def Grid_default -> Grid
+  Grid
+    quarter: 0.0
+    steps: 0.0
+    jitter: 0.0
+    triplets: false
+
+## Estimate a beat from the most common gap between onsets on the same voice,
+## ignoring arpeggio-speed gaps, then double it into a plausible tempo.
+# rs:mml.rs:1961
+def infer_quarter tracks:Array[Track] tick_seconds:f64 -> i64
+  mut minimum = (0.06 / tick_seconds).ceil
+  mut gaps = tracks.flat_map fn (track)
+    mut onsets = (track.events |> filter (fn (event) = rs_compat.matches_pat event.kind)) |> map (fn (event) = event.tick)
+    ((onsets.windows 2) |> map (fn (pair) = pair[1] - pair[0])) |> filter (fn (gap) = gap >= minimum)
+  mut quarter = ((mode gaps).unwrap_or_else (fn () = (0.5 / tick_seconds).round)).rs_compat.max_i64 1
+  while ((quarter as f64) * tick_seconds) < 0.3
+    quarter *= 2
+  while (((quarter as f64) * tick_seconds) > 1.2) and ((quarter % 2) == 0)
+    quarter /= 2
+  quarter.rs_compat.min_i64 (u64_from 2147483647)
+
+# rs:mml.rs:1986
+def track_label index:i64 -> String
+  mut label = ""
+  mut value = index + 1
+  while value > 0
+    value -= 1
+    label.insert 0 (char_from ("A" + (value % 26)))
+    value /= 26
+  label
+
+## A span of rendered text and the ticks it covers, for live highlighting.
+# rs:mml.rs:2002
+struct Span
+  track: i64
+  start: i64
+  r_end: i64
+  r_from: i64
+  to: i64
+  kind: String
+  sound: Option[i64]
+
+def Span_default -> Span
+  Span
+    track: 0
+    start: 0
+    r_end: 0
+    r_from: 0
+    to: 0
+    kind: ""
+    sound: None
+
+# rs:mml.rs:2018
+struct Bar
+  index: i64
+  first_bar: i64
+  start: i64
+  r_end: i64
+  r_from: i64
+  to: i64
+
+def Bar_default -> Bar
+  Bar
+    index: 0
+    first_bar: 0
+    start: 0
+    r_end: 0
+    r_from: 0
+    to: 0
+
+## Bars written on each line of every track unless a view asks otherwise.
+# rs:mml.rs:2031
+def BARS_PER_LINE -> i64
+  4
+## Token classes for syntax colouring, with the colour every frontend uses.
+# rs:mml.rs:2034
+def STYLES -> Array[Array[String]]
+  [["header", "#6f8794"], ["comment", "#7d9aa8"], ["label", "#ffcb6b"], ["bar", "#46606e"], ["note", "#f4f7f9"], ["cents", "#f78c6c"], ["length", "#6fb3d9"], ["tie", "#6fb3d9"], ["octave", "#c792ea"], ["rest", "#5f7482"], ["hit", "#f78c6c"], ["key", "#82aaff"], ["value", "#c3e88d"], ["instrument", "#ffcb6b"], ["macro", "#c792ea"], ["control", "#89ddff"], ["legato", "#f07178"]]
+# rs:mml.rs:2054
+def style name:String -> i64
+  (STYLES.position (fn (style, _) = style == name)) ?? 0
+
+# rs:mml.rs:2059
+struct Document
+  text: String
+  tick_seconds: f64
+  spans: Array[Span]
+  bars: Array[Bar]
+  tracks: Array[TrackInfo]
+  styles: Array[Array[i64]]
+  palette: Array[String]
+  timing: Array[Tuple[i64, f64]]
+
+def Document_default -> Document
+  Document
+    text: ""
+    tick_seconds: 0.0
+    spans: []
+    bars: []
+    tracks: []
+    styles: []
+    palette: []
+    timing: []
+
+# rs:mml.rs:2076
+struct TrackInfo
+  label: String
+  name: String
+  kind: String
+
+def TrackInfo_default -> TrackInfo
+  TrackInfo
+    label: ""
+    name: ""
+    kind: ""
+
+# --- impl Document (rs:mml.rs:2082) ---
+# rs:mml.rs:2084
+def Document_active self:Document seconds:f64 -> Tuple[Array[Span], Option[Bar]]
+  _tup86 = self.active_indices seconds
+  mut indices = _tup86[0]
+  mut bar = _tup86[1]
+  [indices |> map (fn (index) = self.spans[index]), bar]
+
+# rs:mml.rs:2091
+def Document_active_indices self:Document seconds:f64 -> Tuple[Array[i64], Option[Bar]]
+  mut tick = self.tick_at seconds
+  mut sounding = (self.spans |> filter (fn (span) = (span.start <= tick) and (tick < span.r_end))) |> filter_map (fn (span) = span.sound |> map (fn (sound) = [span.track, sound]))
+  mut indices = (self.spans.enumerate |> filter (fn (_, span) = span.sound.is_some_and (fn (sound) = sounding.contains [span.track, sound]))) |> map (fn (index, _) = index)
+  mut bar = self.bars.rs_compat.str_find (fn (bar) = (bar.start <= tick) and (tick < bar.r_end))
+  [indices, bar]
+
+# rs:mml.rs:2114
+def Document_tick_at self:Document seconds:f64 -> i64
+  mut seconds = seconds.rs_compat.max_i64 0.0
+  mut rate = self.tick_seconds.rs_compat.max_i64 f64.MIN_POSITIVE
+  mut after = self.timing.partition_point (fn (_, at) = at <= seconds)
+  mut tick = match_expr [(after.checked_sub 1) |> map (fn (i) = self.timing[i]), self.timing.get after]
+  tick.rs_compat.max_i64 0.0
+
+# rs:mml.rs:2128
+def Document_styles_in self:Document r_from:i64 to:i64 -> Array[Array[i64]]
+  mut first = self.styles.partition_point (fn (run) = (run[1]) <= r_from)
+  mut last = self.styles.partition_point (fn (run) = (run[0]) < to)
+  self.styles[first:last.rs_compat.max_i64 first]
+
+## Words that need no quotes: printable ASCII without spaces or MML syntax.
+# rs:mml.rs:2136
+def bare value:String -> bool
+  (not value.is_empty and not ((value.length == 1) and (value[0] == "a"..="g"))) and value.bytes.all (fn (b) = b.is_ascii_graphic and not (rs_compat.matches_pat b))
+
+# rs:mml.rs:2145
+def quote value:String -> String
+  mut out = "\""
+  for character in value.rs_compat.str_chars
+    _m87 = character
+    match _m87
+      "\"" -> out += "\\\""
+      "\\" -> out += "\\\\"
+      _ ->
+        if (_m87 >= " " and _m87 <= "~")
+          out.push character
+      _ ->
+        mut other = _m87
+        out += "\\u{${u32_from other}}"
+  out.push "\""
+  out
+
+# rs:mml.rs:2161
+def word value:String -> String
+  if bare value
+    value
+  else
+    quote value
+
+## `1 2 4 … 128` with up to two dots, then triplet values `3 6 12 … 96`, as
+## fractions of a whole note.
+# rs:mml.rs:2167
+def standard_lengths quarter:i64 -> Array[Tuple[i64, String]]
+  mut whole = quarter * 4
+  mut lengths = []
+  for divisor in [1, 2, 4, 8, 16, 32, 64, 128, 3, 6, 12, 24, 48, 96]
+    if (whole % divisor) != 0
+      continue
+    mut base = whole / divisor
+    lengths.push [base, divisor]
+    if (base % 2) == 0
+      lengths.push [base + (base / 2), "$divisor."]
+      if (base % 4) == 0
+        lengths.push ([(base + (base / 2)) + (base / 4), "$divisor.."])
+  lengths
+
+## A length as one note value, or tied note values (`4^16`). Empty when it
+## equals the track's default length.
+# rs:mml.rs:2188
+def length_text ticks:i64 quarter:i64 default:Option[i64] -> String
+  if Some ticks == default
+    return ""
+  mut lengths = standard_lengths quarter
+  _if88 = lengths.rs_compat.str_find (fn (length, _) = length == ticks)
+  if _if88.is_some
+    _tu89 = _if88.unwrap
+    mut text = _tu89[1]
+    return text
+  mut parts = []
+  mut left = ticks
+  mut whole = quarter * 4
+  while left >= whole
+    parts.push "1"
+    left -= whole
+  mut greedy = fn (left, triplets)
+    mut plain: Array[Tuple[i64, String]] = (lengths |> filter (fn (_, text) = not (text.ends_with "."))) |> filter (fn (_, text) = triplets or text.parse.is_ok_and u64_is_power_of_two)
+    plain.sort_by (fn (a, b) = b[0].cmp a[0])
+    mut parts = []
+    mut left = left
+    while left > 0
+      _opt90 = (plain.rs_compat.str_find (fn (length, _) = length <= left)) |> map (fn (p) = [p[0], p[1]])
+      if _opt90.is_none
+        return [parts, left]
+      _tu91 = _opt90.unwrap
+      mut length = _tu91[0]
+      mut text = _tu91[1]
+      parts.push text
+      left -= length
+    [parts, 0]
+  _tup92 = greedy left false
+  mut tail = _tup92[0]
+  mut rest = _tup92[1]
+  if rest > 0
+    _tup93 = greedy left true
+    mut with_triplets = _tup93[0]
+    mut rest = _tup93[1]
+    tail = with_triplets
+    if rest > 0
+      tail.push "${rest}t"
+  parts.extend tail
+  if (parts.length == 1) and not (parts[0].ends_with "t")
+    return parts.remove 0
+  mut gcd = fn (a_in, b_in)
+    mut a = a_in
+    mut b = b_in
+    while b != 0
+      [a, b] = [b, a % b]
+    a
+  mut divisor = gcd ticks whole
+  "${ticks / divisor}/${whole / divisor}"
+
+# rs:mml.rs:2248
+struct Writer
+  score: Score
+  text: String
+  spans: Array[Span]
+  octave: Array[Option[i64]]
+  velocity: Array[Option[i64]]
+  instrument: Array[Option[String]]
+  default: Array[i64]
+  key: Array[i64]
+
+def Writer_default -> Writer
+  Writer
+    text: ""
+    spans: []
+    octave: []
+    velocity: []
+    instrument: []
+    default: []
+    key: []
+
+# --- impl Writer (rs:mml.rs:2260) ---
+# rs:mml.rs:2261
+def Writer_token inout self:Writer track:i64 start:i64 r_end:i64 kind:String text:String sound:Option[i64] -> i64
+  if not (self.text.ends_with " ") and not (self.text.ends_with "\n")
+    self.text.push " "
+  mut r_from = self.text.length
+  self.text += text
+  self.spans.push (Span
+    track: track
+    start: start
+    r_end: r_end
+    r_from: r_from
+    to: self.text.length
+    kind: kind
+    sound: sound)
+
+# rs:mml.rs:2278
+def Writer_command inout self:Writer track:i64 tick:i64 kind:EventKind -> i64
+  mut text = match_expr kind
+  self.token track tick tick "command" text None
+
+# rs:mml.rs:2294
+def Writer_transpose self:Writer track:i64 -> i64
+  (self.instrument[track].as_ref.and_then (fn (name) = self.score.transpose.rs_compat.str_find (fn (n, _) = n == name))).map_or 0 (fn (_, shift) = shift)
+
+# rs:mml.rs:2303
+def Writer_octave_change inout self:Writer track:i64 octave:i64 -> String
+  mut text = match_expr (self.octave[track] |> map (fn (current) = octave - current))
+  self.octave[track] = Some octave
+  text
+
+# rs:mml.rs:2315
+def Writer_pitch self:Writer track:i64 key:i64 cents:i64 -> String
+  mut written = key + self.transpose track
+  mut text = name_in_key written self.key[track]
+  if cents != self.score.tracks[track].tuning key
+    text += "($cents)"
+  text
+
+# rs:mml.rs:2324
+def Writer_sound inout self:Writer track:i64 start:i64 ticks:i64 sound:Option[i64] first:bool -> i64
+  mut score = self.score
+  mut events = score.tracks[track].events
+  mut kind = sound.map_or (EventKind.Bend 0) (fn (index) = events[index].kind)
+  mut onset = sound |> map (fn (index) = events[index].tick)
+  mut quarter = u64_from self.score.quarter
+  mut r_end = start + ticks
+  mut kind_name = match_expr kind
+  if not first and onset.is_some
+    mut text = "^${length_text ticks quarter None}"
+    self.token track start r_end kind_name text onset
+    return 0
+  mut length = length_text ticks quarter (Some self.default[track])
+  _m94 = kind
+  match _m94
+    EventKind.Note { key, cents, velocity, legato } ->
+      if self.velocity[track] != Some velocity
+        self.velocity[track] = Some velocity
+        self.token track start start "command" "V$velocity" None
+      mut written = key + self.transpose track
+      mut octave = (written - letter_alteration written self.key[track]).div_euclid 12 - 1
+      mut change = self.octave_change track octave
+      if not change.is_empty
+        self.token track start start "command" change None
+      mut text = ""
+      if legato
+        text.push "&"
+      mut index = sound.unwrap_or_default
+      mut count = group_len events index
+      mut follow = follow_end events index count
+      mut group = events[index:index + count]
+      mut r_end = r_end
+      if (count == 1) and ((group[0].tick + group[0].kind.length) == follow)
+        text += self.pitch track key cents
+      else
+        text.clear
+        text.push "'"
+        for _for95 in group.enumerate
+          mut position = _for95[0]
+          mut event = _for95[1]
+          _le96 = event.kind
+          match _le96
+            EventKind.Note { key, cents, velocity, legato, length } -> 0
+            _ ->
+              continue
+          if position > 0
+            if self.velocity[track] != Some velocity
+              self.velocity[track] = Some velocity
+              text += "V$velocity"
+            mut written = key + self.transpose track
+            mut octave = (written - letter_alteration written self.key[track]).div_euclid 12 - 1
+            text += self.octave_change track octave
+          if legato
+            text.push "&"
+          text += self.pitch track key cents
+          if (event.tick + length) != follow
+            text += length_text length quarter None
+          r_end = r_end.rs_compat.max_i64 (event.tick + length)
+        text.push "'"
+      text += length
+      self.token track start r_end "note" text onset
+    EventKind.Hit { velocity } ->
+      if self.velocity[track] != Some velocity
+        self.velocity[track] = Some velocity
+        self.token track start start "command" "V$velocity" None
+      self.token track start r_end "hit" "x$length" onset
+    _ -> self.token track start r_end "rest" "r$length" None
+
+# rs:mml.rs:2415
+enum Item
+  Command(i64, i64)
+  Piece(i64, i64, Option[i64], bool)
+  Gate(i64, i64)
+  Key(i64, i64)
+
+## A plan for writing one track: its items, and the written length of each
+## sound (gates folded in), from which the track's default length is chosen.
+# rs:mml.rs:2429
+struct Plan
+  items: Array[Item]
+  lengths: Array[i64]
+
+def Plan_default -> Plan
+  Plan
+    items: []
+    lengths: []
+
+## Bars per key signature section.
+# rs:mml.rs:2435
+def KEY_SECTION_BARS -> i64
+  8
+## A track as commands and sound pieces in time order. Sounds and gaps are
+## split where a command falls inside them and at bar lines.
+# rs:mml.rs:2439
+def items events:Array[Event] length:i64 score:Score -> Plan
+  mut quarter = u64_from (score.quarter.rs_compat.max_i64 1)
+  mut standard = standard_lengths quarter
+  mut plain = fn (ticks) = standard.any (fn (length, _) = length == ticks)
+  mut straight = fn (ticks) = standard.any (fn (length, text) = (length == ticks) and (text.trim_end_matches ".").parse.is_ok_and u64_is_power_of_two)
+  mut sounds: Array[Tuple[i64, i64, Option[i64], i64]] = []
+  mut cursor = 0
+  mut group_end = 0
+  mut starts = (events.enumerate |> filter (fn (_, event) = event.kind.length > 0)) |> map (fn (index, event) = [index, event.tick])
+  for _for97 in starts.enumerate
+    mut position = _for97[0]
+    mut index = _for97[1][0]
+    mut tick = _for97[1][1]
+    if index < group_end
+      continue
+    mut event = events[index]
+    mut count = group_len events index
+    group_end = index + count
+    if tick > cursor
+      sounds.push [cursor, tick, None, 0]
+    mut r_end = follow_end events index count
+    mut gate = 0
+    mut next = (starts[rs_compat.range_from (position + 1)] |> map (fn (_, tick) = tick)).rs_compat.str_find (fn (next) = next >= r_end)
+    if ((count == 1) and ((event.tick + event.kind.length) == r_end)) and let
+    Some next = next.r_or ((r_end < length).then_some length)
+    if true
+      mut gap = next - r_end
+      mut sounding = r_end - tick
+      if (((gap > 0) and (gap <= sounding)) and plain (sounding + gap)) and (not (plain sounding) or (((gap * 2) <= sounding) and straight (sounding + gap)))
+        gate = gap
+        r_end = next
+    sounds.push [tick, r_end, Some index, gate]
+    cursor = r_end
+  if cursor < length
+    sounds.push [cursor, length, None, 0]
+  mut commands = (events.enumerate |> filter (fn (_, event) = event.kind.length == 0)) |> map (fn (index, event) = [event.tick, index])
+  mut keys = key_sections events score
+  mut items = []
+  mut lengths = []
+  mut next_command = 0
+  mut next_key = 0
+  mut current_gate = 0
+  for _for98 in sounds
+    mut start = _for98[0]
+    mut r_end = _for98[1]
+    mut sound = _for98[2]
+    mut gate = _for98[3]
+    if sound.is_some
+      lengths.push (r_end - start)
+      if gate != current_gate
+        items.push (Item.Gate start gate)
+        current_gate = gate
+    mut piece_start = start
+    while true
+      while (next_command < commands.length) and (commands[next_command][0] <= piece_start)
+        items.push (Item.Command commands[next_command][0] commands[next_command][1])
+        next_command += 1
+      while (next_key < keys.length) and (keys[next_key][0] <= piece_start)
+        items.push (Item.Key keys[next_key][0] keys[next_key][1])
+        next_key += 1
+      mut bar_end = score.next_bar piece_start
+      mut command_tick = (commands.get next_command).map_or 9223372036854775807 (fn (c) = c[0])
+      mut key_tick = (keys.get next_key).map_or 9223372036854775807 (fn (k) = k[0])
+      mut piece_end = ((r_end.rs_compat.min_i64 bar_end).rs_compat.min_i64 command_tick).rs_compat.min_i64 key_tick
+      items.push (Item.Piece piece_start piece_end sound (piece_start == start))
+      piece_start = piece_end
+      if piece_start >= r_end
+        break
+  for _for99 in commands[rs_compat.range_from next_command]
+    mut tick = _for99[0]
+    mut index = _for99[1]
+    items.push (Item.Command tick index)
+  Plan { items: items, lengths: lengths }
+
+## How many sharps (positive) or flats (negative) each letter has in a key
+## signature, for c d e f g a b.
+# rs:mml.rs:2547
+def key_accidentals signature:i64 -> Array[i64]
+  # rs:mml.rs:2549
+  SHARPS = [3, 0, 4, 1, 5, 2, 6]
+  # rs:mml.rs:2550
+  FLATS = [6, 2, 5, 1, 4, 0, 3]
+  mut accidentals = array_repeat 0 7
+  mut order = rs_compat.if_else (signature >= 0) SHARPS FLATS
+  for letter in order.take (signature.unsigned_abs.rs_compat.min_i64 7)
+    accidentals[letter] = signature.signum
+  accidentals
+
+# rs:mml.rs:2559
+def LETTERS -> Array[Array[i64]]
+  [["c", 0], ["d", 2], ["e", 4], ["f", 5], ["g", 7], ["a", 9], ["b", 11]]
+## A pitch class spelled in a key signature: the letter and the accidental
+## it needs written (`None` when the signature already gives it).
+# rs:mml.rs:2563
+def spell pitch_class:i64 signature:i64 -> Tuple[i64, Option[i64]]
+  mut accidentals = key_accidentals signature
+  _if100 = (LETTERS.zip accidentals).rs_compat.str_find (fn (_, base, accidental) = (base + accidental).rem_euclid 12 == pitch_class)
+  if _if100.is_some
+    _tu101 = _if100.unwrap
+    mut letter = _tu101[0]
+    return [letter[0], None]
+  mut alteration = rs_compat.if_else (signature >= 0) 1 -1
+  _tup102 = ((LETTERS.rs_compat.str_find (fn (_, base) = (base + alteration).rem_euclid 12 == pitch_class)).or_else (fn () = LETTERS.rs_compat.str_find (fn (_, base) = base == pitch_class))) ?? ["c", 0]
+  mut letter = _tup102[0]
+  mut base = _tup102[1]
+  [letter, Some (((pitch_class - base) + 6).rem_euclid 12 - 6)]
+
+## How far a written pitch sits above its letter's natural note in a key
+## signature: the letter's octave is the pitch's minus this.
+# rs:mml.rs:2585
+def letter_alteration written:i64 signature:i64 -> i64
+  _tup103 = spell (written.rem_euclid 12) signature
+  mut letter = _tup103[0]
+  mut explicit = _tup103[1]
+  mut index = (LETTERS.position (fn (name, _) = name == letter)) ?? 0
+  explicit ?? (key_accidentals signature)[index]
+
+## A pitch's name in a key signature: its letter, with `+`, `-` or `=`
+## (natural) only when the signature does not already give it.
+# rs:mml.rs:2593
+def name_in_key written:i64 signature:i64 -> String
+  _tup104 = spell (written.rem_euclid 12) signature
+  mut letter = _tup104[0]
+  mut explicit = _tup104[1]
+  mut text = char_from letter
+  _m105 = explicit
+  match _m105
+    None ->
+      0
+    Some -> text.push "="
+    Some ->
+      mut shift = _m105.unwrap
+      if shift > 0
+        text += "+".rs_compat.str_repeat shift
+    Some ->
+      mut shift = _m105.unwrap
+      text += "-".rs_compat.str_repeat shift.unsigned_abs
+  text
+
+## Key signatures for a track: one per section of `KEY_SECTION_BARS` bars,
+## whichever needs the fewest written accidentals, changing only when the
+## change saves more than it costs. Each entry is where a signature starts.
+# rs:mml.rs:2608
+def key_sections events:Array[Event] score:Score -> Array[Array[i64]]
+  mut sections: Array[Tuple[i64, Array[i64]]] = []
+  for event in events
+    _le106 = event.kind
+    match _le106
+      EventKind.Note { key } -> 0
+      _ ->
+        continue
+    mut bar = ((rs_compat.range_from 0).rs_compat.str_find (fn (bar) = score.bar_start (bar + 1) > event.tick)) ?? 0
+    mut section = bar / KEY_SECTION_BARS
+    while sections.length <= section
+      mut start = score.bar_start (sections.length * KEY_SECTION_BARS)
+      sections.push [start, array_repeat 0 12]
+    sections[section][1][key.rem_euclid 12] += 1
+  mut cost = fn (counts, signature) = (((0..12) |> filter (fn (pitch) = (spell pitch signature)[1].is_some)) |> map (fn (pitch) = counts[pitch])).sum
+  mut keys: Array[Array[i64]] = []
+  mut current = 0
+  for _for107 in sections
+    mut start = _for107[0]
+    mut counts = _for107[1]
+    if counts.sum == 0
+      continue
+    mut best = ((-6..=6).min_by_key (fn (signature) = [cost counts signature, signature.unsigned_abs])) ?? 0
+    if (best != current) and (cost counts current > (cost counts best + 2))
+      keys.push [start, best]
+      current = best
+  keys
+
+# rs:mml.rs:2647
+def macro_target target:Target -> String
+  _m108 = target
+  match _m108
+    Target.Level -> "v"
+    Target.Pan -> "p"
+    Target.Bend -> "P"
+    Target.Param(name) -> "${word name}="
+
+# rs:mml.rs:2656
+def encode score:Score -> Document
+  encode_lines score BARS_PER_LINE
+
+## Like [`encode`], with `bars_per_line` bars on each track's line (at least 1).
+# rs:mml.rs:2661
+def encode_lines score:Score bars_per_line:i64 -> Document
+  mut bars_per_line = bars_per_line.rs_compat.max_i64 1
+  mut quarter = u64_from (score.quarter.rs_compat.max_i64 1)
+  mut tracks = score.tracks.length
+  mut writer = Writer
+    score: score
+    text: ""
+    spans: []
+    octave: (array_repeat None tracks)
+    velocity: (array_repeat None tracks)
+    instrument: (array_repeat None tracks)
+    default: []
+    key: (array_repeat 0 tracks)
+  mut plans = score.tracks |> map (fn (track) = items track.events score.length score)
+  mut text = writer.text
+  text += "#$FORMAT" + "\n"
+  text += "#TITLE ${quote score.title}" + "\n"
+  text += "#SOURCE ${quote score.backend}" + "\n"
+  text += ("#TEMPO ${score.tempo / 1000}.${score.tempo % 1000}" + (rs_compat.if_else score.inferred " inferred" "") + "") + "\n"
+  text += "#TICKS ${score.quarter} ; per quarter note" + "\n"
+  text += "#BAR ${score.beats} ; quarter notes" + "\n"
+  text += "#LENGTH ${score.length} ; ticks" + "\n"
+  for chunk in score.timing.chunks 8
+    text += "#TIMING"
+    for _for109 in chunk
+      mut tick = _for109[0]
+      mut micros = _for109[1]
+      text += " $tick:${micros / 1000000}.${micros % 1000000}"
+    text.push "\n"
+  if score.pickup > 0
+    text += "#PICKUP ${score.pickup} ; ticks before the first full bar" + "\n"
+  for _for110 in score.transpose
+    mut instrument = _for110[0]
+    mut shift = _for110[1]
+    text += "#TRANSPOSE ${word instrument} $shift ; relative sample pitch, moved by octaves" + "\n"
+  for _for111 in score.tracks.zip plans
+    mut track = _for111[0]
+    mut plan = _for111[1]
+    mut lengths = plan.lengths
+    mut standard = standard_lengths quarter
+    mut default = (mode (lengths |> filter (fn (l) = standard.any (fn (s, _) = s == l)))) ?? quarter
+    writer.default.push default
+    writer.text += "#TRACK ${track.label} ${word track.name} channel=${track.channel} voice=${track.voice} kind=${word track.kind} l${length_text default quarter None}" + "\n"
+  for track in score.tracks
+    if not track.tuning.is_empty
+      writer.text += "#TUNE ${track.label}"
+      for _for112 in track.tuning
+        mut key = _for112[0]
+        mut cents = _for112[1]
+        writer.text += " $key:$cents"
+      writer.text.push "\n"
+    for table in track.pitched
+      writer.text += "#PITCH ${track.label} ${word table.name}="
+      for _for113 in table.values
+        mut key = _for113[0]
+        mut cents = _for113[1]
+        mut value = _for113[2]
+        writer.text += " $key"
+        if cents != 0
+          writer.text += "($cents)"
+        writer.text += ":${word value}"
+      writer.text.push "\n"
+  for _for114 in score.macros.enumerate
+    mut id = _for114[0]
+    mut found = _for114[1]
+    writer.text += "#MACRO $id ${macro_target found.target}"
+    for _for115 in found.steps
+      mut offset = _for115[0]
+      mut value = _for115[1]
+      writer.text += " $offset:${word value}"
+    writer.text.push "\n"
+  mut label_width = (score.tracks |> map (fn (t) = t.label.length)).max ?? 1
+  mut cursors = array_repeat 0 tracks
+  mut bar_tempos = (0..score.bar_count) |> map fn (index)
+    _tup116 = [score.bar_start index, (score.bar_start (index + 1)).rs_compat.min_i64 score.length]
+    mut start = _tup116[0]
+    mut r_end = _tup116[1]
+    mut seconds = score.seconds_at r_end - score.seconds_at start
+    if (r_end > start) and (seconds > 0.0)
+      ((60.0 * ((r_end - start) as f64)) / (quarter as f64)) / seconds
+    else
+      0.0
+  mut smoothed = (0..bar_tempos.length) |> map fn (index)
+    mut near: Array[f64] = bar_tempos[index.rs_compat.saturating_sub 2:(index + 3).rs_compat.min_i64 bar_tempos.length] |> filter (fn (tempo) = tempo > 0.0)
+    near.sort_by f64_total_cmp
+    (near.get (near.length / 2)) ?? 0.0
+  mut written_tempo = f64_from score.tempo / 1000.0
+  mut bars = []
+  mut bar_count = score.bar_count
+  for _for117 in ((0..bar_count).step_by bars_per_line).enumerate
+    mut block = _for117[0]
+    mut first = _for117[1]
+    mut group = first..(first + bars_per_line).rs_compat.min_i64 bar_count
+    mut block_start = score.bar_start first
+    mut block_end = ((score.bar_start group.r_end).rs_compat.min_i64 score.length).rs_compat.max_i64 block_start
+    mut r_from = writer.text.length
+    mut seconds = score.seconds_at block_start
+    mut numbers = rs_compat.if_else (group.length > 1) "bars ${first + 1}-${group.r_end}" "bar ${first + 1}"
+    writer.text += "; $numbers ${seconds / 60.0}:${seconds % 60.0}" + "\n"
+    for _for118 in score.tracks.enumerate
+      mut track_index = _for118[0]
+      mut track = _for118[1]
+      writer.text += "${track.label} |"
+      for index in group
+        mut r_end = ((score.bar_start (index + 1)).rs_compat.min_i64 score.length).rs_compat.max_i64 (score.bar_start index)
+        if (track_index == 0) and not score.timing.is_empty
+          mut bpm = smoothed[index]
+          if (bpm > 0.0) and (((bpm / written_tempo) - 1.0).abs > 0.06)
+            written_tempo = bpm
+            mut start = score.bar_start index
+            writer.token 0 start start "command" "t$bpm" None
+        mut last = (index + 1) == bar_count
+        mut plan = plans[track_index].items
+        mut cursor = cursors[track_index]
+        while true
+          _wl119 = plan.get cursor
+          if _wl119.is_none
+            break
+          mut item = _wl119.unwrap
+          _m120 = item
+          match _m120
+            Item.Command(tick, event) ->
+              if (tick >= r_end) and not last
+                break
+              writer.command track_index tick track.events[event].kind
+            Item.Gate(tick, gate) ->
+              if (tick >= r_end) and not last
+                break
+              writer.token track_index tick tick "command" "q$gate" None
+            Item.Key(tick, signature) ->
+              if (tick >= r_end) and not last
+                break
+              writer.key[track_index] = signature
+              writer.token track_index tick tick "command" "K$signature" None
+            Item.Piece(piece_start, piece_end, sound, first) ->
+              if piece_start >= r_end
+                break
+              writer.sound track_index piece_start (piece_end - piece_start) sound first
+          cursor += 1
+        cursors[track_index] = cursor
+        writer.text += " |"
+      writer.text.push "\n"
+    bars.push (Bar
+      index: block
+      first_bar: first
+      start: block_start
+      r_end: block_end
+      r_from: r_from
+      to: writer.text.length)
+  mut styles = lex writer.text
+  Document
+    text: writer.text
+    tick_seconds: score.tick_seconds
+    spans: writer.spans
+    bars: bars
+    tracks: (score.tracks |> map (fn (track) = TrackInfo { label: track.label, name: track.name, kind: track.kind }))
+    styles: styles
+    palette: (STYLES |> map (fn (_, colour) = colour))
+    timing: score.timing_seconds
+
+## Colour runs for Kog MML text. Only needs to be good enough to paint.
+# rs:mml.rs:2881
+def lex text:String -> Array[Array[i64]]
+  mut bytes = text
+  mut runs = []
+  mut push = fn (r_from, to, name)
+    if to > r_from
+      runs.push [r_from, to, style name]
+  mut line_start = 0
+  while line_start < bytes.length
+    mut line_end = (text[rs_compat.range_from line_start].rs_compat.str_find "\n").map_or bytes.length (fn (at) = line_start + at)
+    mut line = bytes[line_start:line_end]
+    mut at = fn (offset) = line_start + offset
+    _m121 = line.first
+    match _m121
+      Some ->
+        mut comment = (line.position (fn (b) = b == ";")) ?? line.length
+        push (at 0) (at comment) "header"
+        push (at comment) (at line.length) "comment"
+      Some -> push (at 0) (at line.length) "comment"
+      Some ->
+        mut label = (line.position (fn (b) = b == " ")) ?? line.length
+        push (at 0) (at label) "label"
+        mut i = label
+        mut skip_string = fn (i_in)
+          mut i = i_in
+          i += 1
+          while (i < line.length) and (line[i] != "\"")
+            i += rs_compat.if_else (line[i] == "\\") 2 1
+          (i + 1).rs_compat.min_i64 line.length
+        mut word_end = fn (i_in)
+          mut i = i_in
+          if line.get i == Some "\""
+            return skip_string i
+          while ((i < line.length) and (line[i] != " ")) and (line[i] != "=")
+            i += 1
+          i
+        while i < line.length
+          if line[i] == " "
+            i += 1
+            continue
+          mut token_end = word_end i
+          mut natural = (token_end == (i + 1)) and (line[i] == "a"..="g")
+          if not natural and (line.get token_end == Some "=")
+            push (at i) (at (token_end + 1)) "key"
+            mut value_end = word_end (token_end + 1)
+            push (at (token_end + 1)) (at value_end) "value"
+            i = value_end
+            continue
+          mut r_end = (line[rs_compat.range_from i].position (fn (b) = b == " ")).map_or line.length (fn (n) = i + n)
+          _m122 = line[i]
+          match _m122
+            "|" -> push (at i) (at r_end) "bar"
+            "@" ->
+              mut r_end = rs_compat.if_else (line.get (i + 1) == Some "\"") (skip_string (i + 1)) r_end
+              push (at i) (at r_end) "instrument"
+              i = r_end
+              continue
+            "~" -> push (at i) (at r_end) "macro"
+            "o" -> push (at i) (at r_end) "octave"
+            "V" -> push (at i) (at r_end) "control"
+            "r" -> push (at i) (at r_end) "rest"
+            "^" -> push (at i) (at r_end) "tie"
+            "x" ->
+              push (at i) (at (i + 1)) "hit"
+              push (at (i + 1)) (at r_end) "length"
+            "'" ->
+              mut close = (line[(i + 1):r_end].position (fn (b) = b == "'")).map_or r_end (fn (n) = ((i + 1) + n) + 1)
+              mut k = i
+              while k < close
+                mut r_from = k
+                k += 1
+                mut name = match_expr line[r_from]
+                push (at r_from) (at k) name
+              push (at close) (at r_end) "length"
+            "&" ->
+              mut j = i
+              if line[j] == "&"
+                push (at j) (at (j + 1)) "legato"
+                j += 1
+              mut name = j
+              j += 1
+              while (j < r_end) and rs_compat.matches_pat line[j]
+                j += 1
+              push (at name) (at j) "note"
+              if line.get j == Some "("
+                mut close = (line[j:r_end].position (fn (b) = b == ")")).map_or r_end (fn (n) = (j + n) + 1)
+                push (at j) (at close) "cents"
+                j = close
+              push (at j) (at r_end) "length"
+            _ ->
+              0
+          i = r_end
+      None ->
+        0
+    line_start = line_end + 1
+  runs
+
+# rs:mml.rs:3029
+struct ParseError
+  line: i64
+  message: String
+
+def ParseError_default -> ParseError
+  ParseError
+    line: 0
+    message: ""
+
+# --- impl ParseError (rs:mml.rs:3034) ---
+# rs:mml.rs:3035
+def ParseError_fmt self:ParseError inout f:Formatter -> Result
+  f += "line ${self.line}: ${self.message}"
+
+# rs:mml.rs:3040
+struct Cursor
+  bytes: Array[i64]
+  at: i64
+  line: i64
+
+def Cursor_default -> Cursor
+  Cursor
+    bytes: []
+    at: 0
+    line: 0
+
+# --- impl Cursor (rs:mml.rs:3046) ---
+# rs:mml.rs:3047
+def Cursor_error self:Cursor message:String -> Result[T, ParseError]
+  Err (ParseError { line: self.line, message: message })
+
+# rs:mml.rs:3053
+def Cursor_peek self:Cursor -> Option[i64]
+  self.bytes.get self.at
+
+# rs:mml.rs:3056
+def Cursor_skip_space inout self:Cursor -> i64
+  while true
+    _wl123 = self.peek
+    if _wl123.is_none
+      break
+    mut byte = _wl123.unwrap
+    if ((byte == " ") or (byte == "\t")) or (byte == "\r")
+      self.at += 1
+    else
+      break
+
+# rs:mml.rs:3065
+def Cursor_eat inout self:Cursor byte:i64 -> bool
+  if self.peek == Some byte
+    self.at += 1
+    true
+  else
+    false
+
+# rs:mml.rs:3073
+def Cursor_number inout self:Cursor -> Result[i64, ParseError]
+  mut start = self.at
+  if rs_compat.matches_pat self.peek
+    self.at += 1
+  while self.peek.is_some_and (fn (b) = b.is_ascii_digit)
+    self.at += 1
+  mut text = (from_utf8 self.bytes[start:self.at]).unwrap_or_default
+  _m124 = text.parse
+  match _m124
+    Ok ->
+      mut value = _m124.unwrap
+      Ok value
+    Err -> self.error "expected a number at $text"
+
+# rs:mml.rs:3087
+def Cursor_string inout self:Cursor -> Result[String, ParseError]
+  if not (self.eat "\"")
+    return self.error "expected a quoted string"
+  mut out = ""
+  while true
+    _m125 = self.peek
+    match _m125
+      None -> return self.error "unterminated string"
+      Some ->
+        self.at += 1
+        return Ok out
+      Some ->
+        self.at += 1
+        _m126 = self.peek
+        match _m126
+          Some ->
+            self.at += 1
+            if not (self.eat "{")
+              return self.error "expected \\u{hex}"
+            mut start = self.at
+            while self.peek.is_some_and (fn (b) = b.is_ascii_hexdigit)
+              self.at += 1
+            mut hex = (from_utf8 self.bytes[start:self.at]).unwrap_or_default
+            mut character = (u32_from_str_radix hex 16).ok.and_then char_from_u32
+            if not (self.eat "}") or character.is_none
+              return self.error "invalid \\u{hex} escape"
+            out.extend character
+          Some ->
+            mut byte = _m126.unwrap
+            self.at += 1
+            out.push (char_from byte)
+          None -> return self.error "unterminated escape"
+      Some ->
+        mut byte = _m125.unwrap
+        mut rest = (from_utf8 self.bytes[rs_compat.range_from self.at]).unwrap_or_default
+        mut character = rest.rs_compat.str_chars.next ?? char_from byte
+        self.at += character.len_utf8
+        out.push character
+
+# rs:mml.rs:3135
+def Cursor_word inout self:Cursor -> Result[String, ParseError]
+  self.skip_space
+  if self.peek == Some "\""
+    return self.string
+  mut start = self.at
+  while self.peek.is_some_and (fn (b) = b.is_ascii_graphic and not (rs_compat.matches_pat b))
+    self.at += 1
+  if start == self.at
+    return self.error "expected a word"
+  Ok (String_from_utf8_lossy self.bytes[start:self.at]).into_owned
+
+# rs:mml.rs:3153
+def Cursor_at_assignment self:Cursor -> bool
+  mut i = self.at
+  if self.bytes.get i == Some "\""
+    i += 1
+    while (i < self.bytes.length) and (self.bytes[i] != "\"")
+      i += rs_compat.if_else (self.bytes[i] == "\\") 2 1
+    return self.bytes.get (i + 1) == Some "="
+  while ((i < self.bytes.length) and self.bytes[i].is_ascii_graphic) and not (rs_compat.matches_pat self.bytes[i])
+    i += 1
+  mut note = (i == (self.at + 1)) and (self.bytes[self.at] == "a"..="g")
+  ((i > self.at) and not note) and (self.bytes.get i == Some "=")
+
+# rs:mml.rs:3170
+def Cursor_note_value inout self:Cursor quarter:i64 -> Result[i64, ParseError]
+  mut divisor = self.number?
+  if self.eat "t"
+    return ((u64_try_from divisor).ok |> filter (fn (ticks) = ticks > 0)).map_or_else (fn () = self.error "tick lengths must be positive") Ok
+  mut whole = quarter * 4
+  if self.eat "/"
+    mut numerator = (u64_try_from divisor) ?? 0
+    mut denominator = (u64_try_from self.number?) ?? 0
+    if ((numerator == 0) or (denominator == 0)) or (((whole * numerator) % denominator) != 0)
+      return self.error "length $numerator/$denominator is not a whole number of ticks"
+    return Ok ((whole * numerator) / denominator)
+  mut divisor = (u64_try_from divisor) ?? 0
+  if (divisor == 0) or ((whole % divisor) != 0)
+    return self.error "length $divisor is not a whole number of ticks"
+  mut base = whole / divisor
+  mut ticks = base
+  mut part = base
+  while self.eat "."
+    if (part % 2) != 0
+      return self.error "dotted length is not a whole number of ticks"
+    part /= 2
+    ticks += part
+  Ok ticks
+
+# rs:mml.rs:3205
+def Cursor_length inout self:Cursor quarter:i64 default:i64 -> Result[i64, ParseError]
+  if not (self.peek.is_some_and (fn (b) = b.is_ascii_digit))
+    return Ok default
+  mut ticks = self.note_value quarter?
+  while (self.peek == Some "^") and (self.bytes.get (self.at + 1)).is_some_and u8_is_ascii_digit
+    self.at += 1
+    ticks += self.note_value quarter?
+  Ok ticks
+
+# rs:mml.rs:3218
+struct TrackParse
+  tick: i64
+  octave: i64
+  velocity: i64
+  default: i64
+  instrument: Option[String]
+  last: Array[i64]
+  rest: bool
+  gate: i64
+  key: i64
+  pending: Array[i64]
+  pending_gate: i64
+
+def TrackParse_default -> TrackParse
+  TrackParse
+    tick: 0
+    octave: 0
+    velocity: 0
+    default: 0
+    instrument: None
+    last: []
+    rest: false
+    gate: 0
+    key: 0
+    pending: []
+    pending_gate: 0
+
+# --- impl TrackParse (rs:mml.rs:3238) ---
+# rs:mml.rs:3239
+def TrackParse_finish_sound inout self:TrackParse inout events:Array[Event] -> i64
+  for index in self.pending
+    match events[index].kind and (length > self.pending_gate)
+      EventKind.Note { length } | EventKind.Hit { length } ->
+        length -= self.pending_gate
+      _ -> 0
+  self.pending.clear
+
+# rs:mml.rs:3250
+def TrackParse_start_sound inout self:TrackParse inout events:Array[Event] -> i64
+  self.finish_sound events
+  self.pending = self.last
+  self.pending_gate = self.gate
+
+# rs:mml.rs:3257
+def parse text:String -> Result[Score, ParseError]
+  mut score = Score_default
+  mut states: Array[TrackParse] = []
+  mut labels: Map[String, i64] = Dict {}
+  mut header_done = false
+  mut seen_format = false
+  for _for127 in text.lines.enumerate
+    mut number = _for127[0]
+    mut line = _for127[1]
+    mut cursor = Cursor { bytes: line, at: 0, line: (number + 1) }
+    cursor.skip_space
+    _m128 = cursor.peek
+    match _m128
+      None -> continue
+      Some ->
+        if header_done
+          return cursor.error "headers must precede the bars"
+        cursor.at += 1
+        mut name = cursor.word?
+        cursor.skip_space
+        _m129 = name
+        match _m129
+          "KOG-MML" ->
+            if cursor.word? != "1"
+              return cursor.error "unsupported KOG-MML version"
+            seen_format = true
+          "TITLE" -> score.title = cursor.string?
+          "SOURCE" -> score.backend = cursor.string?
+          "TEMPO" ->
+            mut whole = cursor.number?
+            mut milli = 0
+            if cursor.eat "."
+              mut start = cursor.at
+              mut fraction = cursor.number?
+              mut digits = cursor.at - start
+              if digits != 3
+                return cursor.error "#TEMPO has three decimal places"
+              milli = fraction
+            score.tempo = (u32_try_from ((whole * 1000) + milli)) ?? 0
+            cursor.skip_space
+            score.inferred = line[rs_compat.range_from cursor.at].starts_with "inferred"
+            if score.tempo == 0
+              return cursor.error "#TEMPO must be positive"
+          "TICKS" -> score.quarter = cursor.number?.rs_compat.max_i64 0
+          "BAR" -> score.beats = cursor.number?.rs_compat.max_i64 0
+          "LENGTH" -> score.length = cursor.number?.rs_compat.max_i64 0
+          "PICKUP" -> score.pickup = cursor.number?.rs_compat.max_i64 0
+          "TIMING" -> loop
+           ->
+            cursor.skip_space
+            if rs_compat.matches_pat cursor.peek
+              break
+            mut tick = cursor.number?.rs_compat.max_i64 0
+            if not (cursor.eat ":")
+              return cursor.error "#TIMING entries are tick:seconds"
+            mut whole = cursor.number?.rs_compat.max_i64 0
+            mut start = cursor.at
+            mut fraction = rs_compat.if_else (cursor.eat ".") (cursor.number?.rs_compat.max_i64 0) 0
+            if (cursor.at - start) != 7
+              return cursor.error "#TIMING seconds have six decimal places"
+            score.timing.push [tick, (whole * 1000000) + fraction]
+          "TUNE" ->
+            mut label = cursor.word?
+            _opt130 = labels.get label
+            if _opt130.is_none
+              return cursor.error "#TUNE names undeclared track $label"
+            mut index = _opt130.unwrap
+            while true
+              cursor.skip_space
+              if rs_compat.matches_pat cursor.peek
+                break
+              mut key = cursor.number?
+              if not (cursor.eat ":")
+                return cursor.error "#TUNE entries are key:cents"
+              mut cents = cursor.number?
+              score.tracks[index].tuning.push [key, cents]
+          "TRANSPOSE" ->
+            mut instrument = cursor.word?
+            cursor.skip_space
+            mut shift = cursor.number?
+            score.transpose.push [instrument, shift]
+          "PITCH" ->
+            mut label = cursor.word?
+            _opt131 = labels.get label
+            if _opt131.is_none
+              return cursor.error "#PITCH names undeclared track $label"
+            mut index = _opt131.unwrap
+            cursor.skip_space
+            if not cursor.at_assignment
+              return cursor.error "#PITCH needs a register name followed by ="
+            mut name = cursor.word?
+            cursor.eat "="
+            mut table = PitchedParam { name: name, values: [] }
+            while true
+              cursor.skip_space
+              if rs_compat.matches_pat cursor.peek
+                break
+              mut key = cursor.number?
+              mut cents = rs_compat.if_else (cursor.eat "(") (cursor.number?) 0
+              if not (cursor.eat ":")
+                return cursor.error "#PITCH entries are key:value"
+              table.values.push [key, cents, cursor.word?]
+            score.tracks[index].pitched.push table
+          "MACRO" ->
+            mut id = cursor.number?
+            if id != score.macros.length
+              return cursor.error "macros must be numbered in order from 0"
+            cursor.skip_space
+            mut target = rs_compat.if_else cursor.at_assignment (Target.Param (cursor.word?)) (match_expr cursor.word?)
+            mut steps = []
+            while true
+              cursor.skip_space
+              if rs_compat.matches_pat cursor.peek
+                break
+              mut offset = cursor.number?
+              if not (cursor.eat ":")
+                return cursor.error "macro steps are tick:value"
+              mut value = cursor.word?
+              if (target_event target value).is_none
+                return cursor.error "invalid macro value $value"
+              steps.push [offset, value]
+            score.macros.push (Macro { target: target, steps: steps })
+          "TRACK" ->
+            if (score.quarter == 0) or (score.beats == 0)
+              return cursor.error "#TICKS and #BAR must precede the tracks"
+            mut label = cursor.word?
+            mut name = cursor.word?
+            mut track = Track { label: label, name: name, kind: "tonal" }
+            mut default = None
+            while true
+              cursor.skip_space
+              if rs_compat.matches_pat cursor.peek
+                break
+              if cursor.at_assignment
+                mut key = cursor.word?
+                cursor.eat "="
+                mut value = cursor.word?
+                mut number = fn () = value.parse.ok
+                _m132 = key
+                match _m132
+                  "channel" -> track.channel = number.map_or_else (fn () = cursor.error "channel is a number") Ok?
+                  "voice" -> track.voice = number.map_or_else (fn () = cursor.error "voice is a number") Ok?
+                  "kind" -> track.kind = value
+                  _ ->
+                    mut other = _m132
+                    return cursor.error "unknown track property $other"
+              elif cursor.eat "l"
+                default = Some (cursor.length (u64_from score.quarter) 0?)
+              else
+                return cursor.error "expected key=value or a default length"
+            _opt133 = default |> filter (fn (length) = length > 0)
+            if _opt133.is_none
+              return cursor.error "#TRACK needs a default length"
+            mut default = _opt133.unwrap
+            if label.is_empty or not (label.bytes.all (fn (b) = b.is_ascii_uppercase))
+              return cursor.error "track labels are uppercase letters"
+            if (labels.insert label score.tracks.length).is_some
+              return cursor.error "track $label is declared twice"
+            score.tracks.push track
+            states.push (TrackParse
+              tick: 0
+              octave: 4
+              velocity: 0
+              default: default
+              instrument: None
+              last: []
+              rest: false
+              gate: 0
+              key: 0
+              pending: []
+              pending_gate: 0)
+          _ ->
+            mut other = _m129
+            return cursor.error "unknown header #$other"
+      Some ->
+        if not seen_format
+          return cursor.error "missing #$FORMAT header"
+        header_done = true
+        mut label = cursor.word?
+        _opt134 = labels.get label
+        if _opt134.is_none
+          return cursor.error "undeclared track $label"
+        mut index = _opt134.unwrap
+        parse_track_line cursor score index states[index]?
+  if not seen_format
+    return Err (ParseError { line: 1, message: "missing #$FORMAT header" })
+  for _for135 in score.tracks.iter_mut.zip states
+    mut track = _for135[0]
+    mut state = _for135[1]
+    state.finish_sound track.events
+  for _for136 in score.tracks.zip states
+    mut track = _for136[0]
+    mut state = _for136[1]
+    if state.tick != score.length
+      return Err (ParseError { line: 0, message: "track ${track.label} lasts ${state.tick} ticks, but #LENGTH is ${score.length}" })
+  Ok score
+
+# rs:mml.rs:3520
+def parse_track_line inout cursor:Cursor inout score:Score index:i64 inout state:TrackParse -> Result[i64, ParseError]
+  mut quarter = u64_from (score.quarter.rs_compat.max_i64 1)
+  mut bar_start: Option[i64] = None
+  while true
+    cursor.skip_space
+    _opt137 = cursor.peek
+    if _opt137.is_none
+      return Ok 
+    mut byte = _opt137.unwrap
+    mut tick = state.tick
+    if cursor.at_assignment
+      mut name = cursor.word?
+      cursor.eat "="
+      mut value = cursor.word?
+      score.tracks[index].events.push (Event { tick: tick, kind: (EventKind.Param name value) })
+      continue
+    cursor.at += 1
+    mut events = score.tracks[index].events
+    mut command = fn (kind) = events.push (Event { tick: tick, kind: kind })
+    _m138 = byte
+    match _m138
+      ";" -> return Ok 
+      "|" -> match_expr bar_start
+      "o" -> state.octave = cursor.number?
+      ">" -> state.octave += 1
+      "<" -> state.octave -= 1
+      "V" -> state.velocity = cursor.number?.rs_compat.clamp_i64 0 127
+      "q" -> state.gate = cursor.number?.rs_compat.max_i64 0
+      "t" ->
+        cursor.number?
+      "K" -> state.key = (cursor.number?).rs_compat.clamp_i64 -7 7
+      "v" -> command (EventKind.Level cursor.number?)
+      "p" -> command (EventKind.Pan cursor.number?)
+      "P" -> command (EventKind.Bend cursor.number?)
+      "@" ->
+        mut name = rs_compat.if_else (cursor.peek == Some "\"") cursor.string? cursor.word?
+        state.instrument = Some name
+        command (EventKind.Instrument name)
+      "~" ->
+        mut id = cursor.number?
+        if id >= score.macros.length
+          return cursor.error "undefined macro $id"
+        command (EventKind.Macro id)
+      "^" ->
+        mut length = cursor.length quarter state.default?
+        if not state.rest
+          for last in state.last
+            _m139 = score.tracks[index].events[last].kind
+            match _m139
+              EventKind.Note { length: l } -> l += length
+              _ ->
+                0
+        state.tick += length
+      "r" ->
+        state.finish_sound score.tracks[index].events
+        state.tick += cursor.length quarter state.default?
+        state.rest = true
+      "x" ->
+        mut length = cursor.length quarter state.default?
+        score.tracks[index].events.push (Event { tick: state.tick, kind: (EventKind.Hit { velocity: state.velocity, length: length }) })
+        state.last = [score.tracks[index].events.length - 1]
+        state.start_sound score.tracks[index].events
+        state.rest = false
+        state.tick += length
+      "&" ->
+        mut legato = byte == "&"
+        mut name = rs_compat.if_else legato (match_expr cursor.peek) byte
+        mut shift = transpose_of score state
+        _tup140 = read_pitch cursor score.tracks[index] state.octave shift name state.key?
+        mut key = _tup140[0]
+        mut cents = _tup140[1]
+        mut length = cursor.length quarter state.default?
+        mut events = score.tracks[index].events
+        events.push (Event { tick: state.tick, kind: (EventKind.Note
+          key: key
+          cents: cents
+          velocity: state.velocity
+          legato: legato
+          length: length) })
+        state.last = [events.length - 1]
+        state.start_sound events
+        state.rest = false
+        state.tick += length
+      "'" ->
+        mut shift = transpose_of score state
+        mut notes = []
+        while true
+          _opt141 = cursor.peek
+          if _opt141.is_none
+            return cursor.error "a chord ends with '"
+          mut next = _opt141.unwrap
+          cursor.at += 1
+          _m142 = next
+          match _m142
+            "'" -> break
+            "o" -> state.octave = cursor.number?
+            ">" -> state.octave += 1
+            "<" -> state.octave -= 1
+            "V" -> state.velocity = cursor.number?.rs_compat.clamp_i64 0 127
+            "&" ->
+              mut legato = next == "&"
+              mut name = rs_compat.if_else legato (match_expr cursor.peek) next
+              _tup143 = read_pitch cursor score.tracks[index] state.octave shift name state.key?
+              mut key = _tup143[0]
+              mut cents = _tup143[1]
+              mut own = rs_compat.if_else (cursor.peek.is_some_and (fn (b) = b.is_ascii_digit)) (Some (cursor.length quarter state.default?)) None
+              notes.push [key, cents, state.velocity, legato, own]
+            _ -> return cursor.error "a chord holds notes, o, <, >, V and &, and ends with '"
+        if notes.is_empty
+          return cursor.error "a chord needs at least one note"
+        mut length = cursor.length quarter state.default?
+        mut events = score.tracks[index].events
+        state.last.clear
+        for _for144 in notes
+          mut key = _for144[0]
+          mut cents = _for144[1]
+          mut velocity = _for144[2]
+          mut legato = _for144[3]
+          mut own = _for144[4]
+          if own.is_none
+            state.last.push events.length
+          events.push (Event { tick: state.tick, kind: (EventKind.Note
+            key: key
+            cents: cents
+            velocity: velocity
+            legato: legato
+            length: (own ?? length)) })
+        state.start_sound events
+        state.rest = false
+        state.tick += length
+      _ ->
+        mut other = _m138
+        return cursor.error "unexpected ${char_from other}"
+
+## The `#TRANSPOSE` shift of the track's current instrument.
+# rs:mml.rs:3719
+def transpose_of score:Score state:TrackParse -> i64
+  (state.instrument.as_ref.and_then (fn (name) = score.transpose.rs_compat.str_find (fn (n, _) = n == name))).map_or 0 (fn (_, shift) = shift)
+
+## A note name already read, its accidentals and any `(cents)`: the key as
+## heard (after `#TRANSPOSE`) and its detune.
+# rs:mml.rs:3729
+def read_pitch inout cursor:Cursor track:Track octave:i64 shift:i64 name:i64 signature:i64 -> Result[Array[i64], ParseError]
+  mut letter = (LETTERS.position (fn (letter, _) = letter == name)) ?? 6
+  mut key = LETTERS[letter][1] + ((octave + 1) * 12)
+  mut written = false
+  while true
+    if cursor.eat "+" or cursor.eat "#"
+      key += 1
+    elif cursor.eat "-"
+      key -= 1
+    elif cursor.eat "="
+      0
+    else
+      break
+    written = true
+  if not written
+    key += (key_accidentals signature)[letter]
+  mut cents = rs_compat.if_else (cursor.eat "(") (cursor.number?) (track.tuning (key - shift))
+  Ok [key - shift, cents]
+
+# --- mod tests (rs:mml.rs:3761) ---
+# use super::*
+# use crate::{Channel,Field,FrameData,Note}
+# rs:mml.rs:3766
+def a_tempo_change_starts_a_new_section_and_a_steady_song_has_one -> i64
+  mut onsets: Array[i64] = (0..200) |> map (fn (i) = i * 20)
+  mut change = onsets.last.unwrap + 26
+  onsets.extend ((0..200) |> map (fn (i) = change + (i * 26)))
+  mut sections = tempo_sections onsets 0.005 20.0 0.5
+  assert_eq_macro sections.length 2 "{sections:?}"
+  assert_macro (((sections[1][1] / 26.0) - 1.0).abs < 0.05) "{sections:?}"
+  assert_macro ((sections[1][0] >= 190) and (sections[1][0] <= 210)) "{sections:?}"
+  mut steady = (0..400) |> map (fn (i) = (i * 20) + ((i * 7) % 3))
+  assert_eq_macro (tempo_sections steady 0.005 20.0 0.5).length 1
+
+# rs:mml.rs:3778
+def note key:i64 cents:i64 tick:i64 length:i64 legato:bool -> Event
+  Event { tick: tick, kind: (EventKind.Note
+    key: key
+    cents: cents
+    velocity: 100
+    legato: legato
+    length: length) }
+
+# rs:mml.rs:3791
+def sample_score -> Score
+  Score
+    title: "Test \"tune\" é"
+    backend: "GME"
+    tempo: 150000
+    quarter: 32
+    beats: 3
+    inferred: true
+    length: 300
+    tracks: [Track
+    label: "A"
+    channel: 0
+    voice: 0
+    name: "Pulse 1"
+    kind: "tonal"
+    pitched: []
+    tuning: []
+    events: [Event { tick: 0, kind: (EventKind.Instrument "Duty 25%") }, Event { tick: 0, kind: (EventKind.Level 750) }, note 60 0 0 24 false, note 64 12 24 90 true, Event { tick: 50, kind: (EventKind.Bend 30) }, Event { tick: 100, kind: (EventKind.Param "Sweep" "on 3") }, Event { tick: 150, kind: (EventKind.Macro 0) }, note -3 -50 150 7 false, note 130 0 157 143 false], Track
+    label: "B"
+    channel: 3
+    voice: 0
+    name: "Noise"
+    kind: "noise"
+    pitched: []
+    tuning: []
+    events: [Event { tick: 12, kind: (EventKind.Hit { velocity: 90, length: 6 }) }, Event { tick: 96, kind: (EventKind.Pan -250) }, Event { tick: 96, kind: (EventKind.Hit { velocity: 90, length: 200 }) }, Event { tick: 300, kind: (EventKind.Param "Period" "7") }]]
+    macros: [Macro { target: (Target.Param "Envelope \"x\""), steps: [[1, "14"], [3, "1 3"]] }]
+    transpose: [["Duty 25%", 24]]
+    pickup: 0
+    timing: [[0, 0], [150, 1400000], [300, 2350500]]
+
+# rs:mml.rs:3848
+def mml_round_trips_the_exact_score -> i64
+  mut score = sample_score
+  mut document = encode score
+  assert_macro document.text.is_ascii "{}" document.text
+  mut parsed = (parse document.text).unwrap_or_else (fn (e) = panic_macro "{e}\n{}" document.text)
+  assert_eq_macro parsed score "\n{}" document.text
+  assert_eq_macro parsed.piano_roll score.piano_roll
+  for bars in [1, 2, 3, 8]
+    mut text = (encode_lines score bars).text
+    assert_eq_macro (parse text).unwrap score "{bars} bars per line\n{text}"
+  assert_eq_macro document.bars.length 1
+  assert_eq_macro ((document.text.lines |> filter (fn (line) = line.starts_with "A ")).next.unwrap.matches "|").count 5
+
+# rs:mml.rs:3865
+def spans_follow_playback_position -> i64
+  mut score = sample_score
+  mut document = encode score
+  _tup145 = document.active (score.seconds_at 30)
+  mut active = _tup145[0]
+  mut bar = _tup145[1]
+  assert_eq_macro bar.unwrap.index 0
+  mut texts = active |> map (fn (s) = document.text[s.r_from:s.to])
+  assert_eq_macro texts (["&e(+12)13/64", "^23/64", "^32", "^16.."])
+  mut sounds = fn (active)
+    mut sounds: Array[_] = active |> map (fn (s) = [s.track, s.sound])
+    sounds.dedup
+    sounds
+  assert_eq_macro (sounds active) [[0, Some 24]]
+  _tup146 = document.active (score.seconds_at 100)
+  mut active = _tup146[0]
+  mut bar = _tup146[1]
+  for tick in [0, 30, 149, 150, 151, 299, 400]
+    assert_eq_macro (document.tick_at (score.seconds_at tick + 1e-9)) tick "timing round trip at {tick}"
+  assert_eq_macro bar.unwrap.index 0
+  assert_eq_macro (sounds active) [[0, Some 24], [1, Some 96]]
+
+## Set KOG_MML_FIXTURE to a file path to export a document with the spans
+## expected at several positions, for the Swift and Kotlin ports.
+# rs:mml.rs:3890
+def export_active_span_fixture -> i64
+  _opt147 = var_os "KOG_MML_FIXTURE"
+  if _opt147.is_none
+    return 0
+  mut path = _opt147.unwrap
+  mut document = encode sample_score
+  mut expected = (0..40) |> map fn (step)
+    mut seconds = (f64_from step * 8.0) * document.tick_seconds
+    _tup148 = document.active_indices seconds
+    mut spans = _tup148[0]
+    mut bar = _tup148[1]
+    json_macro (bar.map_or -1 (fn (bar) = bar.index))
+  mut reply = json_macro ,
+  (write path reply).unwrap
+
+## Random scores with every event kind, odd lengths, and commands inside
+## notes and on bar lines must survive encode -> parse unchanged.
+# rs:mml.rs:3910
+def random_scores_round_trip -> i64
+  mut seed = 0x2545f4914f6cdd1d
+  mut next = fn (limit)
+    seed = seed ^ (seed << 13)
+    seed = seed ^ (seed >> 7)
+    seed = seed ^ (seed << 17)
+    seed % limit.rs_compat.max_i64 1
+  for case in 0..300
+    mut quarter = [32, 64, 96, 128][next 4]
+    mut score = Score
+      title: "case $case"
+      backend: "Random"
+      tempo: (1 + next 400000)
+      quarter: quarter
+      beats: (1 + next 6)
+      pickup: (next 3 * next 40)
+      timing: ((0..next 4) |> map (fn (i) = [(i * 97) + next 50, (i * 500000) + next 400000]))
+      transpose: ((0..next 3) |> map (fn (i) = ["I$i \"q\" ü", (next 11 - 5) * 12]))
+      inferred: (next 2 == 0)
+      length: 0
+      tracks: []
+      macros: ((0..next 4) |> map (fn (i) = Macro { target: (match_expr (i % 4)), steps: ((0..1 + next 5) |> map (fn (j) = [j * next 9, next 200 - 100])) }))
+    mut length = 1 + next 2000
+    score.length = length
+    for index in 0..1 + next 4
+      mut events = []
+      mut tick = 0
+      while tick < length
+        tick += next 3 * next 40
+        if tick > length
+          break
+        for _ in 0..next 3
+          events.push (Event { tick: tick, kind: (match_expr (next 6)) })
+        if tick == length
+          break
+        mut duration = 1 + next ((length - tick).rs_compat.min_i64 300)
+        events.push (Event { tick: tick, kind: (rs_compat.if_else (next 4 == 0) (EventKind.Hit { velocity: (next 128), length: duration }) (EventKind.Note
+          key: (next 140 - 10)
+          cents: (next 101 - 50)
+          velocity: (next 128)
+          legato: (next 3 == 0)
+          length: duration)) })
+        if events.last |> map (fn (e) = e.kind) == Some EventKind.Note
+          for _ in 0..[0, 0, 1, 2, 3][next 5]
+            events.push (Event { tick: tick, kind: (EventKind.Note
+              key: (next 140 - 10)
+              cents: (next 101 - 50)
+              velocity: (next 128)
+              legato: (next 3 == 0)
+              length: (match_expr (next 3))) })
+        if (duration > 1) and (next 2 == 0)
+          events.push (Event { tick: ((tick + 1) + next (duration - 1)), kind: (EventKind.Bend (next 101 - 50)) })
+        tick += duration
+      score.tracks.push (Track
+        label: (track_label index)
+        channel: index
+        voice: (next 3)
+        name: "Voice $index"
+        kind: "tonal"
+        events: events
+        tuning: ((0..next 4) |> map (fn (k) = [(k * 13) - 10, next 41 - 20]))
+        pitched: ((0..next 2) |> map (fn (i) = PitchedParam { name: "Period $i", values: ((0..1 + next 5) |> map (fn (k) = [(k * 7) - 10, next 3 - 1, "${next 4096}"])) })))
+    mut text = (encode score).text
+    mut parsed = (parse text).unwrap_or_else (fn (e) = panic_macro "case {case}: {e}\n{text}")
+    assert_eq_macro parsed score "case {case}\n{text}"
+
+# rs:mml.rs:4046
+def parser_reports_lost_ticks -> i64
+  mut text = (encode sample_score).text
+  mut at = ((text.rs_compat.str_find " c4").or_else (fn () = text.rs_compat.str_find " c")).unwrap
+  text.insert_str at " r%1"
+  assert_macro (parse text).is_none
+
+# rs:mml.rs:4054
+def chords_hold_notes_and_ties_extend_only_following_notes -> i64
+  mut text = "#KOG-MML 1\n#TEMPO 120.000\n#TICKS 96\n#BAR 4\n#LENGTH 768\n\\n                    #TRACK A \"Piano\" channel=0 voice=0 kind=tonal l4\n\\n                    A | V90 o4 'c1eV70g'4 ^4 '&a<b'2 | '>c(+5)e'1 |\n"
+  mut score = (parse text).unwrap
+  mut notes = score.tracks[0].events |> filter_map (fn (event) = match_expr event.kind)
+  assert_eq_macro notes [[0, 60, 0, 90, false, 384], [0, 64, 0, 90, false, 192], [0, 67, 0, 70, false, 192], [192, 69, 0, 70, true, 192], [192, 59, 0, 70, false, 192], [384, 60, 5, 70, false, 384], [384, 64, 0, 70, false, 384]]
+  assert_eq_macro (parse (encode score).text).unwrap score
+  mut document = encode score
+  mut chord = (document.spans.rs_compat.str_find (fn (span) = document.text[span.r_from:span.to].starts_with "'")).unwrap
+  assert_eq_macro [chord.start, chord.r_end] [0, 384]
+
+# rs:mml.rs:4085
+def frame time:f64 channels:Array[Channel] -> TimedFrame
+  TimedFrame { time: time, data: (FrameData { channels: channels }) }
+
+# rs:mml.rs:4095
+def voice key:Option[f64] envelope:i64 key_on:i64 -> Channel
+  Channel
+    id: 0
+    name: "Pulse"
+    kind: "tonal"
+    active: key.is_some
+    level: 0.5
+    instrument: "Duty 50%"
+    notes: (key |> map (fn (key) = Note { key: key, velocity: 0.5, held: true }))
+    fields: [Field_new "Envelope" envelope, Field_new "Key on" key_on, Field_new "Duty" "2"]
+
+# rs:mml.rs:4117
+def frames_become_notes_bends_and_retriggers_without_envelope_spam -> i64
+  mut frames = []
+  for i in 0..240
+    mut time = f64_from i / 60.0
+    mut channel = match_expr i
+    frames.push (frame time [channel])
+  mut description = Description { backend: "Test" }
+  mut score = score_from_frames frames description "t" 48000 (Some 4.0)
+  assert_eq_macro [score.tempo, score.quarter, score.inferred] [120000, QUARTER, true]
+  mut seconds = fn (tick) = (tick as f64) * score.tick_seconds
+  mut roll = score.piano_roll
+  mut notes = roll |> map (fn (n) = [n.cents, seconds n.start, seconds n.r_end])
+  assert_eq_macro notes [[Some 6000, 0.0, 1.5], [Some 6000, 1.5, 2.0], [Some 6200, 2.5, 3.0], [Some 6400, 3.0, 4.0]]
+  mut events = score.tracks[0].events
+  mut onsets = roll |> map (fn (n) = n.start)
+  assert_macro ((events |> filter (fn (e) = rs_compat.matches_pat e.kind)).all (fn (e) = onsets.contains e.tick)) "envelope steps are recorded at key-on only"
+  mut expanded = score.expanded_events score.tracks[0]
+  assert_macro (expanded.any (fn (e) = (e.kind == EventKind.Bend 29) and ((seconds e.tick - (89.0 / 60.0)).abs <= 0.125)))
+  assert_macro (events.any (fn (e) = e.kind == EventKind.Note { key: 64, legato: true }))
+  mut parsed = (parse (encode score).text).unwrap
+  assert_eq_macro parsed score
+

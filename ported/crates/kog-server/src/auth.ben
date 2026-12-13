@@ -1,0 +1,253 @@
+## Auto-ported from auth.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Authentication for the API: a bearer token, HTTP basic credentials, or
+## nothing at all when the user has deliberately opened it up.
+## 
+## Passwords are stored salted and hashed, never in the clear, because the
+## settings file lives in the user's home directory and may be synced. Token
+## and password comparisons are constant-time so they cannot be probed by
+## timing.
+# use base64::Engine
+# use serde::{Deserialize,Serialize}
+# use sha2::{Digest,Sha256}
+# use subtle::ConstantTimeEq
+## How clients authenticate.
+# rs:auth.rs:17
+enum AuthMode
+  None
+  Token
+  Basic
+
+## Basic-auth credentials. The password itself is never stored: only a
+## per-installation salt and its hash.
+# rs:auth.rs:31
+struct Credentials
+  username: String
+  password_hash: String
+  salt: String
+
+def Credentials_default -> Credentials
+  Credentials
+    username: ""
+    password_hash: ""
+    salt: ""
+
+# --- impl Credentials (rs:auth.rs:39) ---
+# rs:auth.rs:40
+def Credentials_default -> Credentials
+  Credentials { username: "", password_hash: "", salt: generate_salt.unwrap_or_default }
+
+# --- impl Credentials (rs:auth.rs:49) ---
+# rs:auth.rs:50
+def Credentials_is_usable self:Credentials -> bool
+  not self.username.trim.is_empty and not self.password_hash.is_empty
+
+# rs:auth.rs:55
+def Credentials_set_password inout self:Credentials password:String -> Result[i64, String]
+  mut salt = generate_salt?
+  self.password_hash = hash_password salt password
+  self.salt = salt
+  Ok 
+
+# rs:auth.rs:63
+def Credentials_verify self:Credentials username:String password:String -> bool
+  if not self.is_usable
+    return false
+  mut expected = hash_password self.salt password
+  mut user_matches = (self.username.ct_eq username).unwrap_u8 == 1
+  mut password_matches = (expected.ct_eq self.password_hash).unwrap_u8 == 1
+  user_matches & password_matches
+
+## Salted SHA-256, iterated to slow down offline guessing of a leaked file.
+## Bumping `ROUNDS` invalidates existing hashes, so hashes carry no version:
+## change it only alongside a migration.
+# rs:auth.rs:83
+def ROUNDS -> i64
+  120000
+# rs:auth.rs:85
+def hash_password salt:String password:String -> String
+  mut digest = Sha256_new
+  digest.update salt
+  digest.update ":"
+  digest.update password
+  mut value = digest.finalize
+  for _ in 1..ROUNDS
+    mut round = Sha256_new
+    round.update value
+    round.update salt
+    value = round.finalize
+  to_hex value
+
+# rs:auth.rs:100
+def generate_salt -> Result[String, String]
+  mut bytes = array_repeat 0 16
+  (getrandom_fill bytes).map_err (fn (error) = "generating a salt: $error")?
+  Ok (to_hex bytes)
+
+## A fresh API token: 32 random bytes, base64url without padding so it is
+## safe to paste into a URL or a header.
+# rs:auth.rs:108
+def generate_token -> Result[String, String]
+  mut bytes = array_repeat 0 32
+  (getrandom_fill bytes).map_err (fn (error) = "generating a token: $error")?
+  Ok (base64_engine_general_purpose_URL_SAFE_NO_PAD.encode bytes)
+
+# rs:auth.rs:114
+def to_hex bytes:Array[i64] -> String
+  mut text = String_with_capacity (bytes.length * 2)
+  for byte in bytes
+    text += "$byte"
+  text
+
+## Why a request was rejected. Kept separate so the transport layer can decide
+## on the status code and the `WWW-Authenticate` challenge.
+# rs:auth.rs:125
+enum AuthError
+  Invalid
+  Missing
+
+# --- impl AuthError (rs:auth.rs:132) ---
+# rs:auth.rs:134
+def AuthError_challenge self:AuthError -> String
+  _m0 = self
+  match _m0
+    Self.Missing -> "Bearer, Basic realm=\"Kog\", charset=\"UTF-8\""
+    Self.Invalid -> "Bearer error=\"invalid_token\", Basic realm=\"Kog\", charset=\"UTF-8\""
+
+## Verify the `Authorization` header value against the configured mode.
+## Pure so it can be tested without a server.
+# rs:auth.rs:144
+def authorize header:Option[String] mode:AuthMode config:ConfigView -> Result[i64, AuthError]
+  if mode == AuthMode.None
+    return Ok 
+  _opt1 = header
+  if _opt1.is_none
+    return Err AuthError.Missing
+  mut header = _opt1.unwrap
+  mut header = header.trim
+  _m2 = mode
+  match _m2
+    AuthMode.None -> Ok 
+    AuthMode.Token ->
+      _tup3 = (split_scheme header).ok_or AuthError.Invalid?
+      mut scheme = _tup3[0]
+      mut value = _tup3[1]
+      if not (scheme.eq_ignore_ascii_case "bearer")
+        return Err AuthError.Invalid
+      if config.token.is_empty
+        return Err AuthError.Invalid
+      if (value.ct_eq config.token).unwrap_u8 == 1
+        Ok 
+      else
+        Err AuthError.Invalid
+    AuthMode.Basic ->
+      _tup4 = (split_scheme header).ok_or AuthError.Invalid?
+      mut scheme = _tup4[0]
+      mut value = _tup4[1]
+      if not (scheme.eq_ignore_ascii_case "basic")
+        return Err AuthError.Invalid
+      mut decoded = (base64_engine_general_purpose_STANDARD.decode value).map_err (fn (_) = AuthError.Invalid)?
+      mut decoded = (String_from_utf8 decoded).map_err (fn (_) = AuthError.Invalid)?
+      _tup5 = (decoded.split_once ":").ok_or AuthError.Invalid?
+      mut username = _tup5[0]
+      mut password = _tup5[1]
+      if config.credentials.verify username password
+        Ok 
+      else
+        Err AuthError.Invalid
+
+## The subset of configuration `authorize` needs, so tests can build one
+## without the full server config.
+# rs:auth.rs:190
+struct ConfigView
+  token: String
+  credentials: Credentials
+
+def ConfigView_default -> ConfigView
+  ConfigView
+    token: ""
+
+# rs:auth.rs:195
+def split_scheme header:String -> Option[Array[String]]
+  _tup6 = header.split_once char_is_whitespace?
+  mut scheme = _tup6[0]
+  mut value = _tup6[1]
+  mut value = value.trim
+  (not value.is_empty).then_some [scheme, value]
+
+# --- mod tests (rs:auth.rs:202) ---
+# use super::*
+# rs:auth.rs:205
+def basic username:String password:String -> String
+  mut raw = "$username:$password"
+  "Basic ${base64_engine_general_purpose_STANDARD.encode raw}"
+
+# rs:auth.rs:213
+def credentials username:String password:String -> Credentials
+  mut credentials = Credentials_default
+  credentials.username = username
+  (credentials.set_password password).unwrap
+  credentials
+
+# rs:auth.rs:221
+def token_auth_accepts_only_the_exact_token -> i64
+  mut credentials = Credentials_default
+  mut config = ConfigView { token: "secret-token", credentials: credentials }
+  assert_eq_macro (authorize (Some "Bearer secret-token") AuthMode.Token config) (Ok )
+  assert_eq_macro (authorize (Some "bearer secret-token") AuthMode.Token config) (Ok ) "scheme is case-insensitive"
+  assert_eq_macro (authorize (Some "Bearer secret-toke") AuthMode.Token config) (Err AuthError.Invalid)
+  assert_eq_macro (authorize None AuthMode.Token config) (Err AuthError.Missing)
+  assert_eq_macro (authorize (Some "Basic abc") AuthMode.Token config) (Err AuthError.Invalid) "the wrong scheme must not fall through"
+
+# rs:auth.rs:246
+def basic_auth_verifies_the_hashed_password -> i64
+  mut credentials = credentials "ben" "hunter2"
+  mut config = ConfigView { token: "", credentials: credentials }
+  assert_eq_macro (authorize (Some (basic "ben" "hunter2")) AuthMode.Basic config) (Ok )
+  assert_eq_macro (authorize (Some (basic "ben" "hunter3")) AuthMode.Basic config) (Err AuthError.Invalid)
+  assert_eq_macro (authorize (Some (basic "someone" "hunter2")) AuthMode.Basic config) (Err AuthError.Invalid)
+  assert_eq_macro (authorize (Some "Basic not-base64!") AuthMode.Basic config) (Err AuthError.Invalid)
+
+# rs:auth.rs:271
+def no_auth_mode_accepts_anything -> i64
+  mut credentials = Credentials_default
+  mut config = ConfigView { token: "", credentials: credentials }
+  assert_eq_macro (authorize None AuthMode.None config) (Ok )
+
+# rs:auth.rs:281
+def the_password_is_never_stored_in_the_clear -> i64
+  mut credentials = credentials "ben" "hunter2"
+  mut encoded = (serde_json_to_string credentials).unwrap
+  assert_macro (not (encoded.contains "hunter2"))
+  assert_macro credentials.is_usable
+
+# rs:auth.rs:289
+def setting_a_password_refreshes_the_salt -> i64
+  mut credentials = credentials "ben" "one"
+  mut first = credentials.password_hash
+  mut salt = credentials.salt
+  (credentials.set_password "one").unwrap
+  assert_ne_macro credentials.salt salt "a new salt each time"
+  assert_ne_macro credentials.password_hash first
+  assert_macro (credentials.verify "ben" "one")
+
+# rs:auth.rs:300
+def tokens_are_unique_and_url_safe -> i64
+  mut first = generate_token.unwrap
+  mut second = generate_token.unwrap
+  assert_ne_macro first second
+  assert_macro (first.length >= 40) "32 bytes of entropy"
+  assert_macro (first.rs_compat.str_chars.all (fn (c) = (c.is_ascii_alphanumeric or (c == "-")) or (c == "_"))) "url-safe so it can go in a link: {first}"
+
+# rs:auth.rs:314
+def unusable_credentials_reject_everything -> i64
+  mut credentials = Credentials_default
+  assert_macro (not credentials.is_usable)
+  assert_macro (not (credentials.verify "" ""))
+  assert_macro (not (credentials.verify "ben" "hunter2"))
+

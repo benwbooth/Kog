@@ -1,0 +1,110 @@
+## Auto-ported from playback_order.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Native adapter for the platform-neutral playback-order policy.
+# use kog_playback_policy::{NavigationEvent,PlaybackDecision,PlaybackOrder,SelectionState,TrackOrderInfo,}
+# use kog_playback_policy::{bridge,ffi,radio,selection,session,sort,waveform,workspace}
+# --- impl Track (rs:playback_order.rs:8) ---
+# rs:playback_order.rs:9
+def Track_album self:Track -> String
+  self.album
+
+# rs:playback_order.rs:12
+def Track_disc_number self:Track -> Option[i64]
+  self.disc_number
+
+# rs:playback_order.rs:15
+def Track_track_number self:Track -> Option[i64]
+  self.track_number
+
+## Canonical metadata projection for every native column sort.
+# rs:playback_order.rs:21
+def sort_row track:Track -> SortRow
+  mut path = (track.source.archive_origin.as_ref |> map (fn (origin) = "${origin.archive_path.display}/${origin.entry_name}")).unwrap_or_else (fn () = track.source.remote_url.unwrap_or_else (fn () = track.source.path.to_string_lossy.into_owned))
+  sort.SortRow
+    title: track.title
+    artist: track.artist
+    album: track.album
+    album_artist: track.album_artist
+    composer: track.composer
+    genre: track.genre
+    year: (track.year |> map f64_from)
+    disc_number: (track.disc_number |> map f64_from)
+    track_number: (track.track_number |> map f64_from)
+    duration: (track.duration |> map (fn (value) = value.as_secs_f64))
+    file_size_bytes: (track.file_size_bytes |> map (fn (value) = value as f64))
+    sample_rate: (track.sample_rate |> map f64_from)
+    bits_per_sample: (track.bits_per_sample |> map f64_from)
+    bitrate: (track.bitrate |> map f64_from)
+    channels: (track.channels |> map f64_from)
+    codec: track.codec
+    filename: (path.rsplit ["/", "\\"]).next.unwrap_or_default
+    path: path
+
+# use crate::playlist::{PlaylistEntry,PlaylistLocation}
+# use crate::track::Track
+# rs:playback_order.rs:63
+def playlist_entry_for_track track:Track -> Result[PlaylistEntry, String]
+  mut location = rs_compat.if_else track.source.archive_origin.is_some (PlaylistLocation.Archive { archive_path: (track.source.archive_origin.unwrap).archive_path, entry_name: (track.source.archive_origin.unwrap).entry_name }) (rs_compat.if_else track.source.remote_url.is_some (PlaylistLocation.Remote (track.source.remote_url.unwrap)) (PlaylistLocation.Local track.source.path))
+  mut fragment = match_expr track.source.subsong
+  Ok (PlaylistEntry { location: location, fragment: fragment })
+
+# rs:playback_order.rs:91
+def stored_entry_for_track track:Track -> Option[StoredEntry]
+  mut entry = (playlist_entry_for_track track).ok?
+  _tup0 = match_expr entry.location
+  mut kind = _tup0[0]
+  mut path = _tup0[1]
+  mut name = _tup0[2]
+  Some (kog_core_db_StoredEntry
+    kind: kind
+    path: path
+    entry: name
+    fragment: entry.fragment)
+
+# --- impl Track (rs:playback_order.rs:119) ---
+# rs:playback_order.rs:120
+def Track_entry self:Track -> Value
+  ((stored_entry_for_track self) |> map (fn (e) = json_macro e.fragment)).unwrap_or_default
+
+# rs:playback_order.rs:123
+def Track_metadata self:Track -> SortRow
+  sort_row self
+
+## Separate, filesystem-safe persistence namespace for each application session.
+# rs:playback_order.rs:128
+def session_path id:String suffix:String -> Option[Path]
+  mut key = "${Sha256_digest id}"
+  crate_settings_setting_path "sessions/$key.$suffix.json"
+
+## A track rebuilt from its saved `sort_row`, for restoring a queue at
+## startup without opening every file. Whatever the row doesn't keep (lyrics,
+## decoder warnings, the backend) fills in when the song is played.
+# rs:playback_order.rs:137
+def track_from_sort_row source:PlaybackSource row:SortRow -> Track
+  mut whole = fn (value) = value |> filter (fn (v) = v.is_finite and (v >= 0.0))
+  mut track = crate_track_Track
+    title: row.title
+    artist: row.artist
+    album: row.album
+    album_artist: row.album_artist
+    composer: row.composer
+    genre: row.genre
+    year: ((whole row.year) |> map (fn (v) = v))
+    disc_number: ((whole row.disc_number) |> map (fn (v) = v))
+    track_number: ((whole row.track_number) |> map (fn (v) = v))
+    duration: ((whole row.duration) |> map from_secs_f64)
+    file_size_bytes: ((whole row.file_size_bytes) |> map (fn (v) = v))
+    sample_rate: ((whole row.sample_rate) |> map (fn (v) = v))
+    bits_per_sample: ((whole row.bits_per_sample) |> map (fn (v) = v))
+    bitrate: ((whole row.bitrate) |> map (fn (v) = v))
+    channels: ((whole row.channels) |> map (fn (v) = v))
+    codec: row.codec
+    source: source
+  track.refresh_search_text
+  track
+

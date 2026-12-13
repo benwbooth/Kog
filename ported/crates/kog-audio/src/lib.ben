@@ -1,0 +1,89 @@
+## Auto-ported from lib.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+extern "C++"
+  header "<cmath>"
+  header "<condition_variable>"
+
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Kog's decoding, playback, and radio engine.
+## 
+## This crate owns format backends, the decoder registry, the playback
+## pipeline, and random radio. The UI crate depends on it; it never
+## depends on the UI, so engine edits and UI edits compile apart.
+# mod adlmidi
+# mod android_helpers
+# mod adlmidi_decoder
+# mod adplug
+# mod adplug_decoder
+# mod apl
+# mod apl_decoder
+# mod archive
+# mod cover_art
+# mod cuesheet
+# mod cuesheet_decoder
+# mod decoder
+# mod ffmpeg
+# mod export
+# mod offline
+# mod ffmpeg_encoder
+# mod ffmpeg_decoder
+# mod furnace
+# mod furnace_decoder
+# mod gme
+# mod gme_decoder
+# mod kss_decoder
+# mod gsf
+# mod gsf_decoder
+# mod hively
+# mod hively_decoder
+# mod inspection
+# mod embedded_helper
+# mod legacy_id3
+# mod leveling
+# mod library_policy
+# mod looping
+# mod libvgm
+# mod libvgm_decoder
+# mod mt32
+# mod ncsf
+# mod ncsf_decoder
+# mod openmpt
+# mod openmpt_decoder
+# mod opl3
+# mod organya
+# mod organya_decoder
+# mod playback
+# mod playback_order
+# mod playlist
+# mod psf
+# mod psf_decoder
+# mod qsf
+# mod qsf_decoder
+# mod radio
+# mod sc55
+# mod sdsf
+# mod sdsf_decoder
+# mod settings
+# mod silence
+# mod sfm
+# mod sfm_decoder
+# mod sid
+# mod sid_decoder
+# mod streaming
+# mod spessasynth_midi
+# mod syntrax
+# mod syntrax_decoder
+# mod track
+# mod usf
+# mod sndh
+# mod sndh_decoder
+# mod ym
+# mod ym_decoder
+# mod usf_decoder
+# mod vgmstream
+# mod vgmstream_decoder
+# mod visualizer

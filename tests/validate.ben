@@ -1,0 +1,481 @@
+## Pure-BenLang Validation Suite for `kog-ben` (/home/ben/src/kog-ben)
+## Zero Python! Compiles via `ben lang emit-cpp` + `g++ -std=c++23`.
+import ffi
+import fs
+import process
+import string
+
+struct CmdRes
+  code: i64
+  out: String
+
+struct PpmInfo
+  ok: bool
+  err: String
+  width: i64
+  height: i64
+  maxval: i64
+  total_bytes: i64
+  non_bg_pixels: i64
+  min_luma: i64
+  max_luma: i64
+
+struct BinBuf
+  ok: bool
+  ptr: i64
+  len: i64
+
+struct SuiteState
+  passed: i64
+  failed: i64
+  skipped: i64
+  no_db: bool
+
+def PROJ_DIR -> String = "/home/ben/src/kog-ben"
+def BEN_BIN -> String = "/home/ben/.local/bin/ben"
+def PROGRESS_DB_BIN -> String = "/home/ben/src/benos/out/progress_db"
+def TMP_OUT -> String = "/tmp/kog_ben_val_cmd.log"
+def TMP_RC -> String = "/tmp/kog_ben_val_cmd.rc"
+def PPM_OUT -> String = "/tmp/kog-ben_benui.ppm"
+
+def shell_quote s:String -> String
+  rep = s.replace "'" "'\"'\"'"
+  "'$rep'"
+
+def parse_int_or s:String fallback:i64 -> i64
+  t = s.trim
+  if t.is_empty
+    return fallback
+  mut neg = false
+  mut idx: i64 = 0
+  if t.starts_with "-"
+    neg = true
+    idx = 1
+  if idx >= t.length
+    return fallback
+  mut val: i64 = 0
+  while idx < t.length
+    ch = t[idx : idx + 1]
+    if ch == "0"
+      val = val * 10
+    elif ch == "1"
+      val = val * 10 + 1
+    elif ch == "2"
+      val = val * 10 + 2
+    elif ch == "3"
+      val = val * 10 + 3
+    elif ch == "4"
+      val = val * 10 + 4
+    elif ch == "5"
+      val = val * 10 + 5
+    elif ch == "6"
+      val = val * 10 + 6
+    elif ch == "7"
+      val = val * 10 + 7
+    elif ch == "8"
+      val = val * 10 + 8
+    elif ch == "9"
+      val = val * 10 + 9
+    else
+      return fallback
+    idx += 1
+  if neg
+    return 0 - val
+  val
+
+def run_capture cmd:String -> CmdRes
+  log_p = TMP_OUT
+  rc_p = TMP_RC
+  _ = fs.remove_file log_p
+  _ = fs.remove_file rc_p
+  sh = "($cmd) > '$log_p' 2>&1; printf '%s' $? > '$rc_p'"
+  r = process.run_sh sh
+  mut code: i64 = 0
+  rc_txt = (fs.read_text rc_p) ?? ""
+  if not rc_txt.trim.is_empty
+    code = parse_int_or rc_txt 1
+  elif r.is_err
+    e = r.error
+    code = e.exit_code
+    if code == 0
+      code = 1
+  out = (fs.read_text log_p) ?? ""
+  CmdRes { code: code, out: out }
+
+def first_line s:String -> String
+  lines = s.trim.split "\n"
+  for ln in lines
+    t = ln.trim
+    if not t.is_empty
+      if t.length > 140
+        return t[0:140]
+      return t
+  ""
+
+def first_error_line s:String -> String
+  lines = s.split "\n"
+  for ln in lines
+    t = ln.trim
+    if (t.contains "error[") or (t.contains ": error:") or (t.contains "error:")
+      if t.length > 160
+        return t[0:160]
+      return t
+  first_line s
+
+def has_compiler_error s:String -> bool
+  (s.contains "error[") or (s.contains ": error:") or (s.contains ": fatal error:")
+
+def record_case inout st:SuiteState suite:String name:String status:String msg:String -> ()
+  mut tag = "PASS"
+  if status == "pass"
+    st.passed += 1
+  elif status == "fail"
+    st.failed += 1
+    tag = "FAIL"
+  else
+    st.skipped += 1
+    tag = "SKIP"
+  print "[$tag] $suite/$name: $msg"
+  if not st.no_db
+    pdb = PROGRESS_DB_BIN
+    cmd = "$pdb add-case kog-ben ${shell_quote suite} ${shell_quote name} ${shell_quote status} ${shell_quote msg}"
+    _ = process.run_sh cmd
+
+def check_ben_file file_path:String timeout_sec:i64 -> CmdRes
+  bbin = BEN_BIN
+  cmd = "timeout ${timeout_sec}s $bbin lang check ${shell_quote file_path}"
+  res = run_capture cmd
+  if res.code == 124
+    return CmdRes { code: 124, out: "error: ben lang check timed out after ${timeout_sec}s" }
+  if res.code != 0 or (has_compiler_error res.out)
+    mut c = res.code
+    if c == 0
+      c = 1
+    mut out_msg = res.out
+    if out_msg.trim.is_empty
+      out_msg = "error: ben lang check timed out or aborted (exit=$c)"
+    return CmdRes { code: c, out: out_msg }
+  CmdRes { code: 0, out: res.out }
+
+def native_build_ben file_path:String out_bin:String -> CmdRes
+  bbin = BEN_BIN
+  cpp_path = "${out_bin}.cpp"
+  _ = fs.remove_file cpp_path
+  _ = fs.remove_file out_bin
+  emit_res = run_capture "timeout 5s $bbin lang emit-cpp ${shell_quote file_path} ${shell_quote cpp_path}"
+  if emit_res.code != 0 or (has_compiler_error emit_res.out)
+    return CmdRes { code: 1, out: "emit-cpp failed: ${first_error_line emit_res.out}" }
+  cpp_txt = (fs.read_text cpp_path) ?? ""
+  if has_compiler_error cpp_txt
+    return CmdRes { code: 1, out: "emit-cpp emitted errors: ${first_error_line cpp_txt}" }
+  if cpp_txt.length < 100
+    return CmdRes { code: 1, out: "emit-cpp produced empty/truncated C++ (${cpp_txt.length} bytes)" }
+  gpp_cmd = "timeout 5s g++ -std=c++23 -O0 -pthread -I /tmp/benc_selfhost_bootstrap_test ${shell_quote cpp_path} -o ${shell_quote out_bin}"
+  gpp_res = run_capture gpp_cmd
+  if gpp_res.code == 124
+    return CmdRes { code: 124, out: "g++ timed out after 5s" }
+  if gpp_res.code != 0
+    return CmdRes { code: gpp_res.code, out: "g++ failed (exit=${gpp_res.code}): ${first_error_line gpp_res.out}" }
+  CmdRes { code: 0, out: "built $out_bin" }
+
+def read_binary_file path:String -> BinBuf
+  mut ok = false
+  mut ptr: i64 = 0
+  mut len: i64 = 0
+  unsafe
+    h = ffi.dlopen ""
+    fn_fopen = ffi.dlsym h "fopen"
+    fn_fseek = ffi.dlsym h "fseek"
+    fn_ftell = ffi.dlsym h "ftell"
+    fn_fread = ffi.dlsym h "fread"
+    fn_fclose = ffi.dlsym h "fclose"
+    fp = ffi.call2 fn_fopen (ffi.cstr path) (ffi.cstr "rb")
+    if fp != 0
+      _ = ffi.call3 fn_fseek fp 0 2
+      sz = ffi.call1 fn_ftell fp
+      _ = ffi.call3 fn_fseek fp 0 0
+      if sz > 0 and sz < 134217728
+        buf = ffi.alloc sz
+        if buf != 0
+          got = ffi.call4 fn_fread buf 1 sz fp
+          if got == sz
+            ok = true
+            ptr = buf
+            len = sz
+          else
+            ffi.free buf
+      _ = ffi.call1 fn_fclose fp
+  BinBuf { ok: ok, ptr: ptr, len: len }
+
+def free_binary_buf buf:BinBuf -> ()
+  if buf.ptr != 0
+    unsafe
+      ffi.free buf.ptr
+
+def is_ws_byte b:i64 -> bool
+  b == 32 or b == 9 or b == 10 or b == 13
+
+def parse_ppm_token ptr:i64 len:i64 start_pos:i64 -> Array[i64]
+  mut pos = start_pos
+  while pos < len
+    b = unsafe
+      ffi.read_u8 ptr pos
+    if b == 35
+      while pos < len
+        cb = unsafe
+          ffi.read_u8 ptr pos
+        pos += 1
+        if cb == 10
+          break
+    elif is_ws_byte b
+      pos += 1
+    else
+      break
+  mut val: i64 = 0
+  mut digits: i64 = 0
+  while pos < len
+    b = unsafe
+      ffi.read_u8 ptr pos
+    if b >= 48 and b <= 57
+      val = val * 10 + (b - 48)
+      digits += 1
+      pos += 1
+    else
+      break
+  if digits == 0
+    return [-1, pos]
+  [val, pos]
+
+def inspect_ppm path:String -> PpmInfo
+  buf = read_binary_file path
+  if not buf.ok
+    return PpmInfo { ok: false, err: "cannot read PPM file $path", width: 0, height: 0, maxval: 0, total_bytes: 0, non_bg_pixels: 0, min_luma: 255, max_luma: 0 }
+  if buf.len < 12
+    free_binary_buf buf
+    return PpmInfo { ok: false, err: "PPM file too small (${buf.len} bytes)", width: 0, height: 0, maxval: 0, total_bytes: buf.len, non_bg_pixels: 0, min_luma: 255, max_luma: 0 }
+  b0 = unsafe
+    ffi.read_u8 buf.ptr 0
+  b1 = unsafe
+    ffi.read_u8 buf.ptr 1
+  if b0 != 80 or b1 != 54
+    free_binary_buf buf
+    return PpmInfo { ok: false, err: "invalid magic (expected P6)", width: 0, height: 0, maxval: 0, total_bytes: buf.len, non_bg_pixels: 0, min_luma: 255, max_luma: 0 }
+  t1 = parse_ppm_token buf.ptr buf.len 2
+  w = t1[0]
+  t2 = parse_ppm_token buf.ptr buf.len t1[1]
+  h = t2[0]
+  t3 = parse_ppm_token buf.ptr buf.len t2[1]
+  mv = t3[0]
+  hdr_end = t3[1] + 1
+  if w <= 0 or h <= 0 or mv != 255 or hdr_end >= buf.len
+    free_binary_buf buf
+    return PpmInfo { ok: false, err: "invalid P6 header w=$w h=$h maxval=$mv", width: w, height: h, maxval: mv, total_bytes: buf.len, non_bg_pixels: 0, min_luma: 255, max_luma: 0 }
+  expected = hdr_end + w * h * 3
+  if buf.len != expected
+    free_binary_buf buf
+    return PpmInfo { ok: false, err: "payload size mismatch: got ${buf.len} expected $expected", width: w, height: h, maxval: mv, total_bytes: buf.len, non_bg_pixels: 0, min_luma: 255, max_luma: 0 }
+
+  bg_r = unsafe
+    ffi.read_u8 buf.ptr hdr_end
+  bg_g = unsafe
+    ffi.read_u8 buf.ptr (hdr_end + 1)
+  bg_b = unsafe
+    ffi.read_u8 buf.ptr (hdr_end + 2)
+  mut non_bg: i64 = 0
+  mut min_l: i64 = 255
+  mut max_l: i64 = 0
+  npx = w * h
+  mut i: i64 = 0
+  while i < npx
+    off = hdr_end + i * 3
+    r = unsafe
+      ffi.read_u8 buf.ptr off
+    g = unsafe
+      ffi.read_u8 buf.ptr (off + 1)
+    b = unsafe
+      ffi.read_u8 buf.ptr (off + 2)
+    if r != bg_r or g != bg_g or b != bg_b
+      non_bg += 1
+    luma = (r + g + b) / 3
+    if luma < min_l
+      min_l = luma
+    if luma > max_l
+      max_l = luma
+    i += 1
+  free_binary_buf buf
+  PpmInfo { ok: true, err: "", width: w, height: h, maxval: mv, total_bytes: buf.len, non_bg_pixels: non_bg, min_luma: min_l, max_luma: max_l }
+
+def main_run args:Array[String] -> i64
+  mut no_db = false
+  for a in args
+    if a == "--no-db"
+      no_db = true
+
+  pdir = PROJ_DIR
+  pdb = PROGRESS_DB_BIN
+  ppm_p = PPM_OUT
+  mut st = SuiteState { passed: 0, failed: 0, skipped: 0, no_db: no_db }
+
+  print "=== kog-ben Pure-BenLang Validation Suite ==="
+
+  ## 1. Compile & Typecheck
+  r_main = check_ben_file "$pdir/src/main.ben" 2
+  if r_main.code == 0
+    record_case st "compile" "check_main_ben" "pass" "src/main.ben passed ben lang check"
+  else
+    record_case st "compile" "check_main_ben" "fail" "ben lang check failed: ${first_error_line r_main.out}"
+
+  nb_core = native_build_ben "$pdir/ported/crates/kog-core/src/lib.ben" "/tmp/kog_ben_val_core"
+  mut built_core = false
+  if nb_core.code == 0
+    built_core = true
+    record_case st "compile" "native_build_kog_core" "pass" "kog-core/src/lib.ben built via emit-cpp + g++"
+  else
+    record_case st "compile" "native_build_kog_core" "fail" nb_core.out
+
+  nb_audio = native_build_ben "$pdir/ported/crates/kog-audio/src/lib.ben" "/tmp/kog_ben_val_audio"
+  mut built_audio = false
+  if nb_audio.code == 0
+    built_audio = true
+    record_case st "compile" "native_build_kog_audio" "pass" "kog-audio/src/lib.ben built via emit-cpp + g++"
+  else
+    record_case st "compile" "native_build_kog_audio" "fail" nb_audio.out
+
+  r_tui_bin = check_ben_file "$pdir/ported/crates/kog-terminal/src/bin/kog-tui.ben" 1
+  if r_tui_bin.code == 0
+    record_case st "compile" "check_kog_tui_bin" "pass" "kog-tui.ben passed ben lang check"
+  else
+    record_case st "compile" "check_kog_tui_bin" "fail" "ben lang check failed: ${first_error_line r_tui_bin.out}"
+
+  r_srv_bin = check_ben_file "$pdir/ported/crates/kog-terminal/src/bin/kog-server.ben" 1
+  if r_srv_bin.code == 0
+    record_case st "compile" "check_kog_server_bin" "pass" "kog-server.ben passed ben lang check"
+  else
+    record_case st "compile" "check_kog_server_bin" "fail" "ben lang check failed: ${first_error_line r_srv_bin.out}"
+
+  r_ported_main = check_ben_file "$pdir/ported/src/main.ben" 1
+  if r_ported_main.code == 0
+    record_case st "compile" "check_ported_main" "pass" "ported/src/main.ben passed ben lang check"
+  else
+    record_case st "compile" "check_ported_main" "fail" "ben lang check failed: ${first_error_line r_ported_main.out}"
+
+  nb_main = native_build_ben "$pdir/src/main.ben" "/tmp/kog_ben_val_main"
+  mut built_main = false
+  if nb_main.code == 0
+    built_main = true
+    record_case st "compile" "native_build_main" "pass" "src/main.ben built via emit-cpp + g++"
+  else
+    record_case st "compile" "native_build_main" "fail" nb_main.out
+
+  mut target_bin = ""
+  mut bin_origin = "none"
+  if built_main
+    target_bin = "/tmp/kog_ben_val_main"
+    bin_origin = "fresh"
+  elif fs.path_exists "$pdir/out/kog_ben"
+    target_bin = "$pdir/out/kog_ben"
+    bin_origin = "prebuilt"
+
+  ## 2. CLI Validation
+  if target_bin.is_empty
+    record_case st "cli" "cli_tui" "skip" "no binary available"
+    record_case st "cli" "cli_server" "skip" "no binary available"
+    record_case st "cli" "cli_background" "skip" "no binary available"
+  else
+    r_tui = run_capture "timeout 1s ${shell_quote target_bin} --tui"
+    if r_tui.code == 2 and (r_tui.out.contains "terminal")
+      record_case st "cli" "cli_tui" "pass" "($bin_origin) --tui rejected non-TTY cleanly"
+    else
+      record_case st "cli" "cli_tui" "fail" "($bin_origin) ignores --tui (exit=${r_tui.code})"
+
+    r_srv = run_capture "timeout 1s ${shell_quote target_bin} --server"
+    if r_srv.code == 0 and ((r_srv.out.contains "kog-server") or (r_srv.out.contains "listening"))
+      record_case st "cli" "cli_server" "pass" "($bin_origin) --server started HTTP server"
+    else
+      record_case st "cli" "cli_server" "fail" "($bin_origin) ignores --server (exit=${r_srv.code})"
+
+    r_bg = run_capture "timeout 1s ${shell_quote target_bin} --background"
+    if r_bg.code == 0 and ((r_bg.out.contains "tray") or (r_bg.out.contains "hidden"))
+      record_case st "cli" "cli_background" "pass" "($bin_origin) --background started hidden"
+    else
+      record_case st "cli" "cli_background" "fail" "($bin_origin) ignores --background (exit=${r_bg.code})"
+
+  ## 3. TUI Validation
+  r_tui_mod = check_ben_file "$pdir/ported/crates/kog-terminal/src/tui.ben" 1
+  if r_tui_mod.code == 0
+    record_case st "tui" "tui_module_check" "pass" "kog-terminal/src/tui.ben passed check"
+  else
+    record_case st "tui" "tui_module_check" "fail" "tui.ben check failed: ${first_error_line r_tui_mod.out}"
+
+  ## 4. BenUI Visual Fidelity Validation
+  mut ui_render_ok = false
+  mut ui_ppm_ok = false
+  mut ui_non_blank_ok = false
+  if target_bin.is_empty
+    record_case st "ui" "benui_headless_render" "skip" "no binary available"
+  else
+    _ = fs.remove_file ppm_p
+    r_ui = run_capture "timeout 5s env BENUI_SCREENSHOT=${shell_quote ppm_p} ${shell_quote target_bin}"
+    if r_ui.code == 0 and (fs.path_exists ppm_p)
+      info = inspect_ppm ppm_p
+      if info.ok and info.width > 0 and info.height > 0
+        ui_ppm_ok = true
+        if info.non_bg_pixels > 500 and info.max_luma > info.min_luma
+          ui_render_ok = true
+          ui_non_blank_ok = true
+          record_case st "ui" "benui_headless_render" "pass" "($bin_origin) rendered P6 ${info.width}x${info.height} non_bg=${info.non_bg_pixels}"
+        else
+          record_case st "ui" "benui_headless_render" "fail" "blank/uniform PPM non_bg=${info.non_bg_pixels}"
+      else
+        record_case st "ui" "benui_headless_render" "fail" "invalid PPM: ${info.err}"
+    else
+      record_case st "ui" "benui_headless_render" "fail" "($bin_origin) headless render failed exit=${r_ui.code}"
+
+  main_txt = (fs.read_text "$pdir/src/main.ben") ?? ""
+  if (main_txt.contains "Active Board") or (main_txt.contains "Issue & Task Tracker")
+    record_case st "ui" "benui_domain_parity" "fail" "src/main.ben renders Issue Tracker stub instead of Kog chiptune/music player"
+  elif (main_txt.contains "Playlist") and (main_txt.contains "Kog")
+    record_case st "ui" "benui_domain_parity" "pass" "src/main.ben implements Kog player UI"
+  else
+    record_case st "ui" "benui_domain_parity" "fail" "src/main.ben lacks Kog chiptune/music player UI"
+
+  ## 5. Web UI / HTTP Validation
+  r_routes = check_ben_file "$pdir/ported/crates/kog-server/src/routes.ben" 1
+  if r_routes.code == 0
+    record_case st "web" "server_routes_check" "pass" "kog-server/src/routes.ben passed check"
+  else
+    record_case st "web" "server_routes_check" "fail" "routes.ben check failed: ${first_error_line r_routes.out}"
+
+  r_web = check_ben_file "$pdir/ported/crates/kog-web/src/lib.ben" 1
+  if r_web.code == 0
+    record_case st "web" "web_spa_check" "pass" "kog-web/src/lib.ben passed check"
+  else
+    record_case st "web" "web_spa_check" "fail" "kog-web/src/lib.ben check failed: ${first_error_line r_web.out}"
+
+  _ = fs.remove_file TMP_OUT
+  _ = fs.remove_file TMP_RC
+  _ = fs.remove_file "/tmp/kog_ben_val_core.cpp"
+  _ = fs.remove_file "/tmp/kog_ben_val_core"
+  _ = fs.remove_file "/tmp/kog_ben_val_audio.cpp"
+  _ = fs.remove_file "/tmp/kog_ben_val_audio"
+  _ = fs.remove_file "/tmp/kog_ben_val_main.cpp"
+  _ = fs.remove_file "/tmp/kog_ben_val_main"
+
+  mut comp_st = "fail"
+  if built_main and built_core and built_audio
+    comp_st = "pass"
+  elif built_core or built_audio
+    comp_st = "partial"
+  mut ui_st = "fail"
+  if ui_render_ok and ui_ppm_ok and ui_non_blank_ok
+    ui_st = "partial"
+  notes = "validate.ben: passed=${st.passed} failed=${st.failed} skipped=${st.skipped}"
+  print "--- Summary: passed=${st.passed} failed=${st.failed} skipped=${st.skipped} ---"
+
+  if not no_db
+    rec_cmd = "$pdb record kog-ben --suite-created 1 --compile $comp_st --cli fail --tui fail --ui $ui_st --web fail --passed ${st.passed} --failed ${st.failed} --skipped ${st.skipped} --notes ${shell_quote notes}"
+    r_rec = run_capture rec_cmd
+    print (r_rec.out.trim)
+  0
+
+exit (main_run cli_args)

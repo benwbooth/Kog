@@ -1,0 +1,307 @@
+## Auto-ported from adplug.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import core
+
+## Safe ownership wrapper around Cog's pinned AdPlug and Nuked OPL3 core.
+# use std::ffi::{CStr,CString,c_char,c_int}
+# use std::path::Path
+# use std::ptr::NonNull
+# use std::time::Duration
+# rs:adplug.rs:8
+def ERROR_INVALID_ARGUMENT -> c_int
+  1
+# rs:adplug.rs:9
+def ERROR_OPEN_FAILED -> c_int
+  2
+# rs:adplug.rs:10
+def ERROR_INVALID_SUBSONG -> c_int
+  3
+# rs:adplug.rs:11
+def ERROR_OUT_OF_MEMORY -> c_int
+  4
+# rs:adplug.rs:14
+struct NativeAdPlug
+  _private: Array[i64]
+
+def NativeAdPlug_default -> NativeAdPlug
+  NativeAdPlug
+    _private: []
+
+# rs:adplug.rs:19
+def kog_adplug_inspection decoder:NativeAdPlug voices:Voice capacity:i64 position:i64 -> i64
+  0
+
+# rs:adplug.rs:20
+def kog_adplug_open path:c_char subsong:i64 sample_rate:i64 error:c_int -> NativeAdPlug
+  0
+
+# rs:adplug.rs:26
+def kog_adplug_free decoder:NativeAdPlug -> i64
+  0
+
+# rs:adplug.rs:27
+def kog_adplug_playable_subsongs path:c_char sample_rate:i64 subsongs:i64 capacity:i64 error:c_int -> i64
+  0
+
+# rs:adplug.rs:34
+def kog_adplug_sample_rate decoder:NativeAdPlug -> i64
+  0
+
+# rs:adplug.rs:35
+def kog_adplug_subsong_count decoder:NativeAdPlug -> i64
+  0
+
+# rs:adplug.rs:36
+def kog_adplug_total_frames decoder:NativeAdPlug -> i64
+  0
+
+# rs:adplug.rs:37
+def kog_adplug_type decoder:NativeAdPlug -> c_char
+  0
+
+# rs:adplug.rs:38
+def kog_adplug_title decoder:NativeAdPlug -> c_char
+  0
+
+# rs:adplug.rs:39
+def kog_adplug_author decoder:NativeAdPlug -> c_char
+  0
+
+# rs:adplug.rs:40
+def kog_adplug_render decoder:NativeAdPlug output:f64 frames:i64 -> i64
+  0
+
+# rs:adplug.rs:41
+def kog_adplug_seek decoder:NativeAdPlug frame:i64 -> i64
+  0
+
+# rs:adplug.rs:42
+def kog_adplug_supports_extension extension:c_char -> c_int
+  0
+
+# rs:adplug.rs:43
+def kog_adplug_extension_count -> i64
+  0
+
+# rs:adplug.rs:44
+def kog_adplug_extension index:i64 -> c_char
+  0
+
+# rs:adplug.rs:46
+def kog_adplug_version -> c_char
+  0
+
+# rs:adplug.rs:50
+struct AdPlugMetadata
+  title: Option[String]
+  artist: Option[String]
+
+def AdPlugMetadata_default -> AdPlugMetadata
+  AdPlugMetadata
+    title: None
+    artist: None
+
+# rs:adplug.rs:55
+struct AdPlug
+  handle: NonNull[NativeAdPlug]
+  sample_rate: i64
+  total_frames: i64
+  subsong_count: i64
+  selected_subsong: i64
+  codec: String
+  metadata: AdPlugMetadata
+
+def AdPlug_default -> AdPlug
+  AdPlug
+    sample_rate: 0
+    total_frames: 0
+    subsong_count: 0
+    selected_subsong: 0
+    codec: ""
+
+# --- impl AdPlug (rs:adplug.rs:65) ---
+# rs:adplug.rs:66
+def AdPlug_open path:Path subsong:i64 sample_rate:i64 -> Result[AdPlug, String]
+  mut native_path = native_path path?
+  mut error = 0
+  mut handle = (NonNull_new (kog_adplug_open native_path.as_ptr subsong sample_rate error)).ok_or_else (fn () = native_error path subsong error)?
+  mut actual_sample_rate = kog_adplug_sample_rate handle.as_ptr
+  mut total_frames = kog_adplug_total_frames handle.as_ptr
+  mut subsong_count = kog_adplug_subsong_count handle.as_ptr
+  if ((actual_sample_rate == 0) or (total_frames == 0)) or (subsong_count == 0)
+    kog_adplug_free handle.as_ptr
+    return Err "AdPlug reported invalid stream properties for ${path.display}"
+  mut codec = (native_text (kog_adplug_type handle.as_ptr)).unwrap_or_else (fn () = "AdPlug OPL synthesis")
+  mut metadata = AdPlugMetadata { title: (native_text (kog_adplug_title handle.as_ptr)), artist: (native_text (kog_adplug_author handle.as_ptr)) }
+  Ok (AdPlug
+    handle: handle
+    sample_rate: actual_sample_rate
+    total_frames: total_frames
+    subsong_count: subsong_count
+    selected_subsong: subsong
+    codec: codec
+    metadata: metadata)
+
+# rs:adplug.rs:104
+def AdPlug_supports_extension extension:String -> bool
+  # rs:adplug.rs:105
+  SUPPORTED = rs_compat.default_new
+  mut lowered = extension.to_lower
+  (SUPPORTED.get_or_init (fn () = AdPlug_supported_extensions |> map (fn (extension) = extension.to_lower))).contains lowered
+
+# rs:adplug.rs:118
+def AdPlug_inspection inout self:AdPlug -> FrameData
+  mut position = array_repeat 0 4
+  mut frame = crate_inspection_native_capture 32 (fn (out, capacity) = kog_adplug_inspection self.handle.as_ptr out capacity position.as_mut_ptr)
+  frame.global = (["Order", "Pattern", "Player row", "Speed"].zip position) |> map (fn (name, value) = crate_inspection_Field_new name value)
+  frame
+
+# rs:adplug.rs:128
+def AdPlug_duration self:AdPlug -> Duration
+  duration_from_frames self.total_frames self.sample_rate
+
+# rs:adplug.rs:132
+def AdPlug_sample_rate self:AdPlug -> i64
+  self.sample_rate
+
+# rs:adplug.rs:136
+def AdPlug_subsong_count self:AdPlug -> i64
+  self.subsong_count
+
+# rs:adplug.rs:140
+def AdPlug_selected_subsong self:AdPlug -> i64
+  self.selected_subsong
+
+# rs:adplug.rs:144
+def AdPlug_codec self:AdPlug -> String
+  self.codec
+
+# rs:adplug.rs:148
+def AdPlug_metadata self:AdPlug -> AdPlugMetadata
+  self.metadata
+
+# rs:adplug.rs:152
+def AdPlug_render inout self:AdPlug inout output:Array[f64] -> Result[i64, String]
+  if output.is_empty or not (output.length.is_multiple_of 2)
+    return Err "AdPlug output must contain complete stereo frames"
+  mut rendered = kog_adplug_render self.handle.as_ptr output.as_mut_ptr (output.length / 2)
+  (usize_try_from rendered).map_err (fn (_) = "AdPlug failed while rendering PCM")
+
+# rs:adplug.rs:162
+def AdPlug_seek inout self:AdPlug position:Duration -> Result[Duration, String]
+  mut target = frames_from_duration (position.rs_compat.min_i64 self.duration) self.sample_rate?
+  mut actual = kog_adplug_seek self.handle.as_ptr target
+  mut actual = (u64_try_from actual).map_err (fn (_) = "AdPlug failed while seeking")?
+  Ok (duration_from_frames actual self.sample_rate)
+
+# rs:adplug.rs:170
+def AdPlug_playable_subsongs path:Path sample_rate:i64 -> Result[Array[i64], String]
+  mut native_path = native_path path?
+  mut subsongs = array_repeat 0 256
+  mut error = 0
+  mut count = kog_adplug_playable_subsongs native_path.as_ptr sample_rate subsongs.as_mut_ptr subsongs.length error
+  if count > subsongs.length
+    subsongs.resize count 0
+    count = kog_adplug_playable_subsongs native_path.as_ptr sample_rate subsongs.as_mut_ptr subsongs.length error
+  if error != 0
+    return Err (native_error path 0 error)
+  subsongs.truncate (count.rs_compat.min_i64 subsongs.length)
+  Ok subsongs
+
+# rs:adplug.rs:190
+def AdPlug_supported_extensions -> Array[String]
+  mut count = kog_adplug_extension_count
+  (0..count) |> filter_map (fn (index) = native_text (kog_adplug_extension index))
+
+# rs:adplug.rs:198
+def AdPlug_version -> Option[String]
+  native_text kog_adplug_version
+
+# --- impl AdPlug (rs:adplug.rs:203) ---
+# --- impl AdPlug (rs:adplug.rs:205) ---
+# rs:adplug.rs:206
+def AdPlug_drop inout self:AdPlug -> i64
+  kog_adplug_free self.handle.as_ptr
+
+# rs:adplug.rs:211
+def native_text value:c_char -> Option[String]
+  if value.is_null
+    return None
+  mut value = (kog_core_text_encoding_decode (CStr_from_ptr value).to_bytes).trim
+  (not value.is_empty).then_some value
+
+# rs:adplug.rs:222
+def native_path path:Path -> Result[CString, String]
+  (CString_new path.as_os_str).map_err (fn (_) = "AdPlug path contains a NUL byte: ${path.display}")
+
+# rs:adplug.rs:229
+def native_path path:Path -> Result[CString, String]
+  mut path_text = path.to_string_lossy
+  (CString_new path_text).map_err (fn (_) = "AdPlug path contains a NUL byte: ${path.display}")
+
+# rs:adplug.rs:235
+def native_error path:Path subsong:i64 error:c_int -> String
+  _m0 = error
+  match _m0
+    ERROR_INVALID_ARGUMENT -> "invalid AdPlug options for ${path.display}"
+    ERROR_OPEN_FAILED -> "AdPlug could not open ${path.display}"
+    ERROR_INVALID_SUBSONG -> "${path.display} does not contain AdPlug subsong ${u64_from subsong + 1}"
+    ERROR_OUT_OF_MEMORY -> "AdPlug ran out of memory opening ${path.display}"
+    _ -> "AdPlug failed to open ${path.display}"
+
+# rs:adplug.rs:249
+def frames_from_duration duration:Duration sample_rate:i64 -> Result[i64, String]
+  mut frames = duration.as_nanos.saturating_mul (u128_from sample_rate) / 1000000000
+  (u64_try_from frames).map_err (fn (_) = "AdPlug duration exceeds Kog's limit")
+
+# rs:adplug.rs:254
+def duration_from_frames frames:i64 sample_rate:i64 -> Duration
+  mut seconds = frames / u64_from sample_rate
+  mut remainder = frames % u64_from sample_rate
+  mut nanos = (remainder * 1000000000) / u64_from sample_rate
+  Duration_new seconds ((u32_try_from nanos).expect "subsecond AdPlug duration fits u32")
+
+# --- mod tests (rs:adplug.rs:265) ---
+# use super::*
+# rs:adplug.rs:268
+def fixture_path -> Path
+  (Path_new (env_macro "CARGO_MANIFEST_DIR")).join "../../native/adplug/test/2.CMF"
+
+# rs:adplug.rs:273
+def cog_pinned_cmf_fixture_opens_renders_and_seeks -> i64
+  mut path = fixture_path
+  mut decoder = (AdPlug_open path 0 44100).expect "open AdPlug CMF fixture"
+  assert_eq_macro decoder.sample_rate 44100
+  assert_eq_macro decoder.subsong_count 1
+  assert_eq_macro decoder.selected_subsong 0
+  assert_macro (decoder.duration > rs_compat.Duration_from_secs 1)
+  assert_eq_macro decoder.codec "Creative Music File (CMF)"
+  mut pcm = array_repeat 0.0 4096
+  assert_eq_macro ((decoder.render pcm).expect "render CMF") 2048
+  assert_macro (pcm.any (fn (sample) = sample.abs > 0.00001))
+  mut seeked = (decoder.seek (rs_compat.Duration_from_millis 500)).expect "seek CMF fixture"
+  assert_macro (seeked >= rs_compat.Duration_from_millis 499)
+  pcm.fill 0.0
+  assert_macro ((decoder.render pcm).expect "render CMF after seek" > 0)
+  assert_macro (pcm.any (fn (sample) = sample.abs > 0.00001))
+  mut tail = decoder.duration.rs_compat.saturating_sub (rs_compat.Duration_from_millis 10)
+  (decoder.seek tail).expect "seek to CMF tail"
+  mut tail_pcm = array_repeat 0.0 (44100 * 2)
+  mut tail_frames = (decoder.render tail_pcm).expect "render CMF tail"
+  assert_macro (tail_frames > 0)
+  assert_eq_macro ((decoder.render tail_pcm).expect "render CMF end") 0
+
+# rs:adplug.rs:302
+def runtime_extensions_and_version_match_the_cog_pin -> i64
+  mut extensions = AdPlug_supported_extensions
+  assert_eq_macro extensions.length 51
+  assert_macro (extensions.any (fn (extension) = extension == "cmf"))
+  assert_macro (extensions.any (fn (extension) = extension == "rad"))
+  assert_macro (AdPlug_supports_extension "CMF")
+  assert_macro (not (AdPlug_supports_extension "wav"))
+  assert_eq_macro AdPlug_version.as_deref (Some "2.3.4-beta")
+

@@ -1,0 +1,705 @@
+## Kog — Chiptune & Local Audio Player (100% Pure BenLang + BenUI)
+## Supports Playlist workspace, Cover Grid, Equalizer, Channel Inspector, MML Score, TUI, and HTTP Web Server.
+extern "C++"
+  header "<cmath>"
+  header "<condition_variable>"
+
+import env
+import fs
+import process
+import sqlite
+import string
+import ui
+import library
+import player
+import server
+import theme
+import tui
+import ui_app
+from library import LibraryStore, Track, Playlist
+from ui_app import AppState
+
+def _print_help -> ()
+  print "Kog 0.11.4"
+  print ""
+  print "Usage: kog [--gui | --tui | --server] [FILE...]"
+  print ""
+  print "  --gui         Open the BenUI desktop app (Playlist, Equalizer, Channel Inspector)"
+  print "  --tui         Open the terminal player"
+  print "  --server      Serve the web app without a UI"
+  print "  --help        Show this help"
+  print "  --version     Show the version"
+  print "  --background  Start the desktop app hidden in the tray"
+  print "  --screenshot  Render initial UI frame to a PPM file and exit"
+  print ""
+  print "  FILE...       Audio files (paths or file:// URIs) to play in the desktop app"
+
+def _decode_file_uri arg:String -> String
+  mut p = arg
+  if p.starts_with "file://"
+    p = p[7:]
+  p = p.replace "%20" " "
+  p = p.replace "%23" "#"
+  p = p.replace "%25" "%"
+  p
+
+def _node_rect tree:UiTree action:String -> Rect
+  for n in tree.nodes
+    if n.action == action
+      return n.rect
+  Rect { x: 0, y: 0, w: 0, h: 0 }
+
+def _sort_tracks inout trs:Array[Track] field:String asc:bool -> ()
+  n = trs.length
+  mut i: i64 = 0
+  while i < n
+    mut j = i + 1
+    while j < n
+      a = trs[i]
+      b = trs[j]
+      mut swap = false
+      if field == "Duration"
+        if asc
+          swap = b.duration < a.duration
+        else
+          swap = b.duration > a.duration
+      elif field == "Artist"
+        if asc
+          swap = b.artist.to_ascii_lower < a.artist.to_ascii_lower
+        else
+          swap = b.artist.to_ascii_lower > a.artist.to_ascii_lower
+      elif field == "Album"
+        if asc
+          swap = b.album.to_ascii_lower < a.album.to_ascii_lower
+        else
+          swap = b.album.to_ascii_lower > a.album.to_ascii_lower
+      elif field == "Codec"
+        if asc
+          swap = b.codec.to_ascii_lower < a.codec.to_ascii_lower
+        else
+          swap = b.codec.to_ascii_lower > a.codec.to_ascii_lower
+      else
+        if asc
+          swap = b.title.to_ascii_lower < a.title.to_ascii_lower
+        else
+          swap = b.title.to_ascii_lower > a.title.to_ascii_lower
+      if swap
+        trs.set i b
+        trs.set j a
+      j += 1
+    i += 1
+
+def _init_state store:LibraryStore extra_tracks:Array[Track] -> AppState
+  pls = library.load_playlists store
+  mut tracks = library.fallback_tracks
+  mut pl_key = "queue"
+  mut pl_name = "Play Queue"
+  if extra_tracks.length > 0
+    tracks = extra_tracks
+  elif pls.length > 0
+    ## Load real tracks from Favorites if populated, otherwise fallback
+    favs = library.load_playlist_tracks store "favorites"
+    if favs.length > 0
+      tracks = favs
+
+  albs = library.group_albums tracks
+  mut expanded: Array[String] = []
+  midi_dir = "${store.music_dir}/MIDI"
+  if fs.path_exists midi_dir
+    expanded.push midi_dir
+  dentries = library.scan_dir store.music_dir "" expanded
+
+  mut cur = library.fallback_tracks[0]
+  mut has_c = false
+  if tracks.length > 0
+    cur = tracks[0]
+    has_c = true
+
+  AppState
+    win_w: 1120
+    win_h: 700
+    scroll_y: 0
+    sidebar_visible: true
+    files_expanded: true
+    playlists_expanded: true
+    mini_mode: false
+    active_tab: "queue"
+    active_playlist_key: pl_key
+    active_playlist_name: pl_name
+    view_mode: "grid"
+    sort_field: "Title"
+    sort_asc: true
+    show_menu: false
+    show_sort_menu: false
+    modal: ""
+    modal_input: ""
+    focus_input: ""
+    playlist_search: ""
+    file_search: ""
+    current_dir: store.music_dir
+    expanded_dirs: expanded
+    dir_entries: dentries
+    playlists: pls
+    tracks: tracks
+    albums: albs
+    selected_album_idx: 0
+    opened_album_idx: -1
+    selected_track_idx: 0
+    current_track: cur
+    has_current: has_c
+    ps: player.init_player
+    insp_mode: "kbd"
+    toast_msg: ""
+
+def _refresh_dirs inout st:AppState -> ()
+  st.dir_entries = library.scan_dir st.current_dir st.file_search st.expanded_dirs
+
+def _select_playlist inout st:AppState store:LibraryStore key:String -> ()
+  st.active_playlist_key = key
+  for p in st.playlists
+    if p.key == key
+      st.active_playlist_name = p.name
+      break
+  st.tracks = library.load_playlist_tracks store key
+  _sort_tracks st.tracks st.sort_field st.sort_asc
+  st.albums = library.group_albums st.tracks
+  st.selected_album_idx = 0
+  st.opened_album_idx = -1
+  st.selected_track_idx = 0
+  st.active_tab = "queue"
+  st.scroll_y = 0
+
+def _play_at_index inout st:AppState idx:i64 -> ()
+  vis = ui_app._filtered_tracks st
+  if idx >= 0 and idx < vis.length
+    st.selected_track_idx = idx
+    st.current_track = vis[idx]
+    st.has_current = true
+    player.start_track_audio st.ps st.current_track
+
+def _step_track inout st:AppState delta:i64 auto_adv:bool=false -> ()
+  if st.tracks.length == 0
+    return ()
+  mut cur_idx: i64 = st.selected_track_idx
+  if st.has_current
+    mut i: i64 = 0
+    while i < st.tracks.length
+      if st.tracks[i].id == st.current_track.id
+        cur_idx = i
+        break
+      i += 1
+  next_idx = player.next_track_index cur_idx st.tracks.length delta auto_adv st.ps
+  if next_idx < 0
+    st.ps.playing = false
+    st.ps.position_sec = 0
+    player.stop_audio_proc st.ps
+    return ()
+  st.selected_track_idx = next_idx
+  st.current_track = st.tracks[next_idx]
+  st.has_current = true
+  player.start_track_audio st.ps st.current_track
+
+def _strip_ico_prefix raw:String -> String
+  if raw.starts_with "ico:"
+    rest = raw[4:]
+    cidx = rest.index_of ":"
+    if cidx >= 0
+      return rest[(cidx + 1):]
+  raw
+
+def _dispatch inout st:AppState store:LibraryStore tree:UiTree raw_act:String mx:i64 my:i64 -> bool
+  act = _strip_ico_prefix raw_act
+  if act == "window:close" or act == "app:quit"
+    return true
+  elif act == "window:minimize"
+    ui.window_minimize
+    return false
+  elif act == "window:maximize"
+    ui.window_toggle_maximize
+    return false
+  elif act == "window:drag"
+    ui.window_start_move
+    return false
+  elif act == "menu:toggle"
+    st.show_menu = not st.show_menu
+    st.show_sort_menu = false
+    return false
+  elif act == "menu:close"
+    st.show_menu = false
+    return false
+  elif act == "sort:menu"
+    st.show_sort_menu = not st.show_sort_menu
+    st.show_menu = false
+    return false
+  elif act == "sort:close"
+    st.show_sort_menu = false
+    return false
+  elif act == "menu:panel" or act == "modal:card"
+    return false
+
+  st.show_menu = false
+  st.show_sort_menu = false
+
+  if act == "view:sidebar"
+    st.sidebar_visible = not st.sidebar_visible
+  elif act == "view:mini"
+    st.mini_mode = not st.mini_mode
+    if st.mini_mode
+      st.win_w = 520
+      st.win_h = 80
+    else
+      st.win_w = 1120
+      st.win_h = 700
+  elif act == "sec:files"
+    st.files_expanded = not st.files_expanded
+  elif act == "sec:playlists"
+    st.playlists_expanded = not st.playlists_expanded
+  elif act == "mode:rows"
+    st.view_mode = "rows"
+  elif act == "mode:details"
+    st.view_mode = "details"
+  elif act == "mode:grid"
+    st.view_mode = "grid"
+  elif act == "mode:flow"
+    st.view_mode = "flow"
+  elif act == "tab:home"
+    st.active_tab = "home"
+    st.scroll_y = 0
+  elif act == "tab:queue"
+    st.active_tab = "queue"
+    st.scroll_y = 0
+  elif act == "tab:equalizer"
+    st.active_tab = "equalizer"
+    st.scroll_y = 0
+  elif act == "tab:inspector"
+    st.active_tab = "inspector"
+    st.scroll_y = 0
+  elif act == "insp:mode:kbd"
+    st.active_tab = "inspector"
+    st.insp_mode = "kbd"
+  elif act == "insp:mode:mml"
+    st.active_tab = "inspector"
+    st.insp_mode = "mml"
+  elif act == "input:playlist_search"
+    st.focus_input = "input:playlist_search"
+  elif act == "input:file_search"
+    st.focus_input = "input:file_search"
+  elif act == "dir:home"
+    st.current_dir = store.music_dir
+    _refresh_dirs st
+  elif act == "dir:refresh"
+    _refresh_dirs st
+  elif act.starts_with "dir:item:"
+    idx = act[9:].to_i64 ?? -1
+    if idx >= 0 and idx < st.dir_entries.length
+      de = st.dir_entries[idx]
+      if de.is_dir
+        if de.name == ".."
+          st.current_dir = de.path
+        else
+          ## Toggle expansion if already top-level, or cd into it
+          mut was_exp = false
+          mut next_exp: Array[String] = []
+          for ex in st.expanded_dirs
+            if ex == de.path
+              was_exp = true
+            else
+              next_exp.push ex
+          if not was_exp
+            next_exp.push de.path
+          st.expanded_dirs = next_exp
+        _refresh_dirs st
+      else
+        tr = Track { id: de.path, title: de.name, artist: "Local File", album: fs.basename st.current_dir, composer: "", codec: library.codec_for_path de.path, duration: 164, path: de.path, starred: false }
+        st.tracks.push tr
+        st.albums = library.group_albums st.tracks
+        st.current_track = tr
+        st.has_current = true
+        player.start_track_audio st.ps tr
+  elif act.starts_with "pl:sel:"
+    _select_playlist st store act[7:]
+  elif act.starts_with "plbadge:"
+    _select_playlist st store act[8:]
+  elif act == "pl:new"
+    st.modal = "new_playlist"
+    st.modal_input = ""
+  elif act == "modal:about"
+    st.modal = "about"
+  elif act == "modal:prefs"
+    st.modal = "prefs"
+  elif act == "modal:close"
+    st.modal = ""
+  elif act == "modal:submit"
+    nm = st.modal_input.trim
+    if not nm.is_empty
+      new_id = st.playlists.length + 10
+      st.playlists.push (Playlist { id: new_id, key: "pl:${new_id}", name: nm, count: 0, kind: "user" })
+    st.modal = ""
+  elif act == "sort:dir"
+    st.sort_asc = not st.sort_asc
+    _sort_tracks st.tracks st.sort_field st.sort_asc
+    st.albums = library.group_albums st.tracks
+  elif act.starts_with "sort:set:"
+    st.sort_field = act[9:]
+    _sort_tracks st.tracks st.sort_field st.sort_asc
+    st.albums = library.group_albums st.tracks
+  elif act.starts_with "album:sel:"
+    idx = act[10:].to_i64 ?? 0
+    st.selected_album_idx = idx
+    st.opened_album_idx = idx
+    st.scroll_y = 0
+    albs = library.group_albums (ui_app._filtered_tracks st)
+    if idx >= 0 and idx < albs.length and albs[idx].tracks.length > 0
+      st.current_track = albs[idx].tracks[0]
+      st.has_current = true
+  elif act.starts_with "albcover:"
+    parts = act.split ":"
+    mut idx: i64 = 0
+    if parts.length >= 2
+      idx = parts[1].to_i64 ?? 0
+    st.selected_album_idx = idx
+    st.opened_album_idx = idx
+    st.scroll_y = 0
+    albs = library.group_albums (ui_app._filtered_tracks st)
+    if idx >= 0 and idx < albs.length and albs[idx].tracks.length > 0
+      st.current_track = albs[idx].tracks[0]
+      st.has_current = true
+  elif act == "album:back"
+    st.opened_album_idx = -1
+    st.scroll_y = 0
+  elif act.starts_with "album:track:"
+    parts = act.split ":"
+    mut aidx: i64 = 0
+    mut tidx: i64 = 0
+    if parts.length >= 4
+      aidx = parts[2].to_i64 ?? 0
+      tidx = parts[3].to_i64 ?? 0
+    albs = library.group_albums (ui_app._filtered_tracks st)
+    if aidx >= 0 and aidx < albs.length and tidx >= 0 and tidx < albs[aidx].tracks.length
+      st.current_track = albs[aidx].tracks[tidx]
+      st.has_current = true
+      player.start_track_audio st.ps st.current_track
+  elif act.starts_with "album:play:"
+    idx = act[11:].to_i64 ?? 0
+    albs = library.group_albums (ui_app._filtered_tracks st)
+    if idx >= 0 and idx < albs.length and albs[idx].tracks.length > 0
+      st.current_track = albs[idx].tracks[0]
+      st.has_current = true
+      player.start_track_audio st.ps st.current_track
+  elif act == "album:next"
+    albs = library.group_albums (ui_app._filtered_tracks st)
+    if albs.length > 0
+      st.selected_album_idx = (st.selected_album_idx + 1) % albs.length
+  elif act.starts_with "play:idx:"
+    idx = act[9:].to_i64 ?? 0
+    _play_at_index st idx
+  elif act.starts_with "trcover:"
+    parts = act.split ":"
+    mut idx: i64 = 0
+    if parts.length >= 2
+      idx = parts[1].to_i64 ?? 0
+    _play_at_index st idx
+  elif act == "player:cover"
+    st.active_tab = "inspector"
+    st.scroll_y = 0
+  elif act.starts_with "track:star:"
+    idx = act[11:].to_i64 ?? -1
+    if idx >= 0 and idx < st.tracks.length
+      mut t = st.tracks[idx]
+      t.starred = not t.starred
+      st.tracks.set idx t
+  elif act.starts_with "mix:"
+    st.active_tab = "queue"
+    if st.tracks.length > 0
+      _play_at_index st 0
+  elif act == "player:toggle"
+    player.toggle_play st.ps st.current_track st.has_current
+  elif act == "player:stop"
+    st.ps.playing = false
+    st.ps.position_sec = 0
+    player.stop_audio_proc st.ps
+  elif act == "player:prev"
+    _step_track st -1
+  elif act == "player:next"
+    _step_track st 1
+  elif act == "player:shuffle"
+    player.cycle_shuffle st.ps
+  elif act == "player:repeat"
+    player.cycle_repeat st.ps
+  elif act == "player:radio"
+    st.ps.radio_active = not st.ps.radio_active
+  elif act == "player:mute"
+    st.ps.muted = not st.ps.muted
+  elif act == "player:seek"
+    r = _node_rect tree "player:seek"
+    if r.w > 0 and st.has_current and st.current_track.duration > 0
+      mut pct = ((mx - r.x) * 100) / r.w
+      if pct < 0
+        pct = 0
+      if pct > 100
+        pct = 100
+      st.ps.position_sec = (st.current_track.duration * pct) / 100
+  elif act == "player:volume"
+    r = _node_rect tree "player:volume"
+    if r.w > 0
+      mut pct = ((mx - r.x) * 100) / r.w
+      if pct < 0
+        pct = 0
+      if pct > 100
+        pct = 100
+      st.ps.volume_pct = pct
+      st.ps.muted = false
+  elif act == "eq:toggle"
+    st.ps.eq_enabled = not st.ps.eq_enabled
+  elif act == "eq:genre"
+    st.ps.eq_track_genre = not st.ps.eq_track_genre
+  elif act == "eq:flat"
+    player.apply_eq_preset st.ps "Flat"
+  elif act == "eq:preset"
+    presets = player.default_eq_presets
+    mut next_p = presets[0].name
+    mut pi: i64 = 0
+    while pi < presets.length
+      if presets[pi].name == st.ps.eq_preset
+        next_p = presets[(pi + 1) % presets.length].name
+        break
+      pi += 1
+    player.apply_eq_preset st.ps next_p
+  elif act == "eq:canvas"
+    r = _node_rect tree "eq:canvas"
+    if r.w > 40 and r.h > 40
+      col_w = (r.w - 32) / 10
+      mut band_i = (mx - (r.x + 16)) / col_w
+      if band_i < 0
+        band_i = 0
+      if band_i > 9
+        band_i = 9
+      track_y0 = r.y + 18
+      track_h = r.h - 46
+      mut db = 12 - (((my - track_y0) * 24) / track_h)
+      if db > 12
+        db = 12
+      if db < -12
+        db = -12
+      st.ps.eq_bands.set band_i db
+  false
+
+def _run_background_tray store:LibraryStore -> i64
+  env.set_env "KOG_START_HIDDEN" "1"
+  _ = process.run_cmd "gdbus" [
+    "call", "--session",
+    "--dest", "org.kde.StatusNotifierWatcher",
+    "--object-path", "/StatusNotifierWatcher",
+    "--method", "org.freedesktop.DBus.Peer.Ping"
+  ]
+  pls = library.load_playlists store
+  print "kog: started hidden in tray (${pls.length} playlist(s), db=${store.db_path})"
+  0
+
+def main_run -> i64
+  args = cli_args
+  mut want_gui = false
+  mut want_tui = false
+  mut want_server = false
+  mut want_bg = false
+  mut shot_arg = ""
+  mut file_args: Array[String] = []
+
+  mut ai: i64 = 1
+  while ai < args.length
+    a = args[ai]
+    if a == "--help" or a == "-h"
+      _print_help
+      return 0
+    elif a == "--version" or a == "-V"
+      print "Kog 0.11.4"
+      return 0
+    elif a == "--gui"
+      want_gui = true
+    elif a == "--tui"
+      want_tui = true
+    elif a == "--server"
+      want_server = true
+    elif a == "--background"
+      want_bg = true
+    elif a == "--screenshot"
+      if ai + 1 < args.length
+        shot_arg = args[ai + 1]
+        ai += 1
+    elif not (a.starts_with "-")
+      file_args.push a
+    ai += 1
+
+  mut mode_cnt: i64 = 0
+  if want_gui
+    mode_cnt += 1
+  if want_tui
+    mode_cnt += 1
+  if want_server
+    mode_cnt += 1
+  if mode_cnt > 1
+    print "kog: choose only one of --gui, --tui, or --server"
+    return 1
+
+  if (want_tui or want_server) and file_args.length > 0
+    print "kog: files can only be opened in the desktop app (--gui)"
+    return 1
+
+  if want_tui
+    return tui.run_tui
+
+  if want_server
+    listen_env = env.get "KOG_LISTEN" ?? ""
+    return server.run_server listen_env
+
+  store = library.open_library
+  if want_bg
+    return _run_background_tray store
+
+  mut extra_tracks: Array[Track] = []
+  for raw_f in file_args
+    p = _decode_file_uri raw_f
+    if not (fs.path_exists p)
+      print "kog: can't find $p"
+    else
+      extra_tracks.push (Track { id: p, title: fs.basename p, artist: "Local File", album: fs.basename (fs.parent_dir p), composer: "", codec: library.codec_for_path p, duration: 160, path: p, starred: false })
+
+  mut st = _init_state store extra_tracks
+  if extra_tracks.length > 0 and st.has_current
+    player.start_track_audio st.ps st.current_track
+  if not (env.get "KOG_OPEN_MENU" ?? "").is_empty
+    st.show_menu = true
+  if not (env.get "KOG_OPEN_SORT" ?? "").is_empty
+    st.show_sort_menu = true
+  ktab = env.get "KOG_TAB" ?? ""
+  if ktab == "home" or ktab == "queue" or ktab == "equalizer" or ktab == "inspector"
+    st.active_tab = ktab
+  elif ktab == "mml"
+    st.active_tab = "inspector"
+    st.insp_mode = "mml"
+  kview = env.get "KOG_VIEW" ?? ""
+  if kview == "rows" or kview == "details" or kview == "grid" or kview == "flow"
+    st.view_mode = kview
+  if not (env.get "KOG_MINI" ?? "").is_empty
+    st.mini_mode = true
+    st.win_w = 520
+    st.win_h = 80
+  kmodal = env.get "KOG_MODAL" ?? ""
+  if not kmodal.is_empty
+    st.modal = kmodal
+
+  if not shot_arg.is_empty
+    c = ui.canvas_new st.win_w st.win_h
+    tree = ui_app.build_tree st
+    ui_app.render_with_overlays c tree st ""
+    _ = ui.save_ppm c shot_arg
+    return 0
+
+  is_shot = not (env.get "BENUI_SCREENSHOT" ?? "").is_empty
+  mut quit = false
+
+  if ui.window_open_app "Kog" "org.kog.player" true
+    init_w = ui.window_width
+    init_h = ui.window_height
+    if init_w >= 480 and init_h >= 360
+      st.win_w = init_w
+      st.win_h = init_h
+    canvas = ui.canvas_new st.win_w st.win_h
+    mut dirty = true
+    mut hovered = ""
+    mut tree = ui_app.build_tree st
+    mut tick_ms: i64 = 0
+
+    while not quit
+      if dirty
+        tree = ui_app.build_tree st
+        if not st.mini_mode
+          st.scroll_y = ui.ui_scroll_value tree
+        ui_app.render_with_overlays canvas tree st hovered
+        _ = ui.window_present canvas
+        dirty = false
+
+      mut ev: i64 = -1
+      if is_shot
+        ev = ui.window_wait_event
+      else
+        ev = ui.window_wait_event_timeout 200
+
+      if ev == 0
+        if st.ps.playing and st.has_current
+          st.ps.wave_tick += 1
+          tick_ms += 200
+          if tick_ms >= 1000
+            tick_ms = 0
+            st.ps.position_sec += 1
+            if st.current_track.duration > 0 and st.ps.position_sec >= st.current_track.duration
+              _step_track st 1 true
+          dirty = true
+      elif ev < 0
+        quit = true
+      elif ev == 1
+        mx = ui.mouse_x
+        my = ui.mouse_y
+        act = ui.hit_test tree mx my
+        if act != "input:playlist_search" and act != "input:file_search" and act != "ico:edit-find-light:input:playlist_search" and act != "ico:edit-find-light:input:file_search"
+          st.focus_input = ""
+        if _dispatch st store tree act mx my
+          quit = true
+        dirty = true
+      elif ev == 2
+        nw = ui.window_width
+        nh = ui.window_height
+        if nw >= 420 and nh >= 120
+          st.win_w = nw
+          st.win_h = nh
+          ui.canvas_resize canvas st.win_w st.win_h
+          dirty = true
+      elif ev == 3
+        st.scroll_y += ui.ui_scroll_dy
+        if st.scroll_y < 0
+          st.scroll_y = 0
+        dirty = true
+      elif ev == 4
+        kc = ui.key_code
+        ch = ui.key_char
+        if kc == 1
+          if st.show_menu or st.show_sort_menu or not st.modal.is_empty or not st.focus_input.is_empty
+            st.show_menu = false
+            st.show_sort_menu = false
+            st.modal = ""
+            st.focus_input = ""
+          elif st.opened_album_idx >= 0
+            st.opened_album_idx = -1
+            st.scroll_y = 0
+          dirty = true
+        elif kc == 14 and st.opened_album_idx >= 0 and st.modal.is_empty and st.focus_input.is_empty
+          st.opened_album_idx = -1
+          st.scroll_y = 0
+          dirty = true
+        elif not st.modal.is_empty and st.modal != "about" and st.modal != "prefs"
+          if kc == 28
+            _ = _dispatch st store tree "modal:submit" 0 0
+          else
+            st.modal_input = ui.key_edit st.modal_input kc ch
+          dirty = true
+        elif st.focus_input == "input:playlist_search"
+          st.playlist_search = ui.key_edit st.playlist_search kc ch
+          dirty = true
+        elif st.focus_input == "input:file_search"
+          st.file_search = ui.key_edit st.file_search kc ch
+          _refresh_dirs st
+          dirty = true
+        elif kc == 57
+          _ = _dispatch st store tree "player:toggle" 0 0
+          dirty = true
+      elif ev == 5
+        nhov = ui.hit_test tree ui.mouse_x ui.mouse_y
+        if nhov != hovered
+          hovered = nhov
+          dirty = true
+    player.stop_audio_proc st.ps
+  else
+    print "kog-ben: ready (${st.playlists.length} playlist(s), ${st.tracks.length} tracks)"
+  0
+
+exit main_run

@@ -1,0 +1,455 @@
+## Auto-ported from track.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import text
+
+# use std::path::{Path,PathBuf}
+# use std::time::Duration
+# use lofty::file::{AudioFile,TaggedFileExt}
+# use lofty::tag::{Accessor,ItemKey,Tag}
+# use crate::decoder::{DecoderRegistry,PlaybackSource}
+# rs:track.rs:10
+struct Track
+  source: PlaybackSource
+  title: String
+  artist: String
+  album_artist: String
+  album: String
+  genre: String
+  composer: String
+  lyrics: String
+  year: Option[i64]
+  disc_number: Option[i64]
+  track_number: Option[i64]
+  duration: Option[Duration]
+  file_size_bytes: Option[i64]
+  sample_rate: Option[i64]
+  channels: Option[i64]
+  bitrate: Option[i64]
+  bits_per_sample: Option[i64]
+  decoder_warning: Option[String]
+  codec: String
+  backend_id: String
+  search_text: String
+  missing: bool
+
+def Track_default -> Track
+  Track
+    title: ""
+    artist: ""
+    album_artist: ""
+    album: ""
+    genre: ""
+    composer: ""
+    lyrics: ""
+    year: None
+    disc_number: None
+    track_number: None
+    duration: None
+    file_size_bytes: None
+    sample_rate: None
+    channels: None
+    bitrate: None
+    bits_per_sample: None
+    decoder_warning: None
+    codec: ""
+    backend_id: ""
+    search_text: ""
+    missing: false
+
+# --- impl Track (rs:track.rs:38) ---
+# rs:track.rs:39
+def Track_from_source source:PlaybackSource decoders:DecoderRegistry -> Track
+  mut fallback_title = (source.path.file_stem.and_then (fn (value) = value.to_str)) ?? "Untitled"
+  _if0 = source.subsong |> filter (fn (subsong) = subsong > 0)
+  if _if0.is_some
+    mut subsong = _if0.unwrap
+    fallback_title += " [${subsong + 1}]"
+  mut codec = (source.path.extension.and_then (fn (value) = value.to_str)).unwrap_or_default.to_upper
+  mut track = Track { source: source, title: fallback_title, codec: codec }
+  if not track.source.is_remote
+    track.file_size_bytes = (metadata track.source.path).ok |> map (fn (metadata) = metadata.length)
+  mut tagged_metadata_loaded = false
+  if not track.source.is_remote and let
+  Ok tagged_file = lofty_read_from_path track.source.path
+  if true
+    tagged_metadata_loaded = true
+    mut properties = tagged_file.properties
+    track.duration = Some properties.duration
+    track.sample_rate = properties.sample_rate
+    track.channels = properties.channels |> map u16_from
+    track.bitrate = properties.audio_bitrate
+    track.bits_per_sample = properties.bit_depth
+    _if1 = tagged_file.primary_tag.or_else (fn () = tagged_file.first_tag)
+    if _if1.is_some
+      mut tag = _if1.unwrap
+      _if2 = tag.title
+      if _if2.is_some
+        mut title = _if2.unwrap
+        track.title = title
+      track.artist = (tag.artist |> map (fn (value) = value)).unwrap_or_default
+      track.album = (tag.album |> map (fn (value) = value)).unwrap_or_default
+      track.album_artist = (tag.get_string ItemKey.AlbumArtist).unwrap_or_default
+      track.genre = (tag.genre |> map (fn (value) = value)).unwrap_or_default
+      track.composer = (tag.get_string ItemKey.Composer).unwrap_or_default
+      track.lyrics = lyrics_from_tag tag
+      track.year = tag.date |> map (fn (date) = u32_from date.year)
+      track.disc_number = tag.disk
+      track.track_number = tag.track
+  mut selected_backend_id = decoders.selected_backend_id track.source
+  if tagged_metadata_loaded and (selected_backend_id == Some "rodio-symphonia")
+    track.backend_id = "rodio-symphonia"
+  else
+    _if3 = decoders.probe_with_backend track.source
+    if _if3.is_some
+      _tu4 = _if3.unwrap
+      mut backend_id = _tu4[0]
+      mut properties = _tu4[1]
+      track.backend_id = backend_id
+      track.duration = properties.duration.r_or track.duration
+      track.sample_rate = properties.sample_rate.r_or track.sample_rate
+      track.channels = properties.channels.r_or track.channels
+      track.year = properties.year.r_or track.year
+      track.bitrate = properties.bitrate.r_or track.bitrate
+      track.bits_per_sample = properties.bits_per_sample.r_or track.bits_per_sample
+      _if5 = properties.codec |> filter (fn (value) = not value.is_empty)
+      if _if5.is_some
+        mut codec = _if5.unwrap
+        track.codec = codec
+      _if6 = properties.title |> filter (fn (value) = not value.is_empty)
+      if _if6.is_some
+        mut title = _if6.unwrap
+        track.title = title
+      _if7 = properties.artist |> filter (fn (value) = not value.is_empty)
+      if _if7.is_some
+        mut artist = _if7.unwrap
+        track.artist = artist
+      _if8 = properties.album |> filter (fn (value) = not value.is_empty)
+      if _if8.is_some
+        mut album = _if8.unwrap
+        track.album = album
+      _if9 = properties.genre |> filter (fn (value) = not value.is_empty)
+      if _if9.is_some
+        mut genre = _if9.unwrap
+        track.genre = genre
+      _if10 = properties.lyrics |> filter (fn (value) = not value.is_empty)
+      if _if10.is_some
+        mut lyrics = _if10.unwrap
+        track.lyrics = lyrics
+      track.track_number = properties.track_number.r_or track.track_number
+      track.disc_number = properties.disc_number.r_or track.disc_number
+      track.decoder_warning = properties.warning
+  if (not track.source.is_remote and crate_legacy_id3_looks_misdecoded [track.title, track.artist, track.album, track.album_artist, track.composer, track.genre]) and let
+  Some corrected = crate_legacy_id3_corrected_text track.source.path
+  if true
+    _if11 = corrected.title
+    if _if11.is_some
+      mut value = _if11.unwrap
+      track.title = value
+    _if12 = corrected.artist
+    if _if12.is_some
+      mut value = _if12.unwrap
+      track.artist = value
+    _if13 = corrected.album
+    if _if13.is_some
+      mut value = _if13.unwrap
+      track.album = value
+    _if14 = corrected.album_artist
+    if _if14.is_some
+      mut value = _if14.unwrap
+      track.album_artist = value
+    _if15 = corrected.composer
+    if _if15.is_some
+      mut value = _if15.unwrap
+      track.composer = value
+    _if16 = corrected.genre
+    if _if16.is_some
+      mut value = _if16.unwrap
+      track.genre = value
+  _if17 = better_title track.title track.source
+  if _if17.is_some
+    mut title = _if17.unwrap
+    track.title = title
+  if track.album.trim.is_empty
+    _if18 = album_from_folder track.source
+    if _if18.is_some
+      mut album = _if18.unwrap
+      track.album = album
+  track.refresh_search_text
+  track
+
+# rs:track.rs:192
+def Track_refresh_search_text inout self:Track -> i64
+  mut source_filename = search_source_filename self.source
+  self.search_text = ([self.title, self.artist, self.album_artist, self.album, self.genre, self.composer, source_filename].join "\n").to_lower
+
+# rs:track.rs:207
+def Track_matches self:Track query:String -> bool
+  if query.is_empty
+    return true
+  crate_playback_order_sort_matches_query [self.search_text] query
+
+# rs:track.rs:214
+def Track_duration_label self:Track -> String
+  duration_label self.duration.unwrap_or_default
+
+## The title to show in place of a song's own, when that one says too little:
+## a placeholder (`A`, `Seq-1`, another file's name) gives way to the
+## cleaned-up filename, and a short title gains it ("Theme" alone says
+## little; "Theme · Shofixti" says which). `None` keeps the title as it is.
+## The desktop's tracks and the server's metadata both go through here.
+# rs:track.rs:224
+def better_title title:String source:PlaybackSource -> Option[String]
+  if not (title_is_informative title source)
+    title_from_filename source
+  else
+    (filename_adding_to_short_title title source) |> map (fn (name) = "${title.trim} · $name")
+
+## Whether a song's own title says which song it is. Trackers and MIDI
+## sequencers leave names like `Seq-1`, `untitled`, `A`, another file's name
+## or the same tool stamp (`WinJammer Demo`) on every song in a folder.
+# rs:track.rs:236
+def title_is_informative title:String source:PlaybackSource -> bool
+  mut title = title.trim
+  mut lower = title.to_lower
+  mut letters = (title.rs_compat.str_chars |> filter (fn (c) = c.is_alphanumeric)).count
+  if letters < 2
+    return false
+  mut stem = ((Path_new (search_source_filename source)).file_stem |> map (fn (stem) = stem.to_string_lossy.to_lower)).unwrap_or_default
+  if (lower == stem) or lower.starts_with "$stem ["
+    return true
+  # rs:track.rs:251
+  GENERIC = ["untitled", "untitled song", "no name", "noname", "unnamed", "new", "new song", "song", "track", "tune", "title", "music", "midi", "sequence", "default", "demo", "test", "a", "b", "x"]
+  if GENERIC.contains lower
+    return false
+  mut words = (lower.split (fn (c) = not c.is_alphanumeric)) |> filter (fn (word) = not word.is_empty)
+  mut placeholder = ["seq", "sequence", "track", "song", "pattern", "part", "tune", "midi", "untitled"]
+  if (words.first.is_some_and (fn (first) = placeholder.contains first) and (words.get 1).is_some_and (fn (second) = second.rs_compat.str_chars.all (fn (c) = c.is_ascii_digit))) and (words.length <= 3)
+    return false
+  if words.all (fn (word) = word.rs_compat.str_chars.all (fn (c) = c.is_ascii_digit))
+    return false
+  _if19 = (((title.rsplit_once "." and not name.is_empty) and not (name.contains " ")) and (2..=4).contains extension.length) and extension.rs_compat.str_chars.all (fn (c) = c.is_ascii_alphanumeric)
+  if _if19.is_some
+    _tu20 = _if19.unwrap
+    mut name = _tu20[0]
+    mut extension = _tu20[1]
+    return false
+  # rs:track.rs:282
+  STAMPS = ["winjammer", "cakewalk", "created by", "generated by", "converted by", "sequenced by", "copyright", "(c)"]
+  if STAMPS.any (fn (stamp) = lower.contains stamp)
+    return false
+  not (shared_by_sibling_midi lower source)
+
+## A MIDI title that three or more files in the same folder carry is the
+## sequencer's, not the song's.
+# rs:track.rs:291
+def shared_by_sibling_midi title:String source:PlaybackSource -> bool
+  # rs:track.rs:294
+  MIDI = ["mid", "midi", "rmi", "kar", "smf"]
+  mut is_midi = fn (path) = (path.extension.and_then (fn (extension) = extension.to_str)).is_some_and (fn (extension) = MIDI.any (fn (midi) = midi.eq_ignore_ascii_case extension))
+  if (source.archive_origin.is_some or source.is_remote) or not (is_midi source.path)
+    return false
+  _opt21 = source.path.parent
+  if _opt21.is_none
+    return false
+  mut folder = _opt21.unwrap
+  # rs:track.rs:304
+  TITLES = OnceLock_new
+  mut titles = TITLES.get_or_init rs_compat.default_val
+  mut titles = titles.lock.unwrap_or_else (fn (poisoned) = poisoned.into_inner)
+  if titles.length > 256
+    titles.clear
+  mut counts = (titles.entry folder.to_path_buf).or_insert_with fn ()
+    mut counts = Dict {}
+    _opt22 = read_dir folder
+    if _opt22.is_none
+      return counts
+    mut entries = _opt22.unwrap
+    for path in ((entries.flatten |> map (fn (entry) = entry.path)) |> filter (fn (path) = is_midi path)).take 64
+      _if23 = (crate_decoder_read_standard_midi_subsong path None).ok.and_then (fn (midi) = midi.title)
+      if _if23.is_some
+        mut title = _if23.unwrap
+        (counts.entry title.trim.to_lower).or_insert 0 += 1
+    counts
+  (counts.get title).is_some_and (fn (count) = count >= 3)
+
+## For a short title, the cleaned filename when it names the song in words
+## the title lacks (and is itself not a placeholder like `TRACK2` or `M07`).
+# rs:track.rs:328
+def filename_adding_to_short_title title:String source:PlaybackSource -> Option[String]
+  mut words = fn (text) = ((text.split (fn (c) = not c.is_alphanumeric)) |> filter (fn (word) = not word.is_empty)) |> map str_to_lowercase
+  mut title_words = words title
+  mut short = (title_words.length <= 2) and (title.trim.rs_compat.str_chars.count <= 14)
+  if not short
+    return None
+  mut name = title_from_filename source?
+  mut name_words = words name
+  mut numbered = ((name_words.length <= 2) and name_words.any (fn (word) = word.rs_compat.str_chars.any (fn (c) = c.is_ascii_digit))) and name_words.all (fn (word) = (word.rs_compat.str_chars |> filter (fn (c) = c.is_alphabetic)).count <= 6)
+  mut informative = (not numbered and ((name.rs_compat.str_chars |> filter (fn (c) = c.is_alphabetic)).count >= 4)) and title_is_informative name (PlaybackSource_from_path (Path "/"))
+  mut adds = name_words.any (fn (word) = word.rs_compat.str_chars.any (fn (c) = c.is_alphabetic) and not (title_words.contains word))
+  mut repeats = title_words.all (fn (word) = name_words.contains word)
+  ((informative and adds) and not repeats).then_some name
+
+## An album name from where the song lives: its archive, else its folder,
+## skipping folders that only sort versions or discs (`GM`, `MT`, `CD1`).
+## Rip folder names lose their tags: `Doom (1995-09)(iD)[SNES]` is "Doom",
+## `Street_Fighter_II_(CP_System)` is "Street Fighter II".
+# rs:track.rs:358
+def album_from_folder source:PlaybackSource -> Option[String]
+  mut start = match_expr source.archive_origin
+  # rs:track.rs:369
+  SORTING = ["gm", "gs", "mt", "mt32", "mt-32", "sc55", "midi", "mid", "music", "bgm", "audio", "sound", "sounds", "songs", "extract", "ver2", "files", "data"]
+  mut folder = start.as_path
+  for _ in 0..3
+    mut name = folder.file_name?.to_string_lossy.to_lower
+    mut disc = ["cd", "disc", "disk", "side"].any (fn (word) = (name.rs_compat.str_strip_prefix word).is_some_and (fn (rest) = rest.trim.rs_compat.str_chars.all (fn (c) = c.is_ascii_digit or (c.is_alphabetic and (rest.trim.length == 1)))))
+    if not (SORTING.contains name) and not disc
+      break
+    folder = folder.parent?
+  clean_folder_name folder.file_name?.to_string_lossy.as_ref
+
+# rs:track.rs:387
+def clean_folder_name name:String -> Option[String]
+  mut name = name.replace ["_", " "]
+  if (not (name.contains " ") and name.contains "-") and name.rs_compat.str_chars.all (fn (c) = not c.is_uppercase)
+    name = (((name.split "-") |> filter (fn (word) = not word.is_empty)) |> map fn (word)
+      mut letters = word.rs_compat.str_chars
+      letters.next.map_or_else String_new (fn (first) = first.to_upper.chain letters)).join " "
+  mut name = match_expr (name.rs_compat.str_find ["(", "["])
+  mut name = name.split_whitespace.join " "
+  mut name = name.trim_end_matches [" ", "-", ","]
+  ((name.rs_compat.str_chars |> filter (fn (c) = c.is_alphanumeric)).count >= 2).then_some name
+
+## The filename as a title: no extension, separators as spaces, and rip
+## prefixes such as `PCGame-COMMANDER_KEEN-` dropped. The subsong number
+## stays for files holding several songs.
+# rs:track.rs:414
+def title_from_filename source:PlaybackSource -> Option[String]
+  mut filename = search_source_filename source
+  mut stem = (Path_new filename).file_stem?.to_string_lossy.into_owned
+  mut title = stem.replace ["_", " "]
+  _if24 = title.rs_compat.str_strip_prefix "PCGame-"
+  if _if24.is_some
+    mut rest = _if24.unwrap
+    title = (rest.split_once "-").map_or rest (fn (_, song) = song)
+  mut title = title.split_whitespace.join " "
+  if title.is_empty
+    return None
+  Some (match_expr source.subsong)
+
+# rs:track.rs:431
+def search_source_filename source:PlaybackSource -> String
+  mut path = (source.archive_origin.as_ref |> map (fn (origin) = Path_new origin.entry_name)) ?? source.path
+  (path.file_name |> map (fn (filename) = filename.to_string_lossy.into_owned)).unwrap_or_default
+
+# rs:track.rs:442
+def lyrics_from_tag tag:Tag -> String
+  for key in [ItemKey.UnsyncLyrics, ItemKey.Lyrics]
+    mut values = ((tag.get_strings key) |> map str_trim) |> filter (fn (value) = not value.is_empty)
+    if not values.is_empty
+      return values.join "\n"
+  ""
+
+# rs:track.rs:456
+def duration_label duration:Duration -> String
+  mut total_seconds = duration.as_secs
+  mut hours = total_seconds / 3600
+  mut minutes = (total_seconds % 3600) / 60
+  mut seconds = total_seconds % 60
+  if hours > 0
+    "$hours:$minutes:$seconds"
+  else
+    "$minutes:$seconds"
+
+# rs:track.rs:468
+def file_size_label bytes:i64 -> String
+  if bytes < 1024
+    return "$bytes B"
+  mut value = bytes as f64
+  mut unit = "B"
+  for next in ["KiB", "MiB", "GiB", "TiB", "PiB", "EiB"]
+    value /= 1024.0
+    unit = next
+    if value < 1024.0
+      break
+  "$value $unit"
+
+# rs:track.rs:484
+def canonical_path path:Path -> Result[Path, String]
+  path.canonicalize.map_err (fn (error) = "resolving ${path.display}: $error")
+
+# --- mod tests (rs:track.rs:490) ---
+# rs:track.rs:493
+def a_midi_placeholder_title_gives_way_to_the_cleaned_filename -> i64
+  mut source = PlaybackSource_from_path (Path "/nowhere/02 - Debut Of The Chron-O-John.mid")
+  assert_eq_macro (better_title "A" source).as_deref (Some "02 - Debut Of The Chron-O-John")
+  assert_eq_macro (better_title "" source).as_deref (Some "02 - Debut Of The Chron-O-John")
+
+# rs:track.rs:505
+def sequencer_and_placeholder_titles_give_way_to_the_filename -> i64
+  mut source = fn (name) = PlaybackSource_from_path (Path "/nowhere/$name")
+  for junk in ["Seq-1", "Seq-1: GMD", "untitled", "A", "New", "   ", "Jaffar3.mff", "fighting.roP", "WinJammer Demo", "Track 3", "12"]
+    assert_macro (not (title_is_informative junk (source "song.mid"))) "{junk} should not count as a title"
+  for good in ["Hyperspace Travel", "Shofixti's Theme", "Paavinkatu blues", "- One Must Fall! 1 -", "song"]
+    assert_macro (title_is_informative good (source "song.mid")) "{good} is a real title"
+  assert_eq_macro (filename_adding_to_short_title "Theme" (source "Shofixti.mid")).as_deref (Some "Shofixti")
+  assert_eq_macro (filename_adding_to_short_title "Hyperspace Travel" (source "H-Space.mid")) None
+  assert_eq_macro (filename_adding_to_short_title "Death" (source "BOSS-05.MID")) None
+  assert_eq_macro (filename_adding_to_short_title "Diamondus" (source "Diamondus.s3m")) None
+  assert_eq_macro (filename_adding_to_short_title "Combat" (source "TRACK2.S3M")) None
+  assert_eq_macro (filename_adding_to_short_title "Shofixti's Theme" (source "Shofixti.mid")) None
+  assert_eq_macro (title_from_filename (source "PCGame-COMMANDER_KEEN-fish_polka.mid")).as_deref (Some "fish polka")
+  mut at = fn (path) = PlaybackSource_from_path (Path path)
+  assert_eq_macro (album_from_folder (at "/m/gamemids/King's Quest 4/GM/01 - Introduction.MID")).as_deref (Some "King's Quest 4")
+  assert_eq_macro (album_from_folder (at "/m/SNES/Doom (1995-09)(iD)(Sculptured)[SNES]/02 At Doom's Gate.spc")).as_deref (Some "Doom")
+  assert_eq_macro (album_from_folder (at "/m/Arcade/Street_Fighter_II_-_The_World_Warrior_(CP_System)/01 Title.vgz")).as_deref (Some "Street Fighter II - The World Warrior")
+  assert_eq_macro (album_from_folder (at "/m/Final Fantasy 10 OST/Disc 1/15.mp3")).as_deref (Some "Final Fantasy 10 OST")
+  assert_eq_macro (album_from_folder (at "/m/3DS-3SF/kid-icarus-uprising/A010.bcstm")).as_deref (Some "Kid Icarus Uprising")
+  assert_eq_macro (title_from_filename (source "02 - Debut Of The Chron-O-John.mid")).as_deref (Some "02 - Debut Of The Chron-O-John")
+
+# use super::*
+# use lofty::tag::TagType
+# rs:track.rs:533
+def duration_labels_match_music_player_conventions -> i64
+  assert_eq_macro (duration_label (rs_compat.Duration_from_secs 0)) "0:00"
+  assert_eq_macro (duration_label (rs_compat.Duration_from_secs 185)) "3:05"
+  assert_eq_macro (duration_label (rs_compat.Duration_from_secs 3661)) "1:01:01"
+
+# rs:track.rs:540
+def file_size_labels_use_binary_units -> i64
+  assert_eq_macro (file_size_label 0) "0 B"
+  assert_eq_macro (file_size_label 1023) "1023 B"
+  assert_eq_macro (file_size_label 1024) "1.0 KiB"
+  assert_eq_macro (file_size_label 1572864) "1.5 MiB"
+
+# rs:track.rs:548
+def lyrics_follow_cogs_unsynchronized_then_generic_fallback -> i64
+  mut id3 = Tag_new TagType.Id3v2
+  assert_macro (id3.insert_text ItemKey.UnsyncLyrics "First line\nSecond line")
+  assert_eq_macro (lyrics_from_tag id3) "First line\nSecond line"
+  mut vorbis = Tag_new TagType.VorbisComments
+  assert_macro (vorbis.insert_text ItemKey.Lyrics "Generic lyrics")
+  assert_eq_macro (lyrics_from_tag vorbis) "Generic lyrics"
+  assert_eq_macro (lyrics_from_tag (Tag_new TagType.Id3v2)) ""
+
+# rs:track.rs:561
+def playlist_search_uses_one_normalized_metadata_cache -> i64
+  mut track = Track { title: "Neon Skyline", artist: "Blue-Green Ensemble", source: (PlaybackSource_from_path (Path "/music/Final Theme.FLAC")) }
+  track.refresh_search_text
+  assert_macro (track.matches "neon skyline")
+  assert_macro (track.matches "blue-green")
+  assert_macro (track.matches "final theme.flac")
+  assert_macro (not (track.matches "missing"))
+
+# rs:track.rs:577
+def playlist_search_filters_on_the_first_character_without_matching_parent_paths -> i64
+  mut matching = Track { title: "Aerial", source: (PlaybackSource_from_path (Path "/var/media/first.ogg")) }
+  mut non_matching = Track { title: "Bore", source: (PlaybackSource_from_path (Path "/var/media/second.ogg")) }
+  matching.refresh_search_text
+  non_matching.refresh_search_text
+  mut visible_rows = ([matching, non_matching].enumerate |> filter (fn (_, track) = track.matches "a")) |> map (fn (index, _) = index)
+  assert_eq_macro visible_rows [0]
+

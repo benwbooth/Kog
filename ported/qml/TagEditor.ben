@@ -1,0 +1,423 @@
+## Auto-ported from TagEditor.qml via ben-port (QML -> BenUI).
+import ui
+
+# pragma ComponentBehavior : Bound
+# qml_import QtQuick
+# qml_import QtQuick . Controls
+# qml_import QtQuick . Layouts
+# qml:TagEditor.qml:7 (Window)
+ui.Window
+  palette:
+    # qml:TagEditor.qml:8 (KogPalette)
+    ui.KogPalette
+  id = root
+  mut app: Any = None
+  width = 790
+  height = 690
+  minimumWidth = 650
+  minimumHeight = 560
+  title = qsTr("Edit Tags — Kog")
+  color = palette.window
+  mut rowIndices: String = ""
+  mut snapshot: Any = ({ }
+  mut dirty: bool = false
+  mut artworkAction: String = "keep"
+  mut artworkPath: String = ""
+  mut artworkUri: String = ""
+  mut artworkDescription: String = ""
+  mut errorText: String = "" component
+  EditorField:
+    # qml:TagEditor.qml:29 (RowLayout)
+    ui.Row
+      id = editorField
+      mut label: String = None
+      mut fieldKey: String = None
+      mut numeric: bool = false
+      mut mixed: bool = false
+      mut changed: bool = false
+      mut text: Any = input.text
+      Layout.fillWidth = true
+      spacing = 10
+      # qml:TagEditor.qml:42
+      def load value:Any -> Any
+        { changed = false mixed = value ? value.mixed : false input.text = value ? value.value : "" }
+      # qml:TagEditor.qml:48
+      def addEdit target:Any -> Any
+        { if(changed) target[fieldKey] = input.text }
+      # qml:TagEditor.qml:53 (Label)
+      ui.Label
+        Layout.preferredWidth = editorField.label.length > 0 ? 104 : 0
+        visible = editorField.label.length > 0
+        horizontalAlignment = Text.AlignRight
+        text = editorField.label
+        color = root.palette.windowText
+      # qml:TagEditor.qml:61 (TextField)
+      ui.TextField
+        id = input
+        Layout.fillWidth = true
+        selectByMouse = true
+        placeholderText = editorField.mixed ? qsTr("Multiple values") : ""
+        inputMethodHints = editorField.numeric ?
+        Qt.ImhDigitsOnly = Qt.ImhNoPredictiveText
+        validator:
+          # qml:TagEditor.qml:70 (RegularExpressionValidator)
+          ui.RegularExpressionValidator
+            regularExpression = editorField.numeric ? / ^ $ | ^[1 - 9][0 - 9] { 0, 9 }
+            / = / ^.* $ /
+        onTextEdited = { editorField.changed = true editorField.mixed = false root.dirty = true root.errorText = "" }
+        Accessible.name = editorField.label
+  EditorArea:
+    # qml:TagEditor.qml:83 (ColumnLayout)
+    ui.Column
+      id = editorArea
+      mut label: String = None
+      mut fieldKey: String = None
+      mut mixed: bool = false
+      mut changed: bool = false
+      mut text: Any = input.text
+      Layout.fillWidth = true
+      spacing = 5
+      # qml:TagEditor.qml:95
+      def load value:Any -> Any
+        { changed = false mixed = value ? value.mixed : false input.text = value ? value.value : "" }
+      # qml:TagEditor.qml:101
+      def addEdit target:Any -> Any
+        { if(changed) target[fieldKey] = input.text }
+      # qml:TagEditor.qml:106 (Label)
+      ui.Label
+        text = editorArea.label
+        color = root.palette.windowText
+        font.bold = true
+      # qml:TagEditor.qml:111 (ScrollView)
+      ui.Scroll
+        Layout.fillWidth = true
+        Layout.preferredHeight = 112
+        clip = true
+        # qml:TagEditor.qml:116 (TextArea)
+        ui.TextArea
+          id = input
+          wrapMode = TextEdit.Wrap
+          selectByMouse = true
+          placeholderText = editorArea.mixed ? qsTr("Multiple values") : ""
+          onTextChanged = { if(activeFocus) { editorArea.changed = true editorArea.mixed = false root.dirty = true root.errorText = "" } }
+          Accessible.name = editorArea.label
+  # qml:TagEditor.qml:135
+  def errorResult message:Any -> Any
+    { return { ok : false, error : message } }
+  # qml:TagEditor.qml:139
+  def parseResult value:Any -> Any
+    { try { return JSON.parse(value) } catch(error) { return errorResult(qsTr("Kog returned an invalid tag response.")) } }
+  # qml:TagEditor.qml:147
+  def openForRows rows:Any -> Any
+    { rowIndices = rows.join(",") errorText = "" const result = parseResult(app.tag_editor_data(rowIndices)) if(!result.ok) { errorText = result.error or qsTr("These tracks cannot be edited.") snapshot =({ ok : false, summary : qsTr("Tag editing unavailable"), location : "", artwork :({ state : "none" }) }) dirty = false artworkAction = "keep" artworkPath = "" artworkUri = "" artworkDescription = "" show() requestActivate() return } loadSnapshot(result) show() raise() requestActivate() }
+  # qml:TagEditor.qml:174
+  def loadSnapshot result:Any -> Any
+    { snapshot = result titleField.load(result.fields.title) artistField.load(result.fields.artist) albumArtistField.load(result.fields.albumArtist) albumField.load(result.fields.album) composerField.load(result.fields.composer) genreField.load(result.fields.genre) dateField.load(result.fields.year) trackField.load(result.fields.trackNumber) trackTotalField.load(result.fields.trackTotal) discField.load(result.fields.discNumber) discTotalField.load(result.fields.discTotal) commentField.load(result.fields.comment) lyricsField.load(result.fields.lyrics) artworkAction = "keep" artworkPath = "" artworkUri = result.artwork.uri or "" artworkDescription = result.artwork.description or "" dirty = false errorText = "" }
+  # qml:TagEditor.qml:197
+  def chooseArtwork -> Any
+    { const result = parseResult(app.choose_tag_artwork()) if(result.cancelled) return if(!result.ok) { errorText = result.error or qsTr("The artwork could not be loaded.") return } artworkAction = "replace" artworkPath = result.path artworkUri = result.uri artworkDescription = result.description errorText = "" dirty = true }
+  # qml:TagEditor.qml:213
+  def removeArtwork -> Any
+    { artworkAction = "remove" artworkPath = "" artworkUri = "" artworkDescription = qsTr("Cover artwork will be removed") errorText = "" dirty = true }
+  # qml:TagEditor.qml:222
+  def save -> Any
+    { const fields =({ }) titleField.addEdit(fields) artistField.addEdit(fields) albumArtistField.addEdit(fields) albumField.addEdit(fields) composerField.addEdit(fields) genreField.addEdit(fields) dateField.addEdit(fields) trackField.addEdit(fields) trackTotalField.addEdit(fields) discField.addEdit(fields) discTotalField.addEdit(fields) commentField.addEdit(fields) lyricsField.addEdit(fields) const request = { fields : fields } if(artworkAction != = "keep") request.artwork = { action : artworkAction, path : artworkPath } const result = parseResult(app.save_tags(rowIndices, JSON.stringify(request))) if(!result.ok) { errorText = result.error or qsTr("The tags could not be saved.") const refreshed = parseResult(app.tag_editor_data(rowIndices)) if(refreshed.ok) loadSnapshot(refreshed) errorText = result.error or qsTr("The tags could not be saved.") return } dirty = false close() }
+  # qml:TagEditor.qml:253 (Shortcut)
+  ui.Shortcut
+    sequence = StandardKey.Save
+    enabled = root.visible and root.snapshot.ok == = true and root.dirty
+    onActivated = root.save()
+  # qml:TagEditor.qml:258 (Shortcut)
+  ui.Shortcut
+    sequence = "Escape"
+    enabled = root.visible
+    onActivated = root.close()
+  # qml:TagEditor.qml:264 (ColumnLayout)
+  ui.Column
+    anchors.fill = parent
+    spacing = 0
+    # qml:TagEditor.qml:268 (Pane)
+    ui.Pane
+      Layout.fillWidth = true
+      padding = 18
+      # qml:TagEditor.qml:272 (RowLayout)
+      ui.Row
+        anchors.fill = parent
+        spacing = 14
+        # qml:TagEditor.qml:276 (Rectangle)
+        ui.Rect
+          Layout.preferredWidth = 46
+          Layout.preferredHeight = 46
+          radius = 8
+          color = root.palette.alternateBase
+          border.color = root.palette.mid
+          # qml:TagEditor.qml:283 (Label)
+          ui.Label
+            anchors.centerIn = parent
+            text = "♫"
+            font.pixelSize = 25
+            color = root.palette.highlight
+        # qml:TagEditor.qml:290 (ColumnLayout)
+        ui.Column
+          Layout.fillWidth = true
+          spacing = 2
+          # qml:TagEditor.qml:293 (Label)
+          ui.Label
+            Layout.fillWidth = true
+            text = root.snapshot.summary or qsTr("Edit Tags")
+            font.pixelSize = 20
+            font.bold = true
+            elide = Text.ElideRight
+          # qml:TagEditor.qml:300 (Label)
+          ui.Label
+            Layout.fillWidth = true
+            text = root.snapshot.location or ""
+            color = root.palette.placeholderText
+            elide = Text.ElideMiddle
+    # qml:TagEditor.qml:310 (Rectangle)
+    ui.Rect
+      Layout.fillWidth = true
+      Layout.preferredHeight = 1
+      color = root.palette.mid
+    # qml:TagEditor.qml:316 (ScrollView)
+    ui.Scroll
+      Layout.fillWidth = true
+      Layout.fillHeight = true
+      clip = true
+      contentWidth = availableWidth
+      # qml:TagEditor.qml:322 (ColumnLayout)
+      ui.Column
+        x = 22
+        width = parent.width - 44
+        spacing = 18
+        # qml:TagEditor.qml:327 (Label)
+        ui.Label
+          Layout.fillWidth = true
+          visible = root.errorText.length > 0
+          text = root.errorText
+          wrapMode = Text.Wrap
+          color = root.palette.brightText
+          background:
+            # qml:TagEditor.qml:333 (Rectangle)
+            ui.Rect
+              color = Qt.tint(root.palette.highlight, "#35ff3b30")
+              radius = 6
+              border.color = root.palette.highlight
+          leftPadding = 12
+          rightPadding = 12
+          topPadding = 9
+          bottomPadding = 9
+        # qml:TagEditor.qml:344 (GridLayout)
+        ui.Grid
+          Layout.fillWidth = true
+          visible = root.snapshot.ok == = true
+          columns = root.width >= 760 ? 2 : 1
+          columnSpacing = 18
+          rowSpacing = 9
+          # qml:TagEditor.qml:351 (GroupBox)
+          ui.GroupBox
+            title = qsTr("Track")
+            Layout.fillWidth = true
+            Layout.alignment = Qt.AlignTop
+            # qml:TagEditor.qml:356 (ColumnLayout)
+            ui.Column
+              anchors.fill = parent
+              spacing = 8
+              # qml:TagEditor.qml:359 (EditorField)
+              ui.EditorField
+                id = titleField
+                label = qsTr("Title")
+                fieldKey = "title"
+              # qml:TagEditor.qml:360 (EditorField)
+              ui.EditorField
+                id = artistField
+                label = qsTr("Artist")
+                fieldKey = "artist"
+              # qml:TagEditor.qml:361 (EditorField)
+              ui.EditorField
+                id = composerField
+                label = qsTr("Composer")
+                fieldKey = "composer"
+              # qml:TagEditor.qml:362 (EditorField)
+              ui.EditorField
+                id = genreField
+                label = qsTr("Genre")
+                fieldKey = "genre"
+              # qml:TagEditor.qml:363 (EditorField)
+              ui.EditorField
+                id = dateField
+                label = qsTr("Date")
+                fieldKey = "year"
+              # qml:TagEditor.qml:364 (RowLayout)
+              ui.Row
+                Layout.fillWidth = true
+                spacing = 10
+                # qml:TagEditor.qml:367 (Label)
+                ui.Label
+                  Layout.preferredWidth = 104
+                  horizontalAlignment = Text.AlignRight
+                  text = qsTr("Track")
+                # qml:TagEditor.qml:372 (EditorField)
+                ui.EditorField
+                  id = trackField
+                  Layout.fillWidth = true
+                  label = ""
+                  fieldKey = "trackNumber"
+                  numeric = true
+                # qml:TagEditor.qml:379 (Label)
+                ui.Label
+                  text = qsTr("of")
+                # qml:TagEditor.qml:380 (EditorField)
+                ui.EditorField
+                  id = trackTotalField
+                  Layout.fillWidth = true
+                  label = ""
+                  fieldKey = "trackTotal"
+                  numeric = true
+              # qml:TagEditor.qml:388 (RowLayout)
+              ui.Row
+                Layout.fillWidth = true
+                spacing = 10
+                # qml:TagEditor.qml:391 (Label)
+                ui.Label
+                  Layout.preferredWidth = 104
+                  horizontalAlignment = Text.AlignRight
+                  text = qsTr("Disc")
+                # qml:TagEditor.qml:396 (EditorField)
+                ui.EditorField
+                  id = discField
+                  Layout.fillWidth = true
+                  label = ""
+                  fieldKey = "discNumber"
+                  numeric = true
+                # qml:TagEditor.qml:403 (Label)
+                ui.Label
+                  text = qsTr("of")
+                # qml:TagEditor.qml:404 (EditorField)
+                ui.EditorField
+                  id = discTotalField
+                  Layout.fillWidth = true
+                  label = ""
+                  fieldKey = "discTotal"
+                  numeric = true
+          # qml:TagEditor.qml:415 (ColumnLayout)
+          ui.Column
+            Layout.fillWidth = true
+            Layout.alignment = Qt.AlignTop
+            spacing = 14
+            # qml:TagEditor.qml:420 (GroupBox)
+            ui.GroupBox
+              title = qsTr("Album")
+              Layout.fillWidth = true
+              # qml:TagEditor.qml:424 (ColumnLayout)
+              ui.Column
+                anchors.fill = parent
+                spacing = 8
+                # qml:TagEditor.qml:427 (EditorField)
+                ui.EditorField
+                  id = albumField
+                  label = qsTr("Album")
+                  fieldKey = "album"
+                # qml:TagEditor.qml:428 (EditorField)
+                ui.EditorField
+                  id = albumArtistField
+                  label = qsTr("Album Artist")
+                  fieldKey = "albumArtist"
+            # qml:TagEditor.qml:432 (GroupBox)
+            ui.GroupBox
+              title = qsTr("Cover Artwork")
+              Layout.fillWidth = true
+              # qml:TagEditor.qml:436 (ColumnLayout)
+              ui.Column
+                anchors.fill = parent
+                spacing = 9
+                # qml:TagEditor.qml:440 (Rectangle)
+                ui.Rect
+                  Layout.alignment = Qt.AlignHCenter
+                  Layout.preferredWidth = 170
+                  Layout.preferredHeight = 170
+                  radius = 8
+                  color = root.palette.alternateBase
+                  border.color = root.palette.mid
+                  clip = true
+                  # qml:TagEditor.qml:449 (Image)
+                  ui.Image
+                    anchors.fill = parent
+                    anchors.margins = 1
+                    source = root.artworkUri
+                    fillMode = Image.PreserveAspectFit
+                    asynchronous = true
+                    visible = root.artworkUri.length > 0
+                  # qml:TagEditor.qml:457 (Label)
+                  ui.Label
+                    anchors.centerIn = parent
+                    width = parent.width - 24
+                    visible = root.artworkUri.length == = 0
+                    text = root.snapshot.artwork and root.snapshot.artwork.state == = "mixed" ? qsTr("Different covers") : qsTr("No cover")
+                    horizontalAlignment = Text.AlignHCenter
+                    color = root.palette.placeholderText
+                    font.pixelSize = 15
+                # qml:TagEditor.qml:470 (Label)
+                ui.Label
+                  Layout.fillWidth = true
+                  text = root.artworkDescription
+                  color = root.palette.placeholderText
+                  horizontalAlignment = Text.AlignHCenter
+                  elide = Text.ElideRight
+                # qml:TagEditor.qml:477 (RowLayout)
+                ui.Row
+                  Layout.alignment = Qt.AlignHCenter
+                  # qml:TagEditor.qml:479 (Button)
+                  ui.Button
+                    text = qsTr("Choose…")
+                    icon.name = "image-x-generic"
+                    onClicked = root.chooseArtwork()
+                  # qml:TagEditor.qml:484 (Button)
+                  ui.Button
+                    text = qsTr("Remove")
+                    icon.name = "edit-delete"
+                    enabled = root.artworkUri.length > 0 or(root.snapshot.artwork != = undefined and root.snapshot.artwork != = null and root.snapshot.artwork.state != = "none")
+                    onClicked = root.removeArtwork()
+        # qml:TagEditor.qml:499 (EditorArea)
+        ui.EditorArea
+          id = commentField
+          visible = root.snapshot.ok == = true
+          label = qsTr("Comment")
+          fieldKey = "comment"
+        # qml:TagEditor.qml:505 (EditorArea)
+        ui.EditorArea
+          id = lyricsField
+          visible = root.snapshot.ok == = true
+          label = qsTr("Lyrics")
+          fieldKey = "lyrics"
+        # qml:TagEditor.qml:511 (Item)
+        ui.Box
+          Layout.preferredHeight = 4
+    # qml:TagEditor.qml:515 (Rectangle)
+    ui.Rect
+      Layout.fillWidth = true
+      Layout.preferredHeight = 1
+      color = root.palette.mid
+    # qml:TagEditor.qml:521 (Pane)
+    ui.Pane
+      Layout.fillWidth = true
+      padding = 12
+      # qml:TagEditor.qml:525 (RowLayout)
+      ui.Row
+        anchors.fill = parent
+        # qml:TagEditor.qml:527 (Label)
+        ui.Label
+          Layout.fillWidth = true
+          text = root.dirty ? qsTr("Unsaved changes") : qsTr("Only fields you change are written")
+          color = root.palette.placeholderText
+        # qml:TagEditor.qml:534 (Button)
+        ui.Button
+          text = qsTr("Cancel")
+          onClicked = root.close()
+        # qml:TagEditor.qml:538 (Button)
+        ui.Button
+          text = qsTr("Save")
+          icon.name = "document-save"
+          enabled = root.snapshot.ok == = true and root.dirty and root.errorText.length == = 0
+          highlighted = true
+          onClicked = root.save()

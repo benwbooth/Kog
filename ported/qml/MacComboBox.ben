@@ -1,0 +1,102 @@
+## Auto-ported from MacComboBox.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls . Basic
+# qml_import QtQuick . Shapes
+# qml:MacComboBox.qml:10 (ComboBox)
+ui.Select
+  id = box
+  mut dark: Any = pop.dark
+  mut accent: Any = pop.accent
+  st: MacMenuStyle = pop.macStyle
+  implicitHeight = Math.round(22 * st.pt)
+  implicitWidth = Math.max(Math.round(90 * st.pt), implicitContentWidth + leftPadding + rightPadding)
+  leftPadding = Math.round(9 * st.pt)
+  rightPadding = Math.round(24 * st.pt)
+  font.family = st.family
+  font.pixelSize = st.fontSize
+  delegate:
+    # qml:MacComboBox.qml:21 (MacComboItem)
+    ui.MacComboItem
+      combo = box
+  popup:
+    # qml:MacComboBox.qml:22 (MacComboPopup)
+    ui.MacComboPopup
+      id = pop
+      combo = box
+  background:
+    # qml:MacComboBox.qml:23 (Rectangle)
+    ui.Rect
+      radius = Math.round(6 * box.st.pt)
+      color = box.st.dark ? Qt.rgba(1, 1, 1, box.pressed ? 0.20 : box.hovered ? 0.16 : 0.12) :(box.pressed ? Qt.rgba(0, 0, 0, 0.06) : "#ffffff")
+      border.width = 1
+      border.color = box.st.dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.14)
+      opacity = box.enabled ? 1 : 0.5
+  contentItem:
+    # qml:MacComboBox.qml:31 (Text)
+    ui.Label
+      text = box.displayText
+      color = box.enabled ? box.st.fg : box.st.fgDisabled
+      font.family = box.st.family
+      font.pixelSize = box.st.fontSize
+      font.letterSpacing = box.st.letterSpacing
+      verticalAlignment = Text.AlignVCenter
+      elide = Text.ElideRight
+      textFormat = Text.PlainText
+      renderType = Text.NativeRendering
+      transform:
+        # qml:MacComboBox.qml:41 (Translate)
+        ui.Translate
+          x = 0.001
+          y = 0.001
+  indicator:
+    # qml:MacComboBox.qml:44 (Rectangle)
+    ui.Rect
+      x = box.width - width - 3
+      y = (box.height - height) / 2
+      width = Math.round(16 * box.st.pt)
+      height = box.height - 6
+      radius = Math.round(4 * box.st.pt)
+      color = box.st.accent
+      opacity = box.enabled ? 1 : 0.5
+      # qml:MacComboBox.qml:52 (Shape)
+      ui.Shape
+        anchors.centerIn = parent
+        width = 7
+        height = 11
+        preferredRendererType = Shape.CurveRenderer
+        # qml:MacComboBox.qml:56 (ShapePath)
+        ui.ShapePath
+          strokeColor = "#ffffff"
+          strokeWidth = 1.5
+          fillColor = "transparent"
+          capStyle = ShapePath.RoundCap
+          joinStyle = ShapePath.RoundJoin
+          startX = 0.8
+          startY = 4
+          # qml:MacComboBox.qml:60 (PathLine)
+          ui.PathLine
+            x = 3.5
+            y = 1.2
+          # qml:MacComboBox.qml:61 (PathLine)
+          ui.PathLine
+            x = 6.2
+            y = 4
+        # qml:MacComboBox.qml:63 (ShapePath)
+        ui.ShapePath
+          strokeColor = "#ffffff"
+          strokeWidth = 1.5
+          fillColor = "transparent"
+          capStyle = ShapePath.RoundCap
+          joinStyle = ShapePath.RoundJoin
+          startX = 0.8
+          startY = 7
+          # qml:MacComboBox.qml:67 (PathLine)
+          ui.PathLine
+            x = 3.5
+            y = 9.8
+          # qml:MacComboBox.qml:68 (PathLine)
+          ui.PathLine
+            x = 6.2
+            y = 7

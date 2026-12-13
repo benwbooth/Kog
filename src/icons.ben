@@ -1,0 +1,337 @@
+## Pure-BenLang Kog SVG Icon Cache & Custom Vector/Slider/Visualizer Painter
+import ffi
+import fs
+import string
+import ui
+import ui_canvas
+import vulkan
+import theme
+from theme import KogTheme
+
+def _r64 p:i64 idx:i64 -> i64
+  unsafe
+    ffi.read_i64 p (idx * 8)
+
+def _w64 p:i64 idx:i64 v:i64 -> ()
+  unsafe
+    ffi.write_i64 p (idx * 8) v
+
+## 128-slot SVG raster cache (ffi.global_get 21 -> 128 * 32 B)
+def _icon_cache -> i64
+  mut p: i64 = 0
+  unsafe
+    p = ffi.global_get 21
+    if p == 0
+      p = ffi.alloc (128 * 32)
+      ffi.memset p 0 (128 * 32)
+      ffi.global_set 21 p
+  p
+
+def _resolve_kog_svg name:String -> String
+  cands = [
+    "/home/ben/src/kog-ben/assets/icons/${name}.svg",
+    "assets/icons/${name}.svg",
+    "/home/ben/src/Kog/qml/icons/${name}.svg",
+  ]
+  for p in cands
+    if fs.path_exists p
+      return p
+  ""
+
+def draw_svg c:i64 name:String lx:i64 ly:i64 lsize:i64 col:Color keep_color:bool=false -> bool
+  slot_c = ui_canvas.canvas_slot c
+  if slot_c == 0 or name.is_empty or lsize <= 0
+    return false
+  sc = _r64 slot_c 2
+  px = lsize * sc
+  key = ui_canvas.str_hash64 name (px * 131)
+  mut idx = key % 128
+  if idx < 0
+    idx = 0 - idx
+  slot = _icon_cache + (idx * 32)
+  mut buf: i64 = 0
+  if (_r64 slot 0) == key and (_r64 slot 1) == px and (_r64 slot 3) != 0
+    buf = _r64 slot 3
+  else
+    path = _resolve_kog_svg name
+    if path.is_empty
+      return false
+    svg = ui_canvas.load_svg
+    buf = svg.rasterize_file path px
+    if buf == 0
+      return false
+    old_b = _r64 slot 3
+    if old_b != 0
+      unsafe
+        ffi.free old_b
+    _w64 slot 0 key
+    _w64 slot 1 px
+    _w64 slot 2 1
+    _w64 slot 3 buf
+
+  vulkan.batch_flush c
+  dx0 = lx * sc
+  dy0 = ly * sc
+  mut ua = col.a
+  if ua <= 0 or ua > 255
+    ua = 255
+  unsafe
+    mut y: i64 = 0
+    while y < px
+      mut x: i64 = 0
+      while x < px
+        sp = ffi.read_u32 buf ((y * px + x) * 4)
+        sa = (sp / 16777216) % 256
+        if sa > 0
+          eff_a = (sa * ua) / 255
+          if eff_a > 0
+            mut sr = col.r
+            mut sg = col.g
+            mut sb = col.b
+            if keep_color
+              sr = (sp / 65536) % 256
+              sg = (sp / 256) % 256
+              sb = sp % 256
+              if sa < 255
+                sr = (sr * 255) / sa
+                sg = (sg * 255) / sa
+                sb = (sb * 255) / sa
+                if sr > 255
+                  sr = 255
+                if sg > 255
+                  sg = 255
+                if sb > 255
+                  sb = 255
+            ui_canvas.blend_pixel slot_c (dx0 + x) (dy0 + y) sr sg sb eff_a
+        x += 1
+      y += 1
+  true
+
+## Draws the iconic Kog rounded blue square badge with gear + music note
+def draw_kog_badge c:i64 lx:i64 ly:i64 lsize:i64 rad:i64 -> ()
+  ui.ui_fill_rect c lx ly lsize lsize rad 26 98 214 255
+  ui.ui_fill_rect c lx ly lsize (lsize / 2) rad 59 130 246 110
+  ui.ui_stroke_rect c lx ly lsize lsize rad 120 185 255 90
+  psz = (lsize * 84) / 100
+  pad = (lsize - psz) / 2
+  if not (draw_svg c "kog" (lx + pad) (ly + pad) psz (ui.rgb 255 255 255) true)
+    cx = lx + lsize / 2
+    cy = ly + lsize / 2
+    ui.ui_fill_rect c (cx - 4) (cy - 4) 8 8 4 255 255 255 230
+
+## Draws a vertical gradient rounded album cover with rich chiptune artwork motif
+def draw_cover c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 seed:String fmt:String="CHIP" -> ()
+  if lw <= 0 or lh <= 0
+    return ()
+  h = theme.str_hash seed
+  c_top = theme.scale_color (theme.swatch h) 78 100
+  c_bot = theme.scale_color (theme.swatch (h + 3)) 34 100
+  vulkan.batch_flush c
+  sc = ui_canvas.canvas_scale c
+  rx = lx * sc
+  ry = ly * sc
+  rw = lw * sc
+  rh = lh * sc
+  mut pr = rad * sc
+  if pr > rw / 2
+    pr = rw / 2
+  if pr > rh / 2
+    pr = rh / 2
+  cx0 = ui_canvas.canvas_clip_x0 c
+  cy0 = ui_canvas.canvas_clip_y0 c
+  cx1 = ui_canvas.canvas_clip_x1 c
+  cy1 = ui_canvas.canvas_clip_y1 c
+  mut x0 = rx
+  mut y0 = ry
+  mut x1 = rx + rw
+  mut y1 = ry + rh
+  if x0 < cx0
+    x0 = cx0
+  if y0 < cy0
+    y0 = cy0
+  if x1 > cx1
+    x1 = cx1
+  if y1 > cy1
+    y1 = cy1
+  slot_c = ui_canvas.canvas_slot c
+  if slot_c == 0 or x0 >= x1 or y0 >= y1
+    return ()
+  px = _r64 slot_c 9
+  pw = _r64 slot_c 3
+  mut y = y0
+  while y < y1
+    ty = y - ry
+    rr = c_top.r + ((c_bot.r - c_top.r) * ty) / rh
+    gg = c_top.g + ((c_bot.g - c_top.g) * ty) / rh
+    bb = c_top.b + ((c_bot.b - c_top.b) * ty) / rh
+    packed = ui_canvas.pack_argb rr gg bb 255
+    mut x = x0
+    while x < x1
+      mut cov: i64 = 255
+      if pr > 0
+        mut dx: i64 = 0
+        mut dy: i64 = 0
+        if x < rx + pr
+          dx = (rx + pr) - x
+        elif x >= rx + rw - pr
+          dx = x - (rx + rw - pr) + 1
+        if y < ry + pr
+          dy = (ry + pr) - y
+        elif y >= ry + rh - pr
+          dy = y - (ry + rh - pr) + 1
+        if dx > 0 and dy > 0
+          d2 = dx * dx + dy * dy
+          r2 = pr * pr
+          ro = (pr + 1) * (pr + 1)
+          if d2 >= ro
+            cov = 0
+          elif d2 > r2
+            cov = ((ro - d2) * 255) / (ro - r2)
+      if cov >= 255
+        unsafe
+          ffi.write_i32 px ((y * pw + x) * 4) packed
+      elif cov > 0
+        ui_canvas.blend_pixel slot_c x y rr gg bb cov
+      x += 1
+    y += 1
+  if lw >= 36 and lh >= 36
+    ## Soft radial halo + crisp format icon + subtle glass specular rim
+    acc = theme.swatch (h + 1)
+    glow_sz = (lw * 56) / 100
+    glow_x = lx + (lw - glow_sz) / 2
+    glow_y = ly + (lh - glow_sz) / 2
+    ui.ui_fill_rect c glow_x glow_y glow_sz glow_sz (glow_sz / 2) acc.r acc.g acc.b 44
+    ui.ui_fill_rect c (lx + rad) (ly + 1) (lw - rad * 2) 1 0 255 255 255 48
+    ui.ui_stroke_rect c lx ly lw lh rad 255 255 255 28
+    mut isz = (lw * 36) / 100
+    if isz < 14
+      isz = 14
+    if isz > 42
+      isz = 42
+    mut iname = "kog-format-chip-light"
+    if fmt == "MIDI"
+      iname = "kog-format-midi-light"
+    elif fmt == "SID"
+      iname = "kog-format-c64-light"
+    elif fmt == "SPC"
+      iname = "kog-format-snes-light"
+    elif fmt == "NSF"
+      iname = "kog-format-nes-light"
+    elif fmt == "MOD" or fmt == "XM" or fmt == "IT" or fmt == "FUR"
+      iname = "kog-format-tracker-light"
+    elif fmt == "FLAC" or fmt == "MP3" or fmt == "OGG"
+      iname = "kog-format-audio-light"
+    _ = draw_svg c iname (lx + (lw - isz) / 2) (ly + (lh - isz) / 2) isz (ui.rgba 255 255 255 228) false
+  elif lw >= 16 and lh >= 16
+    isz = lw - 4
+    _ = draw_svg c "kog-format-chip-light" (lx + 2) (ly + 2) isz (ui.rgba 255 255 255 200) false
+
+## Draws Kog seek/volume slider with blue progress fill & circular thumb
+def draw_slider c:i64 lx:i64 ly:i64 lw:i64 lh:i64 pct:i64 hovered:bool blue_fill:bool th:KogTheme -> ()
+  if lw <= 10
+    return ()
+  mut p = pct
+  if p < 0
+    p = 0
+  if p > 100
+    p = 100
+  track_h = 4
+  ty = ly + (lh - track_h) / 2
+  ui.ui_fill_rect c lx ty lw track_h 2 44 52 72 255
+  fw = (lw * p) / 100
+  if fw > 0
+    mut fc = th.text_muted
+    if blue_fill or hovered
+      fc = th.accent
+    ui.ui_fill_rect c lx ty fw track_h 2 fc.r fc.g fc.b 255
+  thumb_r = 5
+  tx = lx + fw - thumb_r
+  tcy = ly + lh / 2 - thumb_r
+  mut tc = th.text_muted
+  if blue_fill or hovered
+    tc = th.accent
+  ui.ui_fill_rect c tx tcy (thumb_r * 2) (thumb_r * 2) thumb_r tc.r tc.g tc.b 255
+  ui.ui_stroke_rect c tx tcy (thumb_r * 2) (thumb_r * 2) thumb_r 255 255 255 180
+
+## Draws a 10-band Equalizer graph inside an EQ canvas rect
+def draw_eq_graph c:i64 lx:i64 ly:i64 lw:i64 lh:i64 bands:Array[i64] enabled:bool th:KogTheme -> ()
+  ui.ui_fill_rect c lx ly lw lh 8 12 16 26 255
+  ui.ui_stroke_rect c lx ly lw lh 8 th.border.r th.border.g th.border.b 255
+  ## 0 dB center line
+  cy = ly + lh / 2
+  ui.ui_draw_line c (lx + 12) cy (lx + lw - 12) cy 72 86 118 255
+  ui.ui_draw_line c (lx + 12) (ly + lh / 4) (lx + lw - 12) (ly + lh / 4) 36 44 64 255
+  ui.ui_draw_line c (lx + 12) (ly + (lh * 3) / 4) (lx + lw - 12) (ly + (lh * 3) / 4) 36 44 64 255
+  labels = ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"]
+  n = 10
+  col_w = (lw - 32) / n
+  mut i: i64 = 0
+  while i < n
+    mut db: i64 = 0
+    if i < bands.length
+      db = bands[i]
+    if db > 12
+      db = 12
+    if db < -12
+      db = -12
+    bx = lx + 16 + i * col_w + col_w / 2
+    track_y0 = ly + 18
+    track_h = lh - 46
+    ui.ui_fill_rect c (bx - 2) track_y0 4 track_h 2 32 40 58 255
+    norm_y = track_y0 + ((12 - db) * track_h) / 24
+    mut bar_col = th.accent
+    if not enabled
+      bar_col = th.text_faint
+    if db >= 0
+      ui.ui_fill_rect c (bx - 4) norm_y 8 (cy - norm_y) 3 bar_col.r bar_col.g bar_col.b 210
+    else
+      ui.ui_fill_rect c (bx - 4) cy 8 (norm_y - cy) 3 bar_col.r bar_col.g bar_col.b 210
+    ui.ui_fill_rect c (bx - 7) (norm_y - 7) 14 14 7 240 244 252 255
+    ui.ui_draw_text c (bx - 10) (ly + lh - 22) labels[i] 11 false th.text_muted.r th.text_muted.g th.text_muted.b 255
+    i += 1
+
+## Draws a mini piano keyboard for a chiptune channel showing active MIDI note
+def draw_piano_row c:i64 lx:i64 ly:i64 lw:i64 lh:i64 active_note:i64 col:Color -> ()
+  ui.ui_fill_rect c lx ly lw lh 4 14 18 28 255
+  num_white = 28
+  kw = (lw - 8) / num_white
+  if kw < 4
+    return ()
+  mut wi: i64 = 0
+  mut note: i64 = 36
+  white_steps = [0, 2, 4, 5, 7, 9, 11]
+  while wi < num_white
+    oct = wi / 7
+    step = white_steps[wi % 7]
+    midi = 36 + oct * 12 + step
+    kx = lx + 4 + wi * kw
+    mut wr = 216
+    mut wg = 222
+    mut wb = 235
+    if midi == active_note
+      wr = col.r
+      wg = col.g
+      wb = col.b
+    ui.ui_fill_rect c kx (ly + 3) (kw - 1) (lh - 6) 2 wr wg wb 255
+    wi += 1
+  ## Black keys
+  black_offsets = [1, 3, -1, 6, 8, 10, -1]
+  mut bi: i64 = 0
+  while bi < num_white - 1
+    bo = black_offsets[bi % 7]
+    if bo >= 0
+      oct = bi / 7
+      midi = 36 + oct * 12 + bo
+      kx = lx + 4 + bi * kw + (kw * 2) / 3
+      bw = (kw * 2) / 3
+      bh = ((lh - 6) * 60) / 100
+      mut br = 18
+      mut bg = 22
+      mut bb = 32
+      if midi == active_note
+        br = col.r
+        bg = col.g
+        bb = col.b
+      ui.ui_fill_rect c kx (ly + 3) bw bh 1 br bg bb 255
+    bi += 1
+  note += 0

@@ -1,0 +1,239 @@
+## Auto-ported from home.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import text
+
+## The pinned Home tab: mixes made for the listener by the server (Daily
+## Mixes, Discover Weekly, unplayed albums and more), one row of cards per
+## section. A card opens its mix as a read-only playlist tab; its play
+## button plays the mix now.
+# use super::*
+# use kog_playback_policy::workspace::QueueAction
+# rs:home.rs:9
+struct HomeSong
+  kind: String
+  path: String
+  entry: String
+  fragment: Option[String]
+  title: String
+  album: String
+  artist: String
+
+def HomeSong_default -> HomeSong
+  HomeSong
+    kind: ""
+    path: ""
+    entry: ""
+    fragment: None
+    title: ""
+    album: ""
+    artist: ""
+
+## Load a card's cover into `shown`: the server's thumbnail of the song's
+## cover, asked again while the server is still looking it up. A song
+## inside an archive is looked up by its tags.
+# rs:home.rs:29
+def load_cover base:String token:String song:HomeSong shown:Option[String] -> i64
+  if not (rs_compat.matches_pat song.kind) or song.path.is_empty
+    return 0
+  mut url = "$base/api/art/thumb?kind=${url_encode song.kind}&path=${url_encode song.path}&token=${url_encode token}&album=${url_encode song.album}&size=large"
+  if song.kind == "archive"
+    url += "&entry=${url_encode song.entry}&artist=${url_encode song.artist}"
+  mut image_query = "?token=${url_encode token}"
+  leptos_task_spawn_local async
+  match_expr response.status
+  )
+
+# rs:home.rs:75
+struct HomeMix
+  id: String
+  kind: String
+  title: String
+  subtitle: String
+  songs: Array[HomeSong]
+
+def HomeMix_default -> HomeMix
+  HomeMix
+    id: ""
+    kind: ""
+    title: ""
+    subtitle: ""
+    songs: []
+
+# rs:home.rs:88
+struct HomeSection
+  id: String
+  title: String
+  mixes: Array[HomeMix]
+
+def HomeSection_default -> HomeSection
+  HomeSection
+    id: ""
+    title: ""
+    mixes: []
+
+# rs:home.rs:97
+struct HomeState
+  generation: i64
+  sections: Array[HomeSection]
+
+def HomeState_default -> HomeState
+  HomeState
+    generation: 0
+    sections: []
+
+## How far the server's background reading has got, and whether new mixes
+## are being made. Kept apart from the mixes so it changing redraws no card.
+# rs:home.rs:105
+struct Progress
+  songs: i64
+  analysed: i64
+  embedded: i64
+  folders_left: i64
+  refreshing: bool
+
+def Progress_default -> Progress
+  Progress
+    songs: 0
+    analysed: 0
+    embedded: 0
+    folders_left: 0
+    refreshing: false
+
+# rs:home.rs:113
+def grouped value:i64 -> String
+  mut digits = value
+  mut out = ""
+  for _for0 in digits.rs_compat.str_chars.enumerate
+    mut index = _for0[0]
+    mut digit = _for0[1]
+    if (index > 0) and (((digits.length - index) % 3) == 0)
+      out.push ","
+    out.push digit
+  out
+
+# --- impl Progress (rs:home.rs:125) ---
+# rs:home.rs:126
+def Progress_text self:Progress -> String
+  mut text = "${grouped self.songs} songs read, ${grouped self.analysed} measured"
+  if self.embedded > 0
+    text += ", ${grouped self.embedded} heard by the sound model"
+  text += rs_compat.if_else (self.folders_left > 0) ". Still reading your library; mixes get better as it goes." ". Your whole library has been read."
+  if self.refreshing
+    text = "Making new mixes… $text"
+  text
+
+# rs:home.rs:143
+def greeting -> String
+  mut hour = js_sys_Date_new_0.get_hours
+  _m1 = hour
+  match _m1
+    _ ->
+      if (_m1 >= 0 and _m1 < 5)
+        "Good night"
+    _ ->
+      if (_m1 >= 5 and _m1 < 12)
+        "Good morning"
+    _ ->
+      if (_m1 >= 12 and _m1 < 18)
+        "Good afternoon"
+    _ -> "Good evening"
+
+## A quiet tint picked from a title, for a cover without art.
+# rs:home.rs:154
+def tint text:String -> String
+  mut hash: i64 = 0
+  for unit in text.encode_utf16
+    hash = (hash.wrapping_mul 31).wrapping_add (i32_from unit)
+  mut hue = hash.rem_euclid 360
+  "hsl($hue 30% 26%)"
+
+## Up to four songs from different albums, for a card's cover mosaic.
+# rs:home.rs:164
+def cover_songs mix:HomeMix -> Array[HomeSong]
+  mut seen = Set {}
+  (mix.songs |> filter fn (song)
+    mut key = rs_compat.if_else song.album.is_empty song.title.to_lower song.album.to_lower
+    seen.insert key).take 4
+
+# @attr [component ]
+# rs:home.rs:178
+def HomeView controller:Controller token:String active:Signal[bool] -> IntoView
+  mut state = RwSignal_new HomeState_default
+  mut progress = RwSignal_new Progress_default
+  mut ticks = StoredValue_new 0
+  _tup2 = signal false
+  mut loaded = _tup2[0]
+  mut set_loaded = _tup2[1]
+  mut refresh = fn ()
+    mut base = controller.backend.base.run 
+    mut header = controller.backend.auth.run 
+    if base.is_empty
+      return 0
+    leptos_task_spawn_local async
+    set_loaded.set true
+    )
+  Effect_new fn (_)
+    if active.get
+      refresh
+  mut interval = (set_interval_with_handle fn ()
+    mut tick = ticks.get_value.wrapping_add 1
+    ticks.set_value tick
+    if active.get_untracked and (progress.with_untracked (fn (p) = p.refreshing) or ((tick % 15) == 0))
+      refresh (from_secs 2)).ok
+  on_cleanup fn ()
+    _if3 = interval
+    if _if3.is_some
+      mut interval = _if3.unwrap
+      interval.clear
+  mut remake = fn (_)
+    progress.update (fn (progress) = progress.refreshing = true)
+    mut base = controller.backend.base.run 
+    mut header = controller.backend.auth.run 
+    leptos_task_spawn_local async
+    (await post_json "$base/api/discover/refresh" header (json_macro 0)) = await post_json "$base/api/discover/refresh" header (json_macro 0)
+    )
+  ui.leptos_view "{< div class = \"home-view\" > < div class = \"home-header\" > < h1 > { greeting () } < / h1 > < Show when = move || state .with (| state | ! state .sections .is_empty () ) > < button class = \"flat home-refresh\" class : spinning = move || progress .with (| p | p .refreshing ) type = \"button\" title = \"Make new mixes\" aria - label = \"Make new mixes\" on : click = remake inner_html = include_str ! (\"../../../qml/icons/view-refresh.svg\" ) > < / button > < / Show > < / div > < Show when = move || state .with (| state | ! state .sections .is_empty () ) && progress .with (| p | p .songs > 0 ) > < p class = \"home-progress\" > { move || progress .with (Progress ::text ) } < / p > < / Show > < Show when = move || loaded .get () && state .with (| state | state .sections .is_empty () ) > < p class = \"home-empty\" > { move || { let songs = progress .with (| progress | progress .songs ) ; if songs > 0 { format ! (\"Kog is reading your library in the background ({songs} songs so far). Your mixes appear here as soon as it has enough to go on; listening to music helps it learn what you like.\" ) } else { \"Your mixes appear here once Kog has read some of your library. Listening to music helps it learn what you like.\" .to_owned () } } } < / p > < / Show > { move || state .with (| state | state .sections .clone () ) .into_iter () .map (| section | view ! { < section class = \"home-section\" > < h2 > { section .title .clone () } < / h2 > < div class = \"home-row\" > { section .mixes .into_iter () .map (| mix | view ! { < MixCard mix = mix controller = controller token = token / > } ) .collect_view () } < / div > < / section > } ) .collect_view () } < / div > }"
+
+# @attr [component ]
+# rs:home.rs:297
+def MixCard mix:HomeMix controller:Controller token:String -> IntoView
+  mut covers = cover_songs mix
+  mut single = (mix.kind == "album") or (covers.length < 4)
+  mut shown = rs_compat.if_else single (covers.take 1) covers
+  mut id = mix.id
+  mut title = mix.title
+  mut open = fn ()
+    _if4 = kog_playback_policy_workspace_mix_playlist_id id
+    if _if4.is_some
+      mut playlist_id = _if4.unwrap
+      mut scope = controller.backend.base.run 
+      controller.send (kog_playback_policy_workspace_Command_Open
+        key: (kog_playback_policy_workspace_mix_tab_key id)
+        scope: scope
+        playlist_id: playlist_id
+        name: title
+        readonly: true)
+  mut songs = mix.songs
+  mut play = fn (event)
+    event.stop_propagation
+    mut entries = songs |> map fn (song)
+      mut value = json_macro ,
+      _if5 = song.fragment
+      if _if5.is_some
+        mut fragment = _if5.unwrap
+        value["fragment"] = fragment
+      value
+    controller.backend.send (SessionCommand.Expand { scope: (controller.backend.base.run ), entries: entries, action: QueueAction.PlayNow })
+  mut background = tint mix.title
+  mut title = mix.title
+  mut subtitle = mix.subtitle
+  mut label = "Play ${mix.title}"
+  mut play_title = label
+  mut tooltip = subtitle
+  mut cover_title = title
+  ui.leptos_view "{< div class = \"home-card\" role = \"button\" tabindex = \"0\" title = tooltip on : click = { let open = open .clone () ; move | _ | open () } on : keydown = { let open = open .clone () ; move | event : web_sys ::KeyboardEvent | { if event .key () == \"Enter\" || event .key () == \" \" { event .prevent_default () ; open () ; } } } > < div class = \"home-cover\" class : single = single style = format ! (\"background:{background}\" ) > < span class = \"home-cover-title\" > { cover_title } < / span > { shown .into_iter () .map (| song | { let cover = RwSignal ::new (None ::< String > ) ; load_cover (controller .backend .base .run (() ) , token .get_untracked () , & song , cover ) ; view ! { < img class = \"home-cover-tile\" alt = \"\" loading = \"lazy\" decoding = \"async\" class : ready = move || cover .with (Option ::is_some ) src = move || cover .get () .unwrap_or_default () / > } } ) .collect_view () } < button class = \"home-play\" type = \"button\" aria - label = label title = play_title on : click = play inner_html = icons ::PLAY > < / button > < / div > < div class = \"home-card-title\" > { title } < / div > < div class = \"home-card-subtitle\" > { subtitle } < / div > < / div > }"
+

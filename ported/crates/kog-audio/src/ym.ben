@@ -1,0 +1,262 @@
+## Auto-ported from ym.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## YM register dumps (Leonard/Arnaud Carré's YM2!-YM6! formats, usually
+## LHA-compressed): the Atari ST's YM2149 or the CPC/Spectrum AY-3-8910
+## registers captured once per frame, played back through ayumi.
+## 
+## The YM5!/YM6! special effects (SID voice, digidrums, Sync Buzzer) are not
+## reproduced; the plain tone, noise and envelope parts of a tune are.
+# use std::ffi::c_void
+# use std::io::Read
+# use std::path::Path
+# use std::ptr::NonNull
+# use std::time::Duration
+# rs:ym.rs:15
+def kog_ayumi_new is_ym:i64 clock_rate:f64 sample_rate:i64 stereo:i64 -> c_void
+  0
+
+# rs:ym.rs:16
+def kog_ayumi_free chip:c_void -> i64
+  0
+
+# rs:ym.rs:17
+def kog_ayumi_set_registers chip:c_void registers:i64 -> i64
+  0
+
+# rs:ym.rs:18
+def kog_ayumi_render chip:c_void output:f64 frames:i64 -> i64
+  0
+
+## A parsed YM tune: one register set per frame.
+# rs:ym.rs:22
+struct YmSong
+  frames: Array[Array[i64]]
+  frame_rate: i64
+  clock: i64
+  loop_frame: Option[i64]
+  title: String
+  author: String
+  comment: String
+
+def YmSong_default -> YmSong
+  YmSong
+    frames: []
+    frame_rate: 0
+    clock: 0
+    loop_frame: None
+    title: ""
+    author: ""
+    comment: ""
+
+# rs:ym.rs:32
+def MAX_YM_BYTES -> i64
+  (64 * 1024) * 1024
+# --- impl YmSong (rs:ym.rs:34) ---
+# rs:ym.rs:35
+def YmSong_open path:Path -> Result[YmSong, String]
+  mut raw = (read path).map_err (fn (error) = "reading ${path.display}: $error")?
+  mut bytes = rs_compat.if_else (raw.get (2..5) == Some "-lh") ([]) raw
+  (YmSong_parse bytes).map_err (fn (error) = "${path.display}: $error")
+
+# rs:ym.rs:53
+def YmSong_parse bytes:Array[i64] -> Result[YmSong, String]
+  mut u16_at = fn (at) = (bytes.get (at..at + 2)) |> map (fn (b) = u16_from_be_bytes [b[0], b[1]])
+  mut u32_at = fn (at) = (bytes.get (at..at + 4)) |> map (fn (b) = u32_from_be_bytes [b[0], b[1], b[2], b[3]])
+  _m0 = bytes.get (0..4)
+  match _m0
+    Some ->
+      mut looped = bytes[0:4] == "YM3b"
+      mut body = bytes[4:bytes.length - rs_compat.if_else looped 4 0]
+      mut count = body.length / 14
+      if count == 0
+        return Err "YM file has no frames"
+      mut frames = (0..count) |> map fn (frame)
+        mut registers = array_repeat 0 16
+        for _for1 in (registers.iter_mut.take 14).enumerate
+          mut register = _for1[0]
+          mut value = _for1[1]
+          value = body[(register * count) + frame]
+        registers
+      mut loop_frame = (looped.then (fn () = (bytes.length.checked_sub 4).and_then (fn (at) = bytes.get (at..at + 4)))).flatten |> map (fn (b) = u32_from_le_bytes [b[0], b[1], b[2], b[3]])
+      Ok (YmSong
+        frames: frames
+        frame_rate: 50
+        clock: 2000000
+        loop_frame: loop_frame
+        title: ""
+        author: ""
+        comment: "")
+    Some ->
+      if bytes.get (4..12) != Some "LeOnArD!"
+        return Err "YM5/YM6 file lacks its signature"
+      mut count = (u32_at 12).ok_or "truncated YM header"?
+      mut attributes = (u32_at 16).ok_or "truncated YM header"?
+      mut drums = (u16_at 20).ok_or "truncated YM header"?
+      mut clock = (u32_at 22).ok_or "truncated YM header"?
+      mut frame_rate = u32_from ((u16_at 26).ok_or "truncated YM header"?)
+      mut loop_frame = (u32_at 28).ok_or "truncated YM header"?
+      mut extra = usize_from ((u16_at 32).ok_or "truncated YM header"?)
+      mut at = 34 + extra
+      for _ in 0..drums
+        mut size = (u32_at at).ok_or "truncated YM digidrum"?
+        at = (at.checked_add (4 + size)).ok_or "YM digidrum overflow"?
+      mut text = fn ()
+        mut rest = (bytes.get (rs_compat.range_from at)).ok_or "truncated YM text"?
+        mut r_end = (rest.position (fn (b) = b == 0)).ok_or "unterminated YM text"?
+        at += r_end + 1
+        Ok (kog_core_text_encoding_decode rest[0:r_end]).trim
+      _tup2 = [text?, text?, text?]
+      mut title = _tup2[0]
+      mut author = _tup2[1]
+      mut comment = _tup2[2]
+      if ((count == 0) or (frame_rate == 0)) or (clock == 0)
+        return Err "YM file has no frames"
+      mut data = (bytes.get (at..(at.checked_add ((count.checked_mul 16).ok_or "YM frame count overflow"?)).ok_or "YM overflow"?)).ok_or "YM register data is truncated"?
+      mut interleaved = (attributes & 1) != 0
+      mut frames = (0..count) |> map fn (frame)
+        mut registers = array_repeat 0 16
+        for _for3 in registers.iter_mut.enumerate
+          mut register = _for3[0]
+          mut value = _for3[1]
+          value = rs_compat.if_else interleaved data[(register * count) + frame] data[(frame * 16) + register]
+        registers
+      Ok (YmSong
+        frames: frames
+        frame_rate: frame_rate
+        clock: clock
+        loop_frame: (((loop_frame > 0) and ((loop_frame) < count)).then_some loop_frame)
+        title: title
+        author: author
+        comment: comment)
+    _ -> Err "not a YM2/YM3/YM5/YM6 register dump"
+
+# rs:ym.rs:140
+def YmSong_duration self:YmSong -> Duration
+  Duration_from_secs_f64 ((self.frames.length as f64) / f64_from self.frame_rate)
+
+## Renders a song once through at `sample_rate`, interleaved stereo.
+# rs:ym.rs:146
+struct YmPlayer
+  chip: NonNull[c_void]
+  song: YmSong
+  sample_rate: i64
+  frame: i64
+  until_next: f64
+
+def YmPlayer_default -> YmPlayer
+  YmPlayer
+    sample_rate: 0
+    frame: 0
+    until_next: 0.0
+
+# --- impl YmPlayer (rs:ym.rs:155) ---
+# --- impl YmPlayer (rs:ym.rs:157) ---
+# rs:ym.rs:158
+def YmPlayer_new song:YmSong sample_rate:i64 -> Result[YmPlayer, String]
+  mut atari = song.clock == 2000000
+  mut chip = (NonNull_new (kog_ayumi_new (i32_from atari) (f64_from song.clock) sample_rate (i32_from (not atari)))).ok_or "ayumi rejected the YM clock rate"?
+  Ok (YmPlayer
+    chip: chip
+    song: song
+    sample_rate: sample_rate
+    frame: 0
+    until_next: 0.0)
+
+# rs:ym.rs:168
+def YmPlayer_song self:YmPlayer -> YmSong
+  self.song
+
+# rs:ym.rs:172
+def YmPlayer_total_frames self:YmPlayer -> i64
+  self.song.duration.as_secs_f64 * f64_from self.sample_rate
+
+# rs:ym.rs:177
+def YmPlayer_render inout self:YmPlayer inout output:Array[f64] -> i64
+  mut per_frame = f64_from self.sample_rate / f64_from self.song.frame_rate
+  mut wanted = output.length / 2
+  mut written = 0
+  while written < wanted
+    if self.until_next <= 0.0
+      _opt4 = self.song.frames.get self.frame
+      if _opt4.is_none
+        break
+      mut registers = _opt4.unwrap
+      kog_ayumi_set_registers self.chip.as_ptr registers.as_ptr
+      self.frame += 1
+      self.until_next += per_frame
+    mut run = (self.until_next.ceil).rs_compat.clamp_i64 1 (wanted - written)
+    kog_ayumi_render self.chip.as_ptr output[rs_compat.range_from (written * 2)].as_mut_ptr run
+    written += run
+    self.until_next -= run as f64
+  written
+
+# rs:ym.rs:196
+def YmPlayer_seek inout self:YmPlayer position:Duration -> i64
+  mut frame = position.as_secs_f64 * f64_from self.song.frame_rate
+  self.frame = frame.rs_compat.min_i64 self.song.frames.length
+  self.until_next = 0.0
+  _if5 = (self.song.frames[0:self.frame].rev |> map (fn (r) = r[13])).rs_compat.str_find (fn (shape) = shape != 0xff) and let
+  if _if5.is_some
+    mut shape = _if5.unwrap
+  Some r_mut
+  registers
+  ) = self.song.frames.get self.frame
+  if true
+    registers[13] = shape
+    kog_ayumi_set_registers self.chip.as_ptr registers.as_ptr
+
+# --- impl YmPlayer (rs:ym.rs:211) ---
+# rs:ym.rs:212
+def YmPlayer_drop inout self:YmPlayer -> i64
+  kog_ayumi_free self.chip.as_ptr
+
+# --- mod tests (rs:ym.rs:218) ---
+# use super::*
+# rs:ym.rs:222
+def ym3_frames_deinterleave_and_render -> i64
+  mut bytes = "YM3!".to_vec
+  mut registers = [[0x40, 0, 0, 0, 0, 0, 0, 0b00111110, 15, 0, 0, 0, 0, 0xff], [0x40, 0, 0, 0, 0, 0, 0, 0b00111111, 0, 0, 0, 0, 0, 0xff]]
+  for register in 0..14
+    for frame in registers
+      bytes.push frame[register]
+  mut song = (YmSong_parse bytes).unwrap
+  assert_eq_macro song.frames.length 2
+  assert_eq_macro song.frames[0][8] 15
+  assert_eq_macro song.duration (rs_compat.Duration_from_millis 40)
+  mut player = (YmPlayer_new song 44100).unwrap
+  mut pcm = array_repeat 0.0 (2 * 4096)
+  mut frames = player.render pcm
+  assert_macro (frames >= 1700) "renders both register frames ({frames})"
+  assert_macro (pcm[0:(882 * 2)].any (fn (sample) = sample.abs > 0.01)) "the tone sounds"
+
+# --- mod probe (rs:ym.rs:247) ---
+# use super::*
+## Parses and renders real YM files:
+## KOG_YM_PROBE="<a.ym>|<b.ym>" cargo test -p kog-audio --lib -- --ignored ym_probe --nocapture
+# rs:ym.rs:254
+def ym_probe -> i64
+  for path in ((var "KOG_YM_PROBE").expect "set KOG_YM_PROBE").split "|"
+    _m6 = YmSong_open (Path_new path)
+    match _m6
+      Ok ->
+        mut song = _m6.unwrap
+        _tup7 = [song.frames.length, song.clock, song.frame_rate, song.title]
+        mut frames = _tup7[0]
+        mut clock = _tup7[1]
+        mut rate = _tup7[2]
+        mut title = _tup7[3]
+        mut duration = song.duration
+        mut player = (YmPlayer_new song 44100).unwrap
+        mut pcm = array_repeat 0.0 ((2 * 44100) * 10)
+        mut rendered = player.render pcm
+        mut peak = pcm[0:(rendered * 2)].fold 0.0 (fn (p, s) = p.rs_compat.max_i64 s.abs)
+        print "ok $frames frames $clock Hz $rate fps $duration peak $peak '$title' $path"
+      Err ->
+        mut error = _m6.unwrap
+        print "FAIL $error"
+

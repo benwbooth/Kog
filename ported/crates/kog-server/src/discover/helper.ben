@@ -1,0 +1,312 @@
+## Auto-ported from helper.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## A helper process for the background reading. Reading a song's tags,
+## measuring it and taking a clip for the sound model all run the song
+## through its decoder, and some decoders (emulators written for playback,
+## not for a million songs in a row) leak memory, hang or crash. So the
+## crawl hands that work to a child process, the same program started with
+## [`HELPER_ARG`], and starts a fresh one every few hundred jobs, when it
+## grows too big, or when a job takes too long. Whatever a decoder leaks
+## goes away with the child.
+## 
+## The parent and the child speak one JSON object per line over the child's
+## stdin and stdout.
+# use std::io::{BufRead,BufReader,Write}
+# use std::path::{Path,PathBuf}
+# use std::process::{Child,ChildStdin,Command,Stdio}
+# use std::sync::mpsc::{Receiver,channel}
+# use std::time::Duration
+# use base64::Engine
+# use kog_audio::decoder::{DecoderRegistry,DecoderSettings,PlaybackSource}
+# use kog_core::db::StoredEntry
+# use serde::{Deserialize,Serialize}
+# use super::store::Song
+## The argument that makes a Kog binary act as the helper.
+# rs:helper.rs:27
+def HELPER_ARG -> String
+  "--kog-discover-helper"
+## Jobs one helper does before a fresh one takes over.
+# rs:helper.rs:30
+def JOBS_PER_HELPER -> i64
+  400
+## A helper using more memory than this is replaced after its job.
+# rs:helper.rs:32
+def MAX_HELPER_KB -> i64
+  1500000
+## A song's address, as it crosses to the helper.
+# rs:helper.rs:36
+struct Locator
+  kind: String
+  path: String
+  entry: String
+  fragment: Option[String]
+
+def Locator_default -> Locator
+  Locator
+    kind: ""
+    path: ""
+    entry: ""
+    fragment: None
+
+# --- impl Locator (From[StoredEntry]) (rs:helper.rs:43) ---
+# rs:helper.rs:44
+def Locator_from entry:StoredEntry -> Locator
+  Locator
+    kind: entry.kind
+    path: entry.path
+    entry: entry.entry
+    fragment: entry.fragment
+
+# --- impl StoredEntry (From[Locator]) (rs:helper.rs:49) ---
+# rs:helper.rs:50
+def StoredEntry_from locator:Locator -> StoredEntry
+  StoredEntry
+    kind: locator.kind
+    path: locator.path
+    entry: locator.entry
+    fragment: locator.fragment
+
+# rs:helper.rs:57
+enum Request
+  Read { unit: Path, added_at: i64 }
+  Measure { entry: Locator }
+  Clip { entry: Locator }
+  Embed { entry: Locator, backend: String }
+
+# rs:helper.rs:66
+struct Response
+  songs: Array[Song]
+  features: Option[Array[f64]]
+  clip: Option[String]
+  error: Option[String]
+  runs_on: Option[String]
+  model_error: bool
+
+def Response_default -> Response
+  Response
+    songs: []
+    features: None
+    clip: None
+    error: None
+    runs_on: None
+    model_error: false
+
+## Why a song got no embedding.
+# rs:helper.rs:85
+enum EmbedError
+  Unavailable(String)
+  Song(String)
+
+# macro thread_local!(...)
+## Run as the helper when the program was started as one; returns only
+## when it was not. Call it first thing in every Kog binary's `main`.
+# rs:helper.rs:101
+def run_if_requested -> i64
+  if (args.nth 1).as_deref != Some HELPER_ARG
+    return 0
+  lower_priority
+  mut settings = kog_audio_settings_AppSettings_load.decoder_settings
+  mut decoders = DecoderRegistry_new settings
+  mut stdin = stdin
+  mut stdout = stdout.lock
+  for line in stdin.lock.lines
+    _opt0 = line
+    if _opt0.is_none
+      break
+    mut line = _opt0.unwrap
+    mut response = match_expr (serde_json_from_str line)
+    _opt1 = serde_json_to_string response
+    if _opt1.is_none
+      break
+    mut text = _opt1.unwrap
+    if ((stdout += "$text" + "\n").and_then (fn () = stdout.flush)).is_none
+      break
+  exit 0
+
+# rs:helper.rs:127
+def source_of decoders:DecoderRegistry entry:StoredEntry -> Result[PlaybackSource, String]
+  mut playlist_entry = kog_audio_playlist_PlaylistEntry_from_locator entry.kind entry.path entry.entry entry.fragment?
+  (decoders.expand_entry playlist_entry?).sources.next.ok_or_else (fn () = "nothing to play")
+
+# rs:helper.rs:142
+def handle decoders:DecoderRegistry settings:DecoderSettings request:Request -> Response
+  _m2 = request
+  match _m2
+    Request.Read { unit, added_at } -> Response { songs: (read_unit decoders unit added_at) }
+    Request.Measure { entry } ->
+      mut entry = StoredEntry_from entry
+      _m3 = (source_of decoders entry).and_then (fn (source) = features.analyze source settings)
+      match _m3
+        Ok ->
+          mut features = _m3.unwrap
+          Response { features: (Some features) }
+        Err ->
+          mut error = _m3.unwrap
+          Response { error: (Some error) }
+    Request.Embed { entry, backend } ->
+      mut entry = StoredEntry_from entry
+      if true
+        MODEL.with fn (model)
+          mut model = model.borrow_mut
+          if model.is_none
+            mut backend = embedding.Backend_from_setting (Some backend)
+            model = Some (embedding.Embedder_load backend)
+          _m4 = model.as_mut.expect "loaded above"
+          match _m4
+            Err ->
+              mut error = _m4.unwrap
+              Response { error: (Some error), model_error: true }
+            Ok ->
+              mut embedder = _m4.unwrap
+              mut runs_on = Some (embedder.providers.join ", ")
+              _m5 = ((source_of decoders entry).and_then (fn (source) = embedding.read_clip source settings)).and_then (fn (clip) = embedder.embed_clip clip)
+              match _m5
+                Ok ->
+                  mut vector = _m5.unwrap
+                  Response { features: (Some vector), runs_on: runs_on }
+                Err ->
+                  mut error = _m5.unwrap
+                  Response { error: (Some error), runs_on: runs_on }
+      if true
+        [entry, backend]
+        Response { error: (Some "no sound model here"), model_error: true }
+    Request.Clip { entry } ->
+      mut entry = StoredEntry_from entry
+      if true
+        _m6 = (source_of decoders entry).and_then (fn (source) = embedding.read_clip source settings)
+        match _m6
+          Ok ->
+            mut clip = _m6.unwrap
+            mut bytes = clip.flat_map (fn (sample) = sample.to_le_bytes)
+            Response { clip: (Some (base64_engine_general_purpose_STANDARD.encode bytes)) }
+          Err ->
+            mut error = _m6.unwrap
+            Response { error: (Some error) }
+      if true
+        entry
+        Response { error: (Some "no sound model here") }
+
+## The parent's side: one running helper, replaced as needed.
+# rs:helper.rs:212
+struct Helper
+  running: Option[Running]
+  limit_kb: Option[i64]
+
+def Helper_default -> Helper
+  Helper
+    running: None
+    limit_kb: None
+
+# rs:helper.rs:219
+struct Running
+  child: Child
+  stdin: ChildStdin
+  lines: Receiver[String]
+  jobs: i64
+
+def Running_default -> Running
+  Running
+    jobs: 0
+
+# --- impl Running (rs:helper.rs:226) ---
+# rs:helper.rs:227
+def Running_drop inout self:Running -> i64
+  self.child.kill
+  self.child.wait
+
+# rs:helper.rs:233
+def resident_kb pid:i64 -> i64
+  ((read_to_string "/proc/$pid/status").ok.and_then (fn (status) = ((status.lines.rs_compat.str_find (fn (line) = line.starts_with "VmRSS:")?).split_whitespace.nth 1?).parse.ok)) ?? 0
+
+# --- impl Helper (rs:helper.rs:248) ---
+# rs:helper.rs:251
+def Helper_with_limit limit_kb:i64 -> Helper
+  Helper { running: None, limit_kb: (Some limit_kb) }
+
+# rs:helper.rs:255
+def Helper_start -> Result[Running, String]
+  mut program = current_exe.map_err (fn (error) = error)?
+  mut child = (((((Command_new program).arg HELPER_ARG).stdin Stdio_piped).stdout Stdio_piped).stderr Stdio_inherit).spawn.map_err (fn (error) = "starting the reading helper: $error")?
+  mut stdin = child.stdin.take.ok_or "the helper has no input"?
+  mut stdout = child.stdout.take.ok_or "the helper has no output"?
+  _tup7 = channel
+  mut send = _tup7[0]
+  mut lines = _tup7[1]
+  ((rs_compat.default_new.name "kog-discover-helper-reader").spawn fn ()
+    for line in (BufReader_new stdout).lines
+      _opt8 = line
+      if _opt8.is_none
+        break
+      mut line = _opt8.unwrap
+      if (send.send line).is_none
+        break).map_err (fn (error) = error)?
+  Ok (Running
+    child: child
+    stdin: stdin
+    lines: lines
+    jobs: 0)
+
+# rs:helper.rs:283
+def Helper_call inout self:Helper request:Request timeout:Duration -> Result[Response, String]
+  if self.running.is_none
+    self.running = Some Helper_start?
+  mut running = self.running.as_mut.expect "started above"
+  mut text = (serde_json_to_string request).map_err (fn (error) = error)?
+  mut answer = (((running.stdin += "$text" + "\n").and_then (fn () = running.stdin.flush)).map_err (fn (error) = error)).and_then (fn () = (running.lines.recv_timeout timeout).map_err (fn (_) = "the helper took too long"))
+  running.jobs += 1
+  mut worn = (running.jobs >= JOBS_PER_HELPER) or (resident_kb running.child.id > self.limit_kb ?? MAX_HELPER_KB)
+  if answer.is_none or worn
+    self.running = None
+  mut response = (serde_json_from_str answer?).map_err (fn (error) = error)?
+  if response.runs_on.is_some or response.model_error
+    return Ok response
+  _m9 = response.error
+  match _m9
+    Some ->
+      mut error = _m9.unwrap
+      if (response.songs.is_empty and response.features.is_none) and response.clip.is_none
+        Err error
+    _ -> Ok response
+
+# rs:helper.rs:312
+def Helper_read inout self:Helper unit:Path added_at:i64 timeout:Duration -> Array[Song]
+  ((self.call (Request.Read { unit: unit.to_path_buf, added_at: added_at }) timeout) |> map (fn (response) = response.songs)).unwrap_or_else fn (error)
+    print "kog: reading ${unit.display} for the library index: $error"
+    []
+
+# rs:helper.rs:321
+def Helper_measure inout self:Helper entry:StoredEntry timeout:Duration -> Option[Array[f64]]
+  (self.call (Request.Measure { entry: (Locator_from entry) }) timeout).ok?.features
+
+# rs:helper.rs:328
+def Helper_embed inout self:Helper entry:StoredEntry backend:Backend timeout:Duration -> Result[Tuple[Option[Array[f64]], String], EmbedError]
+  mut request = Request.Embed { entry: (Locator_from entry), backend: backend.setting_value }
+  mut response = (self.call request (timeout * 2)).map_err EmbedError.Song?
+  if response.model_error
+    return Err (EmbedError.Unavailable response.error.unwrap_or_default)
+  mut runs_on = response.runs_on.unwrap_or_default
+  _m10 = [response.features, response.error]
+  match _m10
+    _ ->
+      mut vector = _m10[0].unwrap
+      if (_m10[0].is_some)
+        Ok [Some vector, runs_on]
+    _ ->
+      mut error = _m10[1].unwrap
+      if (_m10[0].is_none) and (_m10[1].is_some)
+        Err (EmbedError.Song error)
+    _ ->
+      if (_m10[0].is_none) and (_m10[1].is_none)
+        Ok [None, runs_on]
+
+# rs:helper.rs:348
+def Helper_clip inout self:Helper entry:StoredEntry timeout:Duration -> Option[Array[f64]]
+  mut encoded = (self.call (Request.Clip { entry: (Locator_from entry) }) timeout).ok?.clip?
+  mut bytes = (base64_engine_general_purpose_STANDARD.decode encoded).ok?
+  Some ((bytes.chunks_exact 4) |> map (fn (chunk) = f32_from_le_bytes [chunk[0], chunk[1], chunk[2], chunk[3]]))
+

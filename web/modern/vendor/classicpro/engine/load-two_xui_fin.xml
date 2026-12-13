@@ -1,8 +1,0 @@
-<include file="xml\widgets-manager-cpro2.xml"/>
-
-<!--
-Central place to read all the ClassicPro.xml text settings.
--->
-<scripts>
-	<script file="@WINAMPPATH@\Plugins\classicPro\engine\two\scripts\read-classicpro.maki" param="@SKINPATH@"/>
-</scripts>

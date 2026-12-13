@@ -1,0 +1,429 @@
+## Auto-ported from PlaylistHeader.qml via ben-port (QML -> BenUI).
+import ui
+
+# pragma ComponentBehavior : Bound
+# qml_import QtQuick
+# qml_import QtQuick . Controls
+# qml:PlaylistHeader.qml:6 (Rectangle)
+ui.Rect
+  id = root
+  mut theme: Any = None
+  mut app: Any = None
+  mut savedLayout: String = ""
+  mut sortColumn: String = "index"
+  mut sortAscending: bool = true
+  mut availableWidth: i64 = width
+  mut columns: Any = []
+  mut layoutReady: bool = false
+  mut menuColumn: String = "index"
+  mut resizingColumn: String = ""
+  mut resizingWidth: i64 = 0
+  visibleColumns: Any = columns.filter(column => column.visible)
+  mut fitted: Any = ({ }
+  mut cacheKey: String = ""
+  mut fittedCache: Any = ({ }
+  mut restoredAt: f64 = 0
+  onCacheKeyChanged = { refitTimer.stop() const cached = fittedCache[cacheKey] if(cached) { fitted = cached restoredAt = Date.now() } else { Qt.callLater(refreshFitted) } }
+  fixedColumns: Any = ["star", "status", "rating"]
+  totalWidth: i64 = { let total = 0 for(const column of visibleColumns) total += effectiveColumnWidth(column) return total }
+  # signal sortRequested(string column)
+  # signal columnLayoutChanged(string layout)
+  implicitHeight = 36
+  implicitWidth = totalWidth
+  color = "transparent"
+  clip = true
+  baseColor: String = theme.base
+  darkTheme: bool = 0.2126 * baseColor.r + 0.7152 * baseColor.g + 0.0722 * baseColor.b < 0.5
+  # qml:PlaylistHeader.qml:67 (Repeater)
+  ui.List
+    model = [{ dy : 3, spread : 2, alpha : 0.18 }
+    ,:
+      dy = 2, spread : 1, alpha : 0.28
+    ,:
+      dy = 1, spread : 0, alpha : 0.4
+    # qml:PlaylistHeader.qml:70 (Rectangle)
+    ui.Rect
+      mut modelData: Any = None
+      z = - 2
+      x = 4 - modelData.spread
+      y = 4 + modelData.dy - modelData.spread
+      width = island.width + 2 * modelData.spread
+      height = island.height + 2 * modelData.spread
+      radius = island.radius + modelData.spread
+      color = root.darkTheme ? Qt.rgba(0, 0, 0, modelData.alpha) : Qt.rgba(0.08, 0.12, 0.24, modelData.alpha * 0.35)
+  # qml:PlaylistHeader.qml:83 (Rectangle)
+  ui.Rect
+    id = island
+    z = - 1
+    x = 4
+    y = 4
+    width = Math.min(root.width, root.totalWidth) - 4
+    height = root.height - 8
+    radius = 5
+    gradient:
+      # qml:PlaylistHeader.qml:91 (Gradient)
+      ui.Gradient
+        # qml:PlaylistHeader.qml:92 (GradientStop)
+        ui.GradientStop
+          position = 0
+          color = root.darkTheme ? "#1d2333" : "#ffffff"
+        # qml:PlaylistHeader.qml:93 (GradientStop)
+        ui.GradientStop
+          position = 1
+          color = root.darkTheme ? "#05060a" : "#e8ebf3"
+    border.color = Qt.lighter(root.theme.mid, 1.4)
+    # qml:PlaylistHeader.qml:100 (Rectangle)
+    ui.Rect
+      x = island.radius
+      y = 1
+      width = island.width - 2 * island.radius
+      height = 1
+      color = root.darkTheme ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.9)
+  # qml:PlaylistHeader.qml:110 (FontMetrics)
+  ui.FontMetrics
+    id = columnFontMetrics
+    font.family = Qt.application.font.family
+    font.pixelSize = 12
+  # qml:PlaylistHeader.qml:115 (FontMetrics)
+  ui.FontMetrics
+    id = headerFontMetrics
+    font.family = Qt.application.font.family
+    font.pixelSize = 11
+    font.bold = true
+  # qml:PlaylistHeader.qml:122
+  def makeColumn identifier:Any label:Any menuLabel:Any width:Any minimumWidth:Any maximumWidth:Any visible:Any alignment:Any flexible:Any -> Any
+    { return { "id" : identifier, "label" : label, "menuLabel" : menuLabel, "width" : width, "minimumWidth" : minimumWidth, "maximumWidth" : maximumWidth, "visible" : visible, "alignment" : alignment, "flexible" : flexible } }
+  # qml:PlaylistHeader.qml:137
+  def defaultColumns -> Any
+    { return[makeColumn("index", "#", qsTr("Index"), 54, 28, 64, true, Text.AlignRight, false), makeColumn("star", "", qsTr("Star"), 40, 28, 64, true, Text.AlignHCenter, false), makeColumn("status", "", qsTr("Status"), 38, 38, 38, true, Text.AlignHCenter, false), makeColumn("rating", qsTr("Rating"), qsTr("Rating"), 78, 48, 128, true, Text.AlignLeft, false), makeColumn("title", qsTr("Title"), qsTr("Title"), 220, 96, 32768, true, Text.AlignLeft, true), makeColumn("album", qsTr("Album"), qsTr("Album"), 220, 96, 32768, true, Text.AlignLeft, true), makeColumn("artist", qsTr("Artist"), qsTr("Artist"), 190, 96, 32768, true, Text.AlignLeft, true), makeColumn("albumartist", qsTr("Album Artist"), qsTr("Album Artist"), 150, 96, 32768, false, Text.AlignLeft, true), makeColumn("composer", qsTr("Composer"), qsTr("Composer"), 151, 96, 32768, false, Text.AlignLeft, true), makeColumn("length", qsTr("Length"), qsTr("Length"), 70, 44, 160, true, Text.AlignRight, false), makeColumn("filesizebytes", qsTr("Size (bytes)"), qsTr("File Size (Bytes)"), 110, 82, 1024, false, Text.AlignRight, false), makeColumn("filesize", qsTr("Size"), qsTr("File Size"), 88, 60, 1024, true, Text.AlignRight, false), makeColumn("date", qsTr("Year"), qsTr("Year"), 58, 42, 160, true, Text.AlignRight, false), makeColumn("genre", qsTr("Genre"), qsTr("Genre"), 120, 48, 32768, true, Text.AlignLeft, true), makeColumn("track", "№", qsTr("Track"), 54, 32, 96, true, Text.AlignRight, false), makeColumn("playcount", qsTr("Plays"), qsTr("Play Count"), 71, 42, 120, false, Text.AlignRight, false), makeColumn("path", qsTr("Path"), qsTr("Path"), 180, 64, 32768, false, Text.AlignLeft, true), makeColumn("filename", qsTr("Filename"), qsTr("Filename"), 180, 64, 32768, false, Text.AlignLeft, true), makeColumn("codec", qsTr("Codec"), qsTr("Codec"), 80, 48, 1024, false, Text.AlignLeft, false), makeColumn("samplerate", qsTr("Sample Rate"), qsTr("Sample Rate"), 92, 64, 1024, false, Text.AlignRight, false), makeColumn("bitspersample", qsTr("Bits"), qsTr("Bits Per Sample"), 64, 48, 1024, false, Text.AlignRight, false), makeColumn("bitrate", qsTr("Bitrate"), qsTr("Bitrate"), 84, 56, 1024, false, Text.AlignRight, false)] }
+  # qml:PlaylistHeader.qml:186
+  def copyColumn column:Any -> Any
+    { return makeColumn(column.id, column.label, column.menuLabel, column.width, column.minimumWidth, column.maximumWidth, column.visible, column.alignment, column.flexible) }
+  # qml:PlaylistHeader.qml:192
+  def columnIndex identifier:Any -> Any
+    { for(let index = 0; index < columns.length; + + index) { if(columns[index].id == = identifier) return index } return - 1 }
+  # qml:PlaylistHeader.qml:200
+  def columnVisible identifier:Any -> Any
+    { const index = columnIndex(identifier) return index >= 0 and columns[index].visible }
+  # qml:PlaylistHeader.qml:205
+  def effectiveColumnWidth column:Any -> Any
+    { if(column.id == = resizingColumn) return resizingWidth const content = fitted[column.id] return content == = undefined ? column.width : Math.min(column.width, content) }
+  # qml:PlaylistHeader.qml:212
+  def refreshFitted -> Any
+    { const next =({ }) for(const column of visibleColumns) { if(fixedColumns.indexOf(column.id) < 0) next[column.id] = fittedColumnWidth(column, column.width, true) } fitted = next if(cacheKey.length > 0) fittedCache[cacheKey] = next if(Date.now() < growUntil or fontRefitPending) growToContent() }
+  mut growUntil: f64 = 0
+  fontRefitKey: String = "qml/PlaylistHeader/ubuntuRefit"
+  mut fontRefitPending: bool = false
+  # qml:PlaylistHeader.qml:233
+  def growToContent -> Any
+    { const updated = columns.map(copyColumn) let changed = false for(const column of updated) { if(!column.visible or fixedColumns.indexOf(column.id) >= 0) continue const width = Math.max(column.minimumWidth, Math.min(column.maximumWidth, fittedColumnWidth(column))) if(width > column.width) { column.width = width changed = true } } if(changed) { columns = updated persistLayout() } if(fontRefitPending and root.app.playlist_count > 0) { fontRefitPending = false root.app.save_ui_setting(fontRefitKey, "true") } }
+  # qml:PlaylistHeader.qml:257 (Timer)
+  ui.Timer
+    id = refitTimer
+    interval = 400
+    onTriggered = root.refreshFitted()
+  # qml:PlaylistHeader.qml:262
+  def scheduleRefit -> Any
+    { if(Date.now() - restoredAt < 100) return if(!refitTimer.running) refitTimer.start() }
+  # qml:PlaylistHeader.qml:270 (Connections)
+  ui.Connections
+    target = root.app
+    # qml:PlaylistHeader.qml:272
+    def onPlaylist_revisionChanged -> Any
+      { root.scheduleRefit() }
+    # qml:PlaylistHeader.qml:273
+    def onPlaylist_countChanged -> Any
+      { root.growUntil = Date.now() + 3000 root.restoredAt = 0 root.scheduleRefit() }
+  onColumnsChanged = { fittedCache =({ }) restoredAt = 0 scheduleRefit() }
+  # qml:PlaylistHeader.qml:285
+  def setColumnWidth identifier:Any width:Any -> Any
+    { const index = columnIndex(identifier) if(index < 0) return const updated = columns.map(copyColumn) updated[index].width = Math.max(Math.min(updated[index].minimumWidth, 16), Math.min(updated[index].maximumWidth, width)) columns = updated }
+  # qml:PlaylistHeader.qml:296
+  def restoreLayout -> Any
+    { const defaults = defaultColumns() const value = savedLayout.trim() if(value.length == = 0) { columns = defaults return } if(value.indexOf(";") >= 0) { const entries = value.split(";") const restored =[] const seen =[] let valid = entries.length > 0 and entries.length <= defaults.length let visibleCount = 0 for(let entryIndex = 0; valid and entryIndex < entries.length; + + entryIndex) { const fields = entries[entryIndex].split(",") const defaultIndex = fields.length == = 3 ? defaults.findIndex(column => column.id == = fields[0].trim()) : - 1 const width = fields.length == = 3 ? Number(fields[1]) : Number.NaN const visibility = fields.length == = 3 ? fields[2].trim() : "" valid = defaultIndex >= 0 and seen.indexOf(defaultIndex) < 0 and Number.isFinite(width) and(visibility == = "0" or visibility == = "1") if(!valid) break const column = copyColumn(defaults[defaultIndex]) column.width = Math.max(Math.min(column.minimumWidth, 16), Math.min(column.maximumWidth, width)) column.visible = visibility == = "1" visibleCount += column.visible ? 1 : 0 seen.push(defaultIndex) restored.push(column) } if(valid and visibleCount > 0) { for(let defaultIndex = 0; defaultIndex < defaults.length; + + defaultIndex) { if(seen.indexOf(defaultIndex) < 0) { restored.splice(defaultIndex, 0, copyColumn(defaults[defaultIndex])); seen.push(defaultIndex); } } columns = restored return } } else { const widths = value.split(",").map(width => Number(width.trim())) const legacyIdentifiers =["index", "rating", "title", "artist", "album", "length", "date", "genre", "track"] let valid = widths.length == = legacyIdentifiers.length for(let index = 0; valid and index < widths.length; + + index) valid = Number.isFinite(widths[index]) if(valid) { for(let index = 0; index < legacyIdentifiers.length; + + index) { const target = defaults.find(column => column.id == = legacyIdentifiers[index]) target.width = Math.max(target.minimumWidth, Math.min(target.maximumWidth, widths[index])) } columns = defaults return } } columns = defaults }
+  # qml:PlaylistHeader.qml:364
+  def encodedLayout -> Any
+    { return columns.map(column => column.id + "," + column.width.toFixed(2) + "," +(column.visible ? "1" : "0")).join(";") }
+  # qml:PlaylistHeader.qml:369
+  def persistLayout -> Any
+    { columnLayoutChanged(encodedLayout()) }
+  # qml:PlaylistHeader.qml:373
+  def toggleColumn identifier:Any -> Any
+    { const index = columnIndex(identifier) if(index < 0) return if(columns[index].visible and visibleColumns.length == = 1) return const updated = columns.map(copyColumn) updated[index].visible = !updated[index].visible columns = updated persistLayout() }
+  # qml:PlaylistHeader.qml:385
+  def visiblePosition identifier:Any -> Any
+    { for(let index = 0; index < visibleColumns.length; + + index) { if(visibleColumns[index].id == = identifier) return index } return - 1 }
+  # qml:PlaylistHeader.qml:393
+  def canMoveColumn identifier:Any direction:Any -> Any
+    { const position = visiblePosition(identifier) return position >= 0 and position + direction >= 0 and position + direction < visibleColumns.length }
+  # qml:PlaylistHeader.qml:399
+  def moveColumn identifier:Any direction:Any -> Any
+    { if(!canMoveColumn(identifier, direction)) return const position = visiblePosition(identifier) const neighborIdentifier = visibleColumns[position + direction].id const sourceIndex = columnIndex(identifier) const neighborIndex = columnIndex(neighborIdentifier) const updated = columns.map(copyColumn) const temporary = updated[sourceIndex] updated[sourceIndex] = updated[neighborIndex] updated[neighborIndex] = temporary columns = updated persistLayout() }
+  # qml:PlaylistHeader.qml:417
+  def fittedColumnWidth column:Any limit:Any allValues:Any -> Any
+    { const cap = limit == = undefined ? column.maximumWidth : limit const inset = column.id == = "title" ? 36 : 18 const headerWidth = headerFontMetrics.advanceWidth(column.label.length > 0 ? column.label + "  ▼" : "▶") const widths =[] for(let row = 0; row < root.app.playlist_count; + + row) widths.push(columnFontMetrics.advanceWidth(root.app.track_value_at(row, column.id))) const contentWidth = Math.max(headerWidth, allValues ? widths.reduce((a, b) => Math.max(a, b), 0) : typicalWidth(widths)) return Math.min(cap, Math.ceil(contentWidth + inset)) }
+  # qml:PlaylistHeader.qml:435
+  def typicalWidth widths:Any -> Any
+    { if(widths.length == = 0) return 0 const sorted = widths.slice().sort((a, b) => a - b) const widest = sorted[sorted.length - 1] if(sorted.length < 8) return widest const index = Math.min(sorted.length, Math.max(1, Math.ceil(sorted.length * 0.9))) - 1 return sorted[index] }
+  # qml:PlaylistHeader.qml:446
+  def autoFitColumn identifier:Any -> Any
+    { const index = columnIndex(identifier) if(index < 0) return setColumnWidth(identifier, fittedColumnWidth(columns[index])) persistLayout() }
+  # qml:PlaylistHeader.qml:454
+  def autoFitAllColumns allValues:Any -> Any
+    { const updated = columns.map(copyColumn) for(const column of updated) { if(column.visible) column.width = Math.max(column.minimumWidth, Math.min(column.maximumWidth, fittedColumnWidth(column, undefined, allValues))) } columns = updated persistLayout() }
+  # qml:PlaylistHeader.qml:467
+  def resetLayout -> Any
+    { columns = defaultColumns() persistLayout() }
+  Component.onCompleted = { restoreLayout() layoutReady = true if(typeof root.app.load_ui_setting == = "function") fontRefitPending = root.app.load_ui_setting(fontRefitKey, "false") != = "true" }
+  onSavedLayoutChanged = if(layoutReady and savedLayout != = encodedLayout()) restoreLayout() component
+  HeaderCell:
+    # qml:PlaylistHeader.qml:483 (Rectangle)
+    ui.Rect
+      id = cell
+      mut column: Any = None
+      width = root.effectiveColumnWidth(column)
+      height = root.height
+      radius = 4
+      color = headerHover.hovered ? root.theme.button : "transparent"
+      Accessible.role = Accessible.Button
+      Accessible.name = qsTr("Sort by %1").arg(column.menuLabel)
+      # qml:PlaylistHeader.qml:495 (Rectangle)
+      ui.Rect
+        anchors.right = parent.right
+        anchors.verticalCenter = parent.verticalCenter
+        width = 1
+        height = Math.round(parent.height * 0.42)
+        color = root.theme.mid
+      # qml:PlaylistHeader.qml:504 (Text)
+      ui.Label
+        anchors.fill = parent
+        anchors.leftMargin = 7
+        anchors.rightMargin = 7
+        text = (cell.column.id == = "star" ? "★" : cell.column.id == = "status" ? "●" : cell.column.label) +(root.sortColumn == = cell.column.id ?(root.sortAscending ? "  ▲" : "  ▼") : "")
+        color = root.theme.buttonText
+        opacity = root.sortColumn == = cell.column.id ? 1 : 0.65
+        font.pixelSize = cell.column.id == = "status" ? 7 : 11
+        horizontalAlignment = cell.column.alignment
+        verticalAlignment = Text.AlignVCenter
+        elide = Text.ElideRight
+      # qml:PlaylistHeader.qml:523 (HoverHandler)
+      ui.HoverHandler
+        id = headerHover
+      # qml:PlaylistHeader.qml:525 (MouseArea)
+      ui.MouseArea
+        anchors.fill = parent
+        anchors.rightMargin = 5
+        acceptedButtons = Qt.LeftButton | Qt.RightButton
+        cursorShape = Qt.PointingHandCursor
+        onClicked = mouse => { if(mouse.button == = Qt.RightButton) { root.menuColumn = cell.column.id columnMenu.popup() } else { root.sortRequested(cell.column.id) } }
+  # qml:PlaylistHeader.qml:541 (Row)
+  ui.Row
+    anchors.fill = parent
+    anchors.topMargin = 3
+    anchors.bottomMargin = 4
+    # qml:PlaylistHeader.qml:548 (Repeater)
+    ui.List
+      model = root.visibleColumns
+      # qml:PlaylistHeader.qml:551 (HeaderCell)
+      ui.HeaderCell
+        mut modelData: Any = None
+        column = modelData
+  # qml:PlaylistHeader.qml:561 (MouseArea)
+  ui.MouseArea
+    id = separatorDrag
+    mut dragColumn: String = ""
+    mut previousX: i64 = 0
+    mut dragMaximum: i64 = 0
+    # qml:PlaylistHeader.qml:568
+    def boundaryIndexAt x:Any -> Any
+      { let edge = 0 for(let index = 0; index < root.visibleColumns.length; + + index) { edge += root.effectiveColumnWidth(root.visibleColumns[index]) if(x <= edge + 5) return x >= edge - 5 ? index : - 1 } return - 1 }
+    anchors.fill = parent
+    z = 2
+    acceptedButtons = Qt.LeftButton
+    hoverEnabled = true
+    cursorShape = mouseX > root.totalWidth ? Qt.ArrowCursor : boundaryIndexAt(mouseX) >= 0 ?
+    Qt.SplitHCursor = Qt.PointingHandCursor
+    onPressed = mouse => { const index = boundaryIndexAt(mouse.x) if(index < 0) { mouse.accepted = false return } dragColumn = root.visibleColumns[index].id const column = root.visibleColumns[index] dragMaximum = root.fixedColumns.indexOf(column.id) < 0 ? Math.min(column.maximumWidth, root.fittedColumnWidth(column, undefined, true)) : column.maximumWidth root.resizingWidth = root.effectiveColumnWidth(column) root.resizingColumn = dragColumn previousX = mouse.x mouse.accepted = true }
+    onPositionChanged = mouse => { if(dragColumn.length == = 0) return const index = root.columnIndex(dragColumn) if(index >= 0) { const column = root.columns[index] root.resizingWidth = Math.max(Math.min(column.minimumWidth, 16), Math.min(dragMaximum, root.resizingWidth + mouse.x - previousX)) } previousX = mouse.x }
+    onReleased = { if(dragColumn.length > 0) { const index = root.columnIndex(dragColumn) const changed = index >= 0 and root.columns[index].width != = root.resizingWidth if(changed) root.setColumnWidth(dragColumn, root.resizingWidth) root.resizingColumn = "" if(changed) root.persistLayout() } dragColumn = "" }
+    onCanceled = { root.resizingColumn = "" dragColumn = "" }
+    onDoubleClicked = mouse => { root.resizingColumn = "" dragColumn = "" if(boundaryIndexAt(mouse.x) >= 0) root.autoFitAllColumns(true) mouse.accepted = true }
+  # qml:PlaylistHeader.qml:642 (KogMenu)
+  ui.KogMenu
+    id = columnMenu
+    # qml:PlaylistHeader.qml:645 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Move Column Left")
+      icon.name = "go-previous"
+      enabled = root.canMoveColumn(root.menuColumn, - 1)
+      onTriggered = root.moveColumn(root.menuColumn, - 1)
+    # qml:PlaylistHeader.qml:651 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Move Column Right")
+      icon.name = "go-next"
+      enabled = root.canMoveColumn(root.menuColumn, 1)
+      onTriggered = root.moveColumn(root.menuColumn, 1)
+    # qml:PlaylistHeader.qml:657 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Auto-Fit Column")
+      onTriggered = root.autoFitColumn(root.menuColumn)
+    # qml:PlaylistHeader.qml:661 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Auto-Fit All Columns")
+      onTriggered = root.autoFitAllColumns()
+    # qml:PlaylistHeader.qml:665 (KogMenuSeparator)
+    ui.KogMenuSeparator
+    # qml:PlaylistHeader.qml:666 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Album")
+      icon.name = checked ? "view-visible" : "view-hidden"
+      checkable = true
+      checked = root.columnVisible("album")
+      onTriggered = root.toggleColumn("album")
+    # qml:PlaylistHeader.qml:673 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Album Artist")
+      icon.name = checked ? "view-visible" : "view-hidden"
+      checkable = true
+      checked = root.columnVisible("albumartist")
+      onTriggered = root.toggleColumn("albumartist")
+    # qml:PlaylistHeader.qml:680 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Artist")
+      icon.name = checked ? "view-visible" : "view-hidden"
+      checkable = true
+      checked = root.columnVisible("artist")
+      onTriggered = root.toggleColumn("artist")
+    # qml:PlaylistHeader.qml:687 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Bitrate")
+      icon.name = checked ? "view-visible" : "view-hidden"
+      checkable = true
+      checked = root.columnVisible("bitrate")
+      onTriggered = root.toggleColumn("bitrate")
+    # qml:PlaylistHeader.qml:694 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Bits Per Sample")
+      icon.name = checked ? "view-visible" : "view-hidden"
+      checkable = true
+      checked = root.columnVisible("bitspersample")
+      onTriggered = root.toggleColumn("bitspersample")
+    # qml:PlaylistHeader.qml:701 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Codec")
+      icon.name = checked ? "view-visible" : "view-hidden"
+      checkable = true
+      checked = root.columnVisible("codec")
+      onTriggered = root.toggleColumn("codec")
+    # qml:PlaylistHeader.qml:708 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Composer")
+      icon.name = checked ? "view-visible" : "view-hidden"
+      checkable = true
+      checked = root.columnVisible("composer")
+      onTriggered = root.toggleColumn("composer")
+    # qml:PlaylistHeader.qml:715 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Filename")
+      icon.name = checked ? "view-visible" : "view-hidden"
+      checkable = true
+      checked = root.columnVisible("filename")
+      onTriggered = root.toggleColumn("filename")
+    # qml:PlaylistHeader.qml:722 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("File Size")
+      icon.name = checked ? "view-visible" : "view-hidden"
+      checkable = true
+      checked = root.columnVisible("filesize")
+      onTriggered = root.toggleColumn("filesize")
+    # qml:PlaylistHeader.qml:729 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("File Size (Bytes)")
+      icon.name = checked ? "view-visible" : "view-hidden"
+      checkable = true
+      checked = root.columnVisible("filesizebytes")
+      onTriggered = root.toggleColumn("filesizebytes")
+    # qml:PlaylistHeader.qml:736 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Genre")
+      icon.name = checked ? "view-visible" : "view-hidden"
+      checkable = true
+      checked = root.columnVisible("genre")
+      onTriggered = root.toggleColumn("genre")
+    # qml:PlaylistHeader.qml:743 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Index")
+      icon.name = checked ? "view-visible" : "view-hidden"
+      checkable = true
+      checked = root.columnVisible("index")
+      onTriggered = root.toggleColumn("index")
+    # qml:PlaylistHeader.qml:750 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Length")
+      icon.name = checked ? "view-visible" : "view-hidden"
+      checkable = true
+      checked = root.columnVisible("length")
+      onTriggered = root.toggleColumn("length")
+    # qml:PlaylistHeader.qml:757 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Path")
+      icon.name = checked ? "view-visible" : "view-hidden"
+      checkable = true
+      checked = root.columnVisible("path")
+      onTriggered = root.toggleColumn("path")
+    # qml:PlaylistHeader.qml:764 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Play Count")
+      icon.name = checked ? "view-visible" : "view-hidden"
+      checkable = true
+      checked = root.columnVisible("playcount")
+      onTriggered = root.toggleColumn("playcount")
+    # qml:PlaylistHeader.qml:771 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Rating")
+      icon.name = checked ? "view-visible" : "view-hidden"
+      checkable = true
+      checked = root.columnVisible("rating")
+      onTriggered = root.toggleColumn("rating")
+    # qml:PlaylistHeader.qml:778 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Sample Rate")
+      icon.name = checked ? "view-visible" : "view-hidden"
+      checkable = true
+      checked = root.columnVisible("samplerate")
+      onTriggered = root.toggleColumn("samplerate")
+    # qml:PlaylistHeader.qml:785 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Status")
+      icon.name = checked ? "view-visible" : "view-hidden"
+      checkable = true
+      checked = root.columnVisible("status")
+      onTriggered = root.toggleColumn("status")
+    # qml:PlaylistHeader.qml:792 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Title")
+      icon.name = checked ? "view-visible" : "view-hidden"
+      checkable = true
+      checked = root.columnVisible("title")
+      onTriggered = root.toggleColumn("title")
+    # qml:PlaylistHeader.qml:799 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Track")
+      icon.name = checked ? "view-visible" : "view-hidden"
+      checkable = true
+      checked = root.columnVisible("track")
+      onTriggered = root.toggleColumn("track")
+    # qml:PlaylistHeader.qml:806 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Year")
+      icon.name = checked ? "view-visible" : "view-hidden"
+      checkable = true
+      checked = root.columnVisible("date")
+      onTriggered = root.toggleColumn("date")
+    # qml:PlaylistHeader.qml:813 (KogMenuSeparator)
+    ui.KogMenuSeparator
+    # qml:PlaylistHeader.qml:814 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Reset Columns")
+      icon.name = "edit-undo"
+      onTriggered = root.resetLayout()

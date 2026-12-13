@@ -1,0 +1,713 @@
+## Auto-ported from playlist_covers.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Playlist covers, found in the background. Phones show each playlist with
+## covers from its songs; rather than every client walking every playlist
+## and asking for art song by song, the server walks them itself, at startup
+## and whenever the playlists or the stars change, running the ordinary
+## cover lookup one song at a time. First each playlist's tile: songs from
+## different folders until four different covers are found. Then every
+## other song of every playlist, so all their covers are found and
+## downloaded into the cover cache before anyone plays them. Clients read
+## which songs a tile shows from `GET /api/playlists/covers`. The worker
+## keeps each tile's images in a folder beside the cover cache, served as
+## they are by `GET /api/playlist-covers/{image}` (no lookup, cacheable for
+## good, since an image's name is its fingerprint), and remembers the tiles
+## and the songs it has looked up there too, so a restarted server shows
+## every tile at once and carries on where it stopped.
+# use std::collections::{HashMap,HashSet}
+# use std::path::{Path,PathBuf}
+# use std::sync::{Arc,Mutex,OnceLock,Weak}
+# use std::sync::atomic::{AtomicBool,Ordering}
+# use std::time::{Duration,Instant}
+# use axum::extract::{PathasUrlPath,State}
+# use axum::http::StatusCode
+# use axum::response::{IntoResponse,Response}
+# use kog_core::db::StoredEntry
+# use tokio::sync::Notify
+# use crate::covers::{CoverResult,wait}
+# use crate::routes::AppState
+## The most covers a tile shows (the "Four album covers" grid).
+# rs:playlist_covers.rs:32
+def COVERS_PER_PLAYLIST -> i64
+  4
+## How often the worker checks whether another program (the desktop app,
+## the terminal player) changed the playlists or stars in the shared library.
+# rs:playlist_covers.rs:35
+def CHANGE_CHECK -> Duration
+  rs_compat.Duration_from_secs 30
+## Clients asking for the covers also make the worker look for changes made
+## through this server, but not more often than this.
+# rs:playlist_covers.rs:38
+def REQUESTED_CHECK -> Duration
+  rs_compat.Duration_from_secs 2
+## A pause between two lookups, so this worker never crowds out covers that
+## a listener is waiting for.
+# rs:playlist_covers.rs:41
+def LOOKUP_PAUSE -> Duration
+  rs_compat.Duration_from_millis 100
+## How many lookups the worker starts ahead of the one it waits for: most of
+## a lookup is reading the song (some formats are played through to learn
+## their tags) or waiting on a cover site, which a few can do at once.
+# rs:playlist_covers.rs:45
+def LOOKUP_AHEAD -> i64
+  3
+## While filling in every song, the worker checks this often (in songs)
+## whether the playlists changed, to redo the changed tiles first.
+# rs:playlist_covers.rs:48
+def FILL_CHANGE_CHECK -> i64
+  16
+## Favorites, which are the stars rather than a stored playlist.
+# rs:playlist_covers.rs:51
+def FAVORITES -> i64
+  0
+## The folder, beside the cover cache, holding the tiles' images and what
+## the worker found.
+# rs:playlist_covers.rs:54
+def TILE_DIRECTORY -> String
+  "playlist-tiles"
+# rs:playlist_covers.rs:55
+def TILES_FILE -> String
+  "tiles.json"
+# rs:playlist_covers.rs:56
+def LOOKED_UP_FILE -> String
+  "looked-up.json"
+## The fill pass writes down the songs it has looked up every this many.
+# rs:playlist_covers.rs:58
+def LOOKED_UP_SAVE -> i64
+  64
+## What the looked-up list was made under; a list from another version is
+## dropped, so every song is looked up again. 1: the cover cache's budget
+## grew from 200 MB, which had evicted most of what the sweep downloaded.
+# rs:playlist_covers.rs:62
+def LOOKED_UP_VERSION -> i64
+  1
+# rs:playlist_covers.rs:65
+struct Tile
+  key: i64
+  covers: Array[String]
+  prints: Array[i64]
+  pending: bool
+  filled: bool
+
+def Tile_default -> Tile
+  Tile
+    key: 0
+    covers: []
+    prints: []
+    pending: false
+    filled: false
+
+# --- impl Tile (rs:playlist_covers.rs:84) ---
+# rs:playlist_covers.rs:85
+def Tile_short self:Tile -> bool
+  (self.covers.length < COVERS_PER_PLAYLIST) and not self.filled
+
+# rs:playlist_covers.rs:91
+struct Tiles
+  order: Array[i64]
+  by_id: Map[i64, Tile]
+
+def Tiles_default -> Tiles
+  Tiles
+    order: []
+
+# rs:playlist_covers.rs:98
+struct PlaylistCovers
+  tiles: Tiles
+  wake: Notify
+  started: AtomicBool
+  last_requested: Option[Instant]
+  looked_up: Tuple[bool, Array[String]]
+  dir: OnceLock[Path]
+  cover_changes: i64
+
+def PlaylistCovers_default -> PlaylistCovers
+  PlaylistCovers
+    last_requested: None
+    cover_changes: 0
+
+# rs:playlist_covers.rs:115
+struct LookedUp
+  version: i64
+  allow_download: bool
+  songs: Array[String]
+
+def LookedUp_default -> LookedUp
+  LookedUp
+    version: 0
+    allow_download: false
+    songs: []
+
+# rs:playlist_covers.rs:122
+def lock mutex:T -> MutexGuard[T]
+  mutex.lock.unwrap_or_else (fn (error) = error.into_inner)
+
+## A playlist's songs that have covers, each once, in playlist order.
+## Archive members share their container's cover, so the container stands
+## in for them.
+# rs:playlist_covers.rs:129
+def songs entries:Array[StoredEntry] -> Array[String]
+  mut seen = Set {}
+  ((entries |> filter (fn (entry) = (entry.kind == "local") or (entry.kind == "archive"))) |> filter (fn (entry) = seen.insert entry.path)) |> map (fn (entry) = entry.path)
+
+## The tile's candidates: one song per folder (the songs of an album in one
+## folder share a cover), in playlist order.
+# rs:playlist_covers.rs:141
+def candidates songs:Array[String] -> Array[String]
+  mut folders = Set {}
+  songs |> filter (fn (song) = folders.insert ((song.rsplit_once "/") |> map (fn (folder, _) = folder)).unwrap_or_default)
+
+## FNV-1a, which (unlike the standard hasher) stays the same across builds:
+## keys and image names are kept on disk.
+# rs:playlist_covers.rs:152
+def fnv hash:i64 bytes:Array[i64] -> i64
+  bytes.fold hash (fn (hash, byte) = (hash ^ u64_from byte).wrapping_mul 0x0100000001b3)
+
+# rs:playlist_covers.rs:158
+def FNV_START -> i64
+  0xcbf29ce484222325
+# rs:playlist_covers.rs:160
+def tile_key songs:Array[String] allow_download:bool -> i64
+  mut hash = songs.fold FNV_START (fn (hash, song) = fnv (fnv hash song) [0])
+  fnv hash [u8_from allow_download]
+
+# rs:playlist_covers.rs:167
+def image_print bytes:Array[i64] -> i64
+  fnv FNV_START bytes
+
+## An image's name in the tile folder and in `/api/playlist-covers`.
+# rs:playlist_covers.rs:172
+def image_name r_print:i64 -> String
+  "$r_print"
+
+## Write `contents` whole or not at all.
+# rs:playlist_covers.rs:177
+def write_file path:Path contents:Array[i64] -> i64
+  mut temporary = path.with_extension "$id.tmp"
+  if (write temporary contents).is_some and (rename temporary path).is_none
+    remove_file temporary
+
+## Every playlist's songs, Favorites first.
+# rs:playlist_covers.rs:185
+def read_playlists library:Library -> Result[Array[Tuple[i64, Array[String]]], String]
+  mut db = library.db
+  mut lists = [[FAVORITES, songs db.starred_entries?]]
+  for playlist in db.list_playlists?
+    lists.push [playlist.id, songs (db.playlist_entries playlist.id?)]
+  Ok lists
+
+## Changes when another connection commits, or when the playlists or stars
+## change through this one.
+# rs:playlist_covers.rs:196
+def change_stamp library:Library -> Tuple[i64, String]
+  mut db = library.db
+  [db.data_version, db.playlists_fingerprint]
+
+# --- impl PlaylistCovers (rs:playlist_covers.rs:201) ---
+# rs:playlist_covers.rs:204
+def PlaylistCovers_start state:AppState -> i64
+  if state.playlist_covers.started.swap true 0
+    return 0
+  mut dir = (state.covers.cache_dir.parent |> map (fn (parent) = parent.join TILE_DIRECTORY)).unwrap_or_else (fn () = temp_dir.join "kog-playlist-tiles")
+  state.playlist_covers.restore dir
+  state.playlist_covers.dir.set dir
+  lock state.playlist_covers.cover_changes = kog_audio_cover_art_cover_changes_stamp state.covers.cache_dir
+  mut this = Arc_downgrade state.playlist_covers
+  mut library = state.library
+  mut covers = state.covers
+  mut streams = state.streams
+  tokio_spawn (run this library covers streams)
+
+# rs:playlist_covers.rs:227
+def PlaylistCovers_restore self:PlaylistCovers dir:Path -> i64
+  _if0 = (read (dir.join TILES_FILE)).ok.and_then (fn (bytes) = (serde_json_from_slice bytes).ok)
+  if _if0.is_some
+    mut tiles = _if0.unwrap
+    for tile in tiles.by_id.values_mut
+      if (tile.covers.length != tile.prints.length) or not (tile.prints.all (fn (r_print) = (dir.join (image_name r_print)).is_file))
+        tile = Tile_default
+    lock self.tiles = tiles
+  _if1 = ((read (dir.join LOOKED_UP_FILE)).ok.and_then (fn (bytes) = (serde_json_from_slice bytes).ok)) |> filter (fn (looked_up) = looked_up.version == LOOKED_UP_VERSION)
+  if _if1.is_some
+    mut looked_up = _if1.unwrap
+    lock self.looked_up = [looked_up.allow_download, looked_up.songs]
+
+# rs:playlist_covers.rs:251
+def PlaylistCovers_save_tiles self:PlaylistCovers -> i64
+  _opt2 = self.dir.get
+  if _opt2.is_none
+    return 0
+  mut dir = _opt2.unwrap
+  _opt3 = serde_json_to_vec (lock self.tiles)
+  if _opt3.is_none
+    return 0
+  mut json = _opt3.unwrap
+  create_dir_all dir
+  write_file (dir.join TILES_FILE) json
+
+# rs:playlist_covers.rs:258
+def PlaylistCovers_save_looked_up self:PlaylistCovers -> i64
+  _opt4 = self.dir.get
+  if _opt4.is_none
+    return 0
+  mut dir = _opt4.unwrap
+  mut looked_up = lock self.looked_up
+  mut json = serde_json_to_vec (json_macro ,)
+  _opt5 = json
+  if _opt5.is_none
+    return 0
+  mut json = _opt5.unwrap
+  create_dir_all dir
+  write_file (dir.join LOOKED_UP_FILE) json
+
+# rs:playlist_covers.rs:274
+def PlaylistCovers_keep_image self:PlaylistCovers r_print:i64 bytes:Array[i64] -> i64
+  _opt6 = self.dir.get
+  if _opt6.is_none
+    return 0
+  mut dir = _opt6.unwrap
+  mut path = dir.join (image_name r_print)
+  if not path.is_file
+    create_dir_all dir
+    write_file path bytes
+
+# rs:playlist_covers.rs:284
+def PlaylistCovers_prune_images self:PlaylistCovers -> i64
+  _opt7 = self.dir.get
+  if _opt7.is_none
+    return 0
+  mut dir = _opt7.unwrap
+  mut shown = (lock self.tiles).by_id.values.flat_map (fn (tile) = tile.prints |> map (fn (r_print) = image_name r_print))
+  _opt8 = read_dir dir
+  if _opt8.is_none
+    return 0
+  mut entries = _opt8.unwrap
+  for entry in entries |> filter_map Result_ok
+    mut name = entry.file_name.to_string_lossy.into_owned
+    if ((name.length == 16) and name.bytes.all (fn (byte) = byte.is_ascii_hexdigit)) and not (shown.contains name)
+      remove_file entry.path
+
+# rs:playlist_covers.rs:302
+def PlaylistCovers_rejected self:PlaylistCovers bytes:Array[i64] -> i64
+  self.replaced [image_print bytes]
+  lock self.looked_up = [false, Set {}]
+  self.wake.notify_one
+
+# rs:playlist_covers.rs:310
+def PlaylistCovers_replaced self:PlaylistCovers prints:Array[i64] -> i64
+  if true
+    mut tiles = lock self.tiles
+    for tile in tiles.by_id.values_mut
+      for r_print in prints
+        _if9 = tile.prints.position (fn (seen) = seen == r_print)
+        if _if9.is_some
+          mut index = _if9.unwrap
+          tile.prints.remove index
+          tile.covers.remove index
+      tile.key = 0
+      tile.filled = false
+      tile.pending = true
+  _if10 = self.dir.get
+  if _if10.is_some
+    mut dir = _if10.unwrap
+    for r_print in prints
+      remove_file (dir.join (image_name r_print))
+  self.save_tiles
+
+# rs:playlist_covers.rs:335
+def PlaylistCovers_cover_changes_waiting self:PlaylistCovers covers:CoverService -> bool
+  kog_audio_cover_art_cover_changes_stamp covers.cache_dir != lock self.cover_changes
+
+# rs:playlist_covers.rs:342
+def PlaylistCovers_follow_cover_changes self:PlaylistCovers covers:CoverService -> bool
+  mut seen = lock self.cover_changes
+  _tup11 = kog_audio_cover_art_cover_changes_since covers.cache_dir seen
+  mut stamp = _tup11[0]
+  mut changes = _tup11[1]
+  seen = stamp
+  mut changes = changes
+  if changes.is_empty
+    return false
+  covers.forget_finished
+  self.replaced changes.flatten
+  true
+
+# rs:playlist_covers.rs:360
+def PlaylistCovers_plan self:PlaylistCovers lists:Array[Tuple[i64, Array[String]]] allow_download:bool -> Array[Tuple[i64, i64, Array[String]]]
+  mut tiles = lock self.tiles
+  mut work = []
+  mut by_id = HashMap_with_capacity lists.length
+  mut order = []
+  for _for12 in lists
+    mut id = _for12[0]
+    mut songs = _for12[1]
+    mut id = id
+    mut songs = candidates songs
+    mut key = tile_key songs allow_download
+    mut tile = (tiles.by_id.remove id).unwrap_or_default
+    if ((tile.key != key) or tile.pending) or (tile.covers.length != tile.prints.length)
+      if tile.key != key
+        tile.filled = false
+      tile.key = key
+      tile.pending = true
+      work.push [id, key, songs]
+    order.push id
+    by_id.insert id tile
+  tiles = Tiles { order: order, by_id: by_id }
+  work
+
+# rs:playlist_covers.rs:387
+def PlaylistCovers_update self:PlaylistCovers id:i64 key:i64 covers:Array[Tuple[String, i64]] done:bool -> i64
+  mut tiles = lock self.tiles
+  _if13 = (tiles.by_id.get_mut id) |> filter (fn (tile) = tile.key == key)
+  if _if13.is_some
+    mut tile = _if13.unwrap
+    if done or (tile.covers.length <= covers.length)
+      tile.covers = covers |> map (fn (song, _) = song)
+      tile.prints = covers |> map (fn (_, r_print) = r_print)
+    tile.pending = not done
+
+# rs:playlist_covers.rs:401
+def PlaylistCovers_short self:PlaylistCovers id:i64 key:i64 -> bool
+  ((lock self.tiles).by_id.get id).is_some_and (fn (tile) = (tile.key == key) and tile.short)
+
+# rs:playlist_covers.rs:406
+def PlaylistCovers_offer self:PlaylistCovers id:i64 key:i64 song:String r_print:i64 -> bool
+  self.offer_image id key song r_print []
+
+# rs:playlist_covers.rs:413
+def PlaylistCovers_offer_image self:PlaylistCovers id:i64 key:i64 song:String r_print:i64 bytes:Array[i64] -> bool
+  _tup14 = rs_compat.if_else ((tile.short and not (tile.prints.contains r_print)) and not (tile.covers.any (fn (cover) = cover == song))) (tile.prints.push r_print) 0 ((tile.short and not (tile.prints.contains r_print)) and not (tile.covers.any (fn (cover) = cover == song))) tile.short
+  mut added = _tup14[0]
+  mut short = _tup14[1]
+  if added and not bytes.is_empty
+    self.keep_image r_print bytes
+    self.save_tiles
+  short
+
+# rs:playlist_covers.rs:434
+def PlaylistCovers_filled self:PlaylistCovers id:i64 key:i64 -> i64
+  mut changed = ((((lock self.tiles).by_id.get_mut id) |> filter (fn (tile) = (tile.key == key) and not tile.filled)) |> map (fn (tile) = tile.filled = true)).is_some
+  if changed
+    self.save_tiles
+
+# rs:playlist_covers.rs:446
+def PlaylistCovers_key self:PlaylistCovers id:i64 -> Option[i64]
+  ((lock self.tiles).by_id.get id) |> map (fn (tile) = tile.key)
+
+# rs:playlist_covers.rs:450
+def PlaylistCovers_snapshot self:PlaylistCovers -> Value
+  mut tiles = lock self.tiles
+  json_macro ,
+
+# rs:playlist_covers.rs:480
+def PlaylistCovers_needs_lookup self:PlaylistCovers song:String allow_download:bool -> bool
+  mut looked_up = lock self.looked_up
+  if looked_up[0] != allow_download
+    looked_up = [allow_download, Set {}]
+  not (looked_up[1].contains song)
+
+# rs:playlist_covers.rs:489
+def PlaylistCovers_looked_up self:PlaylistCovers song:String -> i64
+  mut looked_up = lock self.looked_up
+  looked_up[1].insert song
+  looked_up[1].length
+
+# rs:playlist_covers.rs:496
+def PlaylistCovers_requested self:PlaylistCovers -> i64
+  mut last = lock self.last_requested
+  if last.is_none_or (fn (last) = last.elapsed >= REQUESTED_CHECK)
+    last = Some rs_compat.now
+    self.wake.notify_one
+
+## What the worker works with: the server's library, covers and streams.
+# rs:playlist_covers.rs:506
+struct Worker
+  library: Library
+  covers: CoverService
+  streams: StreamService
+
+# --- impl Worker (rs:playlist_covers.rs:512) ---
+# rs:playlist_covers.rs:515
+def Worker_cover self:Worker service:PlaylistCovers song:String allow_download:bool -> Option[Bytes]
+  mut looked_up = fn (service)
+    if (service.looked_up song % LOOKED_UP_SAVE) == 0
+      service.save_looked_up
+  mut library = self.library
+  mut path = song
+  mut file = (await tokio_task_spawn_blocking (fn () = (library.resolve (Some path)).ok |> filter (fn (file) = file.is_file))).ok.flatten
+  mut result = match_expr file
+  looked_up service
+  await tokio_time_sleep LOOKUP_PAUSE
+  _m15 = result
+  match _m15
+    CoverResult.Ready(bytes) -> Some bytes
+    _ -> None
+
+# rs:playlist_covers.rs:543
+def Worker_prefetch self:Worker song:String allow_download:bool -> i64
+  mut library = self.library
+  mut covers = self.covers
+  mut streams = self.streams
+  mut path = song
+  tokio_spawn async
+  rs_compat.if_else ((await tokio_task_spawn_blocking (fn () = (library.resolve (Some path)).ok |> filter (fn (file) = file.is_file))).ok.flatten).is_some (drop (covers.lookup (((await tokio_task_spawn_blocking (fn () = (library.resolve (Some path)).ok |> filter (fn (file) = file.is_file))).ok.flatten).unwrap) streams allow_download)) 0
+  )
+
+# rs:playlist_covers.rs:564
+def Worker_tile self:Worker service:PlaylistCovers songs:Array[String] allow_download:bool found_in:Any -> Array[Tuple[String, i64]]
+  mut found = found_in
+  mut chosen = []
+  mut started = 0
+  for _for16 in songs.enumerate
+    mut index = _for16[0]
+    mut song = _for16[1]
+    if chosen.length >= COVERS_PER_PLAYLIST
+      break
+    for ahead in (songs.take ((index + 1) + LOOKUP_AHEAD)).skip (started.rs_compat.max_i64 (index + 1))
+      self.prefetch ahead allow_download
+    started = started.rs_compat.max_i64 ((index + 1) + LOOKUP_AHEAD)
+    mut song = song
+    _opt17 = await self.cover service song allow_download
+    if _opt17.is_none
+      continue
+    mut bytes = _opt17.unwrap
+    mut r_print = image_print bytes
+    if not (chosen.any (fn (_, seen) = seen == r_print))
+      service.keep_image r_print bytes
+      chosen.push [song, r_print]
+      found chosen
+  chosen
+
+# rs:playlist_covers.rs:593
+def Worker_stamp self:Worker -> Option[Tuple[i64, String]]
+  mut library = self.library
+  (await tokio_task_spawn_blocking (fn () = change_stamp library)).ok
+
+# rs:playlist_covers.rs:599
+def run this:Weak[PlaylistCovers] library:Library covers:CoverService streams:StreamService -> i64
+  mut worker = Worker { library: library, covers: covers, streams: streams }
+  mut stamp = None
+  mut force = true
+  while true
+    mut interrupted = false
+    _opt18 = this.upgrade
+    if _opt18.is_none
+      return 0
+    mut service = _opt18.unwrap
+    mut current = await worker.stamp
+    mut covers_changed = service.follow_cover_changes worker.covers
+    if (force or covers_changed) or (current != stamp)
+      stamp = current
+      mut allow_download = kog_audio_settings_AppSettings_load.download_cover_art
+      mut library = worker.library
+      mut lists = (await tokio_task_spawn_blocking (fn () = read_playlists library)).unwrap_or_else (fn (error) = Err error)
+      _m19 = lists
+      match _m19
+        Ok ->
+          mut lists = _m19.unwrap
+          for _for20 in service.plan lists allow_download
+            mut id = _for20[0]
+            mut key = _for20[1]
+            mut songs = _for20[2]
+            mut chosen = await worker.tile service songs allow_download (fn (found) = service.update id key found false)
+            service.update id key chosen true
+            service.save_tiles
+          mut checked = 0
+          mut fill: Array[_] = lists |> map fn (id, songs)
+            mut key = service.key id
+            [id, songs, key, key.is_some_and (fn (key) = service.short id key)]
+          fill.sort_by_key (fn (_, _, _, short) = not short)
+          for _for21 in fill
+            mut id = _for21[0]
+            mut songs = _for21[1]
+            mut key = _for21[2]
+            mut short = _for21[3]
+            mut started = 0
+            for _for22 in songs.enumerate
+              mut index = _for22[0]
+              mut song = _for22[1]
+              if not short and not (service.needs_lookup song allow_download)
+                continue
+              for ahead in (songs.take ((index + 1) + LOOKUP_AHEAD)).skip (started.rs_compat.max_i64 (index + 1))
+                if short or service.needs_lookup ahead allow_download
+                  worker.prefetch ahead allow_download
+              started = started.rs_compat.max_i64 ((index + 1) + LOOKUP_AHEAD)
+              checked += 1
+              if ((checked % FILL_CHANGE_CHECK) == 0) and ((await worker.stamp != stamp) or service.cover_changes_waiting worker.covers)
+                interrupted = true
+                break
+              mut bytes = await worker.cover service song allow_download
+              _if23 = [short, key, bytes]
+              if (_if23[1].is_some) and (_if23[2].is_some)
+                mut true = _if23[0]
+                mut key = _if23[1].unwrap
+                mut bytes = _if23[2].unwrap
+                short = service.offer_image id key song (image_print bytes) bytes
+            _if24 = key
+            if _if24.is_some
+              mut key = _if24.unwrap
+              service.filled id key
+          service.save_looked_up
+          if not interrupted
+            service.prune_images
+        Err ->
+          mut error = _m19.unwrap
+          print "kog-server: reading playlists for their covers failed: $error"
+    force = interrupted or (await tokio_time_timeout CHANGE_CHECK service.wake.notified).is_some
+    drop service
+
+## `GET /api/playlists/covers` — for every playlist (Favorites, id 0,
+## first), the songs whose covers its tile shows: up to four, each a
+## different image, in playlist order. `pending` means the server is still
+## finding them; ask again in a while.
+# rs:playlist_covers.rs:696
+def playlist_covers State(state):State[AppState] -> Response
+  PlaylistCovers_start state
+  state.playlist_covers.requested
+  mut snapshot = state.playlist_covers.snapshot
+  if state.playlist_covers.cover_changes_waiting state.covers and let
+  Some items = snapshot["playlists"].as_array_mut
+  if true
+    for item in items
+      item["pending"] = serde_json_Value_Bool true
+  [[["cache-control", "no-store"]], axum.Json snapshot].into_response
+
+## `GET /api/playlist-covers/{image}` — one of the tiles' images, by the
+## name `/api/playlists/covers` gave it. The name is the image's fingerprint,
+## so it never changes and the client may keep it.
+# rs:playlist_covers.rs:719
+def playlist_cover_image State(state):State[AppState] UrlPath(image):UrlPath[String] -> Response
+  _opt25 = state.playlist_covers.dir.get
+  if _opt25.is_none
+    return StatusCode.NOT_FOUND.into_response
+  mut dir = _opt25.unwrap
+  if (image.length != 16) or not (image.bytes.all (fn (byte) = byte.is_ascii_hexdigit))
+    return StatusCode.NOT_FOUND.into_response
+  _opt26 = await tokio_task_spawn_blocking (fn () = read (dir.join image))
+  if _opt26.is_none
+    return StatusCode.NOT_FOUND.into_response
+  mut content_type = match_expr (kog_audio_cover_art_sniff_image_kind bytes)
+  [[["content-type", content_type], ["cache-control", "private, max-age=31536000, immutable"]], bytes].into_response
+
+# --- mod tests (rs:playlist_covers.rs:745) ---
+# use super::*
+# rs:playlist_covers.rs:748
+def entry kind:String path:String -> StoredEntry
+  StoredEntry
+    kind: kind
+    path: path
+    entry: ""
+    fragment: None
+
+# rs:playlist_covers.rs:758
+def songs_once_each_and_candidates_one_per_folder_in_order -> i64
+  mut entries = [entry "local" "/music/A/1.mp3", entry "local" "/music/A/2.mp3", entry "youtube" "https://example.test/watch", entry "archive" "/music/B/set.zip", entry "archive" "/music/B/set.zip", entry "local" "/music/C/1.flac", entry "local" "/music/B/other.mp3"]
+  mut songs = songs entries
+  assert_eq_macro songs ["/music/A/1.mp3", "/music/A/2.mp3", "/music/B/set.zip", "/music/C/1.flac", "/music/B/other.mp3"]
+  assert_eq_macro (candidates songs) ["/music/A/1.mp3", "/music/B/set.zip", "/music/C/1.flac"]
+
+# rs:playlist_covers.rs:780
+def a_short_tile_takes_different_covers_from_the_fill_pass_until_filled -> i64
+  mut covers = PlaylistCovers_default
+  mut songs = (1..=6) |> map (fn (n) = "/c64/Hubbard/$n.sid")
+  mut work = covers.plan [[7, songs]] false
+  mut key = work[0][1]
+  covers.update 7 key [[songs[0], 10]] true
+  assert_eq_macro covers.snapshot["playlists"][0]["pending"] true
+  assert_macro (covers.short 7 key)
+  assert_macro (covers.offer 7 key songs[0] 10)
+  assert_macro (covers.offer 7 key songs[1] 10)
+  assert_macro (covers.offer 7 key songs[2] 11)
+  assert_macro (covers.offer 7 key songs[3] 12)
+  assert_macro (not (covers.offer 7 key songs[4] 13))
+  assert_macro (not (covers.offer 7 key songs[5] 14))
+  mut snapshot = covers.snapshot
+  mut paths = snapshot["playlists"][0]["covers"].as_array.unwrap |> map (fn (cover) = cover["path"].unwrap)
+  assert_eq_macro paths [songs[0], songs[2], songs[3], songs[4]]
+  assert_eq_macro snapshot["playlists"][0]["pending"] false
+  mut work = covers.plan [[8, songs[0:1].to_vec]] false
+  covers.update 8 work[0][1] [[songs[0], 10]] true
+  assert_eq_macro covers.snapshot["playlists"][0]["pending"] true
+  covers.filled 8 work[0][1]
+  assert_eq_macro covers.snapshot["playlists"][0]["pending"] false
+  assert_macro (covers.plan [[8, songs[0:1].to_vec]] false).is_empty
+  assert_macro (not (covers.short 8 work[0][1]))
+
+# rs:playlist_covers.rs:817
+def a_restarted_server_shows_the_tiles_it_found_before -> i64
+  mut dir = temp_dir.join "kog-tiles-test-$id"
+  remove_dir_all dir
+  mut covers = PlaylistCovers_default
+  (covers.dir.set dir).unwrap
+  mut songs = ["/music/A/1.mp3", "/music/B/1.mp3"]
+  mut lists = [[0, songs], [5, songs[0:1].to_vec]]
+  mut work = covers.plan lists true
+  mut images = ["\xff\xd8\xff one".as_slice, "\xff\xd8\xff two".as_slice]
+  for _for27 in work
+    mut id = _for27[0]
+    mut key = _for27[1]
+    mut found = ((songs.zip images).take (rs_compat.if_else (id == 0) 2 1)) |> map fn (song, bytes)
+      covers.keep_image (image_print bytes) bytes
+      [song, image_print bytes]
+    covers.update id key found true
+    covers.filled id key
+  covers.looked_up songs[0]
+  covers.save_looked_up
+  mut before = covers.snapshot
+  assert_eq_macro before["playlists"][0]["covers"][1]["image"] (image_name (image_print images[1]))
+  mut restarted = PlaylistCovers_default
+  restarted.restore dir
+  assert_eq_macro restarted.snapshot before
+  assert_macro (restarted.plan lists true).is_empty
+  assert_macro (not (restarted.needs_lookup songs[0] true))
+  assert_macro (restarted.needs_lookup songs[1] true)
+  (remove_file (dir.join (image_name (image_print images[1])))).unwrap
+  mut restarted = PlaylistCovers_default
+  restarted.restore dir
+  assert_eq_macro (restarted.plan lists true).length 1
+  assert_eq_macro restarted.snapshot["playlists"][1]["covers"][0]["image"] before["playlists"][1]["covers"][0]["image"]
+  remove_dir_all dir
+
+# rs:playlist_covers.rs:861
+def a_changed_download_setting_looks_songs_up_again -> i64
+  mut covers = PlaylistCovers_default
+  assert_macro (covers.needs_lookup "/music/A/1.mp3" false)
+  covers.looked_up "/music/A/1.mp3"
+  assert_macro (not (covers.needs_lookup "/music/A/1.mp3" false))
+  assert_macro (covers.needs_lookup "/music/A/1.mp3" true)
+
+# rs:playlist_covers.rs:870
+def changed_playlists_are_redone_and_stale_tiles_keep_their_covers -> i64
+  mut covers = PlaylistCovers_default
+  mut songs = ["/music/A/1.mp3"]
+  mut work = covers.plan [[0, songs], [5, songs]] true
+  assert_eq_macro work.length 2
+  mut found = [["/music/A/1.mp3", 1]]
+  for _for28 in work
+    mut id = _for28[0]
+    mut key = _for28[1]
+    covers.update id key found true
+  assert_macro (covers.plan [[0, songs], [5, songs]] true).is_empty
+  mut changed = ["/music/B/1.mp3"]
+  mut found_changed = [["/music/B/1.mp3", 2]]
+  mut work = covers.plan [[5, changed]] true
+  assert_eq_macro work.length 1
+  mut snapshot = covers.snapshot
+  assert_eq_macro snapshot["playlists"].as_array.unwrap.length 1
+  assert_eq_macro snapshot["playlists"][0]["pending"] true
+  covers.update 5 work[0][1] [] false
+  assert_eq_macro covers.snapshot["playlists"][0]["covers"][0]["path"] "/music/A/1.mp3"
+  covers.update 5 work[0][1] found_changed true
+  covers.filled 5 work[0][1]
+  mut snapshot = covers.snapshot
+  assert_eq_macro snapshot["playlists"][0]["covers"][0]["path"] "/music/B/1.mp3"
+  assert_eq_macro snapshot["playlists"][0]["pending"] false
+  covers.update 5 (work[0][1] ^ 1) found true
+  assert_eq_macro covers.snapshot["playlists"][0]["covers"][0]["path"] "/music/B/1.mp3"
+

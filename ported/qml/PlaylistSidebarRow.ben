@@ -1,0 +1,163 @@
+## Auto-ported from PlaylistSidebarRow.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls
+# qml_import QtQuick . Layouts
+# qml:PlaylistSidebarRow.qml:5 (FocusScope)
+ui.FocusScope
+  id = row
+  mut pid: i64 = None
+  mut name: String = None
+  mut entryCount: i64 = None
+  mut theme: Any = None
+  mut selected: bool = false
+  mut renaming: bool = false
+  mut canAppend: bool = true
+  mut destinationName: String = qsTr("Play Queue")
+  mut coverUrl: String = ""
+  favorite: bool = pid == = 0
+  history: bool = pid == = - 9000
+  darkTheme: bool = 0.2126 * theme.base.r + 0.7152 * theme.base.g + 0.0722 * theme.base.b < 0.5
+  dragging: bool = pointer.dragging
+  # signal selectedWithModifiers(int modifiers)
+  # signal opened()
+  # signal appendRequested()
+  # signal contextRequested()
+  # signal renameAccepted(string name)
+  # signal renameCancelled()
+  # signal navigationRequested(int delta , int modifiers)
+  # signal dragStarted()
+  # signal dragMoved(real x , real y)
+  # signal dragFinished(real x , real y)
+  # signal dragCancelled()
+  implicitHeight = 21
+  Accessible.role = Accessible.ListItem
+  Accessible.name = name
+  Accessible.selected = selected
+  Keys.onReturnPressed = opened()
+  Keys.onEnterPressed = opened()
+  Keys.onUpPressed = event => { navigationRequested(- 1, event.modifiers); event.accepted = true }
+  Keys.onDownPressed = event => { navigationRequested(1, event.modifiers); event.accepted = true }
+  Keys.onPressed = event => { if(event.key == = Qt.Key_Menu or(event.key == = Qt.Key_F10 and event.modifiers & Qt.ShiftModifier)) { contextRequested() event.accepted = true } }
+  # qml:PlaylistSidebarRow.qml:49 (Rectangle)
+  ui.Rect
+    anchors.fill = parent
+    radius = 4
+    visible = row.selected or hover.hovered or row.activeFocus
+    color = row.selected ? row.theme.highlight : row.theme.button
+    border.width = row.activeFocus ? 1 : 0
+    border.color = row.theme.highlight
+  # qml:PlaylistSidebarRow.qml:57 (RowLayout)
+  ui.Row
+    anchors.fill = parent
+    anchors.leftMargin = 8
+    anchors.rightMargin = 42
+    spacing = 6
+    # qml:PlaylistSidebarRow.qml:62 (Item)
+    ui.Box
+      Layout.preferredWidth = 16
+      Layout.preferredHeight = 16
+      # qml:PlaylistSidebarRow.qml:65 (Image)
+      ui.Image
+        id = coverImage
+        anchors.fill = parent
+        source = row.coverUrl
+        visible = status == = Image.Ready
+        asynchronous = true
+        cache = true
+        smooth = true
+        mipmap = true
+        fillMode = Image.PreserveAspectFit
+      # qml:PlaylistSidebarRow.qml:76 (Image)
+      ui.Image
+        visible = !coverImage.visible
+        anchors.centerIn = parent
+        width = row.favorite ? 14 : 16
+        height = width
+        source = Qt.resolvedUrl(row.favorite ? "icons/star-filled.svg" :(row.history ? "icons/history" : "icons/kog-format-playlist") +(row.selected or row.darkTheme ? "-light" : "") + ".svg")
+        sourceSize.width = width * 2
+        sourceSize.height = height * 2
+        fillMode = Image.PreserveAspectFit
+        mipmap = true
+    # qml:PlaylistSidebarRow.qml:91 (Label)
+    ui.Label
+      id = nameLabel
+      Layout.fillWidth = true
+      visible = !row.renaming
+      text = row.name
+      font.pixelSize = 12
+      color = row.selected ? row.theme.highlightedText : row.theme.text
+      elide = Text.ElideRight
+      ToolTip.visible = hover.hovered and truncated and !pointer.dragging
+      ToolTip.delay = 600
+      ToolTip.text = row.name
+    # qml:PlaylistSidebarRow.qml:106 (Loader)
+    ui.Loader
+      Layout.fillWidth = true
+      active = row.renaming
+      visible = active
+      sourceComponent:
+        # qml:PlaylistSidebarRow.qml:110 (TextField)
+        ui.TextField
+          text = row.name
+          font.pixelSize = 12
+          selectByMouse = true
+          maximumLength = 120
+          background:
+            # qml:PlaylistSidebarRow.qml:115 (Item)
+            ui.Box
+          Component.onCompleted = { forceActiveFocus(); selectAll() }
+          onAccepted = row.renameAccepted(text)
+          Keys.onEscapePressed = row.renameCancelled()
+          onActiveFocusChanged = if(!activeFocus and row.renaming) row.renameAccepted(text)
+    # qml:PlaylistSidebarRow.qml:122 (Label)
+    ui.Label
+      visible = !row.renaming
+      text = String(row.entryCount)
+      font.pixelSize = 11
+      color = row.selected ? row.theme.highlightedText : row.theme.placeholderText
+  # qml:PlaylistSidebarRow.qml:129 (HoverHandler)
+  ui.HoverHandler
+    id = hover
+  # qml:PlaylistSidebarRow.qml:130 (MouseArea)
+  ui.MouseArea
+    id = pointer
+    anchors.fill = parent
+    enabled = !row.renaming
+    acceptedButtons = Qt.LeftButton | Qt.RightButton
+    preventStealing = dragging
+    mut pressX: i64 = 0
+    mut pressY: i64 = 0
+    mut dragging: bool = false
+    mut dragged: bool = false
+    onPressed = mouse => { pressX = mouse.x; pressY = mouse.y dragging = false; dragged = false row.forceActiveFocus() if(mouse.button == = Qt.RightButton) row.contextRequested() }
+    onPositionChanged = mouse => { if(!(mouse.buttons & Qt.LeftButton)) return if(!dragging and(Math.abs(mouse.x - pressX) >= Application.styleHints.startDragDistance or Math.abs(mouse.y - pressY) >= Application.styleHints.startDragDistance)) { dragging = true; dragged = true row.dragStarted() } if(dragging) row.dragMoved(mouse.x, mouse.y) }
+    onClicked = mouse => { if(mouse.button == = Qt.LeftButton and !dragged) row.selectedWithModifiers(mouse.modifiers) }
+    onDoubleClicked = mouse => { if(mouse.button == = Qt.LeftButton and !dragged) row.opened() }
+    onReleased = mouse => { if(dragging) row.dragFinished(mouse.x, mouse.y) dragging = false }
+    onCanceled = { dragging = false; dragged = false; row.dragCancelled() }
+  # qml:PlaylistSidebarRow.qml:169 (Loader)
+  ui.Loader
+    anchors.right = parent.right
+    anchors.rightMargin = 10
+    anchors.verticalCenter = parent.verticalCenter
+    width = 20
+    height = 20
+    active = !row.renaming and(hover.hovered or row.selected or row.activeFocus)
+    sourceComponent:
+      # qml:PlaylistSidebarRow.qml:176 (ToolButton)
+      ui.Button
+        id = appendButton
+        objectName = "appendPlaylistButton"
+        padding = 0
+        enabled = row.canAppend and row.entryCount > 0
+        text = "+"
+        font.pixelSize = 15
+        display = AbstractButton.TextOnly
+        flat = true
+        Accessible.name = qsTr("Append to “%1”").arg(row.destinationName)
+        ToolTip.visible = hovered
+        ToolTip.delay = 500
+        ToolTip.text = row.entryCount == = 0 ? qsTr("This playlist is empty") :(enabled ? Accessible.name : qsTr("“%1” cannot be edited").arg(row.destinationName))
+        onClicked = row.appendRequested()

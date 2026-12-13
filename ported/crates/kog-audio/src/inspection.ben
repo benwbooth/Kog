@@ -1,0 +1,302 @@
+## Auto-ported from inspection.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Musical state from the decoder that is producing the audio.
+## 
+## The producer never waits for the UI. Its bounded queue carries snapshots
+## with media timestamps; consumers choose the state at their audible play
+## position, rather than showing the decoder's (possibly buffered) future.
+# use std::collections::VecDeque
+# use std::sync::{Arc,Mutex,atomic::{AtomicBool,AtomicU64,Ordering},}
+# use std::time::Duration
+# use concurrent_queue::ConcurrentQueue
+# mod helper_ring
+# mod integration
+# mod midi
+# mod native
+# mod recording
+# mod score
+# mod remote
+# rs:inspection.rs:25
+def QUEUE_FRAMES -> i64
+  1024
+# rs:inspection.rs:26
+def HISTORY_FRAMES -> i64
+  2048
+# rs:inspection.rs:27
+def HISTORY_ROWS -> i64
+  256
+# use kog_inspection::*
+# rs:inspection.rs:31
+struct Frame
+  time: f64
+  epoch: i64
+  data: FrameData
+
+def Frame_default -> Frame
+  Frame
+    time: 0.0
+    epoch: 0
+
+# rs:inspection.rs:37
+struct Shared
+  capture: AtomicBool
+  dropped: AtomicU64
+  next_epoch: AtomicU64
+  queue: ConcurrentQueue[Frame]
+  description: Description
+  midi: Option[Timeline]
+  history: History
+
+def Shared_default -> Shared
+  Shared
+    midi: None
+
+# rs:inspection.rs:48
+struct History
+  epoch: i64
+  frames: Array[Frame]
+  rows: Array[Row]
+  previous: Array[Channel]
+  samples: Map[i64, Array[String]]
+
+def History_default -> History
+  History
+    epoch: 0
+    frames: []
+    rows: []
+    previous: []
+
+## One feed per loaded source. Replacing a track replaces the feed, so an old
+## decoder or seek completion cannot publish into the new song's display.
+# rs:inspection.rs:60
+struct Monitor
+  f0: Shared
+
+# --- impl Monitor (rs:inspection.rs:62) ---
+# rs:inspection.rs:63
+def Monitor_default -> Monitor
+  Monitor (Arc_new (Shared
+    capture: (rs_compat.atomic_new true)
+    dropped: (rs_compat.atomic_new 0)
+    next_epoch: (rs_compat.atomic_new 1)
+    queue: (ConcurrentQueue_bounded QUEUE_FRAMES)
+    description: (rs_compat.mutex_new (Description { kind: "unavailable", detail: "No musical channel data is available for this source." }))
+    midi: (rs_compat.mutex_new None)
+    history: (rs_compat.mutex_new History_default)))
+
+## Seconds of past frames whose notes a snapshot still shows.
+# rs:inspection.rs:81
+def RECENT_NOTES -> f64
+  0.06
+# --- impl Monitor (rs:inspection.rs:83) ---
+# rs:inspection.rs:84
+def Monitor_describe self:Monitor backend:String kind:String detail:String -> i64
+  self[0].description.lock.unwrap_or_else (fn (e) = e.into_inner) = Description { backend: backend, kind: kind, detail: detail }
+
+# rs:inspection.rs:92
+def Monitor_set_midi self:Monitor timeline:Timeline -> i64
+  self[0].midi.lock.unwrap_or_else (fn (e) = e.into_inner) = Some timeline
+
+# rs:inspection.rs:96
+def Monitor_producer self:Monitor sample_rate:i64 -> Producer
+  Producer
+    monitor: self
+    sample_rate: sample_rate
+    frames: 0
+    epoch: (self[0].next_epoch.fetch_add 1 0)
+
+# rs:inspection.rs:105
+def Monitor_enabled self:Monitor -> bool
+  self[0].capture.load 0
+
+# rs:inspection.rs:112
+def Monitor_set_enabled self:Monitor enabled:bool -> i64
+  self[0].capture.store enabled 0
+
+# rs:inspection.rs:116
+def Monitor_snapshot self:Monitor position:Duration playing:bool seeking:bool -> Snapshot
+  mut snapshot = Snapshot
+    version: 1
+    description: (self[0].description.lock.unwrap_or_else (fn (e) = e.into_inner))
+    position: position.as_secs_f64
+    playing: playing
+    seeking: seeking
+    dropped_frames: (self[0].dropped.load 0)
+  _if0 = (self[0].midi.lock.unwrap_or_else (fn (e) = e.into_inner)).as_mut
+  if _if0.is_some
+    mut timeline = _if0.unwrap
+    timeline.fill_snapshot snapshot
+    return snapshot
+  mut history = self[0].history.lock.unwrap_or_else (fn (e) = e.into_inner)
+  while true
+    _wl1 = self[0].queue.pop
+    if _wl1.is_none
+      break
+    mut frame = _wl1.unwrap
+    if frame.epoch < history.epoch
+      continue
+    if frame.epoch != history.epoch
+      history = History { epoch: frame.epoch }
+    mut row = frame.data.row.or_else (fn () = changes_row history.previous frame.data frame.time)
+    _if2 = row
+    if _if2.is_some
+      mut row = _if2.unwrap
+      row.time = frame.time
+      mut repeated = history.rows.back.is_some_and (fn (last) = ((last.label == row.label) and (last.cells == row.cells)) and (last.global == row.global))
+      if not repeated
+        history.rows.push_back row
+        if history.rows.length > HISTORY_ROWS
+          history.rows.pop_front
+    history.previous = frame.data.channels
+    history.frames.push_back frame
+    if history.frames.length > HISTORY_FRAMES
+      history.frames.pop_front
+  if seeking
+    return snapshot
+  _if3 = history.frames.rev.rs_compat.str_find (fn (frame) = frame.time <= (snapshot.position + 0.000001))
+  if _if3.is_some
+    mut frame = _if3.unwrap
+    snapshot.channels = frame.data.channels
+    snapshot.global = frame.data.global
+  for frame in (history.frames.rev.skip_while (fn (frame) = frame.time > (snapshot.position + 0.000001))).take_while (fn (frame) = frame.time > (snapshot.position - RECENT_NOTES))
+    for earlier in frame.data.channels
+      _opt4 = snapshot.channels.iter_mut.rs_compat.str_find (fn (channel) = channel.id == earlier.id)
+      if _opt4.is_none
+        continue
+      mut channel = _opt4.unwrap
+      for note in earlier.notes
+        if not (channel.notes.any (fn (shown) = shown.key.round == note.key.round))
+          channel.notes.push note
+  kog_inspection_annotate_pads snapshot.channels history.samples
+  mut cursor = history.rows.partition_point (fn (row) = row.time <= (snapshot.position + 0.000001))
+  mut begin = cursor.rs_compat.saturating_sub kog_inspection.TRACKER_HISTORY
+  snapshot.rows = (history.rows.skip begin).take kog_inspection.TRACKER_ROWS
+  snapshot.current_row = (cursor.checked_sub 1).and_then (fn (i) = i.checked_sub begin)
+  snapshot
+
+# rs:inspection.rs:214
+def Monitor_recording_frames self:Monitor after:Option[f64] through:Duration -> Array[TimedFrame]
+  self.snapshot through true false
+  _if5 = (self[0].midi.lock.unwrap_or_else (fn (e) = e.into_inner)).as_mut
+  if _if5.is_some
+    mut timeline = _if5.unwrap
+    return timeline.recording_frames after through.as_secs_f64
+  mut history = self[0].history.lock.unwrap_or_else (fn (e) = e.into_inner)
+  (history.frames |> filter (fn (frame) = after.is_none_or (fn (after) = frame.time > after) and (frame.time <= (through.as_secs_f64 + 0.000001)))) |> map (fn (frame) = TimedFrame { time: frame.time, data: frame.data })
+
+# rs:inspection.rs:244
+def Monitor_take_frames self:Monitor -> Option[Array[TimedFrame]]
+  if (self[0].midi.lock.unwrap_or_else (fn (e) = e.into_inner)).is_some
+    return None
+  mut frames = []
+  while true
+    _wl6 = self[0].queue.pop
+    if _wl6.is_none
+      break
+    mut frame = _wl6.unwrap
+    frames.push (TimedFrame { time: frame.time, data: frame.data })
+  Some frames
+
+# rs:inspection.rs:258
+def Monitor_json self:Monitor position:Duration playing:bool seeking:bool -> String
+  (serde_json_to_string (self.snapshot position playing seeking)).unwrap_or_else (fn (_) = "{}")
+
+## Owned by one decoder, alongside its render cursor. Call `seek` only after
+## the decoder has completed a seek; frames from an earlier epoch are then
+## discarded by the consumer.
+# rs:inspection.rs:267
+struct Producer
+  monitor: Monitor
+  sample_rate: i64
+  frames: i64
+  epoch: i64
+
+def Producer_default -> Producer
+  Producer
+    sample_rate: 0
+    frames: 0
+    epoch: 0
+
+# --- impl Producer (rs:inspection.rs:274) ---
+# rs:inspection.rs:277
+def Producer_into_monitor self:Producer monitor:Monitor sample_rate:i64 -> Producer
+  mut producer = monitor.producer sample_rate
+  while true
+    _wl7 = self.monitor[0].queue.pop
+    if _wl7.is_none
+      break
+    mut frame = _wl7.unwrap
+    producer.publish_at frame.data frame.time
+  producer
+
+# rs:inspection.rs:282
+def Producer_enabled self:Producer -> bool
+  self.monitor.enabled
+
+# rs:inspection.rs:286
+def Producer_render_frames self:Producer maximum:i64 -> i64
+  if self.enabled
+    maximum.rs_compat.min_i64 ((self.sample_rate / 200).rs_compat.max_i64 1)
+  else
+    maximum
+
+# rs:inspection.rs:294
+def Producer_advance inout self:Producer frames:i64 -> i64
+  self.frames = self.frames.rs_compat.saturating_add frames
+
+# rs:inspection.rs:298
+def Producer_seek inout self:Producer position:Duration -> i64
+  self.frames = position.as_secs_f64 * f64_from self.sample_rate
+  self.epoch = self.monitor[0].next_epoch.fetch_add 1 0
+
+# rs:inspection.rs:303
+def Producer_publish self:Producer data:FrameData -> i64
+  self.publish_offset data 0.0
+
+# rs:inspection.rs:308
+def Producer_publish_offset self:Producer data:FrameData ahead_seconds:f64 -> i64
+  self.publish_at data (((self.frames as f64) / f64_from (self.sample_rate.rs_compat.max_i64 1)) + ahead_seconds.rs_compat.max_i64 0.0)
+
+# rs:inspection.rs:315
+def Producer_publish_at self:Producer data:FrameData time:f64 -> i64
+  if not self.enabled
+    return 0
+  mut frame = Frame { time: time, epoch: self.epoch, data: data }
+  if (self.monitor[0].queue.force_push frame).ok.flatten.is_some
+    self.monitor[0].dropped.fetch_add 1 0
+
+# --- mod tests (rs:inspection.rs:339) ---
+# use super::*
+# rs:inspection.rs:342
+def frame key:f64 -> FrameData
+  FrameData { channels: [Channel
+    id: 0
+    name: "Voice 1"
+    kind: "tonal"
+    active: true
+    notes: [Note { key: key, velocity: 1.0, held: true }]] }
+
+# rs:inspection.rs:361
+def snapshots_follow_consumed_audio_and_reset_on_seek -> i64
+  mut monitor = Monitor_default
+  monitor.snapshot 0 true false
+  mut producer = monitor.producer 1000
+  producer.publish (frame 60.0)
+  producer.advance 1000
+  producer.publish (frame 64.0)
+  mut snapshot = monitor.snapshot (rs_compat.Duration_from_millis 500) true false
+  assert_eq_macro snapshot.channels[0].notes[0].key 60.0
+  assert_eq_macro snapshot.current_row (Some 0)
+  assert_eq_macro (monitor.snapshot (rs_compat.Duration_from_secs 1) false false).channels[0].notes[0].key 64.0
+  producer.seek 0
+  producer.publish (frame 67.0)
+  mut snapshot = monitor.snapshot 0 false false
+  assert_eq_macro snapshot.channels[0].notes[0].key 67.0
+  assert_eq_macro snapshot.rows.length 1
+  assert_macro (monitor.snapshot 0 true true).channels.is_empty
+

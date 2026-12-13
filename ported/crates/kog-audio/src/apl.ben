@@ -1,0 +1,134 @@
+## Auto-ported from apl.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Parser for Monkey's Audio Image Link (APL) files.
+# use std::path::{Path,PathBuf}
+# rs:apl.rs:5
+def HEADER -> Array[i64]
+  "[Monkey's Audio Image Link File]"
+# rs:apl.rs:8
+struct AplLink
+  audio_path: Path
+  start_frame: i64
+  end_frame: Option[i64]
+
+def AplLink_default -> AplLink
+  AplLink
+    audio_path: ""
+    start_frame: 0
+    end_frame: None
+
+# --- impl AplLink (rs:apl.rs:14) ---
+# rs:apl.rs:15
+def AplLink_open path:Path -> Result[AplLink, String]
+  mut bytes = (read path).map_err (fn (error) = "opening APL link ${path.display}: $error")?
+  AplLink_parse path bytes
+
+# rs:apl.rs:21
+def AplLink_parse path:Path bytes:Array[i64] -> Result[AplLink, String]
+  if (bytes.length < HEADER.length) or not (bytes[0:HEADER.length].eq_ignore_ascii_case HEADER)
+    return Err "${path.display} is not a Monkey's Audio Image Link file"
+  mut body = ((bytes[rs_compat.range_from HEADER.length].rs_compat.str_strip_prefix "\r\n").or_else (fn () = bytes[rs_compat.range_from HEADER.length].rs_compat.str_strip_prefix "\n")).ok_or_else (fn () = "${path.display} has an invalid APL header line ending")?
+  mut image_file = None
+  mut start_frame = 0
+  mut finish_frame = 0
+  for raw_line in body.split (fn (byte) = byte == "\n")
+    mut raw_line = (raw_line.rs_compat.str_strip_suffix "\r") ?? raw_line
+    if raw_line.first == Some "-"
+      break
+    _opt0 = from_utf8 raw_line
+    if _opt0.is_none
+      return Err "${path.display} contains non-UTF-8 APL fields"
+    mut line = _opt0.unwrap
+    _opt1 = line.split_once "="
+    if _opt1.is_none
+      continue
+    _tu2 = _opt1.unwrap
+    mut field = _tu2[0]
+    mut value = _tu2[1]
+    mut field = field.trim
+    mut value = value.trim
+    if field.eq_ignore_ascii_case "Image File"
+      image_file = Some value
+    elif field.eq_ignore_ascii_case "Start Block"
+      start_frame = parse_frame path "Start Block" value?
+    elif field.eq_ignore_ascii_case "Finish Block"
+      finish_frame = parse_frame path "Finish Block" value?
+  mut image_file = (image_file |> filter (fn (value) = not value.is_empty)).ok_or_else (fn () = "${path.display} has no Image File field")?
+  if image_file.contains "://"
+    return Err "${path.display} references a URL; Kog's APL backend currently accepts filesystem image paths"
+  mut normalized = rs_compat.if_else (Path_new image_file).is_absolute image_file (image_file.replace ["\\", "/"])
+  mut audio_path = rs_compat.if_else (Path_new normalized).is_absolute (Path normalized) ((path.parent.unwrap_or_else (fn () = Path_new ".")).join normalized)
+  mut audio_path = audio_path.canonicalize.map_err (fn (error) = "resolving image file referenced by ${path.display} (${audio_path.display}): $error")?
+  if not audio_path.is_file
+    return Err "image file referenced by ${path.display} is not a file: ${audio_path.display}"
+  Ok (AplLink { audio_path: audio_path, start_frame: start_frame, end_frame: ((finish_frame > start_frame).then_some finish_frame) })
+
+# rs:apl.rs:102
+def parse_frame path:Path field:String value:String -> Result[i64, String]
+  value.parse.map_err (fn (error) = "${path.display} has an invalid $field value $value: $error")
+
+# --- mod tests (rs:apl.rs:112) ---
+# use super::*
+# use std::sync::atomic::{AtomicU64,Ordering}
+# rs:apl.rs:116
+def FIXTURE_ID -> AtomicU64
+  rs_compat.atomic_new 0
+# rs:apl.rs:118
+struct Fixture
+  f0: Path
+
+# --- impl Fixture (rs:apl.rs:120) ---
+# rs:apl.rs:121
+def Fixture_new -> Tuple[Fixture, Path, Path]
+  mut id = FIXTURE_ID.fetch_add 1 0
+  mut directory = temp_dir.join "kog-apl-parser-fixture-$id-$id"
+  (create_dir_all (directory.join "audio")).expect "create fixture directory"
+  mut audio = directory.join "audio/image.wav"
+  (write audio "fixture").expect "write referenced file"
+  mut apl = directory.join "track.apl"
+  [Fixture directory, apl, audio]
+
+# --- impl Fixture (rs:apl.rs:135) ---
+# rs:apl.rs:136
+def Fixture_drop inout self:Fixture -> i64
+  (remove_dir_all self[0]).ok
+
+# rs:apl.rs:142
+def parses_cog_header_relative_windows_path_and_frame_range -> i64
+  _tup3 = Fixture_new
+  mut _fixture = _tup3[0]
+  mut apl = _tup3[1]
+  mut audio = _tup3[2]
+  (write apl (concat_macro "[monkey's audio image link file]\r\n" "Image File=audio\\image.wav\r\n" "Start Block=200\r\n" "Finish Block=600\r\n" "----- APE TAG (DO NOT TOUCH!!!) -----\r\n" "Title=Ignored by the link parser\0")).expect "write APL fixture"
+  assert_eq_macro ((AplLink_open apl).expect "parse APL fixture") (AplLink { audio_path: (audio.canonicalize.expect "canonical audio path"), start_frame: 200, end_frame: (Some 600) })
+
+# rs:apl.rs:168
+def rejects_bad_headers_missing_files_and_remote_images -> i64
+  _tup4 = Fixture_new
+  mut _fixture = _tup4[0]
+  mut apl = _tup4[1]
+  mut _audio = _tup4[2]
+  (write apl "not an APL").expect "write invalid APL"
+  assert_macro (((AplLink_open apl).expect_err "reject header").contains "not a Monkey")
+  (write apl "[Monkey's Audio Image Link File]\r\nImage File=missing.ape\r\n").expect "write missing link"
+  assert_macro (((AplLink_open apl).expect_err "reject missing image").contains "resolving")
+  (write apl "[Monkey's Audio Image Link File]\r\nImage File=https://example.invalid/image.ape\r\n").expect "write remote link"
+  assert_macro (((AplLink_open apl).expect_err "reject URL image").contains "references a URL")
+
+# rs:apl.rs:201
+def accepts_portable_lf_line_endings -> i64
+  _tup5 = Fixture_new
+  mut _fixture = _tup5[0]
+  mut apl = _tup5[1]
+  mut audio = _tup5[2]
+  (write apl "[Monkey's Audio Image Link File]\nImage File=audio/image.wav\nStart Block=3\nFinish Block=9\n").expect "write LF APL fixture"
+  mut link = (AplLink_open apl).expect "parse LF APL fixture"
+  assert_eq_macro link.audio_path audio.canonicalize.unwrap
+  assert_eq_macro link.start_frame 3
+  assert_eq_macro link.end_frame (Some 9)
+

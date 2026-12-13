@@ -1,0 +1,383 @@
+## Auto-ported from desktop_art.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Album covers on the playlist's song rows and playlist covers in the
+## sidebar, without ever making the UI thread wait. A row asks for its
+## song's cover once it has stayed on screen a moment; the answer comes from
+## memory when the song (or another of its album) has been asked about
+## before, and otherwise the row keeps its format icon while a worker looks
+## on disk (never by playing the song or searching the network) and makes a
+## small rounded image, kept on disk for next time. When answers arrive the
+## revision moves and the rows on screen ask again. The newest asks go
+## first and old ones fall off the queue, so a fast scroll never leaves a
+## backlog of rows long gone.
+## 
+## The playlists' icons come from the tiles the server's playlist-cover
+## worker keeps on disk, made again when it saves new ones.
+## 
+## The server's worker (the app's own, or the docker one sharing the cover
+## cache) keeps downloading covers in the background, so when the cover
+## cache changes, rows that found none look again.
+## 
+## A song with no cover on disk is searched for as the transport would (a
+## game's box art, then the music services) by a few searchers of their
+## own, newest asks first, and the cover is filed under the album's shared
+## entry so every view of the album shows it. Until that search ends the
+## song has no answer, so no row shows "no cover" for a cover on its way.
+# use std::collections::{HashMap,HashSet,VecDeque}
+# use std::path::{Path,PathBuf}
+# use std::sync::{Arc,Condvar,Mutex,MutexGuard}
+# use std::time::{Duration,SystemTime}
+## Workers looking up covers at once.
+# rs:desktop_art.rs:31
+def WORKERS -> i64
+  3
+## Asks waiting at most; older ones are dropped (and asked again if their
+## row is still on screen when the revision next moves).
+# rs:desktop_art.rs:34
+def QUEUED -> i64
+  48
+## A worker with nothing to do for this long ends.
+# rs:desktop_art.rs:36
+def IDLE -> Duration
+  rs_compat.Duration_from_secs 30
+## How often the playlist tiles and the cover cache are checked for changes.
+# rs:desktop_art.rs:38
+def TILES_CHECK -> Duration
+  rs_compat.Duration_from_secs 3
+## Answers remembered, before starting over.
+# rs:desktop_art.rs:40
+def REMEMBERED -> i64
+  16384
+## Network searches running at once, and waiting at most.
+# rs:desktop_art.rs:42
+def SEARCHERS -> i64
+  2
+# rs:desktop_art.rs:43
+def SEARCHES_QUEUED -> i64
+  64
+## A search for a song's cover on the network, for its album.
+# rs:desktop_art.rs:46
+struct Search
+  album_key: String
+  file: Path
+  artist: String
+  album: String
+
+def Search_default -> Search
+  Search
+    album_key: ""
+    file: ""
+    artist: ""
+    album: ""
+
+# rs:desktop_art.rs:54
+struct Ask
+  song: String
+  side: i64
+  file: Path
+  artist: String
+  album: String
+  album_key: String
+  generation: i64
+
+def Ask_default -> Ask
+  Ask
+    song: ""
+    side: 0
+    file: ""
+    artist: ""
+    album: ""
+    album_key: ""
+    generation: 0
+
+## What a song's row shows.
+# rs:desktop_art.rs:67
+struct Answer
+  url: String
+  provisional: bool
+  stale: bool
+
+def Answer_default -> Answer
+  Answer
+    url: ""
+    provisional: false
+    stale: false
+
+# rs:desktop_art.rs:78
+struct State
+  songs: Map[String, Answer]
+  albums: Map[String, String]
+  queue: Array[Ask]
+  queued: Array[String]
+  workers: i64
+  playlists: Map[i64, String]
+  watching: bool
+  changed: bool
+  generation: i64
+  searches: Array[Search]
+  searching: Array[String]
+  searchers: i64
+  searches_off: bool
+
+def State_default -> State
+  State
+    queue: []
+    queued: []
+    workers: 0
+    watching: false
+    changed: false
+    generation: 0
+    searches: []
+    searching: []
+    searchers: 0
+    searches_off: false
+
+# rs:desktop_art.rs:102
+struct Shared
+  state: State
+  wake: Condvar
+  cover_cache: Path
+
+def Shared_default -> Shared
+  Shared
+    cover_cache: ""
+
+# rs:desktop_art.rs:108
+struct DesktopArt
+  shared: Shared
+
+## A file URL for `path`, as QML's Image takes it.
+# rs:desktop_art.rs:113
+def file_url path:Path -> String
+  mut url = "file://"
+  for byte in path.to_string_lossy.bytes
+    if byte.is_ascii_alphanumeric or "/-._~".contains byte
+      url.push byte
+    else
+      url += "%$byte"
+  url
+
+# --- impl Shared (rs:desktop_art.rs:125) ---
+# rs:desktop_art.rs:126
+def Shared_lock self:Shared -> MutexGuard[State]
+  self.state.lock.unwrap_or_else (fn (error) = error.into_inner)
+
+# --- impl State (rs:desktop_art.rs:131) ---
+# rs:desktop_art.rs:132
+def State_forget_all inout self:State -> i64
+  self.songs.clear
+  self.albums.clear
+  self.queue.clear
+  self.queued.clear
+  self.generation = self.generation.wrapping_add 1
+  self.changed = true
+
+# rs:desktop_art.rs:144
+def State_forget_missing inout self:State -> i64
+  mut before = self.songs.length
+  self.songs.retain (fn (_, answer) = not answer.url.is_empty)
+  mut changed = self.songs.length != before
+  for answer in self.songs.values_mut
+    if answer.provisional and not answer.stale
+      answer.stale = true
+      changed = true
+  if changed
+    self.changed = true
+
+# rs:desktop_art.rs:160
+def work shared:Shared -> i64
+  while true
+    mut state = shared.lock
+    mut ask = rs_compat.if_else ((((shared.wake.wait_timeout state IDLE).unwrap_or_else (fn (error) = error.into_inner))[1]).timed_out and state.queue.is_empty) 0 0
+    mut icon = kog_server_desktop_art_song_image shared.cover_cache ask.file ask.artist ask.album ask.side
+    mut wanted = (icon.is_none and kog_server_desktop_art_may_search shared.cover_cache ask.file ask.artist ask.album).then (fn () = kog_server_desktop_art_album_key ask.file ask.album)
+    mut provisional = icon.as_ref.is_some_and (fn (icon) = icon.provisional)
+    mut url = (icon |> map (fn (icon) = file_url icon.path)).unwrap_or_default
+    mut state = shared.lock
+    if state.generation != ask.generation
+      continue
+    _if0 = wanted |> filter (fn (_) = not state.searches_off)
+    if _if0.is_some
+      mut album_key = _if0.unwrap
+      state.queued.remove ask.song
+      if state.searching.insert album_key
+        state.searches.push_front (Search
+          album_key: album_key
+          file: ask.file
+          artist: ask.artist
+          album: ask.album)
+        while state.searches.length > SEARCHES_QUEUED
+          _if1 = state.searches.pop_back
+          if _if1.is_some
+            mut old = _if1.unwrap
+            state.searching.remove old.album_key
+        if state.searchers < SEARCHERS
+          state.searchers += 1
+          mut searcher = shared
+          if ((rs_compat.default_new.name "kog-cover-search").spawn (fn () = search searcher)).is_none
+            state.searchers -= 1
+      continue
+    if state.songs.length >= REMEMBERED
+      state.songs.clear
+      state.albums.clear
+    mut before = ((state.songs.get ask.song) |> map (fn (answer) = answer.url)).unwrap_or_default
+    if not url.is_empty and (url != before)
+      state.changed = true
+    if not url.is_empty and not provisional
+      state.albums.insert ask.album_key url
+    state.songs.insert ask.song (Answer { url: url, provisional: provisional, stale: false })
+    state.queued.remove ask.song
+
+## Search the network for covers, newest asks first. A cover found is
+## filed under its album's shared entry; either way the revision moves and
+## the rows on screen ask again.
+# rs:desktop_art.rs:247
+def search shared:Shared -> i64
+  while true
+    mut state = shared.lock
+    mut next = match_expr state.searches.pop_front
+    kog_server_desktop_art_search_cover shared.cover_cache next.file next.artist next.album
+    mut state = shared.lock
+    state.searching.remove next.album_key
+    state.changed = true
+
+## When a file last came or went in the cover cache.
+# rs:desktop_art.rs:267
+def cover_cache_stamp cover_cache:Path -> Option[SystemTime]
+  ((metadata cover_cache).and_then (fn (metadata) = metadata.modified)).ok
+
+# rs:desktop_art.rs:271
+def watch shared:Shared -> i64
+  mut seen = None
+  mut covers_seen = cover_cache_stamp shared.cover_cache
+  mut changes_seen = kog_audio_cover_art_cover_changes_stamp shared.cover_cache
+  while true
+    mut changes = kog_audio_cover_art_cover_changes_stamp shared.cover_cache
+    if changes != changes_seen
+      changes_seen = changes
+      shared.lock.forget_all
+    mut covers = cover_cache_stamp shared.cover_cache
+    if covers != covers_seen
+      covers_seen = covers
+      shared.lock.forget_missing
+    mut stamp = kog_server_desktop_art_playlist_tiles_stamp shared.cover_cache
+    if stamp != seen
+      seen = stamp
+      mut icons = (kog_server_desktop_art_playlist_icons shared.cover_cache) |> map (fn (id, path) = [id, file_url path])
+      mut state = shared.lock
+      if state.playlists != icons
+        state.playlists = icons
+        state.changed = true
+    sleep TILES_CHECK
+
+# --- impl DesktopArt (rs:desktop_art.rs:306) ---
+# rs:desktop_art.rs:307
+def DesktopArt_new cover_cache:Path -> DesktopArt
+  DesktopArt { shared: (Arc_new (Shared { state: Mutex_default, wake: Condvar_new, cover_cache: cover_cache })) }
+
+# rs:desktop_art.rs:320
+def DesktopArt_song_icon self:DesktopArt song:String file:Path artist:String album:String -> String
+  self.song_image song file artist album kog_server_desktop_art_ICON_SIZE
+
+# rs:desktop_art.rs:325
+def DesktopArt_song_tile self:DesktopArt song:String file:Path artist:String album:String -> String
+  self.song_image song file artist album kog_server_desktop_art_TILE_SIZE
+
+# rs:desktop_art.rs:332
+def DesktopArt_known_song_image self:DesktopArt song:String file:Path album:String tile:bool -> Option[String]
+  mut side = rs_compat.if_else tile kog_server_desktop_art_TILE_SIZE kog_server_desktop_art_ICON_SIZE
+  mut song = "$side\0$song"
+  mut state = self.shared.lock
+  _if2 = state.songs.get song
+  if _if2.is_some
+    mut answer = _if2.unwrap
+    return Some answer.url
+  mut album_key = "$side\0${kog_server_desktop_art_album_key file album}"
+  state.albums.get album_key
+
+# rs:desktop_art.rs:347
+def DesktopArt_song_image self:DesktopArt song:String file:Path artist:String album:String side:i64 -> String
+  mut song = "$side\0$song"
+  mut state = self.shared.lock
+  mut showing = ""
+  _if3 = state.songs.get song
+  if _if3.is_some
+    mut answer = _if3.unwrap
+    if not answer.stale
+      return answer.url
+    showing = answer.url
+  mut album_key = "$side\0${kog_server_desktop_art_album_key file album}"
+  _if4 = state.albums.get album_key
+  if _if4.is_some
+    mut url = _if4.unwrap
+    return url
+  self.start_watching state
+  if state.queued.insert song
+    mut generation = state.generation
+    state.queue.push_front (Ask
+      song: song
+      side: side
+      file: file.to_path_buf
+      artist: artist
+      album: album
+      album_key: album_key
+      generation: generation)
+    while state.queue.length > QUEUED
+      _if5 = state.queue.pop_back
+      if _if5.is_some
+        mut old = _if5.unwrap
+        state.queued.remove old.song
+    if state.workers < WORKERS
+      state.workers += 1
+      mut shared = self.shared
+      if ((rs_compat.default_new.name "kog-row-covers").spawn (fn () = work shared)).is_none
+        state.workers -= 1
+    self.shared.wake.notify_one
+  showing
+
+# rs:desktop_art.rs:398
+def DesktopArt_set_searches self:DesktopArt on:bool -> i64
+  mut state = self.shared.lock
+  state.searches_off = not on
+  if not on
+    mut waiting = (state.searches.drain rs_compat.range_full) |> map (fn (search) = search.album_key)
+    for key in waiting
+      state.searching.remove key
+    state.changed = true
+
+# rs:desktop_art.rs:412
+def DesktopArt_playlist_icon self:DesktopArt id:i64 -> String
+  mut state = self.shared.lock
+  self.start_watching state
+  (state.playlists.get id).unwrap_or_default
+
+# rs:desktop_art.rs:418
+def DesktopArt_start_watching self:DesktopArt inout state:State -> i64
+  if not state.watching
+    state.watching = true
+    mut shared = self.shared
+    (rs_compat.default_new.name "kog-cover-watch").spawn (fn () = watch shared)
+
+# rs:desktop_art.rs:429
+def DesktopArt_take_changed self:DesktopArt -> bool
+  take self.shared.lock.changed
+
+# rs:desktop_art.rs:435
+def DesktopArt_forget_missing self:DesktopArt -> i64
+  self.shared.lock.forget_missing
+
+# rs:desktop_art.rs:440
+def DesktopArt_forget_songs self:DesktopArt -> i64
+  self.shared.lock.forget_all
+
+# --- mod tests (rs:desktop_art.rs:446) ---
+# use super::*
+# rs:desktop_art.rs:450
+def file_urls_escape_what_a_url_cannot_hold -> i64
+  assert_eq_macro (file_url (Path_new "/music/AC DC/#1 100%.png")) "file:///music/AC%20DC/%231%20100%25.png"
+

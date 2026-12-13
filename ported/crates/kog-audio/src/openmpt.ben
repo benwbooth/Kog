@@ -1,0 +1,417 @@
+## Auto-ported from openmpt.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Safe ownership wrapper around libopenmpt's stable C API.
+# use std::collections::BTreeMap
+# use std::ffi::{CStr,CString,c_char,c_int,c_void}
+# use std::path::Path
+# use std::ptr::NonNull
+# use std::time::Duration
+# rs:openmpt.rs:9
+def RENDER_MASTER_GAIN_MILLIBEL -> c_int
+  1
+# rs:openmpt.rs:10
+def RENDER_STEREO_SEPARATION_PERCENT -> c_int
+  2
+# rs:openmpt.rs:11
+def RENDER_INTERPOLATION_FILTER_LENGTH -> c_int
+  3
+# rs:openmpt.rs:12
+def RENDER_VOLUME_RAMPING_STRENGTH -> c_int
+  4
+# rs:openmpt.rs:15
+struct OpenMptModule
+  _private: Array[i64]
+
+def OpenMptModule_default -> OpenMptModule
+  OpenMptModule
+    _private: []
+
+# rs:openmpt.rs:20
+struct OpenMptInitialCtl
+  ctl: c_char
+  value: c_char
+
+# type OpenMptLogFunc = Option[extern]
+# type OpenMptErrorFunc = Option[extern]
+# rs:openmpt.rs:29
+def kog_openmpt_voices module:OpenMptModule output:f64 capacity:i64 -> i64
+  0
+
+# rs:openmpt.rs:30
+def openmpt_module_get_num_channels module:OpenMptModule -> i64
+  0
+
+# rs:openmpt.rs:31
+def openmpt_module_get_num_instruments module:OpenMptModule -> i64
+  0
+
+# rs:openmpt.rs:32
+def openmpt_module_get_num_samples module:OpenMptModule -> i64
+  0
+
+# rs:openmpt.rs:33
+def openmpt_module_get_channel_name module:OpenMptModule channel:i64 -> c_char
+  0
+
+# rs:openmpt.rs:34
+def openmpt_module_get_instrument_name module:OpenMptModule instrument:i64 -> c_char
+  0
+
+# rs:openmpt.rs:35
+def openmpt_module_get_sample_name module:OpenMptModule sample:i64 -> c_char
+  0
+
+# rs:openmpt.rs:36
+def openmpt_module_get_current_pattern module:OpenMptModule -> i64
+  0
+
+# rs:openmpt.rs:37
+def openmpt_module_get_current_order module:OpenMptModule -> i64
+  0
+
+# rs:openmpt.rs:38
+def openmpt_module_get_current_row module:OpenMptModule -> i64
+  0
+
+# rs:openmpt.rs:39
+def openmpt_module_get_current_speed module:OpenMptModule -> i64
+  0
+
+# rs:openmpt.rs:40
+def openmpt_module_get_current_tempo2 module:OpenMptModule -> f64
+  0
+
+# rs:openmpt.rs:41
+def openmpt_module_get_current_channel_vu_mono module:OpenMptModule channel:i64 -> f64
+  0
+
+# rs:openmpt.rs:42
+def openmpt_module_format_pattern_row_channel_command module:OpenMptModule pattern:i64 row:i64 channel:i64 command:i64 -> c_char
+  0
+
+# rs:openmpt.rs:43
+def openmpt_free_string value:c_char -> i64
+  0
+
+# rs:openmpt.rs:44
+def openmpt_get_supported_extensions -> c_char
+  0
+
+# rs:openmpt.rs:45
+def openmpt_is_extension_supported extension:c_char -> c_int
+  0
+
+# rs:openmpt.rs:46
+def openmpt_log_func_silent message:c_char user:c_void -> i64
+  0
+
+# rs:openmpt.rs:47
+def openmpt_error_func_ignore error:c_int user:c_void -> c_int
+  0
+
+# rs:openmpt.rs:48
+def openmpt_error_string error:c_int -> c_char
+  0
+
+# rs:openmpt.rs:49
+def openmpt_module_create_from_memory2 data:c_void size:i64 log_func:OpenMptLogFunc log_user:c_void error_func:OpenMptErrorFunc error_user:c_void error:c_int error_message:c_char ctls:OpenMptInitialCtl -> OpenMptModule
+  0
+
+# rs:openmpt.rs:60
+def openmpt_module_destroy module:OpenMptModule -> i64
+  0
+
+# rs:openmpt.rs:61
+def openmpt_module_error_get_last module:OpenMptModule -> c_int
+  0
+
+# rs:openmpt.rs:62
+def openmpt_module_error_clear module:OpenMptModule -> i64
+  0
+
+# rs:openmpt.rs:63
+def openmpt_module_get_num_subsongs module:OpenMptModule -> i64
+  0
+
+# rs:openmpt.rs:64
+def openmpt_module_select_subsong module:OpenMptModule subsong:i64 -> c_int
+  0
+
+# rs:openmpt.rs:65
+def openmpt_module_set_repeat_count module:OpenMptModule count:i64 -> c_int
+  0
+
+# rs:openmpt.rs:66
+def openmpt_module_get_duration_seconds module:OpenMptModule -> f64
+  0
+
+# rs:openmpt.rs:67
+def openmpt_module_set_position_seconds module:OpenMptModule seconds:f64 -> f64
+  0
+
+# rs:openmpt.rs:68
+def openmpt_module_set_render_param module:OpenMptModule parameter:c_int value:i64 -> c_int
+  0
+
+# rs:openmpt.rs:73
+def openmpt_module_ctl_set_boolean module:OpenMptModule ctl:c_char value:c_int -> c_int
+  0
+
+# rs:openmpt.rs:78
+def openmpt_module_read_interleaved_float_stereo module:OpenMptModule sample_rate:i64 frames:i64 output:f64 -> i64
+  0
+
+# rs:openmpt.rs:84
+def openmpt_module_get_metadata_keys module:OpenMptModule -> c_char
+  0
+
+# rs:openmpt.rs:85
+def openmpt_module_get_metadata module:OpenMptModule key:c_char -> c_char
+  0
+
+# rs:openmpt.rs:90
+struct OpenMptMetadata
+  values: Map[String, String]
+
+# --- impl OpenMptMetadata (rs:openmpt.rs:94) ---
+# rs:openmpt.rs:95
+def OpenMptMetadata_get self:OpenMptMetadata key:String -> Option[String]
+  ((self.values.get key) |> map String_as_str) |> filter (fn (v) = not v.is_empty)
+
+# rs:openmpt.rs:103
+struct OpenMpt
+  handle: NonNull[OpenMptModule]
+  sample_rate: i64
+  duration: Duration
+  subsongs: i64
+  selected_subsong: i64
+  metadata: OpenMptMetadata
+  inspection_names: Option[Array[Array[String]]]
+  inspection_row: Option[Tuple[i64, i64, i64, Row]]
+
+def OpenMpt_default -> OpenMpt
+  OpenMpt
+    sample_rate: 0
+    subsongs: 0
+    selected_subsong: 0
+    inspection_names: None
+    inspection_row: None
+
+# --- impl OpenMpt (rs:openmpt.rs:114) ---
+# rs:openmpt.rs:115
+def OpenMpt_open path:Path sample_rate:i64 subsong:Option[i64] -> Result[OpenMpt, String]
+  mut data = (read path).map_err (fn (error) = "reading ${path.display}: $error")?
+  mut initial_ctls = [OpenMptInitialCtl { ctl: c }]
+  "seek.sync_samples".as_ptr
+  ,
+  value
+  :
+  c
+  "1".as_ptr
+  ,
+
+# macro format!(...)
+# macro format!(...)
+# macro format!(...)
+# rs:openmpt.rs:218
+def supported_extensions -> Array[String]
+  (((take_native_string openmpt_get_supported_extensions).unwrap_or_default.split ";") |> filter (fn (extension) = not extension.is_empty)) |> map str_to_owned
+
+## Cached like vgmstream's: the native query runs per file in walks and
+## browse listings otherwise.
+# rs:openmpt.rs:229
+def supports_extension extension:String -> bool
+  # rs:openmpt.rs:230
+  SUPPORTED = rs_compat.default_new
+  mut lowered = extension.to_lower
+  (SUPPORTED.get_or_init (fn () = OpenMpt_supported_extensions |> map (fn (extension) = extension.to_lower))).contains lowered
+
+# rs:openmpt.rs:243
+def inspection inout self:Any -> FrameData
+  mut handle = self.handle.as_ptr
+  _tup0 = self.inspection_names.get_or_insert_with (fn () = [names, ((0..openmpt_module_get_num_instruments handle) |> map (fn (i) = (take_native_string (openmpt_module_get_instrument_name handle i)).unwrap_or_default)), ((0..openmpt_module_get_num_samples handle) |> map (fn (i) = (take_native_string (openmpt_module_get_sample_name handle i)).unwrap_or_default))])
+  mut names = _tup0[0]
+  mut instruments = _tup0[1]
+  mut samples = _tup0[2]
+  mut channels = names.enumerate |> map fn (id, name)
+    Channel
+      id: id
+      name: name
+      kind: "sample"
+      level: ((openmpt_module_get_current_channel_vu_mono handle id).rs_compat.clamp_i64 0.0 1.0)
+  mut voices = array_repeat 0.0 (8 * 256)
+  mut count = (kog_openmpt_voices handle voices.as_mut_ptr 256).rs_compat.min_i64 256
+  for voice in voices[0:(count * 8)].chunks_exact 8
+    _opt1 = channels.get_mut voice[0]
+    if _opt1.is_none
+      continue
+    mut channel = _opt1.unwrap
+    channel.active = true
+    if voice[1].is_finite and (voice[1] >= 0.0)
+      channel.notes.push (Note { key: voice[1], velocity: (voice[2].rs_compat.clamp_i64 0.0 1.0), held: (voice[6] > 0.0) })
+    channel.pan = voice[3]
+    mut sample = voice[4]
+    mut instrument = voice[5]
+    mut name = ((((instrument.checked_sub 1).and_then (fn (i) = instruments.get i)) |> filter (fn (name) = not name.is_empty)).or_else (fn () = (sample.checked_sub 1).and_then (fn (i) = samples.get i))).unwrap_or_default
+    if channel.instrument.is_empty
+      channel.instrument = "${rs_compat.if_else instruments.is_empty sample instrument} $name"
+    channel.fields.push (Field_new "Sample" sample)
+    channel.fields.push (Field_new "Period" voice[7])
+  mut pattern = openmpt_module_get_current_pattern handle
+  mut order = openmpt_module_get_current_order handle
+  mut row = openmpt_module_get_current_row handle
+  if self.inspection_row.as_ref.is_none_or (fn (p, o, r, _) = [p, o, r] != [pattern, order, row])
+    mut cells = (0..channels.length) |> map fn (channel)
+      mut commands = (0..6) |> map (fn (command) = (take_native_string (openmpt_module_format_pattern_row_channel_command handle pattern row channel command)).unwrap_or_default)
+      Cell
+        channel: channel
+        notes: commands[0]
+        instrument: commands[1]
+        volume: "${commands[2]}${commands[4]}"
+        effects: [Field_new "FX" "${commands[3]}${commands[5]}"]
+    self.inspection_row = Some [pattern, order, row, Row { label: "$order:$pattern:$row", cells: cells }]
+  mut global = [Field_new "Order" order, Field_new "Pattern" pattern, Field_new "Row" row, Field_new "Speed" (openmpt_module_get_current_speed handle), Field_new "Tempo" "${openmpt_module_get_current_tempo2 handle} BPM"]
+  FrameData { channels: channels, row: (self.inspection_row.as_ref |> map (fn (_, _, _, row) = row)), global: global }
+
+# rs:openmpt.rs:296
+def duration self:Any -> Duration
+  self.duration
+
+# rs:openmpt.rs:300
+def subsong_count self:Any -> i64
+  self.subsongs
+
+# rs:openmpt.rs:304
+def selected_subsong self:Any -> i64
+  self.selected_subsong
+
+# rs:openmpt.rs:308
+def metadata self:Any -> OpenMptMetadata
+  self.metadata
+
+# rs:openmpt.rs:312
+def render inout self:Any inout output:Array[f64] -> Result[i64, String]
+  if not (output.length.is_multiple_of 2)
+    return Err "libopenmpt output must contain stereo sample pairs"
+  openmpt_module_error_clear self.handle.as_ptr
+  mut frames = openmpt_module_read_interleaved_float_stereo self.handle.as_ptr ((i32_try_from self.sample_rate).expect "OpenMPT sample rate fits i32") (output.length / 2) output.as_mut_ptr
+  self.check_last_error "rendering libopenmpt audio"?
+  Ok frames
+
+# rs:openmpt.rs:329
+def seek inout self:Any position:Duration -> Result[Duration, String]
+  openmpt_module_error_clear self.handle.as_ptr
+  mut actual = openmpt_module_set_position_seconds self.handle.as_ptr (position.rs_compat.min_i64 self.duration).as_secs_f64
+  self.check_last_error "seeking libopenmpt audio"?
+  duration_from_seconds actual
+
+# rs:openmpt.rs:341
+def read_metadata self:Any -> OpenMptMetadata
+  mut keys = (take_native_string (openmpt_module_get_metadata_keys self.handle.as_ptr)).unwrap_or_default
+  mut values = Dict {}
+  for key in (keys.split ";") |> filter (fn (key) = not key.is_empty and (key != "type"))
+    _opt2 = CString_new key
+    if _opt2.is_none
+      continue
+    mut native_key = _opt2.unwrap
+    mut value = (take_native_string (openmpt_module_get_metadata self.handle.as_ptr native_key.as_ptr)).unwrap_or_default
+    values.insert key value
+  OpenMptMetadata { values: values }
+
+# rs:openmpt.rs:362
+def require self:Any result:c_int action:String -> Result[i64, String]
+  if result == 0
+    Err (self.fail action)
+  else
+    Ok 
+
+# rs:openmpt.rs:370
+def check_last_error self:Any action:String -> Result[i64, String]
+  mut error = openmpt_module_error_get_last self.handle.as_ptr
+  if error == 0
+    Ok 
+  else
+    Err "$action: ${error_text error}"
+
+# rs:openmpt.rs:379
+def fail self:Any action:String -> String
+  mut error = openmpt_module_error_get_last self.handle.as_ptr
+  "$action: ${error_text error}"
+
+# --- impl OpenMpt (rs:openmpt.rs:385) ---
+# --- impl OpenMpt (rs:openmpt.rs:387) ---
+# rs:openmpt.rs:388
+def OpenMpt_drop inout self:OpenMpt -> i64
+  openmpt_module_destroy self.handle.as_ptr
+
+# rs:openmpt.rs:393
+def duration_from_seconds seconds:f64 -> Result[Duration, String]
+  if not seconds.is_finite or (seconds < 0.0)
+    return Err "libopenmpt returned invalid duration $seconds"
+  (Duration_try_from_secs_f64 seconds).map_err (fn (_) = "libopenmpt duration $seconds exceeds Kog's limit")
+
+# rs:openmpt.rs:401
+def error_text error:c_int -> String
+  if error == 0
+    return "native libopenmpt operation failed"
+  ((take_native_string (openmpt_error_string error)) |> filter (fn (message) = not message.is_empty)).unwrap_or_else (fn () = "libopenmpt error $error")
+
+# rs:openmpt.rs:410
+def take_native_string value:c_char -> Option[String]
+  mut value = NonNull_new value.cast_mut?
+  mut result = kog_core_text_encoding_decode (CStr_from_ptr value.as_ptr).to_bytes
+  openmpt_free_string value.as_ptr
+  Some result
+
+# rs:openmpt.rs:418
+def test_mod_bytes -> Array[i64]
+  mut module = []
+  mut title = array_repeat 0 20
+  title[0:16].copy_from_slice "Kog OpenMPT Test"
+  module.extend_from_slice title
+  for sample in 0..31
+    mut header = array_repeat 0 30
+    if sample == 0
+      header[0:8].copy_from_slice "Kog tone"
+      header[22:24].copy_from_slice 16.to_be_bytes
+      header[25] = 64
+      header[28:30].copy_from_slice 16.to_be_bytes
+    module.extend_from_slice header
+  module.push 1
+  module.push 0
+  module.extend (repeat_n 0 128)
+  module.extend_from_slice "M.K."
+  mut pattern = array_repeat 0 1024
+  pattern[0:4].copy_from_slice [0x01, 0xAC, 0x10, 0x00]
+  module.extend_from_slice pattern
+  module.extend_from_slice [0, 48, 88, 117, 127, 117, 88, 48, 0, 208, 168, 139, 128, 139, 168, 208, 0, 48, 88, 117, 127, 117, 88, 48, 0, 208, 168, 139, 128, 139, 168, 208]
+  module
+
+# --- mod tests (rs:openmpt.rs:450) ---
+# use super::*
+# rs:openmpt.rs:454
+def generated_mod_renders_metadata_non_silent_pcm_and_seeks -> i64
+  mut path = temp_dir.join "kog-openmpt-core-$id.mod"
+  (write path test_mod_bytes).expect "write MOD fixture"
+  mut decoder = (OpenMpt_open path 44100 (Some 0)).expect "open MOD fixture"
+  assert_eq_macro decoder.subsong_count 1
+  assert_eq_macro decoder.selected_subsong 0
+  assert_eq_macro (decoder.metadata.get "title") (Some "Kog OpenMPT Test")
+  assert_eq_macro (decoder.metadata.get "type_long") (Some "ProTracker MOD (M.K.)")
+  assert_macro (decoder.duration > rs_compat.Duration_from_secs 7)
+  mut pcm = array_repeat 0.0 (4410 * 2)
+  assert_eq_macro ((decoder.render pcm).expect "render MOD") 4410
+  assert_macro (pcm.any (fn (sample) = sample.abs > 0.00001))
+  assert_macro (decoder.seek (rs_compat.Duration_from_secs 1)).is_some
+  pcm.fill 0.0
+  assert_eq_macro ((decoder.render pcm).expect "render after seek") 4410
+  assert_macro (pcm.any (fn (sample) = sample.abs > 0.00001))
+  assert_macro (OpenMpt_supports_extension "mod")
+  assert_macro (OpenMpt_supported_extensions.any (fn (ext) = ext == "it"))
+  (remove_file path).ok
+

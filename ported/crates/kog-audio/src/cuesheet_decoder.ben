@@ -1,0 +1,301 @@
+## Auto-ported from cuesheet_decoder.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## CueSheet container backend with delegated FFmpeg decoding.
+# use std::path::{Path,PathBuf}
+# use std::time::Duration
+# use rodio::Player
+# use crate::cuesheet::CueSheet
+# use crate::decoder::{DecoderBackend,DecoderCapabilities,PlaybackSource,StreamProperties}
+# use crate::ffmpeg::Ffmpeg
+# use crate::ffmpeg_decoder::FfmpegSource
+# rs:cuesheet_decoder.rs:13
+def CUE_EXTENSIONS -> Array[String]
+  ["cue", "ogg", "opus", "flac", "wv", "mp3"]
+# rs:cuesheet_decoder.rs:14
+def EMBEDDED_CUE_EXTENSIONS -> Array[String]
+  ["ogg", "opus", "flac", "wv", "mp3"]
+# rs:cuesheet_decoder.rs:16
+struct CueSheetBackend
+
+# --- impl CueSheetBackend (rs:cuesheet_decoder.rs:18) ---
+# rs:cuesheet_decoder.rs:19
+def CueSheetBackend_id self:CueSheetBackend -> String
+  "cuesheet"
+
+# rs:cuesheet_decoder.rs:23
+def CueSheetBackend_display_name self:CueSheetBackend -> String
+  "CueSheet"
+
+# rs:cuesheet_decoder.rs:27
+def CueSheetBackend_extensions self:CueSheetBackend -> Array[String]
+  CUE_EXTENSIONS
+
+# rs:cuesheet_decoder.rs:31
+def CueSheetBackend_capabilities self:CueSheetBackend -> DecoderCapabilities
+  DecoderCapabilities { seek: true, subsongs: true, companion_files: true }
+
+# rs:cuesheet_decoder.rs:40
+def CueSheetBackend_accepts self:CueSheetBackend path:Path -> bool
+  if has_extension path "cue"
+    return true
+  if not (EMBEDDED_CUE_EXTENSIONS.any (fn (extension) = has_extension path extension))
+    return false
+  (Ffmpeg_open path).ok.is_some_and (fn (decoder) = decoder.metadata.cuesheet.is_some)
+
+# rs:cuesheet_decoder.rs:55
+def CueSheetBackend_subsong_count self:CueSheetBackend path:Path -> Result[Option[i64], String]
+  mut sheet = load_sheet path?
+  ((u32_try_from sheet.tracks.length) |> map Some).map_err (fn (_) = "${path.display} contains too many CUE tracks")
+
+# rs:cuesheet_decoder.rs:62
+def CueSheetBackend_source_for_fragment self:CueSheetBackend path:Path fragment:String -> Result[PlaybackSource, String]
+  mut requested = fragment.parse.map_err (fn (error) = "${path.display} has invalid CUE track fragment #$fragment: $error")?
+  mut sheet = load_sheet path?
+  mut index = (sheet.tracks.position (fn (track) = track.number == requested)).ok_or_else (fn () = "${path.display} has no CUE track numbered $fragment")?
+  Ok (PlaybackSource
+    path: path
+    remote_url: None
+    subsong: (Some ((u32_try_from index).map_err (fn (_) = "CUE track index exceeds Kog's source model")?))
+    archive_origin: None)
+
+# rs:cuesheet_decoder.rs:86
+def CueSheetBackend_probe self:CueSheetBackend source:PlaybackSource -> Result[StreamProperties, String]
+  mut sheet = load_sheet source.path?
+  mut index = source.subsong ?? 0
+  mut track = sheet.track index?
+  mut decoder = Ffmpeg_open track.audio_path?
+  _tup0 = sheet.frame_range index decoder.sample_rate?
+  mut start = _tup0[0]
+  mut r_end = _tup0[1]
+  mut metadata = decoder.metadata
+  Ok (StreamProperties
+    duration: (range_duration decoder start r_end)
+    sample_rate: (Some decoder.sample_rate)
+    channels: (Some decoder.channels)
+    title: (track.title.or_else (fn () = metadata.title))
+    artist: (track.artist.or_else (fn () = metadata.artist))
+    album: (track.album.or_else (fn () = metadata.album))
+    genre: (track.genre.or_else (fn () = metadata.genre))
+    year: (track.year.r_or metadata.year)
+    track_number: (Some track.number)
+    codec: (Some decoder.codec)
+    bitrate: (decoder.bitrate |> map (fn (bits) = bits / 1000))
+    bits_per_sample: decoder.bits_per_sample)
+
+# rs:cuesheet_decoder.rs:110
+def CueSheetBackend_append self:CueSheetBackend source:PlaybackSource player:Player -> Result[i64, String]
+  player.append (open_source source?)
+  Ok 
+
+# rs:cuesheet_decoder.rs:116
+def load_sheet path:Path -> Result[CueSheet, String]
+  if has_extension path "cue"
+    return CueSheet_open path
+  mut decoder = Ffmpeg_open path?
+  mut cuesheet = decoder.metadata.cuesheet.as_deref.ok_or_else (fn () = "${path.display} has no embedded CUESHEET metadata field")?
+  CueSheet_embedded path cuesheet
+
+## The declared track number for a cue sheet's zero-based track index, so API
+## fragments address tracks the way streaming resolves them (by number, not
+## position). Pure sheet parsing: no audio is opened.
+# rs:cuesheet_decoder.rs:131
+def cue_track_number path:Path index:i64 -> Option[i64]
+  mut sheet = (load_sheet path).ok?
+  (sheet.track index).ok |> map (fn (track) = track.number)
+
+# rs:cuesheet_decoder.rs:136
+def open_source source:PlaybackSource -> Result[FfmpegSource, String]
+  mut sheet = load_sheet source.path?
+  mut index = source.subsong ?? 0
+  mut track = sheet.track index?
+  mut decoder = Ffmpeg_open track.audio_path?
+  _tup1 = sheet.frame_range index decoder.sample_rate?
+  mut start = _tup1[0]
+  mut r_end = _tup1[1]
+  FfmpegSource_with_frame_range decoder start r_end
+
+# rs:cuesheet_decoder.rs:145
+def range_duration decoder:Ffmpeg start:i64 r_end:Option[i64] -> Option[Duration]
+  mut sample_rate = u64_from decoder.sample_rate
+  mut frames = match_expr r_end
+  Some (Duration_new (frames / sample_rate) ((u128_from (frames % sample_rate) * 1000000000) / u128_from sample_rate))
+
+# rs:cuesheet_decoder.rs:157
+def duration_frames duration:Duration sample_rate:i64 -> i64
+  (duration.as_secs.saturating_mul (u64_from sample_rate)).rs_compat.saturating_add ((u128_from duration.subsec_nanos * u128_from sample_rate) / 1000000000)
+
+# rs:cuesheet_decoder.rs:167
+def has_extension path:Path extension:String -> bool
+  (path.extension.and_then (fn (value) = value.to_str)).is_some_and (fn (value) = value.eq_ignore_ascii_case extension)
+
+# --- mod tests (rs:cuesheet_decoder.rs:174) ---
+# use super::*
+# use crate::decoder::{DecoderRegistry,DecoderSettings}
+# use rodio::Source
+# use std::io::Write
+# use std::num::{NonZeroU16,NonZeroU32}
+# use std::path::PathBuf
+# use std::sync::atomic::{AtomicU64,Ordering}
+# rs:cuesheet_decoder.rs:183
+def FIXTURE_ID -> AtomicU64
+  rs_compat.atomic_new 0
+# rs:cuesheet_decoder.rs:184
+def SAMPLE_RATE -> i64
+  48000
+# rs:cuesheet_decoder.rs:185
+def IMAGE_FRAMES -> i64
+  1920
+# rs:cuesheet_decoder.rs:187
+struct Fixture
+  directory: Path
+  cue: Path
+  wav: Path
+
+def Fixture_default -> Fixture
+  Fixture
+    directory: ""
+    cue: ""
+    wav: ""
+
+# --- impl Fixture (rs:cuesheet_decoder.rs:193) ---
+# rs:cuesheet_decoder.rs:194
+def Fixture_new -> Fixture
+  mut id = FIXTURE_ID.fetch_add 1 0
+  mut directory = temp_dir.join "kog-cuesheet-decoder-fixture-$id-$id"
+  (create_dir_all directory).expect "create CueSheet fixture directory"
+  mut wav = directory.join "image.wav"
+  write_wav wav
+  write_wav (directory.join "tail.wav")
+  mut cue = directory.join "album.cue"
+  (write cue (concat_macro "PERFORMER \"Album Artist\"\n" "TITLE \"Album Name\"\n" "REM GENRE Chiptune\n" "REM DATE 1999\n" "FILE \"image.wav\" WAVE\n" "  TRACK 01 AUDIO\n" "    TITLE \"First\"\n" "    INDEX 01 00:00:00\n" "  TRACK 02 AUDIO\n" "    TITLE \"Middle\"\n" "    PERFORMER \"Guest\"\n" "    INDEX 01 00:00:01\n" "  TRACK 03 AUDIO\n" "    TITLE \"Last\"\n" "    INDEX 01 00:00:02\n" "FILE \"tail.wav\" WAVE\n" "  TRACK 04 AUDIO\n" "    TITLE \"Other File\"\n" "    INDEX 01 00:00:00\n")).expect "write CueSheet fixture"
+  Fixture { directory: directory, cue: cue, wav: wav }
+
+# --- impl Fixture (rs:cuesheet_decoder.rs:238) ---
+# rs:cuesheet_decoder.rs:239
+def Fixture_drop inout self:Fixture -> i64
+  (remove_dir_all self.directory).ok
+
+# rs:cuesheet_decoder.rs:244
+def write_wav path:Path -> i64
+  mut data_size = IMAGE_FRAMES * 2
+  mut file = (create path).expect "create CueSheet wave image"
+  (file.write_all "RIFF").unwrap
+  (file.write_all (36 + data_size).to_le_bytes).unwrap
+  (file.write_all "WAVEfmt ").unwrap
+  (file.write_all 16.to_le_bytes).unwrap
+  (file.write_all 1.to_le_bytes).unwrap
+  (file.write_all 1.to_le_bytes).unwrap
+  (file.write_all SAMPLE_RATE.to_le_bytes).unwrap
+  (file.write_all (SAMPLE_RATE * 2).to_le_bytes).unwrap
+  (file.write_all 2.to_le_bytes).unwrap
+  (file.write_all 16.to_le_bytes).unwrap
+  (file.write_all "data").unwrap
+  (file.write_all data_size.to_le_bytes).unwrap
+  for frame in 0..IMAGE_FRAMES
+    (file.write_all (sample_at frame).to_le_bytes).unwrap
+
+# rs:cuesheet_decoder.rs:264
+def sample_at frame:i64 -> i64
+  mut phase = frame % 32
+  (phase - 16) * 1500
+
+# rs:cuesheet_decoder.rs:269
+def expected_sample frame:i64 -> f64
+  f32_from (sample_at frame) / 32768.0
+
+# rs:cuesheet_decoder.rs:273
+def embedded_cue_mp3_bytes -> Array[i64]
+  mut hex = concat_macro "49443304000000000206545858580000015a000003435545534845455400504552464f524d45522022456d62656464656420417274697374220a5449544c452022456d62656464656420416c62756d220a46494c45202269676e6f7265642e6d70332220574156450a2020545241434b20303120415544494f0a202020205449544c452022456d626564646564204669727374220a20202020494e4445582030312030303a30303a30300a2020545241434b20303220415544494f0a202020205449544c452022456d626564646564205365636f6e64220a20202020494e4445582030312030303a30303a303100545353450000000e0000034c61766636332e312e3130310000000000000000000000ffe338c0000000000000000000496e666f0000000f00000007000002d000666666666666666666666666666680808080808080808080808080809999999999999999999999999999b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3cccccccccccccccccccccccccccce6e6e6e6e6e6e6e6e6e6e6e6e6e6ffffffffffffffffffffffffffff000000004c61766336332e312e00000000000000000000000024042000000000000002d02392adb60000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000" "ffe318c4000ce90ebe59412800b6dd6d02efc018c6318c7e00000bcc6318f900005f8c7fc971ff20700300c3e77fe18e9e90c72fcb820e9404c3f93043977f774a124010c65ff285ffe318c4070e6942aca982980031bfc08a1407fd2322f189748afff93439c0d4401fe14b102312edc129082c4ebf3813d0172155f2ea40d094240d7fe253a0d5ffffffffffffd4a8ffe318c4080e512a3c01c2f001050d51a084c02000d8a1805821183c844184284f185f9809afc35b98d8083986e03d98010002191805800407116bb0d5f595fe7103d03a6ad85bb0ffe318c4090e492e300000bcc000051806811981402a183787498e70e09ffe99d18f08011835005808118200450a97abcd3952ae5ffffffe9ffecffff42affffceffa1dff21cf46effe318c40a0ea94a700142e00040317234ee12372fd6162dbb132606451d896062e0518200c8d1c89cbf3ce92c733cfbff9d20609d6087287386394770c518710dfe388617fe0041" "ffe318c40a0f194ea4018288006009a79a1b9142e13e399a9557e4505ce08300051280b9ccc8a24894927affe4d9d30335826243fff58a8b0b8a8b37ffad82ca4c414d45332e3130ffe318c4080000034801c0000030aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  (hex.chunks_exact 2) |> map fn (pair)
+    mut pair = (from_utf8 pair).expect "ASCII fixture hex"
+    (u8_from_str_radix pair 16).expect "valid fixture hex"
+
+# rs:cuesheet_decoder.rs:291
+def registry_expands_routes_and_probes_external_cue_tracks -> i64
+  mut fixture = Fixture_new
+  mut registry = DecoderRegistry_new DecoderSettings_default
+  assert_eq_macro (registry.backend_id_for fixture.cue) (Some "cuesheet")
+  assert_eq_macro (registry.backend_id_for fixture.wav) (Some "rodio-symphonia")
+  mut sources = (registry.expand fixture.cue).expect "expand CUE"
+  assert_eq_macro sources.length 4
+  assert_eq_macro sources[0].subsong (Some 0)
+  assert_eq_macro sources[3].subsong (Some 3)
+  mut properties = (registry.probe sources[1]).expect "probe second CUE track"
+  assert_eq_macro properties.duration (Some (rs_compat.Duration_from_millis 40 / 3))
+  assert_eq_macro properties.sample_rate (Some SAMPLE_RATE)
+  assert_eq_macro properties.channels (Some 1)
+  assert_eq_macro properties.title.as_deref (Some "Middle")
+  assert_eq_macro properties.artist.as_deref (Some "Guest")
+  assert_eq_macro properties.album.as_deref (Some "Album Name")
+  assert_eq_macro properties.genre.as_deref (Some "Chiptune")
+  assert_eq_macro properties.year (Some 1999)
+  assert_eq_macro properties.track_number (Some 2)
+  assert_macro (properties.codec.is_some_and (fn (codec) = codec.contains "PCM"))
+  mut last_image_track = (registry.probe sources[2]).expect "probe last image track"
+  assert_eq_macro last_image_track.duration (Some (rs_compat.Duration_from_millis 40 / 3))
+  mut other_file = (registry.probe sources[3]).expect "probe other CUE file"
+  assert_eq_macro other_file.title.as_deref (Some "Other File")
+  assert_eq_macro other_file.duration (Some (rs_compat.Duration_from_millis 40))
+
+# rs:cuesheet_decoder.rs:328
+def ranged_source_starts_seeks_and_ends_at_exact_cue_boundaries -> i64
+  mut fixture = Fixture_new
+  mut source = PlaybackSource
+    path: fixture.cue
+    remote_url: None
+    subsong: (Some 1)
+    archive_origin: None
+  mut source = (open_source source).expect "open second CueSheet track"
+  assert_eq_macro source.sample_rate (NonZeroU32_new SAMPLE_RATE).unwrap
+  assert_eq_macro source.channels (NonZeroU16_new 1).unwrap
+  assert_eq_macro source.total_duration (Some (Duration_from_nanos 13333333))
+  mut samples = source.by_ref
+  assert_eq_macro samples.length 640
+  assert_macro ((samples[0] - expected_sample 640).abs < 0.0001)
+  assert_macro (samples.any (fn (sample) = sample.abs > 0.01))
+  assert_eq_macro source.next None
+  (source.try_seek (Duration_from_nanos 6666666)).expect "seek within second CueSheet track"
+  mut tail = source.by_ref
+  assert_eq_macro tail.length 321
+  assert_macro ((tail[0] - expected_sample 959).abs < 0.0001)
+  assert_macro (tail.any (fn (sample) = sample.abs > 0.01))
+
+# rs:cuesheet_decoder.rs:360
+def content_probe_routes_and_expands_embedded_mp3_cuesheet_only -> i64
+  mut fixture = Fixture_new
+  mut embedded = fixture.directory.join "embedded.mp3"
+  (write embedded embedded_cue_mp3_bytes).expect "write embedded CUE MP3"
+  mut registry = DecoderRegistry_new DecoderSettings_default
+  assert_eq_macro (registry.backend_id_for embedded) (Some "cuesheet")
+  assert_eq_macro (registry.backend_id_for (Path_new "ordinary.mp3")) (Some "rodio-symphonia")
+  mut sources = (registry.expand embedded).expect "expand embedded CUE"
+  assert_eq_macro sources.length 2
+  mut first = (registry.probe sources[0]).expect "probe embedded track"
+  assert_eq_macro first.sample_rate (Some 8000)
+  assert_eq_macro first.channels (Some 1)
+  assert_eq_macro first.title.as_deref (Some "Embedded First")
+  assert_eq_macro first.artist.as_deref (Some "Embedded Artist")
+  assert_eq_macro first.album.as_deref (Some "Embedded Album")
+  assert_eq_macro first.track_number (Some 1)
+  assert_eq_macro first.duration (Some (Duration_from_micros 13250))
+  mut ranged = (open_source sources[0]).expect "open embedded CUE track"
+  mut samples = ranged.by_ref
+  assert_eq_macro samples.length 106
+  assert_macro (samples.any (fn (sample) = sample.abs > 0.00001))
+  assert_eq_macro ranged.next None
+
+# rs:cuesheet_decoder.rs:391
+def out_of_range_track_is_reported -> i64
+  mut fixture = Fixture_new
+  mut source = PlaybackSource
+    path: fixture.cue
+    remote_url: None
+    subsong: (Some 9)
+    archive_origin: None
+  assert_macro ((CueSheetBackend.probe source).unwrap_err.contains "out of range")
+

@@ -1,0 +1,84 @@
+## Auto-ported from FadingScrollBar.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls
+# qml:FadingScrollBar.qml:9 (ScrollBar)
+ui.ScrollBar
+  id = bar
+  policy = size < 1.0 ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+  hoverEnabled = true
+  mut scrolling: bool = false
+  # qml:FadingScrollBar.qml:14
+  def flash -> Any
+    { if(size < 1.0) { scrolling = true idle.restart() } }
+  # qml:FadingScrollBar.qml:20 (Timer)
+  ui.Timer
+    id = idle
+    interval = 900
+    onTriggered = bar.scrolling = false
+  padding = 2
+  mut edgeInset: i64 = 0
+  implicitWidth = orientation == = Qt.Vertical ? 8 + edgeInset : 0
+  implicitHeight = orientation == = Qt.Horizontal ? 8 : 0
+  background:
+    # qml:FadingScrollBar.qml:33 (Item)
+    ui.Box
+  contentItem:
+    # qml:FadingScrollBar.qml:36 (Item)
+    ui.Box
+      implicitWidth = 4
+      implicitHeight = 4
+      # qml:FadingScrollBar.qml:39 (Rectangle)
+      ui.Rect
+        thickness: i64 = bar.hovered or bar.pressed ? 7 : 4
+        vertical: bool = bar.orientation == = Qt.Vertical
+        width = vertical ? thickness : parent.width
+        height = vertical ? parent.height : thickness
+        x = vertical ? parent.width - width - bar.edgeInset : 0
+        y = vertical ? 0 : parent.height - height
+        radius = thickness / 2
+        color = bar.palette.text
+        opacity = bar.pressed ? 0.6 : 0.4 Behavior on
+        width:
+          enabled = bar.orientation == = Qt.Vertical
+          duration = 120
+      height:
+        enabled = bar.orientation == = Qt.Horizontal
+        duration = 120
+# qml:FadingScrollBar.qml:52 (})
+ui.}
+# qml:FadingScrollBar.qml:53 (opacity)
+ui.opacity
+# qml:FadingScrollBar.qml:53 (:)
+ui.:
+# qml:FadingScrollBar.qml:53 (hovered)
+ui.hovered
+# qml:FadingScrollBar.qml:53 (||)
+ui.||
+# qml:FadingScrollBar.qml:53 (pressed)
+ui.pressed
+# qml:FadingScrollBar.qml:53 (||)
+ui.||
+# qml:FadingScrollBar.qml:53 (scrolling)
+ui.scrolling
+# qml:FadingScrollBar.qml:53 (?)
+ui.?
+# qml:FadingScrollBar.qml:53 (1)
+ui.1
+# qml:FadingScrollBar.qml:53 (:)
+ui.:
+# qml:FadingScrollBar.qml:53 (0)
+ui.0
+# qml:FadingScrollBar.qml:55 (Behavior)
+ui.Behavior
+# qml:FadingScrollBar.qml:55 (on)
+ui.on
+# qml:FadingScrollBar.qml:55 (opacity)
+ui.opacity
+  # qml:FadingScrollBar.qml:56 (NumberAnimation)
+  ui.NumberAnimation
+    duration = opacity < 0.5 ? 350 : 1200
+    easing.type = Easing.OutCubic
+# qml:FadingScrollBar.qml:61 (})
+ui.}

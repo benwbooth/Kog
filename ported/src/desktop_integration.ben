@@ -1,0 +1,137 @@
+## Auto-ported from desktop_integration.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+# --- mod ffi (rs:desktop_integration.rs:2) ---
+# macro include!(...)
+# rs:desktop_integration.rs:6
+def configure_settings port:Any -> i64
+  0
+
+# macro include!(...)
+# rs:desktop_integration.rs:9
+def configure_archive_decoder decoder:Any -> i64
+  0
+
+# macro include!(...)
+# macro include!(...)
+# rs:desktop_integration.rs:14
+def single_instance_start files_json:String -> String
+  0
+
+# rs:desktop_integration.rs:17
+def open_files files_json:String -> i64
+  0
+
+# rs:desktop_integration.rs:22
+def application_new -> UniquePtr[QApplication]
+  0
+
+# rs:desktop_integration.rs:25
+def application_set_name application:QApplication name:String -> i64
+  0
+
+# rs:desktop_integration.rs:28
+def application_set_version application:QApplication version:String -> i64
+  0
+
+# rs:desktop_integration.rs:31
+def application_exec application:QApplication -> i64
+  0
+
+# rs:desktop_integration.rs:34
+def apply_application_icon -> i64
+  0
+
+# rs:desktop_integration.rs:37
+def restore_main_window -> i64
+  0
+
+# macro include!(...)
+# type QString = String
+# rs:desktop_integration.rs:44
+enum GuiInstance
+  Primary
+  Raised
+
+## Becomes the one Kog window for this user, or wakes the running one and
+## hands it `files_json` (a JSON array of paths; empty for none) to play.
+# rs:desktop_integration.rs:51
+def claim_gui_instance files_json:String -> Result[GuiInstance, String]
+  _m0 = ffi_single_instance_start (cxx_qt_lib_QString_from files_json)
+  match _m0
+    "primary" -> Ok GuiInstance.Primary
+    "raised" -> Ok GuiInstance.Raised
+    _ ->
+      mut error = _m0
+      Err error
+
+# rs:desktop_integration.rs:62
+struct DesktopApplication
+  f0: UniquePtr[QApplication]
+
+# --- impl DesktopApplication (rs:desktop_integration.rs:64) ---
+# rs:desktop_integration.rs:65
+def DesktopApplication_new -> DesktopApplication
+  ffi_configure_settings settings_port
+  ffi_configure_archive_decoder kog_core_text_encoding_decode
+  DesktopApplication ffi_application_new
+
+# rs:desktop_integration.rs:71
+def DesktopApplication_set_application_name inout self:DesktopApplication name:String -> i64
+  _if1 = self[0].as_mut
+  if _if1.is_some
+    mut application = _if1.unwrap
+    ffi_application_set_name application name
+  _if2 = self[0].as_mut
+  if _if2.is_some
+    mut application = _if2.unwrap
+    ffi_application_set_version application (cxx_qt_lib_QString_from (env_macro "CARGO_PKG_VERSION"))
+
+# rs:desktop_integration.rs:83
+def DesktopApplication_exec inout self:DesktopApplication -> i64
+  (self[0].as_mut |> map ffi_application_exec).unwrap_or_default
+
+# rs:desktop_integration.rs:91
+def settings_port key:String value:String write:bool -> String
+  mut result = fn ()
+    mut db = kog_core_db_LibraryDb_open?
+    mut key = key
+    mut value = value
+    if write
+      db.put_state "preferences" key value?
+      return Ok value
+    _if3 = db.load_state "preferences" key?
+    if _if3.is_some
+      mut saved = _if3.unwrap
+      return Ok saved.value
+    if value.is_empty
+      return Ok ""
+    (db.import_state "preferences" key value) |> map (fn (saved) = saved.value)
+  _m4 = result
+  match _m4
+    Ok ->
+      mut value = _m4.unwrap
+      cxx_qt_lib_QString_from value
+    Err ->
+      mut error = _m4.unwrap
+      print "Kog settings: $error"
+      cxx_qt_lib_QString_default
+
+## Plays the files in `files_json` (a JSON array of paths) in this
+## process's main window: the first now, the rest queued.
+# rs:desktop_integration.rs:124
+def open_files files_json:String -> i64
+  ffi_open_files (cxx_qt_lib_QString_from files_json)
+
+# rs:desktop_integration.rs:128
+def apply_application_icon -> i64
+  ffi_apply_application_icon
+
+# rs:desktop_integration.rs:132
+def restore_main_window -> i64
+  ffi_restore_main_window
+

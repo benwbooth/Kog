@@ -1,0 +1,30 @@
+## Auto-ported from android_helpers.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Resolve packaged helper executables from the Android native library directory.
+# use std::path::{Path,PathBuf}
+# use std::sync::OnceLock
+# rs:android_helpers.rs:6
+def HELPER_DIRECTORY -> OnceLock[Path]
+  OnceLock_new
+# rs:android_helpers.rs:8
+def set_directory path:Path -> Result[i64, String]
+  if not path.is_dir
+    return Err "Android helper directory is missing: ${path.display}"
+  if HELPER_DIRECTORY.get == Some path
+    return Ok 
+  (HELPER_DIRECTORY.set path).map_err (fn (_) = "Android helper directory was already configured")
+
+# rs:android_helpers.rs:23
+def helper_path name:String -> Result[Path, String]
+  mut directory = HELPER_DIRECTORY.get.ok_or_else (fn () = "Android helper directory is not configured")?
+  mut path = directory.join "lib$name.so"
+  if path.is_file
+    Ok path
+  else
+    Err "Android audio helper is missing: ${path.display}"
+

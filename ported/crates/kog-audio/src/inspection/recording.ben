@@ -1,0 +1,270 @@
+## Auto-ported from recording.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Timed channel metadata produced by the decoder that encoded the audio.
+## Each independently compressed window can be read while encoding continues.
+# use std::collections::VecDeque
+# use std::fs::File
+# use std::io::{Read,Seek,SeekFrom,Write}
+# use std::path::Path
+# use std::time::Duration
+# use super::{Monitor,Snapshot}
+# use crate::streaming::PcmReader
+# use flate2::{Compression,read::GzDecoder,write::GzEncoder}
+# use kog_inspection::{Delta,FrameData,Row,TimedFrame,Window}
+# rs:recording.rs:14
+def MAGIC -> Array[i64]
+  "KOGCHN01"
+# rs:recording.rs:15
+def MAX_BLOCK -> i64
+  (16 * 1024) * 1024
+# rs:recording.rs:17
+struct CaptureReader
+  pcm: PcmReader
+  monitor: Monitor
+  recording: Option[Recording]
+  start: f64
+  bytes: i64
+  bytes_per_second: f64
+  last_frame: Option[f64]
+
+def CaptureReader_default -> CaptureReader
+  CaptureReader
+    recording: None
+    start: 0.0
+    bytes: 0
+    bytes_per_second: 0.0
+    last_frame: None
+
+# --- impl CaptureReader (rs:recording.rs:27) ---
+# rs:recording.rs:28
+def CaptureReader_new pcm:PcmReader file:File start_ms:i64 -> Result[CaptureReader, String]
+  mut monitor = pcm.inspection_monitor
+  mut start = (start_ms as f64) / 1000.0
+  mut snapshot = monitor.snapshot (Duration_from_secs_f64 start) true false
+  mut bytes_per_second = (f64_from pcm.sample_rate * f64_from pcm.channels) * 4.0
+  mut recording = Recording_new file start snapshot?
+  Ok (CaptureReader
+    pcm: pcm
+    monitor: monitor
+    recording: (Some recording)
+    start: start
+    bytes: 0
+    bytes_per_second: bytes_per_second
+    last_frame: ((start_ms > 0).then_some (start - 0.000001)))
+
+# rs:recording.rs:45
+def CaptureReader_duration self:CaptureReader -> Option[Duration]
+  self.pcm.duration
+
+# rs:recording.rs:49
+def CaptureReader_seek inout self:CaptureReader position:Duration -> Result[i64, String]
+  self.pcm.seek position?
+  self.start = position.as_secs_f64
+  self.bytes = 0
+  self.last_frame = Some (self.start - 0.000001)
+  _if0 = self.recording
+  if _if0.is_some
+    mut recording = _if0.unwrap
+    (recording.file.set_len 0).map_err (fn (e) = e)?
+    (recording.file.seek (SeekFrom.Start 0)).map_err (fn (e) = e)?
+    mut file = recording.file.try_clone.map_err (fn (e) = e)?
+    recording = Recording_new file self.start (self.monitor.snapshot position true false)?
+  Ok 
+
+# rs:recording.rs:73
+def CaptureReader_channel_snapshot self:CaptureReader path:Path position:Duration playing:bool -> Snapshot
+  mut seconds = position.as_secs_f64
+  _if1 = self.recording
+  if _if1.is_some
+    mut recording = _if1.unwrap
+    if (seconds >= recording.window.start) and (seconds < recording.window.r_end)
+      return recording.window.snapshot seconds playing false
+  _if2 = read_window path seconds
+  if _if2.is_some
+    return window.snapshot seconds playing false
+  self.monitor.snapshot position playing false
+
+# rs:recording.rs:86
+def CaptureReader_capture inout self:CaptureReader r_end:bool -> i64
+  _opt3 = self.recording
+  if _opt3.is_none
+    return 0
+  mut recording = _opt3.unwrap
+  mut position = self.start + ((self.bytes as f64) / self.bytes_per_second)
+  mut result = fn ()
+    for frame in self.monitor.recording_frames self.last_frame (Duration_from_secs_f64 position)
+      self.last_frame = Some frame.time
+      recording.push frame?
+    recording.advance position?
+    if r_end
+      recording.finish position?
+    Ok 
+  match result
+    Err error ->
+      print "Kog: channel recording stopped: $error"
+      self.recording = None
+    _ -> 0
+
+# --- impl CaptureReader (rs:recording.rs:112) ---
+# rs:recording.rs:113
+def CaptureReader_read inout self:CaptureReader inout output:Array[i64] -> Result[i64]
+  if output.is_empty
+    return Ok 0
+  mut count = self.pcm.read output?
+  self.bytes = self.bytes.rs_compat.saturating_add count
+  self.capture (count == 0)
+  Ok count
+
+# rs:recording.rs:124
+struct Recording
+  file: File
+  window: Window
+  current: FrameData
+  rows: Array[Row]
+  last_row: Option[Row]
+  finished: bool
+
+def Recording_default -> Recording
+  Recording
+    rows: []
+    last_row: None
+    finished: false
+
+# --- impl Recording (rs:recording.rs:133) ---
+# rs:recording.rs:134
+def Recording_new file_in:File start:f64 snapshot:Snapshot -> Result[Recording, String]
+  mut file = file_in
+  (file.write_all MAGIC).map_err (fn (e) = e)?
+  mut current = FrameData { channels: snapshot.channels, global: snapshot.global, row: None }
+  mut rows = snapshot.rows |> filter (fn (row) = row.time <= start)
+  mut window = Window
+    version: 1
+    description: snapshot.description
+    start: start
+    r_end: (start + 1.0)
+    initial: current
+    rows: rows
+    frames: []
+  Ok (Recording
+    file: file
+    window: window
+    current: current
+    last_row: rows.back
+    rows: rows
+    finished: false)
+
+# rs:recording.rs:165
+def Recording_push inout self:Recording frame:TimedFrame -> Result[i64, String]
+  if frame.time < self.window.start
+    return Ok 
+  self.advance frame.time?
+  mut delta = Delta_between self.current frame
+  if delta.row.as_ref.is_some_and (fn (row) = self.last_row.as_ref.is_some_and (fn (last) = ((last.label == row.label) and (last.cells == row.cells)) and (last.global == row.global)))
+    delta.row = None
+  _if4 = delta.row
+  if _if4.is_some
+    mut row = _if4.unwrap
+    row.time = frame.time
+    self.last_row = Some row
+    self.rows.push_back row
+    while self.rows.length > 24
+      self.rows.pop_front
+  self.current = frame.data
+  if not delta.is_empty
+    self.window.frames.push delta
+  Ok 
+
+# rs:recording.rs:193
+def Recording_advance inout self:Recording position:f64 -> Result[i64, String]
+  while (position >= self.window.r_end) and not self.finished
+    self.write_window?
+    self.window = Window
+      version: 1
+      description: self.window.description
+      start: self.window.r_end
+      r_end: (self.window.r_end + 1.0)
+      initial: self.current
+      rows: self.rows
+      frames: []
+  Ok 
+
+# rs:recording.rs:209
+def Recording_finish inout self:Recording position:f64 -> Result[i64, String]
+  if self.finished
+    return Ok 
+  self.window.r_end = position.rs_compat.max_i64 self.window.start + 1.0
+  self.write_window?
+  self.finished = true
+  Ok 
+
+# rs:recording.rs:220
+def Recording_write_window inout self:Recording -> Result[i64, String]
+  mut zip = GzEncoder_new [] Compression_fast
+  (serde_json_to_writer zip self.window).map_err (fn (e) = e)?
+  mut bytes = zip.finish.map_err (fn (e) = e)?
+  mut len = (u32_try_from bytes.length).map_err (fn (_) = "Channel window is too large")?
+  if len > MAX_BLOCK
+    return Err "Channel window exceeds the recording limit"
+  (self.file.write_all self.window.start.to_le_bytes).map_err (fn (e) = e)?
+  (self.file.write_all self.window.r_end.to_le_bytes).map_err (fn (e) = e)?
+  (self.file.write_all len.to_le_bytes).map_err (fn (e) = e)?
+  (self.file.write_all bytes).map_err (fn (e) = e)?
+  self.file.flush.map_err (fn (e) = e)
+
+## Missing/incomplete windows are pending, not fabricated empty channel data.
+# rs:recording.rs:243
+def read_window path:Path position:f64 -> Result[Option[Window], String]
+  mut file = match_expr (File_open path)
+  mut magic = array_repeat 0 8
+  if (file.read_exact magic).is_none
+    return Ok None
+  if magic != MAGIC
+    return Err "Unrecognized channel recording"
+  mut total = (file.metadata.map_err (fn (e) = e)?).length
+  while true
+    mut header = array_repeat 0 20
+    if (file.read_exact header).is_none
+      return Ok None
+    mut start = f64_from_le_bytes header[0:8].try_into.unwrap
+    mut r_end = f64_from_le_bytes header[8:16].try_into.unwrap
+    mut len = u32_from_le_bytes header[rs_compat.range_from 16].try_into.unwrap
+    if ((not start.is_finite or not r_end.is_finite) or (r_end <= start)) or (len > MAX_BLOCK)
+      return Err "Invalid channel recording"
+    if (file.stream_position.map_err (fn (e) = e)? + u64_from len) > total
+      return Ok None
+    if (position >= start) and (position < r_end)
+      mut bytes = array_repeat 0 len
+      (file.read_exact bytes).map_err (fn (e) = e)?
+      mut zip = GzDecoder_new bytes.as_slice
+      mut window = (serde_json_from_reader (zip.take ((64 * 1024) * 1024))).map_err (fn (e) = "Reading channel window: $e")?
+      return Ok (Some window)
+    if start > position
+      return Ok None
+    (file.seek (SeekFrom.Current (i64_from len))).map_err (fn (e) = e)?
+
+# --- mod tests (rs:recording.rs:288) ---
+# use super::*
+# use kog_inspection::{Channel,Note}
+# rs:recording.rs:292
+def recording_keeps_fast_events_and_nonzero_seek_timestamps -> i64
+  mut directory = tempfile_tempdir.unwrap
+  mut path = directory.path.join "track.channels"
+  mut file = (File_create path).unwrap
+  mut recording = (Recording_new file 10.5 Snapshot_default).unwrap
+  for _for5 in [[10.505, 60.0], [10.510, 64.0], [11.7, 67.0]]
+    mut time = _for5[0]
+    mut key = _for5[1]
+    (recording.push (TimedFrame { time: time, data: (FrameData { channels: [Channel { id: 1, active: true, notes: [Note { key: key, velocity: 1.0, held: true }] }] }) })).unwrap
+  (recording.finish 12.0).unwrap
+  for _for6 in [[10.507, 60.0], [10.511, 64.0], [11.6, 64.0], [11.8, 67.0]]
+    mut time = _for6[0]
+    mut key = _for6[1]
+    mut window = (read_window path time).unwrap.unwrap
+    assert_eq_macro (window.snapshot time false false).channels[0].notes[0].key key
+  assert_macro (read_window path 9.0).unwrap.is_none
+

@@ -1,0 +1,156 @@
+## Auto-ported from sndh_decoder.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import text
+
+# use std::num::{NonZeroU16,NonZeroU32}
+# use std::time::Duration
+# use rodio::source::SeekError
+# use rodio::{ChannelCount,Player,SampleRate,Source}
+# use crate::decoder::{DecoderBackend,DecoderCapabilities,PlaybackSource,StreamProperties}
+# use crate::sndh::Sndh
+# rs:sndh_decoder.rs:10
+def SNDH_EXTENSIONS -> Array[String]
+  ["sndh", "snd", "sc68"]
+# rs:sndh_decoder.rs:11
+def SNDH_FADE -> Duration
+  rs_compat.Duration_from_secs 8
+# rs:sndh_decoder.rs:12
+def SNDH_SAMPLE_RATE -> i64
+  44100
+# rs:sndh_decoder.rs:13
+def SNDH_CHANNELS -> i64
+  2
+# rs:sndh_decoder.rs:14
+def SNDH_RENDER_FRAMES -> i64
+  1024
+# rs:sndh_decoder.rs:16
+struct SndhBackend
+
+# --- impl SndhBackend (rs:sndh_decoder.rs:18) ---
+# rs:sndh_decoder.rs:19
+def SndhBackend_id self:SndhBackend -> String
+  "sc68"
+
+# rs:sndh_decoder.rs:23
+def SndhBackend_display_name self:SndhBackend -> String
+  "sc68 3.0 (Atari ST)"
+
+# rs:sndh_decoder.rs:27
+def SndhBackend_extensions self:SndhBackend -> Array[String]
+  SNDH_EXTENSIONS
+
+# rs:sndh_decoder.rs:31
+def SndhBackend_capabilities self:SndhBackend -> DecoderCapabilities
+  DecoderCapabilities { seek: true, subsongs: true }
+
+# rs:sndh_decoder.rs:36
+def SndhBackend_accepts self:SndhBackend path:Path -> bool
+  mut extension = (path.extension.and_then (fn (e) = e.to_str)).unwrap_or_default.to_lower
+  SNDH_EXTENSIONS.contains extension and looks_like_sndh path extension
+
+# rs:sndh_decoder.rs:41
+def SndhBackend_subsong_count self:SndhBackend path:Path -> Result[Option[i64], String]
+  Ok (Some (Sndh_open path SNDH_SAMPLE_RATE (Some 0) SNDH_FADE?).track_count)
+
+# rs:sndh_decoder.rs:45
+def SndhBackend_probe self:SndhBackend source:PlaybackSource -> Result[StreamProperties, String]
+  mut song = Sndh_open source.path SNDH_SAMPLE_RATE source.subsong SNDH_FADE?
+  mut text = fn (which) = (Some (song.text which)) |> filter (fn (text) = not text.is_empty)
+  Ok (StreamProperties
+    duration: (Some song.duration)
+    sample_rate: (Some SNDH_SAMPLE_RATE)
+    channels: (Some SNDH_CHANNELS)
+    title: (text 0)
+    artist: (text 1)
+    album: (text 2)
+    track_number: ((song.track_count > 1).then (fn () = song.track + 1))
+    codec: (Some ((text 3).map_or "SNDH" (fn (hardware) = "SNDH ($hardware)"))))
+
+# rs:sndh_decoder.rs:61
+def SndhBackend_append self:SndhBackend source:PlaybackSource player:Player -> Result[i64, String]
+  mut song = Sndh_open source.path SNDH_SAMPLE_RATE source.subsong SNDH_FADE?
+  crate_silence_append_trimmed player (SndhSource_new song)
+  Ok 
+
+## SNDH files start with a branch then "SNDH" (often ICE-packed: "ICE!");
+## sc68 files with "SC68".
+# rs:sndh_decoder.rs:70
+def looks_like_sndh path:Path extension:String -> bool
+  mut head = array_repeat 0 16
+  _opt0 = open path
+  if _opt0.is_none
+    return false
+  mut file = _opt0.unwrap
+  mut read = (file.read head) ?? 0
+  mut head = head[0:read]
+  mut has = fn (needle) = (head.windows needle.length).any (fn (window) = window == needle)
+  ((has "SNDH" or has "ICE!") or has "Ice!") or ((extension == "sc68") and has "SC68")
+
+# rs:sndh_decoder.rs:80
+struct SndhSource
+  player: Sndh
+  duration: Duration
+  pcm: Array[f64]
+  pcm_samples: i64
+  pcm_index: i64
+
+def SndhSource_default -> SndhSource
+  SndhSource
+    pcm: []
+    pcm_samples: 0
+    pcm_index: 0
+
+# --- impl SndhSource (rs:sndh_decoder.rs:88) ---
+# rs:sndh_decoder.rs:89
+def SndhSource_new player:Sndh -> SndhSource
+  mut duration = player.duration
+  SndhSource
+    player: player
+    duration: duration
+    pcm: (array_repeat 0.0 (SNDH_RENDER_FRAMES * usize_from SNDH_CHANNELS))
+    pcm_samples: 0
+    pcm_index: 0
+
+# --- impl SndhSource (rs:sndh_decoder.rs:101) ---
+# type Item = f64
+# rs:sndh_decoder.rs:104
+def SndhSource_next inout self:SndhSource -> Option[f64]
+  if self.pcm_index == self.pcm_samples
+    self.pcm_index = 0
+    self.pcm_samples = self.player.render self.pcm * usize_from SNDH_CHANNELS
+  mut sample = (self.pcm.get self.pcm_index) |> filter (fn (_) = self.pcm_index < self.pcm_samples)?
+  self.pcm_index += 1
+  Some sample
+
+# rs:sndh_decoder.rs:114
+def SndhSource_size_hint self:SndhSource -> Tuple[i64, Option[i64]]
+  [0, None]
+
+# --- impl SndhSource (rs:sndh_decoder.rs:119) ---
+# rs:sndh_decoder.rs:120
+def SndhSource_current_span_len self:SndhSource -> Option[i64]
+  None
+
+# rs:sndh_decoder.rs:124
+def SndhSource_channels self:SndhSource -> ChannelCount
+  (NonZeroU16_new SNDH_CHANNELS).expect "SNDH output is stereo"
+
+# rs:sndh_decoder.rs:128
+def SndhSource_sample_rate self:SndhSource -> SampleRate
+  (NonZeroU32_new SNDH_SAMPLE_RATE).expect "SNDH sample rate is nonzero"
+
+# rs:sndh_decoder.rs:132
+def SndhSource_total_duration self:SndhSource -> Option[Duration]
+  Some self.duration
+
+# rs:sndh_decoder.rs:136
+def SndhSource_try_seek inout self:SndhSource position:Duration -> Result[i64, SeekError]
+  (self.player.seek position).map_err (fn (error) = SeekError.Other (rs_compat.default_new (other error)))?
+  self.pcm_samples = 0
+  self.pcm_index = 0
+  Ok 
+

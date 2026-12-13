@@ -1,0 +1,31 @@
+## Auto-ported from search_bench.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## `search_bench <folder> <query> [threads]`: how long a whole search takes.
+# use std::sync::atomic::{AtomicU64,Ordering}
+# rs:search_bench.rs:4
+def main -> i64
+  mut args = args.skip 1
+  mut root = args.next.expect "folder"
+  mut matcher = kog_core_file_search_Matcher_new (args.next.expect "query")
+  mut threads = args.next.map_or 12 (fn (count) = count.parse.expect "threads")
+  _tup0 = [rs_compat.atomic_new 0, rs_compat.atomic_new 0]
+  mut scanned = _tup0[0]
+  mut found = _tup0[1]
+  mut start = now
+  kog_core_file_search_walk_with_threads threads root  fn (folder, subfolders)
+    mut scratch = []
+    for entry in (read_dir folder).flatten.flatten
+      mut name = entry.file_name
+      scanned.fetch_add 1 0
+      if matcher.is_match name.as_encoded_bytes scratch
+        found.fetch_add 1 0
+      if entry.file_type.is_ok_and (fn (kind) = kind.is_dir)
+        subfolders.push entry.path 
+    true
+  print "$threads threads: ${start.elapsed}, $scanned names, $found matches"
+

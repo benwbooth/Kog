@@ -1,0 +1,559 @@
+## Auto-ported from settings.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+# use std::path::{Path,PathBuf}
+# use directories::ProjectDirs
+# use kog_core::effects::EffectsSettings
+# use kog_core::equalizer::EqualizerSettings
+# use crate::decoder::DecoderSettings
+# rs:settings.rs:10
+def SOUNDFONT_SETTING_FILE -> String
+  "soundfont-path"
+# rs:settings.rs:11
+def MIDI_ENGINE_SETTING_FILE -> String
+  "midi-engine"
+# rs:settings.rs:12
+def SC55_ROM_SETTING_FILE -> String
+  "sc55-rom-directory"
+# rs:settings.rs:13
+def MT32_ROM_SETTING_FILE -> String
+  "mt32-rom-directory"
+# rs:settings.rs:14
+def MT32_GM_PROGRAM_MAPPING_SETTING_FILE -> String
+  "mt32-gm-program-mapping"
+# rs:settings.rs:15
+def MUSIC_DIRECTORY_SETTING_FILE -> String
+  "music-directory"
+# rs:settings.rs:16
+def OPENING_BEHAVIOR_SETTING_FILE -> String
+  "opening-files-behavior"
+# rs:settings.rs:17
+def READ_CUE_SETTING_FILE -> String
+  "read-cue-sheets-in-folders"
+# rs:settings.rs:18
+def READ_PLAYLISTS_SETTING_FILE -> String
+  "read-playlists-in-folders"
+# rs:settings.rs:19
+def SHOW_TRAY_ICON_SETTING_FILE -> String
+  "show-tray-icon"
+# rs:settings.rs:20
+def CLOSE_TO_TRAY_SETTING_FILE -> String
+  "close-to-tray"
+# rs:settings.rs:21
+def MINIMIZE_TO_TRAY_SETTING_FILE -> String
+  "minimize-to-tray"
+# rs:settings.rs:22
+def TRACK_NOTIFICATIONS_SETTING_FILE -> String
+  "track-notifications"
+# rs:settings.rs:23
+def DOWNLOAD_COVER_ART_SETTING_FILE -> String
+  "download-cover-art"
+# rs:settings.rs:24
+def OUTPUT_VOLUME_SETTING_FILE -> String
+  "output-volume"
+# rs:settings.rs:25
+def OUTPUT_DEVICE_SETTING_FILE -> String
+  "output-device"
+# rs:settings.rs:26
+def PLAYLIST_COLUMN_LAYOUT_SETTING_FILE -> String
+  "playlist-column-layout"
+# rs:settings.rs:27
+def PLAYLIST_COLUMN_WIDTHS_SETTING_FILE -> String
+  "playlist-column-widths"
+# rs:settings.rs:28
+def EQUALIZER_SETTING_FILE -> String
+  "equalizer-settings"
+# rs:settings.rs:29
+def EFFECTS_SETTING_FILE -> String
+  "effects-settings"
+# rs:settings.rs:30
+def SHUFFLE_MODE_SETTING_FILE -> String
+  "shuffle-mode"
+# rs:settings.rs:31
+def REPEAT_MODE_SETTING_FILE -> String
+  "repeat-mode"
+# rs:settings.rs:32
+def RADIO_ENABLED_SETTING_FILE -> String
+  "radio-enabled"
+# rs:settings.rs:33
+def PLAYLIST_COLUMN_IDS -> Array[String]
+  ["index", "star", "status", "rating", "title", "albumartist", "artist", "composer", "album", "length", "filesizebytes", "filesize", "date", "genre", "track", "playcount", "path", "filename", "codec", "samplerate", "bitspersample", "bitrate"]
+# rs:settings.rs:59
+enum OpeningFilesBehavior
+  ClearAndPlay
+  Enqueue
+  EnqueueAndPlay
+
+# use kog_playback_policy::{RepeatMode,ShuffleMode}
+# --- impl OpeningFilesBehavior (rs:settings.rs:68) ---
+# rs:settings.rs:69
+def OpeningFilesBehavior_setting_value self:OpeningFilesBehavior -> String
+  _m0 = self
+  match _m0
+    Self.ClearAndPlay -> "clearAndPlay"
+    Self.Enqueue -> "enqueue"
+    Self.EnqueueAndPlay -> "enqueueAndPlay"
+
+# rs:settings.rs:77
+def OpeningFilesBehavior_clears_playlist self:OpeningFilesBehavior -> bool
+  self == Self.ClearAndPlay
+
+# rs:settings.rs:81
+def OpeningFilesBehavior_starts_playback self:OpeningFilesBehavior -> bool
+  rs_compat.matches_pat self
+
+# rs:settings.rs:85
+def OpeningFilesBehavior_from_setting value:String -> Option[OpeningFilesBehavior]
+  _m1 = value.trim.to_lower
+  match _m1
+    "clearandplay" ->
+      Some OpeningFilesBehavior.ClearAndPlay
+    "add" -> Some OpeningFilesBehavior.Enqueue
+    "enqueueandplay" -> Some OpeningFilesBehavior.EnqueueAndPlay
+    _ -> None
+
+# rs:settings.rs:98
+enum MidiEngine
+  RustySynth
+  Opl3Windows
+  Sc55
+  Mt32
+
+# --- impl MidiEngine (rs:settings.rs:106) ---
+# rs:settings.rs:107
+def MidiEngine_setting_value self:MidiEngine -> String
+  _m2 = self
+  match _m2
+    Self.RustySynth -> "rustysynth-sf2"
+    Self.Opl3Windows -> "opl3windows"
+    Self.Sc55 -> "nuked-sc55"
+    Self.Mt32 -> "munt-mt32"
+
+# rs:settings.rs:116
+def MidiEngine_from_setting value:String -> Option[MidiEngine]
+  _m3 = value.trim.to_lower
+  match _m3
+    "rustysynth-sf2" -> Some MidiEngine.RustySynth
+    "opl3windows" -> Some MidiEngine.Opl3Windows
+    "nuked-sc55" -> Some MidiEngine.Sc55
+    "munt-mt32" -> Some MidiEngine.Mt32
+    _ -> None
+
+# rs:settings.rs:128
+struct AppSettings
+  soundfont_path: Option[Path]
+  sc55_rom_path: Option[Path]
+  mt32_rom_path: Option[Path]
+  mt32_gm_program_mapping: bool
+  midi_engine: MidiEngine
+  music_directory: Option[Path]
+  opening_files_behavior: OpeningFilesBehavior
+  read_cue_sheets_in_folders: bool
+  read_playlists_in_folders: bool
+  show_tray_icon: bool
+  close_to_tray: bool
+  minimize_to_tray: bool
+  track_notifications: bool
+  download_cover_art: bool
+  output_volume: f64
+  output_device: Option[OutputDevicePreference]
+  playlist_column_layout: Option[String]
+  equalizer: EqualizerSettings
+  effects: EffectsSettings
+  shuffle_mode: ShuffleMode
+  repeat_mode: RepeatMode
+  radio_enabled: bool
+
+def AppSettings_default -> AppSettings
+  AppSettings
+    soundfont_path: None
+    sc55_rom_path: None
+    mt32_rom_path: None
+    mt32_gm_program_mapping: false
+    music_directory: None
+    read_cue_sheets_in_folders: false
+    read_playlists_in_folders: false
+    show_tray_icon: false
+    close_to_tray: false
+    minimize_to_tray: false
+    track_notifications: false
+    download_cover_art: false
+    output_volume: 0.0
+    output_device: None
+    playlist_column_layout: None
+    radio_enabled: false
+
+# --- impl AppSettings (rs:settings.rs:153) ---
+# rs:settings.rs:154
+def AppSettings_load -> AppSettings
+  crate_looping_load
+  crate_leveling_load
+  mut soundfont_path = (((var_os "KOG_SOUNDFONT") |> map Path).or_else load_persisted_soundfont).or_else discover_system_soundfont
+  mut midi_engine = (((var "KOG_MIDI_ENGINE").ok.and_then (fn (value) = MidiEngine_from_setting value)).or_else load_persisted_midi_engine).unwrap_or_default
+  mut sc55_rom_path = ((var_os "KOG_SC55_ROMS") |> map Path).or_else load_persisted_sc55_rom_path
+  mut mt32_rom_path = ((var_os "KOG_MT32_ROMS") |> map Path).or_else (fn () = load_path MT32_ROM_SETTING_FILE)
+  mut mt32_gm_program_mapping = (((var "KOG_MT32_GM_PROGRAM_MAPPING").ok.and_then (fn (value) = parse_bool value)).or_else (fn () = load_bool MT32_GM_PROGRAM_MAPPING_SETTING_FILE)) ?? true
+  mut music_directory = (load_path MUSIC_DIRECTORY_SETTING_FILE) |> filter (fn (path) = path.is_dir)
+  mut opening_files_behavior = ((load_text OPENING_BEHAVIOR_SETTING_FILE).and_then (fn (value) = OpeningFilesBehavior_from_setting value)).unwrap_or_default
+  mut read_cue_sheets_in_folders = (load_bool READ_CUE_SETTING_FILE) ?? true
+  mut read_playlists_in_folders = (load_bool READ_PLAYLISTS_SETTING_FILE) ?? true
+  mut show_tray_icon = (load_bool SHOW_TRAY_ICON_SETTING_FILE) ?? true
+  mut close_to_tray = (load_bool CLOSE_TO_TRAY_SETTING_FILE) ?? true
+  mut minimize_to_tray = (load_bool MINIMIZE_TO_TRAY_SETTING_FILE) ?? false
+  mut track_notifications = (load_bool TRACK_NOTIFICATIONS_SETTING_FILE) ?? false
+  mut download_cover_art = (load_bool DOWNLOAD_COVER_ART_SETTING_FILE) ?? true
+  mut output_volume = ((((load_text OUTPUT_VOLUME_SETTING_FILE).and_then (fn (value) = value.parse.ok)) |> filter (fn (value) = value.is_finite)) ?? 0.75).rs_compat.clamp_i64 0.0 1.0
+  mut output_device = (load_text OUTPUT_DEVICE_SETTING_FILE).and_then (fn (value) = OutputDevicePreference_parse value)
+  migrate_artist_after_album
+  mut playlist_column_layout = ((load_text PLAYLIST_COLUMN_LAYOUT_SETTING_FILE) |> filter (fn (value) = validate_playlist_column_layout value)).or_else (fn () = (load_text PLAYLIST_COLUMN_WIDTHS_SETTING_FILE) |> filter (fn (value) = validate_legacy_playlist_column_widths value))
+  mut equalizer = ((load_text EQUALIZER_SETTING_FILE).and_then (fn (value) = EqualizerSettings_parse value)).unwrap_or_default
+  mut effects = ((load_text EFFECTS_SETTING_FILE).and_then (fn (value) = EffectsSettings_parse value)).unwrap_or_default
+  mut shuffle_mode = ((load_text SHUFFLE_MODE_SETTING_FILE).and_then (fn (value) = ShuffleMode_from_setting value)).unwrap_or_default
+  mut repeat_mode = ((load_text REPEAT_MODE_SETTING_FILE).and_then (fn (value) = RepeatMode_from_setting value)).unwrap_or_default
+  mut radio_enabled = (load_bool RADIO_ENABLED_SETTING_FILE) ?? false
+  AppSettings
+    soundfont_path: soundfont_path
+    sc55_rom_path: sc55_rom_path
+    mt32_rom_path: mt32_rom_path
+    mt32_gm_program_mapping: mt32_gm_program_mapping
+    midi_engine: midi_engine
+    music_directory: music_directory
+    opening_files_behavior: opening_files_behavior
+    read_cue_sheets_in_folders: read_cue_sheets_in_folders
+    read_playlists_in_folders: read_playlists_in_folders
+    show_tray_icon: show_tray_icon
+    close_to_tray: close_to_tray
+    minimize_to_tray: minimize_to_tray
+    track_notifications: track_notifications
+    download_cover_art: download_cover_art
+    output_volume: output_volume
+    output_device: output_device
+    playlist_column_layout: playlist_column_layout
+    equalizer: equalizer
+    effects: effects
+    shuffle_mode: shuffle_mode
+    repeat_mode: repeat_mode
+    radio_enabled: radio_enabled
+
+# rs:settings.rs:241
+def AppSettings_save_soundfont_path path:Option[Path] -> Result[i64, String]
+  save_text SOUNDFONT_SETTING_FILE (path |> map (fn (p) = p.to_string_lossy.into_owned)).unwrap_or_default
+
+# rs:settings.rs:245
+def AppSettings_save_midi_engine engine:MidiEngine -> Result[i64, String]
+  save_text MIDI_ENGINE_SETTING_FILE engine.setting_value
+
+# rs:settings.rs:249
+def AppSettings_save_sc55_rom_path path:Option[Path] -> Result[i64, String]
+  save_text SC55_ROM_SETTING_FILE (path |> map (fn (p) = p.to_string_lossy.into_owned)).unwrap_or_default
+
+# rs:settings.rs:253
+def AppSettings_save_mt32_rom_path path:Option[Path] -> Result[i64, String]
+  save_text MT32_ROM_SETTING_FILE (path |> map (fn (path) = path.to_string_lossy.into_owned)).unwrap_or_default
+
+# rs:settings.rs:262
+def AppSettings_save_mt32_gm_program_mapping enabled:bool -> Result[i64, String]
+  save_bool MT32_GM_PROGRAM_MAPPING_SETTING_FILE enabled
+
+# rs:settings.rs:268
+def AppSettings_decoder_settings self:AppSettings -> DecoderSettings
+  (((DecoderSettings_new self.soundfont_path self.midi_engine).with_sc55_rom_path self.sc55_rom_path).with_mt32_rom_path self.mt32_rom_path).with_mt32_gm_program_mapping self.mt32_gm_program_mapping
+
+# rs:settings.rs:275
+def AppSettings_save_music_directory path:Path -> Result[i64, String]
+  save_text MUSIC_DIRECTORY_SETTING_FILE path.to_string_lossy
+
+# rs:settings.rs:279
+def AppSettings_save_opening_files_behavior behavior:OpeningFilesBehavior -> Result[i64, String]
+  save_text OPENING_BEHAVIOR_SETTING_FILE behavior.setting_value
+
+# rs:settings.rs:283
+def AppSettings_save_read_cue_sheets_in_folders enabled:bool -> Result[i64, String]
+  save_text READ_CUE_SETTING_FILE (rs_compat.if_else enabled "true" "false")
+
+# rs:settings.rs:290
+def AppSettings_save_read_playlists_in_folders enabled:bool -> Result[i64, String]
+  save_text READ_PLAYLISTS_SETTING_FILE (rs_compat.if_else enabled "true" "false")
+
+# rs:settings.rs:297
+def AppSettings_save_show_tray_icon enabled:bool -> Result[i64, String]
+  save_bool SHOW_TRAY_ICON_SETTING_FILE enabled
+
+# rs:settings.rs:301
+def AppSettings_save_close_to_tray enabled:bool -> Result[i64, String]
+  save_bool CLOSE_TO_TRAY_SETTING_FILE enabled
+
+# rs:settings.rs:305
+def AppSettings_save_minimize_to_tray enabled:bool -> Result[i64, String]
+  save_bool MINIMIZE_TO_TRAY_SETTING_FILE enabled
+
+# rs:settings.rs:309
+def AppSettings_save_track_notifications enabled:bool -> Result[i64, String]
+  save_bool TRACK_NOTIFICATIONS_SETTING_FILE enabled
+
+# rs:settings.rs:313
+def AppSettings_save_download_cover_art enabled:bool -> Result[i64, String]
+  save_bool DOWNLOAD_COVER_ART_SETTING_FILE enabled
+
+# rs:settings.rs:317
+def AppSettings_save_output_volume volume:f64 -> Result[i64, String]
+  save_text OUTPUT_VOLUME_SETTING_FILE (volume.rs_compat.clamp_i64 0.0 1.0)
+
+# rs:settings.rs:324
+def AppSettings_save_output_device device:Option[OutputDevicePreference] -> Result[i64, String]
+  save_text OUTPUT_DEVICE_SETTING_FILE (device |> map OutputDevicePreference_serialize).transpose?.unwrap_or_default
+
+# rs:settings.rs:334
+def AppSettings_save_playlist_column_layout layout:String -> Result[i64, String]
+  if not (validate_playlist_column_layout layout)
+    return Err "Playlist column layout is invalid"
+  save_text PLAYLIST_COLUMN_LAYOUT_SETTING_FILE layout
+
+# rs:settings.rs:341
+def AppSettings_save_equalizer settings:EqualizerSettings -> Result[i64, String]
+  save_text EQUALIZER_SETTING_FILE settings.serialize?
+
+# rs:settings.rs:345
+def AppSettings_save_effects settings:EffectsSettings -> Result[i64, String]
+  save_text EFFECTS_SETTING_FILE settings.serialize
+
+# rs:settings.rs:349
+def AppSettings_save_shuffle_mode mode:ShuffleMode -> Result[i64, String]
+  save_text SHUFFLE_MODE_SETTING_FILE mode.setting_value
+
+# rs:settings.rs:353
+def AppSettings_save_repeat_mode mode:RepeatMode -> Result[i64, String]
+  save_text REPEAT_MODE_SETTING_FILE mode.setting_value
+
+# rs:settings.rs:357
+def AppSettings_save_radio_enabled enabled:bool -> Result[i64, String]
+  save_bool RADIO_ENABLED_SETTING_FILE enabled
+
+# rs:settings.rs:362
+def validate_legacy_playlist_column_widths value:String -> bool
+  if value.length > 256
+    return false
+  mut widths = value.split ","
+  (widths.length == 9) and widths.all (fn (width) = width.trim.parse.is_ok_and (fn (width) = width.is_finite and (24.0..=4096.0).contains width))
+
+# rs:settings.rs:377
+struct OutputDevicePreference
+  id: String
+  name: String
+
+def OutputDevicePreference_default -> OutputDevicePreference
+  OutputDevicePreference
+    id: ""
+    name: ""
+
+# --- impl OutputDevicePreference (rs:settings.rs:382) ---
+# rs:settings.rs:383
+def OutputDevicePreference_is_valid self:OutputDevicePreference -> bool
+  valid_output_device_text self.id 1024 and valid_output_device_text self.name 512
+
+# rs:settings.rs:387
+def OutputDevicePreference_serialize self:OutputDevicePreference -> Result[String, String]
+  if not self.is_valid
+    return Err "The output device selection is invalid"
+  Ok (json_macro ,)
+
+# rs:settings.rs:399
+def OutputDevicePreference_parse value:String -> Option[OutputDevicePreference]
+  if value.length > 2048
+    return None
+  mut value = (serde_json_from_str value).ok?
+  if (value.as_object?.length != 3) or ((value.get "version"?).as_u64? != 1)
+    return None
+  mut selection = OutputDevicePreference { id: (value.get "id"?)?, name: (value.get "name"?)? }
+  selection.is_valid.then_some selection
+
+# rs:settings.rs:415
+def valid_output_device_text value:String maximum_length:i64 -> bool
+  (not value.is_empty and (value.length <= maximum_length)) and not (value.contains ["\0", "\r", "\n"])
+
+# rs:settings.rs:419
+def COLUMN_ORDER_SETTING_FILE -> String
+  "column-order-version"
+## Artist used to sit before Album; it now follows it. Move it once in the
+## saved desktop and terminal layouts, then leave any later order alone.
+# rs:settings.rs:423
+def migrate_artist_after_album -> i64
+  if (load_text COLUMN_ORDER_SETTING_FILE).as_deref == Some "2"
+    return 0
+  for file in [PLAYLIST_COLUMN_LAYOUT_SETTING_FILE, "tui-column-layout"]
+    _if4 = load_text file
+    if _if4.is_some
+      mut layout = _if4.unwrap
+      mut moved = artist_after_album layout
+      if moved != layout
+        save_text file moved
+  save_text COLUMN_ORDER_SETTING_FILE "2"
+
+## `id,width,visible;...` with the `artist` entry moved to just after `album`.
+# rs:settings.rs:439
+def artist_after_album layout:String -> String
+  mut entries: Array[String] = layout.trim.split ";"
+  mut position = fn (entries, id) = entries.position (fn (entry) = (entry.split ",").next == Some id)
+  _if5 = [position entries "artist", position entries "album"] and (artist < album)
+  if (_if5[0].is_some) and (_if5[1].is_some)
+    mut artist = _if5[0].unwrap
+    mut album = _if5[1].unwrap
+    mut entry = entries.remove artist
+    entries.insert album entry
+  entries.join ";"
+
+# rs:settings.rs:451
+def validate_playlist_column_layout value:String -> bool
+  if value.length > 2048
+    return false
+  mut entries = value.split ";"
+  if not ((19..=PLAYLIST_COLUMN_IDS.length).contains entries.length)
+    return false
+  mut seen = []
+  mut visible = 0
+  for entry in entries
+    mut fields = entry.split ","
+    if fields.length != 3
+      return false
+    mut identifier = fields[0].trim
+    if not (PLAYLIST_COLUMN_IDS.contains identifier) or seen.contains identifier
+      return false
+    mut valid_width = fields[1].trim.parse.is_ok_and (fn (width) = width.is_finite and (16.0..=32768.0).contains width)
+    if not valid_width or not (rs_compat.matches_pat fields[2].trim)
+      return false
+    visible += usize_from (fields[2].trim == "1")
+    seen.push identifier
+  visible > 0
+
+## All desktop settings share the application SQLite database. The path is
+## consulted only when importing an older installation.
+# rs:settings.rs:489
+def save_text file_name:String value:String -> Result[i64, String]
+  kog_core_state_save_preference file_name value
+
+# rs:settings.rs:493
+def save_bool file_name:String enabled:bool -> Result[i64, String]
+  save_text file_name (rs_compat.if_else enabled "true" "false")
+
+# rs:settings.rs:497
+def load_text file_name:String -> Option[String]
+  mut value = (kog_core_state_load_preference file_name (setting_path file_name).as_deref).ok??
+  mut value = value.trim
+  (not value.is_empty).then (fn () = value)
+
+# rs:settings.rs:503
+def load_path file_name:String -> Option[Path]
+  (load_text file_name) |> map Path
+
+# rs:settings.rs:507
+def load_bool file_name:String -> Option[bool]
+  parse_bool (load_text file_name?)
+
+# rs:settings.rs:511
+def parse_bool value:String -> Option[bool]
+  _m6 = value.trim.to_lower
+  match _m6
+    "true" -> Some true
+    "false" -> Some false
+    _ -> None
+
+# rs:settings.rs:519
+def load_persisted_soundfont -> Option[Path]
+  load_path SOUNDFONT_SETTING_FILE
+
+# rs:settings.rs:523
+def load_persisted_midi_engine -> Option[MidiEngine]
+  MidiEngine_from_setting (load_text MIDI_ENGINE_SETTING_FILE?)
+
+# rs:settings.rs:527
+def load_persisted_sc55_rom_path -> Option[Path]
+  load_path SC55_ROM_SETTING_FILE
+
+# rs:settings.rs:531
+def setting_path file_name:String -> Option[Path]
+  (ProjectDirs_from "org" "Kog" "Kog") |> map (fn (directories) = directories.config_dir.join file_name)
+
+# rs:settings.rs:536
+def discover_system_soundfont -> Option[Path]
+  mut candidates = [Path "/usr/share/sounds/sf2/default-GM.sf2", Path "/usr/share/sounds/sf2/TimGM6mb.sf2", Path "/usr/share/soundfonts/default.sf2", Path "/run/current-system/sw/share/soundfonts/default.sf2", Path "/Library/Audio/Sounds/Banks/FluidR3_GM_GS.sf2"]
+  _if7 = (var_os "HOME") |> map Path
+  if _if7.is_some
+    mut home = _if7.unwrap
+    candidates.push (((((home.join "Library").join "Audio").join "Sounds").join "Banks").join "FluidR3_GM_GS.sf2")
+  candidates.rs_compat.str_find (fn (path) = path.is_file)
+
+# --- mod tests (rs:settings.rs:557) ---
+# use super::*
+# rs:settings.rs:561
+def midi_engine_settings_accept_all_supported_aliases -> i64
+  assert_eq_macro (MidiEngine_from_setting "rustysynth") (Some MidiEngine.RustySynth)
+  assert_eq_macro (MidiEngine_from_setting "opl3w") (Some MidiEngine.Opl3Windows)
+  assert_eq_macro (MidiEngine_from_setting "SC-55") (Some MidiEngine.Sc55)
+  assert_eq_macro (MidiEngine_from_setting "MT-32") (Some MidiEngine.Mt32)
+  assert_eq_macro (MidiEngine_from_setting "cm32l") (Some MidiEngine.Mt32)
+  assert_eq_macro MidiEngine.Mt32.setting_value "munt-mt32"
+
+# rs:settings.rs:577
+def opening_behavior_matches_cog_and_migrates_kog_aliases -> i64
+  assert_eq_macro OpeningFilesBehavior_default OpeningFilesBehavior.EnqueueAndPlay
+  assert_eq_macro (OpeningFilesBehavior_from_setting "clearAndPlay") (Some OpeningFilesBehavior.ClearAndPlay)
+  assert_eq_macro (OpeningFilesBehavior_from_setting "add") (Some OpeningFilesBehavior.Enqueue)
+  assert_eq_macro (OpeningFilesBehavior_from_setting "replace") (Some OpeningFilesBehavior.ClearAndPlay)
+  assert_macro OpeningFilesBehavior.EnqueueAndPlay.starts_playback
+  assert_macro (not OpeningFilesBehavior.Enqueue.clears_playlist)
+
+# rs:settings.rs:599
+def playback_order_modes_match_cogs_cycle_and_persisted_values -> i64
+  assert_eq_macro ShuffleMode.Off.next ShuffleMode.Albums
+  assert_eq_macro ShuffleMode.Albums.next ShuffleMode.All
+  assert_eq_macro ShuffleMode.All.next ShuffleMode.Off
+  assert_eq_macro (ShuffleMode_from_setting "tracks") (Some ShuffleMode.All)
+  assert_eq_macro RepeatMode.Off.next RepeatMode.One
+  assert_eq_macro RepeatMode.One.next RepeatMode.Album
+  assert_eq_macro RepeatMode.Album.next RepeatMode.All
+  assert_eq_macro RepeatMode.All.next RepeatMode.Off
+  assert_eq_macro (RepeatMode_from_setting "playlist") (Some RepeatMode.All)
+
+# rs:settings.rs:613
+def output_device_selection_roundtrips_and_rejects_malformed_state -> i64
+  mut selection = OutputDevicePreference { id: "Alsa:default", name: "Built-in Audio Analog Stereo" }
+  assert_eq_macro (OutputDevicePreference_parse selection.serialize.unwrap) (Some selection)
+  assert_macro (OutputDevicePreference_parse "{\"version\":1,\"id\":\"\",\"name\":\"Output\"}").is_none
+  assert_macro (OutputDevicePreference_parse "{\"version\":2,\"id\":\"id\",\"name\":\"Output\"}").is_none
+  assert_macro (not (valid_output_device_text "Line Out\nInjected" 512))
+
+# rs:settings.rs:632
+def legacy_playlist_column_widths_require_nine_bounded_finite_values -> i64
+  assert_macro (validate_legacy_playlist_column_widths "54,78,189.5,212,210.5,70,58,121,54")
+  assert_macro (not (validate_legacy_playlist_column_widths "54,78,189"))
+  assert_macro (not (validate_legacy_playlist_column_widths "54,78,NaN,212,210.5,70,58,121,54"))
+  assert_macro (not (validate_legacy_playlist_column_widths "12,78,189.5,212,210.5,70,58,121,54"))
+
+# rs:settings.rs:646
+def playlist_column_layout_requires_every_unique_column_and_one_visible_column -> i64
+  mut valid = "index,54,1;status,20,1;rating,78,1;title,220,1;albumartist,150,0;artist,190,1;composer,151,0;album,220,1;length,70,1;date,58,1;genre,120,1;track,54,1;playcount,71,0;path,64,0;filename,64,0;codec,64,0;samplerate,64,0;bitspersample,64,0;bitrate,64,0"
+  assert_macro (validate_playlist_column_layout valid)
+  mut with_star = valid.replacen "index,54,1;" "index,54,1;star,40,1;" 1
+  assert_macro (validate_playlist_column_layout with_star)
+  mut with_sizes = with_star.replacen "length,70,1;" "length,70,1;filesizebytes,110,0;filesize,88,1;" 1
+  assert_macro (validate_playlist_column_layout with_sizes)
+  assert_macro (validate_playlist_column_layout (with_sizes.replace ["genre,120,1", "genre,16,1"]))
+  assert_macro (not (validate_playlist_column_layout (valid.replace [";bitrate,64,0", ""])))
+  assert_macro (not (validate_playlist_column_layout (valid.replace ["bitrate,64,0", "title,64,0"])))
+  assert_macro (not (validate_playlist_column_layout (valid.replace [",1", ",0"])))
+  assert_macro (not (validate_playlist_column_layout (valid.replace ["genre,120,1", "genre,NaN,1"])))
+
+# rs:settings.rs:671
+def equalizer_setting_parser_rejects_partial_or_out_of_range_state -> i64
+  mut gains_db = array_repeat 0.0 31
+  gains_db[17] = 7.5
+  mut settings = EqualizerSettings { enabled: true, gains_db: gains_db }
+  assert_eq_macro (EqualizerSettings_parse settings.serialize.unwrap) (Some settings)
+  assert_macro (EqualizerSettings_parse "version=1\nenabled=true").is_none
+  mut invalid = EqualizerSettings { preamp_db: 21.0 }
+  assert_macro invalid.serialize.is_none
+

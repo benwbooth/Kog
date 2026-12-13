@@ -1,0 +1,157 @@
+## Auto-ported from MacMenuButton.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls . Basic
+# qml:MacMenuButton.qml:9 (AbstractButton)
+ui.AbstractButton
+  id = b
+  mut dark: bool = true
+  mut fg: String = dark ? "#ffffff" : "#1d1d1f"
+  mut tip: String = qsTr("Menu")
+  mut menu: Any = null
+  mut menuOpen: bool = !!menu and menu.visible
+  pt: i64 = 1.125
+  implicitHeight = Math.round(28 * pt)
+  implicitWidth = implicitHeight + 4
+  hoverEnabled = true
+  focusPolicy = Qt.NoFocus
+  opacity = enabled ? 1 : 0.35
+  mut _closedAt: f64 = 0
+  # qml:MacMenuButton.qml:28 (Connections)
+  ui.Connections
+    target = b.menu
+    ignoreUnknownSignals = true
+    # qml:MacMenuButton.qml:31
+    def onClosed -> Any
+      { b._closedAt = Date.now() }
+  # signal aboutToOpen()
+  # qml:MacMenuButton.qml:35
+  def toggle -> Any
+    { if(!menu) return if(menu.visible or Date.now() - _closedAt < 250) { menu.close(); return } aboutToOpen() if(typeof menu.openBelow == = "function") menu.openBelow(b) else menu.popup(b, 0, b.height) }
+  onClicked = if(menu) toggle()
+  background:
+    # qml:MacMenuButton.qml:44 (Rectangle)
+    ui.Rect
+      radius = Math.round(6 * b.pt)
+      color = b.down or b.menuOpen ?(b.dark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.10)) : b.hovered ?(b.dark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.05)) : "transparent" Behavior on
+      color:
+        duration = 90
+# qml:MacMenuButton.qml:51 (contentItem)
+ui.contentItem
+# qml:MacMenuButton.qml:51 (:)
+ui.:
+# qml:MacMenuButton.qml:51 (Item)
+ui.Box
+  # qml:MacMenuButton.qml:55 (Item)
+  ui.Box
+    id = icon
+    dpr: i64 = { const w = b.Window.window return w and w.devicePixelRatio > 0 ? w.devicePixelRatio :(Screen.devicePixelRatio or 1) }
+    dot: i64 = Math.max(2, Math.round(2.25 * dpr))
+    step: i64 = 2 * dot
+    width = dot / dpr
+    height = (2 * step + dot) / dpr
+    x = Math.round((parent.width - width) / 2)
+    y = Math.round((parent.height - height) / 2)
+    # qml:MacMenuButton.qml:67 (Repeater)
+    ui.List
+      model = 3
+      # qml:MacMenuButton.qml:69 (Rectangle)
+      ui.Rect
+        y = index * icon.step / icon.dpr
+        width = icon.dot / icon.dpr
+        height = width
+        radius = width / 2
+        color = b.fg
+        antialiasing = true
+    transform:
+      # qml:MacMenuButton.qml:78 (Translate)
+      ui.Translate
+        id = gridSnap
+    # qml:MacMenuButton.qml:79
+    def snap -> Any
+      { if(!visible) return const p = mapToItem(null, 0, 0) const rx = p.x - gridSnap.x, ry = p.y - gridSnap.y gridSnap.x = Math.round(rx * dpr) / dpr - rx gridSnap.y = Math.round(ry * dpr) / dpr - ry }
+    onDprChanged = Qt.callLater(snap)
+    Component.onCompleted = Qt.callLater(snap)
+# qml:MacMenuButton.qml:92 (onXChanged)
+ui.onXChanged
+# qml:MacMenuButton.qml:92 (:)
+ui.:
+# qml:MacMenuButton.qml:92 (Qt.callLater)
+ui.Qt.callLater
+# qml:MacMenuButton.qml:92 (()
+ui.(
+# qml:MacMenuButton.qml:92 (icon.snap)
+ui.icon.snap
+# qml:MacMenuButton.qml:92 ())
+ui.)
+# qml:MacMenuButton.qml:93 (onYChanged)
+ui.onYChanged
+# qml:MacMenuButton.qml:93 (:)
+ui.:
+# qml:MacMenuButton.qml:93 (Qt.callLater)
+ui.Qt.callLater
+# qml:MacMenuButton.qml:93 (()
+ui.(
+# qml:MacMenuButton.qml:93 (icon.snap)
+ui.icon.snap
+# qml:MacMenuButton.qml:93 ())
+ui.)
+# qml:MacMenuButton.qml:94 (onWidthChanged)
+ui.onWidthChanged
+# qml:MacMenuButton.qml:94 (:)
+ui.:
+# qml:MacMenuButton.qml:94 (Qt.callLater)
+ui.Qt.callLater
+# qml:MacMenuButton.qml:94 (()
+ui.(
+# qml:MacMenuButton.qml:94 (icon.snap)
+ui.icon.snap
+# qml:MacMenuButton.qml:94 ())
+ui.)
+# qml:MacMenuButton.qml:95 (onHoveredChanged)
+ui.onHoveredChanged
+# qml:MacMenuButton.qml:95 (:)
+ui.:
+# qml:MacMenuButton.qml:95 (icon.snap)
+ui.icon.snap
+# qml:MacMenuButton.qml:95 (()
+ui.(
+# qml:MacMenuButton.qml:95 ())
+ui.)
+# qml:MacMenuButton.qml:97 (ToolTip.visible)
+ui.ToolTip.visible
+# qml:MacMenuButton.qml:97 (:)
+ui.:
+# qml:MacMenuButton.qml:97 (hovered)
+ui.hovered
+# qml:MacMenuButton.qml:97 (&&)
+ui.&&
+# qml:MacMenuButton.qml:97 (tip)
+ui.tip
+# qml:MacMenuButton.qml:97 (!=)
+ui.!=
+# qml:MacMenuButton.qml:97 (=)
+ui.=
+# qml:MacMenuButton.qml:97 ()
+ui.
+# qml:MacMenuButton.qml:97 (&&)
+ui.&&
+# qml:MacMenuButton.qml:97 (!)
+ui.!
+# qml:MacMenuButton.qml:97 (menuOpen)
+ui.menuOpen
+# qml:MacMenuButton.qml:98 (ToolTip.delay)
+ui.ToolTip.delay
+# qml:MacMenuButton.qml:98 (:)
+ui.:
+# qml:MacMenuButton.qml:98 (700)
+ui.700
+# qml:MacMenuButton.qml:99 (ToolTip.text)
+ui.ToolTip.text
+# qml:MacMenuButton.qml:99 (:)
+ui.:
+# qml:MacMenuButton.qml:99 (tip)
+ui.tip
+# qml:MacMenuButton.qml:100 (})
+ui.}

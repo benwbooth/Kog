@@ -1,0 +1,167 @@
+## Auto-ported from rom_import.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Safe import of compressed user-supplied synthesizer ROM sets.
+# use std::collections::HashSet
+# use std::path::{Path,PathBuf}
+# use directories::ProjectDirs
+# use kog_audio::archive::ExtractedArchive
+# rs:rom_import.rs:11
+enum RomKind
+  Sc55
+  Mt32
+
+# --- impl RomKind (rs:rom_import.rs:16) ---
+# rs:rom_import.rs:17
+def RomKind_directory_name self:RomKind -> String
+  _m0 = self
+  match _m0
+    Self.Sc55 -> "sc55"
+    Self.Mt32 -> "mt32"
+
+# rs:rom_import.rs:24
+def RomKind_display_name self:RomKind -> String
+  _m1 = self
+  match _m1
+    Self.Sc55 -> "SC-55"
+    Self.Mt32 -> "MT-32/CM-32L"
+
+# rs:rom_import.rs:33
+struct ImportedRomSet
+  directory: Path
+  file_count: i64
+  warnings: Array[String]
+
+def ImportedRomSet_default -> ImportedRomSet
+  ImportedRomSet
+    directory: ""
+    file_count: 0
+    warnings: []
+
+# rs:rom_import.rs:39
+def import_rom_archive path:Path kind:RomKind -> Result[ImportedRomSet, String]
+  mut project = (ProjectDirs_from "org" "Kog" "Kog").ok_or_else (fn () = "The platform data directory is unavailable")?
+  mut root = (project.data_local_dir.join "roms").join kind.directory_name
+  import_rom_archive_into path kind root
+
+# rs:rom_import.rs:49
+def import_rom_archive_into path:Path kind:RomKind root:Path -> Result[ImportedRomSet, String]
+  mut path = (canonicalize path).map_err (fn (error) = "opening ROM archive ${path.display}: $error")?
+  if not path.is_file
+    return Err "ROM archive is not a file: ${path.display}"
+  mut extracted = ExtractedArchive_open_rom path?
+  if extracted.entries.is_empty
+    return Err "ROM archive contains no regular files: ${path.display}"
+  (create_dir_all root).map_err (fn (error) = "creating ROM storage ${root.display}: $error")?
+  mut destination = ((tempfile_Builder_new.prefix "${kind.directory_name}-").tempdir_in root).map_err (fn (error) = "creating ${kind.display_name} ROM import: $error")?
+  mut names = Set {}
+  mut file_count = 0
+  for entry in extracted.entries
+    _opt2 = entry.path.file_name
+    if _opt2.is_none
+      continue
+    mut file_name = _opt2.unwrap
+    mut normalized_name = file_name.to_string_lossy.to_lower
+    if not (names.insert normalized_name)
+      return Err "ROM archive contains duplicate filename ${file_name.to_string_lossy} in different folders"
+    mut metadata = (metadata entry.path).map_err (fn (error) = "reading imported ROM ${entry.name}: $error")?
+    if metadata.length == 0
+      continue
+    mut target = destination.path.join file_name
+    (copy entry.path target).map_err (fn (error) = "copying imported ROM ${entry.name} to ${target.display}: $error")?
+    file_count += 1
+  if file_count == 0
+    return Err "ROM archive contains no non-empty files: ${path.display}"
+  Ok (ImportedRomSet { directory: destination.keep, file_count: file_count, warnings: extracted.warnings })
+
+# --- mod tests (rs:rom_import.rs:117) ---
+# use super::*
+# rs:rom_import.rs:120
+def crc32 bytes:Array[i64] -> i64
+  mut crc = 2147483647
+  for byte in bytes
+    crc = crc ^ (u32_from byte)
+    for _ in 0..8
+      mut mask = 0.wrapping_sub (crc & 1)
+      crc = (crc >> 1) ^ (0xedb88320 & mask)
+  not crc
+
+# rs:rom_import.rs:132
+def write_stored_zip path:Path entries:Array[Tuple[String, Array[i64]]] -> i64
+  mut output = []
+  mut central = []
+  for _for3 in entries
+    mut name = _for3[0]
+    mut data = _for3[1]
+    mut name = name
+    mut offset = (u32_try_from output.length).unwrap
+    mut size = (u32_try_from data.length).unwrap
+    mut name_len = (u16_try_from name.length).unwrap
+    mut crc = crc32 data
+    output.extend_from_slice 0x04034b50.to_le_bytes
+    output.extend_from_slice 20.to_le_bytes
+    output.extend_from_slice 0.to_le_bytes
+    output.extend_from_slice 0.to_le_bytes
+    output.extend_from_slice 0.to_le_bytes
+    output.extend_from_slice 0.to_le_bytes
+    output.extend_from_slice crc.to_le_bytes
+    output.extend_from_slice size.to_le_bytes
+    output.extend_from_slice size.to_le_bytes
+    output.extend_from_slice name_len.to_le_bytes
+    output.extend_from_slice 0.to_le_bytes
+    output.extend_from_slice name
+    output.extend_from_slice data
+    central.extend_from_slice 0x02014b50.to_le_bytes
+    central.extend_from_slice 20.to_le_bytes
+    central.extend_from_slice 20.to_le_bytes
+    central.extend_from_slice 0.to_le_bytes
+    central.extend_from_slice 0.to_le_bytes
+    central.extend_from_slice 0.to_le_bytes
+    central.extend_from_slice 0.to_le_bytes
+    central.extend_from_slice crc.to_le_bytes
+    central.extend_from_slice size.to_le_bytes
+    central.extend_from_slice size.to_le_bytes
+    central.extend_from_slice name_len.to_le_bytes
+    central.extend_from_slice 0.to_le_bytes
+    central.extend_from_slice 0.to_le_bytes
+    central.extend_from_slice 0.to_le_bytes
+    central.extend_from_slice 0.to_le_bytes
+    central.extend_from_slice 0.to_le_bytes
+    central.extend_from_slice offset.to_le_bytes
+    central.extend_from_slice name
+  mut central_offset = (u32_try_from output.length).unwrap
+  mut central_size = (u32_try_from central.length).unwrap
+  output.extend_from_slice central
+  output.extend_from_slice 0x06054b50.to_le_bytes
+  output.extend_from_slice 0.to_le_bytes
+  output.extend_from_slice 0.to_le_bytes
+  mut count = (u16_try_from entries.length).unwrap
+  output.extend_from_slice count.to_le_bytes
+  output.extend_from_slice count.to_le_bytes
+  output.extend_from_slice central_size.to_le_bytes
+  output.extend_from_slice central_offset.to_le_bytes
+  output.extend_from_slice 0.to_le_bytes
+  (write path output).unwrap
+
+# rs:rom_import.rs:191
+def rom_import_detects_archives_by_content_and_flattens_nested_files -> i64
+  mut fixture = tempfile_tempdir.unwrap
+  mut archive = fixture.path.join "roms.bundle"
+  write_stored_zip archive [["model/control.rom", "control"], ["model/pcm.rom", "pcm"]]
+  mut imported = (import_rom_archive_into archive RomKind.Mt32 (fixture.path.join "imports")).unwrap
+  assert_eq_macro imported.file_count 2
+  assert_eq_macro (read (imported.directory.join "control.rom")).unwrap "control"
+  assert_eq_macro (read (imported.directory.join "pcm.rom")).unwrap "pcm"
+
+# rs:rom_import.rs:214
+def rom_import_rejects_case_insensitive_flattening_collisions -> i64
+  mut fixture = tempfile_tempdir.unwrap
+  mut archive = fixture.path.join "roms.zip"
+  write_stored_zip archive [["one/CONTROL.ROM", "one"], ["two/control.rom", "two"]]
+  mut error = (import_rom_archive_into archive RomKind.Mt32 (fixture.path.join "imports")).unwrap_err
+  assert_macro (error.contains "duplicate filename")
+

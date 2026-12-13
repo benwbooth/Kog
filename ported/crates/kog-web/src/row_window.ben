@@ -1,0 +1,198 @@
+## Auto-ported from row_window.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Bound the table's DOM work to the viewport, while selection and playback
+## continue to address the complete playlist by source index. The rows view
+## is laid out the same way with taller rows, and the cover grid as lines of
+## several tiles: the window then starts and ends on whole lines.
+# use std::sync::Arc
+# use super::*
+# rs:row_window.rs:9
+def OVERSCAN -> i64
+  12
+## The cover grid's tiles are about this wide, stretched to fill the line.
+# rs:row_window.rs:11
+def TILE_WIDTH -> f64
+  180.0
+## A tile's height beyond its square cover: the title, artist and song
+## count lines.
+# rs:row_window.rs:14
+def TILE_TEXT -> f64
+  78.0
+## A rows-view row's height until it is measured: its rows are as tall as
+## their wrapped text (see `set_offsets`).
+# rs:row_window.rs:17
+def CARD_ROW -> f64
+  64.0
+## How the desktop shows songs: the column table, two-line rows with album
+## art, or a grid of cover tiles. Phones keep their own cards.
+# rs:row_window.rs:22
+enum ViewMode
+  List
+  Rows
+  Grid
+  Flow
+
+# --- impl ViewMode (rs:row_window.rs:31) ---
+# rs:row_window.rs:32
+def ViewMode_key self:ViewMode -> String
+  _m0 = self
+  match _m0
+    Self.List -> "list"
+    Self.Rows -> "rows"
+    Self.Grid -> "grid"
+    Self.Flow -> "flow"
+
+# rs:row_window.rs:41
+def ViewMode_from_key key:String -> ViewMode
+  _m1 = key
+  match _m1
+    "rows" -> ViewMode.Rows
+    "grid" -> ViewMode.Grid
+    "flow" -> ViewMode.Flow
+    _ -> ViewMode.List
+
+# rs:row_window.rs:52
+struct Metrics
+  top: f64
+  height: f64
+  width: f64
+  row: f64
+  columns: i64
+
+def Metrics_default -> Metrics
+  Metrics
+    top: 0.0
+    height: 0.0
+    width: 0.0
+    row: 0.0
+    columns: 0
+
+# rs:row_window.rs:63
+struct RowWindow
+  node: NodeRef[Div]
+  metrics: Metrics
+  mode: Signal[ViewMode]
+  offsets: Option[Array[f64]]
+
+def RowWindow_default -> RowWindow
+  RowWindow
+    offsets: None
+
+# --- impl RowWindow (rs:row_window.rs:74) ---
+# rs:row_window.rs:75
+def RowWindow_new mode:Signal[ViewMode] -> RowWindow
+  mut window = RowWindow
+    node: NodeRef_new
+    metrics: (RwSignal_new (Metrics
+    top: 0.0
+    height: 900.0
+    width: 0.0
+    row: 26.0
+    columns: 1))
+    mode: mode
+    offsets: (RwSignal_new None)
+  Effect_new fn (_)
+    window.node.track
+    window.mode.track
+    window.refresh
+  mut resize = window_event_listener leptos_ev_resize (fn (_) = window.refresh)
+  on_cleanup (fn () = resize.remove)
+  window
+
+# rs:row_window.rs:99
+def RowWindow_compact -> bool
+  (window.match_media "(max-width: 820px), (pointer: coarse) and (max-width: 1200px)").ok.flatten.is_some_and (fn (query) = query.matches)
+
+# rs:row_window.rs:107
+def RowWindow_refresh self:RowWindow -> i64
+  _opt2 = self.node.get_untracked
+  if _opt2.is_none
+    return 0
+  mut node = _opt2.unwrap
+  mut browser = window
+  mut compact = RowWindow_compact
+  mut height = (browser.inner_height.ok.and_then (fn (value) = value.as_f64)) ?? 900.0
+  mut mode = rs_compat.if_else compact ViewMode.List self.mode.get_untracked
+  _tup3 = match_expr mode
+  mut row = _tup3[0]
+  mut columns = _tup3[1]
+  mut next = Metrics
+    top: (node.scroll_top as f64)
+    height: height
+    width: (f64_from node.client_width)
+    row: row.round
+    columns: columns
+  if self.metrics.get_untracked != next
+    self.metrics.set next
+
+# rs:row_window.rs:146
+def RowWindow_set_offsets self:RowWindow offsets:Option[Array[f64]] -> i64
+  self.offsets.set offsets
+
+# rs:row_window.rs:151
+def RowWindow_width self:RowWindow -> f64
+  self.metrics.get.width
+
+# rs:row_window.rs:156
+def RowWindow_offsets_for self:RowWindow count:i64 -> Option[Array[f64]]
+  self.offsets.get |> filter (fn (offsets) = offsets.length == (count + 1))
+
+# rs:row_window.rs:160
+def RowWindow_range self:RowWindow count:i64 -> Range[i64]
+  mut metrics = self.metrics.get
+  _if4 = self.offsets_for count
+  if _if4.is_some
+    mut offsets = _if4.unwrap
+    mut first = (offsets.partition_point (fn (top) = top <= metrics.top)).rs_compat.saturating_sub 1
+    mut last = offsets.partition_point (fn (top) = top < (metrics.top + metrics.height))
+    return first.rs_compat.saturating_sub OVERSCAN..(last + OVERSCAN).rs_compat.min_i64 count
+  mut columns = metrics.columns.rs_compat.max_i64 1
+  mut lines = (metrics.height / metrics.row).ceil + (2 * OVERSCAN)
+  mut total_lines = count.div_ceil columns
+  mut first = (metrics.top / metrics.row).floor
+  mut first = (first.rs_compat.saturating_sub OVERSCAN).rs_compat.min_i64 (total_lines.rs_compat.saturating_sub lines)
+  mut start = first * columns
+  start..((first + lines) * columns).rs_compat.min_i64 count
+
+# rs:row_window.rs:181
+def RowWindow_span self:RowWindow start:i64 r_end:i64 count:i64 -> f64
+  _if5 = self.offsets_for count
+  if _if5.is_some
+    mut offsets = _if5.unwrap
+    return offsets[r_end.rs_compat.min_i64 count] - offsets[start.rs_compat.min_i64 count]
+  mut metrics = self.metrics.get
+  mut columns = metrics.columns.rs_compat.max_i64 1
+  metrics.row * (((r_end.div_ceil columns).rs_compat.saturating_sub (start.div_ceil columns)) as f64)
+
+# rs:row_window.rs:191
+def RowWindow_columns self:RowWindow -> i64
+  self.metrics.get.columns
+
+# rs:row_window.rs:195
+def RowWindow_row_height self:RowWindow -> f64
+  self.metrics.get.row
+
+# rs:row_window.rs:201
+def RowWindow_reveal self:RowWindow position:i64 -> i64
+  _opt6 = self.node.get_untracked
+  if _opt6.is_none
+    return 0
+  mut node = _opt6.unwrap
+  mut metrics = self.metrics.get_untracked
+  mut header = ((node.query_selector ".columns, .sort-bar").ok.flatten |> map (fn (header) = header.get_bounding_client_rect.height)) ?? 0.0
+  _tup7 = match_expr self.offsets.get_untracked
+  mut top = _tup7[0]
+  mut row = _tup7[1]
+  mut visible = ((node.client_height as f64) - header).rs_compat.max_i64 row
+  mut scroll = node.scroll_top as f64
+  if top < scroll
+    node.set_scroll_top top
+  elif (top + row) > (scroll + visible)
+    node.set_scroll_top ((top + row) - visible)
+  self.refresh
+

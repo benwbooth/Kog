@@ -1,0 +1,198 @@
+## Auto-ported from syntrax_decoder.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+# use std::num::{NonZeroU16,NonZeroU32}
+# use std::path::Path
+# use std::sync::Arc
+# use std::time::Duration
+# use rodio::source::SeekError
+# use rodio::{ChannelCount,Player,SampleRate,Source}
+# use crate::decoder::{DecoderBackend,DecoderCapabilities,PlaybackSource,StreamProperties}
+# use crate::syntrax::Syntrax
+# rs:syntrax_decoder.rs:12
+def SYNTRAX_EXTENSIONS -> Array[String]
+  ["jxs"]
+# rs:syntrax_decoder.rs:13
+def SYNTRAX_RENDER_FRAMES -> i64
+  2048
+# rs:syntrax_decoder.rs:15
+struct SyntraxBackend
+
+# --- impl SyntraxBackend (rs:syntrax_decoder.rs:17) ---
+# rs:syntrax_decoder.rs:18
+def SyntraxBackend_open source:PlaybackSource -> Result[Syntrax, String]
+  Syntrax_open source.path source.subsong
+
+# --- impl SyntraxBackend (rs:syntrax_decoder.rs:23) ---
+# rs:syntrax_decoder.rs:24
+def SyntraxBackend_id self:SyntraxBackend -> String
+  "syntrax"
+
+# rs:syntrax_decoder.rs:28
+def SyntraxBackend_display_name self:SyntraxBackend -> String
+  "syntrax-c (upstream 1184fb9)"
+
+# rs:syntrax_decoder.rs:32
+def SyntraxBackend_extensions self:SyntraxBackend -> Array[String]
+  SYNTRAX_EXTENSIONS
+
+# rs:syntrax_decoder.rs:36
+def SyntraxBackend_capabilities self:SyntraxBackend -> DecoderCapabilities
+  DecoderCapabilities { seek: true, subsongs: true, loop_metadata: true }
+
+# rs:syntrax_decoder.rs:45
+def SyntraxBackend_subsong_count self:SyntraxBackend path:Path -> Result[Option[i64], String]
+  Ok (Some (Syntrax_open path (Some 0)?).subsong_count)
+
+# rs:syntrax_decoder.rs:49
+def SyntraxBackend_probe self:SyntraxBackend source:PlaybackSource -> Result[StreamProperties, String]
+  mut decoder = SyntraxBackend_open source?
+  Ok (StreamProperties
+    duration: (Some decoder.duration)
+    sample_rate: (Some decoder.sample_rate)
+    channels: (Some decoder.channels)
+    title: ((not decoder.title.is_empty).then (fn () = decoder.title))
+    track_number: (Some (decoder.selected_subsong + 1))
+    codec: (Some "Syntrax")
+    bits_per_sample: (Some 16))
+
+# rs:syntrax_decoder.rs:63
+def SyntraxBackend_append_observed self:SyntraxBackend source:PlaybackSource player:Player monitor:Monitor -> Result[i64, String]
+  mut decoder = SyntraxBackend_open source?
+  monitor.describe "Syntrax" "patterns" "Live Syntrax voices, instruments, pitch, wave effects and sequence data."
+  decoder.inspect monitor
+  crate_silence_append_trimmed player (SyntraxSource_new decoder)
+  Ok 
+
+# rs:syntrax_decoder.rs:71
+def SyntraxBackend_append self:SyntraxBackend source:PlaybackSource player:Player -> Result[i64, String]
+  crate_silence_append_trimmed player (SyntraxSource_new (SyntraxBackend_open source?))
+  Ok 
+
+# rs:syntrax_decoder.rs:77
+struct SyntraxSource
+  decoder: Syntrax
+  duration: Duration
+  pcm: Array[f64]
+  pcm_samples: i64
+  pcm_index: i64
+
+def SyntraxSource_default -> SyntraxSource
+  SyntraxSource
+    pcm: []
+    pcm_samples: 0
+    pcm_index: 0
+
+# --- impl SyntraxSource (rs:syntrax_decoder.rs:85) ---
+# rs:syntrax_decoder.rs:86
+def SyntraxSource_new decoder:Syntrax -> SyntraxSource
+  mut duration = decoder.duration
+  mut channels = usize_from decoder.channels
+  SyntraxSource
+    decoder: decoder
+    duration: duration
+    pcm: (array_repeat 0.0 (SYNTRAX_RENDER_FRAMES * channels))
+    pcm_samples: 0
+    pcm_index: 0
+
+# rs:syntrax_decoder.rs:98
+def SyntraxSource_fill_pcm inout self:SyntraxSource -> i64
+  self.pcm_index = 0
+  self.pcm_samples = match_expr (self.decoder.render self.pcm)
+
+# rs:syntrax_decoder.rs:109
+def SyntraxSource_seek_to inout self:SyntraxSource position:Duration -> Result[i64, String]
+  self.decoder.seek position?
+  self.pcm_samples = 0
+  self.pcm_index = 0
+  Ok 
+
+# --- impl SyntraxSource (rs:syntrax_decoder.rs:117) ---
+# type Item = f64
+# rs:syntrax_decoder.rs:120
+def SyntraxSource_next inout self:SyntraxSource -> Option[Item]
+  if self.pcm_index == self.pcm_samples
+    self.fill_pcm
+  mut sample = (self.pcm.get self.pcm_index) |> filter (fn (_) = self.pcm_index < self.pcm_samples)?
+  self.pcm_index += 1
+  Some sample
+
+# rs:syntrax_decoder.rs:132
+def SyntraxSource_size_hint self:SyntraxSource -> Tuple[i64, Option[i64]]
+  [0, None]
+
+# --- impl SyntraxSource (rs:syntrax_decoder.rs:137) ---
+# rs:syntrax_decoder.rs:138
+def SyntraxSource_current_span_len self:SyntraxSource -> Option[i64]
+  None
+
+# rs:syntrax_decoder.rs:142
+def SyntraxSource_channels self:SyntraxSource -> ChannelCount
+  (NonZeroU16_new self.decoder.channels).expect "Syntrax output is stereo"
+
+# rs:syntrax_decoder.rs:146
+def SyntraxSource_sample_rate self:SyntraxSource -> SampleRate
+  (NonZeroU32_new self.decoder.sample_rate).expect "Syntrax sample rate is nonzero"
+
+# rs:syntrax_decoder.rs:150
+def SyntraxSource_total_duration self:SyntraxSource -> Option[Duration]
+  Some self.duration
+
+# rs:syntrax_decoder.rs:154
+def SyntraxSource_try_seek inout self:SyntraxSource position:Duration -> Result[i64, SeekError]
+  (self.seek_to position).map_err (fn (error) = SeekError.Other (Arc_new (other error)))
+
+# --- mod tests (rs:syntrax_decoder.rs:161) ---
+# use super::*
+# use crate::decoder::{DecoderRegistry,DecoderSettings}
+# rs:syntrax_decoder.rs:165
+def fixture_path test_name:String -> Path
+  mut path = temp_dir.join "kog-syntrax-backend-$id-$test_name.jxs"
+  (write path crate_syntrax_test_jxs_bytes).expect "write generated JXS fixture"
+  path
+
+# rs:syntrax_decoder.rs:176
+def registry_expands_routes_and_probes_jxs_subsongs -> i64
+  mut path = fixture_path "probe"
+  mut registry = DecoderRegistry_new DecoderSettings_default
+  assert_eq_macro (registry.backend_id_for path) (Some "syntrax")
+  mut sources = (registry.expand path).expect "expand JXS subsongs"
+  assert_eq_macro sources.length 2
+  assert_eq_macro sources[0].subsong (Some 0)
+  assert_eq_macro sources[1].subsong (Some 1)
+  mut properties = (registry.probe sources[1]).expect "probe JXS"
+  assert_eq_macro properties.sample_rate (Some 44100)
+  assert_eq_macro properties.channels (Some 2)
+  assert_eq_macro properties.bits_per_sample (Some 16)
+  assert_eq_macro properties.track_number (Some 2)
+  assert_eq_macro properties.codec.as_deref (Some "Syntrax")
+  assert_eq_macro properties.title.as_deref (Some "Synthetic JXS B")
+  (remove_file path).ok
+
+# rs:syntrax_decoder.rs:195
+def source_renders_non_silent_pcm_seeks_and_ends_exactly -> i64
+  mut path = fixture_path "source"
+  mut decoder = (SyntraxBackend_open (PlaybackSource
+    path: path
+    remote_url: None
+    subsong: (Some 0)
+    archive_origin: None)).expect "open generated JXS"
+  mut expected_samples = decoder.total_frames * 2
+  mut source = SyntraxSource_new decoder
+  mut rendered = source.by_ref
+  assert_eq_macro rendered.length expected_samples
+  assert_macro (rendered.any (fn (sample) = sample.abs > 0.00001))
+  mut decoder = (SyntraxBackend_open (PlaybackSource
+    path: path
+    remote_url: None
+    subsong: (Some 0)
+    archive_origin: None)).expect "reopen generated JXS"
+  mut source = SyntraxSource_new decoder
+  assert_macro (source.try_seek (rs_compat.Duration_from_millis 50)).is_some
+  assert_macro ((source.take 4410).any (fn (sample) = sample.abs > 0.00001))
+  (remove_file path).ok
+

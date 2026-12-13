@@ -1,0 +1,369 @@
+## Auto-ported from ClassicPlaylist.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls
+# qml:ClassicPlaylist.qml:4 (Item)
+ui.Box
+  id = root
+  mut app: Any = None
+  mut skin: Any = None
+  # signal closeRequested()
+  mut selectedRows: Any = []
+  mut selectionAnchor: i64 = - 1
+  workspaceState: Any = { app.workspace_revision return JSON.parse(app.workspace_json_for_selection(selectedRows.length)) }
+  queueActive: bool = workspaceState.active == = "queue"
+  homeActive: bool = workspaceState.active == = "home"
+  savedPlaylists: Any = { app.playlists_revision return JSON.parse(app.playlists_json()).playlists or[] }
+  editorTheme: Any = ({ text : root.normal, base : root.normalBg, window : root.normalBg, mid : root.normal, button : root.normalBg, buttonText : root.normal, placeholderText : root.normal, alternateBase : root.normalBg, highlight : root.selectedBg, highlightedText : root.current }
+  sheet: String = (skin.assets or { }
+  colors: Any = skin.playlistColors or({ }
+  normal: String = colors.normal or "#00ff00"
+  current: String = colors.current or "#ffffff"
+  normalBg: String = colors.normalbg or "#000000"
+  selectedBg: String = colors.selectedbg or "#0000c6"
+  # qml:ClassicPlaylist.qml:31
+  def selectRow row:Any modifiers:Any -> Any
+    { const range = !!(modifiers & Qt.ShiftModifier), toggle = !!(modifiers &(Qt.ControlModifier | Qt.MetaModifier)) const state = JSON.parse(app.selection_json(JSON.stringify({ indices : selectedRows, anchor : selectionAnchor >= 0 ? selectionAnchor : null }), JSON.stringify({ op : "choose", index : row, gesture : range ?(toggle ? "add_range" : "range") :(toggle ? "toggle" : "replace") }), app.playlist_count)) selectedRows = state.indices; selectionAnchor = state.anchor == = null ? - 1 : state.anchor list.currentIndex = row list.forceActiveFocus() }
+  # qml:ClassicPlaylist.qml:39
+  def removeSelected -> Any
+    { if(selectedRows.length) app.remove_tracks(selectedRows.join(",")) selectedRows =[] }
+  # qml:ClassicPlaylist.qml:43
+  def syncQueueSelection -> Any
+    { const state = JSON.parse(root.app.queue_selection) root.selectedRows = state.indices root.selectionAnchor = state.anchor == = null ? - 1 : state.anchor }
+  Component.onCompleted = root.syncQueueSelection()
+  # qml:ClassicPlaylist.qml:49 (Connections)
+  ui.Connections
+    target = root.app
+    # qml:ClassicPlaylist.qml:51
+    def onQueue_selectionChanged -> Any
+      { root.syncQueueSelection() }
+    # qml:ClassicPlaylist.qml:52
+    def onPlaylist_countChanged -> Any
+      { root.selectedRows = root.selectedRows.filter(row => row < root.app.playlist_count) if(root.selectionAnchor >= root.app.playlist_count) root.selectionAnchor = - 1 }
+  # qml:ClassicPlaylist.qml:57 (Rectangle)
+  ui.Rect
+    anchors.fill = parent
+    color = "#252a3d"
+  # qml:ClassicPlaylist.qml:59 (Repeater)
+  ui.List
+    model = 11
+    # qml:ClassicPlaylist.qml:61 (SkinSprite)
+    ui.SkinSprite
+      mut index: i64 = None
+      x = index * 25
+      width = 25
+      height = 20
+      source = root.sheet
+      sheetX = 127
+  # qml:ClassicPlaylist.qml:63 (SkinSprite)
+  ui.SkinSprite
+    width = 25
+    height = 20
+    source = root.sheet
+  # qml:ClassicPlaylist.qml:64 (SkinSprite)
+  ui.SkinSprite
+    x = 88
+    width = 100
+    height = 20
+    source = root.sheet
+    sheetX = 26
+  # qml:ClassicPlaylist.qml:65 (SkinSprite)
+  ui.SkinSprite
+    x = 250
+    width = 25
+    height = 20
+    source = root.sheet
+    sheetX = 153
+  # qml:ClassicPlaylist.qml:66 (Text)
+  ui.Label
+    anchors.horizontalCenter = parent.horizontalCenter
+    y = 4
+    text = qsTr("PLAYLIST")
+    font.pixelSize = 9
+    color = "white"
+    visible = !root.sheet
+  # qml:ClassicPlaylist.qml:67 (MouseArea)
+  ui.MouseArea
+    x = 262
+    y = 3
+    width = 10
+    height = 11
+    onClicked = root.closeRequested()
+  # qml:ClassicPlaylist.qml:68 (Item)
+  ui.Box
+    y = 20
+    width = 275
+    height = root.height - 58
+    clip = true
+    # qml:ClassicPlaylist.qml:70 (Repeater)
+    ui.List
+      model = Math.ceil(parent.height / 29)
+      # qml:ClassicPlaylist.qml:72 (Item)
+      ui.Box
+        mut index: i64 = None
+        y = index * 29
+        width = 275
+        height = 29
+        # qml:ClassicPlaylist.qml:75 (SkinSprite)
+        ui.SkinSprite
+          width = 12
+          height = 29
+          source = root.sheet
+          sheetY = 42
+        # qml:ClassicPlaylist.qml:76 (SkinSprite)
+        ui.SkinSprite
+          x = 255
+          width = 20
+          height = 29
+          source = root.sheet
+          sheetX = 31
+          sheetY = 42
+  # qml:ClassicPlaylist.qml:80 (SkinSprite)
+  ui.SkinSprite
+    y = root.height - 38
+    width = 125
+    height = 38
+    source = root.sheet
+    sheetY = 72
+  # qml:ClassicPlaylist.qml:81 (SkinSprite)
+  ui.SkinSprite
+    x = 125
+    y = root.height - 38
+    width = 150
+    height = 38
+    source = root.sheet
+    sheetX = 126
+    sheetY = 72
+  # qml:ClassicPlaylist.qml:82 (Rectangle)
+  ui.Rect
+    x = 12
+    y = 20
+    width = 243
+    height = root.height - 58
+    color = root.normalBg
+  # qml:ClassicPlaylist.qml:83 (MacComboBox)
+  ui.MacComboBox
+    id = savedPicker
+    objectName = "classicSavedPlaylists"
+    x = 12
+    y = 20
+    width = 243
+    height = 28
+    model = root.savedPlaylists
+    textRole = "name"
+    displayText = qsTr("Open playlist…")
+    onActivated = { const item = root.savedPlaylists[index] root.app.open_playlist_tab(item.id, item.name) }
+  # qml:ClassicPlaylist.qml:94 (PlaylistWorkspaceBar)
+  ui.PlaylistWorkspaceBar
+    id = workspaceTabs
+    x = 12
+    y = 48
+    width = 243
+    app = root.app
+    workspaceState = root.workspaceState
+  # qml:ClassicPlaylist.qml:95 (PlaylistEditor)
+  ui.PlaylistEditor
+    objectName = "classicPlaylistEditor"
+    x = 12
+    y = 48 + workspaceTabs.implicitHeight
+    width = 243
+    height = root.height - y - 38
+    visible = !root.queueActive and !root.homeActive
+    app = root.app
+    workspaceState = root.workspaceState
+    theme = root.editorTheme
+    queueSelection = root.selectedRows
+    compact = true
+  # qml:ClassicPlaylist.qml:102 (HomeView)
+  ui.HomeView
+    x = 12
+    y = 48 + workspaceTabs.implicitHeight
+    width = 243
+    height = root.height - y - 38
+    visible = root.homeActive
+    app = root.app
+    theme = root.editorTheme
+  # qml:ClassicPlaylist.qml:107 (ListView)
+  ui.List
+    id = list
+    objectName = "classicPlaylist"
+    x = 12
+    y = 48 + workspaceTabs.implicitHeight
+    width = 243
+    height = root.height - y - 38
+    visible = root.queueActive
+    clip = true
+    model = root.app.playlist_count
+    reuseItems = true
+    boundsBehavior = Flickable.StopAtBounds
+    Keys.onReturnPressed = if(currentIndex >= 0) root.app.activate_playlist_index(currentIndex)
+    Keys.onDeletePressed = root.removeSelected()
+    Keys.onPressed = event => { if(event.key == = Qt.Key_A and(event.modifiers & Qt.ControlModifier)) { root.selectedRows = Array.from({ length : count },(_, i) => i) event.accepted = true } }
+    delegate:
+      # qml:ClassicPlaylist.qml:124 (Rectangle)
+      ui.Rect
+        id = row
+        mut index: i64 = None
+        width = list.width
+        height = 13
+        selected: bool = root.selectedRows.includes(index)
+        revision: i64 = root.app.playlist_revision
+        number: String = { revision; return root.app.track_number_at(index) }
+        title: String = { revision; return root.app.track_value_at(index, "title") }
+        duration: String = { revision; return root.app.track_value_at(index, "length") }
+        color = selected ? root.selectedBg : root.normalBg
+        # qml:ClassicPlaylist.qml:134 (Text)
+        ui.Label
+          x = 2
+          y = 1
+          width = parent.width - 40
+          height = 12
+          text = row.number + ". " + row.title
+          textFormat = Text.PlainText
+          font.pixelSize = 9
+          elide = Text.ElideRight
+          color = Number(row.number) == = root.app.current_index + 1 ? root.current : root.normal
+        # qml:ClassicPlaylist.qml:140 (Text)
+        ui.Label
+          anchors.right = parent.right
+          anchors.rightMargin = 2
+          y = 1
+          text = row.duration
+          font.pixelSize = 9
+          color = root.normal
+        # qml:ClassicPlaylist.qml:141 (MouseArea)
+        ui.MouseArea
+          anchors.fill = parent
+          acceptedButtons = Qt.LeftButton | Qt.RightButton
+          mut startY: i64 = 0
+          mut moving: bool = false
+          onPressed = event => { startY = mapToItem(list, event.x, event.y).y moving = false if(!row.selected or event.modifiers) root.selectRow(row.index, event.modifiers) }
+          onPositionChanged = event => { if((pressedButtons & Qt.LeftButton) and Math.abs(mapToItem(list, event.x, event.y).y - startY) > 8) moving = true }
+          onReleased = event => { if(moving) { const point = mapToItem(list.contentItem, event.x, event.y) const target = Math.max(0, Math.min(list.count, Math.floor(point.y / 13))) root.app.move_tracks(root.selectedRows.join(","), target) root.selectedRows =[] } else if(event.button == = Qt.RightButton) editMenu.popup() moving = false }
+          onDoubleClicked = root.app.activate_playlist_index(row.index)
+    ScrollBar.vertical:
+      # qml:ClassicPlaylist.qml:167 (ScrollBar)
+      ui.ScrollBar
+        parent = root
+        x = 259
+        y = 86
+        width = 8
+        height = list.height
+        policy = ScrollBar.AlwaysOn
+        minimumSize = Math.min(1, 18 / height)
+        contentItem:
+          # qml:ClassicPlaylist.qml:172 (Item)
+          ui.Box
+            # qml:ClassicPlaylist.qml:173 (SkinSprite)
+            ui.SkinSprite
+              anchors.centerIn = parent
+              width = 8
+              height = 18
+              source = root.sheet
+              sheetX = 52
+              sheetY = 53
+              visible = !!root.sheet
+            # qml:ClassicPlaylist.qml:174 (Rectangle)
+            ui.Rect
+              anchors.fill = parent
+              color = root.normal
+              visible = !root.sheet
+        background:
+          # qml:ClassicPlaylist.qml:176 (Item)
+          ui.Box
+    # qml:ClassicPlaylist.qml:178 (KineticWheelHandler)
+    ui.KineticWheelHandler
+      view = list
+  # qml:ClassicPlaylist.qml:180 (DropArea)
+  ui.DropArea
+    x = 12
+    y = 48 + workspaceTabs.implicitHeight
+    width = 243
+    height = root.height - y - 38
+    enabled = root.queueActive
+    onDropped = drop => { if(drop.hasUrls) { root.app.enqueue_urls_json(JSON.stringify(drop.urls)); drop.acceptProposedAction() } }
+  # qml:ClassicPlaylist.qml:185 (KogMenu)
+  ui.KogMenu
+    id = editMenu
+    # qml:ClassicPlaylist.qml:187 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Add files…")
+      icon.name = "document-open"
+      onTriggered = root.app.open_audio_files()
+    # qml:ClassicPlaylist.qml:188 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Remove selected")
+      enabled = root.selectedRows.length > 0
+      icon.name = "edit-delete"
+      onTriggered = root.removeSelected()
+    # qml:ClassicPlaylist.qml:189 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Save playlist…")
+      icon.name = "document-save"
+      onTriggered = root.app.save_playlist()
+    # qml:ClassicPlaylist.qml:190 (KogMenuItem)
+    ui.KogMenuItem
+      text = qsTr("Clear playlist")
+      icon.name = "edit-clear-list"
+      onTriggered = root.app.clear_playlist()
+  # qml:ClassicPlaylist.qml:192 (Item)
+  ui.Box
+    y = root.height - 30
+    width = 275
+    height = 18
+    visible = root.queueActive
+    # qml:ClassicPlaylist.qml:195 (Repeater)
+    ui.List
+      model = [qsTr("ADD"), qsTr("REM"), qsTr("SEL"), qsTr("MISC"), qsTr("LIST")]
+      # qml:ClassicPlaylist.qml:197 (Item)
+      ui.Box
+        mut index: i64 = None
+        mut modelData: String = None
+        x = index == = 4 ? 231 : 14 + index * 29
+        width = 22
+        height = 18
+        # qml:ClassicPlaylist.qml:202 (Text)
+        ui.Label
+          anchors.centerIn = parent
+          text = modelData
+          font.pixelSize = 7
+          color = "white"
+          visible = !root.sheet
+        # qml:ClassicPlaylist.qml:203 (MouseArea)
+        ui.MouseArea
+          anchors.fill = parent
+          onClicked = { if(index == = 0) root.app.open_audio_files() else if(index == = 1) root.removeSelected() else if(index == = 2) root.selectedRows = Array.from({ length : list.count },(_, i) => i) else editMenu.popup() }
+  # qml:ClassicPlaylist.qml:215 (Text)
+  ui.Label
+    x = 132
+    y = root.height - 28
+    width = 88
+    text = qsTr("%1 tracks").arg(list.count)
+    font.pixelSize = 8
+    color = root.normal
+    elide = Text.ElideRight
+  # qml:ClassicPlaylist.qml:216 (Row)
+  ui.Row
+    x = 128
+    y = root.height - 16
+    # qml:ClassicPlaylist.qml:218 (Repeater)
+    ui.List
+      model = ["⏮", "▶", "Ⅱ", "■", "⏭", "+"]
+      # qml:ClassicPlaylist.qml:220 (Item)
+      ui.Box
+        mut index: i64 = None
+        mut modelData: String = None
+        width = 10
+        height = 10
+        # qml:ClassicPlaylist.qml:224 (Text)
+        ui.Label
+          anchors.centerIn = parent
+          text = modelData
+          font.pixelSize = 7
+          color = root.normal
+          visible = !root.sheet
+        # qml:ClassicPlaylist.qml:225 (MouseArea)
+        ui.MouseArea
+          anchors.fill = parent
+          onClicked = { if(index == = 0) root.app.previous() else if(index == = 1 and root.app.playback_state != = "playing") root.app.play_pause() else if(index == = 2 and root.app.playback_state == = "playing") root.app.play_pause() else if(index == = 3) root.app.stop() else if(index == = 4) root.app.next() else if(index == = 5) root.app.open_audio_files() }

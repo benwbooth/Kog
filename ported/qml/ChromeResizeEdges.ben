@@ -1,0 +1,74 @@
+## Auto-ported from ChromeResizeEdges.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml:ChromeResizeEdges.qml:8 (Item)
+ui.Box
+  id = re
+  mut window: Any = None
+  mut grip: i64 = 6
+  visible = window and window.visibility != = Window.Maximized and window.visibility != = Window.FullScreen component
+  Edge:
+    # qml:ChromeResizeEdges.qml:15 (MouseArea)
+    ui.MouseArea
+      mut edges: i64 = None
+      hoverEnabled = true
+      acceptedButtons = Qt.LeftButton
+      cursorShape = { const l = edges & Qt.LeftEdge, r = edges & Qt.RightEdge, t = edges & Qt.TopEdge, b = edges & Qt.BottomEdge if((l and t) or(r and b)) return Qt.SizeFDiagCursor if((r and t) or(l and b)) return Qt.SizeBDiagCursor return l or r ? Qt.SizeHorCursor : Qt.SizeVerCursor }
+      onPressed = re.window.startSystemResize(edges)
+  # qml:ChromeResizeEdges.qml:27 (Edge)
+  ui.Edge
+    edges = Qt.LeftEdge
+    x = 0
+    y = re.grip * 2
+    width = re.grip
+    height = parent.height - re.grip * 4
+  # qml:ChromeResizeEdges.qml:28 (Edge)
+  ui.Edge
+    edges = Qt.RightEdge
+    x = parent.width - re.grip
+    y = re.grip * 2
+    width = re.grip
+    height = parent.height - re.grip * 4
+  # qml:ChromeResizeEdges.qml:29 (Edge)
+  ui.Edge
+    edges = Qt.TopEdge
+    x = re.grip * 2
+    y = 0
+    width = parent.width - re.grip * 4
+    height = re.grip
+  # qml:ChromeResizeEdges.qml:30 (Edge)
+  ui.Edge
+    edges = Qt.BottomEdge
+    x = re.grip * 2
+    y = parent.height - re.grip
+    width = parent.width - re.grip * 4
+    height = re.grip
+  # qml:ChromeResizeEdges.qml:31 (Edge)
+  ui.Edge
+    edges = Qt.LeftEdge | Qt.TopEdge
+    x = 0
+    y = 0
+    width = re.grip * 2
+    height = re.grip * 2
+  # qml:ChromeResizeEdges.qml:32 (Edge)
+  ui.Edge
+    edges = Qt.RightEdge | Qt.TopEdge
+    x = parent.width - re.grip * 2
+    y = 0
+    width = re.grip * 2
+    height = re.grip * 2
+  # qml:ChromeResizeEdges.qml:33 (Edge)
+  ui.Edge
+    edges = Qt.LeftEdge | Qt.BottomEdge
+    x = 0
+    y = parent.height - re.grip * 2
+    width = re.grip * 2
+    height = re.grip * 2
+  # qml:ChromeResizeEdges.qml:34 (Edge)
+  ui.Edge
+    edges = Qt.RightEdge | Qt.BottomEdge
+    x = parent.width - re.grip * 2
+    y = parent.height - re.grip * 2
+    width = re.grip * 2
+    height = re.grip * 2

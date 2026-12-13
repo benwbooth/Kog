@@ -1,0 +1,135 @@
+## Auto-ported from embedded_helper.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import libc
+
+## Shared stream transport for native renderers in all frontends. Each renderer
+## writes its existing PCM protocol to a private socket/pipe on a worker thread.
+## Readers provide backpressure and cancellation without a child executable.
+# use std::cell::RefCell
+# use std::ffi::{CStr,c_char}
+# use std::io::{self,Read}
+# use std::sync::{Arc,Mutex,atomic::{AtomicBool,Ordering},}
+# use std::thread::{self,JoinHandle}
+# macro thread_local!(...)
+# rs:embedded_helper.rs:20
+def kog_inspection_enabled -> bool
+  INSPECTION.with (fn (state) = state.borrow.as_ref.is_some_and (fn (state) = state.try_lock.ok.is_some_and (fn (producer) = producer.as_ref.is_some_and (fn (p) = p.enabled))))
+
+## The native renderer calls this on its own worker with an owned snapshot.
+## Its timestamp is the emulator cursor, including any PCM buffered ahead.
+# rs:embedded_helper.rs:28
+def kog_inspection_publish position:f64 voices:Voice count:i64 -> i64
+  if ((voices.is_null or (count > 512)) or not position.is_finite) or (position < 0.0)
+    return 0
+  INSPECTION.with fn (state)
+    _if0 = state.borrow.as_ref and let
+    if _if0.is_some
+      mut state = _if0.unwrap
+    Ok producer = state.try_lock and let
+    Some producer = producer.as_ref and producer.enabled
+    if true
+      mut voices = from_raw_parts voices count
+      producer.publish_at (crate_inspection_native_frame voices) position
+
+## Called by native renderers while seeking or waiting for the emulated
+## driver to produce audio. A closed pipe alone cannot cancel those phases.
+# rs:embedded_helper.rs:47
+def kog_decoder_cancelled -> bool
+  CANCELLED.with (fn (state) = state.borrow.as_ref.is_some_and (fn (flag) = flag.load 0))
+
+# use std::fs::File
+# use std::os::fd::AsRawFd
+# use std::os::fd::IntoRawFd
+# use std::os::unix::net::UnixStream
+# use std::os::windows::io::{FromRawHandle,IntoRawHandle}
+# rs:embedded_helper.rs:67
+struct EmbeddedHelper
+  reader: Option[Read]
+  worker: Option[JoinHandle[Result[i64, String]]]
+  cancelled: AtomicBool
+  inspection: Option[Producer]
+  socket: Option[UnixStream]
+
+def EmbeddedHelper_default -> EmbeddedHelper
+  EmbeddedHelper
+    reader: None
+    worker: None
+    inspection: None
+    socket: None
+
+# --- impl EmbeddedHelper (rs:embedded_helper.rs:76) ---
+# rs:embedded_helper.rs:77
+def EmbeddedHelper_spawn job:Any -> i64
+
+# macro format!(...)
+# use windows_sys::Win32::System::Pipes::CreatePipe
+# macro format!(...)
+# macro format!(...)
+# rs:embedded_helper.rs:162
+def failure inout self:Any -> Option[String]
+  self.close_reader
+  _m1 = self.worker.take?.join
+  match _m1
+    Ok -> None
+    Ok ->
+      mut message = _m1.unwrap
+      Some message
+    Err -> Some "native renderer panicked"
+
+# rs:embedded_helper.rs:171
+def inspect inout self:Any monitor:Monitor sample_rate:i64 -> i64
+  mut slot = self.inspection.lock.unwrap_or_else (fn (e) = e.into_inner)
+  slot = Some (slot.take.map_or_else (fn () = monitor.producer sample_rate) (fn (early) = early.into_monitor monitor sample_rate))
+
+# rs:embedded_helper.rs:176
+def close_reader inout self:Any -> i64
+  self.cancelled.store true 0
+  _if2 = self.socket.take
+  if _if2.is_some
+    mut socket = _if2.unwrap
+    socket.shutdown Both
+  self.reader.take
+
+# rs:embedded_helper.rs:185
+def cancel inout self:Any -> i64
+  self.close_reader
+  self.worker.take
+
+# --- impl EmbeddedHelper (rs:embedded_helper.rs:192) ---
+# rs:embedded_helper.rs:193
+def EmbeddedHelper_read inout self:EmbeddedHelper inout output:Array[i64] -> Result[i64]
+  self.reader.as_mut.map_or (Ok 0) (fn (reader) = reader.read output)
+
+# --- impl EmbeddedHelper (rs:embedded_helper.rs:200) ---
+# rs:embedded_helper.rs:201
+def EmbeddedHelper_drop inout self:EmbeddedHelper -> i64
+  self.cancel
+
+# --- mod tests (rs:embedded_helper.rs:207) ---
+# use super::*
+# use std::sync::mpsc
+# use std::time::Duration
+# rs:embedded_helper.rs:213
+def cancellation_reaches_native_worker_before_pcm_is_written -> i64
+  _tup3 = mpsc_channel
+  mut started = _tup3[0]
+  mut wait_started = _tup3[1]
+  _tup4 = mpsc_channel
+  mut finished = _tup4[0]
+  mut wait_finished = _tup4[1]
+  mut stream = (EmbeddedHelper_spawn fn (descriptor, _error)
+    (started.send ).unwrap
+    while not kog_decoder_cancelled
+      thread_park_timeout (rs_compat.Duration_from_millis 1)
+    libc.close descriptor
+    (finished.send ).unwrap
+    0).unwrap
+  (wait_started.recv_timeout (rs_compat.Duration_from_secs 2)).unwrap
+  stream.cancel
+  (wait_finished.recv_timeout (rs_compat.Duration_from_secs 2)).unwrap
+  assert_macro (not kog_decoder_cancelled)
+

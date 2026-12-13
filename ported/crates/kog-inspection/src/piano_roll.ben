@@ -1,0 +1,266 @@
+## Auto-ported from piano_roll.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## The piano roll: each channel's notes as bars at their pitch, scrolling
+## left as the song plays. Built up from the inspector's snapshots, so every
+## decoder that fills in channel notes draws one, live or from a recording.
+# use serde::Serialize
+# use crate::Channel
+# use crate::mml::Score
+## Seconds of history kept; views show as much of it as fits.
+# rs:piano_roll.rs:10
+def HISTORY -> f64
+  30.0
+## A pitch moving further than this starts a new bar, so slides and vibrato
+## draw as steps instead of one bar at the starting pitch.
+# rs:piano_roll.rs:13
+def BAR_STEP -> f64
+  0.5
+# rs:piano_roll.rs:16
+struct Bar
+  lane: i64
+  key: f64
+  start: f64
+  r_end: f64
+  velocity: f64
+
+def Bar_default -> Bar
+  Bar
+    lane: 0
+    key: 0.0
+    start: 0.0
+    r_end: 0.0
+    velocity: 0.0
+
+# rs:piano_roll.rs:26
+struct Lane
+  id: i64
+  name: String
+  hue: f64
+  low: f64
+  high: f64
+
+def Lane_default -> Lane
+  Lane
+    id: 0
+    name: ""
+    hue: 0.0
+    low: 0.0
+    high: 0.0
+
+# rs:piano_roll.rs:39
+struct PianoRoll
+  position: f64
+  lanes: Array[Lane]
+  bars: Array[Bar]
+  open: Array[i64]
+  plan: Array[Lane]
+
+def PianoRoll_default -> PianoRoll
+  PianoRoll
+    position: 0.0
+    lanes: []
+    bars: []
+    open: []
+    plan: []
+
+# --- impl PianoRoll (rs:piano_roll.rs:52) ---
+# rs:piano_roll.rs:55
+def PianoRoll_update inout self:PianoRoll position:f64 channels:Array[Channel] -> i64
+  if not position.is_finite
+    return 0
+  if (position < (self.position - 0.05)) or (position > (self.position + 2.0))
+    self.clear
+  mut still_open = []
+  for channel in channels |> filter (fn (channel) = channel.active)
+    mut lane = match_expr (self.lanes.position (fn (lane) = lane.id == channel.id))
+    for note in channel.notes |> filter (fn (note) = note.velocity > 0.0)
+      mut seen = self.lanes[lane]
+      [seen.low, seen.high] = [seen.low.rs_compat.min_i64 note.key, seen.high.rs_compat.max_i64 note.key]
+      mut sounding = self.open.rs_compat.str_find fn (index)
+        mut bar = self.bars[index]
+        ((bar.lane == lane) and ((bar.key - note.key).abs < BAR_STEP)) and not (still_open.contains index)
+      _m0 = sounding
+      match _m0
+        Some ->
+          mut index = _m0.unwrap
+          self.bars[index].r_end = position
+          still_open.push index
+        None ->
+          self.bars.push (Bar
+            lane: lane
+            key: note.key
+            start: position
+            r_end: position
+            velocity: note.velocity)
+          still_open.push (self.bars.length - 1)
+  for index in self.open
+    if not (still_open.contains index)
+      self.bars[index].r_end = self.bars[index].r_end.rs_compat.max_i64 position
+  self.open = still_open
+  self.position = position
+  mut expired = (self.bars.take_while (fn (bar) = bar.r_end < (position - HISTORY))).count
+  if expired > 0
+    self.bars.drain (0..expired)
+    self.open = self.open |> map (fn (index) = index - expired)
+
+# rs:piano_roll.rs:120
+def PianoRoll_plan inout self:PianoRoll score:Score -> i64
+  self.set_plan (PianoRoll_plan_lanes score)
+
+# rs:piano_roll.rs:126
+def PianoRoll_set_plan inout self:PianoRoll plan:Array[Lane] -> i64
+  self.plan = plan
+  self.adopt_plan
+
+# rs:piano_roll.rs:132
+def PianoRoll_plan_lanes score:Score -> Array[Lane]
+  mut plan: Array[Lane] = []
+  for note in score.piano_roll
+    _opt1 = note.cents
+    if _opt1.is_none
+      continue
+    mut cents = _opt1.unwrap
+    mut key = (cents as f64) / 100.0
+    mut index = match_expr (plan.position (fn (lane) = lane.id == note.channel))
+    mut lane = plan[index]
+    [lane.low, lane.high] = [lane.low.rs_compat.min_i64 key, lane.high.rs_compat.max_i64 key]
+  plan.sort_by_key (fn (lane) = lane.id)
+  for _for2 in plan.iter_mut.enumerate
+    mut index = _for2[0]
+    mut lane = _for2[1]
+    lane.hue = lane_hue index
+  plan
+
+# rs:piano_roll.rs:161
+def PianoRoll_adopt_plan inout self:PianoRoll -> i64
+  if self.plan.is_empty
+    return 0
+  mut old = take self.lanes
+  mut lanes = self.plan
+  for lane in old
+    _m3 = lanes.iter_mut.rs_compat.str_find (fn (planned) = planned.id == lane.id)
+    match _m3
+      Some ->
+        mut planned = _m3.unwrap
+        [planned.low, planned.high] = [planned.low.rs_compat.min_i64 lane.low, planned.high.rs_compat.max_i64 lane.high]
+      None -> lanes.push (Lane { hue: (lane_hue lanes.length) })
+  mut moved = old |> map (fn (lane) = (lanes.position (fn (planned) = planned.id == lane.id)) ?? 0)
+  for bar in self.bars
+    bar.lane = moved[bar.lane]
+  self.lanes = lanes
+
+# rs:piano_roll.rs:184
+def PianoRoll_clear inout self:PianoRoll -> i64
+  self.lanes.clear
+  self.bars.clear
+  self.open.clear
+  self.adopt_plan
+
+# rs:piano_roll.rs:192
+def PianoRoll_reset inout self:PianoRoll -> i64
+  self.plan.clear
+  self.clear
+
+# rs:piano_roll.rs:199
+def PianoRoll_key_range self:PianoRoll -> Array[f64]
+  fit_keys self.lanes 12.0
+
+# rs:piano_roll.rs:204
+def PianoRoll_lane_key_range self:PianoRoll lane:i64 -> Array[f64]
+  fit_keys (self.lanes.get lane) 6.0
+
+# rs:piano_roll.rs:211
+def PianoRoll_now self:PianoRoll elapsed:f64 playing:bool -> f64
+  if playing
+    self.position + elapsed.rs_compat.clamp_i64 0.0 0.25
+  else
+    self.position
+
+# rs:piano_roll.rs:216
+def fit_keys lanes:Iterator[Lane] half_span:f64 -> Array[f64]
+  _tup4 = lanes.fold [f32.MAX, f32.MIN] (fn (low, high, lane) = [low.rs_compat.min_i64 lane.low, high.rs_compat.max_i64 lane.high])
+  mut low = _tup4[0]
+  mut high = _tup4[1]
+  if low > high
+    return [60.0 - half_span, 60.0 + half_span]
+  _tup5 = [low.floor - 1.0, high.ceil + 1.0]
+  mut low = _tup5[0]
+  mut high = _tup5[1]
+  mut middle = (low + high) / 2.0
+  [low.rs_compat.min_i64 (middle - half_span), high.rs_compat.max_i64 (middle + half_span)]
+
+## A distinct, readable color for each lane, as hue degrees: the golden angle
+## apart, so neighbors never share a color.
+# rs:piano_roll.rs:228
+def lane_hue lane:i64 -> f64
+  (200.0 + ((lane as f64) * 137.508)) % 360.0
+
+# --- mod tests (rs:piano_roll.rs:233) ---
+# use super::*
+# use crate::Note
+# rs:piano_roll.rs:237
+def channel id:i64 keys:Array[f64] -> Channel
+  Channel
+    id: id
+    name: "Pulse $id"
+    active: true
+    notes: (keys |> map (fn (key) = Note { key: key, velocity: 1.0, held: true }))
+
+# rs:piano_roll.rs:248
+def notes_become_bars_that_end_when_they_stop -> i64
+  mut roll = PianoRoll_default
+  roll.update 0.0 [channel 1 [60.0], channel 2 [64.0]]
+  roll.update 0.5 [channel 1 [60.0], channel 2 []]
+  roll.update 1.0 [channel 1 [62.0]]
+  assert_eq_macro roll.lanes.length 2
+  assert_eq_macro roll.bars.length 3
+  assert_eq_macro [roll.bars[0].start, roll.bars[0].r_end, roll.bars[0].lane] [0.0, 1.0, 0]
+  assert_eq_macro [roll.bars[1].start, roll.bars[1].r_end, roll.bars[1].lane] [0.0, 0.5, 1]
+  assert_eq_macro [roll.bars[2].key, roll.bars[2].start] [62.0, 1.0]
+  roll.update 1.2 [channel 1 [62.2]]
+  assert_eq_macro roll.bars.length 3
+  assert_eq_macro roll.bars[2].r_end 1.2
+
+# rs:piano_roll.rs:265
+def a_recording_sets_every_lane_and_range_before_the_notes_play -> i64
+  mut note = fn (tick, key)
+    Event { tick: tick, kind: (EventKind.Note
+      key: key
+      cents: 0
+      velocity: 100
+      legato: false
+      length: 96) }
+  mut score = Score { tracks: [Track { channel: 2, name: "Triangle", events: [note 0 40, note 96 52] }, Track { channel: 0, name: "Pulse 1", events: [note 0 72, note 500 84] }] }
+  mut roll = PianoRoll_default
+  roll.update 0.0 [channel 2 [45.0]]
+  roll.plan score
+  assert_eq_macro (roll.lanes |> map (fn (lane) = lane.id)) [0, 2]
+  assert_eq_macro [roll.lanes[0].low, roll.lanes[0].high] [72.0, 84.0]
+  assert_eq_macro [roll.lanes[1].low, roll.lanes[1].high] [40.0, 52.0]
+  assert_eq_macro roll.bars[0].lane 1 "bars follow their lane to its planned place"
+  roll.update 30.0 []
+  assert_eq_macro roll.lanes.length 2
+  roll.reset
+  assert_macro roll.lanes.is_empty
+
+# rs:piano_roll.rs:290
+def a_seek_starts_over_and_old_bars_expire -> i64
+  mut roll = PianoRoll_default
+  roll.update 10.0 [channel 1 [60.0]]
+  roll.update 5.0 [channel 1 [67.0]]
+  assert_eq_macro roll.bars.length 1
+  assert_eq_macro roll.bars[0].key 67.0
+  for step in 1..=40
+    roll.update (5.0 + f64_from step) [channel 1 [rs_compat.if_else (step < 35) 67.0 70.0]]
+  assert_eq_macro roll.bars.length 2 "the long bar is still in view"
+  assert_eq_macro roll.key_range [56.5, 80.5]
+  assert_eq_macro (roll.lane_key_range 0) [62.5, 74.5]
+  assert_eq_macro (roll.lane_key_range 5) [54.0, 66.0]
+  assert_eq_macro (roll.now 0.1 true) (roll.position + 0.1)
+  assert_eq_macro (roll.now 3.0 true) (roll.position + 0.25)
+

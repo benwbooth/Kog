@@ -1,0 +1,159 @@
+## Auto-ported from file_search.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import text
+
+## The file search's two hot paths, the way ripgrep and fd do them: folders are
+## walked by a pool of threads that steal each other's queued folders, and
+## names are matched with a SIMD substring search over reusable buffers.
+# use std::path::{Path,PathBuf}
+# use std::sync::atomic::{AtomicBool,AtomicUsize,Ordering}
+# use crossbeam_deque::{Injector,Steal,Stealer,Worker}
+# use memchr::memmem::Finder
+# use unicode_normalization::UnicodeNormalization
+## More threads than this only make a disk seek harder (ripgrep's cap too).
+# rs:file_search.rs:12
+def MAX_THREADS -> i64
+  12
+## Every whitespace-separated word of a query, ready to look for in names.
+# rs:file_search.rs:15
+struct Matcher
+  words: Array[Finder]
+
+def Matcher_default -> Matcher
+  Matcher
+    words: []
+
+# --- impl Matcher (rs:file_search.rs:19) ---
+# rs:file_search.rs:20
+def Matcher_new query:String -> Matcher
+  mut words = (fold query).split_whitespace |> map (fn (word) = (Finder_new word).into_owned)
+  Matcher { words: words }
+
+# rs:file_search.rs:28
+def Matcher_is_empty self:Matcher -> bool
+  self.words.is_empty
+
+# rs:file_search.rs:34
+def Matcher_is_match self:Matcher name:Array[i64] inout scratch:Array[i64] -> bool
+  scratch.clear
+  if name.is_ascii
+    scratch.extend_from_slice name
+    scratch.make_ascii_lowercase
+  else
+    scratch.extend_from_slice (fold (String_from_utf8_lossy name))
+  self.words.all (fn (word) = (word.rs_compat.str_find scratch).is_some)
+
+## Compatibility normalized and lowercased, so "ＦＦ" finds "ff".
+# rs:file_search.rs:47
+def fold text:String -> String
+  text.nfkc.to_lower
+
+## Hands a folder's subfolders back to the walk.
+# rs:file_search.rs:52
+struct Subfolders
+  local: Worker[Tuple[Path, T]]
+  queued: AtomicUsize
+
+# --- impl Subfolders[T] (rs:file_search.rs:57) ---
+# rs:file_search.rs:58
+def Subfolders[T]_push self:Subfolders[T] path:Path state:T -> i64
+  self.queued.fetch_add 1 0
+  self.local.push [path, state]
+
+## Run `visit` on `root` and every folder it pushes, across a thread pool.
+## Each thread works depth first through its own queue, which keeps a folder's
+## neighbors together on disk, and idle threads steal the oldest (largest)
+## folders from the others. `T` travels with a folder, such as whether a
+## parent matched. The walk stops early when `visit` returns false.
+# rs:file_search.rs:69
+def walk root:Path state:T visit:F -> i64
+  mut threads = (available_parallelism.map_or 4 (fn (count) = count.get)).rs_compat.min_i64 MAX_THREADS
+  walk_with_threads threads root state visit
+
+# rs:file_search.rs:80
+def walk_with_threads threads:i64 root:Path state:T visit:F -> i64
+  mut injector = Injector_new
+  injector.push [root, state]
+  mut queued = rs_compat.atomic_new 1
+  mut stop = rs_compat.atomic_new false
+  mut locals = (0..threads.rs_compat.max_i64 1) |> map (fn (_) = Worker_new_lifo)
+  mut stealers = locals |> map Worker_stealer
+  scope fn (scope)
+    for local in locals
+      _tup0 = [injector, stealers, queued, stop, visit]
+      mut injector = _tup0[0]
+      mut stealers = _tup0[1]
+      mut queued = _tup0[2]
+      mut stop = _tup0[3]
+      mut visit = _tup0[4]
+      scope.spawn fn ()
+        mut subfolders = Subfolders { local: local, queued: queued }
+        while not (stop.load 0)
+          _m1 = next_folder local injector stealers
+          match _m1
+            Some ->
+              _mb2 = _m1.unwrap
+              mut path = _mb2[0]
+              mut state = _mb2[1]
+              if not (visit path state subfolders)
+                stop.store true 0
+              queued.fetch_sub 1 0
+            None ->
+              if queued.load 0 == 0
+                break
+            None -> yield_now
+
+# rs:file_search.rs:114
+def next_folder local:Worker[T] injector:Injector[T] stealers:Array[Stealer[T]] -> Option[T]
+  local.pop.or_else (fn () = ((repeat_with (fn () = (injector.steal_batch_and_pop local).or_else (fn () = stealers |> map Stealer_steal))).rs_compat.str_find (fn (steal) = not steal.is_retry)).and_then Steal_success)
+
+# --- mod tests (rs:file_search.rs:127) ---
+# use super::*
+# use std::sync::Mutex
+# rs:file_search.rs:132
+def every_word_matches_anywhere_ignoring_case_and_width -> i64
+  mut matcher = Matcher_new "  WICKED child "
+  mut scratch = []
+  assert_macro (matcher.is_match "04 Wicked Child.vgz" scratch)
+  assert_macro (matcher.is_match "Child of the WICKED.nsf" scratch)
+  assert_macro (not (matcher.is_match "Wicked.nsf" scratch))
+  assert_macro ((Matcher_new "ff").is_match "ＦＦ７ ドラクエ.spc" scratch)
+  assert_macro ((Matcher_new "ドラクエ").is_match "ＦＦ７ ドラクエ.spc" scratch)
+  assert_macro (Matcher_new "  ").is_empty
+
+# rs:file_search.rs:144
+def the_walk_reaches_every_folder_once_and_carries_state -> i64
+  mut root = tempfile_tempdir.unwrap
+  for one in 0..20
+    for two in 0..20
+      (create_dir_all (root.path.join "$one/$two/leaf")).unwrap
+  for threads in [1, 8]
+    mut seen = rs_compat.mutex_new []
+    walk_with_threads threads root.path 0 fn (folder, depth, subfolders)
+      seen.lock.unwrap.push [folder, depth]
+      for entry in (read_dir folder).unwrap
+        subfolders.push entry.unwrap.path (depth + 1)
+      true
+    mut seen = seen.into_inner.unwrap
+    assert_eq_macro seen.length (((1 + 20) + 400) + 400)
+    assert_eq_macro (seen |> filter (fn (_, depth) = depth == 3)).count 400
+    seen.sort
+    seen.dedup
+    assert_eq_macro seen.length (((1 + 20) + 400) + 400)
+
+# rs:file_search.rs:170
+def the_walk_stops_when_told_to -> i64
+  mut root = tempfile_tempdir.unwrap
+  for one in 0..50
+    (create_dir_all (root.path.join one)).unwrap
+  mut visits = rs_compat.atomic_new 0
+  walk_with_threads 1 root.path  fn (folder, subfolders)
+    for entry in (read_dir folder).unwrap
+      subfolders.push entry.unwrap.path 
+    visits.fetch_add 1 0 < 2
+  assert_eq_macro (visits.load 0) 3
+

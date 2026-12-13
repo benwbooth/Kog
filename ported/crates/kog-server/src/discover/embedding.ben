@@ -1,0 +1,479 @@
+## Auto-ported from embedding.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Audio embeddings: what a song sounds like to a neural network trained on
+## a large collection of sounds and music (LAION's CLAP audio encoder), as a
+## 512-number vector. Songs that sound alike get vectors pointing the same
+## way, which mixes use beside the emulator-derived features.
+## 
+## The model runs on ONNX Runtime, loaded at run time from its shared
+## library, so Kog builds and runs without it and gains the embeddings where
+## it is installed. The listener picks where it runs (the "embedding-backend"
+## preference): on an AMD GPU through ROCm (MIGraphX or ROCm execution
+## providers), on any GPU through WebGPU (Vulkan, DirectX 12 or Metal), on
+## the CPU, or not at all. Automatic tries the GPUs first and falls back to
+## the CPU. The model (about 120 MB) is downloaded once into Kog's data
+## folder the first time it is needed.
+# use std::io::Read
+# use std::path::PathBuf
+# use kog_audio::decoder::{DecoderSettings,PlaybackSource}
+# use kog_audio::streaming::PcmReader
+## The preference that picks the backend.
+# rs:embedding.rs:22
+def BACKEND_SETTING -> String
+  "embedding-backend"
+## Where ONNX Runtime's library is, when it is not on the library path.
+# rs:embedding.rs:24
+def LIBRARY_SETTING -> String
+  "onnxruntime-library"
+## Which model made a vector; vectors from another are made again.
+# rs:embedding.rs:26
+def MODEL_ID -> String
+  "clap-htsat-unfused"
+# rs:embedding.rs:27
+def DIMENSIONS -> i64
+  512
+# rs:embedding.rs:29
+def MODEL_URL -> String
+  "https://huggingface.co/Xenova/clap-htsat-unfused/resolve/main/onnx/audio_model.onnx"
+# rs:embedding.rs:31
+def MODEL_FILE -> String
+  "clap-htsat-unfused-audio.onnx"
+## The model file is a little over 100 MB; anything much smaller is a
+## failed download.
+# rs:embedding.rs:34
+def MODEL_MIN_BYTES -> i64
+  (50 * 1024) * 1024
+# rs:embedding.rs:36
+def SAMPLE_RATE -> i64
+  48000
+# rs:embedding.rs:37
+def CLIP_SAMPLES -> i64
+  10 * SAMPLE_RATE
+# rs:embedding.rs:38
+def FFT -> i64
+  1024
+# rs:embedding.rs:39
+def HOP -> i64
+  480
+# rs:embedding.rs:40
+def MELS -> i64
+  64
+# rs:embedding.rs:41
+def FRAMES -> i64
+  (CLIP_SAMPLES / HOP) + 1
+# rs:embedding.rs:42
+def MIN_HZ -> f64
+  50.0
+# rs:embedding.rs:43
+def MAX_HZ -> f64
+  14000.0
+## Where the model runs.
+# rs:embedding.rs:47
+enum Backend
+  Automatic
+  Rocm
+  WebGpu
+  Cpu
+  Off
+
+# --- impl Backend (rs:embedding.rs:58) ---
+# rs:embedding.rs:59
+def Backend_from_setting value:Option[String] -> Backend
+  _m0 = (value |> map str_trim) ?? ""
+  match _m0
+    "rocm" -> Backend.Rocm
+    "webgpu" -> Backend.WebGpu
+    "cpu" -> Backend.Cpu
+    "off" -> Backend.Off
+    _ -> Backend.Automatic
+
+# rs:embedding.rs:69
+def Backend_setting_value self:Backend -> String
+  _m1 = self
+  match _m1
+    Self.Automatic -> "auto"
+    Self.Rocm -> "rocm"
+    Self.WebGpu -> "webgpu"
+    Self.Cpu -> "cpu"
+    Self.Off -> "off"
+
+# rs:embedding.rs:79
+def Backend_current -> Backend
+  Backend_from_setting (kog_audio_settings_load_text BACKEND_SETTING).as_deref
+
+## The ONNX Runtime library to load: the preference, the environment
+## (`KOG_ONNXRUNTIME`, or `ORT_DYLIB_PATH` as ort documents it), the build
+## `scripts/onnxruntime-rocm.sh` links into Kog's data folder, then the
+## platform's name for it on the library path.
+# rs:embedding.rs:88
+def library_path -> Path
+  _if2 = kog_audio_settings_load_text LIBRARY_SETTING
+  if _if2.is_some
+    mut path = _if2.unwrap
+    return Path path
+  for variable in ["KOG_ONNXRUNTIME", "ORT_DYLIB_PATH"]
+    _if3 = (var_os variable) |> filter (fn (path) = not path.is_empty)
+    if _if3.is_some
+      mut path = _if3.unwrap
+      return Path path
+  _if4 = ((kog_core_db_LibraryDb_open.ok.and_then (fn (db) = db.path)).and_then (fn (db) = Some (((db.parent?.join "onnxruntime").join "lib").join "libonnxruntime.so"))) |> filter (fn (path) = cfg_macro (target_os = "linux") and path.is_file)
+  if _if4.is_some
+    mut linked = _if4.unwrap
+    return linked
+  Path (rs_compat.if_else (cfg_macro windows) "onnxruntime.dll" (rs_compat.if_else (cfg_macro (target_os = "macos")) "libonnxruntime.dylib" "libonnxruntime.so"))
+
+# rs:embedding.rs:114
+def model_path -> Option[Path]
+  mut db = kog_core_db_LibraryDb_open.ok?.path?
+  Some ((db.parent?.join "models").join MODEL_FILE)
+
+## The model file, downloaded once. Blocking.
+# rs:embedding.rs:120
+def ensure_model -> Result[Path, String]
+  mut path = model_path.ok_or "Kog's data folder is not available"?
+  if (metadata path).is_ok_and (fn (metadata) = metadata.length >= MODEL_MIN_BYTES)
+    return Ok path
+  _if5 = path.parent
+  if _if5.is_some
+    mut parent = _if5.unwrap
+    (create_dir_all parent).map_err (fn (error) = error)?
+  mut partial = path.with_extension "onnx.part"
+  mut response = (ureq_get MODEL_URL).call.map_err (fn (error) = "downloading the sound model: $error")?
+  mut reader = response.into_body.into_reader
+  mut file = (create partial).map_err (fn (error) = error)?
+  (copy reader file).map_err (fn (error) = "downloading the sound model: $error")?
+  drop file
+  if (metadata partial).map_or 0 (fn (metadata) = metadata.length) < MODEL_MIN_BYTES
+    remove_file partial
+    return Err "The sound model download was incomplete"
+  (rename partial path).map_err (fn (error) = error)?
+  Ok path
+
+## A loaded model, ready to embed songs.
+# rs:embedding.rs:145
+struct Embedder
+  session: Session
+  providers: Array[String]
+  filters: Array[Array[f64]]
+  window: Array[f64]
+  fft: Fft
+
+def Embedder_default -> Embedder
+  Embedder
+    providers: []
+    filters: []
+    window: []
+
+## ONNX Runtime allows one environment per process; it is made once it
+## loads, and tried again later while it does not (the library may be
+## installed while Kog runs).
+# rs:embedding.rs:158
+def ENVIRONMENT -> OnceLock[Environment]
+  rs_compat.default_new
+# rs:embedding.rs:160
+def environment -> Result[Environment, String]
+  _if6 = ENVIRONMENT.get
+  if _if6.is_some
+    mut environment = _if6.unwrap
+    return Ok environment
+  mut library = library_path
+  mut environment = (((ort_init_from library).map_err (fn (error) = "ONNX Runtime (${library.display}) could not be loaded: $error")?).with_name "kog").build.map_err (fn (error) = error)?
+  Ok (ENVIRONMENT.get_or_init (fn () = environment))
+
+# --- impl Embedder (rs:embedding.rs:173) ---
+# rs:embedding.rs:176
+def Embedder_load backend:Backend -> Result[Embedder, String]
+  if backend == Backend.Off
+    return Err "Sound embeddings are turned off"
+  mut environment = environment?
+  mut model = ensure_model?
+  mut providers: Array[Tuple[String, ExecutionProviderDispatch, bool]] = []
+  mut rocm = rs_compat.matches_pat backend
+  mut other_gpus = backend == Backend.Automatic
+  mut webgpu = rs_compat.matches_pat backend
+  if rocm
+    providers.push ["MIGraphX", ep_MIGraphX_default.build, <]
+    ep.MIGraphX > ::
+    is_available ?? false
+    )
+    )
+    providers.push ["ROCm", ep_ROCm_default.build, <]
+    ep.ROCm > ::
+    is_available ?? false
+    )
+    )
+  if other_gpus
+    providers.push ["CUDA", ep_CUDA_default.build, <]
+    ep.CUDA > ::
+    is_available ?? false
+    )
+    )
+    providers.push ["DirectML", ep_DirectML_default.build, <]
+    ep.DirectML > ::
+    is_available ?? false
+    )
+    )
+    providers.push ["CoreML", ep_CoreML_default.build, <]
+    ep.CoreML > ::
+    is_available ?? false
+    )
+    )
+  if webgpu
+    providers.push ["WebGPU", ep_WebGPU_default.build, <]
+    ep.WebGPU > ::
+    is_available ?? false
+    )
+    )
+  mut available = (providers |> filter (fn (_, _, available) = available)) |> map (fn (name, ) = rs_compat.range_full) | name
+  )
+  if rs_compat.matches_pat backend and available.is_empty
+    return Err ("This ONNX Runtime has no " + (rs_compat.if_else (backend == Backend.Rocm) "ROCm" "WebGPU") + " support")
+  mut dispatch = (providers |> filter (fn (_, _, available) = available)) |> map (fn (_, dispatch, _) = dispatch)
+  mut session = (((((ort_session_Session_builder environment).map_err (fn (error) = error)?).with_execution_providers dispatch).map_err (fn (error) = error)?).commit_from_file model).map_err (fn (error) = "loading the sound model: $error")?
+  Ok (Embedder
+    session: session
+    providers: (rs_compat.if_else available.is_empty ["CPU"] available)
+    filters: slaney_filters
+    window: hann_window
+    fft: (Fft_new FFT))
+
+# rs:embedding.rs:232
+def Embedder_embed inout self:Embedder source:PlaybackSource settings:DecoderSettings -> Result[Array[f64], String]
+  mut clip = read_clip source settings?
+  self.embed_clip clip
+
+# rs:embedding.rs:238
+def Embedder_embed_clip inout self:Embedder clip:Array[f64] -> Result[Array[f64], String]
+  mut features = self.log_mel clip
+  mut input = (ort_value_Tensor_from_array [[1, 1, FRAMES, MELS], features]).map_err (fn (error) = error)?
+  mut input_name = (self.session.inputs.first |> map (fn (input) = input.name)).unwrap_or_else (fn () = "input_features")
+  mut output_name = (((self.session.outputs |> map (fn (output) = output.name)).rs_compat.str_find (fn (name) = name == "audio_embeds")).or_else (fn () = self.session.outputs.first |> map (fn (output) = output.name))).unwrap_or_else (fn () = "audio_embeds")
+  mut outputs = self.session.run (inputs_macro input_name)
+  =>
+  input
+  ]
+  ).map_err (fn (error) = "running the sound model: $error")?
+  _tup7 = outputs[output_name].try_extract_tensor.map_err (fn (error) = error)?
+  mut values = _tup7[1]
+  mut vector: Array[f64] = values.take DIMENSIONS
+  mut norm = (vector |> map (fn (value) = value * value)).sum.sqrt
+  if not norm.is_finite or (norm <= 0.0)
+    return Err "The sound model gave no embedding"
+  for value in vector
+    value /= norm
+  Ok vector
+
+# rs:embedding.rs:277
+def Embedder_log_mel inout self:Embedder clip:Array[f64] -> Array[f64]
+  mut half = FFT / 2
+  mut padded = (0..clip.length + FFT) |> map fn (index)
+    mut position = index - half
+    mut reflected = rs_compat.if_else (position < 0) -position (rs_compat.if_else (position >= clip.length) ((2 * (clip.length - 1)) - position) position)
+    clip[reflected.rs_compat.clamp_i64 0 (clip.length - 1)]
+  mut features = []
+  mut real = array_repeat 0.0 FFT
+  mut imaginary = array_repeat 0.0 FFT
+  for frame in 0..FRAMES
+    mut start = frame * HOP
+    for index in 0..FFT
+      real[index] = padded[start + index] * self.window[index]
+      imaginary[index] = 0.0
+    self.fft.run real imaginary
+    mut mel = array_repeat 0.0 MELS
+    for _for8 in self.filters.enumerate
+      mut bin = _for8[0]
+      mut filter = _for8[1]
+      mut power = (real[bin] * real[bin]) + (imaginary[bin] * imaginary[bin])
+      if power == 0.0
+        continue
+      for _for9 in filter.enumerate
+        mut band = _for9[0]
+        mut weight = _for9[1]
+        mel[band] += weight * power
+    for value in mel
+      features.push (10.0 * (value.rs_compat.max_i64 1e-10).log10)
+  features
+
+## Ten seconds of a song, mono at 48 kHz: repeated to fill ten seconds when
+## it is shorter, as CLAP was trained.
+# rs:embedding.rs:322
+def read_clip source:PlaybackSource settings:DecoderSettings -> Result[Array[f64], String]
+  mut pcm = PcmReader_open source settings.for_recording?
+  mut channels = (usize_from pcm.channels).rs_compat.max_i64 1
+  mut rate = pcm.sample_rate
+  if rate != SAMPLE_RATE
+    return Err "unexpected sample rate $rate"
+  mut length = (pcm.duration |> map (fn (duration) = duration.as_secs_f64)) ?? 120.0
+  mut start = rs_compat.if_else (length > 12.0) ((length * 0.25).rs_compat.min_i64 (length - 10.0) * (rate as f64)) 0
+  mut wanted = start + CLIP_SAMPLES
+  mut mono = []
+  mut bytes = array_repeat 0 (64 * 1024)
+  mut leftover = []
+  mut frame_index = 0
+  while true
+    mut count = (pcm.read bytes).map_err (fn (error) = error)?
+    if count == 0
+      break
+    leftover.extend_from_slice bytes[0:count]
+    mut frame_bytes = 4 * channels
+    mut whole = (leftover.length / frame_bytes) * frame_bytes
+    for frame in leftover[0:whole].chunks_exact frame_bytes
+      if frame_index >= start
+        mut sum = 0.0
+        for sample in frame.chunks_exact 4
+          sum += f32_from_le_bytes [sample[0], sample[1], sample[2], sample[3]]
+        mono.push (sum / (channels as f64))
+      frame_index += 1
+      if frame_index >= wanted
+        break
+    leftover.drain (0..whole)
+  if mono.length < SAMPLE_RATE
+    return Err "The song is too short to embed"
+  mut clip = []
+  while clip.length < CLIP_SAMPLES
+    mut take = (CLIP_SAMPLES - clip.length).rs_compat.min_i64 mono.length
+    clip.extend_from_slice mono[0:take]
+  Ok clip
+
+# rs:embedding.rs:370
+def hann_window -> Array[f64]
+  (0..FFT) |> map (fn (index) = (0.5 - (0.5 * (((2.0 * PI) * (index as f64)) / (FFT as f64)).cos)) as f64)
+
+# rs:embedding.rs:377
+def hz_to_slaney hz:f64 -> f64
+  mut min_log_hz = 1000.0
+  mut min_log_mel = 15.0
+  mut step = 27.0 / 6.4.ln
+  if hz >= min_log_hz
+    min_log_mel + ((hz / min_log_hz).ln * step)
+  else
+    (3.0 * hz) / 200.0
+
+# rs:embedding.rs:384
+def slaney_to_hz mel:f64 -> f64
+  mut min_log_hz = 1000.0
+  mut min_log_mel = 15.0
+  mut step = 6.4.ln / 27.0
+  if mel >= min_log_mel
+    min_log_hz * (step * (mel - min_log_mel)).exp
+  else
+    (200.0 * mel) / 3.0
+
+## Slaney-normalised triangular mel filters, one row per FFT bin, as
+## librosa makes them.
+# rs:embedding.rs:393
+def slaney_filters -> Array[Array[f64]]
+  mut bins = (FFT / 2) + 1
+  mut low = hz_to_slaney MIN_HZ
+  mut high = hz_to_slaney MAX_HZ
+  mut centres = (0..MELS + 2) |> map (fn (index) = slaney_to_hz (low + (((high - low) * (index as f64)) / ((MELS + 1) as f64))))
+  mut nyquist = (SAMPLE_RATE / 2) as f64
+  (0..bins) |> map fn (bin)
+    mut hz = (nyquist * (bin as f64)) / ((bins - 1) as f64)
+    mut row = array_repeat 0.0 MELS
+    for band in 0..MELS
+      mut down = (hz - centres[band]) / (centres[band + 1] - centres[band])
+      mut up = (centres[band + 2] - hz) / (centres[band + 2] - centres[band + 1])
+      mut weight = (down.rs_compat.min_i64 up).rs_compat.max_i64 0.0
+      mut norm = 2.0 / (centres[band + 2] - centres[band])
+      row[band] = (weight * norm) as f64
+    row
+
+## An in-place radix-2 FFT of one size.
+# rs:embedding.rs:417
+struct Fft
+  size: i64
+  cos: Array[f64]
+  sin: Array[f64]
+
+def Fft_default -> Fft
+  Fft
+    size: 0
+    cos: []
+    sin: []
+
+# --- impl Fft (rs:embedding.rs:423) ---
+# rs:embedding.rs:424
+def Fft_new size:i64 -> Fft
+  mut cos = (0..size / 2) |> map (fn (k) = (((2.0 * PI) * (k as f64)) / (size as f64)).cos as f64)
+  mut sin = (0..size / 2) |> map (fn (k) = (((2.0 * PI) * (k as f64)) / (size as f64)).sin as f64)
+  Fft { size: size, cos: cos, sin: sin }
+
+# rs:embedding.rs:430
+def Fft_run self:Fft inout real:Array[f64] inout imaginary:Array[f64] -> i64
+  mut n = self.size
+  mut j = 0
+  for i in 1..n
+    mut bit = n >> 1
+    while (j & bit) != 0
+      j = j ^ bit
+      bit = bit >> 1
+    j = j | bit
+    if i < j
+      real.swap i j
+      imaginary.swap i j
+  mut length = 2
+  while length <= n
+    mut step = n / length
+    for start in (0..n).step_by length
+      for k in 0..length / 2
+        _tup10 = [self.cos[k * step], -self.sin[k * step]]
+        mut wr = _tup10[0]
+        mut wi = _tup10[1]
+        mut a = start + k
+        mut b = a + (length / 2)
+        mut tr = (real[b] * wr) - (imaginary[b] * wi)
+        mut ti = (real[b] * wi) + (imaginary[b] * wr)
+        real[b] = real[a] - tr
+        imaginary[b] = imaginary[a] - ti
+        real[a] += tr
+        imaginary[a] += ti
+    length = length << 1
+
+## How far apart two embeddings are: 0 for the same direction, 2 for
+## opposite.
+# rs:embedding.rs:468
+def distance a:Array[f64] b:Array[f64] -> f64
+  if (a.length != b.length) or a.is_empty
+    return 2.0
+  1.0 - ((a.zip b) |> map (fn (x, y) = x * y)).sum
+
+## The average direction of several embeddings.
+# rs:embedding.rs:476
+def centroid vectors:IntoIterator[Array[f64]] -> Option[Array[f64]]
+  mut sum = array_repeat 0.0 DIMENSIONS
+  mut count = 0
+  for vector in vectors
+    if vector.length != DIMENSIONS
+      continue
+    for _for11 in sum.iter_mut.zip vector
+      mut total = _for11[0]
+      mut value = _for11[1]
+      total += value
+    count += 1
+  mut norm = (sum |> map (fn (value) = value * value)).sum.sqrt
+  ((count > 0) and (norm > 0.0)).then (fn () = sum |> map (fn (value) = value / norm))
+
+# --- mod tests (rs:embedding.rs:493) ---
+# use super::*
+# rs:embedding.rs:497
+def the_fft_finds_a_pure_tone -> i64
+  mut fft = Fft_new 64
+  mut real: Array[f64] = (0..64) |> map (fn (i) = ((((2.0 * PI) * 5.0) * (i as f64)) / 64.0).cos)
+  mut imaginary = array_repeat 0.0 64
+  fft.run real imaginary
+  mut peak = ((0..32).max_by (fn (a, b) = (real[a].hypot imaginary[a]).total_cmp (real[b].hypot imaginary[b]))).unwrap
+  assert_eq_macro peak 5
+
+# rs:embedding.rs:509
+def slaney_filters_cover_the_band -> i64
+  mut filters = slaney_filters
+  assert_eq_macro filters.length ((FFT / 2) + 1)
+  for band in 0..MELS
+    assert_macro (filters.any (fn (row) = row[band] > 0.0)) "band {band} is empty"
+

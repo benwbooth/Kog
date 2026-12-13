@@ -1,0 +1,119 @@
+## Kog Theme, Palette & Formatting Helpers (1-to-1 with KogPalette.qml)
+import ui
+
+struct KogTheme
+  bg: Color
+  header: Color
+  sidebar: Color
+  surface: Color
+  surface_raised: Color
+  surface_hover: Color
+  card_selected_bg: Color
+  border: Color
+  text: Color
+  text_muted: Color
+  text_faint: Color
+  accent: Color
+  accent_hover: Color
+  accent2: Color
+  success: Color
+  warning: Color
+  danger: Color
+  white: Color
+  transparent: Color
+
+def dark_theme -> KogTheme
+  KogTheme
+    bg: ui.rgb 10 13 20
+    header: ui.rgb 13 17 26
+    sidebar: ui.rgb 10 13 20
+    surface: ui.rgb 20 25 38
+    surface_raised: ui.rgb 28 35 53
+    surface_hover: ui.rgb 36 45 68
+    card_selected_bg: ui.rgb 19 36 66
+    border: ui.rgb 37 46 68
+    text: ui.rgb 238 242 249
+    text_muted: ui.rgb 144 156 180
+    text_faint: ui.rgb 92 104 128
+    accent: ui.rgb 59 130 246
+    accent_hover: ui.rgb 96 165 250
+    accent2: ui.rgb 80 200 239
+    success: ui.rgb 52 211 153
+    warning: ui.rgb 251 191 36
+    danger: ui.rgb 248 113 113
+    white: ui.rgb 245 247 252
+    transparent: ui.rgba 0 0 0 0
+
+def scale_color c:Color num:i64 den:i64 -> Color
+  if den <= 0
+    return c
+  mut r = (c.r * num) / den
+  mut g = (c.g * num) / den
+  mut b = (c.b * num) / den
+  if r > 255
+    r = 255
+  if g > 255
+    g = 255
+  if b > 255
+    b = 255
+  if r < 0
+    r = 0
+  if g < 0
+    g = 0
+  if b < 0
+    b = 0
+  ui.rgba r g b c.a
+
+def format_duration secs:i64 -> String
+  mut s = secs
+  if s < 0
+    s = 0
+  h = s / 3600
+  m = (s % 3600) / 60
+  rem = s % 60
+  mut ss = "$rem"
+  if rem < 10
+    ss = "0$rem"
+  if h > 0
+    mut mm = "$m"
+    if m < 10
+      mm = "0$m"
+    return "$h:$mm:$ss"
+  "$m:$ss"
+
+def swatch idx:i64 -> Color
+  k = idx % 8
+  if k == 0
+    return ui.rgb 59 130 246
+  elif k == 1
+    return ui.rgb 80 200 239
+  elif k == 2
+    return ui.rgb 139 92 246
+  elif k == 3
+    return ui.rgb 236 72 153
+  elif k == 4
+    return ui.rgb 16 185 129
+  elif k == 5
+    return ui.rgb 245 158 11
+  elif k == 6
+    return ui.rgb 239 68 68
+  ui.rgb 99 102 241
+
+def str_hash s:String -> i64
+  mut h: i64 = 5381
+  n = s.length
+  mut i: i64 = 0
+  while i < n
+    h = (h * 33 + (str_byte_at s i)) % 1000000007
+    i += 1
+  if h < 0
+    h = 0 - h
+  h
+
+def truncate_text s:String max_chars:i64 -> String
+  if s.length <= max_chars or max_chars <= 3
+    return s
+  mut cut = max_chars - 1
+  while cut > 0 and (str_byte_at s cut) >= 128 and (str_byte_at s cut) < 192
+    cut -= 1
+  "${s[0 : cut]}…"

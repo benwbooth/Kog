@@ -1,0 +1,141 @@
+## Auto-ported from silence.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Chiptune rips often open with silence: the driver boots, waits out a
+## game's fade-in timer, or the song simply begins on a rest. Every
+## emulated format starts playing at its first sound instead.
+# use std::collections::VecDeque
+# use std::time::Duration
+# use rodio::source::SeekError
+# use rodio::{ChannelCount,Player,SampleRate,Source}
+## Below this a sample is silent (about -80 dBFS).
+# rs:silence.rs:12
+def SILENT -> f64
+  0.0001
+## Never skip more than this: a song that stays silent longer is quiet on
+## purpose, or not a song.
+# rs:silence.rs:15
+def LONGEST_SKIP -> Duration
+  rs_compat.Duration_from_secs 30
+## Append a decoded song that starts at its first sound.
+# rs:silence.rs:18
+def append_trimmed player:Player source:S -> i64
+  player.append (SkipLeadingSilence_new source)
+
+# rs:silence.rs:25
+struct SkipLeadingSilence
+  inner: S
+  pending: Array[f64]
+  skipped_frames: i64
+  searched: bool
+
+def SkipLeadingSilence_default -> SkipLeadingSilence
+  SkipLeadingSilence
+    pending: []
+    skipped_frames: 0
+    searched: false
+
+# --- impl SkipLeadingSilence[S] (rs:silence.rs:35) ---
+# rs:silence.rs:36
+def SkipLeadingSilence[S]_new inner:S -> SkipLeadingSilence[S]
+  SkipLeadingSilence[S]
+    inner: inner
+    pending: VecDeque_new
+    skipped_frames: 0
+    searched: false
+
+# rs:silence.rs:45
+def SkipLeadingSilence[S]_skipped self:SkipLeadingSilence[S] -> Duration
+  mut rate = u64_from self.inner.sample_rate.get
+  Duration_from_nanos (self.skipped_frames.saturating_mul 1000000000 / rate.rs_compat.max_i64 1)
+
+# rs:silence.rs:51
+def SkipLeadingSilence[S]_search inout self:SkipLeadingSilence[S] -> i64
+  self.searched = true
+  mut channels = (usize_from self.inner.channels.get).rs_compat.max_i64 1
+  mut rate = u64_from self.inner.sample_rate.get
+  mut limit = LONGEST_SKIP.as_secs * rate
+  mut frame = []
+  while true
+    frame.clear
+    for _ in 0..channels
+      _m0 = self.inner.next
+      match _m0
+        Some ->
+          mut sample = _m0.unwrap
+          frame.push sample
+        None -> break
+    if (frame.length < channels) or frame.any (fn (sample) = sample.abs >= SILENT)
+      self.pending.extend frame
+      return 0
+    self.skipped_frames += 1
+    if self.skipped_frames >= limit
+      self.pending.extend frame
+      return 0
+
+# --- impl SkipLeadingSilence[S] (rs:silence.rs:79) ---
+# type Item = f64
+# rs:silence.rs:82
+def SkipLeadingSilence[S]_next inout self:SkipLeadingSilence[S] -> Option[f64]
+  if not self.searched
+    self.search
+  self.pending.pop_front.or_else (fn () = self.inner.next)
+
+# rs:silence.rs:89
+def SkipLeadingSilence[S]_size_hint self:SkipLeadingSilence[S] -> Tuple[i64, Option[i64]]
+  [self.pending.length, None]
+
+# --- impl SkipLeadingSilence[S] (rs:silence.rs:94) ---
+# rs:silence.rs:95
+def SkipLeadingSilence[S]_current_span_len self:SkipLeadingSilence[S] -> Option[i64]
+  if self.pending.is_empty
+    self.inner.current_span_len
+  else
+    None
+
+# rs:silence.rs:103
+def SkipLeadingSilence[S]_channels self:SkipLeadingSilence[S] -> ChannelCount
+  self.inner.channels
+
+# rs:silence.rs:107
+def SkipLeadingSilence[S]_sample_rate self:SkipLeadingSilence[S] -> SampleRate
+  self.inner.sample_rate
+
+# rs:silence.rs:111
+def SkipLeadingSilence[S]_total_duration self:SkipLeadingSilence[S] -> Option[Duration]
+  self.inner.total_duration |> map (fn (total) = total.rs_compat.saturating_sub self.skipped)
+
+# rs:silence.rs:115
+def SkipLeadingSilence[S]_try_seek inout self:SkipLeadingSilence[S] position:Duration -> Result[i64, SeekError]
+  self.searched = true
+  self.pending.clear
+  self.inner.try_seek (position + self.skipped)
+
+# --- mod tests (rs:silence.rs:124) ---
+# use super::*
+# use rodio::buffer::SamplesBuffer
+# use std::num::NonZero
+# rs:silence.rs:130
+def playback_starts_at_the_first_sound_and_seeks_follow_it -> i64
+  mut rate = 1000
+  mut samples = array_repeat 0.0 (2 * 1500)
+  samples.extend [0.5, -0.5, 0.25, -0.25]
+  mut source = SamplesBuffer_new (NonZero_new 2).unwrap (NonZero_new rate).unwrap samples
+  mut trimmed = SkipLeadingSilence_new source
+  assert_eq_macro trimmed.next (Some 0.5)
+  assert_eq_macro trimmed.next (Some -0.5)
+  assert_eq_macro trimmed.skipped (rs_compat.Duration_from_millis 1500)
+  assert_eq_macro trimmed.total_duration (Some (rs_compat.Duration_from_millis 2))
+  (trimmed.try_seek (rs_compat.Duration_from_millis 1)).unwrap
+  assert_eq_macro trimmed.next (Some 0.25)
+
+# rs:silence.rs:145
+def a_song_that_starts_with_sound_is_untouched -> i64
+  mut source = SamplesBuffer_new (NonZero_new 1).unwrap (NonZero_new 1000).unwrap [0.3, 0.0, 0.2]
+  mut collected = SkipLeadingSilence_new source
+  assert_eq_macro collected [0.3, 0.0, 0.2]
+

@@ -1,0 +1,130 @@
+## Auto-ported from MmlGuide.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls
+# qml_import QtQuick . Layouts
+# qml:MmlGuide.qml:6 (ApplicationWindow)
+ui.Window
+  id = root
+  mut app: Any = None
+  title = qsTr("Kog MML Guide")
+  width = 1100
+  height = 760
+  minimumWidth = 560
+  minimumHeight = 360
+  color = "#10191f"
+  palette:
+    # qml:MmlGuide.qml:15 (KogPalette)
+    ui.KogPalette
+      window = "#10191f"
+      windowText = "#d7e6ed"
+      text = "#d7e6ed"
+      base = "#192832"
+      highlight = "#50c8ef"
+  mut chapters: Any = []
+  mut chapter: i64 = 0
+  onVisibleChanged = if(visible and chapters.length == = 0) { try { chapters = JSON.parse(app.mml_guide()) } catch(_) { chapters =[] } }
+  # qml:MmlGuide.qml:27 (Shortcut)
+  ui.Shortcut
+    sequence = "Escape"
+    onActivated = root.hide()
+  # qml:MmlGuide.qml:28 (Shortcut)
+  ui.Shortcut
+    sequences = ["Ctrl+PgDown", "Alt+Right"]
+    onActivated = root.chapter = Math.min(root.chapters.length - 1, root.chapter + 1)
+  # qml:MmlGuide.qml:29 (Shortcut)
+  ui.Shortcut
+    sequences = ["Ctrl+PgUp", "Alt+Left"]
+    onActivated = root.chapter = Math.max(0, root.chapter - 1)
+  # qml:MmlGuide.qml:30 (RowLayout)
+  ui.Row
+    anchors.fill = parent
+    spacing = 0
+    # qml:MmlGuide.qml:33 (ListView)
+    ui.List
+      id = contents
+      objectName = "mmlGuideChapters"
+      Layout.preferredWidth = 260
+      Layout.fillHeight = true
+      clip = true
+      model = root.chapters.length
+      currentIndex = root.chapter
+      header:
+        # qml:MmlGuide.qml:41 (Label)
+        ui.Label
+          width = contents.width
+          text = qsTr("Kog MML")
+          font.pixelSize = 20
+          font.bold = true
+          color = "#edf4f7"
+          padding = 16
+      delegate:
+        # qml:MmlGuide.qml:48 (ItemDelegate)
+        ui.ItemDelegate
+          mut index: i64 = None
+          width = contents.width
+          text = root.chapters[index].title
+          highlighted = index == = root.chapter
+          onClicked = root.chapter = index
+      ScrollBar.vertical:
+        # qml:MmlGuide.qml:55 (ScrollBar)
+        ui.ScrollBar
+    # qml:MmlGuide.qml:57 (Rectangle)
+    ui.Rect
+      Layout.fillHeight = true
+      width = 1
+      color = "#253944"
+    # qml:MmlGuide.qml:58 (ColumnLayout)
+    ui.Column
+      Layout.fillWidth = true
+      Layout.fillHeight = true
+      spacing = 0
+      # qml:MmlGuide.qml:62 (ScrollView)
+      ui.Scroll
+        id = page
+        Layout.fillWidth = true
+        Layout.fillHeight = true
+        contentWidth = availableWidth
+        # qml:MmlGuide.qml:67 (TextEdit)
+        ui.TextEdit
+          id = body
+          objectName = "mmlGuideText"
+          width = Math.min(page.availableWidth, 920)
+          leftPadding = 36
+          rightPadding = 36
+          topPadding = 24
+          bottomPadding = 36
+          readOnly = true
+          selectByMouse = true
+          wrapMode = TextEdit.Wrap
+          textFormat = TextEdit.RichText
+          color = "#dce3e8"
+          selectionColor = "#2e6f86"
+          font.pixelSize = 15
+          text = root.chapters.length ? root.chapters[root.chapter].html : ""
+          onTextChanged = page.ScrollBar.vertical.position = 0
+      # qml:MmlGuide.qml:87 (RowLayout)
+      ui.Row
+        Layout.fillWidth = true
+        Layout.margins = 10
+        # qml:MmlGuide.qml:90 (Button)
+        ui.Button
+          text = qsTr("‹ Previous")
+          enabled = root.chapter > 0
+          onClicked = root.chapter -= 1
+        # qml:MmlGuide.qml:95 (Item)
+        ui.Box
+          Layout.fillWidth = true
+        # qml:MmlGuide.qml:96 (Label)
+        ui.Label
+          text = root.chapters.length ? qsTr("%1 of %2").arg(root.chapter + 1).arg(root.chapters.length) : ""
+          color = "#a8bdc9"
+        # qml:MmlGuide.qml:100 (Item)
+        ui.Box
+          Layout.fillWidth = true
+        # qml:MmlGuide.qml:101 (Button)
+        ui.Button
+          text = qsTr("Next ›")
+          enabled = root.chapter < root.chapters.length - 1
+          onClicked = root.chapter += 1

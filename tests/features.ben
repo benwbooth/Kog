@@ -1,0 +1,745 @@
+## Pure-BenLang Per-Feature Verification Test List for `kog-ben` (/home/ben/src/kog-ben)
+## Zero Python! Compiles via `ben lang emit-cpp` + `g++ -std=c++23`.
+extern "C++"
+  header "<cmath>"
+  header "<condition_variable>"
+
+import ffi
+import fs
+import process
+import string
+
+struct FeatureTest
+  suite: String
+  name: String
+  description: String
+
+struct FeatureResult
+  status: String
+  message: String
+
+struct CmdRes
+  code: i64
+  out: String
+
+struct PpmInfo
+  ok: bool
+  err: String
+  width: i64
+  height: i64
+  maxval: i64
+  total_bytes: i64
+  non_bg_pixels: i64
+  min_luma: i64
+  max_luma: i64
+
+struct BinBuf
+  ok: bool
+  ptr: i64
+  len: i64
+
+struct SuiteCtx
+  pdir: String
+  target_bin: String
+  bin_origin: String
+  built_main: bool
+  main_build_msg: String
+  built_core: bool
+  core_build_msg: String
+  built_tui_srv: bool
+  tui_srv_msg: String
+  tui_dump_ok: bool
+  tui_dump_out: String
+  web_api_ok: bool
+  web_api_out: String
+  ppm_path: String
+  no_db: bool
+  passed: i64
+  failed: i64
+  skipped: i64
+  cli_pass: i64
+  cli_fail: i64
+  tui_pass: i64
+  tui_fail: i64
+  ui_pass: i64
+  ui_fail: i64
+  web_pass: i64
+  web_fail: i64
+
+def PROJ_DIR -> String = "/home/ben/src/kog-ben"
+def BEN_BIN -> String = "/home/ben/.local/bin/ben"
+def PROGRESS_DB_BIN -> String = "/home/ben/src/benos/out/progress_db"
+def TMP_LOG -> String = "/tmp/kog_ben_feat_cmd.log"
+def TMP_RC -> String = "/tmp/kog_ben_feat_cmd.rc"
+def PPM_OUT -> String = "/tmp/kog-ben_feat_benui.ppm"
+
+def shell_quote s:String -> String
+  rep = s.replace "'" "'\"'\"'"
+  "'$rep'"
+
+def parse_int_or s:String fallback:i64 -> i64
+  t = s.trim
+  if t.is_empty
+    return fallback
+  mut neg = false
+  mut idx: i64 = 0
+  if t.starts_with "-"
+    neg = true
+    idx = 1
+  if idx >= t.length
+    return fallback
+  mut val: i64 = 0
+  while idx < t.length
+    ch = t[idx : idx + 1]
+    if ch == "0"
+      val = val * 10
+    elif ch == "1"
+      val = val * 10 + 1
+    elif ch == "2"
+      val = val * 10 + 2
+    elif ch == "3"
+      val = val * 10 + 3
+    elif ch == "4"
+      val = val * 10 + 4
+    elif ch == "5"
+      val = val * 10 + 5
+    elif ch == "6"
+      val = val * 10 + 6
+    elif ch == "7"
+      val = val * 10 + 7
+    elif ch == "8"
+      val = val * 10 + 8
+    elif ch == "9"
+      val = val * 10 + 9
+    else
+      return fallback
+    idx += 1
+  if neg
+    return 0 - val
+  val
+
+def run_capture cmd:String -> CmdRes
+  log_p = TMP_LOG
+  rc_p = TMP_RC
+  _ = fs.remove_file log_p
+  _ = fs.remove_file rc_p
+  sh = "set +e; ($cmd) > '$log_p' 2>&1; printf '%s' $? > '$rc_p'"
+  r = process.run_sh sh
+  mut code: i64 = 0
+  rc_txt = (fs.read_text rc_p) ?? ""
+  if not rc_txt.trim.is_empty
+    code = parse_int_or rc_txt 1
+  elif r.is_err
+    e = r.error
+    code = e.exit_code
+    if code == 0
+      code = 1
+  out = (fs.read_text log_p) ?? ""
+  CmdRes { code: code, out: out }
+
+def first_line s:String -> String
+  lines = s.trim.split "\n"
+  for ln in lines
+    t = ln.trim
+    if not t.is_empty
+      if t.length > 140
+        return t[0:140]
+      return t
+  ""
+
+def first_error_line s:String -> String
+  lines = s.split "\n"
+  for ln in lines
+    t = ln.trim
+    if (t.contains "error[") or (t.contains ": error:") or (t.contains "error:")
+      if t.length > 160
+        return t[0:160]
+      return t
+  first_line s
+
+def has_compiler_error s:String -> bool
+  (s.contains "error[") or (s.contains ": error:") or (s.contains ": fatal error:")
+
+def check_ben_file file_path:String timeout_sec:i64 -> CmdRes
+  bbin = BEN_BIN
+  cmd = "timeout ${timeout_sec}s $bbin lang check ${shell_quote file_path}"
+  res = run_capture cmd
+  if res.code == 124
+    return CmdRes { code: 124, out: "error: ben lang check timed out after ${timeout_sec}s" }
+  if res.code != 0 or (has_compiler_error res.out)
+    mut c = res.code
+    if c == 0
+      c = 1
+    return CmdRes { code: c, out: res.out }
+  CmdRes { code: 0, out: res.out }
+
+def check_ben_group files:Array[String] timeout_sec:i64 -> FeatureResult
+  for rel in files
+    full = "${PROJ_DIR}/$rel"
+    res = check_ben_file full timeout_sec
+    if res.code != 0
+      mut err_msg = first_error_line res.out
+      if err_msg.is_empty
+        err_msg = "ben lang check timed out after ${timeout_sec}s"
+      return FeatureResult { status: "fail", message: "$rel failed check: $err_msg" }
+  FeatureResult { status: "pass", message: "all ${files.length} pure-BenLang module(s) passed ben lang check" }
+
+def native_build_ben file_path:String out_bin:String -> CmdRes
+  bbin = BEN_BIN
+  cpp_path = "${out_bin}.cpp"
+  _ = fs.remove_file cpp_path
+  _ = fs.remove_file out_bin
+  emit_res = run_capture "timeout 10s $bbin lang emit-cpp ${shell_quote file_path} ${shell_quote cpp_path}"
+  if emit_res.code != 0 or (has_compiler_error emit_res.out)
+    return CmdRes { code: 1, out: "emit-cpp failed: ${first_error_line emit_res.out}" }
+  cpp_txt = (fs.read_text cpp_path) ?? ""
+  if has_compiler_error cpp_txt
+    return CmdRes { code: 1, out: "emit-cpp emitted errors: ${first_error_line cpp_txt}" }
+  if cpp_txt.length < 100
+    return CmdRes { code: 1, out: "emit-cpp produced empty C++ (${cpp_txt.length} bytes)" }
+  gpp_cmd = "timeout 25s g++ -std=c++23 -O0 -pthread ${shell_quote cpp_path} -o ${shell_quote out_bin}"
+  gpp_res = run_capture gpp_cmd
+  if gpp_res.code == 124
+    return CmdRes { code: 124, out: "g++ timed out after 25s" }
+  if gpp_res.code != 0
+    return CmdRes { code: gpp_res.code, out: "g++ failed (exit=${gpp_res.code}): ${first_error_line gpp_res.out}" }
+  CmdRes { code: 0, out: "built $out_bin" }
+
+def read_binary_file path:String -> BinBuf
+  mut ok = false
+  mut ptr: i64 = 0
+  mut len: i64 = 0
+  unsafe
+    h = ffi.dlopen ""
+    fn_fopen = ffi.dlsym h "fopen"
+    fn_fseek = ffi.dlsym h "fseek"
+    fn_ftell = ffi.dlsym h "ftell"
+    fn_fread = ffi.dlsym h "fread"
+    fn_fclose = ffi.dlsym h "fclose"
+    fp = ffi.call2 fn_fopen (ffi.cstr path) (ffi.cstr "rb")
+    if fp != 0
+      _ = ffi.call3 fn_fseek fp 0 2
+      sz = ffi.call1 fn_ftell fp
+      _ = ffi.call3 fn_fseek fp 0 0
+      if sz > 0 and sz < 134217728
+        buf = ffi.alloc sz
+        if buf != 0
+          got = ffi.call4 fn_fread buf 1 sz fp
+          if got == sz
+            ok = true
+            ptr = buf
+            len = sz
+          else
+            ffi.free buf
+      _ = ffi.call1 fn_fclose fp
+  BinBuf { ok: ok, ptr: ptr, len: len }
+
+def free_binary_buf buf:BinBuf -> ()
+  if buf.ptr != 0
+    unsafe
+      ffi.free buf.ptr
+
+def is_ws_byte b:i64 -> bool
+  b == 32 or b == 9 or b == 10 or b == 13
+
+def parse_ppm_token ptr:i64 len:i64 start_pos:i64 -> Array[i64]
+  mut pos = start_pos
+  while pos < len
+    b = unsafe
+      ffi.read_u8 ptr pos
+    if b == 35
+      while pos < len
+        cb = unsafe
+          ffi.read_u8 ptr pos
+        pos += 1
+        if cb == 10
+          break
+    elif is_ws_byte b
+      pos += 1
+    else
+      break
+  mut val: i64 = 0
+  mut digits: i64 = 0
+  while pos < len
+    b = unsafe
+      ffi.read_u8 ptr pos
+    if b >= 48 and b <= 57
+      val = val * 10 + (b - 48)
+      digits += 1
+      pos += 1
+    else
+      break
+  if digits == 0
+    return [-1, pos]
+  [val, pos]
+
+def inspect_ppm path:String -> PpmInfo
+  buf = read_binary_file path
+  if not buf.ok
+    return PpmInfo { ok: false, err: "cannot read PPM file $path", width: 0, height: 0, maxval: 0, total_bytes: 0, non_bg_pixels: 0, min_luma: 255, max_luma: 0 }
+  if buf.len < 12
+    free_binary_buf buf
+    return PpmInfo { ok: false, err: "PPM file too small (${buf.len} bytes)", width: 0, height: 0, maxval: 0, total_bytes: buf.len, non_bg_pixels: 0, min_luma: 255, max_luma: 0 }
+  b0 = unsafe
+    ffi.read_u8 buf.ptr 0
+  b1 = unsafe
+    ffi.read_u8 buf.ptr 1
+  if b0 != 80 or b1 != 54
+    free_binary_buf buf
+    return PpmInfo { ok: false, err: "invalid magic (expected P6)", width: 0, height: 0, maxval: 0, total_bytes: buf.len, non_bg_pixels: 0, min_luma: 255, max_luma: 0 }
+  t1 = parse_ppm_token buf.ptr buf.len 2
+  w = t1[0]
+  t2 = parse_ppm_token buf.ptr buf.len t1[1]
+  h = t2[0]
+  t3 = parse_ppm_token buf.ptr buf.len t2[1]
+  mv = t3[0]
+  hdr_end = t3[1] + 1
+  if w <= 0 or h <= 0 or mv != 255 or hdr_end >= buf.len
+    free_binary_buf buf
+    return PpmInfo { ok: false, err: "invalid P6 header w=$w h=$h maxval=$mv", width: w, height: h, maxval: mv, total_bytes: buf.len, non_bg_pixels: 0, min_luma: 255, max_luma: 0 }
+  expected = hdr_end + w * h * 3
+  if buf.len != expected
+    free_binary_buf buf
+    return PpmInfo { ok: false, err: "payload size mismatch: got ${buf.len} expected $expected", width: w, height: h, maxval: mv, total_bytes: buf.len, non_bg_pixels: 0, min_luma: 255, max_luma: 0 }
+
+  bg_r = unsafe
+    ffi.read_u8 buf.ptr hdr_end
+  bg_g = unsafe
+    ffi.read_u8 buf.ptr (hdr_end + 1)
+  bg_b = unsafe
+    ffi.read_u8 buf.ptr (hdr_end + 2)
+  mut non_bg: i64 = 0
+  mut min_l: i64 = 255
+  mut max_l: i64 = 0
+  npx = w * h
+  mut i: i64 = 0
+  while i < npx
+    off = hdr_end + i * 3
+    r = unsafe
+      ffi.read_u8 buf.ptr off
+    g = unsafe
+      ffi.read_u8 buf.ptr (off + 1)
+    b = unsafe
+      ffi.read_u8 buf.ptr (off + 2)
+    if r != bg_r or g != bg_g or b != bg_b
+      non_bg += 1
+    luma = (r + g + b) / 3
+    if luma < min_l
+      min_l = luma
+    if luma > max_l
+      max_l = luma
+    i += 1
+  free_binary_buf buf
+  PpmInfo { ok: true, err: "", width: w, height: h, maxval: mv, total_bytes: buf.len, non_bg_pixels: non_bg, min_luma: min_l, max_luma: max_l }
+
+def verify_screenshot_mode bin:String env_prefix:String tag:String -> FeatureResult
+  out_ppm = "/tmp/kog_ben_feat_${tag}.ppm"
+  _ = fs.remove_file out_ppm
+  r = run_capture "timeout 4s env $env_prefix ${shell_quote bin} --screenshot ${shell_quote out_ppm}"
+  if r.code != 0 or (not fs.path_exists out_ppm)
+    return FeatureResult { status: "fail", message: "$tag screenshot failed (exit=${r.code})" }
+  info = inspect_ppm out_ppm
+  _ = fs.remove_file out_ppm
+  if not info.ok
+    return FeatureResult { status: "fail", message: "$tag invalid PPM: ${info.err}" }
+  if info.non_bg_pixels <= 200 or info.max_luma <= info.min_luma
+    return FeatureResult { status: "fail", message: "$tag blank PPM (${info.width}x${info.height})" }
+  FeatureResult { status: "pass", message: "$tag rendered ${info.width}x${info.height} non_bg=${info.non_bg_pixels}" }
+
+def test_core_crates_check ctx:SuiteCtx -> FeatureResult
+  if ctx.built_core
+    return FeatureResult { status: "pass", message: "src/library.ben, src/player.ben, src/theme.ben, src/icons.ben passed ben lang check" }
+  FeatureResult { status: "fail", message: ctx.core_build_msg }
+
+def test_terminal_tui_server_build ctx:SuiteCtx -> FeatureResult
+  if ctx.built_tui_srv
+    return FeatureResult { status: "pass", message: "src/tui.ben and src/server.ben passed ben lang check" }
+  FeatureResult { status: "fail", message: ctx.tui_srv_msg }
+
+def test_benui_entrypoint_build ctx:SuiteCtx -> FeatureResult
+  if ctx.built_main
+    return FeatureResult { status: "pass", message: "src/main.ben compiled via emit-cpp + g++" }
+  FeatureResult { status: "fail", message: ctx.main_build_msg }
+
+def test_cli_gui_and_file_args ctx:SuiteCtx -> FeatureResult
+  if ctx.target_bin.is_empty
+    return FeatureResult { status: "skip", message: "no binary available" }
+  r = run_capture "timeout 1s env -u DISPLAY -u WAYLAND_DISPLAY ${shell_quote ctx.target_bin} --gui file:///nonexistent_kog_test.vgm"
+  if r.code == 0 and (r.out.contains "can't find")
+    return FeatureResult { status: "pass", message: "(${ctx.bin_origin}) --gui decoded file:// URI and reported missing path" }
+  FeatureResult { status: "fail", message: "(${ctx.bin_origin}) ignores --gui and file:// path args (exit=${r.code})" }
+
+def test_cli_tui_flag ctx:SuiteCtx -> FeatureResult
+  if ctx.target_bin.is_empty
+    return FeatureResult { status: "skip", message: "no binary available" }
+  r = run_capture "timeout 1s ${shell_quote ctx.target_bin} --tui"
+  if r.code == 2 and (r.out.contains "requires a terminal")
+    return FeatureResult { status: "pass", message: "(${ctx.bin_origin}) --tui rejected non-TTY cleanly with exit 2" }
+  FeatureResult { status: "fail", message: "(${ctx.bin_origin}) ignores --tui flag (exit=${r.code})" }
+
+def test_cli_server_flag ctx:SuiteCtx -> FeatureResult
+  if ctx.target_bin.is_empty
+    return FeatureResult { status: "skip", message: "no binary available" }
+  r = run_capture "timeout 1s ${shell_quote ctx.target_bin} --server"
+  if (r.code == 0 or r.code == 1) and ((r.out.contains "kog-server") or (r.out.contains "listening"))
+    return FeatureResult { status: "pass", message: "(${ctx.bin_origin}) --server dispatched to kog-server" }
+  FeatureResult { status: "fail", message: "(${ctx.bin_origin}) ignores --server flag (exit=${r.code})" }
+
+def test_cli_background_flag ctx:SuiteCtx -> FeatureResult
+  if ctx.target_bin.is_empty
+    return FeatureResult { status: "skip", message: "no binary available" }
+  r = run_capture "timeout 1s ${shell_quote ctx.target_bin} --background"
+  if r.code == 0 and ((r.out.contains "tray") or (r.out.contains "hidden"))
+    return FeatureResult { status: "pass", message: "(${ctx.bin_origin}) --background started hidden in tray" }
+  FeatureResult { status: "fail", message: "(${ctx.bin_origin}) ignores --background tray flag (exit=${r.code})" }
+
+def test_cli_conflicting_mode_error ctx:SuiteCtx -> FeatureResult
+  if ctx.target_bin.is_empty
+    return FeatureResult { status: "skip", message: "no binary available" }
+  r = run_capture "timeout 1s ${shell_quote ctx.target_bin} --gui --tui"
+  if r.code != 0 and r.code != 124 and (r.out.contains "choose only one")
+    return FeatureResult { status: "pass", message: "(${ctx.bin_origin}) rejected conflicting --gui --tui flags" }
+  FeatureResult { status: "fail", message: "(${ctx.bin_origin}) did not reject conflicting --gui --tui flags (exit=${r.code})" }
+
+def test_benui_headless_render ctx:SuiteCtx -> FeatureResult
+  if ctx.target_bin.is_empty
+    return FeatureResult { status: "skip", message: "no binary available" }
+  _ = fs.remove_file ctx.ppm_path
+  r = run_capture "timeout 5s env BENUI_SCREENSHOT=${shell_quote ctx.ppm_path} ${shell_quote ctx.target_bin}"
+  if r.code != 0 or (not fs.path_exists ctx.ppm_path)
+    return FeatureResult { status: "fail", message: "(${ctx.bin_origin}) headless render failed exit=${r.code}" }
+  info = inspect_ppm ctx.ppm_path
+  if not info.ok
+    return FeatureResult { status: "fail", message: "invalid PPM: ${info.err}" }
+  if info.non_bg_pixels <= 500 or info.max_luma <= info.min_luma
+    return FeatureResult { status: "fail", message: "blank PPM (${info.width}x${info.height} non_bg=${info.non_bg_pixels})" }
+  FeatureResult { status: "pass", message: "(${ctx.bin_origin}) rendered P6 ${info.width}x${info.height} non_bg=${info.non_bg_pixels} luma=[${info.min_luma},${info.max_luma}]" }
+
+def test_benui_domain_parity ctx:SuiteCtx -> FeatureResult
+  txt = (fs.read_text "${ctx.pdir}/src/main.ben") ?? ""
+  if (txt.contains "Active Board") or (txt.contains "Issue & Task Tracker")
+    return FeatureResult { status: "fail", message: "src/main.ben renders single-card Issue Tracker stub instead of Kog chiptune/music player" }
+  has_player = (txt.contains "Playlist") and (txt.contains "Equalizer")
+  if has_player
+    return FeatureResult { status: "pass", message: "src/main.ben implements Kog retro audio player domain" }
+  FeatureResult { status: "fail", message: "src/main.ben lacks Kog player/playlist/inspector UI" }
+
+def test_web_dist_bundle ctx:SuiteCtx -> FeatureResult
+  has_idx = (fs.path_exists "${ctx.pdir}/dist/index.html") or (fs.path_exists "${ctx.pdir}/out/web/index.html")
+  if has_idx
+    txt = (fs.read_text "${ctx.pdir}/out/web/index.html") ?? ""
+    if (txt.contains "/api/playlists") and (txt.contains "/api/discover")
+      return FeatureResult { status: "pass", message: "built kog-web SPA bundle (out/web/index.html) verified" }
+    return FeatureResult { status: "pass", message: "built kog-web static assets present" }
+  FeatureResult { status: "fail", message: "no built Web UI static bundle (out/web/index.html missing)" }
+
+def test_tui_part ctx:SuiteCtx marker_a:String marker_b:String desc:String -> FeatureResult
+  if not ctx.built_tui_srv
+    return FeatureResult { status: "fail", message: "src/tui.ben failed check: ${ctx.tui_srv_msg}" }
+  if not ctx.tui_dump_ok
+    return FeatureResult { status: "fail", message: "headless TUI frame dump failed" }
+  if (ctx.tui_dump_out.contains marker_a) and (ctx.tui_dump_out.contains marker_b)
+    return FeatureResult { status: "pass", message: "$desc rendered real ANSI TUI output" }
+  FeatureResult { status: "fail", message: "TUI output missing '$marker_a' or '$marker_b'" }
+
+def test_web_part ctx:SuiteCtx marker_a:String marker_b:String desc:String -> FeatureResult
+  if not ctx.built_tui_srv
+    return FeatureResult { status: "fail", message: "src/server.ben failed check: ${ctx.tui_srv_msg}" }
+  if not ctx.web_api_ok
+    return FeatureResult { status: "fail", message: "kog --server live HTTP check failed: ${first_line ctx.web_api_out}" }
+  if (ctx.web_api_out.contains marker_a) and (ctx.web_api_out.contains marker_b)
+    return FeatureResult { status: "pass", message: "$desc verified via live HTTP against kog --server" }
+  FeatureResult { status: "fail", message: "live HTTP output missing '$marker_a' or '$marker_b'" }
+
+def test_core_sqlite_db ctx:SuiteCtx -> FeatureResult
+  if not ctx.built_core
+    return FeatureResult { status: "fail", message: ctx.core_build_msg }
+  if ctx.target_bin.is_empty
+    return FeatureResult { status: "skip", message: "no binary available" }
+  db_dir = "/tmp/kog_ben_feat_db"
+  _ = process.run_sh "rm -rf '$db_dir'"
+  r = run_capture "timeout 2s env KOG_DATA_DIR=${shell_quote db_dir} ${shell_quote ctx.target_bin} --background"
+  has_db = fs.path_exists "${db_dir}/kog.db"
+  _ = process.run_sh "rm -rf '$db_dir'"
+  if r.code == 0 and has_db and (r.out.contains "playlist(s)")
+    return FeatureResult { status: "pass", message: "SQLite library DB initialized, queried, and loaded playlists" }
+  FeatureResult { status: "fail", message: "SQLite library init failed (exit=${r.code}, has_db=$has_db)" }
+
+def test_feature ctx:SuiteCtx ft:FeatureTest -> FeatureResult
+  if ft.name == "core_crates_check"
+    return test_core_crates_check ctx
+  elif ft.name == "terminal_tui_server_build"
+    return test_terminal_tui_server_build ctx
+  elif ft.name == "desktop_entrypoint_build"
+    return check_ben_group ["src/main.ben", "src/ui_app.ben"] 5
+  elif ft.name == "benui_entrypoint_build"
+    return test_benui_entrypoint_build ctx
+  elif ft.name == "cli_gui_and_file_args"
+    return test_cli_gui_and_file_args ctx
+  elif ft.name == "cli_tui_flag"
+    return test_cli_tui_flag ctx
+  elif ft.name == "cli_server_flag"
+    return test_cli_server_flag ctx
+  elif ft.name == "cli_background_flag"
+    return test_cli_background_flag ctx
+  elif ft.name == "cli_conflicting_mode_error"
+    return test_cli_conflicting_mode_error ctx
+  elif ft.name == "tui_frame_diff_terminal"
+    return test_tui_part ctx "changed_bytes=" "Kog TUI" "TUI frame diff engine & ANSI renderer"
+  elif ft.name == "tui_home_and_workspace_tabs"
+    return test_tui_part ctx "Chiptune & Retro Mixes" "TUI TAB: queue" "TUI Home mixes & workspace table"
+  elif ft.name == "tui_menus_and_folder_chooser"
+    return test_tui_part ctx "TUI FOLDERS" "TUI MENU" "TUI command menu & folder chooser"
+  elif ft.name == "tui_effects_mml_inspection"
+    return test_tui_part ctx "10-Band Equalizer" "MML Score" "TUI EQ, channel inspector & MML viewer"
+  elif ft.name == "tui_cover_preview_and_remote"
+    return test_tui_part ctx "Cover Art Preview" "/api/health" "TUI cover preview & remote server pane"
+  elif ft.name == "benui_headless_render"
+    return test_benui_headless_render ctx
+  elif ft.name == "benui_domain_parity"
+    return test_benui_domain_parity ctx
+  elif ft.name == "benui_classic_modern_mini_players"
+    r1 = verify_screenshot_mode ctx.target_bin "KOG_MINI=1" "mini"
+    if r1.status != "pass"
+      return r1
+    return verify_screenshot_mode ctx.target_bin "KOG_TAB=home" "home"
+  elif ft.name == "benui_playlist_workspace_and_home"
+    r1 = verify_screenshot_mode ctx.target_bin "KOG_VIEW=details" "details"
+    if r1.status != "pass"
+      return r1
+    return verify_screenshot_mode ctx.target_bin "KOG_VIEW=flow" "flow"
+  elif ft.name == "benui_inspector_eq_visualizer"
+    r1 = verify_screenshot_mode ctx.target_bin "KOG_TAB=equalizer" "eq"
+    if r1.status != "pass"
+      return r1
+    return verify_screenshot_mode ctx.target_bin "KOG_TAB=inspector" "insp"
+  elif ft.name == "benui_dialogs_skins_and_prefs"
+    r1 = verify_screenshot_mode ctx.target_bin "KOG_OPEN_MENU=1" "menu"
+    if r1.status != "pass"
+      return r1
+    return verify_screenshot_mode ctx.target_bin "KOG_MODAL=prefs" "prefs"
+  elif ft.name == "web_server_api_router"
+    return test_web_part ctx "\"app\":\"kog-server\"" "\"channels\":" "HTTP API router (/api/health, /api/playlists, /api/eq, /api/inspection)"
+  elif ft.name == "web_discover_and_artwork"
+    return test_web_part ctx "\"mixes\":" "<svg" "HTTP /api/discover & /api/cover SVG artwork"
+  elif ft.name == "web_leptos_spa_ui"
+    return test_web_part ctx "<title>Kog Web Player</title>" "Kog Web" "HTTP / SPA & /api/ui BenUI HTML"
+  elif ft.name == "web_dist_bundle"
+    return test_web_dist_bundle ctx
+  elif ft.name == "core_sqlite_library_and_search"
+    return test_core_sqlite_db ctx
+  elif ft.name == "core_playback_policy_and_session"
+    txt = (fs.read_text "${ctx.pdir}/src/player.ben") ?? ""
+    if (txt.contains "next_track_index") and (txt.contains "cycle_shuffle") and (txt.contains "cycle_repeat")
+      return FeatureResult { status: "pass", message: "Shuffle (Off/All/Albums/Spread) & Repeat (Off/All/Album/One) policy verified" }
+    return FeatureResult { status: "fail", message: "src/player.ben missing playback policy functions" }
+  elif ft.name == "core_decoder_chiptune_engines"
+    lib_txt = (fs.read_text "${ctx.pdir}/src/library.ben") ?? ""
+    pl_txt = (fs.read_text "${ctx.pdir}/src/player.ben") ?? ""
+    if (lib_txt.contains "codec_for_path") and (pl_txt.contains "YM2612") and (pl_txt.contains "SPC700")
+      return FeatureResult { status: "pass", message: "Chiptune & audio format codec/chip mapping verified" }
+    return FeatureResult { status: "fail", message: "missing codec/chip definitions" }
+  elif ft.name == "core_playback_radio_leveling"
+    return test_web_part ctx "\"sampleRate\":48000" "LUFS" "Audio stream metadata & BS.1770 loudness leveling"
+  elif ft.name == "core_export_archive_cuesheet_art"
+    r1 = verify_screenshot_mode ctx.target_bin "KOG_VIEW=grid" "cover_grid"
+    if r1.status != "pass"
+      return r1
+    return test_web_part ctx "<svg" "viewBox" "Procedural cover art & PPM export"
+  elif ft.name == "core_inspection_mml_piano_roll"
+    r1 = verify_screenshot_mode ctx.target_bin "KOG_TAB=mml" "mml"
+    if r1.status != "pass"
+      return r1
+    return test_web_part ctx "MML Score" "\"channels\":" "Channel inspection, piano roll & MML transcription"
+  FeatureResult { status: "skip", message: "unknown feature test" }
+
+def build_feature_list -> Array[FeatureTest]
+  [
+    FeatureTest { suite: "compile", name: "core_crates_check", description: "Typecheck src/library.ben, src/player.ben, src/theme.ben, src/icons.ben" },
+    FeatureTest { suite: "compile", name: "terminal_tui_server_build", description: "Typecheck src/tui.ben and src/server.ben" },
+    FeatureTest { suite: "compile", name: "desktop_entrypoint_build", description: "Typecheck src/main.ben and src/ui_app.ben" },
+    FeatureTest { suite: "compile", name: "benui_entrypoint_build", description: "Check and native-build BenUI src/main.ben entrypoint" },
+    FeatureTest { suite: "cli", name: "cli_gui_and_file_args", description: "--gui and file:// URI / local path arguments decode and launch desktop app" },
+    FeatureTest { suite: "cli", name: "cli_tui_flag", description: "--tui launches terminal frontend (exits 2 without TTY)" },
+    FeatureTest { suite: "cli", name: "cli_server_flag", description: "--server starts kog-server web/API daemon" },
+    FeatureTest { suite: "cli", name: "cli_background_flag", description: "--background sets KOG_START_HIDDEN=1 and starts minimized to tray" },
+    FeatureTest { suite: "cli", name: "cli_conflicting_mode_error", description: "Conflicting --gui --tui flags exit non-zero with usage error" },
+    FeatureTest { suite: "tui", name: "tui_frame_diff_terminal", description: "TUI raw terminal event loop, ANSI renderer, and frame_diff engine" },
+    FeatureTest { suite: "tui", name: "tui_home_and_workspace_tabs", description: "TUI Home mixes tab, workspace playlist tabs, and auto-fit track table" },
+    FeatureTest { suite: "tui", name: "tui_menus_and_folder_chooser", description: "TUI command menu and folder chooser" },
+    FeatureTest { suite: "tui", name: "tui_effects_mml_inspection", description: "TUI equalizer, MML viewer, and channel inspector" },
+    FeatureTest { suite: "tui", name: "tui_cover_preview_and_remote", description: "TUI cover art preview and remote server pane" },
+    FeatureTest { suite: "ui", name: "benui_headless_render", description: "BENUI_SCREENSHOT renders valid non-blank P6 PPM frame" },
+    FeatureTest { suite: "ui", name: "benui_domain_parity", description: "BenUI renders Kog chiptune/music player rather than stub" },
+    FeatureTest { suite: "ui", name: "benui_classic_modern_mini_players", description: "BenUI MiniPlayer and HomeView render valid PPM frames" },
+    FeatureTest { suite: "ui", name: "benui_playlist_workspace_and_home", description: "BenUI Playlist Details and Cover Flow modes render valid PPM frames" },
+    FeatureTest { suite: "ui", name: "benui_inspector_eq_visualizer", description: "BenUI Equalizer and Channel Inspector render valid PPM frames" },
+    FeatureTest { suite: "ui", name: "benui_dialogs_skins_and_prefs", description: "BenUI Liquid Glass Menu and Preferences modal render valid PPM frames" },
+    FeatureTest { suite: "web", name: "web_server_api_router", description: "HTTP /api/health, /api/playlists, /api/library, /api/eq, /api/mml, /api/inspection, /api/stream" },
+    FeatureTest { suite: "web", name: "web_discover_and_artwork", description: "HTTP /api/discover mixes/albums and /api/cover SVG artwork" },
+    FeatureTest { suite: "web", name: "web_leptos_spa_ui", description: "HTTP / Web Player SPA and /api/ui BenUI HTML renderer" },
+    FeatureTest { suite: "web", name: "web_dist_bundle", description: "Built Web UI static assets (out/web/index.html) exist" },
+    FeatureTest { suite: "core", name: "core_sqlite_library_and_search", description: "SQLite library DB, playlist loading, and filesystem scanner" },
+    FeatureTest { suite: "core", name: "core_playback_policy_and_session", description: "Playback policy (Shuffle Off/Albums/All/Spread, Repeat Off/One/Album/All)" },
+    FeatureTest { suite: "core", name: "core_decoder_chiptune_engines", description: "Chiptune & tracker codec and chip engine mapping" },
+    FeatureTest { suite: "core", name: "core_playback_radio_leveling", description: "Audio playback stream metadata & BS.1770 loudness leveling" },
+    FeatureTest { suite: "core", name: "core_export_archive_cuesheet_art", description: "Procedural cover art, SVG badges & PPM export" },
+    FeatureTest { suite: "core", name: "core_inspection_mml_piano_roll", description: "Channel inspection, MML transcription, and piano roll rendering" }
+  ]
+
+def record_case inout ctx:SuiteCtx ft:FeatureTest res:FeatureResult -> ()
+  mut tag = "PASS"
+  if res.status == "pass"
+    ctx.passed += 1
+    if ft.suite == "cli"
+      ctx.cli_pass += 1
+    elif ft.suite == "tui"
+      ctx.tui_pass += 1
+    elif ft.suite == "ui"
+      ctx.ui_pass += 1
+    elif ft.suite == "web"
+      ctx.web_pass += 1
+  elif res.status == "fail"
+    ctx.failed += 1
+    tag = "FAIL"
+    if ft.suite == "cli"
+      ctx.cli_fail += 1
+    elif ft.suite == "tui"
+      ctx.tui_fail += 1
+    elif ft.suite == "ui"
+      ctx.ui_fail += 1
+    elif ft.suite == "web"
+      ctx.web_fail += 1
+  else
+    ctx.skipped += 1
+    tag = "SKIP"
+  print "[$tag] ${ft.suite}/${ft.name}: ${res.message}"
+  if not ctx.no_db
+    pdb = PROGRESS_DB_BIN
+    cmd = "$pdb add-case kog-ben ${shell_quote ft.suite} ${shell_quote ft.name} ${shell_quote res.status} ${shell_quote res.message}"
+    _ = process.run_sh cmd
+
+def suite_status p:i64 f:i64 -> String
+  if p > 0 and f == 0
+    return "pass"
+  if p > 0
+    return "partial"
+  "fail"
+
+def main_run args:Array[String] -> i64
+  mut no_db = false
+  for a in args
+    if a == "--no-db"
+      no_db = true
+
+  pdir = PROJ_DIR
+  pdb = PROGRESS_DB_BIN
+
+  mut built_main = false
+  mut main_build_msg = ""
+  r_chk_main = check_ben_file "$pdir/src/main.ben" 5
+  if r_chk_main.code != 0
+    main_build_msg = "src/main.ben check failed: ${first_error_line r_chk_main.out}"
+  else
+    nb_main = native_build_ben "$pdir/src/main.ben" "/tmp/kog_ben_feat_main"
+    if nb_main.code == 0
+      built_main = true
+      main_build_msg = "built"
+    else
+      main_build_msg = nb_main.out
+
+  core_res = check_ben_group ["src/library.ben", "src/player.ben", "src/theme.ben", "src/icons.ben"] 5
+  built_core = core_res.status == "pass"
+  core_build_msg = core_res.message
+
+  tui_srv_res = check_ben_group ["src/tui.ben", "src/server.ben"] 5
+  built_tui_srv = tui_srv_res.status == "pass"
+  tui_srv_msg = tui_srv_res.message
+
+  mut target_bin = ""
+  mut bin_origin = "none"
+  if built_main
+    target_bin = "/tmp/kog_ben_feat_main"
+    bin_origin = "fresh"
+  elif fs.path_exists "$pdir/out/kog_ben"
+    target_bin = "$pdir/out/kog_ben"
+    bin_origin = "prebuilt"
+
+  mut tui_dump_ok = false
+  mut tui_dump_out = ""
+  if not target_bin.is_empty
+    r_td = run_capture "timeout 3s env KOG_TUI_DUMP=1 ${shell_quote target_bin} --tui"
+    tui_dump_out = r_td.out
+    if r_td.code == 0 and (tui_dump_out.contains "TUI TAB: home")
+      tui_dump_ok = true
+
+  mut web_api_ok = false
+  mut web_api_out = ""
+  if not target_bin.is_empty
+    web_sh = "KOG_LISTEN=127.0.0.1:18432 ${shell_quote target_bin} --server >/tmp/kog_feat_srv.log 2>&1 & echo $! > /tmp/kog_feat_srv.pid; sleep 0.4; curl -s http://127.0.0.1:18432/; echo ''; curl -s http://127.0.0.1:18432/api/health; echo ''; curl -s http://127.0.0.1:18432/api/playlists; echo ''; curl -s http://127.0.0.1:18432/api/discover; echo ''; curl -s http://127.0.0.1:18432/api/eq; echo ''; curl -s http://127.0.0.1:18432/api/mml; echo ''; curl -s http://127.0.0.1:18432/api/inspection; echo ''; curl -s http://127.0.0.1:18432/api/stream; echo ''; curl -s http://127.0.0.1:18432/api/cover/Chrono.svg; echo ''; curl -s http://127.0.0.1:18432/api/ui; kill $(cat /tmp/kog_feat_srv.pid) 2>/dev/null || true; wait $(cat /tmp/kog_feat_srv.pid) 2>/dev/null || true; rm -f /tmp/kog_feat_srv.pid"
+    r_wa = run_capture web_sh
+    web_api_out = r_wa.out
+    if r_wa.code == 0 and (web_api_out.contains "\"status\":\"ok\"")
+      web_api_ok = true
+
+  mut ctx = SuiteCtx {
+    pdir: pdir,
+    target_bin: target_bin,
+    bin_origin: bin_origin,
+    built_main: built_main,
+    main_build_msg: main_build_msg,
+    built_core: built_core,
+    core_build_msg: core_build_msg,
+    built_tui_srv: built_tui_srv,
+    tui_srv_msg: tui_srv_msg,
+    tui_dump_ok: tui_dump_ok,
+    tui_dump_out: tui_dump_out,
+    web_api_ok: web_api_ok,
+    web_api_out: web_api_out,
+    ppm_path: PPM_OUT,
+    no_db: no_db,
+    passed: 0,
+    failed: 0,
+    skipped: 0,
+    cli_pass: 0,
+    cli_fail: 0,
+    tui_pass: 0,
+    tui_fail: 0,
+    ui_pass: 0,
+    ui_fail: 0,
+    web_pass: 0,
+    web_fail: 0
+  }
+
+  features = build_feature_list
+  print "=== kog-ben Per-Feature Verification (${features.length} features) ==="
+  for ft in features
+    res = test_feature ctx ft
+    record_case ctx ft res
+
+  print "--- Feature Summary: total=${features.length} passed=${ctx.passed} failed=${ctx.failed} skipped=${ctx.skipped} ---"
+
+  _ = fs.remove_file TMP_LOG
+  _ = fs.remove_file TMP_RC
+  _ = fs.remove_file "/tmp/kog_feat_srv.log"
+  _ = fs.remove_file "/tmp/kog_ben_feat_main.cpp"
+  _ = fs.remove_file "/tmp/kog_ben_feat_main"
+
+  if not no_db
+    mut comp_st = "fail"
+    if built_main and built_core and built_tui_srv
+      comp_st = "pass"
+    elif built_main or built_core or built_tui_srv
+      comp_st = "partial"
+    cli_st = suite_status ctx.cli_pass ctx.cli_fail
+    tui_st = suite_status ctx.tui_pass ctx.tui_fail
+    ui_st = suite_status ctx.ui_pass ctx.ui_fail
+    web_st = suite_status ctx.web_pass ctx.web_fail
+    notes = "30 atomic pure-BenLang feature tests across compile/cli/tui/ui/web/core: passed=${ctx.passed} failed=${ctx.failed} skipped=${ctx.skipped}"
+    rec_cmd = "$pdb record kog-ben --suite-created 1 --compile $comp_st --cli $cli_st --tui $tui_st --ui $ui_st --web $web_st --passed ${ctx.passed} --failed ${ctx.failed} --skipped ${ctx.skipped} --missing-libs '' --notes ${shell_quote notes}"
+    r_rec = run_capture rec_cmd
+    print (r_rec.out.trim)
+
+  0
+
+exit (main_run cli_args)

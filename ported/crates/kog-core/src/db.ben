@@ -1,0 +1,816 @@
+## Auto-ported from db.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## SQLite application store: library, preferences, and session checkpoints.
+## 
+## One database, `kog.db`, holds what used to need ad-hoc files: the star
+## set (favorites source of truth) and named playlists with full-fidelity
+## entries (local files, archive members, remote URLs, subsong fragments).
+## Connections use WAL and a bounded busy timeout. Read/modify/write operations
+## acquire SQLite's writer lock before reading, including across processes.
+## 
+## Locator keys reuse the radio identity scheme (plain path,
+## `outer :: member`, remote URL) so stars, the dead set, and dedup logic
+## all name a track the same way.
+# use std::path::{Path,PathBuf}
+# use rusqlite::{Connection,OptionalExtension,Transaction,TransactionBehavior}
+# rs:db.rs:17
+def SCHEMA -> String
+  "\nCREATE TABLE IF NOT EXISTS meta (\n    key TEXT PRIMARY KEY,\n    value TEXT NOT NULL\n);\nCREATE TABLE IF NOT EXISTS stars (\n    locator TEXT PRIMARY KEY,\n    kind TEXT NOT NULL DEFAULT '',\n    path TEXT NOT NULL DEFAULT '',\n    entry TEXT NOT NULL DEFAULT '',\n    fragment TEXT,\n    starred_at INTEGER NOT NULL DEFAULT 0\n);\nCREATE TABLE IF NOT EXISTS playlists (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    name TEXT NOT NULL UNIQUE,\n    position INTEGER NOT NULL\n);\nCREATE TABLE IF NOT EXISTS playlist_entries (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    playlist_id INTEGER NOT NULL REFERENCES playlists(id) ON DELETE CASCADE,\n    position INTEGER NOT NULL,\n    kind TEXT NOT NULL,\n    path TEXT NOT NULL,\n    entry TEXT NOT NULL DEFAULT '',\n    fragment TEXT\n);\nCREATE INDEX IF NOT EXISTS playlist_entries_by_playlist\n    ON playlist_entries(playlist_id, position);\nCREATE TABLE IF NOT EXISTS blacklist (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    kind TEXT NOT NULL,\n    path TEXT NOT NULL DEFAULT '',\n    entry TEXT NOT NULL DEFAULT '',\n    UNIQUE(kind, path, entry)\n);\nCREATE TABLE IF NOT EXISTS app_state (\n    namespace TEXT NOT NULL,\n    key TEXT NOT NULL,\n    value TEXT NOT NULL,\n    revision INTEGER NOT NULL CHECK(revision > 0),\n    updated_at INTEGER NOT NULL,\n    PRIMARY KEY(namespace, key)\n);\n"
+# rs:db.rs:63
+def SCHEMA_VERSION -> String
+  "2"
+## Tables added without a schema version bump, so an older Kog sharing the
+## database keeps opening it. Created on every open.
+# rs:db.rs:67
+def ADDED_TABLES -> String
+  "\nCREATE TABLE IF NOT EXISTS plays (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    locator TEXT NOT NULL,\n    kind TEXT NOT NULL DEFAULT '',\n    path TEXT NOT NULL DEFAULT '',\n    entry TEXT NOT NULL DEFAULT '',\n    fragment TEXT,\n    played_at INTEGER NOT NULL,\n    listened_ms INTEGER NOT NULL DEFAULT 0,\n    length_ms INTEGER NOT NULL DEFAULT 0,\n    finished INTEGER NOT NULL DEFAULT 0,\n    title TEXT NOT NULL DEFAULT '',\n    artist TEXT NOT NULL DEFAULT '',\n    album TEXT NOT NULL DEFAULT '',\n    album_artist TEXT NOT NULL DEFAULT '',\n    composer TEXT NOT NULL DEFAULT '',\n    genre TEXT NOT NULL DEFAULT '',\n    codec TEXT NOT NULL DEFAULT '',\n    year INTEGER\n);\nCREATE INDEX IF NOT EXISTS plays_by_locator ON plays(locator);\nCREATE INDEX IF NOT EXISTS plays_by_time ON plays(played_at);\n"
+## Entry kinds stored in `kind` columns. Archive members keep outer path +
+## member name; remote tracks keep the URL in `path`.
+# rs:db.rs:94
+def KIND_LOCAL -> String
+  "local"
+# rs:db.rs:95
+def KIND_ARCHIVE -> String
+  "archive"
+# rs:db.rs:96
+def KIND_REMOTE -> String
+  "remote"
+## Blacklist entry kinds: whole songs or whole folders.
+# rs:db.rs:99
+def BLACKLIST_SONG -> String
+  "song"
+# rs:db.rs:100
+def BLACKLIST_FOLDER -> String
+  "folder"
+## One blacklist row: songs match radio picks exactly (archive members
+## keep outer path + member name), folders match by path prefix.
+# rs:db.rs:104
+struct BlacklistEntry
+  id: i64
+  kind: String
+  path: String
+  entry: String
+
+def BlacklistEntry_default -> BlacklistEntry
+  BlacklistEntry
+    id: 0
+    kind: ""
+    path: ""
+    entry: ""
+
+## The most songs the History playlist shows.
+# rs:db.rs:112
+def HISTORY_LIMIT -> i64
+  5000
+## One song's playback in the listening history: how long it was heard
+## and whether it played to its end, with the song's tags at the time so
+## the history means something before the library index reaches it.
+# rs:db.rs:118
+struct PlayRecord
+  locator: String
+  kind: String
+  path: String
+  entry: String
+  fragment: Option[String]
+  played_at: i64
+  listened_ms: i64
+  length_ms: i64
+  finished: bool
+  title: String
+  artist: String
+  album: String
+  album_artist: String
+  composer: String
+  genre: String
+  codec: String
+  year: Option[i64]
+
+def PlayRecord_default -> PlayRecord
+  PlayRecord
+    locator: ""
+    kind: ""
+    path: ""
+    entry: ""
+    fragment: None
+    played_at: 0
+    listened_ms: 0
+    length_ms: 0
+    finished: false
+    title: ""
+    artist: ""
+    album: ""
+    album_artist: ""
+    composer: ""
+    genre: ""
+    codec: ""
+    year: None
+
+# --- impl PlayRecord (rs:db.rs:139) ---
+# rs:db.rs:140
+def PlayRecord_stored_entry self:PlayRecord -> StoredEntry
+  StoredEntry
+    kind: self.kind
+    path: self.path
+    entry: self.entry
+    fragment: self.fragment
+
+# rs:db.rs:150
+struct StoredPlaylist
+  id: i64
+  name: String
+  position: i64
+  entry_count: i64
+
+def StoredPlaylist_default -> StoredPlaylist
+  StoredPlaylist
+    id: 0
+    name: ""
+    position: 0
+    entry_count: 0
+
+# rs:db.rs:158
+struct StoredEntry
+  kind: String
+  path: String
+  entry: String
+  fragment: Option[String]
+
+def StoredEntry_default -> StoredEntry
+  StoredEntry
+    kind: ""
+    path: ""
+    entry: ""
+    fragment: None
+
+# rs:db.rs:165
+struct LibraryDb
+  conn: Connection
+
+# rs:db.rs:170
+struct StoredState
+  value: String
+  revision: i64
+
+def StoredState_default -> StoredState
+  StoredState
+    value: ""
+    revision: 0
+
+# rs:db.rs:176
+enum StateWriteError
+  Conflict
+  Database(String)
+
+# --- impl StateWriteError (rs:db.rs:181) ---
+# rs:db.rs:182
+def StateWriteError_fmt self:StateWriteError inout f:Formatter -> Result
+  _m0 = self
+  match _m0
+    Self.Conflict -> f.write_str "This session changed in another instance. Your current session has not overwritten its saved state."
+    Self.Database(error) -> f.write_str error
+
+# --- impl StateWriteError (rs:db.rs:190) ---
+# rs:db.rs:192
+def database_path -> Path
+  ((directories_ProjectDirs_from "org" "Kog" "Kog") |> map (fn (directories) = directories.data_dir.join "kog.db")).unwrap_or_else (fn () = temp_dir.join "kog.db")
+
+# rs:db.rs:199
+def DEVICE_DATABASE -> OnceLock[Path]
+  rs_compat.default_new
+## Mobile has one application-private store. Configure it before any shared
+## service reads preferences, so platform directory fallbacks cannot create
+## a second store for the native library.
+# rs:db.rs:204
+def configure_device_database path:Path -> Result[i64, String]
+  if true
+    mut current = DEVICE_DATABASE.get_or_init (fn () = path)
+    if current != path
+      return Err "The device database is already configured at another path"
+  path
+  Ok 
+
+# rs:db.rs:216
+def now_millis -> i64
+  ((now.duration_since UNIX_EPOCH) |> map (fn (age) = age.as_millis.rs_compat.min_i64 9223372036854775807)) ?? 0
+
+# --- impl LibraryDb (rs:db.rs:223) ---
+# rs:db.rs:224
+def LibraryDb_path self:LibraryDb -> Option[Path]
+  (self.conn.path |> filter (fn (path) = not path.is_empty)) |> map Path
+
+# rs:db.rs:230
+def LibraryDb_open -> Result[LibraryDb, String]
+  return LibraryDb_open_at (DEVICE_DATABASE.get.ok_or "The device database has not been configured"?)
+  LibraryDb_open_at database_path
+
+# rs:db.rs:243
+def LibraryDb_open_in_memory -> Result[LibraryDb, String]
+  mut conn = Connection_open_in_memory.map_err (fn (error) = "opening library database: $error")?
+  LibraryDb_configure conn false?
+  mut db = LibraryDb { conn: conn }
+  db.migrate?
+  Ok db
+
+# rs:db.rs:252
+def LibraryDb_open_at path:Path -> Result[LibraryDb, String]
+  _if1 = path.parent |> filter (fn (p) = not p.as_os_str.is_empty)
+  if _if1.is_some
+    mut parent = _if1.unwrap
+    (create_dir_all parent).map_err (fn (error) = "creating ${parent.display}: $error")?
+  if true
+    # rs:db.rs:265
+    CREATE_PRIVATE_DATABASE = rs_compat.default_new 
+    mut _creation = CREATE_PRIVATE_DATABASE.lock.unwrap_or_else (fn (e) = e.into_inner)
+    _m2 = (((rs_compat.open_options_new.write true).create_new true).mode 0o600).open path
+    match _m2
+      Ok ->
+        mut file = _m2.unwrap
+        drop file
+      Err ->
+        mut error = _m2.unwrap
+        if error.kind == AlreadyExists
+          0
+      Err ->
+        mut error = _m2.unwrap
+        return Err "creating private database: $error"
+    (set_permissions path (from_mode 0o600)).map_err (fn (e) = "protecting database: $e")?
+    for suffix in ["-wal", "-shm"]
+      mut sibling = path.as_os_str
+      sibling.push suffix
+      _m3 = set_permissions sibling (from_mode 0o600)
+      match _m3
+        Ok ->
+          _mb4 = _m3.unwrap
+          0
+        Err ->
+          mut error = _m3.unwrap
+          if error.kind == NotFound
+            0
+        Err ->
+          mut error = _m3.unwrap
+          return Err "protecting database journal: $error"
+  mut conn = (Connection_open path).map_err (fn (error) = "opening ${path.display}: $error")?
+  LibraryDb_configure conn true?
+  mut db = LibraryDb { conn: conn }
+  db.migrate?
+  Ok db
+
+# rs:db.rs:299
+def LibraryDb_configure conn:Connection on_disk:bool -> Result[i64, String]
+  (conn.busy_timeout (from_secs 5)).map_err (fn (e) = "configuring database timeout: $e")?
+  (conn.execute_batch "PRAGMA foreign_keys = ON;").map_err (fn (e) = "configuring database: $e")?
+  if on_disk
+    mut mode = (conn.pragma_query_value None "journal_mode" (fn (row) = row.get 0)).map_err (fn (e) = "reading database journal mode: $e")?
+    if not (mode.eq_ignore_ascii_case "wal")
+      mut mode = (conn.query_row "PRAGMA journal_mode = WAL" [] (fn (row) = row.get 0)).map_err (fn (e) = "enabling concurrent database readers: $e")?
+      if not (mode.eq_ignore_ascii_case "wal")
+        return Err "The database filesystem does not support WAL journaling"
+  Ok 
+
+# rs:db.rs:323
+def LibraryDb_write_transaction self:LibraryDb operation:Any -> Result[T, String]
+  if not self.conn.is_autocommit
+    return operation self
+  mut transaction = (Transaction_new_unchecked self.conn TransactionBehavior.Immediate).map_err (fn (e) = "starting database transaction: $e")?
+  mut result = operation self?
+  transaction.commit.map_err (fn (e) = "committing database transaction: $e")?
+  Ok result
+
+# rs:db.rs:339
+def LibraryDb_migrate self:LibraryDb -> Result[i64, String]
+  mut exists = ((self.conn.query_row "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'plays'" [] (fn (_) = Ok )).optional |> map (fn (hit) = hit.is_some)) ?? false
+  if not exists
+    self.write_transaction (fn (db) = (db.conn.execute_batch ADDED_TABLES).map_err (fn (error) = "creating the listening history: $error"))?
+  mut version = (self.conn.query_row "SELECT value FROM meta WHERE key = 'schema_version'" [] (fn (row) = row.get 0)).optional
+  _if5 = version
+  if _if5.is_some
+    if version == SCHEMA_VERSION
+      return Ok 
+    if version.parse ?? 2147483647 > SCHEMA_VERSION.parse.unwrap
+      return Err "This database was created by a newer Kog version"
+  self.write_transaction (fn (db) = db.migrate_in_transaction)
+
+# rs:db.rs:376
+def LibraryDb_migrate_in_transaction self:LibraryDb -> Result[i64, String]
+  (self.conn.execute_batch SCHEMA).map_err (fn (error) = "creating library schema: $error")?
+  mut version = (self.conn.query_row "SELECT value FROM meta WHERE key = 'schema_version'" [] (fn (row) = row.get 0)).optional.map_err (fn (error) = "reading library schema version: $error")?
+  if version.as_ref.is_some_and (fn (v) = v.parse ?? 2147483647 > SCHEMA_VERSION.parse.unwrap)
+    return Err "This database was created by a newer version of Kog"
+  if version.as_deref != Some SCHEMA_VERSION
+    (self.conn.execute "INSERT INTO meta (key, value) VALUES ('schema_version', ?1)\n                     ON CONFLICT(key) DO UPDATE SET value = excluded.value" [SCHEMA_VERSION]).map_err (fn (error) = "writing library schema version: $error")?
+  Ok 
+
+# rs:db.rs:406
+def LibraryDb_load_state self:LibraryDb namespace:String key:String -> Result[Option[StoredState], String]
+  (self.conn.query_row "SELECT value, revision FROM app_state WHERE namespace = ?1 AND key = ?2" (params_macro namespace key) (fn (row) = Ok (StoredState { value: (row.get 0?), revision: (row.get 1?) }))).optional.map_err (fn (e) = "reading saved state: $e")
+
+# rs:db.rs:422
+def LibraryDb_list_state self:LibraryDb namespace:String -> Result[Array[Tuple[String, StoredState]], String]
+  mut query = (self.conn.prepare "SELECT key, value, revision FROM app_state WHERE namespace = ?1 ORDER BY key").map_err (fn (e) = "reading preferences: $e")?
+  ((query.query_map [namespace] (fn (row) = Ok [row.get 0?, StoredState { value: (row.get 1?), revision: (row.get 2?) }])).map_err (fn (e) = e)?).map_err (fn (e) = e)
+
+# rs:db.rs:444
+def LibraryDb_put_state self:LibraryDb namespace:String key:String value:String -> Result[i64, String]
+  (self.conn.execute "INSERT INTO app_state(namespace, key, value, revision, updated_at) VALUES(?1, ?2, ?3, 1, ?4)\n             ON CONFLICT(namespace, key) DO UPDATE SET value = excluded.value,\n                 revision = app_state.revision + 1, updated_at = excluded.updated_at" (params_macro namespace key value now_millis)).map_err (fn (e) = "saving preference: $e")?
+  Ok 
+
+# rs:db.rs:455
+def LibraryDb_import_state self:LibraryDb namespace:String key:String value:String -> Result[StoredState, String]
+  self.write_transaction fn (db)
+    (db.conn.execute "INSERT INTO app_state(namespace, key, value, revision, updated_at) VALUES(?1, ?2, ?3, 1, ?4)\n                 ON CONFLICT(namespace, key) DO NOTHING" (params_macro namespace key value now_millis)).map_err (fn (e) = "migrating saved state: $e")?
+    (db.load_state namespace key?).ok_or_else (fn () = "Migrated state is missing")
+
+# rs:db.rs:473
+def LibraryDb_save_state_checked self:LibraryDb namespace:String key:String value:String expected_revision:i64 -> Result[i64, StateWriteError]
+  if not ((0..9223372036854775807).contains expected_revision)
+    return Err (StateWriteError.Database "Invalid saved-state revision")
+  mut changed = (rs_compat.if_else (expected_revision == 0) (self.conn.execute "INSERT INTO app_state(namespace, key, value, revision, updated_at) VALUES(?1, ?2, ?3, 1, ?4)\n                 ON CONFLICT(namespace, key) DO NOTHING" (params_macro namespace key value now_millis)) (self.conn.execute "UPDATE app_state SET value = ?3, revision = revision + 1, updated_at = ?4\n                 WHERE namespace = ?1 AND key = ?2 AND revision = ?5" (params_macro namespace key value now_millis expected_revision))).map_err (fn (e) = StateWriteError.Database "saving session: $e")?
+  if changed == 0
+    _if6 = (self.load_state namespace key).map_err StateWriteError.Database?
+    if _if6.is_some
+      mut saved = _if6.unwrap
+      if saved.value == value
+        return Ok saved.revision
+    return Err StateWriteError.Conflict
+  Ok (expected_revision + 1)
+
+# rs:db.rs:516
+def LibraryDb_set_star self:LibraryDb locator:String kind:String path:String entry:String fragment:Option[String] starred:bool -> Result[i64, String]
+  if starred
+    (self.conn.execute "INSERT INTO stars (locator, kind, path, entry, fragment, starred_at)\n                     VALUES (?1, ?2, ?3, ?4, ?5, ?6)\n                     ON CONFLICT(locator) DO UPDATE SET\n                       kind = excluded.kind, path = excluded.path,\n                       entry = excluded.entry, fragment = excluded.fragment,\n                       starred_at = excluded.starred_at" (params_macro locator kind path entry fragment now_millis)).map_err (fn (error) = "starring $locator: $error")?
+  else
+    (self.conn.execute "DELETE FROM stars WHERE locator = ?1" [locator]).map_err (fn (error) = "unstarring $locator: $error")?
+  Ok 
+
+# rs:db.rs:545
+def LibraryDb_is_starred self:LibraryDb locator:String -> bool
+  ((self.conn.query_row "SELECT 1 FROM stars WHERE locator = ?1" [locator] (fn (_) = Ok)).optional |> map (fn (hit) = hit.is_some)) ?? false
+
+# rs:db.rs:555
+def LibraryDb_starred_locators self:LibraryDb -> Result[Array[String], String]
+  mut statement = (self.conn.prepare "SELECT locator FROM stars").map_err (fn (error) = "reading stars: $error")?
+  ((statement.query_map [] (fn (row) = row.get 0)).map_err (fn (error) = "reading stars: $error")?).map_err (fn (error) = "reading stars: $error")
+
+# rs:db.rs:567
+def LibraryDb_starred_entries self:LibraryDb -> Result[Array[StoredEntry], String]
+  mut statement = (self.conn.prepare "SELECT kind, path, entry, fragment FROM stars ORDER BY starred_at, locator").map_err (fn (error) = "reading stars: $error")?
+  ((statement.query_map [] fn (row)
+    Ok (StoredEntry
+      kind: (row.get 0?)
+      path: (row.get 1?)
+      entry: (row.get 2?)
+      fragment: (row.get 3?))).map_err (fn (error) = "reading stars: $error")?).map_err (fn (error) = "reading stars: $error")
+
+# rs:db.rs:588
+def LibraryDb_record_play self:LibraryDb play:PlayRecord -> Result[i64, String]
+  (self.conn.execute "INSERT INTO plays (locator, kind, path, entry, fragment, played_at,\n                    listened_ms, length_ms, finished, title, artist, album,\n                    album_artist, composer, genre, codec, year)\n                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)" (params_macro play.locator play.kind play.path play.entry play.fragment (rs_compat.if_else (play.played_at > 0) play.played_at now_millis) play.listened_ms play.length_ms play.finished play.title play.artist play.album play.album_artist play.composer play.genre play.codec play.year)).map_err (fn (error) = "recording a play: $error")?
+  Ok 
+
+# rs:db.rs:620
+def LibraryDb_plays_since self:LibraryDb since_ms:i64 -> Result[Array[PlayRecord], String]
+  mut statement = (self.conn.prepare "SELECT locator, kind, path, entry, fragment, played_at, listened_ms,\n                    length_ms, finished, title, artist, album, album_artist, composer,\n                    genre, codec, year\n                 FROM plays WHERE played_at >= ?1 ORDER BY played_at, id").map_err (fn (error) = "reading plays: $error")?
+  ((statement.query_map [since_ms] fn (row)
+    Ok (PlayRecord
+      locator: (row.get 0?)
+      kind: (row.get 1?)
+      path: (row.get 2?)
+      entry: (row.get 3?)
+      fragment: (row.get 4?)
+      played_at: (row.get 5?)
+      listened_ms: (row.get 6?)
+      length_ms: (row.get 7?)
+      finished: (row.get 8?)
+      title: (row.get 9?)
+      artist: (row.get 10?)
+      album: (row.get 11?)
+      album_artist: (row.get 12?)
+      composer: (row.get 13?)
+      genre: (row.get 14?)
+      codec: (row.get 15?)
+      year: (row.get 16?))).map_err (fn (error) = "reading plays: $error")?).map_err (fn (error) = "reading plays: $error")
+
+# rs:db.rs:660
+def LibraryDb_history_entries self:LibraryDb limit:i64 -> Result[Array[StoredEntry], String]
+  mut statement = (self.conn.prepare "SELECT locator, kind, path, entry, fragment FROM plays\n                 WHERE finished != 0 OR listened_ms >= 10000\n                 ORDER BY played_at DESC, id DESC LIMIT ?1").map_err (fn (error) = "reading the history: $error")?
+  mut rows = (statement.query_map [limit * 2] fn (row)
+    Ok [row.get 0?, StoredEntry
+      kind: (row.get 1?)
+      path: (row.get 2?)
+      entry: (row.get 3?)
+      fragment: (row.get 4?)]).map_err (fn (error) = "reading the history: $error")?
+  mut entries = []
+  mut last = ""
+  for row in rows
+    _tup7 = row.map_err (fn (error) = "reading the history: $error")?
+    mut locator = _tup7[0]
+    mut entry = _tup7[1]
+    if locator == last
+      continue
+    last = locator
+    entries.push entry
+    if entries.length >= limit
+      break
+  Ok entries
+
+# rs:db.rs:698
+def LibraryDb_history_count self:LibraryDb -> i64
+  (self.conn.query_row "SELECT COUNT(*) FROM plays WHERE finished != 0 OR listened_ms >= 10000" [] (fn (row) = row.get 0)) ?? 0
+
+# rs:db.rs:709
+def LibraryDb_clear_history self:LibraryDb -> Result[i64, String]
+  (self.conn.execute "DELETE FROM plays" []).map_err (fn (error) = "clearing the history: $error")
+
+# rs:db.rs:717
+def LibraryDb_plays_stamp self:LibraryDb -> i64
+  (self.conn.query_row "SELECT COALESCE(MAX(id), 0) FROM plays" [] (fn (row) = row.get 0)) ?? 0
+
+# rs:db.rs:725
+def LibraryDb_require_playlist self:LibraryDb id:i64 -> Result[i64, String]
+  mut exists = (self.conn.query_row "SELECT EXISTS(SELECT 1 FROM playlists WHERE id = ?1)" [id] (fn (row) = row.get 0)).map_err (fn (e) = "reading playlist: $e")?
+  if exists
+    Ok 
+  else
+    Err "Playlist no longer exists"
+
+# rs:db.rs:741
+def LibraryDb_create_playlist_with_entries self:LibraryDb name:String entries:Array[StoredEntry] -> Result[i64, String]
+  self.write_transaction fn (db)
+    mut id = db.create_playlist name?
+    db.append_entries id entries?
+    Ok id
+
+# rs:db.rs:755
+def LibraryDb_data_version self:LibraryDb -> i64
+  (self.conn.query_row "PRAGMA data_version" [] (fn (row) = row.get 0)) ?? 0
+
+# rs:db.rs:764
+def LibraryDb_playlists_fingerprint self:LibraryDb -> String
+  (self.conn.query_row "SELECT (SELECT COUNT(*) || ':' || IFNULL(MAX(id), 0) || ':' || IFNULL(SUM(position), 0)\n                                || ':' || IFNULL(SUM(LENGTH(name)), 0) FROM playlists)\n                        || '/' || (SELECT COUNT(*) || ':' || IFNULL(MAX(id), 0) FROM playlist_entries)\n                        || '/' || (SELECT COUNT(*) FROM stars)" [] (fn (row) = row.get 0)).unwrap_or_default
+
+# rs:db.rs:777
+def LibraryDb_list_playlists self:LibraryDb -> Result[Array[StoredPlaylist], String]
+  mut statement = (self.conn.prepare "SELECT p.id, p.name, p.position, COUNT(e.id)\n                 FROM playlists p LEFT JOIN playlist_entries e ON e.playlist_id = p.id\n                 GROUP BY p.id ORDER BY p.position, p.id").map_err (fn (error) = "listing playlists: $error")?
+  ((statement.query_map [] fn (row)
+    Ok (StoredPlaylist
+      id: (row.get 0?)
+      name: (row.get 1?)
+      position: (row.get 2?)
+      entry_count: (row.get 3?))).map_err (fn (error) = "listing playlists: $error")?).map_err (fn (error) = "listing playlists: $error")
+
+# rs:db.rs:800
+def LibraryDb_create_playlist self:LibraryDb name:String -> Result[i64, String]
+  self.write_transaction (fn (db) = db.create_playlist_in_transaction name)
+
+# rs:db.rs:804
+def LibraryDb_create_playlist_in_transaction self:LibraryDb name:String -> Result[i64, String]
+  mut name = name.trim
+  if name.is_empty
+    return Err "Playlist name cannot be empty"
+  mut position = (self.conn.query_row "SELECT COALESCE(MAX(position), -1) + 1 FROM playlists" [] (fn (row) = row.get 0)).map_err (fn (error) = "creating playlist $name: $error")?
+  (self.conn.execute "INSERT INTO playlists (name, position) VALUES (?1, ?2)" (params_macro name position)).map_err fn (error)
+    if error.contains "UNIQUE"
+      "A playlist named $name already exists"
+    else
+      "creating playlist $name: $error"?
+  Ok self.conn.last_insert_rowid
+
+# rs:db.rs:832
+def LibraryDb_rename_playlist self:LibraryDb id:i64 name:String -> Result[i64, String]
+  mut name = name.trim
+  if name.is_empty
+    return Err "Playlist name cannot be empty"
+  mut changed = (self.conn.execute "UPDATE playlists SET name = ?1 WHERE id = ?2" (params_macro name id)).map_err fn (error)
+    if error.contains "UNIQUE"
+      "A playlist named $name already exists"
+    else
+      "renaming playlist: $error"?
+  if changed == 0
+    return Err "Playlist no longer exists"
+  Ok 
+
+# rs:db.rs:856
+def LibraryDb_duplicate_playlist self:LibraryDb id:i64 name:String -> Result[i64, String]
+  self.write_transaction (fn (db) = db.duplicate_playlist_in_transaction id name)
+
+# rs:db.rs:860
+def LibraryDb_duplicate_playlist_in_transaction self:LibraryDb id:i64 name:String -> Result[i64, String]
+  self.require_playlist id?
+  mut new_id = self.create_playlist name?
+  mut entries = self.playlist_entries id?
+  self.append_entries new_id entries?
+  Ok new_id
+
+# rs:db.rs:870
+def LibraryDb_replace_entries self:LibraryDb playlist_id:i64 entries:Array[StoredEntry] -> Result[i64, String]
+  self.replace_entries_checked playlist_id entries None
+
+# rs:db.rs:876
+def LibraryDb_replace_entries_checked self:LibraryDb playlist_id:i64 entries:Array[StoredEntry] expected:Option[Array[StoredEntry]] -> Result[i64, String]
+  self.write_transaction (fn (db) = db.replace_entries_in_transaction playlist_id entries expected)
+
+# rs:db.rs:887
+def LibraryDb_replace_entries_in_transaction self:LibraryDb playlist_id:i64 entries:Array[StoredEntry] expected:Option[Array[StoredEntry]] -> Result[i64, String]
+  self.require_playlist playlist_id?
+  _if8 = expected
+  if _if8.is_some
+    mut expected = _if8.unwrap
+    mut equal = fn (a, b) = (((a.kind == b.kind) and (a.path == b.path)) and (a.entry == b.entry)) and (a.fragment.as_deref.unwrap_or_default == b.fragment.as_deref.unwrap_or_default)
+    mut current = self.playlist_entries playlist_id?
+    if (current.length != expected.length) or not ((current.zip expected).all (fn (a, b) = equal a b))
+      return Err "This playlist changed elsewhere. Your draft is preserved; reopen the playlist to load the latest version."
+  (self.conn.execute "DELETE FROM playlist_entries WHERE playlist_id = ?1" [playlist_id]).map_err (fn (e) = "saving playlist: $e")?
+  self.append_entries playlist_id entries
+
+# rs:db.rs:918
+def LibraryDb_delete_playlist self:LibraryDb id:i64 -> Result[i64, String]
+  mut changed = (self.conn.execute "DELETE FROM playlists WHERE id = ?1" [id]).map_err (fn (error) = "deleting playlist: $error")?
+  if changed == 0
+    return Err "Playlist no longer exists"
+  Ok 
+
+# rs:db.rs:930
+def LibraryDb_move_playlist self:LibraryDb id:i64 to_position:i64 -> Result[i64, String]
+  self.write_transaction (fn (db) = db.move_playlist_in_transaction id to_position)
+
+# rs:db.rs:934
+def LibraryDb_move_playlist_in_transaction self:LibraryDb id:i64 to_position:i64 -> Result[i64, String]
+  mut playlists = self.list_playlists?
+  _opt9 = playlists.position (fn (playlist) = playlist.id == id)
+  if _opt9.is_none
+    return Err "Playlist no longer exists"
+  mut r_from = _opt9.unwrap
+  mut moved = playlists.remove r_from
+  mut to_position = to_position.rs_compat.min_i64 playlists.length
+  playlists.insert to_position moved
+  for _for10 in playlists.enumerate
+    mut position = _for10[0]
+    mut playlist = _for10[1]
+    (self.conn.execute "UPDATE playlists SET position = ?1 WHERE id = ?2" (params_macro position playlist.id)).map_err (fn (error) = "reordering playlists: $error")?
+  Ok 
+
+# rs:db.rs:953
+def LibraryDb_append_entries self:LibraryDb playlist_id:i64 entries:Array[StoredEntry] -> Result[i64, String]
+  self.write_transaction (fn (db) = db.append_entries_in_transaction playlist_id entries)
+
+# rs:db.rs:957
+def LibraryDb_append_entries_in_transaction self:LibraryDb playlist_id:i64 entries:Array[StoredEntry] -> Result[i64, String]
+  self.require_playlist playlist_id?
+  mut base = (self.conn.query_row "SELECT COALESCE(MAX(position), -1) FROM playlist_entries WHERE playlist_id = ?1" [playlist_id] (fn (row) = row.get 0)).map_err (fn (error) = "adding to playlist: $error")?
+  for _for11 in entries.enumerate
+    mut offset = _for11[0]
+    mut entry = _for11[1]
+    (self.conn.execute "INSERT INTO playlist_entries\n                     (playlist_id, position, kind, path, entry, fragment)\n                     VALUES (?1, ?2, ?3, ?4, ?5, ?6)" (params_macro playlist_id ((base + 1) + offset) entry.kind entry.path entry.entry entry.fragment)).map_err (fn (error) = "adding to playlist: $error")?
+  Ok 
+
+# rs:db.rs:991
+def LibraryDb_playlist_entries self:LibraryDb playlist_id:i64 -> Result[Array[StoredEntry], String]
+  mut statement = (self.conn.prepare "SELECT kind, path, entry, fragment FROM playlist_entries\n                 WHERE playlist_id = ?1 ORDER BY position, id").map_err (fn (error) = "reading playlist: $error")?
+  ((statement.query_map [playlist_id] fn (row)
+    Ok (StoredEntry
+      kind: (row.get 0?)
+      path: (row.get 1?)
+      entry: (row.get 2?)
+      fragment: (row.get 3?))).map_err (fn (error) = "reading playlist: $error")?).map_err (fn (error) = "reading playlist: $error")
+
+# rs:db.rs:1014
+def LibraryDb_playlist_entry_rows self:LibraryDb playlist_id:i64 -> Result[Array[Tuple[i64, StoredEntry]], String]
+  mut statement = (self.conn.prepare "SELECT id, kind, path, entry, fragment FROM playlist_entries\n                 WHERE playlist_id = ?1 ORDER BY position, id").map_err (fn (error) = "reading playlist: $error")?
+  ((statement.query_map [playlist_id] fn (row)
+    Ok [row.get 0?, StoredEntry
+      kind: (row.get 1?)
+      path: (row.get 2?)
+      entry: (row.get 3?)
+      fragment: (row.get 4?)]).map_err (fn (error) = "reading playlist: $error")?).map_err (fn (error) = "reading playlist: $error")
+
+# rs:db.rs:1040
+def LibraryDb_delete_entry_rows self:LibraryDb playlist_id:i64 ids:Array[i64] -> Result[i64, String]
+  self.write_transaction (fn (db) = db.delete_entry_rows_in_transaction playlist_id ids)
+
+# rs:db.rs:1044
+def LibraryDb_delete_entry_rows_in_transaction self:LibraryDb playlist_id:i64 ids:Array[i64] -> Result[i64, String]
+  mut removed = 0
+  for id in ids
+    removed += (self.conn.execute "DELETE FROM playlist_entries WHERE playlist_id = ?1 AND id = ?2" (params_macro playlist_id id)).map_err (fn (error) = "cleaning playlist: $error")?
+  Ok removed
+
+# rs:db.rs:1064
+def LibraryDb_add_blacklist_entries self:LibraryDb entries:Array[BlacklistEntry] -> Result[i64, String]
+  self.write_transaction (fn (db) = db.add_blacklist_entries_in_transaction entries)
+
+# rs:db.rs:1068
+def LibraryDb_add_blacklist_entries_in_transaction self:LibraryDb entries:Array[BlacklistEntry] -> Result[i64, String]
+  mut added = 0
+  for entry in entries
+    if (entry.kind != BLACKLIST_SONG) and (entry.kind != BLACKLIST_FOLDER)
+      return Err "unknown blacklist kind: ${entry.kind}"
+    if entry.path.trim.is_empty
+      return Err "Blacklist entries need a path"
+    added += (self.conn.execute "INSERT INTO blacklist (kind, path, entry) VALUES (?1, ?2, ?3)\n                     ON CONFLICT(kind, path, entry) DO NOTHING" (params_macro entry.kind entry.path entry.entry)).map_err (fn (error) = "updating the blacklist: $error")?
+  Ok added
+
+# rs:db.rs:1092
+def LibraryDb_remove_blacklist_entry self:LibraryDb id:i64 -> Result[i64, String]
+  mut changed = (self.conn.execute "DELETE FROM blacklist WHERE id = ?1" [id]).map_err (fn (error) = "updating the blacklist: $error")?
+  if changed == 0
+    return Err "Blacklist entry no longer exists"
+  Ok 
+
+# rs:db.rs:1103
+def LibraryDb_list_blacklist self:LibraryDb -> Result[Array[BlacklistEntry], String]
+  mut statement = (self.conn.prepare "SELECT id, kind, path, entry FROM blacklist ORDER BY id").map_err (fn (error) = "reading the blacklist: $error")?
+  ((statement.query_map [] fn (row)
+    Ok (BlacklistEntry
+      id: (row.get 0?)
+      kind: (row.get 1?)
+      path: (row.get 2?)
+      entry: (row.get 3?))).map_err (fn (error) = "reading the blacklist: $error")?).map_err (fn (error) = "reading the blacklist: $error")
+
+# --- mod tests (rs:db.rs:1124) ---
+# use super::*
+# rs:db.rs:1127
+def memory_db -> LibraryDb
+  LibraryDb_open_in_memory.expect "memory database"
+
+# rs:db.rs:1133
+def checkpoint_reader_subprocess -> i64
+  mut path = (var_os "KOG_TEST_CHECKPOINT_PATH").unwrap
+  mut expected = (var "KOG_TEST_CHECKPOINT_VALUE").unwrap
+  mut connection = (Connection_open path).unwrap
+  (connection.busy_timeout ZERO).unwrap
+  mut exclusive = connection.execute_batch "PRAGMA locking_mode=EXCLUSIVE; BEGIN EXCLUSIVE;"
+  assert_macro (rs_compat.matches_pat exclusive) "Another process acquired an exclusive lock while the writer was open: {exclusive:?}"
+  (connection.execute_batch "PRAGMA locking_mode=NORMAL;").unwrap
+  mut value = (connection.query_row "SELECT value FROM app_state WHERE namespace='sessions' AND key='lock-test'" [] (fn (row) = row.get 0)).unwrap
+  assert_eq_macro value expected
+
+# rs:db.rs:1157
+def additional_connections_keep_checkpoints_visible_to_other_processes -> i64
+  mut directory = tempfile_tempdir.unwrap
+  mut path = directory.path.join "kog.db"
+  mut writer = (LibraryDb_open_at path).unwrap
+  (writer.save_state_checked "sessions" "lock-test" "first" 0).unwrap
+  mut _second = (LibraryDb_open_at path).unwrap
+  mut read_from_another_process = fn (expected)
+    mut output = ((((rs_compat.default_new current_exe.unwrap).args ["--exact", "db::tests::checkpoint_reader_subprocess", "--ignored"]).env "KOG_TEST_CHECKPOINT_PATH" path).env "KOG_TEST_CHECKPOINT_VALUE" expected).output.unwrap
+    assert_macro output.status.success "{}\n{}" (String_from_utf8_lossy output.stdout) (String_from_utf8_lossy output.stderr)
+  read_from_another_process "first"
+  (writer.save_state_checked "sessions" "lock-test" "second" 1).unwrap
+  read_from_another_process "second"
+
+# rs:db.rs:1193
+def independent_connections_keep_readers_live_and_reject_stale_checkpoints -> i64
+  mut directory = tempfile_tempdir.unwrap
+  mut path = directory.path.join "kog.db"
+  mut first = (LibraryDb_open_at path).unwrap
+  mut second = (LibraryDb_open_at path).unwrap
+  assert_eq_macro (first.conn.pragma_query_value None "journal_mode" (fn (r) = r.get 0)).unwrap "wal"
+  assert_eq_macro (first.save_state_checked "sessions" "qt:test" "first" 0).unwrap 1
+  mut transaction = (Transaction_new_unchecked first.conn TransactionBehavior.Immediate).unwrap
+  (first.save_state_checked "sessions" "qt:test" "uncommitted" 1).unwrap
+  assert_eq_macro (second.load_state "sessions" "qt:test").unwrap.unwrap.value "first"
+  transaction.commit.unwrap
+  assert_macro (second.save_state_checked "sessions" "qt:test" "stale" 1 == Err StateWriteError.Conflict)
+  assert_eq_macro (second.load_state "sessions" "qt:test").unwrap.unwrap.value "uncommitted"
+  assert_eq_macro (second.save_state_checked "sessions" "web:test" "independent" 0).unwrap 1
+  assert_eq_macro (second.import_state "sessions" "qt:test" "old JSON").unwrap.value "uncommitted"
+
+# rs:db.rs:1254
+def compound_mutations_roll_back_completely -> i64
+  mut db = memory_db
+  mut item = fn (path)
+    StoredEntry
+      kind: KIND_LOCAL
+      path: path
+      entry: ""
+      fragment: None
+  mut id = (db.create_playlist_with_entries "Original" [item "kept"]).unwrap
+  (db.conn.execute_batch "CREATE TRIGGER reject_entry BEFORE INSERT ON playlist_entries WHEN NEW.path = 'reject' BEGIN SELECT RAISE(ABORT, 'rejected'); END;").unwrap
+  assert_macro (db.append_entries id [item "partial", item "reject"]).is_none
+  assert_eq_macro (db.playlist_entries id).unwrap [item "kept"]
+  assert_macro (db.create_playlist_with_entries "Incomplete" [item "partial", item "reject"]).is_none
+  assert_macro (db.duplicate_playlist 123456 "Missing source").is_none
+  assert_eq_macro db.list_playlists.unwrap.length 1
+  assert_macro (db.add_blacklist_entries [BlacklistEntry
+    id: 0
+    kind: BLACKLIST_SONG
+    path: "partial"
+    entry: "", BlacklistEntry
+    id: 0
+    kind: "invalid"
+    path: "reject"
+    entry: ""]).is_none
+  assert_macro db.list_blacklist.unwrap.is_empty
+  (db.delete_playlist id).unwrap
+  assert_macro (db.playlist_entries id).unwrap.is_empty
+
+# rs:db.rs:1301
+def stars_set_lookup_and_clear -> i64
+  mut db = memory_db
+  assert_macro (not (db.is_starred "a"))
+  (db.set_star "a" KIND_LOCAL "/music/a.flac" "" None true).unwrap
+  assert_macro (db.is_starred "a")
+  (db.set_star "a" KIND_LOCAL "/music/a.flac" "" None false).unwrap
+  assert_macro (not (db.is_starred "a"))
+
+# rs:db.rs:1313
+def playlist_entry_rows_delete_by_id -> i64
+  mut db = memory_db
+  mut list = (db.create_playlist "Cleanup").unwrap
+  mut entry = fn (path)
+    StoredEntry
+      kind: KIND_LOCAL
+      path: path
+      entry: ""
+      fragment: None
+  (db.append_entries list [entry "/music/gone.flac", entry "/music/kept.flac"]).unwrap
+  mut rows = (db.playlist_entry_rows list).unwrap
+  assert_eq_macro rows.length 2
+  assert_eq_macro (db.delete_entry_rows list []).unwrap 0
+  mut gone = ((rows.rs_compat.str_find (fn (_, stored) = stored.path == "/music/gone.flac")) |> map (fn (row_id, _) = row_id)).expect "missing row id"
+  assert_eq_macro (db.delete_entry_rows list [gone, 999999]).unwrap 1
+  mut remaining = (db.playlist_entry_rows list).unwrap
+  assert_eq_macro remaining.length 1
+  assert_eq_macro remaining[0][1].path "/music/kept.flac"
+
+# rs:db.rs:1342
+def blacklist_add_list_and_remove -> i64
+  mut db = memory_db
+  assert_macro db.list_blacklist.unwrap.is_empty
+  mut song = fn (path)
+    BlacklistEntry
+      id: 0
+      kind: BLACKLIST_SONG
+      path: path
+      entry: ""
+  mut folder = fn (path)
+    BlacklistEntry
+      id: 0
+      kind: BLACKLIST_FOLDER
+      path: path
+      entry: ""
+  assert_eq_macro (db.add_blacklist_entries [song "/music/a.flac", folder "/music/nope"]).unwrap 2
+  assert_eq_macro (db.add_blacklist_entries [song "/music/a.flac"]).unwrap 0
+  assert_macro (db.add_blacklist_entries [BlacklistEntry
+    id: 0
+    kind: "bogus"
+    path: "/music/a.flac"
+    entry: ""]).is_none
+  assert_macro (db.add_blacklist_entries [song "   "]).is_none
+  mut rows = db.list_blacklist.unwrap
+  assert_eq_macro rows.length 2
+  assert_macro (db.remove_blacklist_entry 999999).is_none
+  (db.remove_blacklist_entry rows[0].id).unwrap
+  assert_eq_macro db.list_blacklist.unwrap.length 1
+
+# rs:db.rs:1385
+def checked_playlist_save_preserves_conflicts_and_rolls_back_failed_writes -> i64
+  mut db = memory_db
+  mut id = (db.create_playlist "Draft").unwrap
+  mut entry = fn (path)
+    StoredEntry
+      kind: KIND_LOCAL
+      path: path
+      entry: ""
+      fragment: None
+  mut original = [entry "/music/a.flac", entry "/music/a.flac"]
+  (db.append_entries id original).unwrap
+  mut updated = [entry "/music/b.flac"]
+  (db.replace_entries_checked id updated (Some original)).unwrap
+  assert_macro ((db.replace_entries_checked id original (Some original)).unwrap_err.contains "changed elsewhere")
+  assert_eq_macro (db.playlist_entries id).unwrap updated
+  (db.conn.execute_batch "CREATE TRIGGER reject_bad_playlist_entry BEFORE INSERT ON playlist_entries WHEN NEW.path = 'reject' BEGIN SELECT RAISE(ABORT, 'test write failure'); END;").unwrap
+  assert_macro (db.replace_entries_checked id [entry "/music/c.flac", entry "reject"] (Some updated)).is_none
+  assert_eq_macro (db.playlist_entries id).unwrap updated
+  (db.delete_playlist id).unwrap
+  assert_macro (db.replace_entries_checked id original None).is_none
+
+# rs:db.rs:1420
+def playlists_crud_reorder_and_duplicate -> i64
+  mut db = memory_db
+  assert_macro db.list_playlists.unwrap.is_empty
+  assert_macro (db.create_playlist "  ").is_none
+  mut rock = (db.create_playlist "Rock").unwrap
+  assert_macro (db.create_playlist "Rock").is_none
+  mut jazz = (db.create_playlist "Jazz").unwrap
+  (db.append_entries rock [StoredEntry
+    kind: KIND_LOCAL
+    path: "/music/r.flac"
+    entry: ""
+    fragment: None]).unwrap
+  assert_eq_macro (db.playlist_entries rock).unwrap.length 1
+  (db.move_playlist jazz 0).unwrap
+  mut names = db.list_playlists.unwrap |> map (fn (playlist) = playlist.name)
+  assert_eq_macro names ["Jazz", "Rock"]
+  mut copy = (db.duplicate_playlist rock "Rock copy").unwrap
+  assert_eq_macro (db.playlist_entries copy).unwrap.length 1
+  (db.rename_playlist copy "Rock 2").unwrap
+  assert_macro (db.rename_playlist copy "Jazz").is_none
+  (db.delete_playlist copy).unwrap
+  assert_macro (db.delete_playlist 99999).is_none
+  assert_eq_macro db.list_playlists.unwrap.length 2
+

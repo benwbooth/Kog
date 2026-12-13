@@ -1,0 +1,6 @@
+## Auto-ported from KogMenuSeparator.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml:KogMenuSeparator.qml:3 (MacMenuSeparator)
+ui.MacMenuSeparator
