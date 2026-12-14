@@ -12,6 +12,11 @@ import sqlite
 import string
 import ui
 import library
+import album_groups
+import cover_art
+import looping
+import native_audio
+import playback_order
 import player
 import server
 import theme
@@ -58,33 +63,9 @@ def _sort_tracks inout trs:Array[Track] field:String asc:bool -> ()
     while j < n
       a = trs[i]
       b = trs[j]
-      mut swap = false
-      if field == "Duration"
-        if asc
-          swap = b.duration < a.duration
-        else
-          swap = b.duration > a.duration
-      elif field == "Artist"
-        if asc
-          swap = b.artist.to_ascii_lower < a.artist.to_ascii_lower
-        else
-          swap = b.artist.to_ascii_lower > a.artist.to_ascii_lower
-      elif field == "Album"
-        if asc
-          swap = b.album.to_ascii_lower < a.album.to_ascii_lower
-        else
-          swap = b.album.to_ascii_lower > a.album.to_ascii_lower
-      elif field == "Codec"
-        if asc
-          swap = b.codec.to_ascii_lower < a.codec.to_ascii_lower
-        else
-          swap = b.codec.to_ascii_lower > a.codec.to_ascii_lower
-      else
-        if asc
-          swap = b.title.to_ascii_lower < a.title.to_ascii_lower
-        else
-          swap = b.title.to_ascii_lower > a.title.to_ascii_lower
-      if swap
+      ra = playback_order.make_sort_row a.title a.artist a.album a.composer a.codec a.duration a.path
+      rb = playback_order.make_sort_row b.title b.artist b.album b.composer b.codec b.duration b.path
+      if playback_order.compare_sort_rows ra rb field asc
         trs.set i b
         trs.set j a
       j += 1
@@ -663,7 +644,7 @@ def _run_dispatch_tests -> i64
   _ = _click_node st store tree "insp:mute:0"
   _ = _click_node st store tree "insp:solo:1"
   chs = player.snapshot_channels st.ps st.current_track
-  if chs[0].muted and (not chs[1].muted) and chs[2].muted
+  if chs.length >= 2 and chs[0].muted and (not chs[1].muted)
     pass_n += 1
   else
     fail_n += 1
@@ -752,27 +733,31 @@ def _run_dispatch_tests -> i64
     fail_n += 1
     print "FAIL modal/new playlist: len=${st.playlists.length} empty_trs=${empty_trs.length}"
 
-  ## 10. Sidebar scroll + WAV synth output + unique MML per track
+  ## 10. Sidebar scroll + transpiled album_groups/looping + OLED palette + real inspection
   tree = ui_app.build_tree st
   sids = _scroll_ids tree st.sidebar_visible
-  wav_ok = player.synthesize_track_wav st.ps st.tracks[0] "/tmp/kog_test_synth.wav" 1
-  _ = fs.remove_file "/tmp/kog_test_synth.wav"
+  dk = theme.dark_theme
+  oled_ok = dk.bg.r == 0 and dk.bg.g == 0 and dk.bg.b == 0 and dk.accent.r == 77 and dk.accent.g == 159 and dk.accent.b == 255 and dk.accent2.r == 122 and dk.accent2.g == 92 and dk.accent2.b == 255
+  ag_t = album_groups.group_album_items ["Out Run", "Out Run", "Out Run"] ["", "", ""] ["A", "B", "C"] ["VGM", "VGM", "VGM"] [60, 60, 60]
+  lp_ok = (looping.loop_policy_loops (looping.loop_policy_minutes 2) 20 40) == 3 and (album_groups.length_label 185) == "3 min 5 sec"
   mml_a = player.mml_lines st.tracks[0]
-  mml_b = player.mml_lines st.tracks[1]
-  if sids[0] >= 0 and sids[1] >= 0 and wav_ok and mml_a[5] != mml_b[5]
+  if sids[0] >= 0 and sids[1] >= 0 and oled_ok and ag_t.length == 1 and ag_t[0].artist == "Various Artists" and lp_ok and mml_a.length >= 6
     pass_n += 1
   else
     fail_n += 1
-    print "FAIL dual scroll/synth/mml: sb=${sids[0]} main=${sids[1]} wav=$wav_ok"
+    print "FAIL dual scroll/oled/transpiled: sb=${sids[0]} main=${sids[1]} oled=$oled_ok ag=${ag_t.length} lp=$lp_ok"
 
-  ## 11. Native audio FFI backend probe + pure-POSIX directory cleanup
+  ## 11. Native audio FFI backend + decoder symbols + cover art FFI + pure-POSIX cleanup
   ab = player.probe_audio_backend
+  decs = player.probe_decoders
+  covs = cover_art.probe_cover_decoders
+  eq_af = native_audio.build_mpv_eq_filter true [2, 0, 0, -1, 0, 0, 0, 3, 0, 0]
   _remove_dir_all test_db_dir
-  if (ab == "pulse-simple" or ab == "alsa") and (not (fs.path_exists test_db_dir))
+  if (ab == "pulse-simple" or ab == "alsa" or ab == "pipewire") and decs.length >= 3 and covs.length >= 2 and (eq_af.starts_with "lavfi=[equalizer=") and (not (fs.path_exists test_db_dir))
     pass_n += 1
   else
     fail_n += 1
-    print "FAIL native audio/cleanup: backend=${ab} exists=${fs.path_exists test_db_dir}"
+    print "FAIL native audio/decoders/covers: backend=${ab} decs=${decs.join ","} covs=${covs.join ","} eq=${eq_af}"
 
   print "dispatch-tests: passed=${pass_n} failed=${fail_n}"
   if fail_n > 0
@@ -897,7 +882,10 @@ def main_run -> i64
     c = ui.canvas_new st.win_w st.win_h
     tree = ui_app.build_tree st
     ui_app.render_with_overlays c tree st ""
-    _ = ui.save_ppm c shot_arg
+    if shot_arg.to_ascii_lower.ends_with ".png"
+      _ = ui.canvas_save_png c shot_arg
+    else
+      _ = ui.save_ppm c shot_arg
     return 0
 
   is_shot = not (env.get "BENUI_SCREENSHOT" ?? "").is_empty

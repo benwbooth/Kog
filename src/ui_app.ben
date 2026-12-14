@@ -894,7 +894,7 @@ def render_with_overlays c:i64 tree:UiTree st:AppState hovered:String -> ()
       ui.ui_stroke_rect c r.x r.y r.w r.h n.radius th.border.r th.border.g th.border.b 255
     elif n.action == "player:cover"
       if st.has_current
-        icons.draw_cover c r.x r.y r.w r.h 8 "${st.current_track.album}:${st.current_track.title}" st.current_track.codec
+        icons.draw_cover c r.x r.y r.w r.h 8 "${st.current_track.album}:${st.current_track.title}" st.current_track.codec st.current_track.path
       else
         icons.draw_kog_badge c r.x r.y r.w 10
     elif n.action == "player:seek"
@@ -945,30 +945,45 @@ def render_with_overlays c:i64 tree:UiTree st:AppState hovered:String -> ()
         continue
       if n.action.starts_with "albcover:"
         parts = n.action.split ":"
+        mut aidx: i64 = -1
         mut fmt = "CHIP"
         mut seed = n.action
+        if parts.length >= 2
+          aidx = parts[1].to_i64 ?? -1
         if parts.length >= 3
           fmt = parts[2]
         if parts.length >= 4
           seed = parts[3]
-        icons.draw_cover c r.x r.y r.w r.h 8 seed fmt
+        mut apath = ""
+        if aidx >= 0 and aidx < st.albums.length and st.albums[aidx].tracks.length > 0
+          apath = st.albums[aidx].tracks[0].path
+        icons.draw_cover c r.x r.y r.w r.h 8 seed fmt apath
       elif n.action.starts_with "trcover:"
         parts = n.action.split ":"
+        mut tidx: i64 = -1
         mut fmt = "CHIP"
         mut seed = n.action
+        if parts.length >= 2
+          tidx = parts[1].to_i64 ?? -1
         if parts.length >= 3
           fmt = parts[2]
         if parts.length >= 4
           seed = parts[3]
-        icons.draw_cover c r.x r.y r.w r.h 6 seed fmt
+        mut tpath = ""
+        if tidx >= 0 and tidx < st.tracks.length
+          tpath = st.tracks[tidx].path
+        icons.draw_cover c r.x r.y r.w r.h 6 seed fmt tpath
       elif n.action == "eq:canvas"
         icons.draw_eq_graph c r.x r.y r.w r.h st.ps.eq_bands st.ps.eq_enabled th
       elif n.action == "insp:roll"
         mut rt = library.fallback_tracks[0]
         if st.has_current
           rt = st.current_track
-        rseq = player.extract_track_bytes rt
-        icons.draw_piano_roll c r.x r.y r.w r.h rseq st.ps.channel_mutes st.ps.solo_channel (st.ps.position_sec * 4 + st.ps.wave_tick) st.ps.playing th
+        chs = player.snapshot_channels st.ps rt
+        mut vnames: Array[String] = []
+        for ch in chs
+          vnames.push ch.name
+        icons.draw_piano_roll c r.x r.y r.w r.h vnames st.ps.channel_mutes st.ps.solo_channel (st.ps.position_sec * 4 + st.ps.wave_tick) st.ps.playing th
       elif n.action.starts_with "insp:vu:"
         parts = n.action.split ":"
         mut ci: i64 = 0

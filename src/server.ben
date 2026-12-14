@@ -296,7 +296,7 @@ def _handle_conn store:LibraryStore ps:PlayerState web_dir:String cfd:i64 -> ()
       html = (fs.read_text idx_path) ?? "<h1>Kog Web</h1>"
       resp = http.http_html 200 html
     else
-      resp = http.http_html 200 "<!doctype html><html><body style=\"background:#0a0d14;color:#eef2f9;font-family:sans-serif;padding:32px\"><h1>Kog Web</h1><p>Native BenLang Kog server running.</p></body></html>"
+      resp = http.http_html 200 "<!doctype html><html><body style=\"background:#000000;color:#f2f3f7;font-family:Ubuntu,sans-serif;padding:32px\"><h1>Kog Web</h1><p>Native BenLang Kog server running.</p></body></html>"
   elif path == "/api/ui"
     trs = library.load_playlist_tracks store "favorites"
     mut rows: Array[El] = [
@@ -318,13 +318,8 @@ def _handle_conn store:LibraryStore ps:PlayerState web_dir:String cfd:i64 -> ()
       idx = path[12:].to_i64 ?? 0
     t = _active_track store idx
     mut streamed = false
-    if (fs.path_exists t.path) and (t.path.to_ascii_lower.ends_with ".wav" or t.path.to_ascii_lower.ends_with ".mp3" or t.path.to_ascii_lower.ends_with ".flac" or t.path.to_ascii_lower.ends_with ".ogg")
+    if fs.path_exists t.path
       streamed = _send_binary_file cfd t.path (_mime_for_audio t.path)
-    else
-      tmp_wav = "/tmp/kog_srv_stream_${idx}.wav"
-      if player.synthesize_track_wav ps t tmp_wav 2
-        streamed = _send_binary_file cfd tmp_wav "audio/wav"
-        _ = fs.remove_file tmp_wav
     if streamed
       net.net_close cfd
       return ()

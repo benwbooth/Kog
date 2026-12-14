@@ -1,0 +1,97 @@
+## Transpiled from main:crates/kog-audio/src/playback_order.rs via ben-port v2 (Rust -> BenLang)
+## Canonical playback order policy and metadata sort projection.
+import string
+
+struct SortRow
+  title: String
+  artist: String
+  album: String
+  album_artist: String
+  composer: String
+  codec: String
+  duration: i64
+  path: String
+  filename: String
+
+def basename_of path:String -> String
+  mut p = path
+  sep_i = p.index_of " :: "
+  if sep_i >= 0
+    p = p[(sep_i + 4):]
+  mut last_slash: i64 = -1
+  mut i: i64 = 0
+  while i < p.length
+    b = str_byte_at p i
+    if b == 47 or b == 92
+      last_slash = i
+    i += 1
+  if last_slash >= 0 and (last_slash + 1) < p.length
+    return p[(last_slash + 1):]
+  p
+
+def make_sort_row title:String artist:String album:String composer:String codec:String duration:i64 path:String -> SortRow
+  SortRow
+    title: title
+    artist: artist
+    album: album
+    album_artist: artist
+    composer: composer
+    codec: codec
+    duration: duration
+    path: path
+    filename: basename_of path
+
+def compare_sort_rows a:SortRow b:SortRow field:String asc:bool -> bool
+  mut swap = false
+  if field == "Duration"
+    if asc
+      swap = b.duration < a.duration
+    else
+      swap = b.duration > a.duration
+  elif field == "Artist"
+    if asc
+      swap = b.artist.to_ascii_lower < a.artist.to_ascii_lower
+    else
+      swap = b.artist.to_ascii_lower > a.artist.to_ascii_lower
+  elif field == "Album"
+    if asc
+      swap = b.album.to_ascii_lower < a.album.to_ascii_lower
+    else
+      swap = b.album.to_ascii_lower > a.album.to_ascii_lower
+  elif field == "Codec"
+    if asc
+      swap = b.codec.to_ascii_lower < a.codec.to_ascii_lower
+    else
+      swap = b.codec.to_ascii_lower > a.codec.to_ascii_lower
+  elif field == "Filename"
+    if asc
+      swap = b.filename.to_ascii_lower < a.filename.to_ascii_lower
+    else
+      swap = b.filename.to_ascii_lower > a.filename.to_ascii_lower
+  else
+    if asc
+      swap = b.title.to_ascii_lower < a.title.to_ascii_lower
+    else
+      swap = b.title.to_ascii_lower > a.title.to_ascii_lower
+  swap
+
+def next_order_index cur_idx:i64 count:i64 delta:i64 auto_advance:bool repeat_mode:String shuffle_mode:String seed:i64 -> i64
+  if count <= 0
+    return 0
+  if auto_advance and repeat_mode == "One"
+    return cur_idx
+  if shuffle_mode != "Off" and count > 2
+    mut step = ((seed * 7) + cur_idx * 3 + 5) % (count - 1)
+    if step < 0
+      step = 0 - step
+    return (cur_idx + 1 + step) % count
+  mut next_idx = cur_idx + delta
+  if next_idx < 0
+    if repeat_mode == "Off"
+      return 0
+    return count - 1
+  if next_idx >= count
+    if repeat_mode == "Off" and auto_advance
+      return -1
+    return 0
+  next_idx

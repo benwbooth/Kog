@@ -1,4 +1,6 @@
-## Kog Theme, Palette & Formatting Helpers (1-to-1 with KogPalette.qml)
+## Kog Theme, Palette & Formatting Helpers
+## Transpiled from main:qml/KogPalette.qml + main:native/kog_desktop_integration.cpp (kogEarshotColors)
+## True-black OLED dark mode (#000000 window/base, #4d9fff blue accent, #7a5cff violet accent2)
 import ui
 
 struct KogTheme
@@ -22,44 +24,46 @@ struct KogTheme
   white: Color
   transparent: Color
 
+## Exact Earshot true-black OLED dark palette from main:native/kog_desktop_integration.cpp
 def dark_theme -> KogTheme
   KogTheme
-    bg: ui.rgb 10 13 20
-    header: ui.rgb 13 17 26
-    sidebar: ui.rgb 10 13 20
-    surface: ui.rgb 20 25 38
-    surface_raised: ui.rgb 28 35 53
-    surface_hover: ui.rgb 36 45 68
-    card_selected_bg: ui.rgb 19 36 66
-    border: ui.rgb 37 46 68
-    text: ui.rgb 238 242 249
-    text_muted: ui.rgb 144 156 180
-    text_faint: ui.rgb 92 104 128
-    accent: ui.rgb 59 130 246
-    accent_hover: ui.rgb 96 165 250
-    accent2: ui.rgb 80 200 239
+    bg: ui.rgb 0 0 0
+    header: ui.rgb 10 11 15
+    sidebar: ui.rgb 0 0 0
+    surface: ui.rgb 20 22 29
+    surface_raised: ui.rgb 30 34 48
+    surface_hover: ui.rgb 35 40 58
+    card_selected_bg: ui.rgb 24 56 108
+    border: ui.rgb 30 34 48
+    text: ui.rgb 242 243 247
+    text_muted: ui.rgb 154 161 181
+    text_faint: ui.rgb 99 106 128
+    accent: ui.rgb 77 159 255
+    accent_hover: ui.rgb 109 177 255
+    accent2: ui.rgb 122 92 255
     success: ui.rgb 52 211 153
     warning: ui.rgb 251 191 36
     danger: ui.rgb 248 113 113
-    white: ui.rgb 245 247 252
+    white: ui.rgb 255 255 255
     transparent: ui.rgba 0 0 0 0
 
+## Exact Earshot light palette from main:native/kog_desktop_integration.cpp
 def light_theme -> KogTheme
   KogTheme
-    bg: ui.rgb 244 246 250
-    header: ui.rgb 234 238 245
-    sidebar: ui.rgb 238 242 248
-    surface: ui.rgb 255 255 255
-    surface_raised: ui.rgb 224 231 243
-    surface_hover: ui.rgb 210 220 238
-    card_selected_bg: ui.rgb 216 232 254
-    border: ui.rgb 202 212 228
-    text: ui.rgb 18 24 38
-    text_muted: ui.rgb 82 94 116
-    text_faint: ui.rgb 126 138 160
-    accent: ui.rgb 37 99 235
-    accent_hover: ui.rgb 29 78 216
-    accent2: ui.rgb 14 146 196
+    bg: ui.rgb 241 241 247
+    header: ui.rgb 242 242 248
+    sidebar: ui.rgb 241 241 247
+    surface: ui.rgb 251 251 254
+    surface_raised: ui.rgb 232 232 241
+    surface_hover: ui.rgb 214 216 228
+    card_selected_bg: ui.rgb 214 230 252
+    border: ui.rgb 214 216 228
+    text: ui.rgb 22 24 34
+    text_muted: ui.rgb 93 100 120
+    text_faint: ui.rgb 138 144 163
+    accent: ui.rgb 47 125 225
+    accent_hover: ui.rgb 31 102 200
+    accent2: ui.rgb 106 76 240
     success: ui.rgb 16 185 129
     warning: ui.rgb 217 119 6
     danger: ui.rgb 220 38 38
@@ -111,19 +115,19 @@ def format_duration secs:i64 -> String
 def swatch idx:i64 -> Color
   k = idx % 8
   if k == 0
-    return ui.rgb 59 130 246
+    return ui.rgb 77 159 255
   elif k == 1
-    return ui.rgb 80 200 239
+    return ui.rgb 122 92 255
   elif k == 2
-    return ui.rgb 139 92 246
+    return ui.rgb 47 125 225
   elif k == 3
-    return ui.rgb 236 72 153
+    return ui.rgb 109 177 255
   elif k == 4
-    return ui.rgb 16 185 129
+    return ui.rgb 52 211 153
   elif k == 5
-    return ui.rgb 245 158 11
+    return ui.rgb 251 191 36
   elif k == 6
-    return ui.rgb 239 68 68
+    return ui.rgb 248 113 113
   ui.rgb 99 102 241
 
 def str_hash s:String -> i64

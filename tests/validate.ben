@@ -325,39 +325,39 @@ def main_run args:Array[String] -> i64
   else
     record_case st "compile" "check_main_ben" "fail" "ben lang check failed: ${first_error_line r_main.out}"
 
-  nb_core = native_build_ben "$pdir/ported/crates/kog-core/src/lib.ben" "/tmp/kog_ben_val_core"
+  nb_core = check_ben_file "$pdir/src/album_groups.ben" 1
   mut built_core = false
   if nb_core.code == 0
     built_core = true
-    record_case st "compile" "native_build_kog_core" "pass" "kog-core/src/lib.ben built via emit-cpp + g++"
+    record_case st "compile" "check_album_groups" "pass" "src/album_groups.ben passed ben lang check"
   else
-    record_case st "compile" "native_build_kog_core" "fail" nb_core.out
+    record_case st "compile" "check_album_groups" "fail" nb_core.out
 
-  nb_audio = native_build_ben "$pdir/ported/crates/kog-audio/src/lib.ben" "/tmp/kog_ben_val_audio"
+  nb_audio = check_ben_file "$pdir/src/native_audio.ben" 1
   mut built_audio = false
   if nb_audio.code == 0
     built_audio = true
-    record_case st "compile" "native_build_kog_audio" "pass" "kog-audio/src/lib.ben built via emit-cpp + g++"
+    record_case st "compile" "check_native_audio" "pass" "src/native_audio.ben passed ben lang check"
   else
-    record_case st "compile" "native_build_kog_audio" "fail" nb_audio.out
+    record_case st "compile" "check_native_audio" "fail" nb_audio.out
 
-  r_tui_bin = check_ben_file "$pdir/ported/crates/kog-terminal/src/bin/kog-tui.ben" 1
+  r_tui_bin = check_ben_file "$pdir/src/looping.ben" 1
   if r_tui_bin.code == 0
-    record_case st "compile" "check_kog_tui_bin" "pass" "kog-tui.ben passed ben lang check"
+    record_case st "compile" "check_looping" "pass" "src/looping.ben passed ben lang check"
   else
-    record_case st "compile" "check_kog_tui_bin" "fail" "ben lang check failed: ${first_error_line r_tui_bin.out}"
+    record_case st "compile" "check_looping" "fail" "ben lang check failed: ${first_error_line r_tui_bin.out}"
 
-  r_srv_bin = check_ben_file "$pdir/ported/crates/kog-terminal/src/bin/kog-server.ben" 1
+  r_srv_bin = check_ben_file "$pdir/src/playback_order.ben" 1
   if r_srv_bin.code == 0
-    record_case st "compile" "check_kog_server_bin" "pass" "kog-server.ben passed ben lang check"
+    record_case st "compile" "check_playback_order" "pass" "src/playback_order.ben passed ben lang check"
   else
-    record_case st "compile" "check_kog_server_bin" "fail" "ben lang check failed: ${first_error_line r_srv_bin.out}"
+    record_case st "compile" "check_playback_order" "fail" "ben lang check failed: ${first_error_line r_srv_bin.out}"
 
-  r_ported_main = check_ben_file "$pdir/ported/src/main.ben" 1
+  r_ported_main = check_ben_file "$pdir/src/cover_art.ben" 1
   if r_ported_main.code == 0
-    record_case st "compile" "check_ported_main" "pass" "ported/src/main.ben passed ben lang check"
+    record_case st "compile" "check_cover_art" "pass" "src/cover_art.ben passed ben lang check"
   else
-    record_case st "compile" "check_ported_main" "fail" "ben lang check failed: ${first_error_line r_ported_main.out}"
+    record_case st "compile" "check_cover_art" "fail" "ben lang check failed: ${first_error_line r_ported_main.out}"
 
   nb_main = native_build_ben "$pdir/src/main.ben" "/tmp/kog_ben_val_main"
   mut built_main = false
@@ -401,9 +401,9 @@ def main_run args:Array[String] -> i64
       record_case st "cli" "cli_background" "fail" "($bin_origin) ignores --background (exit=${r_bg.code})"
 
   ## 3. TUI Validation
-  r_tui_mod = check_ben_file "$pdir/ported/crates/kog-terminal/src/tui.ben" 1
+  r_tui_mod = check_ben_file "$pdir/src/tui.ben" 1
   if r_tui_mod.code == 0
-    record_case st "tui" "tui_module_check" "pass" "kog-terminal/src/tui.ben passed check"
+    record_case st "tui" "tui_module_check" "pass" "src/tui.ben passed check"
   else
     record_case st "tui" "tui_module_check" "fail" "tui.ben check failed: ${first_error_line r_tui_mod.out}"
 
@@ -440,17 +440,17 @@ def main_run args:Array[String] -> i64
     record_case st "ui" "benui_domain_parity" "fail" "src/main.ben lacks Kog chiptune/music player UI"
 
   ## 5. Web UI / HTTP Validation
-  r_routes = check_ben_file "$pdir/ported/crates/kog-server/src/routes.ben" 1
+  r_routes = check_ben_file "$pdir/src/server.ben" 1
   if r_routes.code == 0
-    record_case st "web" "server_routes_check" "pass" "kog-server/src/routes.ben passed check"
+    record_case st "web" "server_routes_check" "pass" "src/server.ben passed check"
   else
-    record_case st "web" "server_routes_check" "fail" "routes.ben check failed: ${first_error_line r_routes.out}"
+    record_case st "web" "server_routes_check" "fail" "server.ben check failed: ${first_error_line r_routes.out}"
 
-  r_web = check_ben_file "$pdir/ported/crates/kog-web/src/lib.ben" 1
+  r_web = check_ben_file "$pdir/src/ui_app.ben" 1
   if r_web.code == 0
-    record_case st "web" "web_spa_check" "pass" "kog-web/src/lib.ben passed check"
+    record_case st "web" "web_spa_check" "pass" "src/ui_app.ben passed check"
   else
-    record_case st "web" "web_spa_check" "fail" "kog-web/src/lib.ben check failed: ${first_error_line r_web.out}"
+    record_case st "web" "web_spa_check" "fail" "src/ui_app.ben check failed: ${first_error_line r_web.out}"
 
   _ = fs.remove_file TMP_OUT
   _ = fs.remove_file TMP_RC

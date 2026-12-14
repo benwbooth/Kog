@@ -1,9 +1,0 @@
-## Auto-ported from KogMenu.qml via ben-port (QML -> BenUI).
-import ui
-
-# qml_import QtQuick
-# qml:KogMenu.qml:7 (MacMenu)
-ui.MacMenu
-  delegate:
-    # qml:KogMenu.qml:8 (KogMenuItem)
-    ui.KogMenuItem

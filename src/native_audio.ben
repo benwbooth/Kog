@@ -1,0 +1,904 @@
+## Kog Native FFI Audio Engine — Real Decoders & Output Backends (Zero Shell-Outs, Zero Fake Synth)
+## Wires libmpv.so.2, libgme.so.0, libopenmpt.so.0, libfluidsynth.so.3, libavformat.so,
+## libsidplayfp.so.6, libpulse-simple.so.0, libasound.so.2, and libpipewire-0.3.so.0 via ffi.dlopen.
+import ffi
+import fs
+import string
+import looping
+from looping import LoopPolicy
+
+struct ProbedMeta
+  ok: bool
+  decoder: String
+  title: String
+  artist: String
+  album: String
+  system_name: String
+  duration_sec: i64
+  voices: Array[String]
+  rms_db_label: String
+
+def empty_probed_meta -> ProbedMeta
+  ProbedMeta
+    ok: false
+    decoder: ""
+    title: ""
+    artist: ""
+    album: ""
+    system_name: ""
+    duration_sec: 0
+    voices: []
+    rms_db_label: "N/A"
+
+def _read_u16_le ptr:i64 off:i64 -> i64
+  unsafe
+    b0 = ffi.read_u8 ptr off
+    b1 = ffi.read_u8 ptr (off + 1)
+    b0 + b1 * 256
+
+def _read_u32_le ptr:i64 off:i64 -> i64
+  unsafe
+    b0 = ffi.read_u8 ptr off
+    b1 = ffi.read_u8 ptr (off + 1)
+    b2 = ffi.read_u8 ptr (off + 2)
+    b3 = ffi.read_u8 ptr (off + 3)
+    b0 + b1 * 256 + b2 * 65536 + b3 * 16777216
+
+def _read_i32_le ptr:i64 off:i64 -> i64
+  v = _read_u32_le ptr off
+  if v >= 2147483648
+    return v - 4294967296
+  v
+
+def _write_u16_le ptr:i64 off:i64 v:i64 -> ()
+  mut u = v
+  if u < 0
+    u = 65536 + u
+  unsafe
+    ffi.write_u8 ptr off (u % 256)
+    ffi.write_u8 ptr (off + 1) ((u / 256) % 256)
+
+def _write_u32_le ptr:i64 off:i64 v:i64 -> ()
+  unsafe
+    ffi.write_u8 ptr off (v % 256)
+    ffi.write_u8 ptr (off + 1) ((v / 256) % 256)
+    ffi.write_u8 ptr (off + 2) ((v / 65536) % 256)
+    ffi.write_u8 ptr (off + 3) ((v / 16777216) % 256)
+
+## Resolves a shared library via standard dlopen, NixOS system profile, or /nix/store package prefix.
+## Zero external CLI shell-outs — pure ffi.dlopen + fs.list_dir.
+def open_native_lib names:Array[String] nix_tokens:Array[String] -> i64
+  unsafe
+    for nm in names
+      h = ffi.dlopen nm
+      if h != 0
+        return h
+      sys_p = "/run/current-system/sw/lib/${nm}"
+      if fs.path_exists sys_p
+        hs = ffi.dlopen sys_p
+        if hs != 0
+          return hs
+    if nix_tokens.length > 0 and (fs.path_exists "/nix/store")
+      entries = fs.list_dir "/nix/store"
+      for ent in entries
+        mut matched = false
+        for tok in nix_tokens
+          if (ent.index_of tok) >= 0
+            matched = true
+            break
+        if matched
+          for nm in names
+            cand = "/nix/store/${ent}/lib/${nm}"
+            if fs.path_exists cand
+              hn = ffi.dlopen cand
+              if hn != 0
+                return hn
+  0
+
+def _open_pulse -> i64
+  open_native_lib ["libpulse-simple.so.0", "libpulse-simple.so"] ["-libpulseaudio-", "-pulseaudio-"]
+
+def _open_alsa -> i64
+  open_native_lib ["libasound.so.2", "libasound.so"] ["-alsa-lib-"]
+
+def _open_pipewire -> i64
+  open_native_lib ["libpipewire-0.3.so.0", "libpipewire-0.3.so"] ["-pipewire-"]
+
+def _open_mpv -> i64
+  open_native_lib ["libmpv.so.2", "libmpv.so.1", "libmpv.so"] ["-mpv-"]
+
+def _open_gme -> i64
+  open_native_lib ["libgme.so.0", "libgme.so"] ["-game-music-emu-"]
+
+def _open_openmpt -> i64
+  open_native_lib ["libopenmpt.so.0", "libopenmpt.so"] ["-libopenmpt-"]
+
+def _open_fluidsynth -> i64
+  open_native_lib ["libfluidsynth.so.3", "libfluidsynth.so"] ["-fluidsynth-"]
+
+def _open_avformat -> i64
+  open_native_lib ["libavformat.so.62", "libavformat.so.61", "libavformat.so.60", "libavformat.so"] ["-ffmpeg-"]
+
+def _open_sidplay -> i64
+  open_native_lib ["libsidplayfp.so.6", "libsidplayfp.so"] ["-libsidplayfp-"]
+
+## Probes available native audio output backend ("pulse-simple", "alsa", "pipewire", or "none").
+def probe_audio_backend -> String
+  unsafe
+    hp = _open_pulse
+    if hp != 0
+      if (ffi.dlsym hp "pa_simple_new") != 0 and (ffi.dlsym hp "pa_simple_write") != 0 and (ffi.dlsym hp "pa_simple_free") != 0
+        return "pulse-simple"
+    ha = _open_alsa
+    if ha != 0
+      if (ffi.dlsym ha "snd_pcm_open") != 0 and (ffi.dlsym ha "snd_pcm_set_params") != 0 and (ffi.dlsym ha "snd_pcm_writei") != 0
+        return "alsa"
+    hpw = _open_pipewire
+    if hpw != 0
+      if (ffi.dlsym hpw "pw_init") != 0
+        return "pipewire"
+  "none"
+
+## Probes all installed native FFI audio decoders and verifies symbol resolution.
+def probe_decoders -> Array[String]
+  mut out: Array[String] = []
+  unsafe
+    hm = _open_mpv
+    if hm != 0 and (ffi.dlsym hm "mpv_create") != 0 and (ffi.dlsym hm "mpv_command_string") != 0
+      out.push "libmpv"
+    hg = _open_gme
+    if hg != 0 and (ffi.dlsym hg "gme_open_file") != 0 and (ffi.dlsym hg "gme_play") != 0 and (ffi.dlsym hg "gme_voice_name") != 0
+      out.push "libgme"
+    ho = _open_openmpt
+    if ho != 0 and (ffi.dlsym ho "openmpt_module_create_from_memory2") != 0 and (ffi.dlsym ho "openmpt_module_read_interleaved_stereo") != 0
+      out.push "libopenmpt"
+    hf = _open_fluidsynth
+    if hf != 0 and (ffi.dlsym hf "new_fluid_synth") != 0 and (ffi.dlsym hf "fluid_synth_write_s16") != 0
+      out.push "libfluidsynth"
+    hav = _open_avformat
+    if hav != 0 and (ffi.dlsym hav "avformat_open_input") != 0 and (ffi.dlsym hav "avformat_find_stream_info") != 0
+      out.push "libavformat"
+    hs = _open_sidplay
+    if hs != 0
+      out.push "libsidplayfp"
+  out
+
+## Computes real RMS dBFS from actual decoded 16-bit signed PCM samples.
+def compute_pcm_rms_db_label buf:i64 sample_count:i64 -> String
+  if buf == 0 or sample_count <= 0
+    return "N/A"
+  mut sum_sq: i64 = 0
+  mut n: i64 = sample_count
+  if n > 8192
+    n = 8192
+  unsafe
+    mut i: i64 = 0
+    while i < n
+      b0 = ffi.read_u8 buf (i * 2)
+      b1 = ffi.read_u8 buf (i * 2 + 1)
+      mut s = b0 + b1 * 256
+      if s >= 32768
+        s = s - 65536
+      ## Scale down by 16 before squaring to prevent i64 overflow
+      sd = s / 16
+      sum_sq += sd * sd
+      i += 1
+  mean_sq = sum_sq / n
+  if mean_sq <= 0
+    return "-inf dBFS"
+  ## Integer sqrt of mean_sq -> rms_scaled in 0..2048 (full scale = 2048)
+  mut r: i64 = 1
+  mut bit: i64 = 1024
+  while bit > 0
+    cand = r + bit
+    if cand * cand <= mean_sq
+      r = cand
+    bit = bit / 2
+  ## Map r / 2048 to approximate dBFS (20*log10(r/2048)) using integer log2 approximation:
+  ## 1 octave = -6.02 dB
+  mut db_tenths: i64 = 0
+  mut cur = r
+  while cur < 2048 and db_tenths < 600
+    cur = cur * 2
+    db_tenths += 60
+  ## Refine within octave
+  if cur > 2048
+    over = cur - 2048
+    adj = (over * 60) / 2048
+    db_tenths -= adj
+  if db_tenths < 0
+    db_tenths = 0
+  whole = db_tenths / 10
+  frac = db_tenths % 10
+  "-${whole}.${frac} dBFS"
+
+def _scale_pcm_s16le buf:i64 byte_len:i64 vol_pct:i64 -> ()
+  if vol_pct >= 100 or byte_len < 2
+    return ()
+  mut v = vol_pct
+  if v < 0
+    v = 0
+  unsafe
+    mut off: i64 = 0
+    while off + 1 < byte_len
+      b0 = ffi.read_u8 buf off
+      b1 = ffi.read_u8 buf (off + 1)
+      mut s = b0 + b1 * 256
+      if s >= 32768
+        s = s - 65536
+      s = (s * v) / 100
+      if s > 32767
+        s = 32767
+      if s < -32768
+        s = -32768
+      _write_u16_le buf off s
+      off += 2
+
+## Streaming native PulseAudio Simple session handle
+struct PulseSink
+  handle: i64
+  fn_write: i64
+  fn_drain: i64
+  fn_free: i64
+  errp: i64
+
+def pulse_sink_open sample_rate:i64 channels:i64 -> PulseSink
+  mut out = PulseSink { handle: 0, fn_write: 0, fn_drain: 0, fn_free: 0, errp: 0 }
+  unsafe
+    h = _open_pulse
+    if h != 0
+      fn_new = ffi.dlsym h "pa_simple_new"
+      fn_write = ffi.dlsym h "pa_simple_write"
+      fn_drain = ffi.dlsym h "pa_simple_drain"
+      fn_free = ffi.dlsym h "pa_simple_free"
+      if fn_new != 0 and fn_write != 0 and fn_free != 0
+        ss = ffi.alloc 16
+        errp = ffi.alloc 8
+        if ss != 0 and errp != 0
+          ffi.memset ss 0 16
+          ffi.memset errp 0 8
+          ## PA_SAMPLE_S16LE = 3, PA_STREAM_PLAYBACK = 1
+          _write_u32_le ss 0 3
+          _write_u32_le ss 4 sample_rate
+          ffi.write_u8 ss 8 channels
+          s = ffi.call10 fn_new 0 (ffi.cstr "Kog") 1 0 (ffi.cstr "Kog Audio") ss 0 0 errp 0
+          ffi.free ss
+          if s != 0
+            out = PulseSink { handle: s, fn_write: fn_write, fn_drain: fn_drain, fn_free: fn_free, errp: errp }
+          else
+            ffi.free errp
+        else
+          if ss != 0
+            ffi.free ss
+          if errp != 0
+            ffi.free errp
+  out
+
+def pulse_sink_write sink:PulseSink buf:i64 byte_len:i64 -> bool
+  if sink.handle == 0 or byte_len <= 0
+    return false
+  unsafe
+    rc = (ffi.call4 sink.fn_write sink.handle buf byte_len sink.errp) & 4294967295
+    return rc == 0
+
+def pulse_sink_close sink:PulseSink -> ()
+  if sink.handle == 0
+    return ()
+  unsafe
+    if sink.fn_drain != 0
+      _ = ffi.call2 sink.fn_drain sink.handle sink.errp
+    _ = ffi.call1 sink.fn_free sink.handle
+    if sink.errp != 0
+      ffi.free sink.errp
+
+def _play_pcm_alsa buf:i64 byte_len:i64 sample_rate:i64 channels:i64 -> bool
+  mut ok = false
+  unsafe
+    h = _open_alsa
+    if h != 0
+      fn_open = ffi.dlsym h "snd_pcm_open"
+      fn_params = ffi.dlsym h "snd_pcm_set_params"
+      fn_writei = ffi.dlsym h "snd_pcm_writei"
+      fn_prepare = ffi.dlsym h "snd_pcm_prepare"
+      fn_drain = ffi.dlsym h "snd_pcm_drain"
+      fn_close = ffi.dlsym h "snd_pcm_close"
+      if fn_open != 0 and fn_params != 0 and fn_writei != 0 and fn_close != 0
+        pcm_out = ffi.alloc 8
+        if pcm_out != 0
+          ffi.memset pcm_out 0 8
+          rc = (ffi.call4 fn_open pcm_out (ffi.cstr "default") 0 0) & 4294967295
+          pcm = ffi.read_i64 pcm_out 0
+          if rc == 0 and pcm != 0
+            prc = (ffi.call7 fn_params pcm 2 3 channels sample_rate 1 100000) & 4294967295
+            if prc == 0
+              frame_bytes = channels * 2
+              total_frames = byte_len / frame_bytes
+              mut done_frames: i64 = 0
+              ok = true
+              while done_frames < total_frames
+                mut chunk_f = total_frames - done_frames
+                if chunk_f > 4096
+                  chunk_f = 4096
+                mut wrote = ffi.call3 fn_writei pcm (buf + done_frames * frame_bytes) chunk_f
+                if wrote < 0 and fn_prepare != 0
+                  _ = ffi.call1 fn_prepare pcm
+                  wrote = ffi.call3 fn_writei pcm (buf + done_frames * frame_bytes) chunk_f
+                if wrote <= 0
+                  ok = false
+                  break
+                done_frames += wrote
+              if ok and fn_drain != 0
+                _ = ffi.call1 fn_drain pcm
+            _ = ffi.call1 fn_close pcm
+          ffi.free pcm_out
+  ok
+
+def _play_pcm_buffer buf:i64 byte_len:i64 sample_rate:i64 channels:i64 -> bool
+  sink = pulse_sink_open sample_rate channels
+  if sink.handle != 0
+    mut off: i64 = 0
+    mut ok = true
+    while off < byte_len
+      mut chunk = byte_len - off
+      if chunk > 16384
+        chunk = 16384
+      if not (pulse_sink_write sink (buf + off) chunk)
+        ok = false
+        break
+      off += chunk
+    pulse_sink_close sink
+    return ok
+  _play_pcm_alsa buf byte_len sample_rate channels
+
+def _read_cstr_at_ptr ptr:i64 off:i64 -> String
+  unsafe
+    p = ffi.read_i64 ptr off
+    if p == 0
+      return ""
+    ffi.read_cstr p
+
+## Extension classification helpers
+def is_gme_ext path:String -> bool
+  low = path.to_ascii_lower
+  low.ends_with ".nsf" or low.ends_with ".nsfe" or low.ends_with ".spc" or low.ends_with ".gbs" or low.ends_with ".gym" or low.ends_with ".vgm" or low.ends_with ".vgz" or low.ends_with ".hes" or low.ends_with ".kss" or low.ends_with ".ay" or low.ends_with ".sap"
+
+def is_openmpt_ext path:String -> bool
+  low = path.to_ascii_lower
+  low.ends_with ".mod" or low.ends_with ".xm" or low.ends_with ".it" or low.ends_with ".s3m" or low.ends_with ".mptm" or low.ends_with ".stm" or low.ends_with ".mtm" or low.ends_with ".669" or low.ends_with ".med" or low.ends_with ".okt"
+
+def is_midi_ext path:String -> bool
+  low = path.to_ascii_lower
+  low.ends_with ".mid" or low.ends_with ".midi" or low.ends_with ".rmi"
+
+## Builds real libmpv 10-band lavfi equalizer filter chain from eq_bands (-12..+12 dB)
+def build_mpv_eq_filter eq_enabled:bool eq_bands:Array[i64] -> String
+  if not eq_enabled or eq_bands.length < 10
+    return ""
+  freqs = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+  mut parts: Array[String] = []
+  mut i: i64 = 0
+  while i < 10
+    g = eq_bands[i]
+    if g != 0
+      parts.push "equalizer=f=${freqs[i]}:width_type=o:w=1:g=${g}"
+    i += 1
+  if parts.length == 0
+    return ""
+  "lavfi=[${parts.join ","}]"
+
+## Real libgme metadata, hardware voice names, and decoded PCM RMS probing
+def probe_gme_track file_path:String policy:LoopPolicy -> ProbedMeta
+  mut out = empty_probed_meta
+  if not (fs.path_exists file_path)
+    return out
+  unsafe
+    h = _open_gme
+    if h == 0
+      return out
+    fn_open = ffi.dlsym h "gme_open_file"
+    fn_info = ffi.dlsym h "gme_track_info"
+    fn_free_info = ffi.dlsym h "gme_free_info"
+    fn_vc = ffi.dlsym h "gme_voice_count"
+    fn_vn = ffi.dlsym h "gme_voice_name"
+    fn_start = ffi.dlsym h "gme_start_track"
+    fn_play = ffi.dlsym h "gme_play"
+    fn_del = ffi.dlsym h "gme_delete"
+    if fn_open == 0 or fn_del == 0
+      return out
+    emu_out = ffi.alloc 8
+    if emu_out != 0
+      ffi.memset emu_out 0 8
+      err = ffi.call3 fn_open (ffi.cstr file_path) emu_out 44100
+      emu = ffi.read_i64 emu_out 0
+      ffi.free emu_out
+      if err == 0 and emu != 0
+        out.ok = true
+        out.decoder = "libgme"
+        if fn_info != 0 and fn_free_info != 0
+          info_out = ffi.alloc 8
+          if info_out != 0
+            ffi.memset info_out 0 8
+            ierr = ffi.call3 fn_info emu info_out 0
+            info = ffi.read_i64 info_out 0
+            ffi.free info_out
+            if ierr == 0 and info != 0
+              len_ms = _read_i32_le info 0
+              intro_ms = _read_i32_le info 4
+              loop_ms = _read_i32_le info 8
+              play_ms = _read_i32_le info 12
+              if len_ms > 0
+                out.duration_sec = len_ms / 1000
+              elif intro_ms >= 0 and loop_ms > 0
+                loops = looping.loop_policy_loops policy (intro_ms / 1000) (loop_ms / 1000)
+                out.duration_sec = (intro_ms + loop_ms * loops) / 1000
+              elif play_ms > 0
+                out.duration_sec = play_ms / 1000
+              else
+                out.duration_sec = looping.loop_policy_untimed_secs policy
+              out.system_name = _read_cstr_at_ptr info 64
+              out.album = _read_cstr_at_ptr info 72
+              out.title = _read_cstr_at_ptr info 80
+              out.artist = _read_cstr_at_ptr info 88
+              _ = ffi.call1 fn_free_info info
+        if fn_vc != 0 and fn_vn != 0
+          vc = (ffi.call1 fn_vc emu) & 4294967295
+          mut vi: i64 = 0
+          while vi < vc and vi < 16
+            vp = ffi.call2 fn_vn emu vi
+            if vp != 0
+              out.voices.push (ffi.read_cstr vp)
+            vi += 1
+        if fn_start != 0 and fn_play != 0
+          if (ffi.call2 fn_start emu 0) == 0
+            pcm = ffi.alloc 8192
+            if pcm != 0
+              if (ffi.call3 fn_play emu 4096 pcm) == 0
+                out.rms_db_label = compute_pcm_rms_db_label pcm 4096
+              ffi.free pcm
+        _ = ffi.call1 fn_del emu
+  out
+
+## Real libgme hardware-emulated playback -> libpulse-simple / libasound
+def play_gme_native file_path:String pos_sec:i64 vol_pct:i64 mute_mask:i64 policy:LoopPolicy -> bool
+  mut ok = false
+  if not (fs.path_exists file_path)
+    return false
+  unsafe
+    h = _open_gme
+    if h == 0
+      return false
+    fn_open = ffi.dlsym h "gme_open_file"
+    fn_start = ffi.dlsym h "gme_start_track"
+    fn_seek = ffi.dlsym h "gme_seek"
+    fn_mute = ffi.dlsym h "gme_mute_voices"
+    fn_play = ffi.dlsym h "gme_play"
+    fn_ended = ffi.dlsym h "gme_track_ended"
+    fn_del = ffi.dlsym h "gme_delete"
+    if fn_open == 0 or fn_start == 0 or fn_play == 0 or fn_del == 0
+      return false
+    emu_out = ffi.alloc 8
+    if emu_out != 0
+      ffi.memset emu_out 0 8
+      err = ffi.call3 fn_open (ffi.cstr file_path) emu_out 44100
+      emu = ffi.read_i64 emu_out 0
+      ffi.free emu_out
+      if err == 0 and emu != 0
+        if (ffi.call2 fn_start emu 0) == 0
+          if fn_mute != 0 and mute_mask != 0
+            _ = ffi.call2 fn_mute emu mute_mask
+          if fn_seek != 0 and pos_sec > 0
+            _ = ffi.call2 fn_seek emu (pos_sec * 1000)
+          sink = pulse_sink_open 44100 2
+          if sink.handle != 0
+            chunk_samples: i64 = 4096
+            chunk_bytes: i64 = chunk_samples * 2
+            buf = ffi.alloc chunk_bytes
+            if buf != 0
+              max_secs = looping.loop_policy_untimed_secs policy
+              max_chunks = (max_secs * 44100 * 2) / chunk_samples
+              mut ci: i64 = 0
+              ok = true
+              while ci < max_chunks
+                if fn_ended != 0
+                  if ((ffi.call1 fn_ended emu) & 4294967295) != 0
+                    break
+                if (ffi.call3 fn_play emu chunk_samples buf) != 0
+                  break
+                _scale_pcm_s16le buf chunk_bytes vol_pct
+                if not (pulse_sink_write sink buf chunk_bytes)
+                  ok = false
+                  break
+                ci += 1
+              ffi.free buf
+            pulse_sink_close sink
+        _ = ffi.call1 fn_del emu
+  ok
+
+## Real libopenmpt tracker metadata, channel names, and decoded PCM RMS probing
+def probe_openmpt_track file_path:String -> ProbedMeta
+  mut out = empty_probed_meta
+  if not (fs.path_exists file_path)
+    return out
+  unsafe
+    h = _open_openmpt
+    if h == 0
+      return out
+    fn_create = ffi.dlsym h "openmpt_module_create_from_memory2"
+    fn_destroy = ffi.dlsym h "openmpt_module_destroy"
+    fn_meta = ffi.dlsym h "openmpt_module_get_metadata"
+    fn_free_str = ffi.dlsym h "openmpt_free_string"
+    fn_num_ch = ffi.dlsym h "openmpt_module_get_num_channels"
+    fn_ch_name = ffi.dlsym h "openmpt_module_get_channel_name"
+    fn_read = ffi.dlsym h "openmpt_module_read_interleaved_stereo"
+    libc = ffi.dlopen ""
+    fn_fopen = ffi.dlsym libc "fopen"
+    fn_fseek = ffi.dlsym libc "fseek"
+    fn_ftell = ffi.dlsym libc "ftell"
+    fn_fread = ffi.dlsym libc "fread"
+    fn_fclose = ffi.dlsym libc "fclose"
+    if fn_create == 0 or fn_destroy == 0 or fn_fopen == 0
+      return out
+    fp = ffi.call2 fn_fopen (ffi.cstr file_path) (ffi.cstr "rb")
+    if fp != 0
+      _ = ffi.call3 fn_fseek fp 0 2
+      sz = ffi.call1 fn_ftell fp
+      _ = ffi.call3 fn_fseek fp 0 0
+      if sz > 0 and sz <= 33554432
+        fbuf = ffi.alloc sz
+        if fbuf != 0
+          got = ffi.call4 fn_fread fbuf 1 sz fp
+          if got == sz
+            modp = ffi.call10 fn_create fbuf sz 0 0 0 0 0 0 0 0
+            if modp != 0
+              out.ok = true
+              out.decoder = "libopenmpt"
+              if fn_meta != 0 and fn_free_str != 0
+                pt = ffi.call2 fn_meta modp (ffi.cstr "title")
+                if pt != 0
+                  out.title = ffi.read_cstr pt
+                  _ = ffi.call1 fn_free_str pt
+                pa = ffi.call2 fn_meta modp (ffi.cstr "artist")
+                if pa != 0
+                  out.artist = ffi.read_cstr pa
+                  _ = ffi.call1 fn_free_str pa
+                psys = ffi.call2 fn_meta modp (ffi.cstr "type_long")
+                if psys != 0
+                  out.system_name = ffi.read_cstr psys
+                  _ = ffi.call1 fn_free_str psys
+              if fn_num_ch != 0
+                nc = (ffi.call1 fn_num_ch modp) & 4294967295
+                mut ci: i64 = 0
+                while ci < nc and ci < 16
+                  mut nm = "CH ${ci + 1}"
+                  if fn_ch_name != 0 and fn_free_str != 0
+                    pn = ffi.call2 fn_ch_name modp ci
+                    if pn != 0
+                      s = ffi.read_cstr pn
+                      _ = ffi.call1 fn_free_str pn
+                      if not s.is_empty
+                        nm = s
+                  out.voices.push nm
+                  ci += 1
+              if fn_read != 0
+                pcm = ffi.alloc 8192
+                if pcm != 0
+                  frames = ffi.call4 fn_read modp 44100 2048 pcm
+                  if frames > 0
+                    out.rms_db_label = compute_pcm_rms_db_label pcm (frames * 2)
+                  ffi.free pcm
+              _ = ffi.call1 fn_destroy modp
+          ffi.free fbuf
+      _ = ffi.call1 fn_fclose fp
+  out
+
+## Real libopenmpt tracker playback -> libpulse-simple
+def play_openmpt_native file_path:String vol_pct:i64 -> bool
+  mut ok = false
+  if not (fs.path_exists file_path)
+    return false
+  unsafe
+    h = _open_openmpt
+    if h == 0
+      return false
+    fn_create = ffi.dlsym h "openmpt_module_create_from_memory2"
+    fn_destroy = ffi.dlsym h "openmpt_module_destroy"
+    fn_read = ffi.dlsym h "openmpt_module_read_interleaved_stereo"
+    libc = ffi.dlopen ""
+    fn_fopen = ffi.dlsym libc "fopen"
+    fn_fseek = ffi.dlsym libc "fseek"
+    fn_ftell = ffi.dlsym libc "ftell"
+    fn_fread = ffi.dlsym libc "fread"
+    fn_fclose = ffi.dlsym libc "fclose"
+    if fn_create == 0 or fn_destroy == 0 or fn_read == 0 or fn_fopen == 0
+      return false
+    fp = ffi.call2 fn_fopen (ffi.cstr file_path) (ffi.cstr "rb")
+    if fp != 0
+      _ = ffi.call3 fn_fseek fp 0 2
+      sz = ffi.call1 fn_ftell fp
+      _ = ffi.call3 fn_fseek fp 0 0
+      if sz > 0 and sz <= 33554432
+        fbuf = ffi.alloc sz
+        if fbuf != 0
+          got = ffi.call4 fn_fread fbuf 1 sz fp
+          if got == sz
+            modp = ffi.call10 fn_create fbuf sz 0 0 0 0 0 0 0 0
+            if modp != 0
+              sink = pulse_sink_open 44100 2
+              if sink.handle != 0
+                pcm = ffi.alloc 16384
+                if pcm != 0
+                  ok = true
+                  while true
+                    frames = ffi.call4 fn_read modp 44100 4096 pcm
+                    if frames <= 0
+                      break
+                    blen = frames * 4
+                    _scale_pcm_s16le pcm blen vol_pct
+                    if not (pulse_sink_write sink pcm blen)
+                      ok = false
+                      break
+                  ffi.free pcm
+                pulse_sink_close sink
+              _ = ffi.call1 fn_destroy modp
+          ffi.free fbuf
+      _ = ffi.call1 fn_fclose fp
+  ok
+
+## Real libmpv playback with seeking, volume, mute, and 10-band lavfi equalizer
+def play_mpv_native file_path:String pos_sec:i64 vol_pct:i64 muted:bool eq_enabled:bool eq_bands:Array[i64] -> bool
+  mut ok = false
+  if not (fs.path_exists file_path)
+    return false
+  unsafe
+    h = _open_mpv
+    if h == 0
+      return false
+    fn_create = ffi.dlsym h "mpv_create"
+    fn_set_opt = ffi.dlsym h "mpv_set_option_string"
+    fn_init = ffi.dlsym h "mpv_initialize"
+    fn_cmd = ffi.dlsym h "mpv_command_string"
+    fn_get_prop = ffi.dlsym h "mpv_get_property_string"
+    fn_free = ffi.dlsym h "mpv_free"
+    fn_destroy = ffi.dlsym h "mpv_terminate_destroy"
+    libc = ffi.dlopen ""
+    fn_usleep = ffi.dlsym libc "usleep"
+    if fn_create == 0 or fn_init == 0 or fn_cmd == 0 or fn_destroy == 0
+      return false
+    ctx = ffi.call0 fn_create
+    if ctx != 0
+      if fn_set_opt != 0
+        _ = ffi.call3 fn_set_opt ctx (ffi.cstr "vid") (ffi.cstr "no")
+        _ = ffi.call3 fn_set_opt ctx (ffi.cstr "volume") (ffi.cstr "${vol_pct}")
+        if muted
+          _ = ffi.call3 fn_set_opt ctx (ffi.cstr "mute") (ffi.cstr "yes")
+        else
+          _ = ffi.call3 fn_set_opt ctx (ffi.cstr "mute") (ffi.cstr "no")
+        if pos_sec > 0
+          _ = ffi.call3 fn_set_opt ctx (ffi.cstr "start") (ffi.cstr "${pos_sec}")
+        af_str = build_mpv_eq_filter eq_enabled eq_bands
+        if not af_str.is_empty
+          _ = ffi.call3 fn_set_opt ctx (ffi.cstr "af") (ffi.cstr af_str)
+      if (ffi.call1 fn_init ctx) == 0
+        esc = file_path.replace "\\" "\\\\"
+        esc2 = esc.replace "\"" "\\\""
+        cmd = "loadfile \"${esc2}\""
+        if (ffi.call2 fn_cmd ctx (ffi.cstr cmd)) == 0
+          ok = true
+          mut started = false
+          mut ticks: i64 = 0
+          while ticks < 12000
+            if fn_usleep != 0
+              _ = ffi.call1 fn_usleep 50000
+            if fn_get_prop != 0
+              p_idle = ffi.call2 fn_get_prop ctx (ffi.cstr "idle-active")
+              if p_idle != 0
+                idle_s = ffi.read_cstr p_idle
+                if fn_free != 0
+                  _ = ffi.call1 fn_free p_idle
+                if idle_s == "no"
+                  started = true
+                elif started and idle_s == "yes"
+                  break
+                elif ticks > 20 and idle_s == "yes"
+                  break
+            ticks += 1
+      _ = ffi.call1 fn_destroy ctx
+  ok
+
+## Real WAV native PCM playback & RMS dBFS probing
+def probe_wav_track file_path:String -> ProbedMeta
+  mut out = empty_probed_meta
+  if not (fs.path_exists file_path)
+    return out
+  unsafe
+    libc = ffi.dlopen ""
+    fn_fopen = ffi.dlsym libc "fopen"
+    fn_fseek = ffi.dlsym libc "fseek"
+    fn_ftell = ffi.dlsym libc "ftell"
+    fn_fread = ffi.dlsym libc "fread"
+    fn_fclose = ffi.dlsym libc "fclose"
+    if fn_fopen == 0
+      return out
+    fp = ffi.call2 fn_fopen (ffi.cstr file_path) (ffi.cstr "rb")
+    if fp != 0
+      _ = ffi.call3 fn_fseek fp 0 2
+      sz = ffi.call1 fn_ftell fp
+      _ = ffi.call3 fn_fseek fp 0 0
+      mut read_sz = sz
+      if read_sz > 65536
+        read_sz = 65536
+      if read_sz >= 44
+        buf = ffi.alloc read_sz
+        if buf != 0
+          got = ffi.call4 fn_fread buf 1 read_sz fp
+          if got >= 44 and (ffi.read_u8 buf 0) == 82 and (ffi.read_u8 buf 1) == 73 and (ffi.read_u8 buf 8) == 87 and (ffi.read_u8 buf 9) == 65
+            ch = _read_u16_le buf 22
+            sr = _read_u32_le buf 24
+            br = _read_u32_le buf 28
+            bps = _read_u16_le buf 34
+            out.ok = true
+            out.decoder = "native-pcm"
+            out.system_name = "PCM ${sr}Hz ${bps}-bit"
+            if br > 0 and sz > 44
+              out.duration_sec = (sz - 44) / br
+            if ch == 1
+              out.voices = ["Mono"]
+            else
+              out.voices = ["Left", "Right"]
+            if bps == 16 and got > 44
+              out.rms_db_label = compute_pcm_rms_db_label (buf + 44) ((got - 44) / 2)
+          ffi.free buf
+      _ = ffi.call1 fn_fclose fp
+  out
+
+def play_wav_native file_path:String pos_sec:i64 vol_pct:i64 -> bool
+  mut ok = false
+  if not (fs.path_exists file_path)
+    return false
+  unsafe
+    libc = ffi.dlopen ""
+    fn_fopen = ffi.dlsym libc "fopen"
+    fn_fseek = ffi.dlsym libc "fseek"
+    fn_ftell = ffi.dlsym libc "ftell"
+    fn_fread = ffi.dlsym libc "fread"
+    fn_fclose = ffi.dlsym libc "fclose"
+    if fn_fopen == 0
+      return false
+    fp = ffi.call2 fn_fopen (ffi.cstr file_path) (ffi.cstr "rb")
+    if fp != 0
+      _ = ffi.call3 fn_fseek fp 0 2
+      sz = ffi.call1 fn_ftell fp
+      _ = ffi.call3 fn_fseek fp 0 0
+      if sz >= 44 and sz <= 67108864
+        buf = ffi.alloc sz
+        if buf != 0
+          got = ffi.call4 fn_fread buf 1 sz fp
+          if got >= 44 and (ffi.read_u8 buf 0) == 82 and (ffi.read_u8 buf 1) == 73 and (ffi.read_u8 buf 8) == 87 and (ffi.read_u8 buf 9) == 65
+            mut channels: i64 = 2
+            mut sr: i64 = 44100
+            mut bps: i64 = 16
+            mut data_off: i64 = 44
+            mut data_len: i64 = got - 44
+            mut pos: i64 = 12
+            while pos + 8 <= got
+              c0 = ffi.read_u8 buf pos
+              c1 = ffi.read_u8 buf (pos + 1)
+              c2 = ffi.read_u8 buf (pos + 2)
+              c3 = ffi.read_u8 buf (pos + 3)
+              csz = _read_u32_le buf (pos + 4)
+              if c0 == 102 and c1 == 109 and c2 == 116 and c3 == 32 and pos + 24 <= got
+                channels = _read_u16_le buf (pos + 10)
+                sr = _read_u32_le buf (pos + 12)
+                bps = _read_u16_le buf (pos + 22)
+              elif c0 == 100 and c1 == 97 and c2 == 116 and c3 == 97
+                data_off = pos + 8
+                data_len = csz
+                if data_off + data_len > got
+                  data_len = got - data_off
+                break
+              pos += 8 + csz
+              if (csz % 2) == 1
+                pos += 1
+            if bps == 16 and channels >= 1 and channels <= 2 and sr >= 8000 and sr <= 192000 and data_len > 0
+              mut seek_bytes: i64 = pos_sec * sr * channels * 2
+              if seek_bytes < 0 or seek_bytes >= data_len
+                seek_bytes = 0
+              rem_len = data_len - seek_bytes
+              _scale_pcm_s16le (buf + data_off + seek_bytes) rem_len vol_pct
+              ok = _play_pcm_buffer (buf + data_off + seek_bytes) rem_len sr channels
+          ffi.free buf
+      _ = ffi.call1 fn_fclose fp
+  ok
+
+## Real libmpv metadata & duration probe (for MP3/FLAC/OGG/OPUS/M4A/AAC/etc.)
+def probe_mpv_track file_path:String -> ProbedMeta
+  mut out = empty_probed_meta
+  if not (fs.path_exists file_path)
+    return out
+  unsafe
+    h = _open_mpv
+    if h == 0
+      return out
+    fn_create = ffi.dlsym h "mpv_create"
+    fn_set_opt = ffi.dlsym h "mpv_set_option_string"
+    fn_init = ffi.dlsym h "mpv_initialize"
+    fn_cmd = ffi.dlsym h "mpv_command_string"
+    fn_get_prop = ffi.dlsym h "mpv_get_property_string"
+    fn_free = ffi.dlsym h "mpv_free"
+    fn_destroy = ffi.dlsym h "mpv_terminate_destroy"
+    libc = ffi.dlopen ""
+    fn_usleep = ffi.dlsym libc "usleep"
+    if fn_create == 0 or fn_init == 0 or fn_cmd == 0 or fn_destroy == 0
+      return out
+    ctx = ffi.call0 fn_create
+    if ctx != 0
+      if fn_set_opt != 0
+        _ = ffi.call3 fn_set_opt ctx (ffi.cstr "vid") (ffi.cstr "no")
+        _ = ffi.call3 fn_set_opt ctx (ffi.cstr "ao") (ffi.cstr "null")
+        _ = ffi.call3 fn_set_opt ctx (ffi.cstr "pause") (ffi.cstr "yes")
+      if (ffi.call1 fn_init ctx) == 0
+        esc = file_path.replace "\\" "\\\\"
+        esc2 = esc.replace "\"" "\\\""
+        cmd = "loadfile \"${esc2}\""
+        if (ffi.call2 fn_cmd ctx (ffi.cstr cmd)) == 0
+          mut ticks: i64 = 0
+          while ticks < 25
+            if fn_usleep != 0
+              _ = ffi.call1 fn_usleep 15000
+            if fn_get_prop != 0
+              pd = ffi.call2 fn_get_prop ctx (ffi.cstr "duration")
+              if pd != 0
+                ds = ffi.read_cstr pd
+                if fn_free != 0
+                  _ = ffi.call1 fn_free pd
+                if not ds.is_empty
+                  out.ok = true
+                  out.decoder = "libmpv"
+                  ## Parse integer seconds before '.'
+                  dot = ds.index_of "."
+                  mut sec_s = ds
+                  if dot >= 0
+                    sec_s = ds[0:dot]
+                  mut v: i64 = 0
+                  mut si: i64 = 0
+                  while si < sec_s.length
+                    ch = str_byte_at sec_s si
+                    if ch >= 48 and ch <= 57
+                      v = v * 10 + (ch - 48)
+                    si += 1
+                  out.duration_sec = v
+                  out.voices = ["Left", "Right"]
+                  break
+            ticks += 1
+          if out.ok and fn_get_prop != 0
+            pt = ffi.call2 fn_get_prop ctx (ffi.cstr "media-title")
+            if pt != 0
+              out.title = ffi.read_cstr pt
+              if fn_free != 0
+                _ = ffi.call1 fn_free pt
+            pc = ffi.call2 fn_get_prop ctx (ffi.cstr "audio-codec-name")
+            if pc != 0
+              out.system_name = ffi.read_cstr pc
+              if fn_free != 0
+                _ = ffi.call1 fn_free pc
+      _ = ffi.call1 fn_destroy ctx
+  out
+
+## Unified real metadata probe dispatching to the appropriate native FFI decoder
+def probe_track_file file_path:String policy:LoopPolicy -> ProbedMeta
+  if not (fs.path_exists file_path)
+    return empty_probed_meta
+  low = file_path.to_ascii_lower
+  if low.ends_with ".wav"
+    w = probe_wav_track file_path
+    if w.ok
+      return w
+  if is_gme_ext file_path
+    g = probe_gme_track file_path policy
+    if g.ok
+      return g
+  if is_openmpt_ext file_path
+    m = probe_openmpt_track file_path
+    if m.ok
+      return m
+  probe_mpv_track file_path

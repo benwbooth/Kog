@@ -1,0 +1,249 @@
+## Kog Native FFI Cover Art Loader — libturbojpeg.so.0 (JPEG) & libcairo.so.2 (PNG)
+## Zero shell-outs: decodes real cover.jpg / folder.jpg / front.png / album.png from disk
+## and blits scaled rounded-corner RGBA pixels directly onto the BenUI canvas.
+import ffi
+import fs
+import string
+import ui_canvas
+import native_audio
+
+struct DecodedCover
+  ok: bool
+  w: i64
+  h: i64
+  stride: i64
+  is_bgra: bool
+  pixels: i64
+
+def _open_turbojpeg -> i64
+  native_audio.open_native_lib ["libturbojpeg.so.0", "libturbojpeg.so"] ["-libjpeg-turbo-"]
+
+def _open_cairo -> i64
+  native_audio.open_native_lib ["libcairo.so.2", "libcairo.so"] ["-cairo-"]
+
+## Probes installed native image decoder FFI libraries ("libturbojpeg", "libcairo").
+def probe_cover_decoders -> Array[String]
+  mut out: Array[String] = []
+  unsafe
+    htj = _open_turbojpeg
+    if htj != 0 and (ffi.dlsym htj "tjInitDecompress") != 0 and (ffi.dlsym htj "tjDecompressHeader3") != 0 and (ffi.dlsym htj "tjDecompress2") != 0
+      out.push "libturbojpeg"
+    hc = _open_cairo
+    if hc != 0 and (ffi.dlsym hc "cairo_image_surface_create_from_png") != 0 and (ffi.dlsym hc "cairo_image_surface_get_data") != 0
+      out.push "libcairo"
+  out
+
+def _parent_dir path:String -> String
+  mut p = path
+  sep_i = p.index_of " :: "
+  if sep_i >= 0
+    p = p[0:sep_i]
+  mut last_slash: i64 = -1
+  mut i: i64 = 0
+  while i < p.length
+    if (str_byte_at p i) == 47
+      last_slash = i
+    i += 1
+  if last_slash <= 0
+    return ""
+  p[0:last_slash]
+
+## Locates a real cover image file in the track's directory.
+def find_cover_image_for_track track_path:String -> String
+  if track_path.is_empty
+    return ""
+  dir = _parent_dir track_path
+  if dir.is_empty or not (fs.path_exists dir)
+    return ""
+  cands = ["cover.jpg", "cover.jpeg", "cover.png", "folder.jpg", "folder.jpeg", "folder.png", "front.jpg", "front.png", "album.jpg", "album.png", "Cover.jpg", "Cover.png", "Folder.jpg"]
+  for nm in cands
+    full = "${dir}/${nm}"
+    if fs.path_exists full
+      return full
+  ""
+
+def _decode_jpeg_file path:String -> DecodedCover
+  mut out = DecodedCover { ok: false, w: 0, h: 0, stride: 0, is_bgra: false, pixels: 0 }
+  unsafe
+    htj = _open_turbojpeg
+    if htj == 0
+      return out
+    fn_init = ffi.dlsym htj "tjInitDecompress"
+    fn_hdr = ffi.dlsym htj "tjDecompressHeader3"
+    fn_dec = ffi.dlsym htj "tjDecompress2"
+    fn_dest = ffi.dlsym htj "tjDestroy"
+    libc = ffi.dlopen ""
+    fn_fopen = ffi.dlsym libc "fopen"
+    fn_fseek = ffi.dlsym libc "fseek"
+    fn_ftell = ffi.dlsym libc "ftell"
+    fn_fread = ffi.dlsym libc "fread"
+    fn_fclose = ffi.dlsym libc "fclose"
+    if fn_init == 0 or fn_hdr == 0 or fn_dec == 0 or fn_dest == 0 or fn_fopen == 0
+      return out
+    fp = ffi.call2 fn_fopen (ffi.cstr path) (ffi.cstr "rb")
+    if fp != 0
+      _ = ffi.call3 fn_fseek fp 0 2
+      sz = ffi.call1 fn_ftell fp
+      _ = ffi.call3 fn_fseek fp 0 0
+      if sz > 16 and sz <= 16777216
+        jbuf = ffi.alloc sz
+        if jbuf != 0
+          got = ffi.call4 fn_fread jbuf 1 sz fp
+          if got == sz
+            tj = ffi.call0 fn_init
+            if tj != 0
+              meta = ffi.alloc 32
+              if meta != 0
+                ffi.memset meta 0 32
+                rc = (ffi.call7 fn_hdr tj jbuf sz meta (meta + 8) (meta + 16) (meta + 24)) & 4294967295
+                if rc == 0
+                  w = (ffi.read_i32 meta 0) & 4294967295
+                  h = (ffi.read_i32 meta 8) & 4294967295
+                  if w > 0 and h > 0 and w <= 4096 and h <= 4096
+                    stride = w * 4
+                    pbuf = ffi.alloc (stride * h)
+                    if pbuf != 0
+                      ## TJPF_RGBA = 7
+                      drc = (ffi.call10 fn_dec tj jbuf sz pbuf w 0 h 7 0 0) & 4294967295
+                      if drc == 0
+                        out = DecodedCover { ok: true, w: w, h: h, stride: stride, is_bgra: false, pixels: pbuf }
+                      else
+                        ffi.free pbuf
+                ffi.free meta
+              _ = ffi.call1 fn_dest tj
+          ffi.free jbuf
+      _ = ffi.call1 fn_fclose fp
+  out
+
+def _decode_png_file path:String -> DecodedCover
+  mut out = DecodedCover { ok: false, w: 0, h: 0, stride: 0, is_bgra: true, pixels: 0 }
+  unsafe
+    hc = _open_cairo
+    if hc == 0
+      return out
+    fn_create = ffi.dlsym hc "cairo_image_surface_create_from_png"
+    fn_status = ffi.dlsym hc "cairo_surface_status"
+    fn_w = ffi.dlsym hc "cairo_image_surface_get_width"
+    fn_h = ffi.dlsym hc "cairo_image_surface_get_height"
+    fn_stride = ffi.dlsym hc "cairo_image_surface_get_stride"
+    fn_data = ffi.dlsym hc "cairo_image_surface_get_data"
+    fn_dest = ffi.dlsym hc "cairo_surface_destroy"
+    if fn_create == 0 or fn_w == 0 or fn_h == 0 or fn_stride == 0 or fn_data == 0 or fn_dest == 0
+      return out
+    surf = ffi.call1 fn_create (ffi.cstr path)
+    if surf != 0
+      mut st: i64 = 0
+      if fn_status != 0
+        st = (ffi.call1 fn_status surf) & 4294967295
+      if st == 0
+        w = (ffi.call1 fn_w surf) & 4294967295
+        h = (ffi.call1 fn_h surf) & 4294967295
+        stride = (ffi.call1 fn_stride surf) & 4294967295
+        data = ffi.call1 fn_data surf
+        if w > 0 and h > 0 and stride >= w * 4 and data != 0 and w <= 4096 and h <= 4096
+          total = stride * h
+          copy = ffi.alloc total
+          if copy != 0
+            ffi.memcpy copy data total
+            out = DecodedCover { ok: true, w: w, h: h, stride: stride, is_bgra: true, pixels: copy }
+      _ = ffi.call1 fn_dest surf
+  out
+
+def decode_image_file path:String -> DecodedCover
+  low = path.to_ascii_lower
+  if low.ends_with ".png"
+    return _decode_png_file path
+  if low.ends_with ".jpg" or low.ends_with ".jpeg"
+    return _decode_jpeg_file path
+  DecodedCover { ok: false, w: 0, h: 0, stride: 0, is_bgra: false, pixels: 0 }
+
+## Blits a real decoded cover image onto BenUI canvas with nearest-neighbor scaling & rounded corners.
+def draw_real_cover c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 track_path:String -> bool
+  if lw <= 0 or lh <= 0 or track_path.is_empty
+    return false
+  img_path = find_cover_image_for_track track_path
+  if img_path.is_empty
+    return false
+  cov = decode_image_file img_path
+  if not cov.ok or cov.pixels == 0
+    return false
+
+  sc = ui_canvas.canvas_scale c
+  x0 = lx * sc
+  y0 = ly * sc
+  w = lw * sc
+  h = lh * sc
+  mut r = rad * sc
+  if r > w / 2
+    r = w / 2
+  if r > h / 2
+    r = h / 2
+  cx0 = ui_canvas.canvas_clip_x0 c
+  cy0 = ui_canvas.canvas_clip_y0 c
+  cx1 = ui_canvas.canvas_clip_x1 c
+  cy1 = ui_canvas.canvas_clip_y1 c
+  mut bx0 = x0
+  if bx0 < cx0
+    bx0 = cx0
+  mut by0 = y0
+  if by0 < cy0
+    by0 = cy0
+  mut bx1 = x0 + w
+  if bx1 > cx1
+    bx1 = cx1
+  mut by1 = y0 + h
+  if by1 > cy1
+    by1 = cy1
+  slot_c = ui_canvas.canvas_slot c
+  if slot_c >= 0 and bx0 < bx1 and by0 < by1
+    unsafe
+      mut y = by0
+      while y < by1
+        sy = ((y - y0) * cov.h) / h
+        row_off = sy * cov.stride
+        mut x = bx0
+        while x < bx1
+          mut inside = true
+          if r > 0
+            lx_p = x - x0
+            ly_p = y - y0
+            if lx_p < r and ly_p < r
+              dx = r - lx_p
+              dy = r - ly_p
+              if dx * dx + dy * dy > r * r
+                inside = false
+            elif lx_p >= w - r and ly_p < r
+              dx = lx_p - (w - r)
+              dy = r - ly_p
+              if dx * dx + dy * dy > r * r
+                inside = false
+            elif lx_p < r and ly_p >= h - r
+              dx = r - lx_p
+              dy = ly_p - (h - r)
+              if dx * dx + dy * dy > r * r
+                inside = false
+            elif lx_p >= w - r and ly_p >= h - r
+              dx = lx_p - (w - r)
+              dy = ly_p - (h - r)
+              if dx * dx + dy * dy > r * r
+                inside = false
+          if inside
+            sx = ((x - x0) * cov.w) / w
+            off = row_off + sx * 4
+            mut pr: i64 = 0
+            mut pg: i64 = 0
+            mut pb: i64 = 0
+            if cov.is_bgra
+              pb = ffi.read_u8 cov.pixels off
+              pg = ffi.read_u8 cov.pixels (off + 1)
+              pr = ffi.read_u8 cov.pixels (off + 2)
+            else
+              pr = ffi.read_u8 cov.pixels off
+              pg = ffi.read_u8 cov.pixels (off + 1)
+              pb = ffi.read_u8 cov.pixels (off + 2)
+            ui_canvas.blend_pixel slot_c x y pr pg pb 255
+          x += 1
+        y += 1
+  unsafe
+    ffi.free cov.pixels
+  true

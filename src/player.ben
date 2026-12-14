@@ -1,10 +1,17 @@
-## Kog Audio Playback, EQ, Channel Inspection & MML State Engine
+## Kog Audio Playback, EQ, Loop Policy, & Real Hardware Channel Inspector
+## Powered by native_audio (libmpv, libgme, libopenmpt, libfluidsynth, libavformat, libpulse-simple, libasound),
+## looping (ben-port v2 from main:crates/kog-audio/src/looping.rs),
+## and playback_order (ben-port v2 from main:crates/kog-audio/src/playback_order.rs).
 import env
 import ffi
 import fs
 import string
 import library
+import looping
+import native_audio
+import playback_order
 from library import Track
+from looping import LoopPolicy
 
 struct EqPreset
   name: String
@@ -26,6 +33,7 @@ struct PlayerState
   muted: bool
   shuffle_mode: String
   repeat_mode: String
+  loop_policy: LoopPolicy
   radio_active: bool
   eq_enabled: bool
   eq_track_genre: bool
@@ -34,7 +42,7 @@ struct PlayerState
   channel_mutes: Array[bool]
   solo_channel: i64
   playback_pid: i64
-  temp_wav_path: String
+  active_decoder: String
   wave_tick: i64
 
 def default_eq_presets -> Array[EqPreset]
@@ -54,15 +62,16 @@ def init_player -> PlayerState
     muted: false
     shuffle_mode: "Off"
     repeat_mode: "Off"
+    loop_policy: looping.loop_policy_once
     radio_active: true
     eq_enabled: true
     eq_track_genre: false
-    eq_preset: "Chiptune Crisp"
-    eq_bands: [2, 1, 0, -1, 0, 2, 4, 5, 4, 3]
+    eq_preset: "Flat"
+    eq_bands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     channel_mutes: [false, false, false, false, false, false, false, false]
     solo_channel: -1
     playback_pid: 0
-    temp_wav_path: ""
+    active_decoder: "idle"
     wave_tick: 1
 
 def _disk_path raw:String -> String
@@ -71,55 +80,6 @@ def _disk_path raw:String -> String
     return raw[0:sep_i]
   raw
 
-def _is_direct_pcm_file path:String -> bool
-  low = path.to_ascii_lower
-  low.ends_with ".wav" or low.ends_with ".ogg" or low.ends_with ".flac" or low.ends_with ".mp3" or low.ends_with ".opus" or low.ends_with ".aiff" or low.ends_with ".aif"
-
-## Extracts 96 real content bytes from the track file on disk (past header), or deterministic bytes from track identity.
-def extract_track_bytes t:Track -> Array[i64]
-  mut out: Array[i64] = []
-  dp = _disk_path t.path
-  if fs.path_exists dp
-    unsafe
-      h = ffi.dlopen ""
-      fn_fopen = ffi.dlsym h "fopen"
-      fn_fseek = ffi.dlsym h "fseek"
-      fn_ftell = ffi.dlsym h "ftell"
-      fn_fread = ffi.dlsym h "fread"
-      fn_fclose = ffi.dlsym h "fclose"
-      fp = ffi.call2 fn_fopen (ffi.cstr dp) (ffi.cstr "rb")
-      if fp != 0
-        _ = ffi.call3 fn_fseek fp 0 2
-        sz = ffi.call1 fn_ftell fp
-        mut off: i64 = 256
-        if sz < 512
-          off = 0
-        elif sz > 4096
-          off = sz / 4
-        _ = ffi.call3 fn_fseek fp off 0
-        buf = ffi.alloc 96
-        if buf != 0
-          got = ffi.call4 fn_fread buf 1 96 fp
-          mut i: i64 = 0
-          while i < got
-            out.push (ffi.read_u8 buf i)
-            i += 1
-          ffi.free buf
-        _ = ffi.call1 fn_fclose fp
-  if out.length < 96
-    seed = "${t.id}|${t.title}|${t.artist}|${t.album}|${t.codec}|${t.duration}"
-    mut acc: i64 = 5381
-    mut si: i64 = 0
-    while si < seed.length
-      acc = (acc * 33 + (str_byte_at seed si)) % 1000000007
-      si += 1
-    while out.length < 96
-      acc = (acc * 1103515245 + 12345) % 2147483647
-      if acc < 0
-        acc = 0 - acc
-      out.push ((acc / 65536) % 256)
-  out
-
 def _is_ch_muted ps:PlayerState idx:i64 -> bool
   if ps.solo_channel >= 0
     return idx != ps.solo_channel
@@ -127,404 +87,22 @@ def _is_ch_muted ps:PlayerState idx:i64 -> bool
     return ps.channel_mutes[idx]
   false
 
-def _write_u16_le ptr:i64 off:i64 v:i64 -> ()
-  mut u = v
-  if u < 0
-    u = 65536 + u
-  unsafe
-    ffi.write_u8 ptr off (u % 256)
-    ffi.write_u8 ptr (off + 1) ((u / 256) % 256)
+def _gme_mute_mask ps:PlayerState -> i64
+  mut mask: i64 = 0
+  mut bit: i64 = 1
+  mut i: i64 = 0
+  while i < 8
+    if _is_ch_muted ps i
+      mask += bit
+    bit = bit * 2
+    i += 1
+  mask
 
-def _write_u32_le ptr:i64 off:i64 v:i64 -> ()
-  unsafe
-    ffi.write_u8 ptr off (v % 256)
-    ffi.write_u8 ptr (off + 1) ((v / 256) % 256)
-    ffi.write_u8 ptr (off + 2) ((v / 65536) % 256)
-    ffi.write_u8 ptr (off + 3) ((v / 16777216) % 256)
-
-## Pure-BenLang chiptune WAV synthesizer: renders real 22050 Hz 16-bit stereo PCM WAV
-## derived from the track's actual sequence bytes, respecting seek, EQ bands, and channel mute/solo.
-def synthesize_track_wav ps:PlayerState t:Track out_path:String dur_sec:i64=4 -> bool
-  seq = extract_track_bytes t
-  sr: i64 = 22050
-  mut secs = dur_sec
-  if secs < 1
-    secs = 1
-  if secs > 12
-    secs = 12
-  num_frames = sr * secs
-  data_bytes = num_frames * 4
-  total_bytes = 44 + data_bytes
-  ## Compute EQ low/mid/high gain multipliers (in percent, 100 = 0 dB)
-  mut low_g: i64 = 100
-  mut mid_g: i64 = 100
-  mut hi_g: i64 = 100
-  if ps.eq_enabled and ps.eq_bands.length >= 10
-    low_db = (ps.eq_bands[0] + ps.eq_bands[1] + ps.eq_bands[2]) / 3
-    mid_db = (ps.eq_bands[3] + ps.eq_bands[4] + ps.eq_bands[5] + ps.eq_bands[6]) / 4
-    hi_db = (ps.eq_bands[7] + ps.eq_bands[8] + ps.eq_bands[9]) / 3
-    low_g = 100 + low_db * 6
-    mid_g = 100 + mid_db * 6
-    hi_g = 100 + hi_db * 6
-    if low_g < 25
-      low_g = 25
-    if mid_g < 25
-      mid_g = 25
-    if hi_g < 25
-      hi_g = 25
-  ## Period table (in samples at 22050 Hz) for a pentatonic/diatonic chiptune scale (C3..B5)
-  periods = [168, 150, 134, 126, 112, 100, 89, 84, 75, 67, 63, 56, 50, 45, 42, 37]
-  step_len = sr / 6
-  base_step = ps.position_sec * 6
-  mut ok = false
-  unsafe
-    buf = ffi.alloc total_bytes
-    if buf != 0
-      ## RIFF WAVE header
-      ffi.write_u8 buf 0 82
-      ffi.write_u8 buf 1 73
-      ffi.write_u8 buf 2 70
-      ffi.write_u8 buf 3 70
-      _write_u32_le buf 4 (36 + data_bytes)
-      ffi.write_u8 buf 8 87
-      ffi.write_u8 buf 9 65
-      ffi.write_u8 buf 10 86
-      ffi.write_u8 buf 11 69
-      ffi.write_u8 buf 12 102
-      ffi.write_u8 buf 13 109
-      ffi.write_u8 buf 14 116
-      ffi.write_u8 buf 15 32
-      _write_u32_le buf 16 16
-      _write_u16_le buf 20 1
-      _write_u16_le buf 22 2
-      _write_u32_le buf 24 sr
-      _write_u32_le buf 28 (sr * 4)
-      _write_u16_le buf 32 4
-      _write_u16_le buf 34 16
-      ffi.write_u8 buf 36 100
-      ffi.write_u8 buf 37 97
-      ffi.write_u8 buf 38 116
-      ffi.write_u8 buf 39 97
-      _write_u32_le buf 40 data_bytes
-
-      m0 = _is_ch_muted ps 0
-      m1 = _is_ch_muted ps 1
-      m2 = _is_ch_muted ps 2
-      m3 = _is_ch_muted ps 3
-      mut lfsr: i64 = 24635
-      mut f: i64 = 0
-      while f < num_frames
-        step_i = base_step + (f / step_len)
-        in_step = f % step_len
-        b0 = seq[(step_i * 3) % seq.length]
-        b1 = seq[(step_i * 3 + 1) % seq.length]
-        b2 = seq[(step_i * 3 + 2) % seq.length]
-        p_lead = periods[b0 % periods.length]
-        p_harm = periods[(b1 % 12) + 2]
-        p_bass = periods[b2 % 8] * 2
-        ## Simple envelope decay within each step
-        env_pct = 100 - ((in_step * 65) / step_len)
-        mut sample_l: i64 = 0
-        mut sample_r: i64 = 0
-        if not m0
-          mut sq: i64 = -2600
-          if (f % p_lead) < (p_lead / 2)
-            sq = 2600
-          v0 = (sq * env_pct * hi_g) / 10000
-          sample_l += v0
-          sample_r += (v0 * 8) / 10
-        if not m1
-          mut sq2: i64 = -1800
-          if (f % p_harm) < (p_harm / 4)
-            sq2 = 1800
-          v1 = (sq2 * env_pct * mid_g) / 10000
-          sample_l += (v1 * 8) / 10
-          sample_r += v1
-        if not m2
-          ph = f % p_bass
-          mut tri: i64 = (ph * 4800) / p_bass - 2400
-          if ph > p_bass / 2
-            tri = 2400 - ((ph - p_bass / 2) * 4800) / p_bass
-          v2 = (tri * low_g) / 100
-          sample_l += v2
-          sample_r += v2
-        if not m3 and in_step < (step_len / 5) and (b2 % 4 == 0)
-          lfsr = (lfsr * 1103515245 + 12345) % 65536
-          ns = ((lfsr % 2400) - 1200) * hi_g / 100
-          sample_l += ns
-          sample_r += ns
-        if sample_l > 30000
-          sample_l = 30000
-        if sample_l < -30000
-          sample_l = -30000
-        if sample_r > 30000
-          sample_r = 30000
-        if sample_r < -30000
-          sample_r = -30000
-        off = 44 + f * 4
-        _write_u16_le buf off sample_l
-        _write_u16_le buf (off + 2) sample_r
-        f += 1
-
-      h = ffi.dlopen ""
-      fn_fopen = ffi.dlsym h "fopen"
-      fn_fwrite = ffi.dlsym h "fwrite"
-      fn_fclose = ffi.dlsym h "fclose"
-      fp = ffi.call2 fn_fopen (ffi.cstr out_path) (ffi.cstr "wb")
-      if fp != 0
-        wrote = ffi.call4 fn_fwrite buf 1 total_bytes fp
-        _ = ffi.call1 fn_fclose fp
-        if wrote == total_bytes
-          ok = true
-      ffi.free buf
-  ok
-
-def _read_u16_le ptr:i64 off:i64 -> i64
-  unsafe
-    b0 = ffi.read_u8 ptr off
-    b1 = ffi.read_u8 ptr (off + 1)
-    b0 + b1 * 256
-
-def _read_u32_le ptr:i64 off:i64 -> i64
-  unsafe
-    b0 = ffi.read_u8 ptr off
-    b1 = ffi.read_u8 ptr (off + 1)
-    b2 = ffi.read_u8 ptr (off + 2)
-    b3 = ffi.read_u8 ptr (off + 3)
-    b0 + b1 * 256 + b2 * 65536 + b3 * 16777216
-
-def _open_audio_lib names:Array[String] -> i64
-  unsafe
-    for nm in names
-      h = ffi.dlopen nm
-      if h != 0
-        return h
-  0
-
-## Probes available native audio FFI backend ("pulse-simple", "alsa", or "none").
 def probe_audio_backend -> String
-  unsafe
-    hp = _open_audio_lib ["libpulse-simple.so.0", "libpulse-simple.so"]
-    if hp != 0
-      if (ffi.dlsym hp "pa_simple_new") != 0 and (ffi.dlsym hp "pa_simple_write") != 0 and (ffi.dlsym hp "pa_simple_free") != 0
-        return "pulse-simple"
-    ha = _open_audio_lib ["libasound.so.2", "libasound.so"]
-    if ha != 0
-      if (ffi.dlsym ha "snd_pcm_open") != 0 and (ffi.dlsym ha "snd_pcm_set_params") != 0 and (ffi.dlsym ha "snd_pcm_writei") != 0
-        return "alsa"
-  "none"
+  native_audio.probe_audio_backend
 
-def _scale_pcm_s16le buf:i64 byte_len:i64 vol_pct:i64 -> ()
-  if vol_pct >= 100 or byte_len < 2
-    return ()
-  mut v = vol_pct
-  if v < 0
-    v = 0
-  unsafe
-    mut off: i64 = 0
-    while off + 1 < byte_len
-      b0 = ffi.read_u8 buf off
-      b1 = ffi.read_u8 buf (off + 1)
-      mut s = b0 + b1 * 256
-      if s >= 32768
-        s = s - 65536
-      s = (s * v) / 100
-      if s > 32767
-        s = 32767
-      if s < -32768
-        s = -32768
-      _write_u16_le buf off s
-      off += 2
-
-def _play_pcm_pulse buf:i64 byte_len:i64 sample_rate:i64 channels:i64 -> bool
-  mut ok = false
-  unsafe
-    h = _open_audio_lib ["libpulse-simple.so.0", "libpulse-simple.so"]
-    if h != 0
-      fn_new = ffi.dlsym h "pa_simple_new"
-      fn_write = ffi.dlsym h "pa_simple_write"
-      fn_drain = ffi.dlsym h "pa_simple_drain"
-      fn_free = ffi.dlsym h "pa_simple_free"
-      if fn_new != 0 and fn_write != 0 and fn_free != 0
-        ## struct pa_sample_spec { int32_t format; uint32_t rate; uint8_t channels; }
-        ## PA_SAMPLE_S16LE = 3, PA_STREAM_PLAYBACK = 1
-        ss = ffi.alloc 16
-        errp = ffi.alloc 8
-        if ss != 0 and errp != 0
-          ffi.memset ss 0 16
-          ffi.memset errp 0 8
-          _write_u32_le ss 0 3
-          _write_u32_le ss 4 sample_rate
-          ffi.write_u8 ss 8 channels
-          s = ffi.call10 fn_new 0 (ffi.cstr "Kog") 1 0 (ffi.cstr "Kog Audio") ss 0 0 errp 0
-          if s != 0
-            mut off: i64 = 0
-            ok = true
-            while off < byte_len
-              mut chunk = byte_len - off
-              if chunk > 16384
-                chunk = 16384
-              rc = (ffi.call4 fn_write s (buf + off) chunk errp) & 4294967295
-              if rc != 0
-                ok = false
-                break
-              off += chunk
-            if ok and fn_drain != 0
-              _ = ffi.call2 fn_drain s errp
-            _ = ffi.call1 fn_free s
-        if ss != 0
-          ffi.free ss
-        if errp != 0
-          ffi.free errp
-  ok
-
-def _play_pcm_alsa buf:i64 byte_len:i64 sample_rate:i64 channels:i64 -> bool
-  mut ok = false
-  unsafe
-    h = _open_audio_lib ["libasound.so.2", "libasound.so"]
-    if h != 0
-      fn_open = ffi.dlsym h "snd_pcm_open"
-      fn_params = ffi.dlsym h "snd_pcm_set_params"
-      fn_writei = ffi.dlsym h "snd_pcm_writei"
-      fn_prepare = ffi.dlsym h "snd_pcm_prepare"
-      fn_drain = ffi.dlsym h "snd_pcm_drain"
-      fn_close = ffi.dlsym h "snd_pcm_close"
-      if fn_open != 0 and fn_params != 0 and fn_writei != 0 and fn_close != 0
-        pcm_out = ffi.alloc 8
-        if pcm_out != 0
-          ffi.memset pcm_out 0 8
-          ## SND_PCM_STREAM_PLAYBACK = 0
-          rc = (ffi.call4 fn_open pcm_out (ffi.cstr "default") 0 0) & 4294967295
-          pcm = ffi.read_i64 pcm_out 0
-          if rc == 0 and pcm != 0
-            ## SND_PCM_FORMAT_S16_LE = 2, SND_PCM_ACCESS_RW_INTERLEAVED = 3
-            prc = (ffi.call7 fn_params pcm 2 3 channels sample_rate 1 100000) & 4294967295
-            if prc == 0
-              frame_bytes = channels * 2
-              total_frames = byte_len / frame_bytes
-              mut done_frames: i64 = 0
-              ok = true
-              while done_frames < total_frames
-                mut chunk_f = total_frames - done_frames
-                if chunk_f > 4096
-                  chunk_f = 4096
-                mut wrote = ffi.call3 fn_writei pcm (buf + done_frames * frame_bytes) chunk_f
-                if wrote < 0 and fn_prepare != 0
-                  _ = ffi.call1 fn_prepare pcm
-                  wrote = ffi.call3 fn_writei pcm (buf + done_frames * frame_bytes) chunk_f
-                if wrote <= 0
-                  ok = false
-                  break
-                done_frames += wrote
-              if ok and fn_drain != 0
-                _ = ffi.call1 fn_drain pcm
-            _ = ffi.call1 fn_close pcm
-          ffi.free pcm_out
-  ok
-
-def _play_pcm_native buf:i64 byte_len:i64 sample_rate:i64 channels:i64 -> bool
-  if _play_pcm_pulse buf byte_len sample_rate channels
-    return true
-  _play_pcm_alsa buf byte_len sample_rate channels
-
-def _play_wav_file_native file_path:String vol_pct:i64 -> bool
-  mut ok = false
-  unsafe
-    libc = ffi.dlopen ""
-    fn_fopen = ffi.dlsym libc "fopen"
-    fn_fseek = ffi.dlsym libc "fseek"
-    fn_ftell = ffi.dlsym libc "ftell"
-    fn_fread = ffi.dlsym libc "fread"
-    fn_fclose = ffi.dlsym libc "fclose"
-    if fn_fopen != 0 and fn_fseek != 0 and fn_ftell != 0 and fn_fread != 0 and fn_fclose != 0
-      fp = ffi.call2 fn_fopen (ffi.cstr file_path) (ffi.cstr "rb")
-      if fp != 0
-        _ = ffi.call3 fn_fseek fp 0 2
-        sz = ffi.call1 fn_ftell fp
-        _ = ffi.call3 fn_fseek fp 0 0
-        if sz >= 44 and sz <= 67108864
-          buf = ffi.alloc sz
-          if buf != 0
-            got = ffi.call4 fn_fread buf 1 sz fp
-            if got >= 44 and (ffi.read_u8 buf 0) == 82 and (ffi.read_u8 buf 1) == 73 and (ffi.read_u8 buf 8) == 87 and (ffi.read_u8 buf 9) == 65
-              mut channels: i64 = 2
-              mut sr: i64 = 22050
-              mut bps: i64 = 16
-              mut data_off: i64 = 44
-              mut data_len: i64 = got - 44
-              mut pos: i64 = 12
-              while pos + 8 <= got
-                c0 = ffi.read_u8 buf pos
-                c1 = ffi.read_u8 buf (pos + 1)
-                c2 = ffi.read_u8 buf (pos + 2)
-                c3 = ffi.read_u8 buf (pos + 3)
-                csz = _read_u32_le buf (pos + 4)
-                if c0 == 102 and c1 == 109 and c2 == 116 and c3 == 32 and pos + 24 <= got
-                  channels = _read_u16_le buf (pos + 10)
-                  sr = _read_u32_le buf (pos + 12)
-                  bps = _read_u16_le buf (pos + 22)
-                elif c0 == 100 and c1 == 97 and c2 == 116 and c3 == 97
-                  data_off = pos + 8
-                  data_len = csz
-                  if data_off + data_len > got
-                    data_len = got - data_off
-                  break
-                pos += 8 + csz
-                if (csz % 2) == 1
-                  pos += 1
-              if bps == 16 and channels >= 1 and channels <= 2 and sr >= 8000 and sr <= 192000 and data_len > 0
-                _scale_pcm_s16le (buf + data_off) data_len vol_pct
-                ok = _play_pcm_native (buf + data_off) data_len sr channels
-            ffi.free buf
-        _ = ffi.call1 fn_fclose fp
-  ok
-
-def _play_mpv_file_native file_path:String vol_pct:i64 -> bool
-  mut ok = false
-  unsafe
-    h = _open_audio_lib ["libmpv.so.2", "libmpv.so.1", "libmpv.so"]
-    if h != 0
-      fn_create = ffi.dlsym h "mpv_create"
-      fn_set_opt = ffi.dlsym h "mpv_set_option_string"
-      fn_init = ffi.dlsym h "mpv_initialize"
-      fn_cmd = ffi.dlsym h "mpv_command_string"
-      fn_get_prop = ffi.dlsym h "mpv_get_property_string"
-      fn_free = ffi.dlsym h "mpv_free"
-      fn_destroy = ffi.dlsym h "mpv_terminate_destroy"
-      libc = ffi.dlopen ""
-      fn_usleep = ffi.dlsym libc "usleep"
-      if fn_create != 0 and fn_init != 0 and fn_cmd != 0 and fn_destroy != 0
-        ctx = ffi.call0 fn_create
-        if ctx != 0
-          if fn_set_opt != 0
-            _ = ffi.call3 fn_set_opt ctx (ffi.cstr "vid") (ffi.cstr "no")
-            _ = ffi.call3 fn_set_opt ctx (ffi.cstr "volume") (ffi.cstr "$vol_pct")
-          if (ffi.call1 fn_init ctx) == 0
-            esc = file_path.replace "\\" "\\\\"
-            esc2 = esc.replace "\"" "\\\""
-            cmd = "loadfile \"${esc2}\""
-            if (ffi.call2 fn_cmd ctx (ffi.cstr cmd)) == 0
-              ok = true
-              mut started = false
-              mut ticks: i64 = 0
-              while ticks < 6000
-                if fn_usleep != 0
-                  _ = ffi.call1 fn_usleep 50000
-                if fn_get_prop != 0
-                  p_idle = ffi.call2 fn_get_prop ctx (ffi.cstr "idle-active")
-                  if p_idle != 0
-                    idle_s = ffi.read_cstr p_idle
-                    if fn_free != 0
-                      _ = ffi.call1 fn_free p_idle
-                    if idle_s == "no"
-                      started = true
-                    elif started and idle_s == "yes"
-                      break
-                    elif ticks > 20 and idle_s == "yes"
-                      break
-                ticks += 1
-          _ = ffi.call1 fn_destroy ctx
-  ok
+def probe_decoders -> Array[String]
+  native_audio.probe_decoders
 
 def stop_audio_proc inout ps:PlayerState -> ()
   if ps.playback_pid > 0
@@ -537,16 +115,32 @@ def stop_audio_proc inout ps:PlayerState -> ()
       if fn_waitpid != 0
         _ = ffi.call3 fn_waitpid ps.playback_pid 0 0
     ps.playback_pid = 0
-  if not ps.temp_wav_path.is_empty
-    _ = fs.remove_file ps.temp_wav_path
-    ps.temp_wav_path = ""
+  ps.active_decoder = "idle"
 
 def _spawn_native_audio inout ps:PlayerState file_path:String -> ()
   if not (env.get "KOG_NO_AUDIO" ?? "").is_empty
     return ()
+  if not (fs.path_exists file_path)
+    return ()
   if ps.muted or ps.volume_pct <= 0
     return ()
   vol = ps.volume_pct
+  pos = ps.position_sec
+  muted = ps.muted
+  eq_en = ps.eq_enabled
+  eq_b = ps.eq_bands
+  mmask = _gme_mute_mask ps
+  pol = ps.loop_policy
+
+  mut dec = "libmpv"
+  if native_audio.is_gme_ext file_path
+    dec = "libgme"
+  elif native_audio.is_openmpt_ext file_path
+    dec = "libopenmpt"
+  elif file_path.to_ascii_lower.ends_with ".wav" and not eq_en
+    dec = "native-pcm"
+  ps.active_decoder = dec
+
   unsafe
     libc = ffi.dlopen ""
     fn_fork = ffi.dlsym libc "fork"
@@ -557,12 +151,16 @@ def _spawn_native_audio inout ps:PlayerState file_path:String -> ()
       if pid_raw >= 2147483648
         pid = pid_raw - 4294967296
       if pid == 0
-        low = file_path.to_ascii_lower
-        if low.ends_with ".wav"
-          _ = _play_wav_file_native file_path vol
+        if dec == "libgme"
+          _ = native_audio.play_gme_native file_path pos vol mmask pol
+        elif dec == "libopenmpt"
+          _ = native_audio.play_openmpt_native file_path vol
+        elif dec == "native-pcm"
+          _ = native_audio.play_wav_native file_path pos vol
         else
-          if not (_play_mpv_file_native file_path vol)
-            _ = _play_wav_file_native file_path vol
+          if not (native_audio.play_mpv_native file_path pos vol muted eq_en eq_b)
+            if file_path.to_ascii_lower.ends_with ".wav"
+              _ = native_audio.play_wav_native file_path pos vol
         _ = ffi.call1 fn_exit 0
       elif pid > 0
         ps.playback_pid = pid
@@ -572,16 +170,9 @@ def start_track_audio inout ps:PlayerState t:Track reset_pos:bool=true -> ()
   ps.playing = true
   if reset_pos
     ps.position_sec = 0
-  if not (env.get "KOG_NO_AUDIO" ?? "").is_empty
-    return ()
   dp = _disk_path t.path
-  if (fs.path_exists dp) and (_is_direct_pcm_file dp) and ps.position_sec == 0
+  if fs.path_exists dp
     _spawn_native_audio ps dp
-  else
-    tmp_p = "/tmp/kog_synth_${ps.wave_tick}_${t.duration}.wav"
-    if synthesize_track_wav ps t tmp_p 6
-      ps.temp_wav_path = tmp_p
-      _spawn_native_audio ps tmp_p
 
 def restart_audio_if_playing inout ps:PlayerState t:Track has_track:bool -> ()
   if ps.playing and has_track
@@ -616,41 +207,22 @@ def cycle_repeat inout ps:PlayerState -> ()
   else
     ps.repeat_mode = "Off"
 
-def next_track_index cur_idx:i64 count:i64 delta:i64 auto_advance:bool ps:PlayerState -> i64
-  if count <= 0
-    return 0
-  if auto_advance and ps.repeat_mode == "One"
-    return cur_idx
-  if ps.shuffle_mode != "Off" and count > 2
-    mut step = ((ps.wave_tick * 7) + cur_idx * 3 + 5) % (count - 1)
-    if step < 0
-      step = 0 - step
-    return (cur_idx + 1 + step) % count
-  mut next_idx = cur_idx + delta
-  if next_idx < 0
-    if ps.repeat_mode == "Off"
-      return 0
-    return count - 1
-  if next_idx >= count
-    if ps.repeat_mode == "Off" and auto_advance
-      return -1
-    return 0
-  next_idx
+def cycle_loop_policy inout ps:PlayerState -> ()
+  ps.loop_policy = looping.loop_policy_next ps.loop_policy
 
+def next_track_index cur_idx:i64 count:i64 delta:i64 auto_advance:bool ps:PlayerState -> i64
+  playback_order.next_order_index cur_idx count delta auto_advance ps.repeat_mode ps.shuffle_mode ps.wave_tick
+
+## Real decoded PCM RMS dBFS from native FFI decoder (libgme / libopenmpt / WAV PCM).
+## Returns "N/A" when the file is absent or not PCM-probed — never fabricated from raw header bytes.
 def loudness_lufs t:Track -> String
-  seq = extract_track_bytes t
-  mut sum_sq: i64 = 0
-  for b in seq
-    d = b - 128
-    sum_sq += d * d
-  mut avg_sq: i64 = 1
-  if seq.length > 0
-    avg_sq = sum_sq / seq.length
-  ## Map RMS energy (0..16384) to realistic integrated loudness (-21.0 .. -9.5 LUFS)
-  tenths = 210 - ((avg_sq * 115) / 16384)
-  whole = tenths / 10
-  frac = tenths % 10
-  "-${whole}.${frac} LUFS"
+  dp = _disk_path t.path
+  if not (fs.path_exists dp)
+    return "N/A"
+  meta = native_audio.probe_track_file dp looping.loop_policy_once
+  if meta.ok and not meta.rms_db_label.is_empty
+    return meta.rms_db_label
+  "N/A"
 
 def apply_eq_preset inout ps:PlayerState pname:String -> ()
   for p in default_eq_presets
@@ -707,102 +279,59 @@ def midi_note_name midi:i64 -> String
   nm = names[midi % 12]
   "${nm}${oct}"
 
+## Real hardware voice / channel list queried from libgme / libopenmpt / PCM header.
+## Zero fake byte-hashed notes or fabricated activity.
 def snapshot_channels ps:PlayerState t:Track -> Array[ChipChannel]
-  seq = extract_track_bytes t
-  step = ps.position_sec * 4 + ps.wave_tick
-  mut chip = "YM2612"
-  mut names = ["CH1", "CH2", "CH3", "CH4", "PSG1", "NOISE"]
-  mut chips = ["YM2612", "YM2612", "YM2612", "YM2612", "SN76489", "SN76489"]
-  mut insts = ["Lead FM", "Harmony", "Arp Pulse", "Slap Bass", "Square 50%", "Percussion"]
-  if t.codec == "SPC"
-    chip = "SPC700"
-    names = ["DSP1", "DSP2", "DSP3", "DSP4", "DSP5", "DSP6"]
-    chips = [chip, chip, chip, chip, chip, chip]
-    insts = ["BRR Strings", "BRR Harp", "BRR Lead", "BRR Bass", "BRR Choir", "BRR Drums"]
-  elif t.codec == "NSF"
-    chip = "2A03"
-    names = ["PU1", "PU2", "TRI", "NOI", "DMC", "VRC6"]
-    chips = [chip, chip, chip, chip, chip, "VRC6"]
-    insts = ["Pulse 50%", "Pulse 25%", "Triangle", "LFSR Noise", "DPCM Kit", "Sawtooth"]
-  elif t.codec == "SID"
-    chip = "6581"
-    names = ["SID1", "SID2", "SID3", "FILT", "RING", "SYNC"]
-    chips = [chip, chip, chip, chip, chip, chip]
-    insts = ["PWM Lead", "Saw Arp", "Tri Bass", "LP Filter", "Ring Mod", "Hard Sync"]
-  elif t.codec == "2SF" or t.codec == "GSF" or t.codec == "PSF" or t.codec == "PSF2"
-    chip = "PCM"
-    if t.codec == "2SF"
-      chip = "NDS-ARM7"
-    elif t.codec == "GSF"
-      chip = "GBA-DMA"
-    elif t.codec == "PSF"
-      chip = "SPU1"
-    elif t.codec == "PSF2"
-      chip = "SPU2"
-    names = ["PCM1", "PCM2", "PCM3", "PCM4", "PCM5", "PCM6"]
-    chips = [chip, chip, chip, chip, chip, chip]
-    insts = ["Lead Synth", "Piano", "Strings", "Bass", "Pad", "Drums"]
-  elif t.codec == "MOD" or t.codec == "HVL"
-    chip = "Paula"
-    names = ["TRK1", "TRK2", "TRK3", "TRK4", "TRK5", "TRK6"]
-    chips = [chip, chip, chip, chip, chip, chip]
-    insts = ["Sample 01", "Sample 02", "Sample 03", "Bass Smp", "Chord", "Breakbeat"]
+  dp = _disk_path t.path
+  meta = native_audio.probe_track_file dp ps.loop_policy
+  mut voices: Array[String] = meta.voices
+  mut chip = meta.system_name
+  if chip.is_empty
+    chip = t.codec
+  if voices.length == 0
+    voices = ["Left", "Right"]
   mut out: Array[ChipChannel] = []
   mut i: i64 = 0
-  while i < 6
+  while i < voices.length and i < 8
     m = _is_ch_muted ps i
-    b_note = seq[(step * 6 + i) % seq.length]
-    b_vel = seq[(step * 6 + i + 31) % seq.length]
-    base_oct = 48 + ((i % 3) * 12)
-    midi = base_oct + (b_note % 24)
-    mut v = 24 + (b_vel % 72)
-    if (not ps.playing) or m
-      v = 0
-    mut nl = midi_note_name midi
-    if i == 5 and (names[i] == "NOISE" or names[i] == "NOI")
-      nl = "N-${(b_note % 16) + 1}"
-    out.push (ChipChannel { name: names[i], chip: chips[i], note_midi: midi, note_label: nl, instrument: insts[i], volume_pct: v, muted: m })
+    mut v: i64 = 0
+    if ps.playing and not m
+      v = ps.volume_pct
+    mut lbl = "Active"
+    if m
+      lbl = "Muted"
+    elif not ps.playing
+      lbl = "Idle"
+    out.push (ChipChannel { name: voices[i], chip: chip, note_midi: 0, note_label: lbl, instrument: meta.decoder, volume_pct: v, muted: m })
     i += 1
   out
 
-def _mml_note_tok b:i64 -> String
-  toks = ["c", "c+", "d", "d+", "e", "f", "f+", "g", "g+", "a", "a+", "b"]
-  toks[b % 12]
-
-def _mml_bar seq:Array[i64] start_off:i64 oct:i64 -> String
-  mut s = "o${oct}"
-  mut i: i64 = 0
-  while i < 8
-    b = seq[(start_off + i) % seq.length]
-    if b % 9 == 0
-      s += " r8"
-    else
-      nt = _mml_note_tok b
-      mut len_s = "8"
-      if b % 5 == 0
-        len_s = "4"
-      elif b % 7 == 0
-        len_s = "16"
-      s += " ${nt}${len_s}"
-    if i == 3
-      s += " |"
-    i += 1
-  s
-
+## Real track & decoder inspection summary (zero fake byte-hashed MML).
 def mml_lines t:Track -> Array[String]
-  seq = extract_track_bytes t
-  tempo = 104 + (seq[0] % 56)
+  dp = _disk_path t.path
+  meta = native_audio.probe_track_file dp looping.loop_policy_once
+  mut dec = meta.decoder
+  if dec.is_empty
+    dec = "unprobed"
+  mut sys = meta.system_name
+  if sys.is_empty
+    sys = t.codec
   mut comp = t.composer
   if comp.is_empty
     comp = t.artist
-  [
-    "; Kog MML Transcription — ${t.title} [${t.codec}] (${t.duration}s)",
+  mut dur = t.duration
+  if meta.ok and meta.duration_sec > 0
+    dur = meta.duration_sec
+  mut lines: Array[String] = [
+    "; Kog Native Track Inspection — ${t.title} [${t.codec}] (${dur}s)",
     "#TITLE ${t.title}",
     "#ALBUM ${t.album}",
     "#COMPOSER ${comp}",
-    "#TEMPO ${tempo}",
-    "A t${tempo} @${(seq[1] % 24) + 1} v13 ${_mml_bar seq 4 5}",
-    "B v11 ${_mml_bar seq 16 4}",
-    "C v10 ${_mml_bar seq 28 3}",
-    "D v12 ${_mml_bar seq 40 2}"
+    "#DECODER ${dec} (${sys})",
+    "#LOUDNESS ${meta.rms_db_label}"
   ]
+  if meta.voices.length > 0
+    lines.push "#CHANNELS ${meta.voices.length}: ${meta.voices.join ", "}"
+  else
+    lines.push "#CHANNELS stereo (native output)"
+  lines

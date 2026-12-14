@@ -1,0 +1,144 @@
+## Transpiled from main:src/album_groups.rs via ben-port v2 (Rust -> BenLang)
+## The cover grid's tiles: one per album, grouped by the album tag plus the
+## album artist, or by the album tag alone for songs without an album
+## artist (so an album whose songs credit different composers stays one
+## tile). Songs with no album tag stay tiles of their own; folders and paths
+## never group songs.
+import string
+
+struct AlbumGroupItem
+  key: String
+  album: String
+  artist: String
+  codec: String
+  rows: Array[i64]
+  numbers: Array[i64]
+  length_secs: i64
+
+def album_group_is_single g:AlbumGroupItem -> bool
+  g.album.is_empty
+
+## The artist an album without an album artist shows: the track artist of
+## at least half its songs, else "Various Artists".
+def common_artist artists:Array[String] -> String
+  mut names: Array[String] = []
+  mut counts: Array[i64] = []
+  mut total: i64 = 0
+  for a in artists
+    total += 1
+    ta = a.trim
+    if ta.is_empty
+      continue
+    low = ta.to_ascii_lower
+    mut found: i64 = -1
+    mut i: i64 = 0
+    while i < names.length
+      if names[i].to_ascii_lower == low
+        found = i
+        break
+      i += 1
+    if found >= 0
+      counts.set found (counts[found] + 1)
+    else
+      names.push ta
+      counts.push 1
+  if names.length == 0
+    return ""
+  mut best_idx: i64 = 0
+  mut best_cnt: i64 = counts[0]
+  mut j: i64 = 1
+  while j < counts.length
+    if counts[j] > best_cnt
+      best_cnt = counts[j]
+      best_idx = j
+    j += 1
+  if (best_cnt * 2) >= total
+    return names[best_idx]
+  "Various Artists"
+
+## Human-readable album duration label matching main:src/album_groups.rs (`length_label`)
+def length_label seconds:i64 -> String
+  mut s = seconds
+  if s < 0
+    s = 0
+  hours = s / 3600
+  minutes = (s / 60) % 60
+  if hours == 0 and minutes == 0
+    return "${s} sec"
+  elif hours == 0
+    return "${minutes} min ${s % 60} sec"
+  "${hours} hr ${minutes} min"
+
+## Groups parallel track metadata arrays into AlbumGroupItem tiles in first-appearance order.
+## Matches main:src/album_groups.rs (`group`).
+def group_album_items albums:Array[String] album_artists:Array[String] artists:Array[String] codecs:Array[String] durations:Array[i64] -> Array[AlbumGroupItem]
+  mut groups: Array[AlbumGroupItem] = []
+  mut group_keys: Array[String] = []
+  mut group_artists: Array[Array[String]] = []
+  mut has_explicit_aa: Array[bool] = []
+  n = albums.length
+  mut row: i64 = 0
+  while row < n
+    alb = albums[row].trim
+    mut aa = ""
+    if row < album_artists.length
+      aa = album_artists[row].trim
+    mut art = ""
+    if row < artists.length
+      art = artists[row].trim
+    mut cod = "CHIP"
+    if row < codecs.length
+      cod = codecs[row]
+    mut dur: i64 = 0
+    if row < durations.length
+      dur = durations[row]
+
+    if alb.is_empty
+      mut disp_art = aa
+      if disp_art.is_empty
+        disp_art = art
+      groups.push (AlbumGroupItem { key: "", album: "", artist: disp_art, codec: cod, rows: [row], numbers: [row + 1], length_secs: dur })
+      group_keys.push ""
+      group_artists.push []
+      has_explicit_aa.push true
+      row += 1
+      continue
+
+    key = "${alb.to_ascii_lower}|${aa.to_ascii_lower}"
+    mut found: i64 = -1
+    mut gi: i64 = 0
+    while gi < group_keys.length
+      if not group_keys[gi].is_empty and group_keys[gi] == key
+        found = gi
+        break
+      gi += 1
+
+    if found >= 0
+      mut g = groups[found]
+      g.rows.push row
+      g.numbers.push (row + 1)
+      g.length_secs += dur
+      groups.set found g
+      if not has_explicit_aa[found]
+        mut ga = group_artists[found]
+        ga.push art
+        group_artists.set found ga
+    else
+      groups.push (AlbumGroupItem { key: key, album: alb, artist: aa, codec: cod, rows: [row], numbers: [row + 1], length_secs: dur })
+      group_keys.push key
+      if aa.is_empty
+        group_artists.push [art]
+        has_explicit_aa.push false
+      else
+        group_artists.push []
+        has_explicit_aa.push true
+    row += 1
+
+  mut fi: i64 = 0
+  while fi < groups.length
+    if not has_explicit_aa[fi]
+      mut g = groups[fi]
+      g.artist = common_artist group_artists[fi]
+      groups.set fi g
+    fi += 1
+  groups

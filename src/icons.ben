@@ -6,6 +6,7 @@ import ui
 import ui_canvas
 import vulkan
 import theme
+import cover_art
 from theme import KogTheme
 
 def _r64 p:i64 idx:i64 -> i64
@@ -120,10 +121,14 @@ def draw_kog_badge c:i64 lx:i64 ly:i64 lsize:i64 rad:i64 -> ()
     cy = ly + lsize / 2
     ui.ui_fill_rect c (cx - 4) (cy - 4) 8 8 4 255 255 255 230
 
-## Draws a vertical gradient rounded album cover with rich chiptune artwork motif
-def draw_cover c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 seed:String fmt:String="CHIP" -> ()
+## Draws real cover art via libturbojpeg/libcairo FFI if present, else OLED-styled cover art motif
+def draw_cover c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 seed:String fmt:String="CHIP" track_path:String="" -> ()
   if lw <= 0 or lh <= 0
     return ()
+  if not track_path.is_empty
+    vulkan.batch_flush c
+    if cover_art.draw_real_cover c lx ly lw lh rad track_path
+      return ()
   h = theme.str_hash seed
   c_top = theme.scale_color (theme.swatch h) 78 100
   c_bot = theme.scale_color (theme.swatch (h + 3)) 34 100
@@ -345,70 +350,62 @@ def draw_vu_meter c:i64 lx:i64 ly:i64 lw:i64 lh:i64 pct:i64 muted:bool th:KogThe
       fc = th.warning
     ui.ui_fill_rect c lx ly fw lh 3 fc.r fc.g fc.b 235
 
-## Draws a scrolling multi-channel Piano Roll canvas driven by the track's real sequence bytes & mute/solo state
-def draw_piano_roll c:i64 lx:i64 ly:i64 lw:i64 lh:i64 seq:Array[i64] mutes:Array[bool] solo_ch:i64 step_off:i64 playing:bool th:KogTheme -> ()
+## Draws a multi-channel hardware voice activity view from real decoder channels & mute/solo state
+def draw_piano_roll c:i64 lx:i64 ly:i64 lw:i64 lh:i64 voice_names:Array[String] mutes:Array[bool] solo_ch:i64 step_off:i64 playing:bool th:KogTheme -> ()
   if lw <= 20 or lh <= 20
     return ()
   ui.ui_fill_rect c lx ly lw lh 8 th.surface.r th.surface.g th.surface.b 255
   ui.ui_stroke_rect c lx ly lw lh 8 th.border.r th.border.g th.border.b 255
-  ## Horizontal pitch lane lines
-  lanes = 12
+  mut lanes: i64 = voice_names.length
+  if lanes < 2
+    lanes = 2
+  if lanes > 8
+    lanes = 8
   lane_h = (lh - 16) / lanes
   mut li: i64 = 0
   while li <= lanes
     yy = ly + 8 + li * lane_h
-    ui.ui_draw_line c (lx + 6) yy (lx + lw - 6) yy th.border.r th.border.g th.border.b 95
+    ui.ui_draw_line c (lx + 6) yy (lx + lw - 6) yy th.border.r th.border.g th.border.b 110
     li += 1
-  ## Vertical beat grid
   cols = 16
-  col_w = (lw - 12) / cols
+  col_w = (lw - 84) / cols
+  if col_w < 6
+    return ()
   mut ci: i64 = 0
   while ci <= cols
-    xx = lx + 6 + ci * col_w
-    mut alpha: i64 = 70
+    xx = lx + 78 + ci * col_w
+    mut alpha: i64 = 65
     if ci % 4 == 0
-      alpha = 150
+      alpha = 140
     ui.ui_draw_line c xx (ly + 8) xx (ly + lh - 8) th.border.r th.border.g th.border.b alpha
     ci += 1
-  ## Note bars for 6 channels from real track sequence bytes, respecting mute/solo
-  if seq.length > 0
-    mut ch: i64 = 0
-    while ch < 6
-      mut is_muted = false
-      if solo_ch >= 0
-        is_muted = ch != solo_ch
-      elif ch < mutes.length
-        is_muted = mutes[ch]
-      col = theme.swatch ch
-      mut alpha_n: i64 = 220
-      if is_muted
-        alpha_n = 36
-      mut step: i64 = 0
-      while step < cols
-        b = seq[((step_off + step) * 6 + ch) % seq.length]
-        if b % 3 != 0
-          pitch_lane = 11 - (b % lanes)
-          nx = lx + 6 + step * col_w + 2
-          ny = ly + 8 + pitch_lane * lane_h + 2
-          mut nw = col_w - 4
-          if (b % 7 == 0) and step + 1 < cols
-            nw = col_w * 2 - 4
-          mut nh = lane_h - 4
-          if nh < 4
-            nh = 4
-          if is_muted
-            ui.ui_fill_rect c nx ny nw nh 3 th.text_faint.r th.text_faint.g th.text_faint.b alpha_n
-          else
-            ui.ui_fill_rect c nx ny nw nh 3 col.r col.g col.b alpha_n
-        step += 1
-      ch += 1
-  ## Playhead line
+  mut ch: i64 = 0
+  while ch < lanes
+    mut is_muted = false
+    if solo_ch >= 0
+      is_muted = ch != solo_ch
+    elif ch < mutes.length
+      is_muted = mutes[ch]
+    col = theme.swatch ch
+    ny = ly + 8 + ch * lane_h
+    mut vname = "CH ${ch + 1}"
+    if ch < voice_names.length
+      vname = theme.truncate_text voice_names[ch] 10
+    ui.ui_draw_text c (lx + 10) (ny + (lane_h / 2) - 6) vname 11 false th.text_muted.r th.text_muted.g th.text_muted.b 255
+    mut bar_w = (lw - 92)
+    if not playing
+      bar_w = bar_w / 6
+    if is_muted
+      ui.ui_fill_rect c (lx + 80) (ny + 4) (bar_w / 3) (lane_h - 8) 3 th.text_faint.r th.text_faint.g th.text_faint.b 60
+    else
+      ui.ui_fill_rect c (lx + 80) (ny + 4) bar_w (lane_h - 8) 3 col.r col.g col.b 185
+    ch += 1
   mut ph_step = step_off % cols
   if not playing
     ph_step = 0
-  ph_x = lx + 6 + ph_step * col_w
-  ui.ui_draw_line c ph_x (ly + 6) ph_x (ly + lh - 6) th.accent_hover.r th.accent_hover.g th.accent_hover.b 255
-  ui.ui_fill_rect c (ph_x - 3) (ly + 4) 6 6 3 th.accent_hover.r th.accent_hover.g th.accent_hover.b 255
+  ph_x = lx + 78 + ph_step * col_w
+  ui.ui_draw_line c ph_x (ly + 6) ph_x (ly + lh - 6) th.accent.r th.accent.g th.accent.b 255
+  ui.ui_fill_rect c (ph_x - 3) (ly + 4) 6 6 3 th.accent.r th.accent.g th.accent.b 255
 
 ## Draws a mini piano keyboard for a chiptune channel showing active MIDI note
 def draw_piano_row c:i64 lx:i64 ly:i64 lw:i64 lh:i64 active_note:i64 col:Color -> ()

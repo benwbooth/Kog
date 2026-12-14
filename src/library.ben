@@ -4,6 +4,9 @@ import ffi
 import fs
 import sqlite
 import string
+import album_groups
+import looping
+import native_audio
 from sqlite import Db
 
 struct Track
@@ -516,6 +519,17 @@ def _track_from_path store:LibraryStore path:String starred:bool -> Track
       if dms > 0
         dur = dms / 1000
   if dur <= 0
+    probed = native_audio.probe_track_file path looping.loop_policy_once
+    if probed.ok
+      if not probed.title.is_empty
+        title = probed.title
+      if not probed.artist.is_empty
+        artist = probed.artist
+      if not probed.album.is_empty
+        album = probed.album
+      if probed.duration_sec > 0
+        dur = probed.duration_sec
+  if dur <= 0
     meta = _probe_track_meta path codec title artist album
     title = meta[0]
     artist = meta[1]
@@ -574,31 +588,36 @@ def load_playlist_tracks store:LibraryStore pl_key:String -> Array[Track]
   out
 
 def group_albums tracks:Array[Track] -> Array[AlbumGroup]
-  mut albums: Array[AlbumGroup] = []
-  mut keys: Array[String] = []
+  mut albs: Array[String] = []
+  mut aas: Array[String] = []
+  mut arts: Array[String] = []
+  mut cods: Array[String] = []
+  mut durs: Array[i64] = []
   for t in tracks
-    mut aname = t.album
-    if aname.is_empty
-      aname = "Unknown Album"
-    mut found_idx: i64 = -1
-    mut i: i64 = 0
-    while i < keys.length
-      if keys[i] == aname
-        found_idx = i
-        break
-      i += 1
-    if found_idx < 0
-      keys.push aname
-      albums.push (AlbumGroup { title: aname, subtitle: "1 song", codec: t.codec, count: 1, seed: "${aname}:${t.title}", tracks: [t] })
-    else
-      mut g = albums[found_idx]
-      g.count = g.count + 1
-      g.tracks.push t
-      if g.count == 1
-        g.subtitle = "1 song"
-      else
-        g.subtitle = "${g.count} songs"
-      albums.set found_idx g
+    albs.push t.album
+    aas.push ""
+    arts.push t.artist
+    cods.push t.codec
+    durs.push t.duration
+  grouped = album_groups.group_album_items albs aas arts cods durs
+  mut albums: Array[AlbumGroup] = []
+  for item in grouped
+    mut gtracks: Array[Track] = []
+    for r in item.rows
+      if r >= 0 and r < tracks.length
+        gtracks.push tracks[r]
+    mut title = item.album
+    if title.is_empty and gtracks.length > 0
+      title = gtracks[0].title
+    if title.is_empty
+      title = "Unknown Album"
+    mut sub = "1 song · ${album_groups.length_label item.length_secs}"
+    if gtracks.length != 1
+      sub = "${gtracks.length} songs · ${album_groups.length_label item.length_secs}"
+    mut seed = title
+    if gtracks.length > 0
+      seed = "${title}:${gtracks[0].title}"
+    albums.push (AlbumGroup { title: title, subtitle: sub, codec: item.codec, count: gtracks.length, seed: seed, tracks: gtracks })
   albums
 
 def _sort_strings inout arr:Array[String] -> ()

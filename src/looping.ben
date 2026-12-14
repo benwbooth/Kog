@@ -1,0 +1,131 @@
+## Transpiled from main:crates/kog-audio/src/looping.rs via ben-port v2 (Rust -> BenLang)
+## How long looping songs play: emulated formats (VGM, NSF, SPC, KSS, ...)
+## loop forever unless told when to stop.
+import string
+
+## Songs without any length information play 150 seconds under Once/Twice.
+def untimed_default_secs -> i64
+  150
+
+## LoopPolicy kind: "once", "twice", or "minutes" (with minutes 1..60)
+struct LoopPolicy
+  kind: String
+  minutes: i64
+
+def loop_policy_once -> LoopPolicy
+  LoopPolicy { kind: "once", minutes: 0 }
+
+def loop_policy_twice -> LoopPolicy
+  LoopPolicy { kind: "twice", minutes: 0 }
+
+def loop_policy_minutes m:i64 -> LoopPolicy
+  mut mins = m
+  if mins < 1
+    mins = 1
+  if mins > 60
+    mins = 60
+  LoopPolicy { kind: "minutes", minutes: mins }
+
+def loop_policy_choices -> Array[LoopPolicy]
+  [
+    loop_policy_once,
+    loop_policy_twice,
+    loop_policy_minutes 2,
+    loop_policy_minutes 3,
+    loop_policy_minutes 5
+  ]
+
+def loop_policy_setting_value p:LoopPolicy -> String
+  if p.kind == "twice"
+    return "twice"
+  elif p.kind == "minutes"
+    return "${p.minutes}min"
+  "once"
+
+def _parse_pos_int s:String -> i64
+  t = s.trim
+  if t.is_empty
+    return -1
+  mut v: i64 = 0
+  mut i: i64 = 0
+  while i < t.length
+    ch = str_byte_at t i
+    if ch < 48 or ch > 57
+      return -1
+    v = v * 10 + (ch - 48)
+    i += 1
+  v
+
+def loop_policy_from_setting value:String -> LoopPolicy
+  t = value.trim.to_ascii_lower
+  if t == "once"
+    return loop_policy_once
+  elif t == "twice"
+    return loop_policy_twice
+  elif t.ends_with "min" and t.length > 3
+    num_s = t[0:(t.length - 3)]
+    m = _parse_pos_int num_s
+    if m >= 1 and m <= 60
+      return loop_policy_minutes m
+  loop_policy_once
+
+def loop_policy_label p:LoopPolicy -> String
+  if p.kind == "twice"
+    return "Loop once more"
+  elif p.kind == "minutes"
+    return "Loop for ${p.minutes} minutes"
+  "Play once"
+
+def loop_policy_next p:LoopPolicy -> LoopPolicy
+  choices = loop_policy_choices
+  cur_val = loop_policy_setting_value p
+  mut at: i64 = 0
+  mut i: i64 = 0
+  while i < choices.length
+    if (loop_policy_setting_value choices[i]) == cur_val
+      at = i
+      break
+    i += 1
+  choices[(at + 1) % choices.length]
+
+def loop_policy_loops p:LoopPolicy intro_secs:i64 loop_secs:i64 -> i64
+  if p.kind == "once"
+    return 1
+  elif p.kind == "twice"
+    return 2
+  if loop_secs <= 0
+    return 1
+  limit_secs = p.minutes * 60
+  mut remaining = limit_secs - intro_secs
+  if remaining < 0
+    remaining = 0
+  mut n = (remaining + (loop_secs / 2)) / loop_secs
+  if n < 1
+    n = 1
+  if n > 1000
+    n = 1000
+  n
+
+def loop_policy_fade_secs p:LoopPolicy -> i64
+  if p.kind == "once"
+    return 4
+  8
+
+def loop_policy_untimed_secs p:LoopPolicy -> i64
+  if p.kind == "minutes"
+    return p.minutes * 60
+  untimed_default_secs
+
+def loop_policy_encode p:LoopPolicy -> i64
+  if p.kind == "twice"
+    return 2
+  elif p.kind == "minutes"
+    return 1000 + p.minutes
+  1
+
+def loop_policy_decode value:i64 -> LoopPolicy
+  if value == 2
+    return loop_policy_twice
+  elif value >= 1001 and value <= 1060
+    return loop_policy_minutes (value - 1000)
+  loop_policy_once
