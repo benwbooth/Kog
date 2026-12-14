@@ -29,9 +29,10 @@ def _icon_cache -> i64
 
 def _resolve_kog_svg name:String -> String
   cands = [
-    "/home/ben/src/kog-ben/assets/icons/${name}.svg",
+    "/home/ben/src/Kog/assets/icons/${name}.svg",
     "assets/icons/${name}.svg",
     "/home/ben/src/Kog/qml/icons/${name}.svg",
+    "/home/ben/src/kog-ben/assets/icons/${name}.svg",
   ]
   for p in cands
     if fs.path_exists p
@@ -217,9 +218,37 @@ def draw_cover c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 seed:String fmt:String=
       iname = "kog-format-snes-light"
     elif fmt == "NSF"
       iname = "kog-format-nes-light"
+    elif fmt == "GBS"
+      iname = "kog-format-gameboy-light"
+    elif fmt == "GSF"
+      iname = "kog-format-gba-light"
+    elif fmt == "2SF"
+      iname = "kog-format-ds-light"
+    elif fmt == "USF"
+      iname = "kog-format-n64-light"
+    elif fmt == "PSF"
+      iname = "kog-format-psx-light"
+    elif fmt == "PSF2"
+      iname = "kog-format-ps2-light"
+    elif fmt == "SSF"
+      iname = "kog-format-saturn-light"
+    elif fmt == "HES"
+      iname = "kog-format-pcengine-light"
+    elif fmt == "KSS"
+      iname = "kog-format-msx-light"
+    elif fmt == "AY"
+      iname = "kog-format-spectrum-light"
+    elif fmt == "YM" or fmt == "SAP"
+      iname = "kog-format-atari-light"
+    elif fmt == "HVL"
+      iname = "kog-format-amiga-light"
+    elif fmt == "QSF"
+      iname = "kog-format-arcade-light"
+    elif fmt == "CUE"
+      iname = "kog-format-cue-light"
     elif fmt == "MOD" or fmt == "XM" or fmt == "IT" or fmt == "FUR"
       iname = "kog-format-tracker-light"
-    elif fmt == "FLAC" or fmt == "MP3" or fmt == "OGG"
+    elif fmt == "FLAC" or fmt == "MP3" or fmt == "OGG" or fmt == "WAV" or fmt == "AAC"
       iname = "kog-format-audio-light"
     _ = draw_svg c iname (lx + (lw - isz) / 2) (ly + (lh - isz) / 2) isz (ui.rgba 255 255 255 228) false
   elif lw >= 16 and lh >= 16
@@ -255,16 +284,22 @@ def draw_slider c:i64 lx:i64 ly:i64 lw:i64 lh:i64 pct:i64 hovered:bool blue_fill
 
 ## Draws a 10-band Equalizer graph inside an EQ canvas rect
 def draw_eq_graph c:i64 lx:i64 ly:i64 lw:i64 lh:i64 bands:Array[i64] enabled:bool th:KogTheme -> ()
-  ui.ui_fill_rect c lx ly lw lh 8 12 16 26 255
+  ui.ui_fill_rect c lx ly lw lh 8 th.surface.r th.surface.g th.surface.b 255
   ui.ui_stroke_rect c lx ly lw lh 8 th.border.r th.border.g th.border.b 255
-  ## 0 dB center line
-  cy = ly + lh / 2
-  ui.ui_draw_line c (lx + 12) cy (lx + lw - 12) cy 72 86 118 255
-  ui.ui_draw_line c (lx + 12) (ly + lh / 4) (lx + lw - 12) (ly + lh / 4) 36 44 64 255
-  ui.ui_draw_line c (lx + 12) (ly + (lh * 3) / 4) (lx + lw - 12) (ly + (lh * 3) / 4) 36 44 64 255
+  left_pad = 44
+  track_y0 = ly + 22
+  track_h = lh - 52
+  cy = track_y0 + track_h / 2
+  ## +12 / 0 / -12 dB reference lines + scale labels
+  ui.ui_draw_line c (lx + left_pad) track_y0 (lx + lw - 12) track_y0 th.border.r th.border.g th.border.b 180
+  ui.ui_draw_line c (lx + left_pad) cy (lx + lw - 12) cy 72 86 118 255
+  ui.ui_draw_line c (lx + left_pad) (track_y0 + track_h) (lx + lw - 12) (track_y0 + track_h) th.border.r th.border.g th.border.b 180
+  ui.ui_draw_text c (lx + 8) (track_y0 - 6) "+12" 10 false th.text_faint.r th.text_faint.g th.text_faint.b 255
+  ui.ui_draw_text c (lx + 14) (cy - 6) "0dB" 10 false th.text_muted.r th.text_muted.g th.text_muted.b 255
+  ui.ui_draw_text c (lx + 10) (track_y0 + track_h - 6) "-12" 10 false th.text_faint.r th.text_faint.g th.text_faint.b 255
   labels = ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"]
   n = 10
-  col_w = (lw - 32) / n
+  col_w = (lw - left_pad - 16) / n
   mut i: i64 = 0
   while i < n
     mut db: i64 = 0
@@ -274,9 +309,7 @@ def draw_eq_graph c:i64 lx:i64 ly:i64 lw:i64 lh:i64 bands:Array[i64] enabled:boo
       db = 12
     if db < -12
       db = -12
-    bx = lx + 16 + i * col_w + col_w / 2
-    track_y0 = ly + 18
-    track_h = lh - 46
+    bx = lx + left_pad + i * col_w + col_w / 2
     ui.ui_fill_rect c (bx - 2) track_y0 4 track_h 2 32 40 58 255
     norm_y = track_y0 + ((12 - db) * track_h) / 24
     mut bar_col = th.accent
@@ -287,8 +320,83 @@ def draw_eq_graph c:i64 lx:i64 ly:i64 lw:i64 lh:i64 bands:Array[i64] enabled:boo
     else
       ui.ui_fill_rect c (bx - 4) cy 8 (norm_y - cy) 3 bar_col.r bar_col.g bar_col.b 210
     ui.ui_fill_rect c (bx - 7) (norm_y - 7) 14 14 7 240 244 252 255
-    ui.ui_draw_text c (bx - 10) (ly + lh - 22) labels[i] 11 false th.text_muted.r th.text_muted.g th.text_muted.b 255
+    ui.ui_stroke_rect c (bx - 7) (norm_y - 7) 14 14 7 bar_col.r bar_col.g bar_col.b 220
+    mut db_lbl = "${db}"
+    if db > 0
+      db_lbl = "+${db}"
+    ui.ui_draw_text c (bx - 10) (ly + 5) db_lbl 10 false th.text_muted.r th.text_muted.g th.text_muted.b 255
+    ui.ui_draw_text c (bx - 10) (ly + lh - 20) labels[i] 11 false th.text_muted.r th.text_muted.g th.text_muted.b 255
     i += 1
+
+## Draws a compact live channel VU level meter bar
+def draw_vu_meter c:i64 lx:i64 ly:i64 lw:i64 lh:i64 pct:i64 muted:bool th:KogTheme -> ()
+  if lw <= 4 or lh <= 4
+    return ()
+  ui.ui_fill_rect c lx ly lw lh 3 th.bg.r th.bg.g th.bg.b 255
+  mut p = pct
+  if muted or p < 0
+    p = 0
+  if p > 100
+    p = 100
+  fw = (lw * p) / 100
+  if fw > 0
+    mut fc = th.accent2
+    if p > 80
+      fc = th.warning
+    ui.ui_fill_rect c lx ly fw lh 3 fc.r fc.g fc.b 235
+
+## Draws a scrolling multi-channel Piano Roll canvas
+def draw_piano_roll c:i64 lx:i64 ly:i64 lw:i64 lh:i64 tick:i64 playing:bool th:KogTheme -> ()
+  if lw <= 20 or lh <= 20
+    return ()
+  ui.ui_fill_rect c lx ly lw lh 8 th.surface.r th.surface.g th.surface.b 255
+  ui.ui_stroke_rect c lx ly lw lh 8 th.border.r th.border.g th.border.b 255
+  ## Horizontal pitch lane lines
+  lanes = 12
+  lane_h = (lh - 16) / lanes
+  mut li: i64 = 0
+  while li <= lanes
+    yy = ly + 8 + li * lane_h
+    ui.ui_draw_line c (lx + 6) yy (lx + lw - 6) yy th.border.r th.border.g th.border.b 95
+    li += 1
+  ## Vertical beat grid
+  cols = 16
+  col_w = (lw - 12) / cols
+  mut ci: i64 = 0
+  while ci <= cols
+    xx = lx + 6 + ci * col_w
+    mut alpha: i64 = 70
+    if ci % 4 == 0
+      alpha = 150
+    ui.ui_draw_line c xx (ly + 8) xx (ly + lh - 8) th.border.r th.border.g th.border.b alpha
+    ci += 1
+  ## Note bars for 6 channels
+  mut ch: i64 = 0
+  while ch < 6
+    col = theme.swatch ch
+    mut step: i64 = 0
+    while step < cols
+      h = (step * 7 + ch * 11 + tick) % 13
+      if h < 5
+        pitch_lane = (ch * 2 + step * 3 + (tick % 4)) % lanes
+        nx = lx + 6 + step * col_w + 2
+        ny = ly + 8 + pitch_lane * lane_h + 2
+        mut nw = col_w - 4
+        if h == 0 and step + 1 < cols
+          nw = col_w * 2 - 4
+        mut nh = lane_h - 4
+        if nh < 4
+          nh = 4
+        ui.ui_fill_rect c nx ny nw nh 3 col.r col.g col.b 215
+      step += 1
+    ch += 1
+  ## Playhead line
+  mut ph_step = tick % cols
+  if not playing
+    ph_step = 2
+  ph_x = lx + 6 + ph_step * col_w
+  ui.ui_draw_line c ph_x (ly + 6) ph_x (ly + lh - 6) th.accent_hover.r th.accent_hover.g th.accent_hover.b 255
+  ui.ui_fill_rect c (ph_x - 3) (ly + 4) 6 6 3 th.accent_hover.r th.accent_hover.g th.accent_hover.b 255
 
 ## Draws a mini piano keyboard for a chiptune channel showing active MIDI note
 def draw_piano_row c:i64 lx:i64 ly:i64 lw:i64 lh:i64 active_note:i64 col:Color -> ()

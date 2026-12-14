@@ -46,36 +46,76 @@ struct LibraryStore
 
 def is_audio_ext name:String -> bool
   low = name.to_ascii_lower
-  exts = [".vgm", ".vgz", ".spc", ".nsf", ".nsfe", ".sid", ".gym", ".hes", ".kss", ".ay", ".gbs", ".sap", ".mid", ".midi", ".mod", ".xm", ".it", ".s3m", ".fur", ".ahx", ".hvl", ".psf", ".usf", ".gsf", ".2sf", ".mp3", ".flac", ".ogg", ".opus", ".wav", ".m4a", ".aac", ".m3u"]
+  exts = [".vgm", ".vgz", ".spc", ".nsf", ".nsfe", ".sid", ".psid", ".rsid", ".gym", ".hes", ".kss", ".ay", ".gbs", ".sap", ".sndh", ".ym", ".org", ".mid", ".midi", ".rmi", ".mod", ".xm", ".it", ".s3m", ".mptm", ".fur", ".ahx", ".hvl", ".psf", ".minipsf", ".psf2", ".minipsf2", ".usf", ".miniusf", ".gsf", ".minigsf", ".2sf", ".mini2sf", ".ncsf", ".minincsf", ".dsf", ".minidsf", ".ssf", ".minissf", ".qsf", ".miniqsf", ".mp3", ".flac", ".ogg", ".opus", ".wav", ".aif", ".aiff", ".m4a", ".aac", ".cue", ".m3u"]
   for e in exts
     if low.ends_with e
       return true
   false
 
 def codec_for_path path:String -> String
-  low = path.to_ascii_lower
+  mut target = path
+  sep_i = path.index_of " :: "
+  if sep_i >= 0
+    target = path[(sep_i + 4):]
+  low = target.to_ascii_lower
   if low.ends_with ".vgm" or low.ends_with ".vgz"
     return "VGM"
   elif low.ends_with ".spc"
     return "SPC"
   elif low.ends_with ".nsf" or low.ends_with ".nsfe"
     return "NSF"
-  elif low.ends_with ".sid"
+  elif low.ends_with ".sid" or low.ends_with ".psid" or low.ends_with ".rsid"
     return "SID"
-  elif low.ends_with ".mid" or low.ends_with ".midi"
+  elif low.ends_with ".gbs"
+    return "GBS"
+  elif low.ends_with ".hes"
+    return "HES"
+  elif low.ends_with ".kss"
+    return "KSS"
+  elif low.ends_with ".ay"
+    return "AY"
+  elif low.ends_with ".sap"
+    return "SAP"
+  elif low.ends_with ".gym"
+    return "GYM"
+  elif low.ends_with ".sndh" or low.ends_with ".ym"
+    return "YM"
+  elif low.ends_with ".org"
+    return "ORG"
+  elif low.ends_with ".mid" or low.ends_with ".midi" or low.ends_with ".rmi"
     return "MIDI"
-  elif low.ends_with ".mod" or low.ends_with ".xm" or low.ends_with ".it" or low.ends_with ".s3m"
+  elif low.ends_with ".mod" or low.ends_with ".xm" or low.ends_with ".it" or low.ends_with ".s3m" or low.ends_with ".mptm"
     return "MOD"
   elif low.ends_with ".fur"
     return "FUR"
+  elif low.ends_with ".ahx" or low.ends_with ".hvl"
+    return "HVL"
+  elif low.ends_with ".2sf" or low.ends_with ".mini2sf" or low.ends_with ".ncsf" or low.ends_with ".minincsf"
+    return "2SF"
+  elif low.ends_with ".gsf" or low.ends_with ".minigsf"
+    return "GSF"
+  elif low.ends_with ".usf" or low.ends_with ".miniusf"
+    return "USF"
+  elif low.ends_with ".psf2" or low.ends_with ".minipsf2"
+    return "PSF2"
+  elif low.ends_with ".psf" or low.ends_with ".minipsf"
+    return "PSF"
+  elif low.ends_with ".dsf" or low.ends_with ".minidsf" or low.ends_with ".ssf" or low.ends_with ".minissf"
+    return "SSF"
+  elif low.ends_with ".qsf" or low.ends_with ".miniqsf"
+    return "QSF"
   elif low.ends_with ".flac"
     return "FLAC"
   elif low.ends_with ".mp3"
     return "MP3"
   elif low.ends_with ".ogg" or low.ends_with ".opus"
     return "OGG"
-  elif low.ends_with ".wav"
+  elif low.ends_with ".wav" or low.ends_with ".aif" or low.ends_with ".aiff"
     return "WAV"
+  elif low.ends_with ".m4a" or low.ends_with ".aac"
+    return "AAC"
+  elif low.ends_with ".cue"
+    return "CUE"
   "CHIP"
 
 def default_music_dir -> String
@@ -177,18 +217,57 @@ def fallback_tracks -> Array[Track]
     Track { id: "t10", title: "Terra's Theme", artist: "Nobuo Uematsu", album: "Final Fantasy VI", composer: "Nobuo Uematsu", codec: "SPC", duration: 215, path: "/mnt/stuff/Music/Soundtracks/FF6/02_Terras_Theme.spc", starred: true }
   ]
 
+def _sql_escape s:String -> String
+  s.replace "'" "''"
+
+def create_playlist store:LibraryStore name:String next_fallback_id:i64 -> Playlist
+  nm = name.trim
+  if (not store.read_only_real_db) and (sqlite.is_open store.db) and (not nm.is_empty)
+    esc = _sql_escape nm
+    _ = sqlite.exec store.db "INSERT OR IGNORE INTO playlists (name, position) VALUES ('$esc', (SELECT COALESCE(MAX(position), 0) + 1 FROM playlists));"
+    rows = sqlite.query store.db "SELECT id FROM playlists WHERE name = '$esc' LIMIT 1;"
+    if rows.length > 0 and rows[0].length > 0
+      pid = rows[0][0].to_i64 ?? next_fallback_id
+      return Playlist { id: pid, key: "pl:$pid", name: nm, count: 0, kind: "user" }
+  Playlist { id: next_fallback_id, key: "pl:$next_fallback_id", name: nm, count: 0, kind: "user" }
+
+def persist_star store:LibraryStore tr:Track starred:bool -> ()
+  if store.read_only_real_db or not (sqlite.is_open store.db)
+    return ()
+  esc_loc = _sql_escape tr.id
+  esc_path = _sql_escape tr.path
+  if starred
+    _ = sqlite.exec store.db "INSERT OR REPLACE INTO stars (locator, kind, path, entry, starred_at) VALUES ('$esc_loc', 'file', '$esc_path', '', 1);"
+  else
+    _ = sqlite.exec store.db "DELETE FROM stars WHERE locator = '$esc_loc' OR path = '$esc_path';"
+
 def _track_from_path path:String starred:bool -> Track
-  base = fs.basename path
+  sep_i = path.index_of " :: "
+  mut file_part = path
+  mut album = ""
+  if sep_i >= 0
+    arch_part = path[0:sep_i]
+    file_part = path[(sep_i + 4):]
+    arch_base = fs.basename arch_part
+    adot = str_rfind arch_base "."
+    if adot > 0
+      album = arch_base[0:adot]
+    else
+      album = arch_base
+  base = fs.basename file_part
   mut title = base
   dot = str_rfind base "."
   if dot > 0
     title = base[0:dot]
   title = title.replace "_" " "
-  parent = fs.basename (fs.parent_dir path)
-  mut album = parent
+  if album.is_empty
+    parent = fs.basename (fs.parent_dir file_part)
+    album = parent
   if album.is_empty or album == "."
     album = "Local Folder"
-  codec = codec_for_path path
+  mut codec = codec_for_path file_part
+  if codec == "CHIP" and sep_i >= 0
+    codec = codec_for_path path
   Track { id: path, title: title, artist: "Chiptune / Local", album: album, composer: "", codec: codec, duration: 148, path: path, starred: starred }
 
 def load_playlist_tracks store:LibraryStore pl_key:String -> Array[Track]
@@ -263,6 +342,19 @@ def group_albums tracks:Array[Track] -> Array[AlbumGroup]
       albums.set found_idx g
   albums
 
+def _sort_strings inout arr:Array[String] -> ()
+  n = arr.length
+  mut i: i64 = 0
+  while i < n
+    mut j = i + 1
+    while j < n
+      if arr[j].to_ascii_lower < arr[i].to_ascii_lower
+        tmp = arr[i]
+        arr.set i arr[j]
+        arr.set j tmp
+      j += 1
+    i += 1
+
 def scan_dir dir:String filter_q:String expanded_dirs:Array[String] -> Array[DirEntry]
   mut out: Array[DirEntry] = []
   out.push (DirEntry { name: "..", path: fs.parent_dir dir, is_dir: true, depth: 0, expanded: false })
@@ -282,9 +374,11 @@ def scan_dir dir:String filter_q:String expanded_dirs:Array[String] -> Array[Dir
       dirs.push n
     elif is_audio_ext n
       files.push n
+  _sort_strings dirs
+  _sort_strings files
   mut cnt: i64 = 0
   for d in dirs
-    if cnt >= 24
+    if cnt >= 40
       break
     full = "$dir/$d"
     mut exp = false
@@ -295,17 +389,18 @@ def scan_dir dir:String filter_q:String expanded_dirs:Array[String] -> Array[Dir
     out.push (DirEntry { name: d, path: full, is_dir: true, depth: 0, expanded: exp })
     cnt += 1
     if exp
-      sub_names = fs.list_dir full
+      mut sub_names = fs.list_dir full
+      _sort_strings sub_names
       mut sc: i64 = 0
       for sn in sub_names
-        if sn.starts_with "." or sc >= 10
+        if sn.starts_with "." or sc >= 16
           continue
         sfull = "$full/$sn"
         if (fs_is_dir sfull) or (is_audio_ext sn)
           out.push (DirEntry { name: sn, path: sfull, is_dir: (fs_is_dir sfull), depth: 1, expanded: false })
           sc += 1
   for f in files
-    if cnt >= 34
+    if cnt >= 64
       break
     out.push (DirEntry { name: f, path: "$dir/$f", is_dir: false, depth: 0, expanded: false })
     cnt += 1

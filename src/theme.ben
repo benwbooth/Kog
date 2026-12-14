@@ -44,6 +44,33 @@ def dark_theme -> KogTheme
     white: ui.rgb 245 247 252
     transparent: ui.rgba 0 0 0 0
 
+def light_theme -> KogTheme
+  KogTheme
+    bg: ui.rgb 244 246 250
+    header: ui.rgb 234 238 245
+    sidebar: ui.rgb 238 242 248
+    surface: ui.rgb 255 255 255
+    surface_raised: ui.rgb 224 231 243
+    surface_hover: ui.rgb 210 220 238
+    card_selected_bg: ui.rgb 216 232 254
+    border: ui.rgb 202 212 228
+    text: ui.rgb 18 24 38
+    text_muted: ui.rgb 82 94 116
+    text_faint: ui.rgb 126 138 160
+    accent: ui.rgb 37 99 235
+    accent_hover: ui.rgb 29 78 216
+    accent2: ui.rgb 14 146 196
+    success: ui.rgb 16 185 129
+    warning: ui.rgb 217 119 6
+    danger: ui.rgb 220 38 38
+    white: ui.rgb 255 255 255
+    transparent: ui.rgba 0 0 0 0
+
+def theme_for_mode mode:String -> KogTheme
+  if mode == "light"
+    return light_theme
+  dark_theme
+
 def scale_color c:Color num:i64 den:i64 -> Color
   if den <= 0
     return c

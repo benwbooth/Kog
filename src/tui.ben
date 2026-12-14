@@ -333,11 +333,19 @@ def run_tui -> i64
               elif c == "e"
                 st.ps.eq_enabled = not st.ps.eq_enabled
               elif c == "j"
-                if st.sel_tr + 1 < st.tracks.length
-                  st.sel_tr += 1
+                if st.folder_mode
+                  if st.sel_dir + 1 < st.dirs.length
+                    st.sel_dir += 1
+                else
+                  if st.sel_tr + 1 < st.tracks.length
+                    st.sel_tr += 1
               elif c == "k"
-                if st.sel_tr > 0
-                  st.sel_tr -= 1
+                if st.folder_mode
+                  if st.sel_dir > 0
+                    st.sel_dir -= 1
+                else
+                  if st.sel_tr > 0
+                    st.sel_tr -= 1
               elif c == "l" or c == "\t"
                 if st.playlists.length > 0
                   st.sel_pl = (st.sel_pl + 1) % st.playlists.length
@@ -356,11 +364,19 @@ def run_tui -> i64
               elif c == "r"
                 player.cycle_repeat st.ps
             KeyCode.Down ->
-              if st.sel_tr + 1 < st.tracks.length
-                st.sel_tr += 1
+              if st.folder_mode
+                if st.sel_dir + 1 < st.dirs.length
+                  st.sel_dir += 1
+              else
+                if st.sel_tr + 1 < st.tracks.length
+                  st.sel_tr += 1
             KeyCode.Up ->
-              if st.sel_tr > 0
-                st.sel_tr -= 1
+              if st.folder_mode
+                if st.sel_dir > 0
+                  st.sel_dir -= 1
+              else
+                if st.sel_tr > 0
+                  st.sel_tr -= 1
             KeyCode.Left ->
               if st.playlists.length > 0
                 st.sel_pl = (st.sel_pl + st.playlists.length - 1) % st.playlists.length
@@ -372,7 +388,18 @@ def run_tui -> i64
                 st.tracks = library.load_playlist_tracks store st.playlists[st.sel_pl].key
                 st.sel_tr = 0
             KeyCode.Enter ->
-              if st.sel_tr >= 0 and st.sel_tr < st.tracks.length
+              if st.folder_mode and st.sel_dir >= 0 and st.sel_dir < st.dirs.length
+                de = st.dirs[st.sel_dir]
+                if de.is_dir
+                  st.current_dir = de.path
+                  st.dirs = library.scan_dir st.current_dir "" []
+                  st.sel_dir = 0
+                else
+                  tr = Track { id: de.path, title: de.name, artist: "Local File", album: fs.basename st.current_dir, composer: "", codec: library.codec_for_path de.path, duration: 164, path: de.path, starred: false }
+                  st.tracks.push tr
+                  st.cur_tr = st.tracks.length - 1
+                  player.start_track_audio st.ps tr
+              elif st.sel_tr >= 0 and st.sel_tr < st.tracks.length
                 st.cur_tr = st.sel_tr
                 player.start_track_audio st.ps st.tracks[st.cur_tr]
             KeyCode.Esc ->

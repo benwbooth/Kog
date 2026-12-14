@@ -66,8 +66,8 @@ struct SuiteCtx
   web_pass: i64
   web_fail: i64
 
-def PROJ_DIR -> String = "/home/ben/src/kog-ben"
-def BEN_BIN -> String = "/home/ben/.local/bin/ben"
+def PROJ_DIR -> String = "/home/ben/src/Kog"
+def BEN_BIN -> String = "/home/ben/src/benos/out/ben"
 def PROGRESS_DB_BIN -> String = "/home/ben/src/benos/out/progress_db"
 def TMP_LOG -> String = "/tmp/kog_ben_feat_cmd.log"
 def TMP_RC -> String = "/tmp/kog_ben_feat_cmd.rc"
@@ -512,11 +512,20 @@ def test_feature ctx:SuiteCtx ft:FeatureTest -> FeatureResult
     r1 = verify_screenshot_mode ctx.target_bin "KOG_TAB=equalizer" "eq"
     if r1.status != "pass"
       return r1
+    r2 = verify_screenshot_mode ctx.target_bin "KOG_TAB=roll" "roll"
+    if r2.status != "pass"
+      return r2
     return verify_screenshot_mode ctx.target_bin "KOG_TAB=inspector" "insp"
   elif ft.name == "benui_dialogs_skins_and_prefs"
     r1 = verify_screenshot_mode ctx.target_bin "KOG_OPEN_MENU=1" "menu"
     if r1.status != "pass"
       return r1
+    r2 = verify_screenshot_mode ctx.target_bin "KOG_MODAL=info" "info"
+    if r2.status != "pass"
+      return r2
+    r3 = verify_screenshot_mode ctx.target_bin "KOG_THEME=light" "light"
+    if r3.status != "pass"
+      return r3
     return verify_screenshot_mode ctx.target_bin "KOG_MODAL=prefs" "prefs"
   elif ft.name == "web_server_api_router"
     return test_web_part ctx "\"app\":\"kog-server\"" "\"channels\":" "HTTP API router (/api/health, /api/playlists, /api/eq, /api/inspection)"

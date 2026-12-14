@@ -48,16 +48,17 @@ def find_web_dir -> String
   if not kw.is_empty
     return kw
   cands = [
-    "/home/ben/src/kog-ben/out/web",
-    "/home/ben/src/kog-ben/dist",
+    "/home/ben/src/Kog/out/web",
+    "/home/ben/src/Kog/dist",
     "out/web",
     "dist",
     "web",
+    "/home/ben/src/kog-ben/out/web",
   ]
   for c in cands
     if fs.path_exists "${c}/index.html"
       return c
-  "/home/ben/src/kog-ben/out/web"
+  "/home/ben/src/Kog/out/web"
 
 def _parse_listen addr:String -> Array[String]
   mut host = "127.0.0.1"
@@ -183,6 +184,19 @@ def _handle_api store:LibraryStore ps:PlayerState path:String body:String -> Str
       json.kv "title" trs[0].title,
       "\"lines\":${json.arr mlines}"
     ]
+  elif path == "/api/albums"
+    trs = library.load_playlist_tracks store "favorites"
+    albs = library.group_albums trs
+    mut aj: Array[String] = []
+    for ag in albs
+      aj.push (json.obj [
+        json.kv "title" ag.title,
+        json.kv "subtitle" ag.subtitle,
+        json.kv "codec" ag.codec,
+        json.kv_int "count" ag.count,
+        json.kv "coverUrl" "/api/cover/${ag.title}.svg"
+      ])
+    return json.arr aj
   elif path == "/api/inspection"
     trs = library.fallback_tracks
     chs = player.snapshot_channels ps trs[0]

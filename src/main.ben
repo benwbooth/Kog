@@ -119,6 +119,8 @@ def _init_state store:LibraryStore extra_tracks:Array[Track] -> AppState
     win_w: 1120
     win_h: 700
     scroll_y: 0
+    sidebar_scroll_y: 0
+    theme_mode: "dark"
     sidebar_visible: true
     files_expanded: true
     playlists_expanded: true
@@ -242,14 +244,13 @@ def _dispatch inout st:AppState store:LibraryStore tree:UiTree raw_act:String mx
 
   if act == "view:sidebar"
     st.sidebar_visible = not st.sidebar_visible
+  elif act == "view:theme"
+    if st.theme_mode == "light"
+      st.theme_mode = "dark"
+    else
+      st.theme_mode = "light"
   elif act == "view:mini"
     st.mini_mode = not st.mini_mode
-    if st.mini_mode
-      st.win_w = 520
-      st.win_h = 80
-    else
-      st.win_w = 1120
-      st.win_h = 700
   elif act == "sec:files"
     st.files_expanded = not st.files_expanded
   elif act == "sec:playlists"
@@ -277,13 +278,34 @@ def _dispatch inout st:AppState store:LibraryStore tree:UiTree raw_act:String mx
   elif act == "insp:mode:kbd"
     st.active_tab = "inspector"
     st.insp_mode = "kbd"
+  elif act == "insp:mode:roll"
+    st.active_tab = "inspector"
+    st.insp_mode = "roll"
   elif act == "insp:mode:mml"
     st.active_tab = "inspector"
     st.insp_mode = "mml"
+  elif act.starts_with "insp:mute:"
+    ci = act[10:].to_i64 ?? -1
+    player.toggle_channel_mute st.ps ci
+  elif act.starts_with "insp:solo:"
+    ci = act[10:].to_i64 ?? -1
+    player.toggle_channel_solo st.ps ci
+  elif act.starts_with "insp:piano:"
+    parts = act.split ":"
+    if parts.length >= 3
+      ci = parts[2].to_i64 ?? -1
+      player.toggle_channel_mute st.ps ci
   elif act == "input:playlist_search"
     st.focus_input = "input:playlist_search"
   elif act == "input:file_search"
     st.focus_input = "input:file_search"
+  elif act == "input:clear_playlist"
+    st.playlist_search = ""
+    st.opened_album_idx = -1
+    st.scroll_y = 0
+  elif act == "input:clear_file"
+    st.file_search = ""
+    _refresh_dirs st
   elif act == "dir:home"
     st.current_dir = store.music_dir
     _refresh_dirs st
@@ -325,6 +347,8 @@ def _dispatch inout st:AppState store:LibraryStore tree:UiTree raw_act:String mx
     st.modal_input = ""
   elif act == "modal:about"
     st.modal = "about"
+  elif act == "modal:info"
+    st.modal = "info"
   elif act == "modal:prefs"
     st.modal = "prefs"
   elif act == "modal:close"
@@ -332,8 +356,8 @@ def _dispatch inout st:AppState store:LibraryStore tree:UiTree raw_act:String mx
   elif act == "modal:submit"
     nm = st.modal_input.trim
     if not nm.is_empty
-      new_id = st.playlists.length + 10
-      st.playlists.push (Playlist { id: new_id, key: "pl:${new_id}", name: nm, count: 0, kind: "user" })
+      new_pl = library.create_playlist store nm (st.playlists.length + 10)
+      st.playlists.push new_pl
     st.modal = ""
   elif act == "sort:dir"
     st.sort_asc = not st.sort_asc
@@ -390,6 +414,10 @@ def _dispatch inout st:AppState store:LibraryStore tree:UiTree raw_act:String mx
     albs = library.group_albums (ui_app._filtered_tracks st)
     if albs.length > 0
       st.selected_album_idx = (st.selected_album_idx + 1) % albs.length
+  elif act == "album:prev"
+    albs = library.group_albums (ui_app._filtered_tracks st)
+    if albs.length > 0
+      st.selected_album_idx = (st.selected_album_idx + albs.length - 1) % albs.length
   elif act.starts_with "play:idx:"
     idx = act[9:].to_i64 ?? 0
     _play_at_index st idx
@@ -403,13 +431,39 @@ def _dispatch inout st:AppState store:LibraryStore tree:UiTree raw_act:String mx
     st.active_tab = "inspector"
     st.scroll_y = 0
   elif act.starts_with "track:star:"
-    idx = act[11:].to_i64 ?? -1
-    if idx >= 0 and idx < st.tracks.length
-      mut t = st.tracks[idx]
-      t.starred = not t.starred
-      st.tracks.set idx t
+    vis_idx = act[11:].to_i64 ?? -1
+    vis = ui_app._filtered_tracks st
+    if vis_idx >= 0 and vis_idx < vis.length
+      target_id = vis[vis_idx].id
+      mut si: i64 = 0
+      while si < st.tracks.length
+        if st.tracks[si].id == target_id
+          mut t = st.tracks[si]
+          t.starred = not t.starred
+          st.tracks.set si t
+          if st.has_current and st.current_track.id == target_id
+            st.current_track.starred = t.starred
+          library.persist_star store t t.starred
+          break
+        si += 1
   elif act.starts_with "mix:"
-    st.active_tab = "queue"
+    mix_idx = act[4:].to_i64 ?? 0
+    mut needle = "nes"
+    if mix_idx == 1
+      needle = "yamaha"
+    elif mix_idx == 2
+      needle = "snes"
+    elif mix_idx == 3
+      needle = "commodore"
+    mut matched_key = ""
+    for p in st.playlists
+      if p.name.to_ascii_lower.contains needle
+        matched_key = p.key
+        break
+    if not matched_key.is_empty
+      _select_playlist st store matched_key
+    else
+      st.active_tab = "queue"
     if st.tracks.length > 0
       _play_at_index st 0
   elif act == "player:toggle"
@@ -467,22 +521,199 @@ def _dispatch inout st:AppState store:LibraryStore tree:UiTree raw_act:String mx
     player.apply_eq_preset st.ps next_p
   elif act == "eq:canvas"
     r = _node_rect tree "eq:canvas"
-    if r.w > 40 and r.h > 40
-      col_w = (r.w - 32) / 10
-      mut band_i = (mx - (r.x + 16)) / col_w
+    left_pad = 44
+    if r.w > left_pad + 32 and r.h > 60
+      col_w = (r.w - left_pad - 16) / 10
+      mut band_i = (mx - (r.x + left_pad)) / col_w
       if band_i < 0
         band_i = 0
       if band_i > 9
         band_i = 9
-      track_y0 = r.y + 18
-      track_h = r.h - 46
+      track_y0 = r.y + 22
+      track_h = r.h - 52
       mut db = 12 - (((my - track_y0) * 24) / track_h)
-      if db > 12
-        db = 12
-      if db < -12
-        db = -12
-      st.ps.eq_bands.set band_i db
+      player.set_eq_band st.ps band_i db
   false
+
+def _scroll_ids tree:UiTree sidebar_visible:bool -> Array[i64]
+  mut sb_id: i64 = -1
+  mut main_id: i64 = -1
+  for n in tree.nodes
+    if n.kind == "scroll"
+      if sidebar_visible and n.rect.x < 10 and n.rect.w <= 260
+        sb_id = n.id
+      else
+        main_id = n.id
+  [sb_id, main_id]
+
+def _click_node inout st:AppState store:LibraryStore tree:UiTree action:String -> String
+  r = _node_rect tree action
+  if r.w <= 0 or r.h <= 0
+    return "MISS:$action"
+  mx = r.x + r.w / 2
+  my = r.y + r.h / 2
+  hit = ui.hit_test tree mx my
+  _ = _dispatch st store tree hit mx my
+  hit
+
+def _run_dispatch_tests -> i64
+  store = library.open_library
+  mut st = _init_state store []
+  mut pass_n: i64 = 0
+  mut fail_n: i64 = 0
+
+  ## 1. Open menu via real hit_test on hamburger icon
+  mut tree = ui_app.build_tree st
+  h1 = _click_node st store tree "ico:application-menu-light:menu:toggle"
+  if st.show_menu
+    pass_n += 1
+  else
+    fail_n += 1
+    print "FAIL menu toggle: hit=$h1"
+
+  ## 2. Switch to Light theme via menu click
+  tree = ui_app.build_tree st
+  _ = _click_node st store tree "view:theme"
+  if st.theme_mode == "light" and not st.show_menu
+    pass_n += 1
+  else
+    fail_n += 1
+    print "FAIL theme toggle: mode=${st.theme_mode}"
+
+  ## 3. Switch back to Dark theme + open Equalizer tab
+  _ = _dispatch st store tree "view:theme" 0 0
+  tree = ui_app.build_tree st
+  _ = _click_node st store tree "tab:equalizer"
+  if st.active_tab == "equalizer"
+    pass_n += 1
+  else
+    fail_n += 1
+    print "FAIL equalizer tab"
+
+  ## 4. Click EQ canvas to set custom band + Flatten EQ + Cycle preset
+  tree = ui_app.build_tree st
+  eq_r = _node_rect tree "eq:canvas"
+  if eq_r.w > 80 and eq_r.h > 80
+    _ = _dispatch st store tree "eq:canvas" (eq_r.x + 60) (eq_r.y + 30)
+  if st.ps.eq_preset == "Custom"
+    pass_n += 1
+  else
+    fail_n += 1
+    print "FAIL eq band custom: preset=${st.ps.eq_preset}"
+  _ = _click_node st store tree "eq:flat"
+  if st.ps.eq_preset == "Flat" and st.ps.eq_bands[0] == 0
+    pass_n += 1
+  else
+    fail_n += 1
+    print "FAIL eq flat"
+
+  ## 5. Channel Inspector -> Keyboards Mute/Solo + Piano Roll + MML
+  tree = ui_app.build_tree st
+  _ = _click_node st store tree "tab:inspector"
+  tree = ui_app.build_tree st
+  _ = _click_node st store tree "insp:mute:0"
+  _ = _click_node st store tree "insp:solo:1"
+  chs = player.snapshot_channels st.ps st.current_track
+  if chs[0].muted and (not chs[1].muted) and chs[2].muted
+    pass_n += 1
+  else
+    fail_n += 1
+    print "FAIL inspector mute/solo"
+  _ = _click_node st store tree "insp:solo:1"
+  _ = _click_node st store tree "insp:mode:roll"
+  tree = ui_app.build_tree st
+  roll_r = _node_rect tree "insp:roll"
+  if st.insp_mode == "roll" and roll_r.w > 200 and roll_r.h > 200
+    pass_n += 1
+  else
+    fail_n += 1
+    print "FAIL piano roll"
+  _ = _click_node st store tree "insp:mode:mml"
+  if st.insp_mode == "mml"
+    pass_n += 1
+  else
+    fail_n += 1
+    print "FAIL mml mode"
+
+  ## 6. Queue view modes: Rows, Details, Flow (Prev/Next), Grid (Open/Back)
+  _ = _click_node st store tree "tab:queue"
+  tree = ui_app.build_tree st
+  _ = _click_node st store tree "ico:view-list-details-light:mode:details"
+  tree = ui_app.build_tree st
+  _ = _click_node st store tree "sort:menu"
+  tree = ui_app.build_tree st
+  _ = _click_node st store tree "sort:set:Artist"
+  tree = ui_app.build_tree st
+  _ = _click_node st store tree "sort:dir"
+  if st.view_mode == "details" and st.sort_field == "Artist" and not st.sort_asc
+    pass_n += 1
+  else
+    fail_n += 1
+    print "FAIL details/sort"
+
+  ## 7. Filtered search + star track targets correct track
+  st.playlist_search = st.tracks[st.tracks.length - 1].title
+  tree = ui_app.build_tree st
+  before_star = st.tracks[st.tracks.length - 1].starred
+  _ = _dispatch st store tree "track:star:0" 0 0
+  if st.tracks[st.tracks.length - 1].starred != before_star
+    pass_n += 1
+  else
+    fail_n += 1
+    print "FAIL filtered star"
+  _ = _click_node st store tree "input:clear_playlist"
+  if st.playlist_search.is_empty
+    pass_n += 1
+  else
+    fail_n += 1
+    print "FAIL clear playlist search"
+
+  ## 8. Cover Flow Prev/Next + Playback Seek/Volume/Mute/Shuffle/Repeat
+  tree = ui_app.build_tree st
+  _ = _click_node st store tree "ico:view-coverflow-light:mode:flow"
+  tree = ui_app.build_tree st
+  _ = _click_node st store tree "album:next"
+  _ = _click_node st store tree "album:prev"
+  seek_r = _node_rect tree "player:seek"
+  vol_r = _node_rect tree "player:volume"
+  _ = _dispatch st store tree "player:seek" (seek_r.x + seek_r.w / 2) (seek_r.y + seek_r.h / 2)
+  _ = _dispatch st store tree "player:volume" (vol_r.x + vol_r.w / 2) (vol_r.y + vol_r.h / 2)
+  _ = _click_node st store tree "ico:media-playlist-shuffle-light:player:shuffle"
+  _ = _click_node st store tree "ico:media-playlist-repeat-light:player:repeat"
+  if st.ps.position_sec > 0 and st.ps.volume_pct >= 45 and st.ps.volume_pct <= 55 and st.ps.shuffle_mode == "All" and st.ps.repeat_mode == "All"
+    pass_n += 1
+  else
+    fail_n += 1
+    print "FAIL playback controls: pos=${st.ps.position_sec} vol=${st.ps.volume_pct} shuf=${st.ps.shuffle_mode} rep=${st.ps.repeat_mode}"
+
+  ## 9. Modals: Info Inspector, About, Prefs, New Playlist
+  _ = _dispatch st store tree "modal:info" 0 0
+  tree = ui_app.build_tree st
+  if st.modal == "info"
+    _ = _click_node st store tree "modal:close"
+  _ = _dispatch st store tree "pl:new" 0 0
+  st.modal_input = "Test Parity Mix"
+  pl_before = st.playlists.length
+  _ = _dispatch st store tree "modal:submit" 0 0
+  if st.modal.is_empty and st.playlists.length == pl_before + 1
+    pass_n += 1
+  else
+    fail_n += 1
+    print "FAIL modal/new playlist"
+
+  ## 10. Sidebar scroll + Home mix dispatch
+  tree = ui_app.build_tree st
+  sids = _scroll_ids tree st.sidebar_visible
+  if sids[0] >= 0 and sids[1] >= 0
+    pass_n += 1
+  else
+    fail_n += 1
+    print "FAIL dual scroll ids: sb=${sids[0]} main=${sids[1]}"
+
+  print "dispatch-tests: passed=${pass_n} failed=${fail_n}"
+  if fail_n > 0
+    return 1
+  0
 
 def _run_background_tray store:LibraryStore -> i64
   env.set_env "KOG_START_HIDDEN" "1"
@@ -502,6 +733,7 @@ def main_run -> i64
   mut want_tui = false
   mut want_server = false
   mut want_bg = false
+  mut want_test_dispatch = false
   mut shot_arg = ""
   mut file_args: Array[String] = []
 
@@ -514,6 +746,8 @@ def main_run -> i64
     elif a == "--version" or a == "-V"
       print "Kog 0.11.4"
       return 0
+    elif a == "--test-dispatch"
+      want_test_dispatch = true
     elif a == "--gui"
       want_gui = true
     elif a == "--tui"
@@ -533,6 +767,9 @@ def main_run -> i64
   mut mode_cnt: i64 = 0
   if want_gui
     mode_cnt += 1
+  if want_test_dispatch
+    return _run_dispatch_tests
+
   if want_tui
     mode_cnt += 1
   if want_server
@@ -544,6 +781,9 @@ def main_run -> i64
   if (want_tui or want_server) and file_args.length > 0
     print "kog: files can only be opened in the desktop app (--gui)"
     return 1
+
+  if want_test_dispatch
+    return _run_dispatch_tests
 
   if want_tui
     return tui.run_tui
@@ -577,6 +817,12 @@ def main_run -> i64
   elif ktab == "mml"
     st.active_tab = "inspector"
     st.insp_mode = "mml"
+  elif ktab == "roll"
+    st.active_tab = "inspector"
+    st.insp_mode = "roll"
+  ktheme = env.get "KOG_THEME" ?? ""
+  if ktheme == "light" or ktheme == "dark"
+    st.theme_mode = ktheme
   kview = env.get "KOG_VIEW" ?? ""
   if kview == "rows" or kview == "details" or kview == "grid" or kview == "flow"
     st.view_mode = kview
@@ -607,6 +853,8 @@ def main_run -> i64
     canvas = ui.canvas_new st.win_w st.win_h
     mut dirty = true
     mut hovered = ""
+    mut drag_target = ""
+    mut drag_grab_off: i64 = 0
     mut tree = ui_app.build_tree st
     mut tick_ms: i64 = 0
 
@@ -614,7 +862,11 @@ def main_run -> i64
       if dirty
         tree = ui_app.build_tree st
         if not st.mini_mode
-          st.scroll_y = ui.ui_scroll_value tree
+          sids = _scroll_ids tree st.sidebar_visible
+          if sids[0] >= 0
+            st.sidebar_scroll_y = ui.ui_scroll_clamp tree sids[0] st.sidebar_scroll_y
+          if sids[1] >= 0
+            st.scroll_y = ui.ui_scroll_clamp tree sids[1] st.scroll_y
         ui_app.render_with_overlays canvas tree st hovered
         _ = ui.window_present canvas
         dirty = false
@@ -640,24 +892,57 @@ def main_run -> i64
       elif ev == 1
         mx = ui.mouse_x
         my = ui.mouse_y
-        act = ui.hit_test tree mx my
-        if act != "input:playlist_search" and act != "input:file_search" and act != "ico:edit-find-light:input:playlist_search" and act != "ico:edit-find-light:input:file_search"
-          st.focus_input = ""
-        if _dispatch st store tree act mx my
-          quit = true
+        drag_target = ""
+        mut handled_sb = false
+        if not st.mini_mode and st.modal.is_empty and not st.show_menu and not st.show_sort_menu
+          sids = _scroll_ids tree st.sidebar_visible
+          if sids[0] >= 0 and (ui.scrollbar_hit tree sids[0] mx my)
+            drag_target = "sb_scroll"
+            drag_grab_off = ui.scrollbar_thumb_offset tree sids[0] my
+            ui.set_scrollbar_dragging true
+            st.sidebar_scroll_y = ui.scrollbar_y_for_mouse tree sids[0] my drag_grab_off
+            handled_sb = true
+          elif sids[1] >= 0 and (ui.scrollbar_hit tree sids[1] mx my)
+            drag_target = "main_scroll"
+            drag_grab_off = ui.scrollbar_thumb_offset tree sids[1] my
+            ui.set_scrollbar_dragging true
+            st.scroll_y = ui.scrollbar_y_for_mouse tree sids[1] my drag_grab_off
+            handled_sb = true
+        if not handled_sb
+          act = ui.hit_test tree mx my
+          clean_act = _strip_ico_prefix act
+          if clean_act != "input:playlist_search" and clean_act != "input:file_search"
+            st.focus_input = ""
+          if clean_act == "player:seek" or clean_act == "player:volume" or clean_act == "eq:canvas"
+            drag_target = clean_act
+          if _dispatch st store tree act mx my
+            quit = true
         dirty = true
+      elif ev == 9
+        if not drag_target.is_empty
+          drag_target = ""
+          ui.set_scrollbar_dragging false
+          dirty = true
       elif ev == 2
         nw = ui.window_width
         nh = ui.window_height
-        if nw >= 420 and nh >= 120
+        if nw >= 320 and nh >= 60
           st.win_w = nw
           st.win_h = nh
           ui.canvas_resize canvas st.win_w st.win_h
           dirty = true
       elif ev == 3
-        st.scroll_y += ui.ui_scroll_dy
-        if st.scroll_y < 0
-          st.scroll_y = 0
+        mx = ui.mouse_x
+        my = ui.mouse_y
+        dy = ui.ui_scroll_dy
+        if st.sidebar_visible and mx >= 0 and mx < 248 and my > 50 and my < st.win_h - 76
+          st.sidebar_scroll_y += dy
+          if st.sidebar_scroll_y < 0
+            st.sidebar_scroll_y = 0
+        else
+          st.scroll_y += dy
+          if st.scroll_y < 0
+            st.scroll_y = 0
         dirty = true
       elif ev == 4
         kc = ui.key_code
@@ -676,7 +961,7 @@ def main_run -> i64
           st.opened_album_idx = -1
           st.scroll_y = 0
           dirty = true
-        elif not st.modal.is_empty and st.modal != "about" and st.modal != "prefs"
+        elif not st.modal.is_empty and st.modal != "about" and st.modal != "prefs" and st.modal != "info"
           if kc == 28
             _ = _dispatch st store tree "modal:submit" 0 0
           else
@@ -684,6 +969,8 @@ def main_run -> i64
           dirty = true
         elif st.focus_input == "input:playlist_search"
           st.playlist_search = ui.key_edit st.playlist_search kc ch
+          st.opened_album_idx = -1
+          st.scroll_y = 0
           dirty = true
         elif st.focus_input == "input:file_search"
           st.file_search = ui.key_edit st.file_search kc ch
@@ -692,11 +979,110 @@ def main_run -> i64
         elif kc == 57
           _ = _dispatch st store tree "player:toggle" 0 0
           dirty = true
-      elif ev == 5
-        nhov = ui.hit_test tree ui.mouse_x ui.mouse_y
-        if nhov != hovered
-          hovered = nhov
+        elif kc == 59
+          st.modal = "about"
           dirty = true
+        elif kc == 63
+          _refresh_dirs st
+          dirty = true
+        elif kc == 2
+          _ = _dispatch st store tree "tab:home" 0 0
+          dirty = true
+        elif kc == 3
+          _ = _dispatch st store tree "tab:queue" 0 0
+          dirty = true
+        elif kc == 4
+          _ = _dispatch st store tree "tab:equalizer" 0 0
+          dirty = true
+        elif kc == 5
+          _ = _dispatch st store tree "tab:inspector" 0 0
+          dirty = true
+        elif kc == 53
+          st.focus_input = "input:playlist_search"
+          dirty = true
+        elif kc == 23
+          st.modal = "info"
+          dirty = true
+        elif kc == 50
+          _ = _dispatch st store tree "player:mute" 0 0
+          dirty = true
+        elif kc == 49
+          _ = _dispatch st store tree "player:next" 0 0
+          dirty = true
+        elif kc == 25
+          _ = _dispatch st store tree "player:prev" 0 0
+          dirty = true
+        elif kc == 31
+          _ = _dispatch st store tree "player:shuffle" 0 0
+          dirty = true
+        elif kc == 19
+          _ = _dispatch st store tree "player:repeat" 0 0
+          dirty = true
+        elif kc == 32
+          _ = _dispatch st store tree "view:sidebar" 0 0
+          dirty = true
+        elif kc == 20
+          _ = _dispatch st store tree "view:theme" 0 0
+          dirty = true
+        elif kc == 13
+          player.adjust_volume st.ps 5
+          dirty = true
+        elif kc == 12
+          player.adjust_volume st.ps -5
+          dirty = true
+        elif kc == 105
+          if st.has_current
+            player.seek_by st.ps -5 st.current_track.duration
+            dirty = true
+        elif kc == 106
+          if st.has_current
+            player.seek_by st.ps 5 st.current_track.duration
+            dirty = true
+        elif kc == 103
+          if st.selected_track_idx > 0
+            st.selected_track_idx -= 1
+            dirty = true
+        elif kc == 108
+          vis = ui_app._filtered_tracks st
+          if st.selected_track_idx + 1 < vis.length
+            st.selected_track_idx += 1
+            dirty = true
+        elif kc == 28
+          _play_at_index st st.selected_track_idx
+          dirty = true
+        elif kc == 104
+          st.scroll_y -= 240
+          if st.scroll_y < 0
+            st.scroll_y = 0
+          dirty = true
+        elif kc == 109
+          st.scroll_y += 240
+          dirty = true
+        elif kc == 102
+          st.scroll_y = 0
+          dirty = true
+      elif ev == 5
+        mx = ui.mouse_x
+        my = ui.mouse_y
+        if (ui.mouse_down) and (not drag_target.is_empty)
+          if drag_target == "sb_scroll"
+            sids = _scroll_ids tree st.sidebar_visible
+            if sids[0] >= 0
+              st.sidebar_scroll_y = ui.scrollbar_y_for_mouse tree sids[0] my drag_grab_off
+              dirty = true
+          elif drag_target == "main_scroll"
+            sids = _scroll_ids tree st.sidebar_visible
+            if sids[1] >= 0
+              st.scroll_y = ui.scrollbar_y_for_mouse tree sids[1] my drag_grab_off
+              dirty = true
+          else
+            _ = _dispatch st store tree drag_target mx my
+            dirty = true
+        else
+          nhov = ui.hit_test tree mx my
+          if nhov != hovered
+            hovered = nhov
+            dirty = true
     player.stop_audio_proc st.ps
   else
     print "kog-ben: ready (${st.playlists.length} playlist(s), ${st.tracks.length} tracks)"

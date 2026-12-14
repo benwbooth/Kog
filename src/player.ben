@@ -31,6 +31,8 @@ struct PlayerState
   eq_track_genre: bool
   eq_preset: String
   eq_bands: Array[i64]
+  channel_mutes: Array[bool]
+  solo_channel: i64
   playback_pid: i64
   wave_tick: i64
 
@@ -56,6 +58,8 @@ def init_player -> PlayerState
     eq_track_genre: false
     eq_preset: "Chiptune Crisp"
     eq_bands: [2, 1, 0, -1, 0, 2, 4, 5, 4, 3]
+    channel_mutes: [false, false, false, false, false, false, false, false]
+    solo_channel: -1
     playback_pid: 0
     wave_tick: 1
 
@@ -141,11 +145,60 @@ def apply_eq_preset inout ps:PlayerState pname:String -> ()
       ps.eq_bands = p.bands
       return ()
 
+def set_eq_band inout ps:PlayerState band_idx:i64 db:i64 -> ()
+  if band_idx < 0 or band_idx >= ps.eq_bands.length
+    return ()
+  mut v = db
+  if v > 12
+    v = 12
+  if v < -12
+    v = -12
+  ps.eq_bands.set band_idx v
+  ps.eq_preset = "Custom"
+
+def adjust_volume inout ps:PlayerState delta:i64 -> ()
+  mut v = ps.volume_pct + delta
+  if v < 0
+    v = 0
+  if v > 100
+    v = 100
+  ps.volume_pct = v
+  if v > 0
+    ps.muted = false
+
+def seek_by inout ps:PlayerState delta_sec:i64 dur:i64 -> ()
+  if dur <= 0
+    return ()
+  mut pos = ps.position_sec + delta_sec
+  if pos < 0
+    pos = 0
+  if pos > dur
+    pos = dur
+  ps.position_sec = pos
+
+def toggle_channel_mute inout ps:PlayerState idx:i64 -> ()
+  if idx < 0 or idx >= ps.channel_mutes.length
+    return ()
+  ps.channel_mutes.set idx (not ps.channel_mutes[idx])
+
+def toggle_channel_solo inout ps:PlayerState idx:i64 -> ()
+  if ps.solo_channel == idx
+    ps.solo_channel = -1
+  else
+    ps.solo_channel = idx
+
 def midi_note_name midi:i64 -> String
   names = ["C-", "C#", "D-", "D#", "E-", "F-", "F#", "G-", "G#", "A-", "A#", "B-"]
   oct = (midi / 12) - 1
   nm = names[midi % 12]
   "${nm}${oct}"
+
+def _is_ch_muted ps:PlayerState idx:i64 -> bool
+  if ps.solo_channel >= 0
+    return idx != ps.solo_channel
+  if idx >= 0 and idx < ps.channel_mutes.length
+    return ps.channel_mutes[idx]
+  false
 
 def snapshot_channels ps:PlayerState t:Track -> Array[ChipChannel]
   tk = ps.wave_tick
@@ -160,25 +213,58 @@ def snapshot_channels ps:PlayerState t:Track -> Array[ChipChannel]
       36 + ((tk * 2) % 8)
     ]
   mut chip = "YM2612"
+  mut names = ["CH1", "CH2", "CH3", "CH4", "PSG1", "NOISE"]
+  mut chips = ["YM2612", "YM2612", "YM2612", "YM2612", "SN76489", "SN76489"]
+  mut insts = ["Lead FM", "Harmony", "Arp Pulse", "Slap Bass", "Square 50%", "Percussion"]
   if t.codec == "SPC"
     chip = "SPC700"
+    names = ["DSP1", "DSP2", "DSP3", "DSP4", "DSP5", "DSP6"]
+    chips = [chip, chip, chip, chip, chip, chip]
+    insts = ["BRR Strings", "BRR Harp", "BRR Lead", "BRR Bass", "BRR Choir", "BRR Drums"]
   elif t.codec == "NSF"
     chip = "2A03"
+    names = ["PU1", "PU2", "TRI", "NOI", "DMC", "VRC6"]
+    chips = [chip, chip, chip, chip, chip, "VRC6"]
+    insts = ["Pulse 50%", "Pulse 25%", "Triangle", "LFSR Noise", "DPCM Kit", "Sawtooth"]
   elif t.codec == "SID"
     chip = "6581"
-  elif t.codec == "MOD"
+    names = ["SID1", "SID2", "SID3", "FILT", "RING", "SYNC"]
+    chips = [chip, chip, chip, chip, chip, chip]
+    insts = ["PWM Lead", "Saw Arp", "Tri Bass", "LP Filter", "Ring Mod", "Hard Sync"]
+  elif t.codec == "2SF" or t.codec == "GSF" or t.codec == "PSF" or t.codec == "PSF2"
+    chip = "PCM"
+    if t.codec == "2SF"
+      chip = "NDS-ARM7"
+    elif t.codec == "GSF"
+      chip = "GBA-DMA"
+    elif t.codec == "PSF"
+      chip = "SPU1"
+    elif t.codec == "PSF2"
+      chip = "SPU2"
+    names = ["PCM1", "PCM2", "PCM3", "PCM4", "PCM5", "PCM6"]
+    chips = [chip, chip, chip, chip, chip, chip]
+    insts = ["Lead Synth", "Piano", "Strings", "Bass", "Pad", "Drums"]
+  elif t.codec == "MOD" or t.codec == "HVL"
     chip = "Paula"
-  mut vols = [78, 64, 82, 55, 70, 48]
+    names = ["TRK1", "TRK2", "TRK3", "TRK4", "TRK5", "TRK6"]
+    chips = [chip, chip, chip, chip, chip, chip]
+    insts = ["Sample 01", "Sample 02", "Sample 03", "Bass Smp", "Chord", "Breakbeat"]
+  mut base_vols = [78, 64, 82, 55, 70, 48]
   if not ps.playing
-    vols = [0, 0, 0, 0, 0, 0]
-  [
-    ChipChannel { name: "CH1", chip: chip, note_midi: notes[0], note_label: midi_note_name notes[0], instrument: "Lead FM", volume_pct: vols[0], muted: false },
-    ChipChannel { name: "CH2", chip: chip, note_midi: notes[1], note_label: midi_note_name notes[1], instrument: "Harmony", volume_pct: vols[1], muted: false },
-    ChipChannel { name: "CH3", chip: chip, note_midi: notes[2], note_label: midi_note_name notes[2], instrument: "Arp Pulse", volume_pct: vols[2], muted: false },
-    ChipChannel { name: "CH4", chip: chip, note_midi: notes[3], note_label: midi_note_name notes[3], instrument: "Slap Bass", volume_pct: vols[3], muted: false },
-    ChipChannel { name: "PSG1", chip: "SN76489", note_midi: notes[4], note_label: midi_note_name notes[4], instrument: "Square 50%", volume_pct: vols[4], muted: false },
-    ChipChannel { name: "NOISE", chip: "SN76489", note_midi: notes[5], note_label: "N-14", instrument: "Percussion", volume_pct: vols[5], muted: false }
-  ]
+    base_vols = [28, 22, 30, 18, 24, 14]
+  mut out: Array[ChipChannel] = []
+  mut i: i64 = 0
+  while i < 6
+    m = _is_ch_muted ps i
+    mut v = base_vols[i]
+    if m
+      v = 0
+    mut nl = midi_note_name notes[i]
+    if i == 5 and (names[i] == "NOISE" or names[i] == "NOI")
+      nl = "N-14"
+    out.push (ChipChannel { name: names[i], chip: chips[i], note_midi: notes[i], note_label: nl, instrument: insts[i], volume_pct: v, muted: m })
+    i += 1
+  out
 
 def mml_lines t:Track -> Array[String]
   [

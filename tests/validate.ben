@@ -31,8 +31,8 @@ struct SuiteState
   skipped: i64
   no_db: bool
 
-def PROJ_DIR -> String = "/home/ben/src/kog-ben"
-def BEN_BIN -> String = "/home/ben/.local/bin/ben"
+def PROJ_DIR -> String = "/home/ben/src/Kog"
+def BEN_BIN -> String = "/home/ben/src/benos/out/ben"
 def PROGRESS_DB_BIN -> String = "/home/ben/src/benos/out/progress_db"
 def TMP_OUT -> String = "/tmp/kog_ben_val_cmd.log"
 def TMP_RC -> String = "/tmp/kog_ben_val_cmd.rc"
