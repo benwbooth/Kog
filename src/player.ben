@@ -2,7 +2,6 @@
 import env
 import ffi
 import fs
-import process
 import string
 import library
 from library import Track
@@ -66,10 +65,6 @@ def init_player -> PlayerState
     temp_wav_path: ""
     wave_tick: 1
 
-def _shell_quote s:String -> String
-  rep = s.replace "'" "'\"'\"'"
-  "'$rep'"
-
 def _disk_path raw:String -> String
   sep_i = raw.index_of " :: "
   if sep_i >= 0
@@ -79,16 +74,6 @@ def _disk_path raw:String -> String
 def _is_direct_pcm_file path:String -> bool
   low = path.to_ascii_lower
   low.ends_with ".wav" or low.ends_with ".ogg" or low.ends_with ".flac" or low.ends_with ".mp3" or low.ends_with ".opus" or low.ends_with ".aiff" or low.ends_with ".aif"
-
-def _vol_str ps:PlayerState -> String
-  if ps.muted or ps.volume_pct <= 0
-    return "0.00"
-  if ps.volume_pct >= 100
-    return "1.00"
-  mut s = "${ps.volume_pct}"
-  if ps.volume_pct < 10
-    s = "0${ps.volume_pct}"
-  "0.${s}"
 
 ## Extracts 96 real content bytes from the track file on disk (past header), or deterministic bytes from track identity.
 def extract_track_bytes t:Track -> Array[i64]
@@ -294,6 +279,253 @@ def synthesize_track_wav ps:PlayerState t:Track out_path:String dur_sec:i64=4 ->
       ffi.free buf
   ok
 
+def _read_u16_le ptr:i64 off:i64 -> i64
+  unsafe
+    b0 = ffi.read_u8 ptr off
+    b1 = ffi.read_u8 ptr (off + 1)
+    b0 + b1 * 256
+
+def _read_u32_le ptr:i64 off:i64 -> i64
+  unsafe
+    b0 = ffi.read_u8 ptr off
+    b1 = ffi.read_u8 ptr (off + 1)
+    b2 = ffi.read_u8 ptr (off + 2)
+    b3 = ffi.read_u8 ptr (off + 3)
+    b0 + b1 * 256 + b2 * 65536 + b3 * 16777216
+
+def _open_audio_lib names:Array[String] -> i64
+  unsafe
+    for nm in names
+      h = ffi.dlopen nm
+      if h != 0
+        return h
+  0
+
+## Probes available native audio FFI backend ("pulse-simple", "alsa", or "none").
+def probe_audio_backend -> String
+  unsafe
+    hp = _open_audio_lib ["libpulse-simple.so.0", "libpulse-simple.so"]
+    if hp != 0
+      if (ffi.dlsym hp "pa_simple_new") != 0 and (ffi.dlsym hp "pa_simple_write") != 0 and (ffi.dlsym hp "pa_simple_free") != 0
+        return "pulse-simple"
+    ha = _open_audio_lib ["libasound.so.2", "libasound.so"]
+    if ha != 0
+      if (ffi.dlsym ha "snd_pcm_open") != 0 and (ffi.dlsym ha "snd_pcm_set_params") != 0 and (ffi.dlsym ha "snd_pcm_writei") != 0
+        return "alsa"
+  "none"
+
+def _scale_pcm_s16le buf:i64 byte_len:i64 vol_pct:i64 -> ()
+  if vol_pct >= 100 or byte_len < 2
+    return ()
+  mut v = vol_pct
+  if v < 0
+    v = 0
+  unsafe
+    mut off: i64 = 0
+    while off + 1 < byte_len
+      b0 = ffi.read_u8 buf off
+      b1 = ffi.read_u8 buf (off + 1)
+      mut s = b0 + b1 * 256
+      if s >= 32768
+        s = s - 65536
+      s = (s * v) / 100
+      if s > 32767
+        s = 32767
+      if s < -32768
+        s = -32768
+      _write_u16_le buf off s
+      off += 2
+
+def _play_pcm_pulse buf:i64 byte_len:i64 sample_rate:i64 channels:i64 -> bool
+  mut ok = false
+  unsafe
+    h = _open_audio_lib ["libpulse-simple.so.0", "libpulse-simple.so"]
+    if h != 0
+      fn_new = ffi.dlsym h "pa_simple_new"
+      fn_write = ffi.dlsym h "pa_simple_write"
+      fn_drain = ffi.dlsym h "pa_simple_drain"
+      fn_free = ffi.dlsym h "pa_simple_free"
+      if fn_new != 0 and fn_write != 0 and fn_free != 0
+        ## struct pa_sample_spec { int32_t format; uint32_t rate; uint8_t channels; }
+        ## PA_SAMPLE_S16LE = 3, PA_STREAM_PLAYBACK = 1
+        ss = ffi.alloc 16
+        errp = ffi.alloc 8
+        if ss != 0 and errp != 0
+          ffi.memset ss 0 16
+          ffi.memset errp 0 8
+          _write_u32_le ss 0 3
+          _write_u32_le ss 4 sample_rate
+          ffi.write_u8 ss 8 channels
+          s = ffi.call10 fn_new 0 (ffi.cstr "Kog") 1 0 (ffi.cstr "Kog Audio") ss 0 0 errp 0
+          if s != 0
+            mut off: i64 = 0
+            ok = true
+            while off < byte_len
+              mut chunk = byte_len - off
+              if chunk > 16384
+                chunk = 16384
+              rc = (ffi.call4 fn_write s (buf + off) chunk errp) & 4294967295
+              if rc != 0
+                ok = false
+                break
+              off += chunk
+            if ok and fn_drain != 0
+              _ = ffi.call2 fn_drain s errp
+            _ = ffi.call1 fn_free s
+        if ss != 0
+          ffi.free ss
+        if errp != 0
+          ffi.free errp
+  ok
+
+def _play_pcm_alsa buf:i64 byte_len:i64 sample_rate:i64 channels:i64 -> bool
+  mut ok = false
+  unsafe
+    h = _open_audio_lib ["libasound.so.2", "libasound.so"]
+    if h != 0
+      fn_open = ffi.dlsym h "snd_pcm_open"
+      fn_params = ffi.dlsym h "snd_pcm_set_params"
+      fn_writei = ffi.dlsym h "snd_pcm_writei"
+      fn_prepare = ffi.dlsym h "snd_pcm_prepare"
+      fn_drain = ffi.dlsym h "snd_pcm_drain"
+      fn_close = ffi.dlsym h "snd_pcm_close"
+      if fn_open != 0 and fn_params != 0 and fn_writei != 0 and fn_close != 0
+        pcm_out = ffi.alloc 8
+        if pcm_out != 0
+          ffi.memset pcm_out 0 8
+          ## SND_PCM_STREAM_PLAYBACK = 0
+          rc = (ffi.call4 fn_open pcm_out (ffi.cstr "default") 0 0) & 4294967295
+          pcm = ffi.read_i64 pcm_out 0
+          if rc == 0 and pcm != 0
+            ## SND_PCM_FORMAT_S16_LE = 2, SND_PCM_ACCESS_RW_INTERLEAVED = 3
+            prc = (ffi.call7 fn_params pcm 2 3 channels sample_rate 1 100000) & 4294967295
+            if prc == 0
+              frame_bytes = channels * 2
+              total_frames = byte_len / frame_bytes
+              mut done_frames: i64 = 0
+              ok = true
+              while done_frames < total_frames
+                mut chunk_f = total_frames - done_frames
+                if chunk_f > 4096
+                  chunk_f = 4096
+                mut wrote = ffi.call3 fn_writei pcm (buf + done_frames * frame_bytes) chunk_f
+                if wrote < 0 and fn_prepare != 0
+                  _ = ffi.call1 fn_prepare pcm
+                  wrote = ffi.call3 fn_writei pcm (buf + done_frames * frame_bytes) chunk_f
+                if wrote <= 0
+                  ok = false
+                  break
+                done_frames += wrote
+              if ok and fn_drain != 0
+                _ = ffi.call1 fn_drain pcm
+            _ = ffi.call1 fn_close pcm
+          ffi.free pcm_out
+  ok
+
+def _play_pcm_native buf:i64 byte_len:i64 sample_rate:i64 channels:i64 -> bool
+  if _play_pcm_pulse buf byte_len sample_rate channels
+    return true
+  _play_pcm_alsa buf byte_len sample_rate channels
+
+def _play_wav_file_native file_path:String vol_pct:i64 -> bool
+  mut ok = false
+  unsafe
+    libc = ffi.dlopen ""
+    fn_fopen = ffi.dlsym libc "fopen"
+    fn_fseek = ffi.dlsym libc "fseek"
+    fn_ftell = ffi.dlsym libc "ftell"
+    fn_fread = ffi.dlsym libc "fread"
+    fn_fclose = ffi.dlsym libc "fclose"
+    if fn_fopen != 0 and fn_fseek != 0 and fn_ftell != 0 and fn_fread != 0 and fn_fclose != 0
+      fp = ffi.call2 fn_fopen (ffi.cstr file_path) (ffi.cstr "rb")
+      if fp != 0
+        _ = ffi.call3 fn_fseek fp 0 2
+        sz = ffi.call1 fn_ftell fp
+        _ = ffi.call3 fn_fseek fp 0 0
+        if sz >= 44 and sz <= 67108864
+          buf = ffi.alloc sz
+          if buf != 0
+            got = ffi.call4 fn_fread buf 1 sz fp
+            if got >= 44 and (ffi.read_u8 buf 0) == 82 and (ffi.read_u8 buf 1) == 73 and (ffi.read_u8 buf 8) == 87 and (ffi.read_u8 buf 9) == 65
+              mut channels: i64 = 2
+              mut sr: i64 = 22050
+              mut bps: i64 = 16
+              mut data_off: i64 = 44
+              mut data_len: i64 = got - 44
+              mut pos: i64 = 12
+              while pos + 8 <= got
+                c0 = ffi.read_u8 buf pos
+                c1 = ffi.read_u8 buf (pos + 1)
+                c2 = ffi.read_u8 buf (pos + 2)
+                c3 = ffi.read_u8 buf (pos + 3)
+                csz = _read_u32_le buf (pos + 4)
+                if c0 == 102 and c1 == 109 and c2 == 116 and c3 == 32 and pos + 24 <= got
+                  channels = _read_u16_le buf (pos + 10)
+                  sr = _read_u32_le buf (pos + 12)
+                  bps = _read_u16_le buf (pos + 22)
+                elif c0 == 100 and c1 == 97 and c2 == 116 and c3 == 97
+                  data_off = pos + 8
+                  data_len = csz
+                  if data_off + data_len > got
+                    data_len = got - data_off
+                  break
+                pos += 8 + csz
+                if (csz % 2) == 1
+                  pos += 1
+              if bps == 16 and channels >= 1 and channels <= 2 and sr >= 8000 and sr <= 192000 and data_len > 0
+                _scale_pcm_s16le (buf + data_off) data_len vol_pct
+                ok = _play_pcm_native (buf + data_off) data_len sr channels
+            ffi.free buf
+        _ = ffi.call1 fn_fclose fp
+  ok
+
+def _play_mpv_file_native file_path:String vol_pct:i64 -> bool
+  mut ok = false
+  unsafe
+    h = _open_audio_lib ["libmpv.so.2", "libmpv.so.1", "libmpv.so"]
+    if h != 0
+      fn_create = ffi.dlsym h "mpv_create"
+      fn_set_opt = ffi.dlsym h "mpv_set_option_string"
+      fn_init = ffi.dlsym h "mpv_initialize"
+      fn_cmd = ffi.dlsym h "mpv_command_string"
+      fn_get_prop = ffi.dlsym h "mpv_get_property_string"
+      fn_free = ffi.dlsym h "mpv_free"
+      fn_destroy = ffi.dlsym h "mpv_terminate_destroy"
+      libc = ffi.dlopen ""
+      fn_usleep = ffi.dlsym libc "usleep"
+      if fn_create != 0 and fn_init != 0 and fn_cmd != 0 and fn_destroy != 0
+        ctx = ffi.call0 fn_create
+        if ctx != 0
+          if fn_set_opt != 0
+            _ = ffi.call3 fn_set_opt ctx (ffi.cstr "vid") (ffi.cstr "no")
+            _ = ffi.call3 fn_set_opt ctx (ffi.cstr "volume") (ffi.cstr "$vol_pct")
+          if (ffi.call1 fn_init ctx) == 0
+            esc = file_path.replace "\\" "\\\\"
+            esc2 = esc.replace "\"" "\\\""
+            cmd = "loadfile \"${esc2}\""
+            if (ffi.call2 fn_cmd ctx (ffi.cstr cmd)) == 0
+              ok = true
+              mut started = false
+              mut ticks: i64 = 0
+              while ticks < 6000
+                if fn_usleep != 0
+                  _ = ffi.call1 fn_usleep 50000
+                if fn_get_prop != 0
+                  p_idle = ffi.call2 fn_get_prop ctx (ffi.cstr "idle-active")
+                  if p_idle != 0
+                    idle_s = ffi.read_cstr p_idle
+                    if fn_free != 0
+                      _ = ffi.call1 fn_free p_idle
+                    if idle_s == "no"
+                      started = true
+                    elif started and idle_s == "yes"
+                      break
+                    elif ticks > 20 and idle_s == "yes"
+                      break
+                ticks += 1
+          _ = ffi.call1 fn_destroy ctx
+  ok
+
 def stop_audio_proc inout ps:PlayerState -> ()
   if ps.playback_pid > 0
     unsafe
@@ -303,24 +535,37 @@ def stop_audio_proc inout ps:PlayerState -> ()
       if fn_kill != 0
         _ = ffi.call2 fn_kill ps.playback_pid 15
       if fn_waitpid != 0
-        _ = ffi.call3 fn_waitpid ps.playback_pid 0 1
+        _ = ffi.call3 fn_waitpid ps.playback_pid 0 0
     ps.playback_pid = 0
   if not ps.temp_wav_path.is_empty
     _ = fs.remove_file ps.temp_wav_path
     ps.temp_wav_path = ""
 
-def _spawn_pw_play inout ps:PlayerState file_path:String -> ()
+def _spawn_native_audio inout ps:PlayerState file_path:String -> ()
   if not (env.get "KOG_NO_AUDIO" ?? "").is_empty
     return ()
   if ps.muted or ps.volume_pct <= 0
     return ()
-  vstr = _vol_str ps
-  qpath = _shell_quote file_path
-  r = process.run_sh "pw-play --volume $vstr -- $qpath >/dev/null 2>&1 & printf '%s' $!"
-  if r.is_ok
-    pid = r.unwrap.trim.to_i64 ?? 0
-    if pid > 0
-      ps.playback_pid = pid
+  vol = ps.volume_pct
+  unsafe
+    libc = ffi.dlopen ""
+    fn_fork = ffi.dlsym libc "fork"
+    fn_exit = ffi.dlsym libc "_exit"
+    if fn_fork != 0 and fn_exit != 0
+      pid_raw = (ffi.call0 fn_fork) & 4294967295
+      mut pid = pid_raw
+      if pid_raw >= 2147483648
+        pid = pid_raw - 4294967296
+      if pid == 0
+        low = file_path.to_ascii_lower
+        if low.ends_with ".wav"
+          _ = _play_wav_file_native file_path vol
+        else
+          if not (_play_mpv_file_native file_path vol)
+            _ = _play_wav_file_native file_path vol
+        _ = ffi.call1 fn_exit 0
+      elif pid > 0
+        ps.playback_pid = pid
 
 def start_track_audio inout ps:PlayerState t:Track reset_pos:bool=true -> ()
   stop_audio_proc ps
@@ -331,12 +576,12 @@ def start_track_audio inout ps:PlayerState t:Track reset_pos:bool=true -> ()
     return ()
   dp = _disk_path t.path
   if (fs.path_exists dp) and (_is_direct_pcm_file dp) and ps.position_sec == 0
-    _spawn_pw_play ps dp
+    _spawn_native_audio ps dp
   else
     tmp_p = "/tmp/kog_synth_${ps.wave_tick}_${t.duration}.wav"
     if synthesize_track_wav ps t tmp_p 6
       ps.temp_wav_path = tmp_p
-      _spawn_pw_play ps tmp_p
+      _spawn_native_audio ps tmp_p
 
 def restart_audio_if_playing inout ps:PlayerState t:Track has_track:bool -> ()
   if ps.playing and has_track

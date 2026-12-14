@@ -4,9 +4,10 @@ extern "C++"
   header "<cmath>"
   header "<condition_variable>"
 
+import dbus
 import env
+import ffi
 import fs
-import process
 import sqlite
 import string
 import ui
@@ -569,10 +570,41 @@ def _click_node inout st:AppState store:LibraryStore tree:UiTree action:String -
   _ = _dispatch st store tree hit mx my
   hit
 
+def _remove_dir_all path:String -> ()
+  if path.is_empty or not (fs.path_exists path)
+    return ()
+  if not (fs_is_dir path) or (fs_is_symlink path)
+    _ = fs.remove_file path
+    return ()
+  mut entries: Array[String] = []
+  unsafe
+    libc = ffi.dlopen ""
+    fn_opendir = ffi.dlsym libc "opendir"
+    fn_readdir = ffi.dlsym libc "readdir"
+    fn_closedir = ffi.dlsym libc "closedir"
+    if fn_opendir != 0 and fn_readdir != 0 and fn_closedir != 0
+      d = ffi.call1 fn_opendir (ffi.cstr path)
+      if d != 0
+        while true
+          ent = ffi.call1 fn_readdir d
+          if ent == 0
+            break
+          name = ffi.read_cstr (ent + 19)
+          if name != "." and name != ".." and not name.is_empty
+            entries.push name
+        _ = ffi.call1 fn_closedir d
+  for nm in entries
+    _remove_dir_all "${path}/${nm}"
+  unsafe
+    libc = ffi.dlopen ""
+    fn_rmdir = ffi.dlsym libc "rmdir"
+    if fn_rmdir != 0
+      _ = ffi.call1 fn_rmdir (ffi.cstr path)
+
 def _run_dispatch_tests -> i64
   env.set_env "KOG_NO_AUDIO" "1"
   test_db_dir = "/tmp/kog_dispatch_test_db"
-  _ = process.run_sh "rm -rf '$test_db_dir'"
+  _remove_dir_all test_db_dir
   env.set_env "KOG_DATA_DIR" test_db_dir
   store = library.open_library
   mut st = _init_state store []
@@ -733,7 +765,15 @@ def _run_dispatch_tests -> i64
     fail_n += 1
     print "FAIL dual scroll/synth/mml: sb=${sids[0]} main=${sids[1]} wav=$wav_ok"
 
-  _ = process.run_sh "rm -rf '$test_db_dir'"
+  ## 11. Native audio FFI backend probe + pure-POSIX directory cleanup
+  ab = player.probe_audio_backend
+  _remove_dir_all test_db_dir
+  if (ab == "pulse-simple" or ab == "alsa") and (not (fs.path_exists test_db_dir))
+    pass_n += 1
+  else
+    fail_n += 1
+    print "FAIL native audio/cleanup: backend=${ab} exists=${fs.path_exists test_db_dir}"
+
   print "dispatch-tests: passed=${pass_n} failed=${fail_n}"
   if fail_n > 0
     return 1
@@ -741,12 +781,7 @@ def _run_dispatch_tests -> i64
 
 def _run_background_tray store:LibraryStore -> i64
   env.set_env "KOG_START_HIDDEN" "1"
-  _ = process.run_cmd "gdbus" [
-    "call", "--session",
-    "--dest", "org.kde.StatusNotifierWatcher",
-    "--object-path", "/StatusNotifierWatcher",
-    "--method", "org.freedesktop.DBus.Peer.Ping"
-  ]
+  _ = dbus.dbus_ping_session "org.kde.StatusNotifierWatcher" "/StatusNotifierWatcher"
   pls = library.load_playlists store
   print "kog: started hidden in tray (${pls.length} playlist(s), db=${store.db_path})"
   0

@@ -1,4 +1,4 @@
 .ben-cache/
-out/kog_ben
+out/
 tests/features
 tests/validate
