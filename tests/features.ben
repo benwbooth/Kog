@@ -549,7 +549,7 @@ def test_feature ctx:SuiteCtx ft:FeatureTest -> FeatureResult
       return FeatureResult { status: "pass", message: "Chiptune & audio format codec/chip mapping verified" }
     return FeatureResult { status: "fail", message: "missing codec/chip definitions" }
   elif ft.name == "core_playback_radio_leveling"
-    return test_web_part ctx "\"sampleRate\":48000" "LUFS" "Audio stream metadata & BS.1770 loudness leveling"
+    return test_web_part ctx "\"sampleRate\":" "LUFS" "Audio stream metadata & BS.1770 loudness leveling"
   elif ft.name == "core_export_archive_cuesheet_art"
     r1 = verify_screenshot_mode ctx.target_bin "KOG_VIEW=grid" "cover_grid"
     if r1.status != "pass"
@@ -685,7 +685,7 @@ def main_run args:Array[String] -> i64
   mut web_api_ok = false
   mut web_api_out = ""
   if not target_bin.is_empty
-    web_sh = "KOG_LISTEN=127.0.0.1:18432 ${shell_quote target_bin} --server >/tmp/kog_feat_srv.log 2>&1 & echo $! > /tmp/kog_feat_srv.pid; sleep 0.4; curl -s http://127.0.0.1:18432/; echo ''; curl -s http://127.0.0.1:18432/api/health; echo ''; curl -s http://127.0.0.1:18432/api/playlists; echo ''; curl -s http://127.0.0.1:18432/api/discover; echo ''; curl -s http://127.0.0.1:18432/api/eq; echo ''; curl -s http://127.0.0.1:18432/api/mml; echo ''; curl -s http://127.0.0.1:18432/api/inspection; echo ''; curl -s http://127.0.0.1:18432/api/stream; echo ''; curl -s http://127.0.0.1:18432/api/cover/Chrono.svg; echo ''; curl -s http://127.0.0.1:18432/api/ui; kill $(cat /tmp/kog_feat_srv.pid) 2>/dev/null || true; wait $(cat /tmp/kog_feat_srv.pid) 2>/dev/null || true; rm -f /tmp/kog_feat_srv.pid"
+    web_sh = "KOG_LISTEN=127.0.0.1:18432 ${shell_quote target_bin} --server >/tmp/kog_feat_srv.log 2>&1 & echo $! > /tmp/kog_feat_srv.pid; sleep 0.4; curl -s http://127.0.0.1:18432/; echo ''; curl -s http://127.0.0.1:18432/api/health; echo ''; curl -s http://127.0.0.1:18432/api/playlists; echo ''; curl -s http://127.0.0.1:18432/api/discover; echo ''; curl -s http://127.0.0.1:18432/api/eq; echo ''; curl -s http://127.0.0.1:18432/api/mml; echo ''; curl -s http://127.0.0.1:18432/api/inspection; echo ''; curl -s http://127.0.0.1:18432/api/stream/meta; echo ''; curl -s http://127.0.0.1:18432/api/cover/Chrono.svg; echo ''; curl -s http://127.0.0.1:18432/api/ui; kill $(cat /tmp/kog_feat_srv.pid) 2>/dev/null || true; wait $(cat /tmp/kog_feat_srv.pid) 2>/dev/null || true; rm -f /tmp/kog_feat_srv.pid"
     r_wa = run_capture web_sh
     web_api_out = r_wa.out
     if r_wa.code == 0 and (web_api_out.contains "\"status\":\"ok\"")

@@ -287,14 +287,17 @@ def _dispatch inout st:AppState store:LibraryStore tree:UiTree raw_act:String mx
   elif act.starts_with "insp:mute:"
     ci = act[10:].to_i64 ?? -1
     player.toggle_channel_mute st.ps ci
+    player.restart_audio_if_playing st.ps st.current_track st.has_current
   elif act.starts_with "insp:solo:"
     ci = act[10:].to_i64 ?? -1
     player.toggle_channel_solo st.ps ci
+    player.restart_audio_if_playing st.ps st.current_track st.has_current
   elif act.starts_with "insp:piano:"
     parts = act.split ":"
     if parts.length >= 3
       ci = parts[2].to_i64 ?? -1
       player.toggle_channel_mute st.ps ci
+      player.restart_audio_if_playing st.ps st.current_track st.has_current
   elif act == "input:playlist_search"
     st.focus_input = "input:playlist_search"
   elif act == "input:file_search"
@@ -332,7 +335,7 @@ def _dispatch inout st:AppState store:LibraryStore tree:UiTree raw_act:String mx
           st.expanded_dirs = next_exp
         _refresh_dirs st
       else
-        tr = Track { id: de.path, title: de.name, artist: "Local File", album: fs.basename st.current_dir, composer: "", codec: library.codec_for_path de.path, duration: 164, path: de.path, starred: false }
+        tr = library.track_from_local_file store de.path
         st.tracks.push tr
         st.albums = library.group_albums st.tracks
         st.current_track = tr
@@ -484,6 +487,10 @@ def _dispatch inout st:AppState store:LibraryStore tree:UiTree raw_act:String mx
     st.ps.radio_active = not st.ps.radio_active
   elif act == "player:mute"
     st.ps.muted = not st.ps.muted
+    if st.ps.muted
+      player.stop_audio_proc st.ps
+    else
+      player.restart_audio_if_playing st.ps st.current_track st.has_current
   elif act == "player:seek"
     r = _node_rect tree "player:seek"
     if r.w > 0 and st.has_current and st.current_track.duration > 0
@@ -493,6 +500,7 @@ def _dispatch inout st:AppState store:LibraryStore tree:UiTree raw_act:String mx
       if pct > 100
         pct = 100
       st.ps.position_sec = (st.current_track.duration * pct) / 100
+      player.restart_audio_if_playing st.ps st.current_track st.has_current
   elif act == "player:volume"
     r = _node_rect tree "player:volume"
     if r.w > 0
@@ -503,12 +511,15 @@ def _dispatch inout st:AppState store:LibraryStore tree:UiTree raw_act:String mx
         pct = 100
       st.ps.volume_pct = pct
       st.ps.muted = false
+      player.restart_audio_if_playing st.ps st.current_track st.has_current
   elif act == "eq:toggle"
     st.ps.eq_enabled = not st.ps.eq_enabled
+    player.restart_audio_if_playing st.ps st.current_track st.has_current
   elif act == "eq:genre"
     st.ps.eq_track_genre = not st.ps.eq_track_genre
   elif act == "eq:flat"
     player.apply_eq_preset st.ps "Flat"
+    player.restart_audio_if_playing st.ps st.current_track st.has_current
   elif act == "eq:preset"
     presets = player.default_eq_presets
     mut next_p = presets[0].name
@@ -519,6 +530,7 @@ def _dispatch inout st:AppState store:LibraryStore tree:UiTree raw_act:String mx
         break
       pi += 1
     player.apply_eq_preset st.ps next_p
+    player.restart_audio_if_playing st.ps st.current_track st.has_current
   elif act == "eq:canvas"
     r = _node_rect tree "eq:canvas"
     left_pad = 44
@@ -533,6 +545,7 @@ def _dispatch inout st:AppState store:LibraryStore tree:UiTree raw_act:String mx
       track_h = r.h - 52
       mut db = 12 - (((my - track_y0) * 24) / track_h)
       player.set_eq_band st.ps band_i db
+      player.restart_audio_if_playing st.ps st.current_track st.has_current
   false
 
 def _scroll_ids tree:UiTree sidebar_visible:bool -> Array[i64]
@@ -557,6 +570,10 @@ def _click_node inout st:AppState store:LibraryStore tree:UiTree action:String -
   hit
 
 def _run_dispatch_tests -> i64
+  env.set_env "KOG_NO_AUDIO" "1"
+  test_db_dir = "/tmp/kog_dispatch_test_db"
+  _ = process.run_sh "rm -rf '$test_db_dir'"
+  env.set_env "KOG_DATA_DIR" test_db_dir
   store = library.open_library
   mut st = _init_state store []
   mut pass_n: i64 = 0
@@ -686,7 +703,7 @@ def _run_dispatch_tests -> i64
     fail_n += 1
     print "FAIL playback controls: pos=${st.ps.position_sec} vol=${st.ps.volume_pct} shuf=${st.ps.shuffle_mode} rep=${st.ps.repeat_mode}"
 
-  ## 9. Modals: Info Inspector, About, Prefs, New Playlist
+  ## 9. Modals: Info Inspector, About, Prefs, New Playlist (persisted to SQLite + empty playlist returns 0 tracks)
   _ = _dispatch st store tree "modal:info" 0 0
   tree = ui_app.build_tree st
   if st.modal == "info"
@@ -695,21 +712,28 @@ def _run_dispatch_tests -> i64
   st.modal_input = "Test Parity Mix"
   pl_before = st.playlists.length
   _ = _dispatch st store tree "modal:submit" 0 0
-  if st.modal.is_empty and st.playlists.length == pl_before + 1
+  new_pl_key = st.playlists[st.playlists.length - 1].key
+  empty_trs = library.load_playlist_tracks store new_pl_key
+  if st.modal.is_empty and st.playlists.length == pl_before + 1 and empty_trs.length == 0
     pass_n += 1
   else
     fail_n += 1
-    print "FAIL modal/new playlist"
+    print "FAIL modal/new playlist: len=${st.playlists.length} empty_trs=${empty_trs.length}"
 
-  ## 10. Sidebar scroll + Home mix dispatch
+  ## 10. Sidebar scroll + WAV synth output + unique MML per track
   tree = ui_app.build_tree st
   sids = _scroll_ids tree st.sidebar_visible
-  if sids[0] >= 0 and sids[1] >= 0
+  wav_ok = player.synthesize_track_wav st.ps st.tracks[0] "/tmp/kog_test_synth.wav" 1
+  _ = fs.remove_file "/tmp/kog_test_synth.wav"
+  mml_a = player.mml_lines st.tracks[0]
+  mml_b = player.mml_lines st.tracks[1]
+  if sids[0] >= 0 and sids[1] >= 0 and wav_ok and mml_a[5] != mml_b[5]
     pass_n += 1
   else
     fail_n += 1
-    print "FAIL dual scroll ids: sb=${sids[0]} main=${sids[1]}"
+    print "FAIL dual scroll/synth/mml: sb=${sids[0]} main=${sids[1]} wav=$wav_ok"
 
+  _ = process.run_sh "rm -rf '$test_db_dir'"
   print "dispatch-tests: passed=${pass_n} failed=${fail_n}"
   if fail_n > 0
     return 1
@@ -802,7 +826,7 @@ def main_run -> i64
     if not (fs.path_exists p)
       print "kog: can't find $p"
     else
-      extra_tracks.push (Track { id: p, title: fs.basename p, artist: "Local File", album: fs.basename (fs.parent_dir p), composer: "", codec: library.codec_for_path p, duration: 160, path: p, starred: false })
+      extra_tracks.push (library.track_from_local_file store p)
 
   mut st = _init_state store extra_tracks
   if extra_tracks.length > 0 and st.has_current
@@ -1024,19 +1048,25 @@ def main_run -> i64
         elif kc == 20
           _ = _dispatch st store tree "view:theme" 0 0
           dirty = true
+        elif kc == 16
+          quit = true
         elif kc == 13
           player.adjust_volume st.ps 5
+          player.restart_audio_if_playing st.ps st.current_track st.has_current
           dirty = true
         elif kc == 12
           player.adjust_volume st.ps -5
+          player.restart_audio_if_playing st.ps st.current_track st.has_current
           dirty = true
         elif kc == 105
           if st.has_current
             player.seek_by st.ps -5 st.current_track.duration
+            player.restart_audio_if_playing st.ps st.current_track st.has_current
             dirty = true
         elif kc == 106
           if st.has_current
             player.seek_by st.ps 5 st.current_track.duration
+            player.restart_audio_if_playing st.ps st.current_track st.has_current
             dirty = true
         elif kc == 103
           if st.selected_track_idx > 0

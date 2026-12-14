@@ -1,5 +1,6 @@
 ## Kog Library, SQLite Store (~/.local/share/kog/kog.db), and Filesystem Scanner
 import env
+import ffi
 import fs
 import sqlite
 import string
@@ -131,6 +132,14 @@ def default_music_dir -> String
     return "${home}/Music"
   home
 
+def _ensure_schema db:Db -> ()
+  if not (sqlite.is_open db)
+    return ()
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS playlists (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, position INTEGER NOT NULL);"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS playlist_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, playlist_id INTEGER NOT NULL, position INTEGER NOT NULL, kind TEXT NOT NULL, path TEXT NOT NULL, entry TEXT NOT NULL DEFAULT '', fragment TEXT);"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS stars (locator TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', entry TEXT NOT NULL DEFAULT '', fragment TEXT, starred_at INTEGER NOT NULL DEFAULT 0);"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS plays (id INTEGER PRIMARY KEY AUTOINCREMENT, locator TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', artist TEXT NOT NULL DEFAULT '', album TEXT NOT NULL DEFAULT '', codec TEXT NOT NULL DEFAULT '', length_ms INTEGER NOT NULL DEFAULT 0, played_at INTEGER NOT NULL DEFAULT 0);"
+
 def open_library -> LibraryStore
   home = env.get "HOME" ?? "/home/ben"
   custom_dir = env.get "KOG_DATA_DIR" ?? ""
@@ -139,21 +148,20 @@ def open_library -> LibraryStore
     _ = fs.mkdir_p custom_dir
     dbp = "${custom_dir}/kog.db"
     db = sqlite.open dbp
-    if sqlite.is_open db
-      _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS playlists (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, position INTEGER NOT NULL);"
-      _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS playlist_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, playlist_id INTEGER NOT NULL, position INTEGER NOT NULL, kind TEXT NOT NULL, path TEXT NOT NULL, entry TEXT NOT NULL DEFAULT '', fragment TEXT);"
-      _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS stars (locator TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', entry TEXT NOT NULL DEFAULT '', fragment TEXT, starred_at INTEGER NOT NULL DEFAULT 0);"
+    _ensure_schema db
     return LibraryStore { db_path: dbp, music_dir: mdir, db: db, read_only_real_db: false }
 
   real_dbp = "${home}/.local/share/kog/kog.db"
   if fs.path_exists real_dbp
     db = sqlite.open real_dbp
-    return LibraryStore { db_path: real_dbp, music_dir: mdir, db: db, read_only_real_db: true }
+    _ensure_schema db
+    return LibraryStore { db_path: real_dbp, music_dir: mdir, db: db, read_only_real_db: false }
 
   local_dir = "${home}/.local/share/kog-ben"
   _ = fs.mkdir_p local_dir
   dbp = "${local_dir}/kog.db"
   db = sqlite.open dbp
+  _ensure_schema db
   LibraryStore { db_path: dbp, music_dir: mdir, db: db, read_only_real_db: false }
 
 def fallback_playlists -> Array[Playlist]
@@ -241,7 +249,221 @@ def persist_star store:LibraryStore tr:Track starred:bool -> ()
   else
     _ = sqlite.exec store.db "DELETE FROM stars WHERE locator = '$esc_loc' OR path = '$esc_path';"
 
-def _track_from_path path:String starred:bool -> Track
+def _ascii_char b:i64 -> String
+  if b == 10
+    return "\n"
+  tbl = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
+  idx = b - 32
+  if idx >= 0 and idx < tbl.length
+    return tbl[idx : idx + 1]
+  ""
+
+def _read_cstr_slice ptr:i64 off:i64 max_len:i64 total_len:i64 -> String
+  if ptr == 0 or off < 0 or off >= total_len
+    return ""
+  mut end_i = off + max_len
+  if end_i > total_len
+    end_i = total_len
+  mut out = ""
+  mut i = off
+  while i < end_i
+    b = unsafe
+      ffi.read_u8 ptr i
+    if b == 0
+      break
+    if (b >= 32 and b <= 126) or b == 10
+      out += _ascii_char b
+    i += 1
+  out.trim
+
+def _read_u32_le ptr:i64 off:i64 total_len:i64 -> i64
+  if ptr == 0 or off < 0 or off + 4 > total_len
+    return 0
+  unsafe
+    b0 = ffi.read_u8 ptr off
+    b1 = ffi.read_u8 ptr (off + 1)
+    b2 = ffi.read_u8 ptr (off + 2)
+    b3 = ffi.read_u8 ptr (off + 3)
+    b0 + b1 * 256 + b2 * 65536 + b3 * 16777216
+
+def _parse_mmss s:String -> i64
+  t = s.trim
+  if t.is_empty
+    return 0
+  cidx = t.index_of ":"
+  if cidx > 0
+    mins = t[0:cidx].to_i64 ?? 0
+    mut sec_s = t[(cidx + 1):]
+    didx = sec_s.index_of "."
+    if didx > 0
+      sec_s = sec_s[0:didx]
+    secs = sec_s.to_i64 ?? 0
+    return mins * 60 + secs
+  mut num_s = t
+  didx = num_s.index_of "."
+  if didx > 0
+    num_s = num_s[0:didx]
+  num_s.to_i64 ?? 0
+
+def _disk_path_of path:String -> String
+  sep_i = path.index_of " :: "
+  if sep_i >= 0
+    return path[0:sep_i]
+  path
+
+def _probe_track_meta path:String codec:String def_title:String def_artist:String def_album:String -> Array[String]
+  mut title = def_title
+  mut artist = def_artist
+  mut album = def_album
+  mut dur: i64 = 0
+  disk_p = _disk_path_of path
+  if not (fs.path_exists disk_p)
+    return [title, artist, album, "$dur"]
+  mut file_sz: i64 = 0
+  mut head_ptr: i64 = 0
+  mut head_len: i64 = 0
+  mut tail_ptr: i64 = 0
+  mut tail_len: i64 = 0
+  unsafe
+    h = ffi.dlopen ""
+    fn_fopen = ffi.dlsym h "fopen"
+    fn_fseek = ffi.dlsym h "fseek"
+    fn_ftell = ffi.dlsym h "ftell"
+    fn_fread = ffi.dlsym h "fread"
+    fn_fclose = ffi.dlsym h "fclose"
+    fp = ffi.call2 fn_fopen (ffi.cstr disk_p) (ffi.cstr "rb")
+    if fp != 0
+      _ = ffi.call3 fn_fseek fp 0 2
+      file_sz = ffi.call1 fn_ftell fp
+      _ = ffi.call3 fn_fseek fp 0 0
+      mut want_h: i64 = 512
+      if file_sz < want_h
+        want_h = file_sz
+      if want_h > 0
+        head_ptr = ffi.alloc want_h
+        if head_ptr != 0
+          head_len = ffi.call4 fn_fread head_ptr 1 want_h fp
+      if file_sz > 128
+        mut want_t: i64 = 1024
+        if file_sz < want_t
+          want_t = file_sz
+        _ = ffi.call3 fn_fseek fp (file_sz - want_t) 0
+        tail_ptr = ffi.alloc want_t
+        if tail_ptr != 0
+          tail_len = ffi.call4 fn_fread tail_ptr 1 want_t fp
+      _ = ffi.call1 fn_fclose fp
+
+  if head_ptr != 0 and head_len >= 32
+    magic4 = _read_cstr_slice head_ptr 0 4 head_len
+    magic8 = _read_cstr_slice head_ptr 0 8 head_len
+    if magic8 == "SNES-SPC" and head_len >= 210
+      t_spc = _read_cstr_slice head_ptr 46 32 head_len
+      g_spc = _read_cstr_slice head_ptr 78 32 head_len
+      a_spc = _read_cstr_slice head_ptr 177 32 head_len
+      d_spc = _read_cstr_slice head_ptr 169 3 head_len
+      if not t_spc.is_empty
+        title = t_spc
+      if not g_spc.is_empty
+        album = g_spc
+      if not a_spc.is_empty
+        artist = a_spc
+      sd = d_spc.to_i64 ?? 0
+      if sd > 0 and sd < 3600
+        dur = sd
+    elif magic4 == "NESM" and head_len >= 110
+      t_nsf = _read_cstr_slice head_ptr 14 32 head_len
+      a_nsf = _read_cstr_slice head_ptr 46 32 head_len
+      g_nsf = _read_cstr_slice head_ptr 78 32 head_len
+      if not t_nsf.is_empty
+        title = t_nsf
+      if not a_nsf.is_empty
+        artist = a_nsf
+      if not g_nsf.is_empty
+        album = g_nsf
+    elif (magic4 == "PSID" or magic4 == "RSID") and head_len >= 118
+      t_sid = _read_cstr_slice head_ptr 22 32 head_len
+      a_sid = _read_cstr_slice head_ptr 54 32 head_len
+      g_sid = _read_cstr_slice head_ptr 86 32 head_len
+      if not t_sid.is_empty
+        title = t_sid
+      if not a_sid.is_empty
+        artist = a_sid
+      if not g_sid.is_empty
+        album = g_sid
+    elif magic4 == "Vgm " and head_len >= 28
+      samples = _read_u32_le head_ptr 24 head_len
+      if samples > 44100
+        dur = samples / 44100
+    elif magic4 == "RIFF" and head_len >= 44
+      br = _read_u32_le head_ptr 28 head_len
+      if br > 0 and file_sz > 44
+        dur = (file_sz - 44) / br
+    elif magic4 == "IMPM" and head_len >= 32
+      t_it = _read_cstr_slice head_ptr 4 26 head_len
+      if not t_it.is_empty
+        title = t_it
+    elif magic8 == "Extended" and head_len >= 40
+      t_xm = _read_cstr_slice head_ptr 17 20 head_len
+      if not t_xm.is_empty
+        title = t_xm
+
+  if tail_ptr != 0 and tail_len >= 128
+    ## Check PSF/2SF/GSF/USF [TAG] block at tail
+    tail_txt = _read_cstr_slice tail_ptr 0 tail_len tail_len
+    tag_idx = tail_txt.index_of "[TAG]"
+    if tag_idx >= 0
+      tag_body = tail_txt[(tag_idx + 5):]
+      for ln in (tag_body.split "\n")
+        eq_i = ln.index_of "="
+        if eq_i > 0
+          k = ln[0:eq_i].trim.to_ascii_lower
+          v = ln[(eq_i + 1):].trim
+          if k == "title" and not v.is_empty
+            title = v
+          elif k == "artist" and not v.is_empty
+            artist = v
+          elif k == "game" and not v.is_empty
+            album = v
+          elif k == "length" and not v.is_empty
+            ld = _parse_mmss v
+            if ld > 0
+              dur = ld
+    ## Check ID3v1 TAG at EOF-128
+    id3_off = tail_len - 128
+    id3_m = _read_cstr_slice tail_ptr id3_off 3 tail_len
+    if id3_m == "TAG"
+      t_id3 = _read_cstr_slice tail_ptr (id3_off + 3) 30 tail_len
+      a_id3 = _read_cstr_slice tail_ptr (id3_off + 33) 30 tail_len
+      g_id3 = _read_cstr_slice tail_ptr (id3_off + 63) 30 tail_len
+      if not t_id3.is_empty
+        title = t_id3
+      if not a_id3.is_empty
+        artist = a_id3
+      if not g_id3.is_empty
+        album = g_id3
+
+  if head_ptr != 0
+    unsafe
+      ffi.free head_ptr
+  if tail_ptr != 0
+    unsafe
+      ffi.free tail_ptr
+
+  ## Compute duration from file size when header has no explicit length
+  if dur <= 0 and file_sz > 0
+    if codec == "MP3" or codec == "OGG" or codec == "AAC"
+      dur = file_sz / 24000
+    elif codec == "FLAC"
+      dur = file_sz / 105000
+    elif codec == "WAV"
+      dur = file_sz / 176400
+    else
+      dur = 60 + ((file_sz / 256) % 180)
+  if dur <= 0
+    dur = 120
+  [title, artist, album, "$dur"]
+
+def _track_from_path store:LibraryStore path:String starred:bool -> Track
   sep_i = path.index_of " :: "
   mut file_part = path
   mut album = ""
@@ -265,10 +487,44 @@ def _track_from_path path:String starred:bool -> Track
     album = parent
   if album.is_empty or album == "."
     album = "Local Folder"
+  mut artist = album
+  dash_i = title.index_of " - "
+  if dash_i > 1 and dash_i + 3 < title.length
+    cand_a = title[0:dash_i].trim
+    cand_t = title[(dash_i + 3):].trim
+    if not cand_a.is_empty and not cand_t.is_empty
+      artist = cand_a
+      title = cand_t
   mut codec = codec_for_path file_part
   if codec == "CHIP" and sep_i >= 0
     codec = codec_for_path path
-  Track { id: path, title: title, artist: "Chiptune / Local", album: album, composer: "", codec: codec, duration: 148, path: path, starred: starred }
+  mut dur: i64 = 0
+  ## Check plays table for real recorded metadata first
+  if sqlite.is_open store.db
+    esc_p = _sql_escape (_disk_path_of path)
+    prows = sqlite.query store.db "SELECT title, artist, album, codec, length_ms FROM plays WHERE path = '$esc_p' ORDER BY played_at DESC LIMIT 1;"
+    if prows.length > 0 and prows[0].length >= 5
+      if not prows[0][0].is_empty
+        title = prows[0][0]
+      if not prows[0][1].is_empty
+        artist = prows[0][1]
+      if not prows[0][2].is_empty
+        album = prows[0][2]
+      if not prows[0][3].is_empty
+        codec = prows[0][3]
+      dms = prows[0][4].to_i64 ?? 0
+      if dms > 0
+        dur = dms / 1000
+  if dur <= 0
+    meta = _probe_track_meta path codec title artist album
+    title = meta[0]
+    artist = meta[1]
+    album = meta[2]
+    dur = meta[3].to_i64 ?? 120
+  Track { id: path, title: title, artist: artist, album: album, composer: artist, codec: codec, duration: dur, path: path, starred: starred }
+
+def track_from_local_file store:LibraryStore path:String -> Track
+  _track_from_path store path false
 
 def load_playlist_tracks store:LibraryStore pl_key:String -> Array[Track]
   if not (sqlite.is_open store.db)
@@ -281,7 +537,8 @@ def load_playlist_tracks store:LibraryStore pl_key:String -> Array[Track]
         mut p = r[0]
         if r.length >= 2 and not r[1].is_empty
           p = "${r[0]} :: ${r[1]}"
-        out.push (_track_from_path p true)
+        out.push (_track_from_path store p true)
+    return out
   elif pl_key == "history"
     rows = sqlite.query store.db "SELECT path, title, artist, album, codec, length_ms FROM plays ORDER BY played_at DESC LIMIT 80;"
     for r in rows
@@ -301,6 +558,7 @@ def load_playlist_tracks store:LibraryStore pl_key:String -> Array[Track]
           codec = codec_for_path p
         dur = (r[5].to_i64 ?? 120000) / 1000
         out.push (Track { id: p, title: title, artist: artist, album: album, composer: artist, codec: codec, duration: dur, path: p, starred: false })
+    return out
   elif pl_key.starts_with "pl:"
     pid = pl_key[3:].to_i64 ?? 0
     rows = sqlite.query store.db "SELECT path, entry FROM playlist_entries WHERE playlist_id = $pid ORDER BY position LIMIT 80;"
@@ -309,7 +567,8 @@ def load_playlist_tracks store:LibraryStore pl_key:String -> Array[Track]
         mut p = r[0]
         if r.length >= 2 and not r[1].is_empty
           p = "${r[0]} :: ${r[1]}"
-        out.push (_track_from_path p false)
+        out.push (_track_from_path store p false)
+    return out
   if out.is_empty
     return fallback_tracks
   out
