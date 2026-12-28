@@ -1,0 +1,327 @@
+## Auto-ported from sort.rs via ben-port v3 (AST-based Rust/cxx-qt/Leptos -> BenLang LLVM 21).
+
+def _ben_utf8_chars s:String -> Array[String]
+  mut out: Array[String] = []
+  n = s.length
+  mut i: i64 = 0
+  while i < n
+    b = str_byte_at s i
+    mut step: i64 = 1
+    if (b & 248) == 240
+      step = 4
+    elif (b & 240) == 224
+      step = 3
+    elif (b & 224) == 192
+      step = 2
+    mut end = i + step
+    if end > n
+      end = n
+    out.push s[i:end]
+    i = end
+  out
+## Frontends supply column values; the backend owns missing-value handling,
+## natural text order, favorite priority, direction, and stable tie breaking.
+@derive(Debug, Json, FromJson)
+@serde(tag = "kind", content = "value", rename_all = "snake_case")
+pub enum SortValue
+  Text(String)
+  Number(Option[f64])
+  Star(bool)
+  Group(Array[SortValue])
+
+pub def compare_values left:SortValue right:SortValue -> i64
+  _mv7 = do
+    _ms0 = (left, right)
+    mut _mf1 = false
+    mut _mres2: Option[i64] = None
+    if not _mf1
+      match _ms0.0
+        SortValue.Text(left) ->
+          match _ms0.1
+            SortValue.Text(right) ->
+              _mf1 = true
+              _mres2 = Some (natural_compare left right)
+            _ -> ()
+        _ -> ()
+    if not _mf1
+      match _ms0.0
+        SortValue.Number(left) ->
+          match _ms0.1
+            SortValue.Number(right) ->
+              _mf1 = true
+              _tmp3 = fn (value:Option[f64])
+                value.filter (fn (value:f64) = (value == value) and (value < 1.7976931348623157e308) and (value > -1.7976931348623157e308))
+              _ca4 = do
+                mut value: Option[f64] = left
+                value.filter (fn (value:f64) = (value == value) and (value < 1.7976931348623157e308) and (value > -1.7976931348623157e308))
+              _ca5 = do
+                mut value: Option[f64] = right
+                value.filter (fn (value:f64) = (value == value) and (value < 1.7976931348623157e308) and (value > -1.7976931348623157e308))
+              _mres2 = Some ((Some (if (_ca4 < _ca5) == true then -1 else (if (_ca4 > _ca5) == true then 1 else 0))) ?? 0)
+            _ -> ()
+        _ -> ()
+    if not _mf1
+      match _ms0.0
+        SortValue.Star(left) ->
+          match _ms0.1
+            SortValue.Star(right) ->
+              _mf1 = true
+              _mres2 = Some (favorites_first left right)
+            _ -> ()
+        _ -> ()
+    if not _mf1
+      match _ms0.0
+        SortValue.Group(left) ->
+          match _ms0.1
+            SortValue.Group(right) ->
+              _mf1 = true
+              _opt6 = ((left.zip right).map (fn (_cp0) = compare_values _cp0.0 _cp0.1)).find (fn (order:i64) = order != 0)
+              _mres2 = Some (_opt6 ?? (if (left.length < right.length) == true then -1 else (if (left.length > right.length) == true then 1 else 0)))
+            _ -> ()
+        _ -> ()
+    if not _mf1
+      _mf1 = true
+      _mres2 = Some (if ((value_kind left) < (value_kind right)) == true then -1 else (if ((value_kind left) > (value_kind right)) == true then 1 else 0))
+    _mres2.unwrap
+  _mv7
+
+def value_kind value:SortValue -> u8
+  match value
+    SortValue.Text(_) ->
+      0
+    SortValue.Number(_) ->
+      1
+    SortValue.Star(_) ->
+      2
+    SortValue.Group(_) ->
+      3
+
+## Canonical column projection. Adapters only supply metadata and locators.
+@derive(Debug, Default, Json, FromJson)
+@serde(default)
+pub struct SortRow
+  original: Option[f64]
+  title: String
+  artist: String
+  album: String
+  @serde(alias = "albumArtist")
+  album_artist: String
+  composer: String
+  genre: String
+  year: Option[f64]
+  @serde(alias = "discNumber")
+  disc_number: Option[f64]
+  @serde(alias = "trackNumber")
+  track_number: Option[f64]
+  duration: Option[f64]
+  @serde(alias = "fileSizeBytes")
+  file_size_bytes: Option[f64]
+  @serde(alias = "sampleRate")
+  sample_rate: Option[f64]
+  @serde(alias = "bitsPerSample")
+  bits_per_sample: Option[f64]
+  bitrate: Option[f64]
+  channels: Option[f64]
+  codec: String
+  path: String
+  filename: String
+  star: bool
+
+impl SortRow
+  pub def default -> SortRow
+    SortRow
+      original: None
+      title: ""
+      artist: ""
+      album: ""
+      album_artist: ""
+      composer: ""
+      genre: ""
+      year: None
+      disc_number: None
+      track_number: None
+      duration: None
+      file_size_bytes: None
+      sample_rate: None
+      bits_per_sample: None
+      bitrate: None
+      channels: None
+      codec: ""
+      path: ""
+      filename: ""
+      star: false
+  pub def default_val -> SortRow = SortRow.default
+
+impl SortRow
+  pub def matches self query:String -> bool
+    matches_query [self.title, self.artist, self.album_artist, self.album, self.genre, self.composer, self.filename] query
+
+  pub def value self column:String -> SortValue
+    _m8 = column.to_lower
+    match _m8
+      "index" ->
+        SortValue.Number self.original
+      "original" ->
+        SortValue.Number self.original
+      "title" ->
+        SortValue.Text self.title
+      "artist" ->
+        SortValue.Text self.artist
+      "album" ->
+        SortValue.Text self.album
+      "albumartist" ->
+        SortValue.Text self.album_artist
+      "composer" ->
+        SortValue.Text self.composer
+      "genre" ->
+        SortValue.Text self.genre
+      "year" ->
+        SortValue.Number self.year
+      "date" ->
+        SortValue.Number self.year
+      "discnumber" ->
+        SortValue.Number self.disc_number
+      "track" ->
+        SortValue.Group [SortValue.Text (if (self.album_artist.is_empty) == true then self.artist else self.album_artist), SortValue.Text self.album, SortValue.Number self.disc_number, SortValue.Number self.track_number]
+      "tracknumber" ->
+        SortValue.Group [SortValue.Text (if (self.album_artist.is_empty) == true then self.artist else self.album_artist), SortValue.Text self.album, SortValue.Number self.disc_number, SortValue.Number self.track_number]
+      "length" ->
+        SortValue.Number self.duration
+      "duration" ->
+        SortValue.Number self.duration
+      "filesizebytes" ->
+        SortValue.Number self.file_size_bytes
+      "filesize" ->
+        SortValue.Number self.file_size_bytes
+      "samplerate" ->
+        SortValue.Number self.sample_rate
+      "bitspersample" ->
+        SortValue.Number self.bits_per_sample
+      "bitrate" ->
+        SortValue.Number self.bitrate
+      "channels" ->
+        SortValue.Number self.channels
+      "codec" ->
+        SortValue.Text self.codec
+      "path" ->
+        SortValue.Text self.path
+      "filename" ->
+        SortValue.Text self.filename
+      "star" ->
+        SortValue.Star self.star
+      _ ->
+        SortValue.Text ""
+
+
+pub def matches_query fields:Array[String] query:String -> bool
+  mut fields = (fields.join "\n").to_lower
+  query.split_whitespace.all (fn (word) = fields.contains word.to_lower)
+
+pub def sorted_rows rows:Array[SortRow] column:String descending:bool -> Array[i64]
+  sorted_indices (rows.map (fn (row:SortRow) = row.value column)) descending
+
+pub def sorted_indices values:Array[SortValue] descending:bool -> Array[i64]
+  mut indices: Array[i64] = []
+  mut k: i64 = 0
+  while k < values.length
+    indices.push k
+    k += 1
+  mut i: i64 = 0
+  while i < indices.length
+    mut j = i + 1
+    while j < indices.length
+      li = indices[i]
+      ri = indices[j]
+      mut order = compare_values values[li] values[ri]
+      ord_dir = if (descending) == true then (0 - order) else order
+      cmp_res = if (ord_dir != 0) == true then ord_dir else (if (li < ri) == true then -1 else (if (li > ri) == true then 1 else 0))
+      if cmp_res > 0
+        indices.set i ri
+        indices.set j li
+      j += 1
+    i += 1
+  indices
+
+## Compare text case-insensitively, treating runs of ASCII digits as numbers.
+## Leading zeroes do not change the numeric value.
+pub def natural_compare left_in:String right_in:String -> i64
+  mut left = _ben_utf8_chars left_in.to_ascii_lower
+  mut right = _ben_utf8_chars right_in.to_ascii_lower
+  mut left_index: i64 = 0
+  mut right_index: i64 = 0
+  while (left_index < left.length) and (right_index < right.length)
+    _asc11 = left[left_index]
+    mut _sc13 = (((if (_asc11.is_empty) == true then -1 else (str_byte_at _asc11 0)) >= 48) and ((if (_asc11.is_empty) == true then -1 else (str_byte_at _asc11 0)) <= 57))
+    if _sc13
+      _asc12 = right[right_index]
+      _sc13 = (((if (_asc12.is_empty) == true then -1 else (str_byte_at _asc12 0)) >= 48) and ((if (_asc12.is_empty) == true then -1 else (str_byte_at _asc12 0)) <= 57))
+    if (_sc13 and true)
+      mut left_end = left_index
+      while left_end < left.length
+        b = if (left[left_end].is_empty) == true then -1 else (str_byte_at left[left_end] 0)
+        if b < 48 or b > 57
+          break
+        left_end += 1
+      mut right_end = right_index
+      while right_end < right.length
+        b = if (right[right_end].is_empty) == true then -1 else (str_byte_at right[right_end] 0)
+        if b < 48 or b > 57
+          break
+        right_end += 1
+      mut left_significant = left_index
+      while left_significant < left_end and left[left_significant] == "0"
+        left_significant += 1
+      mut right_significant = right_index
+      while right_significant < right_end and right[right_significant] == "0"
+        right_significant += 1
+      mut left_digits = left[left_significant:left_end]
+      mut right_digits = right[right_significant:right_end]
+      _m14 = if (left_digits.length < right_digits.length) == true then -1 else (if (left_digits.length > right_digits.length) == true then 1 else 0)
+      if _m14 != 0
+        return _m14
+      mut di: i64 = 0
+      while di < left_digits.length
+        if left_digits[di] < right_digits[di]
+          return -1
+        if left_digits[di] > right_digits[di]
+          return 1
+        di += 1
+      left_index = left_end
+      right_index = right_end
+      continue
+    _m16 = if (left[left_index] < right[right_index]) == true then -1 else (if (left[left_index] > right[right_index]) == true then 1 else 0)
+    if _m16 == 0
+      left_index += 1
+      right_index += 1
+    else
+      return _m16
+  if ((left.length - left_index) < (right.length - right_index)) == true then -1 else (if ((left.length - left_index) > (right.length - right_index)) == true then 1 else 0)
+
+## A star sort starts with favorites in ascending mode.
+pub def favorites_first left:bool right:bool -> i64
+  mut lv: i64 = 0
+  if left
+    lv = 1
+  mut rv: i64 = 0
+  if right
+    rv = 1
+  if (rv < lv) == true then -1 else (if (rv > lv) == true then 1 else 0)
+
+@test
+def test_numbered_titles_sort_naturally -> ()
+  assert_eq (natural_compare "Track 2" "track 10") -1
+  assert_eq (natural_compare "SONG 01" "song 1") 0
+  assert_eq (natural_compare "Alpha" "beta") -1
+
+test "numbered_titles_sort_naturally"
+  test_numbered_titles_sort_naturally
+
+@test
+def test_ascending_stars_put_favorites_first -> ()
+  assert_eq (favorites_first true false) -1
+  assert_eq (favorites_first false true) 1
+  assert_eq (favorites_first false false) 0
+
+test "ascending_stars_put_favorites_first"
+  test_ascending_stars_put_favorites_first
+

@@ -1,0 +1,570 @@
+## Shared Kog State Initialization & Action Dispatcher (used by Desktop GUI, TUI, and Web Server)
+import fs
+import string
+import ui
+import library
+import playback_order
+import player
+import app_state
+from library import LibraryStore, Track
+from app_state import AppState
+
+def node_rect tree:UiTree action:String -> Rect
+  mut res = Rect { x: 0, y: 0, w: 0, h: 0 }
+  for n in tree.nodes
+    if n.action == action and n.rect.w > 0 and n.rect.h > 0
+      res = n.rect
+  res
+
+def sort_tracks inout trs:Array[Track] field:String asc:bool -> ()
+  n = trs.length
+  mut i: i64 = 0
+  while i < n
+    mut j = i + 1
+    while j < n
+      a = trs[i]
+      b = trs[j]
+      ra = playback_order.make_sort_row a.title a.artist a.album a.composer a.codec a.duration a.path
+      rb = playback_order.make_sort_row b.title b.artist b.album b.composer b.codec b.duration b.path
+      if playback_order.compare_sort_rows ra rb field asc
+        trs.set i b
+        trs.set j a
+      j += 1
+    i += 1
+
+def init_app_state store:LibraryStore extra_tracks:Array[Track] target:String="gui" -> AppState
+  pls = library.load_playlists store
+  mut tracks = library.fallback_tracks
+  mut pl_key = "queue"
+  mut pl_name = "Play Queue"
+  if extra_tracks.length > 0
+    tracks = extra_tracks
+  else
+    qtrs = library.load_queue_tracks store
+    if qtrs.length > 0
+      tracks = qtrs
+    elif pls.length > 0
+      favs = library.load_playlist_tracks store "favorites"
+      if favs.length > 0
+        tracks = favs
+
+  albs = library.group_albums tracks
+  hjson = library.load_home_json store
+  mut expanded: Array[String] = []
+  midi_dir = "${store.music_dir}/MIDI"
+  if fs.path_exists midi_dir
+    expanded.push midi_dir
+  dentries = library.scan_dir store.music_dir "" expanded
+
+  mut cur = library.fallback_tracks[0]
+  mut has_c = false
+  if tracks.length > 0
+    cur = tracks[0]
+    has_c = true
+
+  AppState
+    win_w: 1120
+    win_h: 700
+    scroll_y: 0
+    sidebar_scroll_y: 0
+    theme_mode: "dark"
+    sidebar_visible: target != "tui"
+    files_expanded: true
+    playlists_expanded: true
+    mini_mode: false
+    active_tab: "queue"
+    active_playlist_key: pl_key
+    active_playlist_name: pl_name
+    view_mode: "grid"
+    sort_field: "Title"
+    sort_asc: true
+    show_menu: false
+    show_sort_menu: false
+    modal: ""
+    modal_input: ""
+    focus_input: ""
+    playlist_search: ""
+    file_search: ""
+    current_dir: store.music_dir
+    expanded_dirs: expanded
+    dir_entries: dentries
+    playlists: pls
+    tracks: tracks
+    albums: albs
+    home_data: hjson
+    selected_album_idx: 0
+    opened_album_idx: -1
+    selected_track_idx: 0
+    current_track: cur
+    has_current: has_c
+    ps: player.init_player
+    insp_mode: "kbd"
+    toast_msg: ""
+    render_target: target
+    tui_folder_mode: false
+    tui_sel_pl: 0
+    tui_sel_dir: 0
+    tui_cols: 104
+    tui_rows: 24
+
+def refresh_dirs inout st:AppState -> ()
+  st.dir_entries = library.scan_dir st.current_dir st.file_search st.expanded_dirs
+
+def select_playlist inout st:AppState store:LibraryStore key:String -> ()
+  st.active_playlist_key = key
+  mut pi: i64 = 0
+  for p in st.playlists
+    if p.key == key
+      st.active_playlist_name = p.name
+      st.tui_sel_pl = pi
+      break
+    pi += 1
+  st.tracks = library.load_playlist_tracks store key
+  sort_tracks st.tracks st.sort_field st.sort_asc
+  st.albums = library.group_albums st.tracks
+  st.selected_album_idx = 0
+  st.opened_album_idx = -1
+  st.selected_track_idx = 0
+  st.active_tab = "queue"
+  st.scroll_y = 0
+
+def play_at_index inout st:AppState idx:i64 -> ()
+  vis = app_state._filtered_tracks st
+  if idx >= 0 and idx < vis.length
+    st.selected_track_idx = idx
+    st.current_track = vis[idx]
+    st.has_current = true
+    player.start_track_audio st.ps st.current_track
+
+def step_track inout st:AppState delta:i64 auto_adv:bool=false -> ()
+  if st.tracks.length == 0
+    return ()
+  mut cur_idx: i64 = st.selected_track_idx
+  if st.has_current
+    mut i: i64 = 0
+    while i < st.tracks.length
+      if st.tracks[i].id == st.current_track.id
+        cur_idx = i
+        break
+      i += 1
+  next_idx = player.next_track_index cur_idx st.tracks.length delta auto_adv st.ps
+  if next_idx < 0
+    st.ps.playing = false
+    st.ps.position_sec = 0
+    player.stop_audio_proc st.ps
+    return ()
+  st.selected_track_idx = next_idx
+  st.current_track = st.tracks[next_idx]
+  st.has_current = true
+  player.start_track_audio st.ps st.current_track
+
+def strip_ico_prefix raw:String -> String
+  if raw.starts_with "ico:"
+    rest = raw[4:]
+    cidx = rest.index_of ":"
+    if cidx >= 0
+      return rest[(cidx + 1):]
+  raw
+
+def scroll_ids tree:UiTree sidebar_visible:bool -> Array[i64]
+  mut sb_id: i64 = -1
+  mut main_id: i64 = -1
+  for n in tree.nodes
+    if n.kind == "scroll"
+      if sidebar_visible and n.rect.x < 10 and n.rect.w <= 260
+        sb_id = n.id
+      else
+        main_id = n.id
+  [sb_id, main_id]
+
+def dispatch_action inout st:AppState store:LibraryStore tree:UiTree raw_act:String mx:i64 my:i64 -> bool
+  act = strip_ico_prefix raw_act
+  if act == "window:close" or act == "app:quit"
+    return true
+  elif act == "window:minimize"
+    if st.render_target == "gui"
+      ui.window_minimize
+    return false
+  elif act == "window:maximize"
+    if st.render_target == "gui"
+      ui.window_toggle_maximize
+    return false
+  elif act == "window:drag"
+    if st.render_target == "gui"
+      ui.window_start_move
+    return false
+  elif act == "menu:toggle"
+    st.show_menu = not st.show_menu
+    st.show_sort_menu = false
+    return false
+  elif act == "menu:close"
+    st.show_menu = false
+    return false
+  elif act == "sort:menu"
+    st.show_sort_menu = not st.show_sort_menu
+    st.show_menu = false
+    return false
+  elif act == "sort:close"
+    st.show_sort_menu = false
+    return false
+  elif act == "menu:panel" or act == "modal:card"
+    return false
+
+  st.show_menu = false
+  st.show_sort_menu = false
+
+  if act == "view:sidebar"
+    st.sidebar_visible = not st.sidebar_visible
+  elif act == "tui:folders:toggle"
+    st.tui_folder_mode = not st.tui_folder_mode
+  elif act == "tui:pl:next"
+    if st.playlists.length > 0
+      nidx = (st.tui_sel_pl + 1) % st.playlists.length
+      select_playlist st store st.playlists[nidx].key
+  elif act == "tui:pl:prev"
+    if st.playlists.length > 0
+      pidx = (st.tui_sel_pl + st.playlists.length - 1) % st.playlists.length
+      select_playlist st store st.playlists[pidx].key
+  elif act == "view:theme"
+    if st.theme_mode == "light"
+      st.theme_mode = "dark"
+    else
+      st.theme_mode = "light"
+  elif act == "view:mini"
+    st.mini_mode = not st.mini_mode
+  elif act == "sec:files"
+    st.files_expanded = not st.files_expanded
+  elif act == "sec:playlists"
+    st.playlists_expanded = not st.playlists_expanded
+  elif act == "mode:rows"
+    st.view_mode = "rows"
+  elif act == "mode:details"
+    st.view_mode = "details"
+  elif act == "mode:grid"
+    st.view_mode = "grid"
+  elif act == "mode:flow"
+    st.view_mode = "flow"
+  elif act == "tab:home"
+    st.active_tab = "home"
+    st.tui_folder_mode = false
+    st.scroll_y = 0
+  elif act == "tab:queue"
+    st.active_tab = "queue"
+    st.tui_folder_mode = false
+    st.scroll_y = 0
+  elif act == "tab:equalizer"
+    st.active_tab = "equalizer"
+    st.tui_folder_mode = false
+    st.scroll_y = 0
+  elif act == "tab:inspector"
+    st.active_tab = "inspector"
+    st.tui_folder_mode = false
+    st.scroll_y = 0
+  elif act == "insp:mode:kbd"
+    st.active_tab = "inspector"
+    st.insp_mode = "kbd"
+  elif act == "insp:mode:roll"
+    st.active_tab = "inspector"
+    st.insp_mode = "roll"
+  elif act == "insp:mode:mml"
+    st.active_tab = "inspector"
+    st.insp_mode = "mml"
+  elif act.starts_with "insp:mute:"
+    ci = act[10:].to_i64 ?? -1
+    player.toggle_channel_mute st.ps ci
+    player.restart_audio_if_playing st.ps st.current_track st.has_current
+  elif act.starts_with "insp:solo:"
+    ci = act[10:].to_i64 ?? -1
+    player.toggle_channel_solo st.ps ci
+    player.restart_audio_if_playing st.ps st.current_track st.has_current
+  elif act.starts_with "insp:piano:"
+    parts = act.split ":"
+    if parts.length >= 3
+      ci = parts[2].to_i64 ?? -1
+      player.toggle_channel_mute st.ps ci
+      player.restart_audio_if_playing st.ps st.current_track st.has_current
+  elif act == "input:playlist_search"
+    st.focus_input = "input:playlist_search"
+  elif act.starts_with "input:playlist_search:"
+    st.playlist_search = act[22:]
+    st.opened_album_idx = -1
+    st.scroll_y = 0
+  elif act == "input:file_search"
+    st.focus_input = "input:file_search"
+  elif act.starts_with "input:file_search:"
+    st.file_search = act[18:]
+    refresh_dirs st
+  elif act == "input:clear_playlist"
+    st.playlist_search = ""
+    st.opened_album_idx = -1
+    st.scroll_y = 0
+  elif act == "input:clear_file"
+    st.file_search = ""
+    refresh_dirs st
+  elif act == "dir:home"
+    st.current_dir = store.music_dir
+    refresh_dirs st
+  elif act == "dir:refresh"
+    refresh_dirs st
+  elif act.starts_with "dir:item:"
+    idx = act[9:].to_i64 ?? -1
+    if idx >= 0 and idx < st.dir_entries.length
+      de = st.dir_entries[idx]
+      if de.is_dir
+        if de.name == ".." or st.render_target == "tui"
+          st.current_dir = de.path
+          st.tui_sel_dir = 0
+        else
+          mut was_exp = false
+          mut next_exp: Array[String] = []
+          for ex in st.expanded_dirs
+            if ex == de.path
+              was_exp = true
+            else
+              next_exp.push ex
+          if not was_exp
+            next_exp.push de.path
+          st.expanded_dirs = next_exp
+        refresh_dirs st
+      else
+        tr = library.track_from_local_file store de.path
+        st.tracks.push tr
+        st.albums = library.group_albums st.tracks
+        st.current_track = tr
+        st.has_current = true
+        st.selected_track_idx = st.tracks.length - 1
+        player.start_track_audio st.ps tr
+  elif act.starts_with "pl:sel:"
+    select_playlist st store act[7:]
+  elif act.starts_with "plbadge:"
+    select_playlist st store act[8:]
+  elif act == "pl:new"
+    st.modal = "new_playlist"
+    st.modal_input = ""
+  elif act == "modal:about"
+    st.modal = "about"
+  elif act == "modal:info"
+    st.modal = "info"
+  elif act == "modal:prefs"
+    st.modal = "prefs"
+  elif act == "modal:close"
+    st.modal = ""
+  elif act.starts_with "modal:input:"
+    st.modal_input = act[12:]
+  elif act == "modal:submit"
+    nm = st.modal_input.trim
+    if not nm.is_empty
+      new_pl = library.create_playlist store nm (st.playlists.length + 10)
+      st.playlists.push new_pl
+    st.modal = ""
+  elif act == "sort:dir"
+    st.sort_asc = not st.sort_asc
+    sort_tracks st.tracks st.sort_field st.sort_asc
+    st.albums = library.group_albums st.tracks
+  elif act.starts_with "sort:set:"
+    st.sort_field = act[9:]
+    sort_tracks st.tracks st.sort_field st.sort_asc
+    st.albums = library.group_albums st.tracks
+  elif act.starts_with "album:sel:"
+    idx = act[10:].to_i64 ?? 0
+    st.selected_album_idx = idx
+    st.opened_album_idx = idx
+    st.scroll_y = 0
+    albs = library.group_albums (app_state._filtered_tracks st)
+    if idx >= 0 and idx < albs.length and albs[idx].tracks.length > 0
+      st.current_track = albs[idx].tracks[0]
+      st.has_current = true
+  elif act.starts_with "albcover:"
+    parts = act.split ":"
+    mut idx: i64 = 0
+    if parts.length >= 2
+      idx = parts[1].to_i64 ?? 0
+    st.selected_album_idx = idx
+    st.opened_album_idx = idx
+    st.scroll_y = 0
+    albs = library.group_albums (app_state._filtered_tracks st)
+    if idx >= 0 and idx < albs.length and albs[idx].tracks.length > 0
+      st.current_track = albs[idx].tracks[0]
+      st.has_current = true
+  elif act == "album:back"
+    st.opened_album_idx = -1
+    st.scroll_y = 0
+  elif act.starts_with "album:track:"
+    parts = act.split ":"
+    mut aidx: i64 = 0
+    mut tidx: i64 = 0
+    if parts.length >= 4
+      aidx = parts[2].to_i64 ?? 0
+      tidx = parts[3].to_i64 ?? 0
+    albs = library.group_albums (app_state._filtered_tracks st)
+    if aidx >= 0 and aidx < albs.length and tidx >= 0 and tidx < albs[aidx].tracks.length
+      st.current_track = albs[aidx].tracks[tidx]
+      st.has_current = true
+      player.start_track_audio st.ps st.current_track
+  elif act.starts_with "album:play:"
+    idx = act[11:].to_i64 ?? 0
+    albs = library.group_albums (app_state._filtered_tracks st)
+    if idx >= 0 and idx < albs.length and albs[idx].tracks.length > 0
+      st.current_track = albs[idx].tracks[0]
+      st.has_current = true
+      player.start_track_audio st.ps st.current_track
+  elif act == "album:next"
+    albs = library.group_albums (app_state._filtered_tracks st)
+    if albs.length > 0
+      st.selected_album_idx = (st.selected_album_idx + 1) % albs.length
+  elif act == "album:prev"
+    albs = library.group_albums (app_state._filtered_tracks st)
+    if albs.length > 0
+      st.selected_album_idx = (st.selected_album_idx + albs.length - 1) % albs.length
+  elif act.starts_with "play:idx:"
+    idx = act[9:].to_i64 ?? 0
+    play_at_index st idx
+  elif act.starts_with "trcover:"
+    parts = act.split ":"
+    mut idx: i64 = 0
+    if parts.length >= 2
+      idx = parts[1].to_i64 ?? 0
+    play_at_index st idx
+  elif act == "player:cover"
+    st.active_tab = "inspector"
+    st.scroll_y = 0
+  elif act.starts_with "track:star:"
+    vis_idx = act[11:].to_i64 ?? -1
+    vis = app_state._filtered_tracks st
+    if vis_idx >= 0 and vis_idx < vis.length
+      target_id = vis[vis_idx].id
+      mut si: i64 = 0
+      while si < st.tracks.length
+        if st.tracks[si].id == target_id
+          mut t = st.tracks[si]
+          t.starred = not t.starred
+          st.tracks.set si t
+          if st.has_current and st.current_track.id == target_id
+            st.current_track.starred = t.starred
+          library.persist_star store t t.starred
+          break
+        si += 1
+  elif act.starts_with "mix:"
+    mix_idx = act[4:].to_i64 ?? 0
+    mut needle = "nes"
+    if mix_idx == 1
+      needle = "yamaha"
+    elif mix_idx == 2
+      needle = "snes"
+    elif mix_idx == 3
+      needle = "commodore"
+    mut matched_key = ""
+    for p in st.playlists
+      if p.name.to_ascii_lower.contains needle
+        matched_key = p.key
+        break
+    if not matched_key.is_empty
+      select_playlist st store matched_key
+    else
+      st.active_tab = "queue"
+    if st.tracks.length > 0
+      play_at_index st 0
+  elif act == "player:toggle"
+    player.toggle_play st.ps st.current_track st.has_current
+  elif act == "player:stop"
+    st.ps.playing = false
+    st.ps.position_sec = 0
+    player.stop_audio_proc st.ps
+  elif act == "player:prev"
+    step_track st -1
+  elif act == "player:next"
+    step_track st 1
+  elif act == "player:shuffle"
+    player.cycle_shuffle st.ps
+  elif act == "player:repeat"
+    player.cycle_repeat st.ps
+  elif act == "player:radio"
+    st.ps.radio_active = not st.ps.radio_active
+  elif act == "player:mute"
+    st.ps.muted = not st.ps.muted
+    if st.ps.muted
+      player.stop_audio_proc st.ps
+    else
+      player.restart_audio_if_playing st.ps st.current_track st.has_current
+  elif act.starts_with "player:seek:"
+    mut pct = act[12:].to_i64 ?? 0
+    if pct < 0
+      pct = 0
+    if pct > 100
+      pct = 100
+    if st.has_current and st.current_track.duration > 0
+      st.ps.position_sec = (st.current_track.duration * pct) / 100
+      player.restart_audio_if_playing st.ps st.current_track st.has_current
+  elif act == "player:seek"
+    r = node_rect tree "player:seek"
+    if r.w > 0 and st.has_current and st.current_track.duration > 0
+      mut pct = ((mx - r.x) * 100) / r.w
+      if pct < 0
+        pct = 0
+      if pct > 100
+        pct = 100
+      st.ps.position_sec = (st.current_track.duration * pct) / 100
+      player.restart_audio_if_playing st.ps st.current_track st.has_current
+  elif act.starts_with "player:volume:"
+    mut pct = act[14:].to_i64 ?? 75
+    if pct < 0
+      pct = 0
+    if pct > 100
+      pct = 100
+    st.ps.volume_pct = pct
+    st.ps.muted = pct == 0
+    player.restart_audio_if_playing st.ps st.current_track st.has_current
+  elif act == "player:volume"
+    r = node_rect tree "player:volume"
+    if r.w > 0
+      mut pct = ((mx - r.x) * 100) / r.w
+      if pct < 0
+        pct = 0
+      if pct > 100
+        pct = 100
+      st.ps.volume_pct = pct
+      st.ps.muted = false
+      player.restart_audio_if_playing st.ps st.current_track st.has_current
+  elif act == "eq:toggle"
+    st.ps.eq_enabled = not st.ps.eq_enabled
+    player.restart_audio_if_playing st.ps st.current_track st.has_current
+  elif act == "eq:genre"
+    st.ps.eq_track_genre = not st.ps.eq_track_genre
+  elif act == "eq:flat"
+    player.apply_eq_preset st.ps "Flat"
+    player.restart_audio_if_playing st.ps st.current_track st.has_current
+  elif act == "eq:preset"
+    presets = player.default_eq_presets
+    mut next_p = presets[0].name
+    mut pi: i64 = 0
+    while pi < presets.length
+      if presets[pi].name == st.ps.eq_preset
+        next_p = presets[(pi + 1) % presets.length].name
+        break
+      pi += 1
+    player.apply_eq_preset st.ps next_p
+    player.restart_audio_if_playing st.ps st.current_track st.has_current
+  elif act.starts_with "eq:band:"
+    parts = act.split ":"
+    if parts.length >= 4
+      bi = parts[2].to_i64 ?? 0
+      delta = parts[3].to_i64 ?? 0
+      if bi >= 0 and bi < st.ps.eq_bands.length
+        player.set_eq_band st.ps bi (st.ps.eq_bands[bi] + delta)
+        player.restart_audio_if_playing st.ps st.current_track st.has_current
+  elif act == "eq:canvas"
+    r = node_rect tree "eq:canvas"
+    left_pad = 44
+    if r.w > left_pad + 32 and r.h > 60
+      col_w = (r.w - left_pad - 16) / 10
+      mut band_i = (mx - (r.x + left_pad)) / col_w
+      if band_i < 0
+        band_i = 0
+      if band_i > 9
+        band_i = 9
+      track_y0 = r.y + 22
+      track_h = r.h - 52
+      mut db = 12 - (((my - track_y0) * 24) / track_h)
+      player.set_eq_band st.ps band_i db
+      player.restart_audio_if_playing st.ps st.current_track st.has_current
+  false

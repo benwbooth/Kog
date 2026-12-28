@@ -1,0 +1,44 @@
+{
+  "name": "kog",
+  "qt": {
+    "cmd": ["/run/current-system/sw/bin/kog"],
+    "env": {"QT_QUICK_BACKEND": "software"}
+  },
+  "ben": {
+    "cmd": ["~/.local/bin/kog"],
+    "env": {}
+  },
+  "env": {
+    "XDG_CONFIG_HOME": "{fresh}/cfg",
+    "XDG_DATA_HOME": "{fresh}/data",
+    "XDG_CACHE_HOME": "{fresh}/cache",
+    "XDG_STATE_HOME": "{fresh}/state",
+    "XDG_RUNTIME_DIR": "{fresh}/run",
+    "KOG_NO_AUDIO": "1"
+  },
+  "fresh": {"mkdir": ["cfg", "data", "cache", "state", "run"]},
+  "start_ms": 2000,
+  "settle_ms": 500,
+  "timeout_s": 90,
+  "seeds": [
+    ["key F1"],
+    ["key Ctrl+,"],
+    ["key Ctrl+E"],
+    ["key Ctrl+I"]
+  ],
+  "skip_labels": [
+    "Quit",
+    "Quit Kog",
+    "Exit",
+    "Delete",
+    "Clear Play Queue",
+    "Clear Playlist",
+    "Clear History",
+    "Open Audio Files...",
+    "Choose Music Folder...",
+    "Import Playlists...",
+    "Export..."
+  ],
+  "max_pixel_pct": 30.0,
+  "out": ".uioracle"
+}

@@ -1,0 +1,65 @@
+## Auto-ported from column_fit.rs via ben-port v3 (AST-based Rust/cxx-qt/Leptos -> BenLang LLVM 21).
+
+import math
+## Auto-fit widths for the desktop and web playlists: wide enough for the
+## values most rows hold, without stretching a column for a few outliers.
+## (The terminal player fits every value.) The Qt header carries the same
+## rule in QML, in PlaylistHeader's `typicalWidth`.
+## The share of values that fit whole; the widest rest are cut off.
+const TYPICAL: f64 = 0.9
+## Below this many values there is no telling an outlier from the norm.
+const FEWEST: i64 = 8
+## The width that fits 90% of the values whole: the 90th-percentile width.
+pub def width_without_outliers widths:Array[f64] -> f64
+  mut sorted: Array[f64] = widths.filter (fn (width:f64) = (width == width) and (width < 1.7976931348623157e308) and (width > -1.7976931348623157e308))
+  if sorted.is_empty
+    return 0.0
+  mut i: i64 = 0
+  while i < sorted.length
+    mut j = i + 1
+    while j < sorted.length
+      if sorted[j] < sorted[i]
+        tmp = sorted[i]
+        sorted.set i sorted[j]
+        sorted.set j tmp
+      j += 1
+    i += 1
+  mut widest = sorted[sorted.length - 1]
+  if sorted.length < FEWEST
+    return widest
+  _cl0 = (trunc_i32 (math.ceil ((sorted.length as f64) * TYPICAL))) as i64
+  mut index = (if (_cl0 < 1) == true then 1 else (if (_cl0 > sorted.length) == true then sorted.length else _cl0)) - 1
+  sorted[index]
+
+@test
+def test_one_long_value_does_not_widen_the_column -> ()
+  mut widths: Array[f64] = []
+  mut k: i64 = 0
+  while k < 40
+    widths.push 100.0
+    k += 1
+  widths.push 900.0
+  assert_eq (width_without_outliers widths) 100.0
+
+test "one_long_value_does_not_widen_the_column"
+  test_one_long_value_does_not_widen_the_column
+
+@test
+def test_the_widest_tenth_is_cut_off -> ()
+  mut widths: Array[f64] = []
+  mut index: i64 = 0
+  while index < 40
+    widths.push (80.0 + ((index as f64) * 2.0))
+    index += 1
+  assert_eq (width_without_outliers widths) 150.0
+
+test "the_widest_tenth_is_cut_off"
+  test_the_widest_tenth_is_cut_off
+
+@test
+def test_a_few_values_fit_the_widest -> ()
+  assert_eq (width_without_outliers [40.0, 300.0, 60.0]) 300.0
+
+test "a_few_values_fit_the_widest"
+  test_a_few_values_fit_the_widest
+

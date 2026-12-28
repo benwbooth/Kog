@@ -1,4 +1,5 @@
-## Pure-BenLang Kog HTTP & Web API Server (--server / KOG_LISTEN / KOG_WEB_DIR)
+## Pure-BenLang Kog HTTP & Web API Server (--server / kog-server / KOG_LISTEN)
+## Built on BenUI (`app_state.build_tree` + `ui.render_html`) sharing the same component tree as Desktop and TUI.
 import env
 import ffi
 import fs
@@ -8,11 +9,18 @@ import json
 import net
 import string
 import ui
+import actions
 import library
 import player
 import theme
+import app_state
 from library import LibraryStore, Track, Playlist
 from player import PlayerState
+from app_state import AppState
+
+struct ServerSession
+  store: LibraryStore
+  st: AppState
 
 def _isatty fd:i64 -> bool
   mut ok = false
@@ -53,7 +61,6 @@ def find_web_dir -> String
     "out/web",
     "dist",
     "web",
-    "/home/ben/src/kog-ben/out/web",
   ]
   for c in cands
     if fs.path_exists "${c}/index.html"
@@ -94,22 +101,20 @@ def _cover_svg seed:String -> String
   h = theme.str_hash seed
   c1 = theme.swatch h
   c2 = theme.swatch (h + 3)
-  lbl = theme.truncate_text (seed.replace "<" "" .replace ">" "" .replace "&" "") 16
+  s1 = seed.replace "<" ""
+  s2 = s1.replace ">" ""
+  s3 = s2.replace "&" ""
+  s4 = s3.replace "%20" " "
+  lbl = theme.truncate_text s4 16
   "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 240 240\"><defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0%\" stop-color=\"rgb(${c1.r},${c1.g},${c1.b})\"/><stop offset=\"100%\" stop-color=\"rgb(${c2.r},${c2.g},${c2.b})\"/></linearGradient></defs><rect width=\"240\" height=\"240\" rx=\"20\" fill=\"url(#g)\"/><circle cx=\"120\" cy=\"108\" r=\"46\" fill=\"rgba(255,255,255,0.16)\"/><text x=\"120\" y=\"120\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"42\" font-weight=\"800\" fill=\"#ffffff\">♪</text><text x=\"120\" y=\"208\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"14\" font-weight=\"600\" fill=\"rgba(255,255,255,0.9)\">${lbl}</text></svg>"
 
-def _active_track store:LibraryStore idx:i64=0 -> Track
-  favs = library.load_playlist_tracks store "favorites"
-  if favs.length > 0
-    mut i = idx
-    if i < 0 or i >= favs.length
-      i = 0
-    return favs[i]
-  hist = library.load_playlist_tracks store "history"
-  if hist.length > 0
-    mut i = idx
-    if i < 0 or i >= hist.length
-      i = 0
-    return hist[i]
+def _active_track st:AppState idx:i64=0 -> Track
+  if idx > 0 and idx < st.tracks.length
+    return st.tracks[idx]
+  if st.has_current
+    return st.current_track
+  if st.tracks.length > 0
+    return st.tracks[0]
   fb = library.fallback_tracks
   fb[0]
 
@@ -158,16 +163,127 @@ def _send_binary_file cfd:i64 path:String ctype:String -> bool
       _ = ffi.call1 fn_fclose fp
   ok
 
-def _handle_api store:LibraryStore ps:PlayerState path:String body:String -> HttpResponse
+def _web_css_and_script -> String
+  """
+  <style>
+    html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#000}
+    body>.ben-col,body>.ben-window{height:100vh;width:100vw;overflow:hidden;box-sizing:border-box}
+    .ben-scroll{min-height:0}
+    .ben-btn{border:none;white-space:nowrap}
+    .ben-card,.ben-row[data-action],.ben-label[data-action]{cursor:pointer}
+    .ben-img{object-fit:cover;flex-shrink:0}
+    @media (max-width:768px){body>.ben-col,body>.ben-window{height:auto;min-height:100vh;overflow:auto}}
+  </style>
+  <audio id="kog-audio" preload="none"></audio>
+  <script type="module">
+    let busy = false;
+    let lastTrackId = "";
+    const audio = document.getElementById('kog-audio');
+    function syncAudio(st) {
+      if (!audio || !st) return;
+      if (st.streamUrl && st.trackId && st.trackId !== lastTrackId) {
+        lastTrackId = st.trackId;
+        audio.src = st.streamUrl;
+      }
+      audio.volume = Math.max(0, Math.min(1, (st.volume || 75) / 100));
+      audio.muted = !!st.muted;
+      if (st.playing && audio.src) {
+        if (audio.paused) audio.play().catch(() => {});
+      } else if (!audio.paused) {
+        audio.pause();
+      }
+    }
+    async function dispatchKog(action, value) {
+      if (!action || busy) return;
+      busy = true;
+      try {
+        const res = await fetch('/api/action', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action, value: value === undefined ? '' : String(value) })
+        });
+        const data = await res.json();
+        if (data && data.html) {
+          const doc = new DOMParser().parseFromString(data.html, 'text/html');
+          const nextRoot = doc.body.firstElementChild;
+          const curRoot = document.body.firstElementChild;
+          if (nextRoot && curRoot) curRoot.replaceWith(nextRoot);
+        }
+        syncAudio(data);
+      } finally {
+        busy = false;
+      }
+    }
+    window.addEventListener('ben:action', (e) => {
+      const act = e.detail && e.detail.action;
+      if (act && !act.startsWith('input:')) dispatchKog(act, '');
+    });
+    window.addEventListener('ben:input', (e) => {
+      const d = e.detail || {};
+      if (!d.action) return;
+      if (d.action === 'player:seek' || d.action === 'player:volume' || d.action === 'input:playlist_search' || d.action === 'input:file_search' || d.action === 'modal:input') {
+        dispatchKog(d.action + ':' + (d.value ?? ''), d.value);
+      } else {
+        dispatchKog(d.action, d.value);
+      }
+    });
+  </script>
+  """
+
+def render_web_page st:AppState -> String
+  tree = app_state.build_tree st
+  raw = ui.render_html tree "Kog Web"
+  extra = _web_css_and_script
+  raw.replace "</body>" "${extra}</body>"
+
+def _resolve_icon_svg name:String -> String
+  c1 = name.replace ".." ""
+  clean = c1.replace "/" ""
+  cands = [
+    "/home/ben/src/Kog/assets/icons/${clean}",
+    "assets/icons/${clean}",
+    "/home/ben/src/Kog/icons/${clean}",
+  ]
+  for p in cands
+    if fs.path_exists p
+      return p
+  ""
+
+def _handle_api inout sess:ServerSession path:String body:String -> HttpResponse
   if path == "/api/health"
     return http.http_json 200 (json.obj [
       json.kv "status" "ok",
       json.kv "app" "kog-server",
       json.kv "version" "0.11.4",
-      json.kv "db" store.db_path
+      json.kv "ui" "benui-html",
+      json.kv "db" sess.store.db_path
+    ])
+  elif path == "/api/action"
+    mut act = ""
+    if not body.trim.is_empty
+      j = json.parse body
+      act_j = j.get "action"
+      act = act_j.to_str
+    if not act.is_empty
+      tree = app_state.build_tree sess.st
+      _ = actions.dispatch_action sess.st sess.store tree act 0 0
+    html = ui.render_html (app_state.build_tree sess.st) "Kog Web"
+    t = _active_track sess.st 0
+    return http.http_json 200 (json.obj [
+      json.kv_bool "ok" true,
+      json.kv "activeTab" sess.st.active_tab,
+      json.kv_bool "playing" sess.st.ps.playing,
+      json.kv_int "volume" sess.st.ps.volume_pct,
+      json.kv_bool "muted" sess.st.ps.muted,
+      json.kv "trackId" t.id,
+      json.kv "title" t.title,
+      json.kv "artist" t.artist,
+      json.kv "codec" t.codec,
+      json.kv "streamUrl" "/api/stream/${sess.st.selected_track_idx}",
+      json.kv "html" html
     ])
   elif path == "/api/playlists"
-    pls = library.load_playlists store
+    pls = library.load_playlists sess.store
     mut pj: Array[String] = []
     for p in pls
       pj.push (json.obj [
@@ -179,13 +295,13 @@ def _handle_api store:LibraryStore ps:PlayerState path:String body:String -> Htt
       ])
     return http.http_json 200 (json.arr pj)
   elif path == "/api/library" or path == "/api/tracks" or path == "/api/radio"
-    trs = library.load_playlist_tracks store "favorites"
+    trs = sess.st.tracks
     return http.http_json 200 (json.obj [
-      json.kv "musicDir" store.music_dir,
+      json.kv "musicDir" sess.store.music_dir,
       "\"tracks\":${_tracks_json trs}"
     ])
   elif path == "/api/discover"
-    trs = library.load_playlist_tracks store "favorites"
+    trs = sess.st.tracks
     albs = library.group_albums trs
     mut aj: Array[String] = []
     mut ai: i64 = 0
@@ -196,7 +312,7 @@ def _handle_api store:LibraryStore ps:PlayerState path:String body:String -> Htt
         json.kv "subtitle" ag.subtitle,
         json.kv "codec" ag.codec,
         json.kv_int "count" ag.count,
-        json.kv "coverUrl" "/api/cover/${ag.title}.svg"
+        json.kv "coverUrl" "/api/cover/${app_state._url_safe_seed ag.seed}.svg"
       ])
       ai += 1
     mixes = [
@@ -210,7 +326,7 @@ def _handle_api store:LibraryStore ps:PlayerState path:String body:String -> Htt
       "\"albums\":${json.arr aj}"
     ])
   elif path == "/api/stream/meta"
-    t = _active_track store 0
+    t = _active_track sess.st 0
     return http.http_json 200 (json.obj [
       json.kv "id" t.id,
       json.kv "title" t.title,
@@ -221,22 +337,22 @@ def _handle_api store:LibraryStore ps:PlayerState path:String body:String -> Htt
     ])
   elif path.starts_with "/api/playlist/"
     key = path[14:]
-    trs = library.load_playlist_tracks store key
+    trs = library.load_playlist_tracks sess.store key
     return http.http_json 200 (json.obj [
       json.kv "key" key,
       "\"tracks\":${_tracks_json trs}"
     ])
   elif path == "/api/eq"
     mut bj: Array[String] = []
-    for b in ps.eq_bands
+    for b in sess.st.ps.eq_bands
       bj.push "$b"
     return http.http_json 200 (json.obj [
-      json.kv_bool "enabled" ps.eq_enabled,
-      json.kv "preset" ps.eq_preset,
+      json.kv_bool "enabled" sess.st.ps.eq_enabled,
+      json.kv "preset" sess.st.ps.eq_preset,
       "\"bands\":${json.arr bj}"
     ])
   elif path == "/api/mml"
-    t = _active_track store 0
+    t = _active_track sess.st 0
     mut mlines: Array[String] = []
     for ln in (player.mml_lines t)
       mlines.push (json.quote ln)
@@ -246,8 +362,7 @@ def _handle_api store:LibraryStore ps:PlayerState path:String body:String -> Htt
       "\"lines\":${json.arr mlines}"
     ])
   elif path == "/api/albums"
-    trs = library.load_playlist_tracks store "favorites"
-    albs = library.group_albums trs
+    albs = library.group_albums sess.st.tracks
     mut aj: Array[String] = []
     for ag in albs
       aj.push (json.obj [
@@ -255,12 +370,12 @@ def _handle_api store:LibraryStore ps:PlayerState path:String body:String -> Htt
         json.kv "subtitle" ag.subtitle,
         json.kv "codec" ag.codec,
         json.kv_int "count" ag.count,
-        json.kv "coverUrl" "/api/cover/${ag.title}.svg"
+        json.kv "coverUrl" "/api/cover/${app_state._url_safe_seed ag.seed}.svg"
       ])
     return http.http_json 200 (json.arr aj)
   elif path == "/api/inspection"
-    t = _active_track store 0
-    chs = player.snapshot_channels ps t
+    t = _active_track sess.st 0
+    chs = player.snapshot_channels sess.st.ps t
     mut cj: Array[String] = []
     for ch in chs
       cj.push (json.obj [
@@ -279,8 +394,32 @@ def _handle_api store:LibraryStore ps:PlayerState path:String body:String -> Htt
     ])
   http.http_json 404 (json.obj [json.kv "error" "not_found", json.kv "path" path])
 
-def _handle_conn store:LibraryStore ps:PlayerState web_dir:String cfd:i64 -> ()
-  raw = net.net_read cfd 16384
+def _read_http_request cfd:i64 -> String
+  mut raw = net.net_read cfd 32768
+  if raw.is_empty
+    return ""
+  mut tries: i64 = 0
+  while (raw.index_of "\r\n\r\n") < 0 and (raw.index_of "\n\n") < 0 and tries < 16
+    more = net.net_read cfd 16384
+    if more.is_empty
+      break
+    raw += more
+    tries += 1
+  req0 = http.http_parse_request raw
+  if req0.content_length > req0.body.length and req0.content_length < 1048576
+    mut rem = req0.content_length - req0.body.length
+    mut b_tries: i64 = 0
+    while rem > 0 and b_tries < 32
+      more = net.net_read cfd rem
+      if more.is_empty
+        break
+      raw += more
+      rem -= more.length
+      b_tries += 1
+  raw
+
+def _handle_conn inout sess:ServerSession cfd:i64 -> ()
+  raw = _read_http_request cfd
   if raw.is_empty
     net.net_close cfd
     return ()
@@ -290,25 +429,13 @@ def _handle_conn store:LibraryStore ps:PlayerState web_dir:String cfd:i64 -> ()
   path = qsplit[0]
 
   mut resp = http.http_text 404 "Not Found"
-  if path == "/" or path == "/index.html"
-    idx_path = "${web_dir}/index.html"
-    if fs.path_exists idx_path
-      html = (fs.read_text idx_path) ?? "<h1>Kog Web</h1>"
-      resp = http.http_html 200 html
-    else
-      resp = http.http_html 200 "<!doctype html><html><body style=\"background:#000000;color:#f2f3f7;font-family:Ubuntu,sans-serif;padding:32px\"><h1>Kog Web</h1><p>Native BenLang Kog server running.</p></body></html>"
-  elif path == "/api/ui"
-    trs = library.load_playlist_tracks store "favorites"
-    mut rows: Array[El] = [
-      ui.Label text="Kog Web UI (BenUI HTML)" size=18 bold=true,
-      ui.Label text="${trs.length} tracks in library" size=12
-    ]
-    mut ti: i64 = 0
-    while ti < trs.length and ti < 8
-      rows.push (ui.Button text="${trs[ti].title} [${trs[ti].codec}]" action="play:${ti}")
-      ti += 1
-    tree = ui.build (ui.Column spacing=8 pad=16 children=rows) 900 600
-    resp = http.http_html 200 (ui.render_html tree "Kog Web")
+  if path == "/" or path == "/index.html" or path == "/api/ui"
+    resp = http.http_html 200 (render_web_page sess.st)
+  elif path.starts_with "/api/icon/"
+    ico_p = _resolve_icon_svg path[10:]
+    if not ico_p.is_empty
+      svg = (fs.read_text ico_p) ?? ""
+      resp = HttpResponse { status: 200, content_type: "image/svg+xml; charset=utf-8", body: svg }
   elif path.starts_with "/api/cover/"
     seed = path[11:].replace ".svg" ""
     resp = HttpResponse { status: 200, content_type: "image/svg+xml; charset=utf-8", body: _cover_svg seed }
@@ -316,7 +443,7 @@ def _handle_conn store:LibraryStore ps:PlayerState web_dir:String cfd:i64 -> ()
     mut idx: i64 = 0
     if path.starts_with "/api/stream/"
       idx = path[12:].to_i64 ?? 0
-    t = _active_track store idx
+    t = _active_track sess.st idx
     mut streamed = false
     if fs.path_exists t.path
       streamed = _send_binary_file cfd t.path (_mime_for_audio t.path)
@@ -325,15 +452,22 @@ def _handle_conn store:LibraryStore ps:PlayerState web_dir:String cfd:i64 -> ()
       return ()
     resp = http.http_json 404 (json.obj [json.kv "error" "stream_unavailable"])
   elif path.starts_with "/api/"
-    resp = _handle_api store ps path req.body
+    resp = _handle_api sess path req.body
 
   _ = net.net_write cfd (http.http_format_response resp)
   net.net_close cfd
 
 def run_server listen_addr:String -> i64
+  env.set_env "KOG_NO_AUDIO" "1"
   store = library.open_library
-  ps = player.init_player
+  st = actions.init_app_state store [] "web"
+  mut sess = ServerSession { store, st }
   web_dir = find_web_dir
+  if not (env.get "KOG_WEB_DUMP" ?? "").is_empty
+    html = render_web_page sess.st
+    print html
+    return 0
+
   explicit = not listen_addr.trim.is_empty
   mut addr = listen_addr.trim
   if addr.is_empty
@@ -368,6 +502,6 @@ def run_server listen_addr:String -> i64
     cfd = (net.net_accept lfd) ?? -1
     if cfd < 0
       break
-    _handle_conn store ps web_dir cfd
+    _handle_conn sess cfd
   net.net_close lfd
   0

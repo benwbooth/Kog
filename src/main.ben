@@ -9,6 +9,7 @@ import sqlite
 import string
 import ui
 import actions
+import bridge
 import library
 import album_groups
 import cover_art
@@ -16,10 +17,16 @@ import looping
 import native_audio
 import playback_order
 import player
+import qml.qml_registry
 import server
 import theme
 import tui
 import app_state
+import ui_controls_basic
+import ui_core
+import ui_items
+import ui_js
+import ui_scene
 from library import LibraryStore, Track, Playlist
 from app_state import AppState
 
@@ -557,325 +564,41 @@ def main_run -> i64
     listen_env = env.get "KOG_LISTEN" ?? ""
     return server.run_server listen_env
 
-  store = library.open_library
   if want_bg
+    store = library.open_library
     return _run_background_tray store
 
-  mut extra_tracks: Array[Track] = []
-  for raw_f in file_args
-    p = _decode_file_uri raw_f
-    if not (fs.path_exists p)
-      print "kog: can't find $p"
-    else
-      extra_tracks.push (library.track_from_local_file store p)
-
-  mut st = actions.init_app_state store extra_tracks "gui"
-  _kog_restore_session st store (extra_tracks.length == 0)
-  if extra_tracks.length > 0 and st.has_current
-    player.start_track_audio st.ps st.current_track
-  if not (env.get "KOG_OPEN_MENU" ?? "").is_empty
-    st.show_menu = true
-  if not (env.get "KOG_OPEN_SORT" ?? "").is_empty
-    st.show_sort_menu = true
-  ktab = env.get "KOG_TAB" ?? ""
-  if ktab == "home" or ktab == "queue" or ktab == "equalizer" or ktab == "inspector"
-    st.active_tab = ktab
-  elif ktab == "mml"
-    st.active_tab = "inspector"
-    st.insp_mode = "mml"
-  elif ktab == "roll"
-    st.active_tab = "inspector"
-    st.insp_mode = "roll"
-  ktheme = env.get "KOG_THEME" ?? ""
-  if ktheme == "light" or ktheme == "dark"
-    st.theme_mode = ktheme
-  kview = env.get "KOG_VIEW" ?? ""
-  if kview == "rows" or kview == "details" or kview == "grid" or kview == "flow"
-    st.view_mode = kview
-  if not (env.get "KOG_MINI" ?? "").is_empty
-    st.mini_mode = true
-    st.win_w = 520
-    st.win_h = 80
-  kmodal = env.get "KOG_MODAL" ?? ""
-  if not kmodal.is_empty
-    st.modal = kmodal
-
   if not shot_arg.is_empty
-    c = ui.canvas_new st.win_w st.win_h
-    tree = app_state.build_tree st
-    app_state.render_with_overlays c tree st ""
-    if shot_arg.to_ascii_lower.ends_with ".png"
-      _ = ui.canvas_save_png c shot_arg
-    else
-      _ = ui.save_ppm c shot_arg
-    return 0
+    env.set_env "BENUI_SCREENSHOT" shot_arg
 
+  ui_controls_basic.init ()
+  bridge.register_kog ()
+  qml.qml_registry.register_all ()
+
+  win = ui_core.create "Main" (ui_core.root_ctx ()) -1
+  is_probe = not (env.get "UIPROBE_SCRIPT" ?? "").is_empty
   is_shot = not (env.get "BENUI_SCREENSHOT" ?? "").is_empty
-  mut quit = false
+  if is_probe
+    ui_core.write_raw win "width" (ui_js.num 800.0)
+    ui_core.write_raw win "height" (ui_js.num 540.0)
+  elif is_shot
+    ui_core.write_raw win "width" (ui_js.num 1120.0)
+    ui_core.write_raw win "height" (ui_js.num 700.0)
+  ui_core.write_raw win "visible" (ui_js.bool true)
+  bridge.layout_window win
+  bridge.pump ()
 
-  if ui.window_open_app "Kog" "org.kog.player" true
-    init_w = ui.window_width
-    init_h = ui.window_height
-    if init_w >= 480 and init_h >= 360
-      st.win_w = init_w
-      st.win_h = init_h
-    canvas = ui.canvas_new st.win_w st.win_h
-    mut dirty = true
-    mut hovered = ""
-    mut drag_target = ""
-    mut drag_grab_off: i64 = 0
-    mut tree = ui.ui_tree_new_pooled ui.breeze_theme
-    mut tick_ms: i64 = 0
-    mut play_save_secs: i64 = 0
-    mut last_sess = _kog_session_key st
+  pump_timer = ui_core.create "Timer" (ui_core.root_ctx ()) win
+  ui_core.write_raw pump_timer "interval" (ui_js.num 100.0)
+  ui_core.write_raw pump_timer "repeat" (ui_js.bool true)
+  ui_core.write_raw pump_timer "running" (ui_js.bool true)
+  _ = ui_core.connect pump_timer "triggered" (fn (_a:Array[ui_js.Val]) -> ui_js.Val
+    bridge.pump ()
+    ui_js.Val.Undef
+  ) false
 
-    while not quit
-      cur_sess = _kog_session_key st
-      if cur_sess != last_sess
-        last_sess = cur_sess
-        _kog_save_session st
-      if dirty
-        ui.repaint_begin_frame
-        app_state.build_tree_into tree st
-        if not st.mini_mode
-          sids = actions.scroll_ids tree st.sidebar_visible
-          if sids[0] >= 0
-            st.sidebar_scroll_y = ui.ui_scroll_clamp tree sids[0] st.sidebar_scroll_y
-          if sids[1] >= 0
-            st.scroll_y = ui.ui_scroll_clamp tree sids[1] st.scroll_y
-        app_state.render_with_overlays canvas tree st hovered
-        _ = ui.window_present canvas
-        dirty = false
-
-      mut ev: i64 = -1
-      if is_shot
-        ev = ui.window_wait_event
-      else
-        ev = ui.window_wait_event_timeout 200
-
-      if ev == 0
-        if st.ps.playing and st.has_current
-          st.ps.wave_tick += 1
-          tick_ms += 200
-          if tick_ms >= 1000
-            tick_ms = 0
-            st.ps.position_sec += 1
-            if st.current_track.duration > 0 and st.ps.position_sec >= st.current_track.duration
-              actions.step_track st 1 true
-            play_save_secs += 1
-            if play_save_secs >= 5
-              play_save_secs = 0
-              _kog_save_session st
-          dirty = true
-      elif ev < 0
-        quit = true
-      elif ev == 1
-        mx = ui.mouse_x
-        my = ui.mouse_y
-        drag_target = ""
-        mut handled_sb = false
-        if not st.mini_mode and st.modal.is_empty and not st.show_menu and not st.show_sort_menu
-          sids = actions.scroll_ids tree st.sidebar_visible
-          if sids[0] >= 0 and (ui.scrollbar_hit tree sids[0] mx my)
-            drag_target = "sb_scroll"
-            drag_grab_off = ui.scrollbar_thumb_offset tree sids[0] my
-            ui.set_scrollbar_dragging true
-            st.sidebar_scroll_y = ui.scrollbar_y_for_mouse tree sids[0] my drag_grab_off
-            handled_sb = true
-          elif sids[1] >= 0 and (ui.scrollbar_hit tree sids[1] mx my)
-            drag_target = "main_scroll"
-            drag_grab_off = ui.scrollbar_thumb_offset tree sids[1] my
-            ui.set_scrollbar_dragging true
-            st.scroll_y = ui.scrollbar_y_for_mouse tree sids[1] my drag_grab_off
-            handled_sb = true
-        if not handled_sb
-          act = ui.hit_test tree mx my
-          clean_act = actions.strip_ico_prefix act
-          if clean_act.is_empty and my < 50 and st.modal.is_empty and not st.show_menu and not st.show_sort_menu
-            ui.window_start_move
-          else
-            if clean_act != "input:playlist_search" and clean_act != "input:file_search"
-              st.focus_input = ""
-            if clean_act == "player:seek" or clean_act == "player:volume" or clean_act == "eq:canvas"
-              drag_target = clean_act
-            if actions.dispatch_action st store tree act mx my
-              quit = true
-        dirty = true
-      elif ev == 9
-        if not drag_target.is_empty
-          drag_target = ""
-          ui.set_scrollbar_dragging false
-          dirty = true
-      elif ev == 2
-        nw = ui.window_width
-        nh = ui.window_height
-        if nw >= 320 and nh >= 60
-          st.win_w = nw
-          st.win_h = nh
-          ui.canvas_resize canvas st.win_w st.win_h
-          dirty = true
-      elif ev == 3
-        mx = ui.mouse_x
-        my = ui.mouse_y
-        dy = ui.ui_scroll_dy
-        if st.sidebar_visible and mx >= 0 and mx < 248 and my > 50 and my < st.win_h - 76
-          st.sidebar_scroll_y += dy
-          if st.sidebar_scroll_y < 0
-            st.sidebar_scroll_y = 0
-        else
-          st.scroll_y += dy
-          if st.scroll_y < 0
-            st.scroll_y = 0
-        dirty = true
-      elif ev == 4
-        kc = ui.key_code
-        ch = ui.key_char
-        if kc == 1
-          if st.show_menu or st.show_sort_menu or not st.modal.is_empty or not st.focus_input.is_empty
-            st.show_menu = false
-            st.show_sort_menu = false
-            st.modal = ""
-            st.focus_input = ""
-          elif st.opened_album_idx >= 0
-            st.opened_album_idx = -1
-            st.scroll_y = 0
-          dirty = true
-        elif kc == 14 and st.opened_album_idx >= 0 and st.modal.is_empty and st.focus_input.is_empty
-          st.opened_album_idx = -1
-          st.scroll_y = 0
-          dirty = true
-        elif not st.modal.is_empty and st.modal != "about" and st.modal != "prefs" and st.modal != "info"
-          if kc == 28
-            _ = actions.dispatch_action st store tree "modal:submit" 0 0
-          else
-            st.modal_input = ui.key_edit st.modal_input kc ch
-          dirty = true
-        elif st.focus_input == "input:playlist_search"
-          st.playlist_search = ui.key_edit st.playlist_search kc ch
-          st.opened_album_idx = -1
-          st.scroll_y = 0
-          dirty = true
-        elif st.focus_input == "input:file_search"
-          st.file_search = ui.key_edit st.file_search kc ch
-          actions.refresh_dirs st
-          dirty = true
-        elif kc == 57
-          _ = actions.dispatch_action st store tree "player:toggle" 0 0
-          dirty = true
-        elif kc == 59
-          st.modal = "about"
-          dirty = true
-        elif kc == 63
-          actions.refresh_dirs st
-          dirty = true
-        elif kc == 2
-          _ = actions.dispatch_action st store tree "tab:home" 0 0
-          dirty = true
-        elif kc == 3
-          _ = actions.dispatch_action st store tree "tab:queue" 0 0
-          dirty = true
-        elif kc == 4
-          _ = actions.dispatch_action st store tree "tab:equalizer" 0 0
-          dirty = true
-        elif kc == 5
-          _ = actions.dispatch_action st store tree "tab:inspector" 0 0
-          dirty = true
-        elif kc == 53
-          st.focus_input = "input:playlist_search"
-          dirty = true
-        elif kc == 23
-          st.modal = "info"
-          dirty = true
-        elif kc == 50
-          _ = actions.dispatch_action st store tree "player:mute" 0 0
-          dirty = true
-        elif kc == 49
-          _ = actions.dispatch_action st store tree "player:next" 0 0
-          dirty = true
-        elif kc == 25
-          _ = actions.dispatch_action st store tree "player:prev" 0 0
-          dirty = true
-        elif kc == 31
-          _ = actions.dispatch_action st store tree "player:shuffle" 0 0
-          dirty = true
-        elif kc == 19
-          _ = actions.dispatch_action st store tree "player:repeat" 0 0
-          dirty = true
-        elif kc == 32
-          _ = actions.dispatch_action st store tree "view:sidebar" 0 0
-          dirty = true
-        elif kc == 20
-          _ = actions.dispatch_action st store tree "view:theme" 0 0
-          dirty = true
-        elif kc == 16
-          quit = true
-        elif kc == 13
-          player.adjust_volume st.ps 5
-          player.restart_audio_if_playing st.ps st.current_track st.has_current
-          dirty = true
-        elif kc == 12
-          player.adjust_volume st.ps -5
-          player.restart_audio_if_playing st.ps st.current_track st.has_current
-          dirty = true
-        elif kc == 105
-          if st.has_current
-            player.seek_by st.ps -5 st.current_track.duration
-            player.restart_audio_if_playing st.ps st.current_track st.has_current
-            dirty = true
-        elif kc == 106
-          if st.has_current
-            player.seek_by st.ps 5 st.current_track.duration
-            player.restart_audio_if_playing st.ps st.current_track st.has_current
-            dirty = true
-        elif kc == 103
-          if st.selected_track_idx > 0
-            st.selected_track_idx -= 1
-            dirty = true
-        elif kc == 108
-          vis = app_state._filtered_tracks st
-          if st.selected_track_idx + 1 < vis.length
-            st.selected_track_idx += 1
-            dirty = true
-        elif kc == 28
-          actions.play_at_index st st.selected_track_idx
-          dirty = true
-        elif kc == 104
-          st.scroll_y -= 240
-          if st.scroll_y < 0
-            st.scroll_y = 0
-          dirty = true
-        elif kc == 109
-          st.scroll_y += 240
-          dirty = true
-        elif kc == 102
-          st.scroll_y = 0
-          dirty = true
-      elif ev == 5
-        mx = ui.mouse_x
-        my = ui.mouse_y
-        if (ui.mouse_down) and (not drag_target.is_empty)
-          if drag_target == "sb_scroll"
-            sids = actions.scroll_ids tree st.sidebar_visible
-            if sids[0] >= 0
-              st.sidebar_scroll_y = ui.scrollbar_y_for_mouse tree sids[0] my drag_grab_off
-              dirty = true
-          elif drag_target == "main_scroll"
-            sids = actions.scroll_ids tree st.sidebar_visible
-            if sids[1] >= 0
-              st.scroll_y = ui.scrollbar_y_for_mouse tree sids[1] my drag_grab_off
-              dirty = true
-          else
-            _ = actions.dispatch_action st store tree drag_target mx my
-            dirty = true
-        else
-          nhov = ui.hit_test tree mx my
-          if nhov != hovered
-            hovered = nhov
-            dirty = true
-    _kog_save_session st
-    player.stop_audio_proc st.ps
-  else
-    print "kog-ben: ready (${st.playlists.length} playlist(s), ${st.tracks.length} tracks)"
-  0
+  code = ui_scene.run win
+  bridge.shutdown ()
+  code as i64
 
 exit main_run

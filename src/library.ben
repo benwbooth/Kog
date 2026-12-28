@@ -2,10 +2,12 @@
 import env
 import ffi
 import fs
+import json
 import sqlite
 import string
 import album_groups
 import looping
+import media_path
 import native_audio
 from sqlite import Db
 
@@ -142,14 +144,24 @@ def _ensure_schema db:Db -> ()
   _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS playlist_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, playlist_id INTEGER NOT NULL, position INTEGER NOT NULL, kind TEXT NOT NULL, path TEXT NOT NULL, entry TEXT NOT NULL DEFAULT '', fragment TEXT);"
   _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS stars (locator TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', entry TEXT NOT NULL DEFAULT '', fragment TEXT, starred_at INTEGER NOT NULL DEFAULT 0);"
   _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS plays (id INTEGER PRIMARY KEY AUTOINCREMENT, locator TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', artist TEXT NOT NULL DEFAULT '', album TEXT NOT NULL DEFAULT '', codec TEXT NOT NULL DEFAULT '', length_ms INTEGER NOT NULL DEFAULT 0, played_at INTEGER NOT NULL DEFAULT 0);"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS app_state (namespace TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(namespace, key));"
 
 def open_library -> LibraryStore
   home = env.get "HOME" ?? "/home/ben"
   custom_dir = env.get "KOG_DATA_DIR" ?? ""
+  xdg_data = env.get "XDG_DATA_HOME" ?? ""
   mdir = default_music_dir
   if not custom_dir.is_empty
     _ = fs.mkdir_p custom_dir
     dbp = "${custom_dir}/kog.db"
+    db = sqlite.open dbp
+    _ensure_schema db
+    return LibraryStore { db_path: dbp, music_dir: mdir, db: db, read_only_real_db: false }
+
+  if not xdg_data.is_empty
+    xdg_dir = "${xdg_data}/kog"
+    _ = fs.mkdir_p xdg_dir
+    dbp = "${xdg_dir}/kog.db"
     db = sqlite.open dbp
     _ensure_schema db
     return LibraryStore { db_path: dbp, music_dir: mdir, db: db, read_only_real_db: false }
@@ -587,6 +599,66 @@ def load_playlist_tracks store:LibraryStore pl_key:String -> Array[Track]
     return fallback_tracks
   out
 
+def load_queue_tracks store:LibraryStore max_rows:i64=160 -> Array[Track]
+  mut out: Array[Track] = []
+  if sqlite.is_open store.db
+    rows = sqlite.query store.db "SELECT value FROM app_state WHERE namespace = 'sessions' AND key = 'qt:default' LIMIT 1;"
+    if rows.length > 0 and rows[0].length > 0
+      raw = rows[0][0]
+      if not raw.trim.is_empty
+        sess = json.parse raw
+        meta = sess.get "metadata"
+        mut cnt: i64 = 0
+        for item in meta.items
+          if cnt >= max_rows
+            break
+          p = (item.get "path").to_str
+          if p.is_empty
+            continue
+          mut title = (item.get "title").to_str
+          if title.is_empty
+            title = (item.get "filename").to_str
+          if title.is_empty
+            title = fs.basename p
+          mut artist = (item.get "artist").to_str
+          if artist.is_empty
+            artist = (item.get "album_artist").to_str
+          mut album = (item.get "album").to_str
+          if album.is_empty
+            album = fs.basename (fs.parent_dir p)
+          mut composer = (item.get "composer").to_str
+          if composer.is_empty
+            composer = artist
+          mut codec = (item.get "codec").to_str
+          if codec.is_empty
+            codec = codec_for_path p
+          else
+            sp_i = codec.index_of " "
+            if sp_i > 0
+              codec = codec[0:sp_i]
+            codec = codec.to_ascii_upper
+          dur_f = (item.get "duration").to_f64
+          mut dur = (trunc_i32 (dur_f + 0.5)) as i64
+          if dur <= 0
+            dur = 60
+          st_flag = (item.get "star").is_truthy
+          out.push (Track { id: p, title: title, artist: artist, album: album, composer: composer, codec: codec, duration: dur, path: p, starred: st_flag })
+          cnt += 1
+  if not out.is_empty
+    return out
+  favs = load_playlist_tracks store "favorites"
+  if not favs.is_empty
+    return favs
+  fallback_tracks
+
+def load_home_json store:LibraryStore -> json.Json
+  if not (sqlite.is_open store.db)
+    return json.null_val
+  rows = sqlite.query store.db "SELECT value FROM app_state WHERE namespace = 'discover' AND key = 'home' LIMIT 1;"
+  if rows.length > 0 and rows[0].length > 0 and (not rows[0][0].trim.is_empty)
+    return json.parse rows[0][0]
+  json.null_val
+
 def group_albums tracks:Array[Track] -> Array[AlbumGroup]
   mut albs: Array[String] = []
   mut aas: Array[String] = []
@@ -643,7 +715,7 @@ def scan_dir dir:String filter_q:String expanded_dirs:Array[String] -> Array[Dir
   mut dirs: Array[String] = []
   mut files: Array[String] = []
   for n in names
-    if n.starts_with "."
+    if n.starts_with "." or (media_path.is_metadata_name n)
       continue
     if not q.is_empty and not (n.to_ascii_lower.contains q)
       continue

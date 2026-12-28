@@ -1,0 +1,119 @@
+## Auto-ported from selection.rs via ben-port v3 (AST-based Rust/cxx-qt/Leptos -> BenLang LLVM 21).
+
+@derive(Debug, Json, FromJson)
+@serde(rename_all = "snake_case")
+pub enum Gesture
+  Replace
+  Toggle
+  Range
+  AddRange
+
+@derive(Debug, Json, FromJson)
+@serde(tag = "op", rename_all = "snake_case")
+pub enum Command
+  Choose(index: i64, gesture: Gesture)
+  All
+  Clear
+  Set(indices: Array[i64], anchor: Option[i64])
+
+@derive(Debug, Default, Eq, Json, FromJson)
+pub struct Selection
+  indices: Array[i64]
+  anchor: Option[i64]
+
+impl Selection
+  pub def default -> Selection
+    Selection
+      indices: []
+      anchor: None
+  pub def default_val -> Selection = Selection.default
+
+@derive(Debug, Eq, Json, FromJson)
+@serde(tag = "action", rename_all = "snake_case")
+pub enum Activation
+  Play(index: i64)
+  TogglePlayback
+
+## Activating the current queue row toggles output; another row starts there.
+## Gesture recognition (double click, Enter, or touch activation) is platform input.
+pub def activate index:i64 current:Option[i64] count:i64 -> Option[Activation]
+  _tv0 = if ((index < count)) == true then Some (if (current == (Some index)) == true then Activation.TogglePlayback else (Activation.Play index)) else None
+  _tv0
+
+impl Selection
+  pub def apply inout self command:Command count:i64 visible:Array[i64] -> ()
+    _ifv1 = do
+      if visible.is_empty
+        0..count
+      else
+        visible.filter (fn (i) = i < count)
+    mut order = _ifv1
+    self.indices.retain (fn (i) = i < count)
+    self.anchor = self.anchor.filter (fn (i) = i < count)
+    mut _mf2 = false
+    if not _mf2
+      if (command == Command.Clear)
+        _mf2 = true
+        self.indices.clear
+        self.anchor = None
+    if not _mf2
+      if (command == Command.All)
+        _mf2 = true
+        self.indices = order
+        self.anchor = self.indices.first
+    if not _mf2
+      match command
+        Command.Set(indices, anchor) ->
+          _mf2 = true
+          self.indices = indices
+          self.anchor = anchor.filter (fn (i) = i < count)
+        _ -> ()
+    if not _mf2
+      match command
+        Command.Choose(index, gesture) ->
+          if ((index < count) and (order.contains index))
+            _mf2 = true
+            match gesture
+              Gesture.Replace ->
+                self.indices = [index]
+                self.anchor = Some index
+              Gesture.Toggle ->
+                if self.indices.contains index
+                  self.indices.retain (fn (i) = i != index)
+                else
+                  self.indices.push index
+                self.anchor = Some index
+              Gesture.Range ->
+                mut anchor = (self.anchor.filter (fn (a) = order.contains a)) ?? index
+                mut a = (order.position (fn (i) = i == anchor)).unwrap
+                mut b = (order.position (fn (i) = i == index)).unwrap
+                if gesture == Gesture.Range
+                  self.indices.clear
+                self.indices.extend_from_slice order[if (a < b) == true then a else b:(if (a > b) == true then a else b + 1)]
+                self.anchor = Some anchor
+              Gesture.AddRange ->
+                mut anchor = (self.anchor.filter (fn (a) = order.contains a)) ?? index
+                mut a = (order.position (fn (i) = i == anchor)).unwrap
+                mut b = (order.position (fn (i) = i == index)).unwrap
+                if gesture == Gesture.Range
+                  self.indices.clear
+                self.indices.extend_from_slice order[if (a < b) == true then a else b:(if (a > b) == true then a else b + 1)]
+                self.anchor = Some anchor
+        _ -> ()
+    if not _mf2
+      match command
+        Command.Choose(_, _) ->
+          _mf2 = true
+          ()
+        _ -> ()
+    self.indices.retain (fn (i) = i < count)
+    self.indices.sort_unstable
+    self.indices.dedup
+
+  pub def remap inout self old_to_new:Array[Option[i64]] -> ()
+    self.indices = self.indices.filter_map (fn (i) = (old_to_new.get i).flatten)
+    self.indices.sort_unstable
+    self.indices.dedup
+    self.anchor = self.anchor.and_then (fn (i) = (old_to_new.get i).flatten)
+
+

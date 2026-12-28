@@ -114,15 +114,11 @@ def group_album_items albums:Array[String] album_artists:Array[String] artists:A
       gi += 1
 
     if found >= 0
-      mut g = groups[found]
-      g.rows.push row
-      g.numbers.push (row + 1)
-      g.length_secs += dur
-      groups.set found g
+      groups[found].rows.push row
+      groups[found].numbers.push (row + 1)
+      groups[found].length_secs += dur
       if not has_explicit_aa[found]
-        mut ga = group_artists[found]
-        ga.push art
-        group_artists.set found ga
+        group_artists[found].push art
     else
       groups.push (AlbumGroupItem { key: key, album: alb, artist: aa, codec: cod, rows: [row], numbers: [row + 1], length_secs: dur })
       group_keys.push key
@@ -137,8 +133,6 @@ def group_album_items albums:Array[String] album_artists:Array[String] artists:A
   mut fi: i64 = 0
   while fi < groups.length
     if not has_explicit_aa[fi]
-      mut g = groups[fi]
-      g.artist = common_artist group_artists[fi]
-      groups.set fi g
+      groups[fi].artist = common_artist group_artists[fi]
     fi += 1
   groups

@@ -1,0 +1,864 @@
+## Auto-ported from workspace.rs via ben-port v3 (AST-based Rust/cxx-qt/Leptos -> BenLang LLVM 21).
+import json
+import selection
+import sort_policy
+from selection import Command
+from sort_policy import SortRow
+
+@derive(Json)
+struct Saved
+  key: String
+  scope: String
+  playlist_id: i64
+  name: String
+  readonly: bool
+  draft: Draft
+  saved: Array[Row]
+  undo: Array[Draft]
+  redo: Array[Draft]
+  revision: u64
+  loading: Option[u64]
+  saving: Option[PendingSave]
+  error: Option[String]
+  unloaded: bool
+
+
+pub const QUEUE_TAB: String = "queue"
+## The pinned Home tab with the mixes made for the listener. Like the play
+## queue it cannot be closed and can be moved. Hosts without a Home view
+## (mobile) never enable it, so their tab strips are unchanged.
+pub const HOME_TAB: String = "home"
+## The History playlist: every song played, newest first, read from the
+## listening history. Like Favorites (id 0) it is always there and cannot
+## be renamed or deleted; it can be cleared.
+pub const HISTORY_PLAYLIST: i64 = -9000
+## Mixes on the Home tab open as read-only playlist tabs. Their playlist ids
+## are negative and name the mix's slot ("daily-2", "weekly"), so every host
+## can load a mix tab from its id, whatever library scope it uses.
+const MIX_SERIES: Array[(String, i64)] = [("daily-", 1000), ("album-", 2000), ("artist-", 3000)]
+const MIX_SINGLES: Array[(String, i64)] = [("weekly", 9001), ("forgotten", 9002), ("year", 9003), ("new", 9004)]
+pub def mix_playlist_id mix:String -> Option[i64]
+  _ifl0 = MIX_SINGLES.find (fn (_cp0) = _cp0.0 == mix)
+  if (_ifl0.is_some)
+    mut id = ((_ifl0.unwrap)).1
+    return Some (-id)
+  MIX_SERIES.find_map fn (_cp0)
+    mut prefix = _cp0.0
+    mut base = _cp0.1
+    _sp1 = mix
+    _pfx2 = prefix
+    _prs3 = ((if (_sp1.starts_with _pfx2) == true then Some _sp1[_pfx2.length:] else None)?).parse[i64]
+    mut number: i64 = (if (_prs3.is_some) == true then Ok (_prs3.unwrap) else Err "parse error").ok?
+    _tv4 = if (((number >= 1) and (number < 1000))) == true then Some (-(base + number)) else None
+    _tv4
+
+pub def mix_from_playlist_id id_in:i64 -> Option[String]
+  if id_in >= 0
+    return None
+  mut id = -id_in
+  _ifl5 = MIX_SINGLES.find (fn (_cp0) = _cp0.1 == id)
+  if (_ifl5.is_some)
+    mut name = ((_ifl5.unwrap)).0
+    return Some name
+  MIX_SERIES.find_map fn (_cp0)
+    mut prefix = _cp0.0
+    mut base = _cp0.1
+    mut number = id - base
+    _tv6 = if (((number >= 1) and (number < 1000))) == true then Some "$prefix$number" else None
+    _tv6
+
+## The tab key a mix opens under.
+pub def mix_tab_key mix:String -> String
+  "mix:$mix"
+
+@derive(Debug, Default, Eq, Json, FromJson)
+@serde(rename_all = "snake_case")
+pub enum QueueAction
+  PlayNow
+  PlayNext
+  AddToQueue
+
+@derive(Debug, Eq, Json, FromJson)
+pub struct Row
+  id: u64
+  entry: json.Json
+
+@derive(Debug, Default, Json, FromJson)
+struct Draft
+  rows: Array[Row]
+  selected: Array[u64]
+  @serde(default)
+  anchor: Option[u64]
+
+impl Draft
+  pub def default -> Draft
+    Draft
+      rows: []
+      selected: []
+      anchor: None
+  pub def default_val -> Draft = Draft.default
+
+@derive(Debug, Json, FromJson)
+struct PendingSave
+  revision: u64
+  rows: Array[Row]
+  close: bool
+
+@derive(Debug, FromJson)
+struct Tab
+  key: String
+  scope: String
+  playlist_id: i64
+  name: String
+  readonly: bool
+  draft: Draft
+  saved: Array[Row]
+  undo: Array[Draft]
+  redo: Array[Draft]
+  revision: u64
+  loading: Option[u64]
+  saving: Option[PendingSave]
+  error: Option[String]
+  ## Restored without its songs, which load again from the library.
+  @serde(default)
+  unloaded: bool
+
+## A tab without unsaved edits is saved without its songs: they are the
+## library playlist's, and load again when the session is restored. Saving
+## every song of every open tab made each checkpoint megabytes, rebuilt and
+## uploaded on every song change.
+impl Serialize for Tab
+  def serialize[S] self serializer:S -> Result[Ok, Error]
+    mut unloaded = self.unloaded or (self.saving.is_none and (not self.dirty))
+    mut empty = Draft.default_val
+    (Saved self.key self.revision).serialize serializer
+
+impl Tab
+  def dirty self -> bool
+    self.draft.rows != self.saved
+
+  def edit inout self -> Result[(), String]
+    if self.readonly
+      return Err "Favorites is read-only; use the star controls to change it"
+    if self.loading.is_some
+      return Err "The playlist is still loading"
+    self.undo.push self.draft
+    if self.undo.length > 50
+      self.undo.remove 0
+    self.redo.clear
+    self.revision += 1
+    self.error = None
+    Ok ()
+
+  def selected_indices self -> Array[i64]
+    self.draft.rows.enumerate.filter_map (fn (_cp0) = if ((self.draft.selected.contains _cp0.1.id)) == true then Some _cp0.0 else None)
+
+
+@derive(Debug, Json, FromJson)
+pub struct Workspace
+  tabs: Array[Tab]
+  @serde(default)
+  queue_position: i64
+  ## Where the Home tab sits among all tabs; none when the host has no
+  ## Home view.
+  @serde(default)
+  home_position: Option[i64]
+  active: String
+  serial: u64
+  pending_close: Option[String]
+
+impl Workspace
+  pub def default -> Workspace
+    Workspace { tabs: [], queue_position: 0, home_position: None, active: QUEUE_TAB, serial: 0, pending_close: None }
+
+  pub def default_val -> Workspace = Workspace.default
+
+@derive(Debug, Json, FromJson)
+@serde(tag = "op", rename_all = "snake_case")
+pub enum Command
+  Open(key: String, scope: String, playlist_id: i64, name: String, @serde(default) readonly: bool)
+  Loaded(key: String, generation: u64, entries: Array[json.Json])
+  LoadFailed(key: String, generation: u64, error: String)
+  Focus(key: String)
+  ## Load a tab again if it holds no songs because it was restored
+  ## without them or its load failed, without focusing it.
+  Refresh(key: String)
+  ## Move a tab before another tab, or to the end when `before` is null.
+  MoveTab(key: String, before: Option[String])
+  Activate(index: i64)
+  Select(indices: Array[i64])
+  Selection(command: Command)
+  Append(entries: Array[json.Json])
+  AppendTo(key: String, entries: Array[json.Json])
+  Remove
+  Clear
+  Nudge(delta: i32)
+  Move(target: i64)
+  Sort(rows: Array[SortRow], column: String, descending: bool)
+  Undo
+  Redo
+  Reload
+  ## Load a clean tab again, whichever tab is in front: the History
+  ## playlist after new plays, a mix after new mixes. A tab with edits,
+  ## or one loading or saving, is left alone.
+  ReloadTab(key: String)
+  Save
+  Saved(key: String, revision: u64)
+  SaveFailed(key: String, revision: u64, error: String)
+  Close(key: String)
+  ResolveClose(choice: CloseChoice)
+  Queue(action: QueueAction)
+  Renamed(key: String, name: String)
+  Deleted(key: String)
+
+@derive(Debug, Json, FromJson)
+@serde(rename_all = "snake_case")
+pub enum CloseChoice
+  Save
+  Discard
+  Cancel
+
+@derive(Debug, Eq, Json, FromJson)
+@serde(tag = "action", rename_all = "snake_case")
+pub enum Effect
+  None
+  Load(key: String, scope: String, playlist_id: i64, generation: u64)
+  Save(key: String, scope: String, playlist_id: i64, revision: u64, entries: Array[json.Json], expected_entries: Array[json.Json])
+  Queue(mode: QueueAction, entries: Array[json.Json], scope: String, @serde(default) start: i64)
+
+@derive(Debug, Eq, Json)
+pub struct TabSnapshot
+  key: String
+  scope: String
+  playlist_id: i64
+  name: String
+  dirty: bool
+  readonly: bool
+  loading: bool
+  saving: bool
+  count: i64
+
+@derive(Debug, Eq, Json)
+pub struct Snapshot
+  active: String
+  tabs: Array[TabSnapshot]
+  entries: Array[json.Json]
+  selected: Array[i64]
+  current: Option[i64]
+  can_undo: bool
+  can_redo: bool
+  pending_close: Option[String]
+  error: Option[String]
+  actions: Actions
+
+## Presentations render this availability instead of reimplementing eligibility.
+@derive(Debug, Default, Eq, Json)
+pub struct Actions
+  append: bool
+  queue: bool
+  save: bool
+  reload: bool
+  add_play_queue: bool
+  add_queue_selection: bool
+  remove: bool
+  clear: bool
+  move_up: bool
+  move_down: bool
+  undo: bool
+  redo: bool
+  select_all: bool
+  clear_selection: bool
+
+impl Actions
+  pub def default -> Actions
+    Actions
+      append: false
+      queue: false
+      save: false
+      reload: false
+      add_play_queue: false
+      add_queue_selection: false
+      remove: false
+      clear: false
+      move_up: false
+      move_down: false
+      undo: false
+      redo: false
+      select_all: false
+      clear_selection: false
+  pub def default_val -> Actions = Actions.default
+
+impl Actions
+  pub def allows self command:Command -> bool
+    _mv11 = do
+      _ms7 = command
+      mut _mf8 = false
+      mut _mres9: Option[bool] = None
+      if not _mf8
+        match _ms7
+          Command.Queue(_) ->
+            _mf8 = true
+            _mres9 = Some (self.queue)
+          _ -> ()
+      if not _mf8
+        match _ms7
+          Command.Activate(_) ->
+            _mf8 = true
+            _mres9 = Some (self.queue)
+          _ -> ()
+      if not _mf8
+        if (_ms7 == Command.Save)
+          _mf8 = true
+          _mres9 = Some (self.save)
+      if not _mf8
+        if (_ms7 == Command.Reload)
+          _mf8 = true
+          _mres9 = Some (self.reload)
+      if not _mf8
+        match _ms7
+          Command.Append(_) ->
+            _mf8 = true
+            _mres9 = Some (self.append)
+          _ -> ()
+      if not _mf8
+        match _ms7
+          Command.Sort(_, _, _) ->
+            _mf8 = true
+            _mres9 = Some (self.append)
+          _ -> ()
+      if not _mf8
+        if (_ms7 == Command.Remove)
+          _mf8 = true
+          _mres9 = Some (self.remove)
+      if not _mf8
+        match _ms7
+          Command.Move(_) ->
+            _mf8 = true
+            _mres9 = Some (self.remove)
+          _ -> ()
+      if not _mf8
+        if (_ms7 == Command.Clear)
+          _mf8 = true
+          _mres9 = Some (self.clear)
+      if not _mf8
+        match _ms7
+          Command.Nudge(delta) ->
+            _mf8 = true
+            _mres9 = Some (if (delta < 0) == true then self.move_up else self.move_down)
+          _ -> ()
+      if not _mf8
+        if (_ms7 == Command.Undo)
+          _mf8 = true
+          _mres9 = Some (self.undo)
+      if not _mf8
+        if (_ms7 == Command.Redo)
+          _mf8 = true
+          _mres9 = Some (self.redo)
+      if not _mf8
+        match _ms7
+          Command.Selection(_vf10) ->
+            if (_vf10 == selection.Command.Clear)
+              _mf8 = true
+              _mres9 = Some (self.clear_selection)
+          _ -> ()
+      if not _mf8
+        match _ms7
+          Command.Selection(_) ->
+            _mf8 = true
+            _mres9 = Some (self.select_all)
+          _ -> ()
+      if not _mf8
+        match _ms7
+          Command.Select(_) ->
+            _mf8 = true
+            _mres9 = Some (self.select_all)
+          _ -> ()
+      if not _mf8
+        _mf8 = true
+        _mres9 = Some (true)
+      _mres9.unwrap
+    _mv11
+
+
+impl Workspace
+  pub def active self -> String
+    self.active
+
+  pub def active_rows self -> Option[(String, Array[Row])]
+    (self.tabs.find (fn (tab:Tab) = tab.key == self.active)).map (fn (tab:Tab) = (tab.key, tab.draft.rows.as_slice))
+
+  ## Stable draft selection projected into the current row order for views
+  ## that apply gestures to a filtered subset of the playlist.
+  pub def selection self -> Selection
+    _call13 = (self.tabs.find (fn (tab:Tab) = tab.key == self.active)).map fn (tab:Tab)
+      _call12 = tab.draft.anchor.and_then fn (id:u64)
+        tab.draft.rows.position (fn (row) = row.id == id)
+      selection.Selection { indices: tab.selected_indices, anchor: _call12 }
+    _call13 ?? Selection.default_val
+
+  ## The playlist awaiting a Save / Discard / Cancel decision, if any.
+  pub def pending_close self -> Option[String]
+    self.pending_close
+
+  pub def snapshot self -> Snapshot
+    self.snapshot_for 0 0
+
+  ## Every open tab's key and row entries, so hosts can load their song
+  ## info before the tab is shown.
+  pub def tab_entries self -> Array[(String, Array[json.Json])]
+    _call14 = self.tabs.map fn (tab:Tab)
+      (tab.key, tab.draft.rows.map (fn (row:Row) = row.entry))
+    _call14
+
+  pub def snapshot_for self queue_count:i64 queue_selected:i64 -> Snapshot
+    mut active = self.tabs.find (fn (t:Tab) = t.key == self.active)
+    _call15 = active.map fn (tab:Tab)
+      mut ready = tab.loading.is_none and self.pending_close.is_none
+      mut editable = ready and (not tab.readonly)
+      mut selected = tab.selected_indices
+      Actions { append: editable, queue: ready and (not tab.draft.rows.is_empty), save: (editable and tab.dirty) and tab.saving.is_none, reload: (ready and (not tab.dirty)) and tab.saving.is_none, add_play_queue: editable and (queue_count > 0), add_queue_selection: editable and (queue_selected > 0), remove: editable and (not selected.is_empty), clear: editable and (not tab.draft.rows.is_empty), move_up: editable and (selected.any (fn (i) = (i > 0) and (not (selected.contains (i - 1))))), move_down: editable and (selected.any (fn (i) = ((i + 1) < tab.draft.rows.length) and (not (selected.contains (i + 1))))), undo: editable and (not tab.undo.is_empty), redo: editable and (not tab.redo.is_empty), select_all: ready and (not tab.draft.rows.is_empty), clear_selection: ready and (not selected.is_empty) }
+    mut actions = _call15 ?? Actions.default_val
+    mut queue = TabSnapshot { key: QUEUE_TAB, scope: "", playlist_id: -1, name: "Play Queue", dirty: false, readonly: false, loading: false, saving: false, count: 0 }
+    mut home = TabSnapshot { key: HOME_TAB, scope: "", playlist_id: -1, name: "Home", dirty: false, readonly: true, loading: false, saving: false, count: 0 }
+    mut tabs = self.tabs.map (fn (t:Tab) = TabSnapshot { key: t.key, scope: t.scope, playlist_id: t.playlist_id, name: t.name, dirty: t.dirty, readonly: t.readonly, loading: t.loading.is_some, saving: t.saving.is_some, count: t.draft.rows.length })
+    _mn16 = self.queue_position
+    _mn17 = tabs.length
+    tabs.insert (if (_mn16 < _mn17) == true then _mn16 else _mn17) queue
+    if let Some(_ifb18) = self.home_position
+      mut position = _ifb18
+      _mn19 = tabs.length
+      tabs.insert (if (position < _mn19) == true then position else _mn19) home
+    _call20 = active.map fn (t:Tab)
+      t.draft.rows.map (fn (r:Row) = r.entry)
+    Snapshot { current: None, active: self.active, tabs: tabs, entries: _call20 ?? [], selected: (active.map Tab.selected_indices) ?? [], can_undo: active.is_some_and (fn (t:Tab) = not t.undo.is_empty), can_redo: active.is_some_and (fn (t:Tab) = not t.redo.is_empty), pending_close: self.pending_close, error: active.and_then (fn (t:Tab) = t.error), actions: actions }
+
+  ## All presentation adapters enter here, including keyboard shortcuts.
+  ## A disabled action has no effects even if a stale UI event arrives.
+  pub def apply_ui inout self command:Command queue_count:i64 queue_selected:i64 -> Result[Effect, String]
+    if not ((self.snapshot_for queue_count queue_selected).actions.allows command)
+      return Ok Effect.None
+    self.apply command
+
+  pub def restore value:json.Json -> Result[Workspace, String]
+    mut workspace: Workspace = ((Ok value).map_err (fn (e) = e))?
+    workspace.pending_close = None
+    _mn21 = workspace.queue_position
+    _mn22 = workspace.tabs.length
+    workspace.queue_position = if (_mn21 < _mn22) == true then _mn21 else _mn22
+    _call24 = workspace.home_position.map fn (position)
+      _mn23 = workspace.tabs.length + 1
+      if (position < _mn23) == true then position else _mn23
+    workspace.home_position = _call24
+    for _tab in workspace.tabs
+      mut tab = _tab
+      if (tab.draft.rows.is_empty and tab.saved.is_empty) and tab.saving.is_none
+        tab.unloaded = true
+      if tab.loading.take.is_some and (not tab.unloaded)
+        tab.error = Some "Loading was interrupted. Reload this playlist."
+      tab.saving = None
+    if (not (workspace.tabs.any (fn (t:Tab) = t.key == workspace.active))) and (not ((workspace.active == HOME_TAB) and workspace.home_position.is_some))
+      workspace.active = QUEUE_TAB
+    Ok workspace
+
+  ## Load a tab again when it holds no songs because its load failed or
+  ## was cut off (a page reload mid-load restores it empty), so opening or
+  ## focusing it shows the playlist instead of an empty tab. Unsaved edits
+  ## and operations in flight are left alone.
+  def reload_unloaded inout self key:String -> Effect
+    _call25 = self.tabs.any fn (t:Tab)
+      (((((t.key == key) and t.loading.is_none) and t.saving.is_none) and (not t.dirty)) and t.draft.rows.is_empty) and (t.error.is_some or t.unloaded)
+    mut stale = _call25
+    if not stale
+      return Effect.None
+    self.serial += 1
+    mut generation = self.serial
+    _le26 = self.tabs.find (fn (t:Tab) = t.key == key)
+    if _le26.is_none
+      return Effect.None
+    mut tab = (_le26.unwrap)
+    tab.loading = Some generation
+    tab.error = None
+    Effect.Load tab.key tab.scope tab.playlist_id generation
+
+  ## Tabs restored without their songs that are not loading yet.
+  pub def unloaded_tabs self -> Array[String]
+    (self.tabs.filter (fn (t:Tab) = t.unloaded and t.loading.is_none)).map (fn (t:Tab) = t.key)
+
+  def active_mut inout self -> Result[Tab, String]
+    _opt27 = self.tabs.find (fn (t:Tab) = t.key == self.active)
+    _tv28 = if (_opt27.is_some) == true then Ok (_opt27.unwrap) else Err "Choose a saved playlist tab"
+    _tv28
+
+  def rows inout self entries:Array[json.Json] -> Array[Row]
+    _call29 = entries.map fn (entry:json.Json)
+      self.serial += 1
+      Row { id: self.serial, entry: entry }
+    _call29
+
+  def close inout self key:String -> ()
+    if let Some(_ifb30) = self.tabs.position (fn (t) = t.key == key)
+      mut index = _ifb30
+      mut keys = self.tab_keys
+      mut visual = (keys.position (fn (k) = k == key)).unwrap
+      mut neighbor = if (visual > 0) == true then keys[visual - 1] else keys[1]
+      mut neighbor = neighbor
+      mut order = keys
+      order.remove visual
+      self.tabs.remove index
+      self.set_order order
+      if self.active == key
+        self.active = neighbor
+    if self.pending_close == (Some key)
+      self.pending_close = None
+
+  def tab_keys self -> Array[String]
+    mut keys = self.tabs.map (fn (tab:Tab) = tab.key)
+    _mn31 = self.queue_position
+    _mn32 = keys.length
+    keys.insert (if (_mn31 < _mn32) == true then _mn31 else _mn32) QUEUE_TAB
+    if let Some(_ifb33) = self.home_position
+      mut position = _ifb33
+      _mn34 = keys.length
+      keys.insert (if (position < _mn34) == true then position else _mn34) HOME_TAB
+    keys
+
+  ## Take the tab order from `keys`, every key of [`Self::tab_keys`]
+  ## including the queue (and Home when it is shown).
+  def set_order inout self keys:Array[String] -> ()
+    mut keys = keys.to_vec
+    if self.home_position.is_some
+      if let Some(_ifb35) = keys.position (fn (k) = k == HOME_TAB)
+        mut position = _ifb35
+        self.home_position = Some position
+        keys.remove position
+    if let Some(_ifb36) = keys.position (fn (k) = k == QUEUE_TAB)
+      mut position = _ifb36
+      self.queue_position = position
+    self.tabs.sort_by_key fn (tab)
+      (keys.position (fn (k) = k == tab.key)) ?? 9223372036854775807
+
+  ## Show the pinned Home tab, first in the strip unless a saved order
+  ## already places it.
+  pub def enable_home inout self -> ()
+    if self.home_position.is_none
+      self.home_position = Some 0
+
+  pub def home_enabled self -> bool
+    self.home_position.is_some
+
+  def save inout self key:String close:bool -> Result[Effect, String]
+    self.serial += 1
+    mut revision = self.serial
+    _opt37 = self.tabs.find (fn (t:Tab) = t.key == key)
+    mut tab = (if (_opt37.is_some) == true then Ok (_opt37.unwrap) else Err "Playlist tab no longer exists")?
+    if tab.readonly
+      return Err "This playlist is read-only"
+    if tab.loading.is_some
+      return Err "The playlist is still loading"
+    if tab.saving.is_some
+      return Err "A save is already in progress"
+    mut entries = tab.draft.rows.map (fn (r:Row) = r.entry)
+    tab.saving = Some (PendingSave { revision: revision, rows: tab.draft.rows, close: close })
+    tab.error = None
+    mut expected_entries = tab.saved.map (fn (r:Row) = r.entry)
+    Ok (Effect.Save tab.key tab.scope tab.playlist_id revision entries expected_entries)
+
+  pub def apply inout self command:Command -> Result[Effect, String]
+    match command
+      Command.Open(key, scope, playlist_id, name, readonly) ->
+        mut key = key
+        mut scope = scope
+        mut playlist_id = playlist_id
+        mut name = name
+        mut readonly = readonly
+        if ((key == QUEUE_TAB) or (key == HOME_TAB)) or key.is_empty
+          return Err "Invalid playlist tab key"
+        self.active = key
+        if self.tabs.any (fn (t:Tab) = t.key == key)
+          return Ok (self.reload_unloaded key)
+        self.serial += 1
+        mut generation = self.serial
+        self.tabs.push (Tab { key: key, scope: scope, playlist_id: playlist_id, name: name, readonly: readonly or (playlist_id == 0), draft: Draft.default_val, saved: [], undo: [], redo: [], revision: 0, loading: Some generation, saving: None, error: None, unloaded: false })
+        return Ok (Effect.Load key scope playlist_id generation)
+      Command.Loaded(key, generation, entries) ->
+        mut key = key
+        mut generation = generation
+        mut entries = entries
+        if self.tabs.any (fn (t:Tab) = (t.key == key) and (t.loading == (Some generation)))
+          mut rows = self.rows entries
+          mut tab = (self.tabs.find (fn (t:Tab) = t.key == key)).unwrap
+          tab.saved = rows
+          tab.draft = Draft { rows: rows, selected: [], anchor: None }
+          tab.undo.clear
+          tab.redo.clear
+          tab.loading = None
+          tab.error = None
+          tab.unloaded = false
+      Command.LoadFailed(key, generation, error) ->
+        mut key = key
+        mut generation = generation
+        mut error = error
+        if let Some(_ifb38) = self.tabs.find (fn (t:Tab) = (t.key == key) and (t.loading == (Some generation)))
+          mut tab = _ifb38
+          tab.loading = None
+          tab.error = Some error
+          tab.unloaded = false
+      Command.Focus(key) ->
+        mut key = key
+        mut home = (key == HOME_TAB) and self.home_position.is_some
+        if ((key != QUEUE_TAB) and (not home)) and (not (self.tabs.any (fn (t:Tab) = t.key == key)))
+          return Err "Playlist tab no longer exists"
+        self.active = key
+        return Ok (self.reload_unloaded key)
+      Command.Refresh(key) ->
+        mut key = key
+        return Ok (self.reload_unloaded key)
+      Command.MoveTab(key, before) ->
+        mut key = key
+        mut before = before
+        if self.pending_close.is_some
+          return Ok Effect.None
+        mut keys = self.tab_keys
+        _opt39 = keys.position (fn (k) = k == key)
+        mut source = (if (_opt39.is_some) == true then Ok (_opt39.unwrap) else Err "Playlist tab no longer exists")?
+        if before.is_some_and (fn (k) = not (keys.contains k))
+          return Err "Destination tab no longer exists"
+        if before == (Some key)
+          return Ok Effect.None
+        keys.remove source
+        _call40 = before.and_then fn (k)
+          keys.position (fn (v) = v == k)
+        mut target = _call40 ?? keys.length
+        keys.insert target key
+        self.set_order keys
+      Command.Activate(index) ->
+        mut index = index
+        mut tab = self.active_mut?
+        if (index >= tab.draft.rows.length) or tab.loading.is_some
+          return Ok Effect.None
+        mut id = tab.draft.rows[index].id
+        tab.draft.selected = [id]
+        tab.draft.anchor = Some id
+        return self.apply (Command.Queue QueueAction.PlayNow)
+      Command.Select(indices) ->
+        mut indices = indices
+        mut anchor = indices.first
+        return self.apply (Command.Selection (Command.Set { indices: indices, anchor: anchor }))
+      Command.Selection(command) ->
+        mut command = command
+        mut tab = self.active_mut?
+        if tab.loading.is_some
+          return Ok Effect.None
+        _call41 = tab.draft.anchor.and_then fn (id:u64)
+          tab.draft.rows.position (fn (r) = r.id == id)
+        mut selection = selection.Selection { indices: tab.selected_indices, anchor: _call41 }
+        selection.apply command tab.draft.rows.length []
+        tab.draft.anchor = selection.anchor.map (fn (i) = tab.draft.rows[i].id)
+        tab.draft.selected = selection.indices.map (fn (i) = tab.draft.rows[i].id)
+      Command.Append(entries) ->
+        mut entries = entries
+        return self.apply (Command.AppendTo self.active entries)
+      Command.AppendTo(key, entries) ->
+        mut key = key
+        mut entries = entries
+        if entries.is_empty
+          return Ok Effect.None
+        if self.pending_close.is_some
+          return Ok Effect.None
+        _opt42 = self.tabs.find (fn (tab:Tab) = tab.key == key)
+        ((if (_opt42.is_some) == true then Ok (_opt42.unwrap) else Err "Playlist tab no longer exists")?).edit?
+        mut rows = self.rows entries
+        mut tab = (self.tabs.find (fn (tab:Tab) = tab.key == key)).unwrap
+        tab.draft.selected = rows.map (fn (r) = r.id)
+        tab.draft.anchor = rows.first.map (fn (r) = r.id)
+        tab.draft.rows.extend rows
+      Command.Clear ->
+        mut tab = self.active_mut?
+        if not tab.draft.rows.is_empty
+          tab.edit?
+          tab.draft = Draft.default_val
+      Command.Remove ->
+        mut tab = self.active_mut?
+        if tab.draft.selected.is_empty
+          return Ok Effect.None
+        tab.edit?
+        tab.draft.rows.retain (fn (r) = not (tab.draft.selected.contains r.id))
+        tab.draft.selected.clear
+        tab.draft.anchor = None
+      Command.Nudge(delta) ->
+        mut delta = delta
+        mut tab = self.active_mut?
+        mut indices = tab.selected_indices
+        if indices.is_empty or (delta == 0)
+          return Ok Effect.None
+        mut next = tab.draft.rows
+        if delta < 0
+          for i in indices
+            if (i > 0) and (not (tab.draft.selected.contains next[i - 1].id))
+              next.swap i (i - 1)
+        else
+          for i in indices.rev
+            if ((i + 1) < next.length) and (not (tab.draft.selected.contains next[i + 1].id))
+              next.swap i (i + 1)
+        if next != tab.draft.rows
+          tab.edit?
+          tab.draft.rows = next
+      Command.Move(target) ->
+        mut target = target
+        mut tab = self.active_mut?
+        mut indices = tab.selected_indices
+        if indices.is_empty
+          return Ok Effect.None
+        mut order = (0..tab.draft.rows.length).filter (fn (i) = not (indices.contains i))
+        _mn43 = tab.draft.rows.length
+        _ss44 = if (target < _mn43) == true then target else _mn43
+        _ss45 = (indices.filter (fn (i) = i < target)).length
+        _mn46 = if (_ss44 > _ss45) == true then (_ss44 - _ss45) else 0
+        _mn47 = order.length
+        mut slot = if (_mn46 < _mn47) == true then _mn46 else _mn47
+        mut spliced: Array[i64] = []
+        mut oi: i64 = 0
+        while oi < slot
+          spliced.push order[oi]
+          oi += 1
+        for ins_i in indices
+          spliced.push ins_i
+        while oi < order.length
+          spliced.push order[oi]
+          oi += 1
+        order = spliced
+        mut next = order.map (fn (i) = tab.draft.rows[i])
+        if next != tab.draft.rows
+          tab.edit?
+          tab.draft.rows = next
+      Command.Sort(rows, column, descending) ->
+        mut rows = rows
+        mut column = column
+        mut descending = descending
+        mut tab = self.active_mut?
+        if rows.length != tab.draft.rows.length
+          return Err "Playlist changed before sorting"
+        mut order = sort_policy.sorted_rows rows column descending
+        mut next = order.map (fn (i) = tab.draft.rows[i])
+        if next != tab.draft.rows
+          tab.edit?
+          tab.draft.rows = next
+      Command.Undo ->
+        mut redo = command == Command.Redo
+        mut tab = self.active_mut?
+        mut snapshot = if (redo) == true then tab.redo.pop_opt else tab.undo.pop_opt
+        if let Some(_ifb48) = snapshot
+          mut snapshot = _ifb48
+          _mrp49 = tab.draft
+          tab.draft = snapshot
+          mut old = _mrp49
+          if (redo and true)
+            tab.undo.push old
+          else
+            tab.redo.push old
+          tab.revision += 1
+          tab.error = None
+      Command.Redo ->
+        mut redo = command == Command.Redo
+        mut tab = self.active_mut?
+        mut snapshot = if (redo) == true then tab.redo.pop_opt else tab.undo.pop_opt
+        if let Some(_ifb50) = snapshot
+          mut snapshot = _ifb50
+          _mrp51 = tab.draft
+          tab.draft = snapshot
+          mut old = _mrp51
+          if (redo and true)
+            tab.undo.push old
+          else
+            tab.redo.push old
+          tab.revision += 1
+          tab.error = None
+      Command.Reload ->
+        if (self.active_mut?).dirty
+          return Err "Save or undo the draft before reloading"
+        if (self.active_mut?).saving.is_some or (self.active_mut?).loading.is_some
+          return Err "Wait for the playlist operation to finish before reloading"
+        self.serial += 1
+        mut generation = self.serial
+        mut tab = self.active_mut?
+        tab.loading = Some generation
+        tab.error = None
+        return Ok (Effect.Load tab.key tab.scope tab.playlist_id generation)
+      Command.ReloadTab(key) ->
+        mut key = key
+        _call52 = self.tabs.any fn (t:Tab)
+          (((t.key == key) and (not t.dirty)) and t.saving.is_none) and t.loading.is_none
+        mut ready = _call52
+        if not ready
+          return Ok Effect.None
+        self.serial += 1
+        mut generation = self.serial
+        mut tab = (self.tabs.find (fn (t:Tab) = t.key == key)).expect "checked above"
+        tab.loading = Some generation
+        tab.error = None
+        return Ok (Effect.Load tab.key tab.scope tab.playlist_id generation)
+      Command.Save ->
+        return self.save self.active false
+      Command.Saved(key, revision) ->
+        mut key = key
+        mut revision = revision
+        if let Some(_ifb53) = self.tabs.find (fn (t:Tab) = t.key == key)
+          mut tab = _ifb53
+          if tab.saving.is_some_and (fn (s:PendingSave) = s.revision == revision)
+            mut save = tab.saving.take.unwrap
+            tab.saved = save.rows
+            if save.close and (not tab.dirty)
+              self.close key
+      Command.SaveFailed(key, revision, error) ->
+        mut key = key
+        mut revision = revision
+        mut error = error
+        _call54 = self.tabs.find fn (t:Tab)
+          (t.key == key) and (t.saving.is_some_and (fn (s:PendingSave) = s.revision == revision))
+        _ifl55 = _call54
+        if (_ifl55.is_some)
+          mut tab = (_ifl55.unwrap)
+          tab.saving = None
+          tab.error = Some error
+      Command.Close(key) ->
+        mut key = key
+        if (key == QUEUE_TAB) or (key == HOME_TAB)
+          return Ok Effect.None
+        if self.tabs.any (fn (t:Tab) = (t.key == key) and t.dirty)
+          self.pending_close = Some key
+        else
+          self.close key
+      Command.ResolveClose(choice) ->
+        mut choice = choice
+        if let Some(_ifb56) = self.pending_close.take
+          mut key = _ifb56
+          match choice
+            CloseChoice.Cancel ->
+              ()
+            CloseChoice.Discard ->
+              self.close key
+            CloseChoice.Save ->
+              return self.save key true
+      Command.Queue(action) ->
+        mut action = action
+        mut tab = self.active_mut?
+        if tab.loading.is_some
+          return Err "The playlist is still loading"
+        mut start = if ((action == QueueAction.PlayNow) and (tab.draft.selected.length == 1)) == true then (tab.selected_indices.first ?? 0) else 0
+        mut whole = tab.draft.selected.is_empty or ((action == QueueAction.PlayNow) and (tab.draft.selected.length == 1))
+        mut entries = (tab.draft.rows.filter (fn (r:Row) = whole or (tab.draft.selected.contains r.id))).map (fn (r:Row) = r.entry)
+        return Ok (Effect.Queue action entries tab.scope start)
+      Command.Renamed(key, name) ->
+        mut key = key
+        mut name = name
+        if let Some(_ifb57) = self.tabs.find (fn (t:Tab) = t.key == key)
+          mut tab = _ifb57
+          tab.name = name
+      Command.Deleted(key) ->
+        mut key = key
+        if let Some(_ifb58) = self.tabs.find (fn (t:Tab) = t.key == key)
+          mut tab = _ifb58
+          tab.error = Some "This playlist was deleted. Its draft is still available to queue or copy."
+    Ok Effect.None
+
+

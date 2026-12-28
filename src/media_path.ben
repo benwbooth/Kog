@@ -1,0 +1,35 @@
+## Auto-ported from media_path.rs via ben-port v3 (AST-based Rust/cxx-qt/Leptos -> BenLang LLVM 21).
+import path
+import string
+
+const METADATA_LOWER: Array[String] = [".ds_store", "__macosx", ".appledouble", ".lsoverride", ".spotlight-v100", ".trashes", ".fseventsd", ".temporaryitems", "thumbs.db", "ehthumbs.db", "desktop.ini", "\$recycle.bin", "system volume information"]
+
+pub def is_metadata_name name:String -> bool
+  low = name.to_ascii_lower
+  if low.starts_with "._"
+    return true
+  for cand in METADATA_LOWER
+    if low == cand
+      return true
+  false
+
+pub def is_metadata p:Path -> bool
+  norm = p.raw.replace "\\" "/"
+  for part in norm.split "/"
+    if not part.is_empty and (is_metadata_name part)
+      return true
+  false
+
+@test
+def test_skips_metadata_and_descendants_without_hiding_other_dotfiles -> ()
+  for p in ["._song.flac", "Album/._song.mp3", "__MACOSX/Album/song.flac", "Album/.AppleDouble/song", "Album/Thumbs.db", "Album/DESKTOP.INI", ".Spotlight-V100/index", "\$RECYCLE.BIN/song.mp3"]
+    assert (is_metadata (Path { raw: p }))
+  for p in ["Album/song.flac", ".music/song.mp3", "Album/.song.flac", "Album/Thumbs.db.flac", "MACOSX/song.mp3"]
+    assert (not (is_metadata (Path { raw: p })))
+
+test "skips_metadata_and_descendants_without_hiding_other_dotfiles"
+  test_skips_metadata_and_descendants_without_hiding_other_dotfiles
+
+test "skips_metadata_and_descendants_without_hiding_other_dotfiles"
+  test_skips_metadata_and_descendants_without_hiding_other_dotfiles
+

@@ -110,10 +110,17 @@ def stop_audio_proc inout ps:PlayerState -> ()
       libc = ffi.dlopen ""
       fn_kill = ffi.dlsym libc "kill"
       fn_waitpid = ffi.dlsym libc "waitpid"
+      fn_usleep = ffi.dlsym libc "usleep"
       if fn_kill != 0
         _ = ffi.call2 fn_kill ps.playback_pid 15
       if fn_waitpid != 0
-        _ = ffi.call3 fn_waitpid ps.playback_pid 0 0
+        mut reaped = ffi.call3 fn_waitpid ps.playback_pid 0 1
+        if reaped == 0 and fn_usleep != 0
+          _ = ffi.call1 fn_usleep 20000
+          reaped = ffi.call3 fn_waitpid ps.playback_pid 0 1
+        if reaped == 0 and fn_kill != 0
+          _ = ffi.call2 fn_kill ps.playback_pid 9
+          _ = ffi.call3 fn_waitpid ps.playback_pid 0 0
     ps.playback_pid = 0
   ps.active_decoder = "idle"
 

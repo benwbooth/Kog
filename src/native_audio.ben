@@ -78,6 +78,31 @@ def open_native_lib names:Array[String] nix_tokens:Array[String] -> i64
         hs = ffi.dlopen sys_p
         if hs != 0
           return hs
+    if nix_tokens.length > 0 and (fs.path_exists "/ben/store")
+      bentries = fs.list_dir "/ben/store"
+      for ent in bentries
+        mut matched = false
+        for tok in nix_tokens
+          mut clean_tok = tok
+          if clean_tok.starts_with "-"
+            clean_tok = clean_tok[1:]
+          if clean_tok.ends_with "-"
+            clean_tok = clean_tok[0:(clean_tok.length - 1)]
+          if (not clean_tok.is_empty) and (ent.starts_with "${clean_tok}-")
+            matched = true
+            break
+        if matched
+          for nm in names
+            cand = "/ben/store/${ent}/lib/${nm}"
+            if fs.path_exists cand
+              hb = ffi.dlopen cand
+              if hb != 0
+                return hb
+            cand64 = "/ben/store/${ent}/lib64/${nm}"
+            if fs.path_exists cand64
+              hb64 = ffi.dlopen cand64
+              if hb64 != 0
+                return hb64
     if nix_tokens.length > 0 and (fs.path_exists "/nix/store")
       entries = fs.list_dir "/nix/store"
       for ent in entries

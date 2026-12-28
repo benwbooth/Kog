@@ -1,0 +1,525 @@
+## Kog Application State, QML-to-BenUI Tree Bridge, and Canvas Overlay Painter
+## Shared across Desktop GUI, TUI (`ui.render_tui`), and Web Server (`ui.render_html`).
+import json
+import string
+import ui
+import ui_canvas
+import vulkan
+import theme
+import icons
+import library
+import player
+from theme import KogTheme
+from library import Track, Playlist, AlbumGroup, DirEntry
+from player import PlayerState
+
+struct AppState
+  win_w: i64
+  win_h: i64
+  scroll_y: i64
+  sidebar_scroll_y: i64
+  theme_mode: String
+  sidebar_visible: bool
+  files_expanded: bool
+  playlists_expanded: bool
+  mini_mode: bool
+  active_tab: String
+  active_playlist_key: String
+  active_playlist_name: String
+  view_mode: String
+  sort_field: String
+  sort_asc: bool
+  show_menu: bool
+  show_sort_menu: bool
+  modal: String
+  modal_input: String
+  focus_input: String
+  playlist_search: String
+  file_search: String
+  current_dir: String
+  expanded_dirs: Array[String]
+  dir_entries: Array[DirEntry]
+  playlists: Array[Playlist]
+  tracks: Array[Track]
+  albums: Array[AlbumGroup]
+  home_data: json.Json
+  selected_album_idx: i64
+  opened_album_idx: i64
+  selected_track_idx: i64
+  current_track: Track
+  has_current: bool
+  ps: PlayerState
+  insp_mode: String
+  toast_msg: String
+  render_target: String = "gui"
+  tui_folder_mode: bool = false
+  tui_sel_pl: i64 = 0
+  tui_sel_dir: i64 = 0
+  tui_cols: i64 = 104
+  tui_rows: i64 = 24
+
+def _url_safe_seed seed:String -> String
+  s1 = seed.replace " " "%20"
+  s2 = s1.replace "/" "_"
+  s3 = s2.replace "?" "_"
+  s3.replace "#" "_"
+
+def _filtered_tracks st:AppState -> Array[Track]
+  q = st.playlist_search.trim.to_ascii_lower
+  if q.is_empty
+    return st.tracks
+  mut res: Array[Track] = []
+  for t in st.tracks
+    if t.title.to_ascii_lower.contains q or t.artist.to_ascii_lower.contains q or t.album.to_ascii_lower.contains q or t.codec.to_ascii_lower.contains q or t.path.to_ascii_lower.contains q
+      res.push t
+  res
+
+def _default_home_json -> json.Json
+  json.from_entries [
+    ("sections", json.from_array [
+      json.from_entries [
+        ("title", json.from_str "Retro Mixes"),
+        ("mixes", json.from_array [
+          json.from_entries [("title", json.from_str "NES & Famicom"), ("subtitle", json.from_str "8-bit 2A03 classics"), ("codec", json.from_str "NSF"), ("seed", json.from_str "nes")],
+          json.from_entries [("title", json.from_str "FM Synth Arcade"), ("subtitle", json.from_str "YM2151 / OPL3 coins"), ("codec", json.from_str "VGM"), ("seed", json.from_str "yamaha")],
+          json.from_entries [("title", json.from_str "16-Bit Consoles"), ("subtitle", json.from_str "SPC700 & Mega Drive"), ("codec", json.from_str "SPC"), ("seed", json.from_str "snes")],
+          json.from_entries [("title", json.from_str "C64 & Amiga Scene"), ("subtitle", json.from_str "SID & MOD tracker hits"), ("codec", json.from_str "SID"), ("seed", json.from_str "commodore")]
+        ])
+      ]
+    ])
+  ]
+
+def _tracks_to_json st:AppState vis:Array[Track] cap:i64 -> json.Json
+  mut arr: Array[json.Json] = []
+  mut i: i64 = 0
+  for t in vis
+    if i >= cap
+      break
+    is_cur = st.has_current and st.current_track.id == t.id
+    arr.push (json.from_entries [
+      ("idx", json.from_i64 i),
+      ("id", json.from_str t.id),
+      ("title", json.from_str t.title),
+      ("artist", json.from_str t.artist),
+      ("album", json.from_str t.album),
+      ("codec", json.from_str t.codec),
+      ("duration", json.from_i64 t.duration),
+      ("dur_str", json.from_str (theme.format_duration t.duration)),
+      ("starred", json.from_bool t.starred),
+      ("active", json.from_bool is_cur),
+      ("seed", json.from_str "${t.album}:${t.title}")
+    ])
+    i += 1
+  json.from_array arr
+
+def _groups_to_json st:AppState vis:Array[Track] -> json.Json
+  albs = library.group_albums vis
+  mut arr: Array[json.Json] = []
+  mut gi: i64 = 0
+  for ag in albs
+    mut first_idx: i64 = 0
+    mut j: i64 = 0
+    if ag.tracks.length > 0
+      ft_id = ag.tracks[0].id
+      while j < vis.length
+        if vis[j].id == ft_id
+          first_idx = j
+          break
+        j += 1
+    mut tr_arr: Array[json.Json] = []
+    mut k: i64 = 0
+    mut dur_sum: i64 = 0
+    for at in ag.tracks
+      dur_sum += at.duration
+      is_cur = st.has_current and st.current_track.id == at.id
+      tr_arr.push (json.from_entries [
+        ("idx", json.from_i64 k),
+        ("id", json.from_str at.id),
+        ("title", json.from_str at.title),
+        ("artist", json.from_str at.artist),
+        ("album", json.from_str at.album),
+        ("codec", json.from_str at.codec),
+        ("duration", json.from_i64 at.duration),
+        ("dur_str", json.from_str (theme.format_duration at.duration)),
+        ("starred", json.from_bool at.starred),
+        ("active", json.from_bool is_cur),
+        ("seed", json.from_str "${at.album}:${at.title}")
+      ])
+      k += 1
+    arr.push (json.from_entries [
+      ("idx", json.from_i64 gi),
+      ("album", json.from_str ag.title),
+      ("artist", json.from_str ag.subtitle),
+      ("count", json.from_i64 ag.tracks.length),
+      ("dur_str", json.from_str (theme.format_duration dur_sum)),
+      ("seed", json.from_str ag.seed),
+      ("codec", json.from_str ag.codec),
+      ("first_idx", json.from_i64 first_idx),
+      ("active", json.from_bool (st.selected_album_idx == gi)),
+      ("tracks", json.from_array tr_arr)
+    ])
+    gi += 1
+  json.from_array arr
+
+def _playlists_to_json st:AppState -> json.Json
+  mut arr: Array[json.Json] = []
+  for p in st.playlists
+    arr.push (json.from_entries [
+      ("key", json.from_str p.key),
+      ("name", json.from_str p.name),
+      ("count", json.from_i64 p.count),
+      ("selected", json.from_bool (st.active_playlist_key == p.key))
+    ])
+  json.from_array arr
+
+def _dirs_to_json st:AppState -> json.Json
+  mut arr: Array[json.Json] = []
+  mut i: i64 = 0
+  for d in st.dir_entries
+    arr.push (json.from_entries [
+      ("idx", json.from_i64 i),
+      ("name", json.from_str d.name),
+      ("path", json.from_str d.path),
+      ("is_dir", json.from_bool d.is_dir),
+      ("expanded", json.from_bool d.expanded),
+      ("tui_selected", json.from_bool (i == st.tui_sel_dir))
+    ])
+    i += 1
+  json.from_array arr
+
+def _channels_to_json st:AppState rt:Track -> json.Json
+  chs = player.snapshot_channels st.ps rt
+  mut arr: Array[json.Json] = []
+  mut ci: i64 = 0
+  for ch in chs
+    is_solo = st.ps.solo_channel == ci
+    arr.push (json.from_entries [
+      ("name", json.from_str ch.name),
+      ("kind", json.from_str ch.chip),
+      ("muted", json.from_bool ch.muted),
+      ("solo", json.from_bool is_solo),
+      ("vu", json.from_i64 ch.volume_pct),
+      ("midi", json.from_i64 ch.note_midi)
+    ])
+    ci += 1
+  json.from_array arr
+
+def build_tree_into inout tree:UiTree st:AppState -> ()
+  dark = st.theme_mode != "light"
+  th = if dark then theme.dark_theme else theme.light_theme
+  vis = _filtered_tracks st
+  mut rt = library.fallback_tracks[0]
+  if st.has_current
+    rt = st.current_track
+  title_lbl = if st.render_target == "web" then "Kog Web" else "Kog 0.11.4"
+
+  hdr = ui.Row spacing=6 height=36 children=[
+    ui.Label text=title_lbl size=14 bold=true fg=th.text width=100 height=28,
+    ui.Button text="Menu" width=60 height=28 action="ico:application-menu-light:menu:toggle",
+    ui.Button text="Home" width=60 height=28 action="tab:home",
+    ui.Button text="Play Queue" width=90 height=28 action="tab:queue",
+    ui.Button text="Equalizer" width=80 height=28 action="tab:equalizer",
+    ui.Button text="Inspector" width=80 height=28 action="tab:inspector",
+    ui.Button text="Details" width=65 height=28 action="ico:view-list-details-light:mode:details",
+    ui.Button text="Flow" width=55 height=28 action="ico:view-coverflow-light:mode:flow",
+    ui.Button text="Clear" width=55 height=28 action="input:clear_playlist"
+  ]
+
+  mut sb_kids: Array[El] = [ui.Label text="PLAYLISTS" size=12 bold=true fg=th.text_muted height=22]
+  for pl in st.playlists
+    sb_kids.push (ui.Button text="${pl.name} (${pl.count})" width=220 height=26 action="pl:sel:${pl.key}")
+  sb_scroll = ui.Column width=248 children=[
+    ui.Scroll scroll_y=st.sidebar_scroll_y flex=1 children=sb_kids
+  ]
+
+  mut main_kids: Array[El] = []
+  if st.show_menu
+    main_kids.push (ui.Button text="Toggle Theme" width=140 height=28 action="view:theme")
+  if not st.modal.is_empty
+    main_kids.push (ui.Button text="Close" width=90 height=28 action="modal:close")
+  if st.active_tab == "equalizer"
+    main_kids.push (ui.Label text="10-Band Equalizer" size=15 bold=true fg=th.text height=26)
+    main_kids.push (ui.Button text="Flatten" width=90 height=28 action="eq:flat")
+    main_kids.push (ui.Box width=360 height=160 action="eq:canvas")
+  elif st.active_tab == "inspector"
+    main_kids.push (ui.Label text="Channel Inspector" size=15 bold=true fg=th.text height=26)
+    main_kids.push (ui.Row spacing=6 height=30 children=[
+      ui.Button text="Mute 0" width=80 height=28 action="insp:mute:0",
+      ui.Button text="Solo 1" width=80 height=28 action="insp:solo:1",
+      ui.Button text="Roll" width=70 height=28 action="insp:mode:roll",
+      ui.Button text="MML" width=70 height=28 action="insp:mode:mml"
+    ])
+    main_kids.push (ui.Box width=420 height=260 action="insp:roll")
+  elif st.active_tab == "home"
+    main_kids.push (ui.Label text="Home" size=15 bold=true fg=th.text height=26)
+    main_kids.push (ui.Label text="Retro Mixes" size=13 fg=th.text_muted height=22)
+  else
+    main_kids.push (ui.Row spacing=6 height=30 children=[
+      ui.Button text="Sort" width=70 height=28 action="sort:menu",
+      ui.Button text="Dir" width=60 height=28 action="sort:dir",
+      ui.Button text="Prev Album" width=90 height=28 action="album:prev",
+      ui.Button text="Next Album" width=90 height=28 action="album:next"
+    ])
+    if st.show_sort_menu
+      main_kids.push (ui.Button text="Artist" width=100 height=28 action="sort:set:Artist")
+    mut ti: i64 = 0
+    for tr in vis
+      if ti >= 24
+        break
+      main_kids.push (ui.Button text="${tr.title} — ${tr.artist}" width=460 height=26 action="track:play:$ti")
+      ti += 1
+  main_scroll = ui.Scroll flex=1 scroll_y=st.scroll_y children=main_kids
+
+  mut body_kids: Array[El] = []
+  if st.sidebar_visible
+    body_kids.push sb_scroll
+  body_kids.push main_scroll
+  bdy = ui.Row spacing=8 flex=1 children=body_kids
+
+  ftr = ui.Row spacing=8 height=40 children=[
+    ui.Label text="${rt.title} — ${rt.artist}" size=12 fg=th.text width=240 height=24,
+    ui.Button text="Shuffle" width=80 height=28 action="ico:media-playlist-shuffle-light:player:shuffle",
+    ui.Button text="Repeat" width=80 height=28 action="ico:media-playlist-repeat-light:player:repeat",
+    ui.Box width=180 height=24 action="player:seek",
+    ui.Box width=120 height=24 action="player:volume"
+  ]
+
+  root_el = ui.Column spacing=4 children=[hdr, bdy, ftr]
+  ui.build_into tree root_el ui.breeze_theme st.win_w st.win_h
+
+def build_tree st:AppState -> UiTree
+  mut tree = ui.ui_tree_new_pooled ui.breeze_theme
+  build_tree_into tree st
+  tree
+
+## ── Post-Render Custom Vector / SVG / Cover / Slider / EQ / Piano Overlay Pass ─
+
+def _draw_playlist_badge c:i64 n:UiNode key:String dark:bool -> ()
+  r = n.rect
+  if key == "favorites"
+    _ = icons.draw_svg c "star-filled" r.x r.y r.w (ui.rgb 77 159 255) false
+  elif key == "history"
+    _ = icons.draw_svg c (if dark then "history-light" else "history") r.x r.y r.w (ui.rgb 144 156 180) false
+  else
+    nm = if dark then "kog-format-playlist-light" else "kog-format-playlist"
+    col = if dark then (ui.rgb 200 206 218) else (ui.rgb 70 78 96)
+    _ = icons.draw_svg c nm r.x r.y r.w col false
+
+def _draw_icon_node c:i64 n:UiNode st:AppState hovered:String th:KogTheme -> ()
+  r = n.rect
+  rest = n.action[4:]
+  parts = rest.split ":"
+  if parts.length < 1
+    return ()
+  iname = parts[0]
+  mut isz = 16
+  if r.w >= 34
+    isz = 18
+  elif r.w <= 18
+    isz = 13
+  mut ic_col = th.text_muted
+  if iname == "star-filled"
+    ic_col = th.warning
+  elif iname.starts_with "media-playback-start" or iname.starts_with "media-playback-pause"
+    if r.w >= 32
+      if st.theme_mode == "light"
+        ic_col = ui.rgb 255 255 255
+      else
+        ic_col = ui.rgb 13 17 26
+  elif iname.starts_with "media-playlist-shuffle" and st.ps.shuffle_mode != "Off"
+    ic_col = th.accent
+  elif iname.starts_with "media-playlist-repeat" and st.ps.repeat_mode != "Off"
+    ic_col = th.accent
+  elif iname.starts_with "media-playlist-random" and st.ps.radio_active
+    ic_col = th.accent
+  elif hovered == n.action or iname.starts_with "media-skip-backward" or iname.starts_with "media-skip-forward" or iname.starts_with "media-playback-stop"
+    ic_col = th.text
+  ix = r.x + (r.w - isz) / 2
+  iy = r.y + (r.h - isz) / 2
+  _ = icons.draw_svg c iname ix iy isz ic_col false
+
+def render_with_overlays c:i64 tree:UiTree st:AppState hovered:String -> ()
+  ui.render_tree_hovered c tree hovered
+  th = theme.theme_for_mode st.theme_mode
+  dark = st.theme_mode != "light"
+
+  mut has_sb_scroll = false
+  mut sb_srect = Rect { x: 0, y: 0, w: 0, h: 0 }
+  mut has_scroll = false
+  mut srect = Rect { x: 0, y: 0, w: st.win_w, h: st.win_h }
+  mut popup_id: i64 = -1
+  mut sheet_id: i64 = -1
+  for n in tree.nodes
+    if n.kind == "scroll"
+      if st.sidebar_visible and n.rect.x < 10 and n.rect.w <= 260
+        has_sb_scroll = true
+        sb_srect = n.rect
+      else
+        has_scroll = true
+        srect = n.rect
+    elif n.kind == "popup"
+      popup_id = n.id
+    elif n.kind == "sheet" or n.kind == "dialog" or n.kind == "center"
+      sheet_id = n.id
+
+  ## Ambient blue header glow in main workspace matching Qt Main.qml
+  if dark and not st.mini_mode and srect.w > 0
+    gx = srect.x
+    gy = 48
+    gh = 210
+    vulkan.batch_fill_gradient c gx gy srect.w gh 0 22 36 68 42 0 0 0 0 true
+
+  ## Non-scroll chrome / header / player bar overlays
+  for n in tree.nodes
+    r = n.rect
+    if r.w <= 0 or r.h <= 0
+      continue
+    if n.action == "brand:logo"
+      icons.draw_kog_badge c r.x r.y r.w 6
+    elif n.action == "tab:${st.active_tab}" and r.h >= 24
+      ui.ui_fill_rect c (r.x + 6) (r.y + r.h - 2) (r.w - 12) 2 1 109 163 255 255
+    elif n.action == "input:playlist_search" and n.kind == "row"
+      mut bc = th.border
+      if st.focus_input == n.action
+        bc = th.accent
+      ui.ui_stroke_rect c r.x r.y r.w r.h n.radius bc.r bc.g bc.b 255
+    elif n.action == "mode:bar"
+      ui.ui_stroke_rect c r.x r.y r.w r.h n.radius th.border.r th.border.g th.border.b 255
+    elif n.action == "player:cover" and n.kind == "box"
+      if st.has_current and not st.current_track.path.is_empty
+        icons.draw_cover c r.x r.y r.w r.h 8 "${st.current_track.album}:${st.current_track.title}" st.current_track.codec st.current_track.path
+      else
+        icons.draw_kog_badge c (r.x + 14) (r.y + 14) (r.w - 28) 10
+    elif n.action == "player:seek"
+      mut pct: i64 = 0
+      if st.has_current and st.current_track.duration > 0
+        pct = (st.ps.position_sec * 100) / st.current_track.duration
+      icons.draw_slider c r.x r.y r.w r.h pct (hovered == "player:seek") false th
+    elif n.action == "player:volume"
+      mut vpct = st.ps.volume_pct
+      if st.ps.muted
+        vpct = 0
+      icons.draw_slider c r.x r.y r.w r.h vpct (hovered == "player:volume") true th
+    elif n.action.starts_with "ico:"
+      in_sb = has_sb_scroll and r.x >= sb_srect.x and r.x < sb_srect.x + sb_srect.w and r.y >= sb_srect.y and r.y < sb_srect.y + sb_srect.h
+      in_main = has_scroll and r.x >= srect.x and r.y >= srect.y and r.y < srect.y + srect.h
+      if in_sb or in_main
+        continue
+      _draw_icon_node c n st hovered th
+
+  ## Sidebar scrolled overlays clipped inside sb_srect
+  if has_sb_scroll
+    ui.ui_clip_set c sb_srect.x sb_srect.y sb_srect.w sb_srect.h
+    for n in tree.nodes
+      r = n.rect
+      if r.w <= 0 or r.h <= 0
+        continue
+      if r.x >= sb_srect.x + sb_srect.w or r.y + r.h < sb_srect.y or r.y > sb_srect.y + sb_srect.h
+        continue
+      if n.action == "input:file_search" and n.kind == "row"
+        mut bc = th.border
+        if st.focus_input == n.action
+          bc = th.accent
+        ui.ui_stroke_rect c r.x r.y r.w r.h n.radius bc.r bc.g bc.b 255
+      elif n.action.starts_with "plbadge:"
+        _draw_playlist_badge c n n.action[8:] dark
+      elif n.action.starts_with "ico:"
+        _draw_icon_node c n st hovered th
+    ui.ui_clip_clear c
+
+  ## Scrolled content overlays clipped inside srect
+  if has_scroll
+    ui.ui_clip_set c srect.x srect.y srect.w srect.h
+    for n in tree.nodes
+      r = n.rect
+      if r.w <= 0 or r.h <= 0
+        continue
+      if r.x < srect.x or r.y + r.h < srect.y or r.y > srect.y + srect.h
+        continue
+      if n.action.starts_with "albcover:"
+        parts = n.action.split ":"
+        mut aidx: i64 = -1
+        mut fmt = "CHIP"
+        mut seed = n.action
+        if parts.length >= 2
+          aidx = parts[1].to_i64 ?? -1
+        if parts.length >= 3
+          fmt = parts[2]
+        if parts.length >= 4
+          seed = parts[3]
+        mut apath = ""
+        if aidx >= 0 and aidx < st.albums.length and st.albums[aidx].tracks.length > 0
+          apath = st.albums[aidx].tracks[0].path
+        icons.draw_cover c r.x r.y r.w r.h 8 seed fmt apath
+      elif n.action.starts_with "trcover:"
+        parts = n.action.split ":"
+        mut tidx: i64 = -1
+        mut fmt = "CHIP"
+        mut seed = n.action
+        if parts.length >= 2
+          tidx = parts[1].to_i64 ?? -1
+        if parts.length >= 3
+          fmt = parts[2]
+        if parts.length >= 4
+          seed = parts[3]
+        mut tpath = ""
+        if tidx >= 0 and tidx < st.tracks.length
+          tpath = st.tracks[tidx].path
+        icons.draw_cover c r.x r.y r.w r.h 6 seed fmt tpath
+      elif n.action == "eq:canvas"
+        icons.draw_eq_graph c r.x r.y r.w r.h st.ps.eq_bands st.ps.eq_enabled th
+      elif n.action == "insp:roll"
+        mut rt = library.fallback_tracks[0]
+        if st.has_current
+          rt = st.current_track
+        chs = player.snapshot_channels st.ps rt
+        mut vnames: Array[String] = []
+        for ch in chs
+          vnames.push ch.name
+        icons.draw_piano_roll c r.x r.y r.w r.h vnames st.ps.channel_mutes st.ps.solo_channel (st.ps.position_sec * 4 + st.ps.wave_tick) st.ps.playing th
+      elif n.action.starts_with "insp:vu:"
+        parts = n.action.split ":"
+        mut ci: i64 = 0
+        mut vpct: i64 = 0
+        if parts.length >= 4
+          ci = parts[2].to_i64 ?? 0
+          vpct = parts[3].to_i64 ?? 0
+        mut is_m = false
+        if ci >= 0 and ci < st.ps.channel_mutes.length
+          is_m = st.ps.channel_mutes[ci]
+        if st.ps.solo_channel >= 0 and st.ps.solo_channel != ci
+          is_m = true
+        icons.draw_vu_meter c r.x r.y r.w r.h vpct is_m th
+      elif n.action.starts_with "insp:piano:"
+        parts = n.action.split ":"
+        mut ci: i64 = 0
+        mut midi: i64 = 60
+        if parts.length >= 4
+          ci = parts[2].to_i64 ?? 0
+          midi = parts[3].to_i64 ?? 60
+        mut pcol = th.accent2
+        if (ci >= 0 and ci < st.ps.channel_mutes.length and st.ps.channel_mutes[ci]) or (st.ps.solo_channel >= 0 and st.ps.solo_channel != ci)
+          pcol = th.text_faint
+        icons.draw_piano_row c r.x r.y r.w r.h midi pcol
+      elif n.action.starts_with "ico:"
+        _draw_icon_node c n st hovered th
+    ui.ui_clip_clear c
+
+  ## Hairline dividers
+  if not st.mini_mode
+    ui.ui_draw_line c 0 48 st.win_w 48 th.border.r th.border.g th.border.b 255
+    ui.ui_draw_line c 0 (st.win_h - 90) st.win_w (st.win_h - 90) th.border.r th.border.g th.border.b 255
+
+  ## Re-render Hearth/Arbor Popups & Dialogs cleanly on top
+  if popup_id >= 0
+    ui.ui_render_node c tree popup_id
+    if not hovered.is_empty
+      for n in tree.nodes
+        if n.id > popup_id and n.action == hovered
+          rr = n.rect
+          if rr.w > 0 and rr.h > 0
+            ui.ui_fill_rect c rr.x rr.y rr.w rr.h 7 59 130 246 95
+            ui.ui_render_node c tree n.id
+          break
+  if sheet_id >= 0
+    ui.ui_render_node c tree sheet_id

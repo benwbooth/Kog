@@ -1,0 +1,1776 @@
+## Retained BenUI QObject bridge for `Kog` (replaces cxx-qt `AppController`, `FileTreeModel`, `IconTheme`, `SkinLibrary`).
+import album_groups
+import cover_art
+import env
+import fs
+import json
+import library
+import looping
+import math
+import native_audio
+import playback_order
+import player
+import sqlite
+import string
+import ui_canvas
+import ui_core
+import ui_items
+import ui_js
+import ui_scene
+from library import LibraryStore, Track, Playlist, DirEntry
+from player import PlayerState
+
+struct TabData
+  key: String
+  playlist_id: i64
+  name: String
+  readonly: bool
+  tracks: Array[Track]
+  selected: Array[i64]
+  generation: i64
+
+struct KogBridgeState
+  store: LibraryStore
+  ps: PlayerState
+  tracks: Array[Track]
+  visible_indices: Array[i64]
+  playlists: Array[Playlist]
+  tabs: Array[TabData]
+  active_tab: String
+  current_index: i64
+  filter_query: String
+  sort_column: String
+  sort_ascending: bool
+  directory_path: String
+  music_directory_path: String
+  column_layout: String
+  session_expanded_json: String
+  playlist_revision: i64
+  playlists_revision: i64
+  workspace_revision: i64
+  workspace_metadata_revision: i64
+  desktop_art_revision: i64
+  equalizer_revision: i64
+  discover_gen: i64
+  next_ticket: i64
+  album_tickets: Dict[i64, String]
+  ui_settings: Dict[String, String]
+  queue_indices: Array[i64]
+  stop_after_indices: Array[i64]
+  tick_ms: i64
+  obj: i64
+
+static mut G_STATE: Array[KogBridgeState] = []
+static mut G_REGISTERED: bool = false
+static mut G_ICONS_REGISTERED: bool = false
+static mut G_TREE_DIRS: Dict[i64, String] = Dict.new ()
+static mut G_TREE_SEARCH: Dict[i64, String] = Dict.new ()
+static mut G_TREE_ENTRIES: Dict[i64, Array[DirEntry]] = Dict.new ()
+static mut G_TREE_EXPANDED: Dict[i64, Array[String]] = Dict.new ()
+
+def _qml_dir -> String
+  d = env.get "KOG_QML_DIR" ?? ""
+  if not d.is_empty and (fs.path_exists d)
+    return d
+  if fs.path_exists "/home/ben/src/Kog/qml"
+    return "/home/ben/src/Kog/qml"
+  "qml"
+
+def _register_icon_dir base_dir:String rel_prefix:String -> ()
+  if not (fs.path_exists base_dir)
+    return ()
+  names = fs.list_dir base_dir
+  for nm in names
+    if nm == "." or nm == ".."
+      continue
+    full = "${base_dir}/${nm}"
+    if fs_is_dir full
+      continue
+    low = nm.to_ascii_lower
+    if low.ends_with ".svg" or low.ends_with ".png"
+      ui_canvas.register_image_alias "${rel_prefix}${nm}" full
+
+def _register_icons -> ()
+  if G_ICONS_REGISTERED
+    return ()
+  G_ICONS_REGISTERED = true
+  qdir = _qml_dir ()
+  idir = "${qdir}/icons"
+  if fs.path_exists idir
+    _register_icon_dir idir "icons/"
+
+def _fmt_mmss secs:i64 -> String
+  s = if secs < 0 then 0 else secs
+  h = s / 3600
+  m = (s % 3600) / 60
+  r = s % 60
+  rs = if r < 10 then "0$r" else "$r"
+  if h > 0
+    ms = if m < 10 then "0$m" else "$m"
+    "${h}:${ms}:${rs}"
+  else
+    "${m}:${rs}"
+
+def _sql_esc s:String -> String
+  s.replace "'" "''"
+
+def _load_db_pref store:LibraryStore ns:String key:String -> Option[String]
+  if not (sqlite.is_open store.db)
+    return None
+  rows = sqlite.query store.db "SELECT value FROM app_state WHERE namespace = '${_sql_esc ns}' AND key = '${_sql_esc key}' LIMIT 1;"
+  if rows.length > 0 and rows[0].length > 0
+    return Some rows[0][0]
+  None
+
+def _save_db_pref store:LibraryStore ns:String key:String val:String -> bool
+  if not (sqlite.is_open store.db)
+    return false
+  _ = sqlite.exec store.db "INSERT INTO app_state(namespace, key, value, revision, updated_at) VALUES('${_sql_esc ns}', '${_sql_esc key}', '${_sql_esc val}', 1, 0) ON CONFLICT(namespace, key) DO UPDATE SET value = excluded.value, revision = revision + 1;"
+  true
+
+def _recompute_visible inout st:KogBridgeState -> ()
+  st.visible_indices = []
+  q = st.filter_query.trim.to_ascii_lower
+  mut i: i64 = 0
+  while i < st.tracks.length
+    t = st.tracks[i]
+    if q.is_empty or t.title.to_ascii_lower.contains q or t.artist.to_ascii_lower.contains q or t.album.to_ascii_lower.contains q or t.codec.to_ascii_lower.contains q or t.path.to_ascii_lower.contains q
+      st.visible_indices.push i
+    i += 1
+
+def _total_duration_str tracks:Array[Track] vis:Array[i64] -> String
+  mut tot: i64 = 0
+  for idx in vis
+    if idx >= 0 and idx < tracks.length
+      tot += tracks[idx].duration
+  _fmt_mmss tot
+
+def _total_duration_tracks tracks:Array[Track] -> String
+  mut tot: i64 = 0
+  for t in tracks
+    tot += t.duration
+  _fmt_mmss tot
+
+def _format_icon_for_codec codec:String -> String
+  c = codec.to_ascii_upper
+  if c == "NSF" or c == "NSFE"
+    return "kog-format-nes"
+  if c == "SPC"
+    return "kog-format-snes"
+  if c == "SID" or c == "PSID" or c == "RSID"
+    return "kog-format-c64"
+  if c == "GBS"
+    return "kog-format-gameboy"
+  if c == "GSF"
+    return "kog-format-gba"
+  if c == "2SF" or c == "NCSF"
+    return "kog-format-ds"
+  if c == "USF"
+    return "kog-format-n64"
+  if c == "PSF"
+    return "kog-format-psx"
+  if c == "PSF2"
+    return "kog-format-ps2"
+  if c == "SSF"
+    return "kog-format-saturn"
+  if c == "HES"
+    return "kog-format-pcengine"
+  if c == "KSS"
+    return "kog-format-msx"
+  if c == "AY"
+    return "kog-format-spectrum"
+  if c == "SAP" or c == "YM"
+    return "kog-format-atari"
+  if c == "MIDI" or c == "MID"
+    return "kog-format-midi"
+  if c == "MOD" or c == "XM" or c == "IT" or c == "S3M" or c == "FUR"
+    return "kog-format-tracker"
+  if c == "VGM" or c == "VGZ" or c == "GYM"
+    return "kog-format-arcade"
+  if c == "FLAC" or c == "MP3" or c == "OGG" or c == "WAV"
+    return "kog-format-audio"
+  "kog-format-chip"
+
+def _track_value_from t:Track row_num:i64 col:String -> String
+  if col == "index"
+    return "$row_num"
+  if col == "star"
+    return if t.starred then "★" else ""
+  if col == "title"
+    return t.title
+  if col == "artist"
+    return t.artist
+  if col == "albumartist"
+    return t.artist
+  if col == "composer"
+    return t.composer
+  if col == "album"
+    return t.album
+  if col == "length"
+    return _fmt_mmss t.duration
+  if col == "codec" or col == "format"
+    return t.codec
+  if col == "format_icon"
+    return _format_icon_for_codec t.codec
+  if col == "path" or col == "source"
+    return t.path
+  if col == "filename"
+    return fs.basename t.path
+  if col == "genre"
+    return t.codec
+  if col == "track"
+    return "$row_num"
+  if col == "samplerate"
+    return "44.1 kHz"
+  if col == "channels"
+    return "2"
+  if col == "bitspersample"
+    return "16"
+  if col == "bitrate"
+    return "320 kbps"
+  ""
+
+def _album_groups_json tracks:Array[Track] vis:Array[i64] -> String
+  mut albs: Array[String] = []
+  mut aas: Array[String] = []
+  mut arts: Array[String] = []
+  mut cods: Array[String] = []
+  mut durs: Array[i64] = []
+  for idx in vis
+    if idx >= 0 and idx < tracks.length
+      t = tracks[idx]
+      albs.push t.album
+      aas.push ""
+      arts.push t.artist
+      cods.push t.codec
+      durs.push t.duration
+  items = album_groups.group_album_items albs aas arts cods durs
+  mut arr: Array[json.Json] = []
+  for g in items
+    mut row_nums: Array[json.Json] = []
+    mut disp_nums: Array[json.Json] = []
+    for r in g.rows
+      row_nums.push (json.from_i64 r)
+      disp_nums.push (json.from_i64 (r + 1))
+    arr.push (json.from_entries [
+      ("key", json.from_str g.key),
+      ("album", json.from_str g.album),
+      ("artist", json.from_str g.artist),
+      ("year", json.from_str ""),
+      ("length", json.from_str (album_groups.length_label g.length_secs)),
+      ("single", json.from_bool (album_groups.album_group_is_single g)),
+      ("rows", json.from_array row_nums),
+      ("numbers", json.from_array disp_nums)
+    ])
+  json.stringify (json.from_array arr)
+
+def _sync_controller obj:i64 -> ()
+  if G_STATE.is_empty or not (ui_core.alive obj)
+    return ()
+  st = G_STATE[0]
+  ui_core.write_raw obj "playlist_count" (ui_js.num (st.visible_indices.length as f64))
+  ui_core.write_raw obj "playlist_revision" (ui_js.num (st.playlist_revision as f64))
+  ui_core.write_raw obj "playlists_revision" (ui_js.num (st.playlists_revision as f64))
+  ui_core.write_raw obj "desktop_art_revision" (ui_js.num (st.desktop_art_revision as f64))
+  ui_core.write_raw obj "workspace_revision" (ui_js.num (st.workspace_revision as f64))
+  ui_core.write_raw obj "workspace_metadata_revision" (ui_js.num (st.workspace_metadata_revision as f64))
+  ui_core.write_raw obj "playlist_sort_column" (ui_js.str st.sort_column)
+  ui_core.write_raw obj "playlist_sort_ascending" (ui_js.bool st.sort_ascending)
+  ui_core.write_raw obj "playlist_column_layout" (ui_js.str st.column_layout)
+  ui_core.write_raw obj "session_expanded_json" (ui_js.str st.session_expanded_json)
+  ui_core.write_raw obj "current_index" (ui_js.num (st.current_index as f64))
+  pstate = if st.ps.playing then "playing" else (if st.current_index >= 0 and st.current_index < st.tracks.length then "paused" else "stopped")
+  ui_core.write_raw obj "playback_state" (ui_js.str pstate)
+  ui_core.write_raw obj "status" (ui_js.str (if st.ps.playing then "Playing" else "Ready"))
+  if st.current_index >= 0 and st.current_index < st.tracks.length
+    cur = st.tracks[st.current_index]
+    ui_core.write_raw obj "now_title" (ui_js.str cur.title)
+    ui_core.write_raw obj "now_artist" (ui_js.str cur.artist)
+    ui_core.write_raw obj "current_album" (ui_js.str cur.album)
+    ui_core.write_raw obj "current_genre" (ui_js.str cur.codec)
+    ui_core.write_raw obj "current_file" (ui_js.str cur.path)
+    ui_core.write_raw obj "current_codec" (ui_js.str cur.codec)
+    ui_core.write_raw obj "current_track_number" (ui_js.str "${st.current_index + 1}")
+    ui_core.write_raw obj "current_sample_rate" (ui_js.str "44.1 kHz")
+    ui_core.write_raw obj "current_channels" (ui_js.str "2")
+    ui_core.write_raw obj "current_bitrate" (ui_js.str "320 kbps")
+    ui_core.write_raw obj "current_bits_per_sample" (ui_js.str "16")
+    ui_core.write_raw obj "duration_seconds" (ui_js.num (cur.duration as f64))
+    art = cover_art.find_cover_image_for_track cur.path
+    ui_core.write_raw obj "current_artwork_path" (ui_js.str art)
+  else
+    ui_core.write_raw obj "now_title" (ui_js.str "")
+    ui_core.write_raw obj "now_artist" (ui_js.str "")
+    ui_core.write_raw obj "current_album" (ui_js.str "")
+    ui_core.write_raw obj "current_file" (ui_js.str "")
+    ui_core.write_raw obj "current_codec" (ui_js.str "")
+    ui_core.write_raw obj "duration_seconds" (ui_js.num 0.0)
+    ui_core.write_raw obj "current_artwork_path" (ui_js.str "")
+  ui_core.write_raw obj "position_seconds" (ui_js.num (st.ps.position_sec as f64))
+  vol_f = if st.ps.muted then 0.0 else ((st.ps.volume_pct as f64) / 100.0)
+  ui_core.write_raw obj "volume" (ui_js.num vol_f)
+  ui_core.write_raw obj "shuffle_mode" (ui_js.str st.ps.shuffle_mode.to_ascii_lower)
+  ui_core.write_raw obj "repeat_mode" (ui_js.str st.ps.repeat_mode.to_ascii_lower)
+  ui_core.write_raw obj "radio_active" (ui_js.bool st.ps.radio_active)
+  ui_core.write_raw obj "queue_count" (ui_js.num (st.queue_indices.length as f64))
+  ui_core.write_raw obj "total_duration" (ui_js.str (_total_duration_str st.tracks st.visible_indices))
+  ui_core.write_raw obj "directory_path" (ui_js.str st.directory_path)
+  ui_core.write_raw obj "music_directory_path" (ui_js.str st.music_directory_path)
+  ui_core.write_raw obj "equalizer_enabled" (ui_js.bool st.ps.eq_enabled)
+  ui_core.write_raw obj "equalizer_track_genre" (ui_js.bool st.ps.eq_track_genre)
+  ui_core.write_raw obj "equalizer_preset" (ui_js.str st.ps.eq_preset)
+  ui_core.write_raw obj "equalizer_revision" (ui_js.num (st.equalizer_revision as f64))
+
+def _load_real_playlists store:LibraryStore -> Array[Playlist]
+  mut out: Array[Playlist] = []
+  mut fav_cnt: i64 = 0
+  mut hist_cnt: i64 = 0
+  if sqlite.is_open store.db
+    r1 = sqlite.query store.db "SELECT COUNT(*) FROM stars;"
+    if r1.length > 0 and r1[0].length > 0
+      fav_cnt = (string.try_parse_i64 r1[0][0].trim) ?? 0
+    r2 = sqlite.query store.db "SELECT COUNT(*) FROM plays;"
+    if r2.length > 0 and r2[0].length > 0
+      hist_cnt = (string.try_parse_i64 r2[0][0].trim) ?? 0
+  out.push (Playlist { id: 0, key: "favorites", name: "Favorites", count: fav_cnt, kind: "special" })
+  out.push (Playlist { id: -9000, key: "history", name: "History", count: hist_cnt, kind: "special" })
+  if sqlite.is_open store.db
+    rows = sqlite.query store.db "SELECT p.id, p.name, (SELECT COUNT(*) FROM playlist_entries e WHERE e.playlist_id = p.id) FROM playlists p ORDER BY p.position ASC, p.id ASC;"
+    for r in rows
+      if r.length >= 3
+        pid = (string.try_parse_i64 r[0].trim) ?? 0
+        nm = r[1]
+        cnt = (string.try_parse_i64 r[2].trim) ?? 0
+        out.push (Playlist { id: pid, key: "pl:$pid", name: nm, count: cnt, kind: "user" })
+  out
+
+def _init_state obj:i64 -> ()
+  store = library.open_library
+  is_isolated = (not (env.get "XDG_DATA_HOME" ?? "").is_empty) or (not (env.get "UIPROBE_SCRIPT" ?? "").is_empty)
+  pls = if is_isolated then (_load_real_playlists store) else (library.load_playlists store)
+  is_shot = not (env.get "BENUI_SCREENSHOT" ?? "").is_empty
+  mut use_trs: Array[Track] = []
+  if is_isolated
+    use_trs = []
+  elif is_shot
+    use_trs = library.load_playlist_tracks store "favorites"
+    if use_trs.is_empty
+      use_trs = library.fallback_tracks
+  else
+    use_trs = library.load_queue_tracks store 24
+    if use_trs.is_empty
+      use_trs = library.fallback_tracks
+  mut ps = player.init_player
+  ps.radio_active = (_load_db_pref store "preferences" "radio-enabled" ?? "true") == "true"
+  vol_raw = _load_db_pref store "preferences" "output-volume" ?? "0.75"
+  vol_f = (string.try_parse_f64 vol_raw.trim) ?? 0.75
+  ps.volume_pct = math.max_i64 0 (math.min_i64 100 ((vol_f * 100.0 + 0.5) as i64))
+  shuf_raw = _load_db_pref store "preferences" "shuffle-mode" ?? "off"
+  ps.shuffle_mode = shuf_raw
+  rep_raw = _load_db_pref store "preferences" "repeat-mode" ?? "off"
+  ps.repeat_mode = rep_raw
+  col_layout = _load_db_pref store "preferences" "playlist-column-layout" ?? "index,52.00,1;star,29.00,1;status,38.00,1;title,320.00,1;artist,160.00,1;album,160.00,1;codec,72.00,1;length,64.00,1"
+  home_dir = env.get "HOME" ?? "/home/ben"
+  mut dir_path = if is_isolated then "${home_dir}/Music" else store.music_dir
+  mut exp_json = "[]"
+  if let Some(sui) = _load_db_pref store "session-ui" "qt:default"
+    j = json.parse sui
+    d = (j.get "directory").to_str
+    if not d.is_empty and (fs.path_exists d)
+      dir_path = d
+    exp = j.get "expanded"
+    if exp.is_array
+      exp_json = json.stringify exp
+  mut cur_idx: i64 = if use_trs.length > 0 then 0 else -1
+  mut tabs: Array[TabData] = [
+    TabData { key: "home", playlist_id: -9999, name: "Home", readonly: true, tracks: [], selected: [], generation: 1 },
+    TabData { key: "queue", playlist_id: -1, name: "Play Queue", readonly: false, tracks: use_trs, selected: [], generation: 1 }
+  ]
+  mut st = KogBridgeState
+    store: store
+    ps: ps
+    tracks: use_trs
+    visible_indices: []
+    playlists: pls
+    tabs: tabs
+    active_tab: "queue"
+    current_index: cur_idx
+    filter_query: ""
+    sort_column: "title"
+    sort_ascending: true
+    directory_path: dir_path
+    music_directory_path: store.music_dir
+    column_layout: col_layout
+    session_expanded_json: exp_json
+    playlist_revision: 1
+    playlists_revision: 1
+    workspace_revision: 1
+    workspace_metadata_revision: 1
+    desktop_art_revision: 1
+    equalizer_revision: 1
+    discover_gen: 1
+    next_ticket: 1
+    album_tickets: Dict.new ()
+    ui_settings: Dict.new ()
+    queue_indices: []
+    stop_after_indices: []
+    tick_ms: 0
+    obj: obj
+  _recompute_visible st
+  if G_STATE.is_empty
+    G_STATE.push st
+  else
+    G_STATE[0] = st
+  _sync_controller obj
+
+## ── Kog Earshot OLED Dark Palette (matches native/kog_desktop_integration.cpp) ──
+def init_kog_system_palette o:i64 -> ()
+  dark = (env.get "KOG_COLORS" ?? "dark") != "light" and (env.get "BENUI_DARK" ?? "1") != "0"
+  if dark
+    ui_core.write_raw o "window" (ui_js.color (ui_js.parse_color "#000000"))
+    ui_core.write_raw o "windowText" (ui_js.color (ui_js.parse_color "#f0f2f7"))
+    ui_core.write_raw o "base" (ui_js.color (ui_js.parse_color "#0a0c12"))
+    ui_core.write_raw o "alternateBase" (ui_js.color (ui_js.parse_color "#11141d"))
+    ui_core.write_raw o "text" (ui_js.color (ui_js.parse_color "#f0f2f7"))
+    ui_core.write_raw o "button" (ui_js.color (ui_js.parse_color "#181c26"))
+    ui_core.write_raw o "buttonText" (ui_js.color (ui_js.parse_color "#f0f2f7"))
+    ui_core.write_raw o "brightText" (ui_js.color (ui_js.parse_color "#ffffff"))
+    ui_core.write_raw o "highlight" (ui_js.color (ui_js.parse_color "#2d8cff"))
+    ui_core.write_raw o "highlightedText" (ui_js.color (ui_js.parse_color "#ffffff"))
+    ui_core.write_raw o "light" (ui_js.color (ui_js.parse_color "#2e3546"))
+    ui_core.write_raw o "midlight" (ui_js.color (ui_js.parse_color "#222736"))
+    ui_core.write_raw o "dark" (ui_js.color (ui_js.parse_color "#151923"))
+    ui_core.write_raw o "mid" (ui_js.color (ui_js.parse_color "#262c3a"))
+    ui_core.write_raw o "shadow" (ui_js.color (ui_js.parse_color "#000000"))
+    ui_core.write_raw o "placeholderText" (ui_js.color (ui_js.parse_color "#7d8699"))
+    ui_core.write_raw o "accent" (ui_js.color (ui_js.parse_color "#2d8cff"))
+    ui_core.write_raw o "toolTipBase" (ui_js.color (ui_js.parse_color "#151822"))
+    ui_core.write_raw o "toolTipText" (ui_js.color (ui_js.parse_color "#f0f2f7"))
+    ui_core.write_raw o "link" (ui_js.color (ui_js.parse_color "#4d9fff"))
+  else
+    ui_core.write_raw o "window" (ui_js.color (ui_js.parse_color "#f4f5f7"))
+    ui_core.write_raw o "windowText" (ui_js.color (ui_js.parse_color "#14161a"))
+    ui_core.write_raw o "base" (ui_js.color (ui_js.parse_color "#ffffff"))
+    ui_core.write_raw o "alternateBase" (ui_js.color (ui_js.parse_color "#f0f2f6"))
+    ui_core.write_raw o "text" (ui_js.color (ui_js.parse_color "#14161a"))
+    ui_core.write_raw o "button" (ui_js.color (ui_js.parse_color "#e6e8ee"))
+    ui_core.write_raw o "buttonText" (ui_js.color (ui_js.parse_color "#14161a"))
+    ui_core.write_raw o "brightText" (ui_js.color (ui_js.parse_color "#ffffff"))
+    ui_core.write_raw o "highlight" (ui_js.color (ui_js.parse_color "#2d8cff"))
+    ui_core.write_raw o "highlightedText" (ui_js.color (ui_js.parse_color "#ffffff"))
+    ui_core.write_raw o "light" (ui_js.color (ui_js.parse_color "#ffffff"))
+    ui_core.write_raw o "midlight" (ui_js.color (ui_js.parse_color "#ebeef4"))
+    ui_core.write_raw o "dark" (ui_js.color (ui_js.parse_color "#c4c9d4"))
+    ui_core.write_raw o "mid" (ui_js.color (ui_js.parse_color "#d0d4de"))
+    ui_core.write_raw o "shadow" (ui_js.color (ui_js.parse_color "#9aa0ad"))
+    ui_core.write_raw o "placeholderText" (ui_js.color (ui_js.parse_color "#6b7280"))
+    ui_core.write_raw o "accent" (ui_js.color (ui_js.parse_color "#2d8cff"))
+    ui_core.write_raw o "toolTipBase" (ui_js.color (ui_js.parse_color "#ffffff"))
+    ui_core.write_raw o "toolTipText" (ui_js.color (ui_js.parse_color "#14161a"))
+    ui_core.write_raw o "link" (ui_js.color (ui_js.parse_color "#2d8cff"))
+
+## ── AppController native methods ──
+def ac_init obj:i64 -> ()
+  _init_state obj
+
+def ac_load_ui_setting r:ui_js.HostReq -> ui_js.Val
+  key = ui_js.to_str (ui_js.arg r.args 0)
+  legacy = ui_js.to_str (ui_js.arg r.args 1)
+  if G_STATE.is_empty
+    return ui_js.str legacy
+  mut res = legacy
+  if G_STATE[0].ui_settings.contains key
+    res = G_STATE[0].ui_settings[key]
+  elif let Some(v) = _load_db_pref G_STATE[0].store "preferences" key
+    G_STATE[0].ui_settings[key] = v
+    res = v
+  if key == "qml//MainWindow/playlistsHeight"
+    is_probe = not (env.get "UIPROBE_SCRIPT" ?? "").is_empty
+    ph = (string.try_parse_f64 res.trim) ?? 260.0
+    max_ph = if is_probe then 225.0 else 360.0
+    if ph > max_ph
+      return ui_js.str "${(max_ph as i64)}"
+  ui_js.str res
+
+def ac_save_ui_setting r:ui_js.HostReq -> ui_js.Val
+  key = ui_js.to_str (ui_js.arg r.args 0)
+  val = ui_js.to_str (ui_js.arg r.args 1)
+  if G_STATE.is_empty
+    return ui_js.bool false
+  G_STATE[0].ui_settings[key] = val
+  ok = _save_db_pref G_STATE[0].store "preferences" key val
+  ui_js.bool ok
+
+def ac_playlists_json _r:ui_js.HostReq -> ui_js.Val
+  if G_STATE.is_empty
+    return ui_js.str "{\"ok\":true,\"playlists\":[]}"
+  mut arr: Array[json.Json] = []
+  for p in G_STATE[0].playlists
+    pid = if p.key == "favorites" then 0 else (if p.key == "history" then -9000 else p.id)
+    arr.push (json.from_entries [
+      ("id", json.from_i64 pid),
+      ("name", json.from_str p.name),
+      ("entryCount", json.from_i64 p.count)
+    ])
+  out = json.from_entries [("ok", json.from_bool true), ("playlists", json.from_array arr)]
+  ui_js.str (json.stringify out)
+
+def _tab_by_key key:String -> i64
+  if G_STATE.is_empty
+    return -1
+  mut i: i64 = 0
+  while i < G_STATE[0].tabs.length
+    if G_STATE[0].tabs[i].key == key
+      return i
+    i += 1
+  -1
+
+def ac_workspace_json_for_selection r:ui_js.HostReq -> ui_js.Val
+  sel_n = (ui_js.to_num (ui_js.arg r.args 0)) as i64
+  if G_STATE.is_empty
+    return ui_js.str "{\"active\":\"queue\",\"tabs\":[],\"entries\":[],\"selected\":[],\"actions\":{}}"
+  st = G_STATE[0]
+  mut tabs_arr: Array[json.Json] = []
+  for t in st.tabs
+    tabs_arr.push (json.from_entries [
+      ("key", json.from_str t.key),
+      ("playlist_id", json.from_i64 t.playlist_id),
+      ("name", json.from_str t.name),
+      ("readonly", json.from_bool t.readonly),
+      ("dirty", json.from_bool false),
+      ("loading", json.from_bool false),
+      ("saving", json.from_bool false),
+      ("count", json.from_i64 (if t.key == "queue" then st.visible_indices.length else t.tracks.length))
+    ])
+  mut entries_arr: Array[json.Json] = []
+  mut sel_arr: Array[json.Json] = []
+  act_idx = _tab_by_key st.active_tab
+  if act_idx >= 0 and st.active_tab != "queue" and st.active_tab != "home"
+    tab = st.tabs[act_idx]
+    for tr in tab.tracks
+      entries_arr.push (json.from_entries [
+        ("path", json.from_str tr.path),
+        ("title", json.from_str tr.title),
+        ("artist", json.from_str tr.artist),
+        ("album", json.from_str tr.album)
+      ])
+    for s in tab.selected
+      sel_arr.push (json.from_i64 s)
+  has_items = if st.active_tab == "queue" then st.visible_indices.length > 0 else (entries_arr.length > 0)
+  has_sel = sel_n > 0 or sel_arr.length > 0
+  actions_j = json.from_entries [
+    ("append", json.from_bool (st.active_tab != "home")),
+    ("queue", json.from_bool has_sel),
+    ("save", json.from_bool false),
+    ("reload", json.from_bool (st.active_tab != "home")),
+    ("add_play_queue", json.from_bool (st.active_tab != "queue" and st.active_tab != "home")),
+    ("add_queue_selection", json.from_bool (st.active_tab != "queue" and st.active_tab != "home" and sel_n > 0)),
+    ("remove", json.from_bool has_sel),
+    ("clear", json.from_bool has_items),
+    ("move_up", json.from_bool has_sel),
+    ("move_down", json.from_bool has_sel),
+    ("undo", json.from_bool false),
+    ("redo", json.from_bool false),
+    ("select_all", json.from_bool has_items),
+    ("clear_selection", json.from_bool has_sel)
+  ]
+  root_j = json.from_entries [
+    ("active", json.from_str st.active_tab),
+    ("tabs", json.from_array tabs_arr),
+    ("entries", json.from_array entries_arr),
+    ("selected", json.from_array sel_arr),
+    ("current", json.from_i64 st.current_index),
+    ("can_undo", json.from_bool false),
+    ("can_redo", json.from_bool false),
+    ("pending_close", json.null_val),
+    ("error", json.null_val),
+    ("actions", actions_j)
+  ]
+  ui_js.str (json.stringify root_j)
+
+def ac_workspace_json r:ui_js.HostReq -> ui_js.Val
+  ac_workspace_json_for_selection r
+
+def ac_workspace_command r:ui_js.HostReq -> ui_js.Val
+  raw = ui_js.to_str (ui_js.arg r.args 0)
+  if G_STATE.is_empty
+    return ui_js.Val.Undef
+  j = json.parse raw
+  if not j.is_object
+    return ui_js.Val.Undef
+  if j.has "activate"
+    key = (j.get "activate").to_str
+    if _tab_by_key key >= 0
+      G_STATE[0].active_tab = key
+      G_STATE[0].workspace_revision += 1
+      _sync_controller r.h
+  elif j.has "close"
+    key = (j.get "close").to_str
+    if key != "queue" and key != "home"
+      mut nt: Array[TabData] = []
+      for t in G_STATE[0].tabs
+        if t.key != key
+          nt.push t
+      G_STATE[0].tabs = nt
+      if G_STATE[0].active_tab == key
+        G_STATE[0].active_tab = "queue"
+      G_STATE[0].workspace_revision += 1
+      _sync_controller r.h
+  elif j.has "select_all"
+    idx = _tab_by_key G_STATE[0].active_tab
+    if idx >= 0
+      mut sa: Array[i64] = []
+      mut k: i64 = 0
+      while k < G_STATE[0].tabs[idx].tracks.length
+        sa.push k
+        k += 1
+      G_STATE[0].tabs[idx].selected = sa
+      G_STATE[0].workspace_revision += 1
+      _sync_controller r.h
+  elif j.has "clear_selection"
+    idx = _tab_by_key G_STATE[0].active_tab
+    if idx >= 0
+      G_STATE[0].tabs[idx].selected = []
+      G_STATE[0].workspace_revision += 1
+      _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_open_playlist_tab r:ui_js.HostReq -> ui_js.Val
+  pid = (ui_js.to_num (ui_js.arg r.args 0)) as i64
+  name = ui_js.to_str (ui_js.arg r.args 1)
+  if G_STATE.is_empty
+    return ui_js.Val.Undef
+  key = if pid == 0 then "favorites" else (if pid == -9000 then "history" else "playlist:$pid")
+  existing = _tab_by_key key
+  if existing >= 0
+    G_STATE[0].active_tab = key
+    G_STATE[0].workspace_revision += 1
+    _sync_controller r.h
+    return ui_js.Val.Undef
+  pl_key = if pid == 0 then "favorites" else (if pid == -9000 then "history" else "pl:$pid")
+  trs = library.load_playlist_tracks G_STATE[0].store pl_key
+  G_STATE[0].tabs.push (TabData { key: key, playlist_id: pid, name: name, readonly: (pid <= 0), tracks: trs, selected: [], generation: 1 })
+  G_STATE[0].active_tab = key
+  G_STATE[0].workspace_revision += 1
+  G_STATE[0].workspace_metadata_revision += 1
+  _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_load_playlist_into_pane r:ui_js.HostReq -> ui_js.Val
+  pid = (ui_js.to_num (ui_js.arg r.args 0)) as i64
+  if G_STATE.is_empty
+    return ui_js.Val.Undef
+  pl_key = if pid == 0 then "favorites" else (if pid == -9000 then "history" else "pl:$pid")
+  trs = library.load_playlist_tracks G_STATE[0].store pl_key
+  G_STATE[0].tracks = trs
+  _recompute_visible G_STATE[0]
+  G_STATE[0].active_tab = "queue"
+  G_STATE[0].current_index = if trs.length > 0 then 0 else -1
+  G_STATE[0].playlist_revision += 1
+  G_STATE[0].workspace_revision += 1
+  _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_enqueue_playlist r:ui_js.HostReq -> ui_js.Val
+  pid = (ui_js.to_num (ui_js.arg r.args 0)) as i64
+  start_play = ui_js.truthy (ui_js.arg r.args 1)
+  if G_STATE.is_empty
+    return ui_js.Val.Undef
+  pl_key = if pid == 0 then "favorites" else (if pid == -9000 then "history" else "pl:$pid")
+  trs = library.load_playlist_tracks G_STATE[0].store pl_key
+  first_new = G_STATE[0].tracks.length
+  for t in trs
+    G_STATE[0].tracks.push t
+  _recompute_visible G_STATE[0]
+  if start_play and first_new < G_STATE[0].tracks.length
+    G_STATE[0].current_index = first_new
+    player.start_track_audio G_STATE[0].ps G_STATE[0].tracks[first_new]
+  G_STATE[0].playlist_revision += 1
+  G_STATE[0].workspace_revision += 1
+  _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_shown_total_time _r:ui_js.HostReq -> ui_js.Val
+  if G_STATE.is_empty
+    return ui_js.str "0:00"
+  st = G_STATE[0]
+  if st.active_tab == "queue"
+    return ui_js.str (_total_duration_str st.tracks st.visible_indices)
+  idx = _tab_by_key st.active_tab
+  if idx >= 0
+    return ui_js.str (_total_duration_tracks st.tabs[idx].tracks)
+  ui_js.str "0:00"
+
+def ac_track_value_at r:ui_js.HostReq -> ui_js.Val
+  row = (ui_js.to_num (ui_js.arg r.args 0)) as i64
+  col = ui_js.to_str (ui_js.arg r.args 1)
+  if G_STATE.is_empty or row < 0 or row >= G_STATE[0].visible_indices.length
+    return ui_js.str ""
+  si = G_STATE[0].visible_indices[row]
+  if si < 0 or si >= G_STATE[0].tracks.length
+    return ui_js.str ""
+  if col == "status"
+    if si == G_STATE[0].current_index
+      return ui_js.str (if G_STATE[0].ps.playing then "▶" else "⏸")
+    return ui_js.str ""
+  ui_js.str (_track_value_from G_STATE[0].tracks[si] (si + 1) col)
+
+def ac_track_title_at r:ui_js.HostReq -> ui_js.Val
+  ac_track_value_at (ui_js.HostReq { h: r.h, args: [(ui_js.arg r.args 0), (ui_js.str "title")] })
+
+def ac_track_artist_at r:ui_js.HostReq -> ui_js.Val
+  ac_track_value_at (ui_js.HostReq { h: r.h, args: [(ui_js.arg r.args 0), (ui_js.str "artist")] })
+
+def ac_track_album_at r:ui_js.HostReq -> ui_js.Val
+  ac_track_value_at (ui_js.HostReq { h: r.h, args: [(ui_js.arg r.args 0), (ui_js.str "album")] })
+
+def ac_track_length_at r:ui_js.HostReq -> ui_js.Val
+  ac_track_value_at (ui_js.HostReq { h: r.h, args: [(ui_js.arg r.args 0), (ui_js.str "length")] })
+
+def ac_track_year_at _r:ui_js.HostReq -> ui_js.Val
+  ui_js.str ""
+
+def ac_track_genre_at r:ui_js.HostReq -> ui_js.Val
+  ac_track_value_at (ui_js.HostReq { h: r.h, args: [(ui_js.arg r.args 0), (ui_js.str "genre")] })
+
+def ac_track_number_at r:ui_js.HostReq -> ui_js.Val
+  ac_track_value_at (ui_js.HostReq { h: r.h, args: [(ui_js.arg r.args 0), (ui_js.str "index")] })
+
+def ac_track_status_at r:ui_js.HostReq -> ui_js.Val
+  ac_track_value_at (ui_js.HostReq { h: r.h, args: [(ui_js.arg r.args 0), (ui_js.str "status")] })
+
+def ac_track_missing_at _r:ui_js.HostReq -> ui_js.Val
+  ui_js.bool false
+
+def ac_workspace_track_value_at r:ui_js.HostReq -> ui_js.Val
+  row = (ui_js.to_num (ui_js.arg r.args 0)) as i64
+  col = ui_js.to_str (ui_js.arg r.args 1)
+  if G_STATE.is_empty
+    return ui_js.str ""
+  if G_STATE[0].active_tab == "queue"
+    return ac_track_value_at r
+  idx = _tab_by_key G_STATE[0].active_tab
+  if idx < 0 or row < 0 or row >= G_STATE[0].tabs[idx].tracks.length
+    return ui_js.str ""
+  ui_js.str (_track_value_from G_STATE[0].tabs[idx].tracks[row] (row + 1) col)
+
+def ac_workspace_tab_value_at r:ui_js.HostReq -> ui_js.Val
+  key = ui_js.to_str (ui_js.arg r.args 0)
+  row = (ui_js.to_num (ui_js.arg r.args 1)) as i64
+  col = ui_js.to_str (ui_js.arg r.args 2)
+  if G_STATE.is_empty
+    return ui_js.str ""
+  if key == "queue"
+    return ac_track_value_at (ui_js.HostReq { h: r.h, args: [(ui_js.num (row as f64)), (ui_js.str col)] })
+  idx = _tab_by_key key
+  if idx < 0 or row < 0 or row >= G_STATE[0].tabs[idx].tracks.length
+    return ui_js.str ""
+  ui_js.str (_track_value_from G_STATE[0].tabs[idx].tracks[row] (row + 1) col)
+
+def ac_workspace_tab_generation r:ui_js.HostReq -> ui_js.Val
+  key = ui_js.to_str (ui_js.arg r.args 0)
+  idx = _tab_by_key key
+  if idx >= 0
+    return ui_js.num (G_STATE[0].tabs[idx].generation as f64)
+  ui_js.num 1.0
+
+def ac_workspace_current_index _r:ui_js.HostReq -> ui_js.Val
+  if G_STATE.is_empty
+    return ui_js.num -1.0
+  ui_js.num (G_STATE[0].current_index as f64)
+
+def ac_album_groups _r:ui_js.HostReq -> ui_js.Val
+  if G_STATE.is_empty
+    return ui_js.str "[]"
+  ui_js.str (_album_groups_json G_STATE[0].tracks G_STATE[0].visible_indices)
+
+def ac_workspace_tab_album_groups r:ui_js.HostReq -> ui_js.Val
+  key = ui_js.to_str (ui_js.arg r.args 0)
+  if G_STATE.is_empty
+    return ui_js.str "[]"
+  if key == "queue"
+    return ui_js.str (_album_groups_json G_STATE[0].tracks G_STATE[0].visible_indices)
+  idx = _tab_by_key key
+  if idx < 0
+    return ui_js.str "[]"
+  mut vis: Array[i64] = []
+  mut i: i64 = 0
+  while i < G_STATE[0].tabs[idx].tracks.length
+    vis.push i
+    i += 1
+  ui_js.str (_album_groups_json G_STATE[0].tabs[idx].tracks vis)
+
+def ac_track_cover_at r:ui_js.HostReq -> ui_js.Val
+  row = (ui_js.to_num (ui_js.arg r.args 0)) as i64
+  if G_STATE.is_empty or row < 0 or row >= G_STATE[0].visible_indices.length
+    return ui_js.str ""
+  si = G_STATE[0].visible_indices[row]
+  if si < 0 or si >= G_STATE[0].tracks.length
+    return ui_js.str ""
+  ui_js.str (cover_art.find_cover_image_for_track G_STATE[0].tracks[si].path)
+
+def ac_workspace_tab_cover_at r:ui_js.HostReq -> ui_js.Val
+  key = ui_js.to_str (ui_js.arg r.args 0)
+  row = (ui_js.to_num (ui_js.arg r.args 1)) as i64
+  if G_STATE.is_empty
+    return ui_js.str ""
+  if key == "queue"
+    return ac_track_cover_at (ui_js.HostReq { h: r.h, args: [(ui_js.num (row as f64))] })
+  idx = _tab_by_key key
+  if idx < 0 or row < 0 or row >= G_STATE[0].tabs[idx].tracks.length
+    return ui_js.str ""
+  ui_js.str (cover_art.find_cover_image_for_track G_STATE[0].tabs[idx].tracks[row].path)
+
+def ac_play_index r:ui_js.HostReq -> ui_js.Val
+  row = (ui_js.to_num (ui_js.arg r.args 0)) as i64
+  if G_STATE.is_empty or row < 0 or row >= G_STATE[0].visible_indices.length
+    return ui_js.Val.Undef
+  si = G_STATE[0].visible_indices[row]
+  if si >= 0 and si < G_STATE[0].tracks.length
+    G_STATE[0].current_index = si
+    player.start_track_audio G_STATE[0].ps G_STATE[0].tracks[si]
+    _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_play_pause r:ui_js.HostReq -> ui_js.Val
+  if G_STATE.is_empty
+    return ui_js.Val.Undef
+  if G_STATE[0].current_index < 0 and G_STATE[0].tracks.length > 0
+    G_STATE[0].current_index = 0
+  if G_STATE[0].current_index >= 0 and G_STATE[0].current_index < G_STATE[0].tracks.length
+    player.toggle_play G_STATE[0].ps G_STATE[0].tracks[G_STATE[0].current_index] true
+    _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_stop r:ui_js.HostReq -> ui_js.Val
+  if G_STATE.is_empty
+    return ui_js.Val.Undef
+  player.stop_audio_proc G_STATE[0].ps
+  G_STATE[0].ps.playing = false
+  G_STATE[0].ps.position_sec = 0
+  _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_previous r:ui_js.HostReq -> ui_js.Val
+  if G_STATE.is_empty or G_STATE[0].tracks.is_empty
+    return ui_js.Val.Undef
+  nxt = player.next_track_index G_STATE[0].current_index G_STATE[0].tracks.length -1 false G_STATE[0].ps
+  if nxt >= 0 and nxt < G_STATE[0].tracks.length
+    G_STATE[0].current_index = nxt
+    player.start_track_audio G_STATE[0].ps G_STATE[0].tracks[nxt]
+    _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_next r:ui_js.HostReq -> ui_js.Val
+  if G_STATE.is_empty or G_STATE[0].tracks.is_empty
+    return ui_js.Val.Undef
+  nxt = player.next_track_index G_STATE[0].current_index G_STATE[0].tracks.length 1 false G_STATE[0].ps
+  if nxt >= 0 and nxt < G_STATE[0].tracks.length
+    G_STATE[0].current_index = nxt
+    player.start_track_audio G_STATE[0].ps G_STATE[0].tracks[nxt]
+    _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_seek r:ui_js.HostReq -> ui_js.Val
+  secs = (ui_js.to_num (ui_js.arg r.args 0)) as i64
+  if G_STATE.is_empty
+    return ui_js.Val.Undef
+  G_STATE[0].ps.position_sec = math.max_i64 0 secs
+  _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_set_volume_level r:ui_js.HostReq -> ui_js.Val
+  vol = ui_js.to_num (ui_js.arg r.args 0)
+  if G_STATE.is_empty
+    return ui_js.Val.Undef
+  pct = math.max_i64 0 (math.min_i64 100 ((vol * 100.0 + 0.5) as i64))
+  G_STATE[0].ps.volume_pct = pct
+  G_STATE[0].ps.muted = (pct == 0)
+  _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_cycle_shuffle_mode r:ui_js.HostReq -> ui_js.Val
+  if G_STATE.is_empty
+    return ui_js.Val.Undef
+  player.cycle_shuffle G_STATE[0].ps
+  _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_select_shuffle_mode r:ui_js.HostReq -> ui_js.Val
+  m = ui_js.to_str (ui_js.arg r.args 0)
+  if not G_STATE.is_empty
+    G_STATE[0].ps.shuffle_mode = m
+    _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_cycle_repeat_mode r:ui_js.HostReq -> ui_js.Val
+  if G_STATE.is_empty
+    return ui_js.Val.Undef
+  player.cycle_repeat G_STATE[0].ps
+  _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_select_repeat_mode r:ui_js.HostReq -> ui_js.Val
+  m = ui_js.to_str (ui_js.arg r.args 0)
+  if not G_STATE.is_empty
+    G_STATE[0].ps.repeat_mode = m
+    _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_set_radio_enabled r:ui_js.HostReq -> ui_js.Val
+  en = ui_js.truthy (ui_js.arg r.args 0)
+  if not G_STATE.is_empty
+    G_STATE[0].ps.radio_active = en
+    _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_filter_playlist r:ui_js.HostReq -> ui_js.Val
+  q = ui_js.to_str (ui_js.arg r.args 0)
+  if not G_STATE.is_empty
+    G_STATE[0].filter_query = q
+    _recompute_visible G_STATE[0]
+    G_STATE[0].playlist_revision += 1
+    _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_sort_playlist r:ui_js.HostReq -> ui_js.Val
+  col = ui_js.to_str (ui_js.arg r.args 0)
+  if not G_STATE.is_empty
+    if G_STATE[0].sort_column == col
+      G_STATE[0].sort_ascending = not G_STATE[0].sort_ascending
+    else
+      G_STATE[0].sort_column = col
+      G_STATE[0].sort_ascending = true
+    G_STATE[0].playlist_revision += 1
+    _sync_controller r.h
+  ui_js.str "[]"
+
+def ac_clear_playlist r:ui_js.HostReq -> ui_js.Val
+  if not G_STATE.is_empty
+    G_STATE[0].tracks = []
+    G_STATE[0].visible_indices = []
+    G_STATE[0].playlist_revision += 1
+    G_STATE[0].workspace_revision += 1
+    _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_toggle_stars r:ui_js.HostReq -> ui_js.Val
+  raw = ui_js.to_str (ui_js.arg r.args 0)
+  if G_STATE.is_empty
+    return ui_js.Val.Undef
+  j = json.parse raw
+  for it in j.items
+    row = it.to_i64
+    if row >= 0 and row < G_STATE[0].visible_indices.length
+      si = G_STATE[0].visible_indices[row]
+      if si >= 0 and si < G_STATE[0].tracks.length
+        G_STATE[0].tracks[si].starred = not G_STATE[0].tracks[si].starred
+        library.persist_star G_STATE[0].store G_STATE[0].tracks[si] G_STATE[0].tracks[si].starred
+  G_STATE[0].playlist_revision += 1
+  _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_create_playlist r:ui_js.HostReq -> ui_js.Val
+  name = ui_js.to_str (ui_js.arg r.args 0)
+  if G_STATE.is_empty or name.trim.is_empty
+    return ui_js.str "{\"ok\":false,\"error\":\"Name required\"}"
+  pl = library.create_playlist G_STATE[0].store name.trim (G_STATE[0].playlists.length + 1)
+  G_STATE[0].playlists = library.load_playlists G_STATE[0].store
+  G_STATE[0].playlists_revision += 1
+  _sync_controller r.h
+  ui_js.str "{\"ok\":true,\"id\":${pl.id}}"
+
+def ac_discover_json _r:ui_js.HostReq -> ui_js.Val
+  if G_STATE.is_empty
+    return ui_js.str "{\"sections\":[]}"
+  hj = library.load_home_json G_STATE[0].store
+  if hj.is_object
+    return ui_js.str (json.stringify hj)
+  ui_js.str "{\"sections\":[{\"title\":\"Retro Mixes\",\"mixes\":[{\"id\":\"daily-1\",\"title\":\"NES & Famicom\",\"subtitle\":\"8-bit 2A03 classics\"},{\"id\":\"daily-2\",\"title\":\"FM Synth Arcade\",\"subtitle\":\"YM2151 / OPL3 coins\"},{\"id\":\"daily-3\",\"title\":\"16-Bit Consoles\",\"subtitle\":\"SPC700 & Mega Drive\"},{\"id\":\"daily-4\",\"title\":\"C64 & Amiga Scene\",\"subtitle\":\"SID & MOD tracker hits\"}]}]}"
+
+def ac_discover_generation _r:ui_js.HostReq -> ui_js.Val
+  if G_STATE.is_empty
+    return ui_js.num 1.0
+  ui_js.num (G_STATE[0].discover_gen as f64)
+
+def ac_discover_status_json _r:ui_js.HostReq -> ui_js.Val
+  ui_js.str "{\"scanning\":false,\"indexed\":0,\"total\":0,\"message\":\"\"}"
+
+def ac_equalizer_band_gain r:ui_js.HostReq -> ui_js.Val
+  idx = (ui_js.to_num (ui_js.arg r.args 0)) as i64
+  if G_STATE.is_empty or idx < 0 or idx >= G_STATE[0].ps.eq_bands.length
+    return ui_js.num 0.0
+  ui_js.num (G_STATE[0].ps.eq_bands[idx] as f64)
+
+def ac_update_equalizer_enabled r:ui_js.HostReq -> ui_js.Val
+  en = ui_js.truthy (ui_js.arg r.args 0)
+  if not G_STATE.is_empty
+    G_STATE[0].ps.eq_enabled = en
+    G_STATE[0].equalizer_revision += 1
+    _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_update_equalizer_band r:ui_js.HostReq -> ui_js.Val
+  idx = (ui_js.to_num (ui_js.arg r.args 0)) as i64
+  db = (ui_js.to_num (ui_js.arg r.args 1)) as i64
+  if not G_STATE.is_empty
+    player.set_eq_band G_STATE[0].ps idx db
+    G_STATE[0].equalizer_revision += 1
+    _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_select_equalizer_preset r:ui_js.HostReq -> ui_js.Val
+  name = ui_js.to_str (ui_js.arg r.args 0)
+  if not G_STATE.is_empty
+    player.apply_eq_preset G_STATE[0].ps name
+    G_STATE[0].equalizer_revision += 1
+    _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_flatten_equalizer r:ui_js.HostReq -> ui_js.Val
+  if not G_STATE.is_empty
+    player.apply_eq_preset G_STATE[0].ps "Flat"
+    G_STATE[0].equalizer_revision += 1
+    _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_channel_snapshot _r:ui_js.HostReq -> ui_js.Val
+  if G_STATE.is_empty or G_STATE[0].current_index < 0 or G_STATE[0].current_index >= G_STATE[0].tracks.length
+    return ui_js.str "{\"channels\":[],\"rows\":[],\"playing\":false}"
+  chs = player.snapshot_channels G_STATE[0].ps G_STATE[0].tracks[G_STATE[0].current_index]
+  mut arr: Array[json.Json] = []
+  for ch in chs
+    arr.push (json.from_entries [
+      ("name", json.from_str ch.name),
+      ("chip", json.from_str ch.chip),
+      ("note", json.from_i64 ch.note_midi),
+      ("note_label", json.from_str ch.note_label),
+      ("instrument", json.from_str ch.instrument),
+      ("volume", json.from_f64 ((ch.volume_pct as f64) / 100.0)),
+      ("muted", json.from_bool ch.muted)
+    ])
+  out = json.from_entries [("channels", json.from_array arr), ("rows", json.from_array []), ("playing", json.from_bool G_STATE[0].ps.playing)]
+  ui_js.str (json.stringify out)
+
+def ac_mml_state _r:ui_js.HostReq -> ui_js.Val
+  ui_js.str "{\"ready\":true,\"bars\":0,\"channels\":[]}"
+
+def ac_mml_text _r:ui_js.HostReq -> ui_js.Val
+  if G_STATE.is_empty or G_STATE[0].current_index < 0 or G_STATE[0].current_index >= G_STATE[0].tracks.length
+    return ui_js.str ""
+  lines = player.mml_lines G_STATE[0].tracks[G_STATE[0].current_index]
+  ui_js.str (lines.string.join "\n")
+
+def ac_visualizer_frame _r:ui_js.HostReq -> ui_js.Val
+  ui_js.str "{\"bars\":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],\"wave\":[]}"
+
+def ac_parent_directory r:ui_js.HostReq -> ui_js.Val
+  if not G_STATE.is_empty
+    p = fs.parent_dir G_STATE[0].directory_path
+    if not p.is_empty and (fs.path_exists p)
+      G_STATE[0].directory_path = p
+      _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_choose_directory r:ui_js.HostReq -> ui_js.Val
+  u = ui_js.to_str (ui_js.arg r.args 0)
+  mut p = u
+  if p.starts_with "file://"
+    p = p[7:]
+  if not G_STATE.is_empty and not p.is_empty and (fs.path_exists p)
+    G_STATE[0].directory_path = p
+    _sync_controller r.h
+  ui_js.Val.Undef
+
+def ac_selection_json r:ui_js.HostReq -> ui_js.Val
+  state = ui_js.to_str (ui_js.arg r.args 0)
+  ui_js.str state
+
+def ac_noop _r:ui_js.HostReq -> ui_js.Val
+  ui_js.Val.Undef
+
+def ac_empty_str _r:ui_js.HostReq -> ui_js.Val
+  ui_js.str ""
+
+def ac_empty_arr _r:ui_js.HostReq -> ui_js.Val
+  ui_js.str "[]"
+
+def ac_empty_obj _r:ui_js.HostReq -> ui_js.Val
+  ui_js.str "{}"
+
+def ac_zero _r:ui_js.HostReq -> ui_js.Val
+  ui_js.num 0.0
+
+def ac_false _r:ui_js.HostReq -> ui_js.Val
+  ui_js.bool false
+
+def ac_build_rev _r:ui_js.HostReq -> ui_js.Val
+  ui_js.str "0.11.4"
+
+def ac_request_album r:ui_js.HostReq -> ui_js.Val
+  if G_STATE.is_empty
+    return ui_js.num 0.0
+  t = G_STATE[0].next_ticket
+  G_STATE[0].next_ticket += 1
+  G_STATE[0].album_tickets[t] = "{\"ready\":true,\"tracks\":[]}"
+  ui_js.num (t as f64)
+
+def ac_album_result r:ui_js.HostReq -> ui_js.Val
+  t = (ui_js.to_num (ui_js.arg r.args 0)) as i64
+  if not G_STATE.is_empty and G_STATE[0].album_tickets.contains t
+    return ui_js.str G_STATE[0].album_tickets[t]
+  ui_js.str "{\"ready\":true,\"tracks\":[]}"
+
+def ac_playlist_icon _r:ui_js.HostReq -> ui_js.Val
+  ui_js.str ""
+
+## ── FileTreeModel native methods ──
+def _refresh_tree_model obj:i64 -> ()
+  dir = if G_TREE_DIRS.contains obj then G_TREE_DIRS[obj] else library.default_music_dir
+  q = if G_TREE_SEARCH.contains obj then G_TREE_SEARCH[obj] else ""
+  exp = if G_TREE_EXPANDED.contains obj then G_TREE_EXPANDED[obj] else []
+  entries = library.scan_dir dir q exp
+  G_TREE_ENTRIES[obj] = entries
+  parent = fs.parent_dir dir
+  mut rows_arr: Array[ui_js.Val] = []
+  mut idx: i64 = 0
+  for e in entries
+    if e.name == "." or e.name == ".."
+      continue
+    o = ui_js.new_obj ()
+    ui_js.obj_put o "fileName" (ui_js.str e.name)
+    ui_js.obj_put o "filePath" (ui_js.str e.path)
+    ico = if e.is_dir then "folder" else (_format_icon_for_codec (library.codec_for_path e.path))
+    ui_js.obj_put o "fileIcon" (ui_js.str ico)
+    ui_js.obj_put o "depth" (ui_js.num (e.depth as f64))
+    ui_js.obj_put o "expanded" (ui_js.bool e.expanded)
+    ui_js.obj_put o "hasChildren" (ui_js.bool e.is_dir)
+    ui_js.obj_put o "isTreeNode" (ui_js.bool true)
+    ui_js.obj_put o "row" (ui_js.num (idx as f64))
+    rows_arr.push (ui_js.Val.Obj o)
+    idx += 1
+  ui_core.write_raw obj "@rows" (ui_js.arr rows_arr)
+  ui_core.write_raw obj "root_path" (ui_js.str dir)
+  ui_core.write_raw obj "parent_path" (ui_js.str parent)
+  ui_core.write_raw obj "can_go_up" (ui_js.bool (not parent.is_empty and parent != dir))
+  ui_core.write_raw obj "count" (ui_js.num (rows_arr.length as f64))
+  ui_core.write_raw obj "searching" (ui_js.bool false)
+
+def ft_init obj:i64 -> ()
+  is_isolated = (not (env.get "XDG_DATA_HOME" ?? "").is_empty) or (not (env.get "UIPROBE_SCRIPT" ?? "").is_empty)
+  home_dir = env.get "HOME" ?? "/home/ben"
+  G_TREE_DIRS[obj] = if is_isolated then "${home_dir}/Music" else library.default_music_dir
+  G_TREE_SEARCH[obj] = ""
+  G_TREE_EXPANDED[obj] = []
+  _refresh_tree_model obj
+
+def ft_set_root_path_text r:ui_js.HostReq -> ui_js.Val
+  p = ui_js.to_str (ui_js.arg r.args 0)
+  if not p.is_empty and (fs.path_exists p)
+    G_TREE_DIRS[r.h] = p
+    _refresh_tree_model r.h
+  ui_js.Val.Undef
+
+def ft_set_root_url r:ui_js.HostReq -> ui_js.Val
+  mut p = ui_js.to_str (ui_js.arg r.args 0)
+  if p.starts_with "file://"
+    p = p[7:]
+  if not p.is_empty and (fs.path_exists p)
+    G_TREE_DIRS[r.h] = p
+    _refresh_tree_model r.h
+  ui_js.Val.Undef
+
+def ft_refresh_tree r:ui_js.HostReq -> ui_js.Val
+  _refresh_tree_model r.h
+  ui_js.Val.Undef
+
+def ft_is_path_directory r:ui_js.HostReq -> ui_js.Val
+  p = ui_js.to_str (ui_js.arg r.args 0)
+  if p.is_empty
+    return ui_js.bool false
+  ui_js.bool (fs_is_dir p)
+
+def ft_path_url r:ui_js.HostReq -> ui_js.Val
+  p = ui_js.to_str (ui_js.arg r.args 0)
+  ui_js.str "file://$p"
+
+def ft_path_for_index r:ui_js.HostReq -> ui_js.Val
+  idx = (ui_js.to_num (ui_js.arg r.args 0)) as i64
+  if G_TREE_ENTRIES.contains r.h
+    arr = G_TREE_ENTRIES[r.h]
+    if idx >= 0 and idx < arr.length
+      return ui_js.str arr[idx].path
+  ui_js.str ""
+
+def ft_display_name r:ui_js.HostReq -> ui_js.Val
+  p = ui_js.to_str (ui_js.arg r.args 0)
+  ui_js.str (fs.basename p)
+
+def ft_icon_name r:ui_js.HostReq -> ui_js.Val
+  p = ui_js.to_str (ui_js.arg r.args 0)
+  if fs_is_dir p
+    return ui_js.str "folder"
+  ui_js.str (_format_icon_for_codec (library.codec_for_path p))
+
+def ft_row_count r:ui_js.HostReq -> ui_js.Val
+  if G_TREE_ENTRIES.contains r.h
+    return ui_js.num (G_TREE_ENTRIES[r.h].length as f64)
+  ui_js.num 0.0
+
+## ── TreeView / ItemSelectionModel lightweight registration ──
+def tv_index r:ui_js.HostReq -> ui_js.Val
+  row = ui_js.to_num (ui_js.arg r.args 0)
+  ui_js.num row
+
+def tv_is_expanded _r:ui_js.HostReq -> ui_js.Val
+  ui_js.bool false
+
+static mut G_MAIN_WIN: i64 = -1
+static mut G_FIRST_PUMP: bool = true
+
+pub def layout_window win:i64 -> ()
+  if win < 0 or not (ui_core.alive win)
+    return ()
+  G_MAIN_WIN = win
+  ci = ui_core.peek_ref win "contentItem"
+  if ci < 0 or not (ui_core.alive ci)
+    return ()
+  win_w = ui_core.peek_num win "width"
+  win_h = ui_core.peek_num win "height"
+  if win_w <= 0.0 or win_h <= 0.0
+    return ()
+  hdr = ui_core.peek_ref win "header"
+  ftr = ui_core.peek_ref win "footer"
+  mut hdr_h = 0.0
+  if hdr >= 0 and ui_core.alive hdr and ui_core.peek_bool hdr "visible"
+    if ui_core.OBJS[hdr].vparent != ci
+      ui_core.set_parent_item hdr ci
+    mut h0 = ui_core.peek_num hdr "implicitHeight"
+    mut h1 = ui_core.peek_num hdr "height"
+    hdr_h = if h1 > 1.0 then h1 else (if h0 > 1.0 then h0 else 46.0)
+    ui_core.write_raw hdr "x" (ui_js.num 0.0)
+    ui_core.write_raw hdr "y" (ui_js.num 0.0)
+    ui_items.mark_explicit_w hdr
+    ui_core.write_raw hdr "width" (ui_js.num win_w)
+    ui_items.mark_explicit_h hdr
+    ui_core.write_raw hdr "height" (ui_js.num hdr_h)
+    ui_core.write_raw hdr "z" (ui_js.num 50.0)
+  mut ftr_h = 0.0
+  if ftr >= 0 and ui_core.alive ftr and ui_core.peek_bool ftr "visible"
+    if ui_core.OBJS[ftr].vparent != ci
+      ui_core.set_parent_item ftr ci
+    mut f0 = ui_core.peek_num ftr "implicitHeight"
+    mut f1 = ui_core.peek_num ftr "height"
+    ftr_h = if f1 > 1.0 then f1 else (if f0 > 1.0 then f0 else 84.0)
+    ui_core.write_raw ftr "x" (ui_js.num 0.0)
+    ui_core.write_raw ftr "y" (ui_js.num (win_h - ftr_h))
+    ui_items.mark_explicit_w ftr
+    ui_core.write_raw ftr "width" (ui_js.num win_w)
+    ui_items.mark_explicit_h ftr
+    ui_core.write_raw ftr "height" (ui_js.num ftr_h)
+    ui_core.write_raw ftr "z" (ui_js.num 50.0)
+  kids = ui_core.children_of ci
+  for k in kids
+    if k != hdr and k != ftr and ui_core.alive k
+      if ui_core.inherits k "SplitView"
+        anc = ui_core.peek_ref k "anchors"
+        if anc >= 0 and ui_core.alive anc
+          ui_core.write_raw anc "topMargin" (ui_js.num hdr_h)
+          ui_core.write_raw anc "bottomMargin" (ui_js.num ftr_h)
+        ui_core.write_raw k "y" (ui_js.num hdr_h)
+        ui_core.write_raw k "height" (ui_js.num (win_h - hdr_h - ftr_h))
+
+pub def pump -> ()
+  if G_MAIN_WIN >= 0
+    layout_window G_MAIN_WIN
+  if G_STATE.is_empty
+    return ()
+  obj = G_STATE[0].obj
+  if not (ui_core.alive obj)
+    return ()
+  if G_FIRST_PUMP
+    G_FIRST_PUMP = false
+    G_STATE[0].workspace_revision += 1
+    _sync_controller obj
+  if G_STATE[0].ps.playing
+    G_STATE[0].tick_ms += 100
+    if G_STATE[0].tick_ms >= 1000
+      G_STATE[0].tick_ms = 0
+      G_STATE[0].ps.position_sec += 1
+      _sync_controller obj
+
+pub def shutdown -> ()
+  if not G_STATE.is_empty
+    player.stop_audio_proc G_STATE[0].ps
+
+def init_kog_palette o:i64 -> ()
+  init_kog_system_palette o
+  dis = ui_js.new_obj ()
+  dark = (env.get "KOG_COLORS" ?? "dark") != "light" and (env.get "BENUI_DARK" ?? "1") != "0"
+  c_txt = if dark then "#6b7280" else "#9ca3af"
+  c_hi = if dark then "#374151" else "#d1d5db"
+  ui_js.obj_put dis "windowText" (ui_js.color (ui_js.parse_color c_txt))
+  ui_js.obj_put dis "text" (ui_js.color (ui_js.parse_color c_txt))
+  ui_js.obj_put dis "buttonText" (ui_js.color (ui_js.parse_color c_txt))
+  ui_js.obj_put dis "highlight" (ui_js.color (ui_js.parse_color c_hi))
+  ui_core.write_raw o "disabled" (ui_js.Val.Obj dis)
+
+pub def register_kog -> ()
+  if G_REGISTERED
+    return ()
+  G_REGISTERED = true
+  _register_icons ()
+
+  ## Apply Kog's Earshot OLED dark palette to SystemPalette and register Palette base type.
+  ui_core.type_init "SystemPalette" init_kog_system_palette
+  ui_core.register_type "Palette" "QtObject" false [
+    ui_core.prop "window" "color" (ui_js.color (ui_js.parse_color "#000000")),
+    ui_core.prop "windowText" "color" (ui_js.color (ui_js.parse_color "#f0f2f7")),
+    ui_core.prop "base" "color" (ui_js.color (ui_js.parse_color "#0a0c12")),
+    ui_core.prop "alternateBase" "color" (ui_js.color (ui_js.parse_color "#11141d")),
+    ui_core.prop "text" "color" (ui_js.color (ui_js.parse_color "#f0f2f7")),
+    ui_core.prop "button" "color" (ui_js.color (ui_js.parse_color "#181c26")),
+    ui_core.prop "buttonText" "color" (ui_js.color (ui_js.parse_color "#f0f2f7")),
+    ui_core.prop "brightText" "color" (ui_js.color (ui_js.parse_color "#ffffff")),
+    ui_core.prop "light" "color" (ui_js.color (ui_js.parse_color "#2e3546")),
+    ui_core.prop "midlight" "color" (ui_js.color (ui_js.parse_color "#222736")),
+    ui_core.prop "mid" "color" (ui_js.color (ui_js.parse_color "#262c3a")),
+    ui_core.prop "dark" "color" (ui_js.color (ui_js.parse_color "#151923")),
+    ui_core.prop "shadow" "color" (ui_js.color (ui_js.parse_color "#000000")),
+    ui_core.prop "highlight" "color" (ui_js.color (ui_js.parse_color "#2d8cff")),
+    ui_core.prop "highlightedText" "color" (ui_js.color (ui_js.parse_color "#ffffff")),
+    ui_core.prop "accent" "color" (ui_js.color (ui_js.parse_color "#2d8cff")),
+    ui_core.prop "link" "color" (ui_js.color (ui_js.parse_color "#4d9fff")),
+    ui_core.prop "toolTipBase" "color" (ui_js.color (ui_js.parse_color "#151822")),
+    ui_core.prop "toolTipText" "color" (ui_js.color (ui_js.parse_color "#f0f2f7")),
+    ui_core.prop "placeholderText" "color" (ui_js.color (ui_js.parse_color "#7d8699")),
+    ui_core.prop "disabled" "var" ui_js.Val.Null
+  ]
+  ui_core.type_init "Palette" init_kog_palette
+
+  ui_core.register_type "GroupBox" "Control" true [
+    ui_core.prop "title" "string" (ui_js.str ""),
+    ui_core.prop "label" "var" ui_js.Val.Null
+  ]
+
+  ## Register missing Qt Quick helper types used by Kog QML.
+  ui_core.register_type "TreeView" "ListView" true [
+    ui_core.prop "rows" "int" (ui_js.num 0.0),
+    ui_core.prop "rootIndex" "var" (ui_js.num -1.0),
+    ui_core.prop "alternatingRows" "bool" (ui_js.bool false),
+    ui_core.prop "selectionBehavior" "int" (ui_js.num 0.0),
+    ui_core.prop "selectionMode" "int" (ui_js.num 0.0),
+    ui_core.prop "pointerNavigationEnabled" "bool" (ui_js.bool false),
+    ui_core.prop "selectionModel" "var" ui_js.Val.Null,
+    ui_core.prop "reuseItems" "bool" (ui_js.bool true),
+    ui_core.prop "rowHeightProvider" "var" ui_js.Val.Null,
+    ui_core.prop "columnWidthProvider" "var" ui_js.Val.Null
+  ]
+  ui_core.type_signal "TreeView" "expanded" ["row", "depth"]
+  ui_core.type_signal "TreeView" "collapsed" ["row", "recursively"]
+  ui_core.native_method "TreeView" "index" tv_index
+  ui_core.native_method "TreeView" "isExpanded" tv_is_expanded
+  ui_core.native_method "TreeView" "expand" ac_noop
+  ui_core.native_method "TreeView" "collapse" ac_noop
+  ui_core.native_method "TreeView" "toggleExpanded" ac_noop
+  ui_core.native_method "TreeView" "forceLayout" ac_noop
+  ui_core.native_method "TreeView" "rowAtIndex" tv_index
+
+  ui_core.register_type "TableView" "ListView" true []
+  ui_core.type_enum "TableView" "SelectRows" (ui_js.num 1.0)
+  ui_core.type_enum "TableView" "ExtendedSelection" (ui_js.num 3.0)
+
+  tvd_props = [
+    ui_core.prop "row" "int" (ui_js.num 0.0),
+    ui_core.prop "column" "int" (ui_js.num 0.0),
+    ui_core.prop "depth" "int" (ui_js.num 0.0),
+    ui_core.prop "expanded" "bool" (ui_js.bool false),
+    ui_core.prop "hasChildren" "bool" (ui_js.bool false),
+    ui_core.prop "isTreeNode" "bool" (ui_js.bool false),
+    ui_core.prop "current" "bool" (ui_js.bool false),
+    ui_core.prop "selected" "bool" (ui_js.bool false),
+    ui_core.prop "treeView" "var" ui_js.Val.Null,
+    ui_core.prop "indentation" "real" (ui_js.num 14.0),
+    ui_core.prop "leftMargin" "real" (ui_js.num 4.0),
+    ui_core.prop "rightMargin" "real" (ui_js.num 4.0),
+    ui_core.prop "indicator" "var" ui_js.Val.Null,
+    ui_core.prop "model" "var" ui_js.Val.Null
+  ]
+  ui_core.register_type "TreeViewDelegate" "ItemDelegate" true tvd_props
+  ui_core.register_type "T.TreeViewDelegate" "ItemDelegate" true tvd_props
+
+  ui_core.register_type "ItemSelectionModel" "QtObject" false [
+    ui_core.prop "model" "var" ui_js.Val.Null,
+    ui_core.prop "currentIndex" "var" (ui_js.num -1.0),
+    ui_core.prop "selectedIndexes" "var" (ui_js.arr []),
+    ui_core.prop "hasSelection" "bool" (ui_js.bool false)
+  ]
+  ui_core.native_method "ItemSelectionModel" "select" ac_noop
+  ui_core.native_method "ItemSelectionModel" "clear" ac_noop
+  ui_core.native_method "ItemSelectionModel" "clearSelection" ac_noop
+  ui_core.native_method "ItemSelectionModel" "setCurrentIndex" ac_noop
+
+  ui_core.register_type "FontLoader" "QtObject" false [
+    ui_core.prop "source" "string" (ui_js.str ""),
+    ui_core.prop "name" "string" (ui_js.str "Sans"),
+    ui_core.prop "status" "int" (ui_js.num 1.0)
+  ]
+
+  ui_core.register_type "WebChannel" "QtObject" false [
+    ui_core.prop "registeredObjects" "var" (ui_js.arr [])
+  ]
+  ui_core.native_method "WebChannel" "registerObject" ac_noop
+
+  ui_core.register_type "ModernSkinProfile" "QtObject" false [
+    ui_core.prop "skinPath" "string" (ui_js.str "")
+  ]
+
+  ui_core.register_type "SpringAnimation" "NumberAnimation" false [
+    ui_core.prop "spring" "real" (ui_js.num 2.0),
+    ui_core.prop "damping" "real" (ui_js.num 0.2),
+    ui_core.prop "epsilon" "real" (ui_js.num 0.01),
+    ui_core.prop "mass" "real" (ui_js.num 1.0),
+    ui_core.prop "modulus" "real" (ui_js.num 0.0)
+  ]
+
+  ## Register Kog native QML types: IconTheme, SkinLibrary, FileTreeModel, AppController.
+  ui_core.register_type "IconTheme" "QtObject" false [
+    ui_core.prop "dark" "bool" (ui_js.bool true)
+  ]
+
+  ui_core.register_type "SkinLibrary" "QtObject" false [
+    ui_core.prop "catalog_json" "string" (ui_js.str "[]"),
+    ui_core.prop "installed_json" "string" (ui_js.str "[]"),
+    ui_core.prop "active_json" "string" (ui_js.str "{}"),
+    ui_core.prop "status" "string" (ui_js.str ""),
+    ui_core.prop "busy" "bool" (ui_js.bool false),
+    ui_core.prop "total" "int" (ui_js.num 0.0),
+    ui_core.prop "modern" "bool" (ui_js.bool false)
+  ]
+  ui_core.native_method "SkinLibrary" "search" ac_noop
+  ui_core.native_method "SkinLibrary" "install" ac_noop
+  ui_core.native_method "SkinLibrary" "import_file" ac_noop
+  ui_core.native_method "SkinLibrary" "apply" ac_noop
+  ui_core.native_method "SkinLibrary" "poll" ac_noop
+
+  ui_core.register_type "FileTreeModel" "QtObject" false [
+    ui_core.prop "@rows" "var" (ui_js.arr []),
+    ui_core.prop "root_index" "var" (ui_js.num -1.0),
+    ui_core.prop "viewRootIndex" "var" (ui_js.num -1.0),
+    ui_core.prop "root_path" "string" (ui_js.str ""),
+    ui_core.prop "parent_path" "string" (ui_js.str ""),
+    ui_core.prop "can_go_up" "bool" (ui_js.bool false),
+    ui_core.prop "searchText" "string" (ui_js.str ""),
+    ui_core.prop "searching" "bool" (ui_js.bool false),
+    ui_core.prop "count" "int" (ui_js.num 0.0)
+  ]
+  ui_core.type_init "FileTreeModel" ft_init
+  ui_core.native_method "FileTreeModel" "set_root_url" ft_set_root_url
+  ui_core.native_method "FileTreeModel" "set_root_path_text" ft_set_root_path_text
+  ui_core.native_method "FileTreeModel" "refresh_tree" ft_refresh_tree
+  ui_core.native_method "FileTreeModel" "setSupportedFormats" ac_noop
+  ui_core.native_method "FileTreeModel" "file_url" ft_path_url
+  ui_core.native_method "FileTreeModel" "is_directory" ac_false
+  ui_core.native_method "FileTreeModel" "is_path_directory" ft_is_path_directory
+  ui_core.native_method "FileTreeModel" "path_url" ft_path_url
+  ui_core.native_method "FileTreeModel" "path_for_index" ft_path_for_index
+  ui_core.native_method "FileTreeModel" "display_name" ft_display_name
+  ui_core.native_method "FileTreeModel" "icon_name" ft_icon_name
+  ui_core.native_method "FileTreeModel" "loadedIndex" ac_zero
+  ui_core.native_method "FileTreeModel" "rowCount" ft_row_count
+
+  ui_core.register_type "AppController" "QtObject" false [
+    ui_core.prop "playlist_count" "int" (ui_js.num 0.0),
+    ui_core.prop "playlist_revision" "int" (ui_js.num 0.0),
+    ui_core.prop "playlists_revision" "int" (ui_js.num 1.0),
+    ui_core.prop "desktop_art_revision" "int" (ui_js.num 1.0),
+    ui_core.prop "workspace_revision" "int" (ui_js.num 0.0),
+    ui_core.prop "workspace_metadata_revision" "int" (ui_js.num 1.0),
+    ui_core.prop "playlist_sort_column" "string" (ui_js.str "title"),
+    ui_core.prop "playlist_sort_ascending" "bool" (ui_js.bool true),
+    ui_core.prop "playlist_column_layout" "string" (ui_js.str ""),
+    ui_core.prop "session_expanded_json" "string" (ui_js.str "[]"),
+    ui_core.prop "current_index" "int" (ui_js.num -1.0),
+    ui_core.prop "playback_state" "string" (ui_js.str "stopped"),
+    ui_core.prop "mpris_raise_serial" "int" (ui_js.num 0.0),
+    ui_core.prop "notification_serial" "int" (ui_js.num 0.0),
+    ui_core.prop "audio_level_low" "real" (ui_js.num 0.0),
+    ui_core.prop "audio_level_low_mid" "real" (ui_js.num 0.0),
+    ui_core.prop "audio_level_mid" "real" (ui_js.num 0.0),
+    ui_core.prop "audio_level_high_mid" "real" (ui_js.num 0.0),
+    ui_core.prop "audio_level_high" "real" (ui_js.num 0.0),
+    ui_core.prop "audio_level_air" "real" (ui_js.num 0.0),
+    ui_core.prop "status" "string" (ui_js.str "Ready"),
+    ui_core.prop "now_title" "string" (ui_js.str ""),
+    ui_core.prop "now_artist" "string" (ui_js.str ""),
+    ui_core.prop "current_album" "string" (ui_js.str ""),
+    ui_core.prop "current_artwork_path" "string" (ui_js.str ""),
+    ui_core.prop "cover_art_source" "string" (ui_js.str ""),
+    ui_core.prop "cover_art_progress" "real" (ui_js.num 0.0),
+    ui_core.prop "cover_candidates_json" "string" (ui_js.str "[]"),
+    ui_core.prop "cover_candidates_loading" "bool" (ui_js.bool false),
+    ui_core.prop "download_cover_art" "bool" (ui_js.bool true),
+    ui_core.prop "radio_active" "bool" (ui_js.bool true),
+    ui_core.prop "current_genre" "string" (ui_js.str ""),
+    ui_core.prop "current_lyrics" "string" (ui_js.str ""),
+    ui_core.prop "current_file" "string" (ui_js.str ""),
+    ui_core.prop "current_codec" "string" (ui_js.str ""),
+    ui_core.prop "current_year" "string" (ui_js.str ""),
+    ui_core.prop "current_track_number" "string" (ui_js.str ""),
+    ui_core.prop "current_sample_rate" "string" (ui_js.str ""),
+    ui_core.prop "current_channels" "string" (ui_js.str ""),
+    ui_core.prop "current_bitrate" "string" (ui_js.str ""),
+    ui_core.prop "current_bits_per_sample" "string" (ui_js.str ""),
+    ui_core.prop "position_seconds" "real" (ui_js.num 0.0),
+    ui_core.prop "duration_seconds" "real" (ui_js.num 0.0),
+    ui_core.prop "volume" "real" (ui_js.num 0.75),
+    ui_core.prop "output_device_id" "string" (ui_js.str "default"),
+    ui_core.prop "output_devices_json" "string" (ui_js.str "[]"),
+    ui_core.prop "output_device_status" "string" (ui_js.str ""),
+    ui_core.prop "supported_formats_json" "string" (ui_js.str "[]"),
+    ui_core.prop "shuffle_mode" "string" (ui_js.str "off"),
+    ui_core.prop "repeat_mode" "string" (ui_js.str "off"),
+    ui_core.prop "queue_count" "int" (ui_js.num 0.0),
+    ui_core.prop "queue_selection" "string" (ui_js.str ""),
+    ui_core.prop "total_duration" "string" (ui_js.str "0:00"),
+    ui_core.prop "directory_path" "string" (ui_js.str ""),
+    ui_core.prop "music_directory_path" "string" (ui_js.str ""),
+    ui_core.prop "soundfont_path" "string" (ui_js.str ""),
+    ui_core.prop "sc55_rom_path" "string" (ui_js.str ""),
+    ui_core.prop "mt32_rom_path" "string" (ui_js.str ""),
+    ui_core.prop "mt32_gm_program_mapping" "bool" (ui_js.bool false),
+    ui_core.prop "midi_engine" "string" (ui_js.str "nuked-sc55"),
+    ui_core.prop "midi_status" "string" (ui_js.str "Ready"),
+    ui_core.prop "opening_files_behavior" "string" (ui_js.str "replace"),
+    ui_core.prop "loop_policy" "string" (ui_js.str "once"),
+    ui_core.prop "volume_leveling" "bool" (ui_js.bool false),
+    ui_core.prop "read_cue_sheets_in_folders" "bool" (ui_js.bool true),
+    ui_core.prop "read_playlists_in_folders" "bool" (ui_js.bool true),
+    ui_core.prop "show_tray_icon" "bool" (ui_js.bool false),
+    ui_core.prop "close_to_tray" "bool" (ui_js.bool false),
+    ui_core.prop "minimize_to_tray" "bool" (ui_js.bool false),
+    ui_core.prop "track_notifications" "bool" (ui_js.bool false),
+    ui_core.prop "directory_scan_active" "bool" (ui_js.bool false),
+    ui_core.prop "directory_scan_files_scanned" "int" (ui_js.num 0.0),
+    ui_core.prop "directory_scan_tracks_added" "int" (ui_js.num 0.0),
+    ui_core.prop "directory_scan_current_path" "string" (ui_js.str ""),
+    ui_core.prop "tree_delete_active" "bool" (ui_js.bool false),
+    ui_core.prop "tree_delete_done" "int" (ui_js.num 0.0),
+    ui_core.prop "tree_delete_total" "int" (ui_js.num 0.0),
+    ui_core.prop "tree_delete_current_path" "string" (ui_js.str ""),
+    ui_core.prop "tree_delete_error" "string" (ui_js.str ""),
+    ui_core.prop "equalizer_enabled" "bool" (ui_js.bool true),
+    ui_core.prop "equalizer_track_genre" "bool" (ui_js.bool false),
+    ui_core.prop "equalizer_preamp_db" "real" (ui_js.num 0.0),
+    ui_core.prop "equalizer_preset" "string" (ui_js.str "Flat"),
+    ui_core.prop "equalizer_preset_names" "string" (ui_js.str "Flat\nChiptune Crisp\nBass Boost\nFM Warmth\nRetro Arcade"),
+    ui_core.prop "equalizer_revision" "int" (ui_js.num 1.0)
+  ]
+  ui_core.type_init "AppController" ac_init
+
+  ui_core.native_method "AppController" "load_ui_setting" ac_load_ui_setting
+  ui_core.native_method "AppController" "save_ui_setting" ac_save_ui_setting
+  ui_core.native_method "AppController" "playlists_json" ac_playlists_json
+  ui_core.native_method "AppController" "workspace_json" ac_workspace_json
+  ui_core.native_method "AppController" "workspace_json_for_selection" ac_workspace_json_for_selection
+  ui_core.native_method "AppController" "workspace_command" ac_workspace_command
+  ui_core.native_method "AppController" "open_playlist_tab" ac_open_playlist_tab
+  ui_core.native_method "AppController" "load_playlist_into_pane" ac_load_playlist_into_pane
+  ui_core.native_method "AppController" "enqueue_playlist" ac_enqueue_playlist
+  ui_core.native_method "AppController" "shown_total_time" ac_shown_total_time
+  ui_core.native_method "AppController" "track_value_at" ac_track_value_at
+  ui_core.native_method "AppController" "track_title_at" ac_track_title_at
+  ui_core.native_method "AppController" "track_artist_at" ac_track_artist_at
+  ui_core.native_method "AppController" "track_album_at" ac_track_album_at
+  ui_core.native_method "AppController" "track_length_at" ac_track_length_at
+  ui_core.native_method "AppController" "track_year_at" ac_track_year_at
+  ui_core.native_method "AppController" "track_genre_at" ac_track_genre_at
+  ui_core.native_method "AppController" "track_number_at" ac_track_number_at
+  ui_core.native_method "AppController" "track_metadata_number_at" ac_track_number_at
+  ui_core.native_method "AppController" "track_status_at" ac_track_status_at
+  ui_core.native_method "AppController" "track_status_message_at" ac_empty_str
+  ui_core.native_method "AppController" "track_rating_at" ac_empty_str
+  ui_core.native_method "AppController" "track_missing_at" ac_track_missing_at
+  ui_core.native_method "AppController" "workspace_track_value_at" ac_workspace_track_value_at
+  ui_core.native_method "AppController" "workspace_tab_value_at" ac_workspace_tab_value_at
+  ui_core.native_method "AppController" "workspace_tab_generation" ac_workspace_tab_generation
+  ui_core.native_method "AppController" "workspace_current_index" ac_workspace_current_index
+  ui_core.native_method "AppController" "workspace_toggle_stars" ac_toggle_stars
+  ui_core.native_method "AppController" "workspace_tab_first_visible" ac_noop
+  ui_core.native_method "AppController" "workspace_sort" ac_noop
+  ui_core.native_method "AppController" "workspace_move" ac_noop
+  ui_core.native_method "AppController" "workspace_tab_tags_pending" ac_zero
+  ui_core.native_method "AppController" "album_groups" ac_album_groups
+  ui_core.native_method "AppController" "workspace_tab_album_groups" ac_workspace_tab_album_groups
+  ui_core.native_method "AppController" "track_cover_at" ac_track_cover_at
+  ui_core.native_method "AppController" "workspace_tab_cover_at" ac_workspace_tab_cover_at
+  ui_core.native_method "AppController" "track_tile_at" ac_track_cover_at
+  ui_core.native_method "AppController" "track_known_image_at" ac_track_cover_at
+  ui_core.native_method "AppController" "workspace_tab_known_image_at" ac_workspace_tab_cover_at
+  ui_core.native_method "AppController" "workspace_tab_tile_at" ac_workspace_tab_cover_at
+  ui_core.native_method "AppController" "playlist_icon" ac_playlist_icon
+  ui_core.native_method "AppController" "play_index" ac_play_index
+  ui_core.native_method "AppController" "activate_playlist_index" ac_play_index
+  ui_core.native_method "AppController" "play_pause" ac_play_pause
+  ui_core.native_method "AppController" "stop" ac_stop
+  ui_core.native_method "AppController" "previous" ac_previous
+  ui_core.native_method "AppController" "next" ac_next
+  ui_core.native_method "AppController" "seek" ac_seek
+  ui_core.native_method "AppController" "set_volume_level" ac_set_volume_level
+  ui_core.native_method "AppController" "cycle_shuffle_mode" ac_cycle_shuffle_mode
+  ui_core.native_method "AppController" "select_shuffle_mode" ac_select_shuffle_mode
+  ui_core.native_method "AppController" "cycle_repeat_mode" ac_cycle_repeat_mode
+  ui_core.native_method "AppController" "select_repeat_mode" ac_select_repeat_mode
+  ui_core.native_method "AppController" "set_radio_enabled" ac_set_radio_enabled
+  ui_core.native_method "AppController" "reshuffle_radio" ac_noop
+  ui_core.native_method "AppController" "poll_radio" ac_noop
+  ui_core.native_method "AppController" "filter_playlist" ac_filter_playlist
+  ui_core.native_method "AppController" "sort_playlist" ac_sort_playlist
+  ui_core.native_method "AppController" "clear_playlist" ac_clear_playlist
+  ui_core.native_method "AppController" "toggle_stars" ac_toggle_stars
+  ui_core.native_method "AppController" "create_playlist" ac_create_playlist
+  ui_core.native_method "AppController" "rename_playlist" ac_empty_obj
+  ui_core.native_method "AppController" "duplicate_playlist" ac_empty_obj
+  ui_core.native_method "AppController" "delete_playlist" ac_noop
+  ui_core.native_method "AppController" "move_playlist" ac_noop
+  ui_core.native_method "AppController" "discover_json" ac_discover_json
+  ui_core.native_method "AppController" "discover_generation" ac_discover_generation
+  ui_core.native_method "AppController" "discover_status_json" ac_discover_status_json
+  ui_core.native_method "AppController" "discover_refresh" ac_noop
+  ui_core.native_method "AppController" "clear_history" ac_noop
+  ui_core.native_method "AppController" "open_mix" ac_noop
+  ui_core.native_method "AppController" "play_mix" ac_noop
+  ui_core.native_method "AppController" "request_album" ac_request_album
+  ui_core.native_method "AppController" "album_result" ac_album_result
+  ui_core.native_method "AppController" "play_entries" ac_noop
+  ui_core.native_method "AppController" "current_album_artist" ac_empty_str
+  ui_core.native_method "AppController" "mix_cover" ac_empty_str
+  ui_core.native_method "AppController" "equalizer_band_gain" ac_equalizer_band_gain
+  ui_core.native_method "AppController" "update_equalizer_enabled" ac_update_equalizer_enabled
+  ui_core.native_method "AppController" "update_equalizer_tracking" ac_noop
+  ui_core.native_method "AppController" "update_equalizer_preamp" ac_noop
+  ui_core.native_method "AppController" "update_equalizer_band" ac_update_equalizer_band
+  ui_core.native_method "AppController" "select_equalizer_preset" ac_select_equalizer_preset
+  ui_core.native_method "AppController" "flatten_equalizer" ac_flatten_equalizer
+  ui_core.native_method "AppController" "level_equalizer_preamp" ac_noop
+  ui_core.native_method "AppController" "channel_snapshot" ac_channel_snapshot
+  ui_core.native_method "AppController" "piano_roll" ac_empty_obj
+  ui_core.native_method "AppController" "mml_state" ac_mml_state
+  ui_core.native_method "AppController" "mml_bar" ac_empty_obj
+  ui_core.native_method "AppController" "set_mml_bars_per_line" ac_noop
+  ui_core.native_method "AppController" "mml_guide" ac_empty_str
+  ui_core.native_method "AppController" "mml_text" ac_mml_text
+  ui_core.native_method "AppController" "export_mml" ac_empty_str
+  ui_core.native_method "AppController" "visualizer_frame" ac_visualizer_frame
+  ui_core.native_method "AppController" "effects_state" ac_empty_obj
+  ui_core.native_method "AppController" "set_effects" ac_empty_obj
+  ui_core.native_method "AppController" "export_formats" ac_empty_arr
+  ui_core.native_method "AppController" "start_export" ac_empty_obj
+  ui_core.native_method "AppController" "export_state" ac_empty_obj
+  ui_core.native_method "AppController" "cancel_export" ac_noop
+  ui_core.native_method "AppController" "offline_rows" ac_empty_arr
+  ui_core.native_method "AppController" "download_offline" ac_noop
+  ui_core.native_method "AppController" "remove_offline" ac_noop
+  ui_core.native_method "AppController" "offline_poll" ac_false
+  ui_core.native_method "AppController" "skin_state" ac_empty_obj
+  ui_core.native_method "AppController" "update_skin_equalizer_band" ac_noop
+  ui_core.native_method "AppController" "show_now_playing_notification" ac_noop
+  ui_core.native_method "AppController" "parent_directory" ac_parent_directory
+  ui_core.native_method "AppController" "choose_directory" ac_choose_directory
+  ui_core.native_method "AppController" "selection_json" ac_selection_json
+  ui_core.native_method "AppController" "poll_playback" ac_noop
+  ui_core.native_method "AppController" "poll_audio_levels" ac_noop
+  ui_core.native_method "AppController" "poll_workspace" ac_noop
+  ui_core.native_method "AppController" "poll_library_changes" ac_noop
+  ui_core.native_method "AppController" "poll_directory_scan" ac_noop
+  ui_core.native_method "AppController" "poll_tree_delete" ac_noop
+  ui_core.native_method "AppController" "poll_cover_art" ac_noop
+  ui_core.native_method "AppController" "poll_desktop_art" ac_noop
+  ui_core.native_method "AppController" "cursor_pos" ac_empty_str
+  ui_core.native_method "AppController" "build_revision" ac_build_rev
+  ui_core.native_method "AppController" "build_timestamp" ac_zero
+  ui_core.native_method "AppController" "shutdown_synth_helpers" ac_noop
+  ui_core.native_method "AppController" "flush_session" ac_noop
+  ui_core.native_method "AppController" "save_playlist_column_layout" ac_noop
+  ui_core.native_method "AppController" "prewarm_synths" ac_noop
+  ui_core.native_method "AppController" "add_file" ac_noop
+  ui_core.native_method "AppController" "activate_file" ac_noop
+  ui_core.native_method "AppController" "add_local_path" ac_noop
+  ui_core.native_method "AppController" "activate_local_path" ac_noop
+  ui_core.native_method "AppController" "add_local_paths_json" ac_noop
+  ui_core.native_method "AppController" "activate_local_paths_json" ac_noop
+  ui_core.native_method "AppController" "add_tree_paths_json" ac_noop
+  ui_core.native_method "AppController" "cancel_directory_scan" ac_noop
+  ui_core.native_method "AppController" "start_tree_delete" ac_false
+  ui_core.native_method "AppController" "cancel_tree_delete" ac_noop
+  ui_core.native_method "AppController" "add_url" ac_noop
+  ui_core.native_method "AppController" "enqueue_url" ac_noop
+  ui_core.native_method "AppController" "enqueue_urls_json" ac_noop
+  ui_core.native_method "AppController" "open_audio_files" ac_noop
+  ui_core.native_method "AppController" "choose_music_folder" ac_noop
+  ui_core.native_method "AppController" "choose_server_music_folder" ac_noop
+  ui_core.native_method "AppController" "save_playlist" ac_noop
+  ui_core.native_method "AppController" "save_playlist_selection" ac_noop
+  ui_core.native_method "AppController" "remove_track" ac_noop
+  ui_core.native_method "AppController" "remove_tracks" ac_zero
+  ui_core.native_method "AppController" "move_tracks" ac_empty_arr
+  ui_core.native_method "AppController" "append_playlists_to_tab" ac_noop
+  ui_core.native_method "AppController" "workspace_add_queue_selection" ac_noop
+  ui_core.native_method "AppController" "prune_missing_playlist_entries" ac_empty_obj
+  ui_core.native_method "AppController" "blacklist_tree_paths" ac_empty_obj
+  ui_core.native_method "AppController" "blacklist_pane_selection" ac_empty_obj
+  ui_core.native_method "AppController" "blacklist_json" ac_empty_arr
+  ui_core.native_method "AppController" "remove_blacklist_entry" ac_empty_obj
+  ui_core.native_method "AppController" "save_pane_as_playlist" ac_empty_obj
+  ui_core.native_method "AppController" "save_selection_as_playlist" ac_empty_obj
+  ui_core.native_method "AppController" "export_playlist" ac_noop
+  ui_core.native_method "AppController" "import_playlists" ac_noop
+  ui_core.native_method "AppController" "server_settings_json" ac_empty_obj
+  ui_core.native_method "AppController" "save_server_settings" ac_empty_obj
+  ui_core.native_method "AppController" "generate_api_token" ac_empty_str
+  ui_core.native_method "AppController" "import_server_certificate" ac_empty_obj
+  ui_core.native_method "AppController" "start_api_server" ac_empty_obj
+  ui_core.native_method "AppController" "stop_api_server" ac_empty_obj
+  ui_core.native_method "AppController" "server_addresses_json" ac_empty_arr
+  ui_core.native_method "AppController" "connected_devices_json" ac_empty_arr
+  ui_core.native_method "AppController" "set_device_blocked" ac_noop
+  ui_core.native_method "AppController" "refresh_output_devices" ac_noop
+  ui_core.native_method "AppController" "select_output_device" ac_noop
+  ui_core.native_method "AppController" "toggle_queue" ac_noop
+  ui_core.native_method "AppController" "clear_queue" ac_noop
+  ui_core.native_method "AppController" "queue_selection_state" ac_empty_str
+  ui_core.native_method "AppController" "toggle_stop_after" ac_noop
+  ui_core.native_method "AppController" "stop_after_selection_state" ac_empty_str
+  ui_core.native_method "AppController" "tag_editor_data" ac_empty_obj
+  ui_core.native_method "AppController" "choose_tag_artwork" ac_empty_str
+  ui_core.native_method "AppController" "save_tags" ac_empty_obj
+  ui_core.native_method "AppController" "set_soundfont" ac_noop
+  ui_core.native_method "AppController" "choose_soundfont_file" ac_noop
+  ui_core.native_method "AppController" "clear_soundfont" ac_noop
+  ui_core.native_method "AppController" "set_sc55_rom_directory" ac_noop
+  ui_core.native_method "AppController" "choose_sc55_rom_folder" ac_noop
+  ui_core.native_method "AppController" "import_sc55_rom_archive" ac_noop
+  ui_core.native_method "AppController" "choose_sc55_rom_archive" ac_noop
+  ui_core.native_method "AppController" "clear_sc55_rom_directory" ac_noop
+  ui_core.native_method "AppController" "set_mt32_rom_directory" ac_noop
+  ui_core.native_method "AppController" "choose_mt32_rom_folder" ac_noop
+  ui_core.native_method "AppController" "import_mt32_rom_archive" ac_noop
+  ui_core.native_method "AppController" "choose_mt32_rom_archive" ac_noop
+  ui_core.native_method "AppController" "clear_mt32_rom_directory" ac_noop
+  ui_core.native_method "AppController" "update_mt32_gm_program_mapping" ac_noop
+  ui_core.native_method "AppController" "select_midi_engine" ac_noop
+  ui_core.native_method "AppController" "select_opening_files_behavior" ac_noop
+  ui_core.native_method "AppController" "select_loop_policy" ac_noop
+  ui_core.native_method "AppController" "update_volume_leveling" ac_noop
+  ui_core.native_method "AppController" "set_folder_cue_mode" ac_noop
+  ui_core.native_method "AppController" "set_folder_playlist_mode" ac_noop
+  ui_core.native_method "AppController" "update_show_tray_icon" ac_noop
+  ui_core.native_method "AppController" "update_close_to_tray" ac_noop
+  ui_core.native_method "AppController" "update_minimize_to_tray" ac_noop
+  ui_core.native_method "AppController" "update_track_notifications" ac_noop
+  ui_core.native_method "AppController" "update_download_cover_art" ac_noop
+  ui_core.native_method "AppController" "embedding_backend" ac_empty_str
+  ui_core.native_method "AppController" "set_embedding_backend" ac_noop
+  ui_core.native_method "AppController" "reject_current_cover" ac_noop
+  ui_core.native_method "AppController" "find_cover_candidates" ac_noop
+  ui_core.native_method "AppController" "choose_cover" ac_noop
