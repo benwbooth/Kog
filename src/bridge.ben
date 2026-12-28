@@ -1150,11 +1150,19 @@ def _refresh_tree_model obj:i64 -> ()
     rows_arr.push (ui_js.Val.Obj o)
     idx += 1
   ui_core.write_raw obj "@rows" (ui_js.arr rows_arr)
+  ui_core.notify obj "@rows"
   ui_core.write_raw obj "root_path" (ui_js.str dir)
+  ui_core.notify obj "root_path"
   ui_core.write_raw obj "parent_path" (ui_js.str parent)
   ui_core.write_raw obj "can_go_up" (ui_js.bool (not parent.is_empty and parent != dir))
   ui_core.write_raw obj "count" (ui_js.num (rows_arr.length as f64))
+  ui_core.notify obj "count"
   ui_core.write_raw obj "searching" (ui_js.bool false)
+
+def _ft_on_search_changed obj:i64 -> ui_js.Val
+  G_TREE_SEARCH[obj] = ui_core.peek_str obj "searchText"
+  _refresh_tree_model obj
+  ui_js.Val.Undef
 
 def ft_init obj:i64 -> ()
   is_isolated = (not (env.get "XDG_DATA_HOME" ?? "").is_empty) or (not (env.get "UIPROBE_SCRIPT" ?? "").is_empty)
@@ -1163,6 +1171,13 @@ def ft_init obj:i64 -> ()
   G_TREE_SEARCH[obj] = ""
   G_TREE_EXPANDED[obj] = []
   _refresh_tree_model obj
+  _ = ui_core.connect obj "searchTextChanged" (fn (_a:Array[ui_js.Val]) -> ui_js.Val = _ft_on_search_changed obj) false
+
+def ft_highlighted_name r:ui_js.HostReq -> ui_js.Val
+  src = ui_js.to_str (ui_js.arg r.args 0)
+  elided = ui_js.to_str (ui_js.arg r.args 2)
+  out = if not elided.is_empty and elided != "undefined" then elided else src
+  ui_js.str out
 
 def ft_set_root_path_text r:ui_js.HostReq -> ui_js.Val
   p = ui_js.to_str (ui_js.arg r.args 0)
@@ -1473,6 +1488,7 @@ pub def register_kog -> ()
   ui_core.native_method "FileTreeModel" "is_directory" ac_false
   ui_core.native_method "FileTreeModel" "is_path_directory" ft_is_path_directory
   ui_core.native_method "FileTreeModel" "path_url" ft_path_url
+  ui_core.native_method "FileTreeModel" "highlightedName" ft_highlighted_name
   ui_core.native_method "FileTreeModel" "path_for_index" ft_path_for_index
   ui_core.native_method "FileTreeModel" "display_name" ft_display_name
   ui_core.native_method "FileTreeModel" "icon_name" ft_icon_name
