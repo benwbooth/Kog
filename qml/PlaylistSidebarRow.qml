@@ -93,6 +93,7 @@ FocusScope {
             Layout.fillWidth: true
             visible: !row.renaming
             text: row.name
+            font.family: "Ubuntu Nerd Font Propo"
             font.pixelSize: 12
             color: row.selected ? row.theme.highlightedText : row.theme.text
             elide: Text.ElideRight
@@ -122,6 +123,7 @@ FocusScope {
         Label {
             visible: !row.renaming
             text: String(row.entryCount)
+            font.family: "Ubuntu Nerd Font Propo"
             font.pixelSize: 11
             color: row.selected ? row.theme.highlightedText : row.theme.placeholderText
         }

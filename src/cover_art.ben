@@ -1,8 +1,11 @@
-## Kog Native FFI Cover Art Loader — libturbojpeg.so.0 (JPEG) & libcairo.so.2 (PNG)
-## Zero shell-outs: decodes real cover.jpg / folder.jpg / front.png / album.png from disk
-## and blits scaled rounded-corner RGBA pixels directly onto the BenUI canvas.
+## Kog Native Cover Art Engine — Cache Keys, Sibling Art, Embedded ID3v2/FLAC/M4A Extraction,
+## Playlist Tiles, & Native FFI Decoders (libturbojpeg / libcairo).
+## Zero shell-outs: matches Original Rust Kog's ~/.cache/kog/{covers,cover-thumbs,playlist-tiles}
+## bit-for-bit (FNV-1a64) and supports incremental budgeted resolution so the UI thread never blocks.
+import env
 import ffi
 import fs
+import json
 import string
 import ui_canvas
 import native_audio
@@ -14,6 +17,15 @@ struct DecodedCover
   stride: i64
   is_bgra: bool
   pixels: i64
+
+## In-memory caches (O(1) fast path on UI thread)
+static mut G_ALBUM_ART_CACHE: Dict[String, String] = Dict.new ()
+static mut G_DIR_COVER_CACHE: Dict[String, String] = Dict.new ()
+static mut G_PLAYLIST_ICONS: Dict[i64, String] = Dict.new ()
+static mut G_PLAYLIST_ICONS_LOADED: bool = false
+static mut G_PLAYLIST_TILES_BASE: String = ""
+
+## ── Native FFI Decoders (kept for TUI/canvas/dispatch self-tests) ──
 
 def _open_turbojpeg -> i64
   native_audio.open_native_lib ["libturbojpeg.so.0", "libturbojpeg.so"] ["-libjpeg-turbo-"]
@@ -33,11 +45,16 @@ def probe_cover_decoders -> Array[String]
       out.push "libcairo"
   out
 
-def _parent_dir path:String -> String
-  mut p = path
-  sep_i = p.index_of " :: "
+## ── Path, URI, & Cache Base Helpers ──
+
+def _disk_path path:String -> String
+  sep_i = path.index_of " :: "
   if sep_i >= 0
-    p = p[0:sep_i]
+    return path[0:sep_i]
+  path
+
+def _parent_dir path:String -> String
+  p = _disk_path path
   mut last_slash: i64 = -1
   mut i: i64 = 0
   while i < p.length
@@ -48,19 +65,644 @@ def _parent_dir path:String -> String
     return ""
   p[0:last_slash]
 
-## Locates a real cover image file in the track's directory.
+def _file_ext_lower path:String -> String
+  p = _disk_path path
+  mut last_dot: i64 = -1
+  mut last_slash: i64 = -1
+  mut i: i64 = 0
+  while i < p.length
+    b = str_byte_at p i
+    if b == 47
+      last_slash = i
+    elif b == 46
+      last_dot = i
+    i += 1
+  if last_dot > last_slash and last_dot + 1 < p.length
+    return p[(last_dot + 1):].to_ascii_lower
+  ""
+
+def _file_stem_lower path:String -> String
+  base = fs.basename path
+  mut last_dot: i64 = -1
+  mut i: i64 = 0
+  while i < base.length
+    if (str_byte_at base i) == 46
+      last_dot = i
+    i += 1
+  if last_dot > 0
+    return base[0:last_dot].to_ascii_lower
+  base.to_ascii_lower
+
+def cover_cache_base -> String
+  xdg = env.get "XDG_CACHE_HOME" ?? ""
+  if not xdg.is_empty
+    return "${xdg}/kog"
+  home = env.get "HOME" ?? "/home/ben"
+  "${home}/.cache/kog"
+
+def path_to_file_url raw_path:String -> String
+  if raw_path.is_empty
+    return ""
+  if raw_path.starts_with "file://"
+    return raw_path
+  mut out = "file://"
+  mut i: i64 = 0
+  while i < raw_path.length
+    b = str_byte_at raw_path i
+    if b == 37
+      out += "%25"
+    elif b == 35
+      out += "%23"
+    elif b == 63
+      out += "%3F"
+    elif b == 32
+      out += "%20"
+    else
+      out += str_from_byte b
+    i += 1
+  out
+
+## ── Bit-for-Bit Rust Kog FNV-1a64 & Cache Key Helpers ──
+
+def _fnv1a64_init -> i64
+  ## 0xcbf29ce484222325u64 in signed two's-complement i64
+  -3750763034362895579
+
+def _fnv1a64_byte h:i64 b:i64 -> i64
+  (h ^ (b & 255)) * 1099511628211
+
+def _fnv1a64_str h0:i64 s:String -> i64
+  mut h = h0
+  mut i: i64 = 0
+  while i < s.length
+    h = _fnv1a64_byte h (str_byte_at s i)
+    i += 1
+  h
+
+def hex16_u64 v:i64 -> String
+  digits = "0123456789abcdef"
+  mut out = ""
+  mut i: i64 = 0
+  while i < 16
+    shift = 60 - i * 4
+    nib = (v >> shift) & 15
+    out += digits[nib:(nib + 1)]
+    i += 1
+  out
+
+def _is_alnum_ascii b:i64 -> bool
+  (b >= 48 and b <= 57) or (b >= 65 and b <= 90) or (b >= 97 and b <= 122)
+
+def _sanitize_component value:String -> String
+  mut out = ""
+  mut i: i64 = 0
+  while i < value.length
+    b = str_byte_at value i
+    if (_is_alnum_ascii b) or b == 45 or b == 95 or b == 46 or b == 32
+      out += str_from_byte b
+    elif b >= 128
+      ## Keep non-ASCII UTF-8 bytes as-is (matches Rust char::is_alphanumeric for letters)
+      out += str_from_byte b
+    else
+      out += "_"
+    i += 1
+  mut t = out.trim
+  while t.starts_with "."
+    t = t[1:]
+  while t.ends_with "."
+    t = t[0:(t.length - 1)]
+  t
+
+## Computes Rust Kog's cache_key(artist, album) with optional internal NUL separator inside album.
+## When album_b is non-empty, represents `album_a + "\0" + album_b` (without embedding NUL in a String).
+def _cache_key_parts artist:String album_a:String album_b:String has_mid_nul:bool -> String
+  at = artist.trim
+  ## For hash: at + '\0' + album_trimmed + '\0'
+  mut h = _fnv1a64_init ()
+  h = _fnv1a64_str h at
+  h = _fnv1a64_byte h 0
+  if has_mid_nul
+    ## album_a is prefix before NUL, album_b is suffix after NUL (matches Rust format!("{a}\0{b}").trim())
+    h = _fnv1a64_str h album_a
+    h = _fnv1a64_byte h 0
+    h = _fnv1a64_str h album_b
+  else
+    h = _fnv1a64_str h album_a.trim
+  h = _fnv1a64_byte h 0
+
+  raw_album = if has_mid_nul then "${album_a}_${album_b}" else album_a.trim
+  mut stem = _sanitize_component "${at} - ${raw_album}"
+  if stem.is_empty
+    stem = "untitled"
+  if stem.length > 60
+    stem = stem[0:60]
+  "${stem}-${hex16_u64 h}"
+
+def cache_key artist:String album:String -> String
+  _cache_key_parts artist album "" false
+
+def is_game_audio_path path:String -> bool
+  ext = _file_ext_lower path
+  ext == "nsf" or ext == "nsfe" or ext == "spc" or ext == "rsn" or ext == "gbs" or ext == "gsf" or ext == "minigsf" or ext == "2sf" or ext == "mini2sf" or ext == "ncsf" or ext == "minincsf" or ext == "usf" or ext == "miniusf" or ext == "psf" or ext == "minipsf" or ext == "psf2" or ext == "minipsf2" or ext == "ssf" or ext == "minissf" or ext == "dsf" or ext == "minidsf" or ext == "hes" or ext == "sid" or ext == "psid" or ext == "rsid" or ext == "kss" or ext == "vgm" or ext == "vgz" or ext == "gym"
+
+def _fallback_album track_path:String album:String -> String
+  if not album.trim.is_empty
+    return album.trim
+  dir = _parent_dir track_path
+  if dir.is_empty
+    return ""
+  (fs.basename dir).trim
+
+def _cache_lookup covers_dir:String key:String -> String
+  if key.is_empty
+    return ""
+  p_jpg = "${covers_dir}/${key}.jpg"
+  if fs.path_exists p_jpg
+    return p_jpg
+  p_png = "${covers_dir}/${key}.png"
+  if fs.path_exists p_png
+    return p_png
+  ""
+
+def _is_rejected_art_stem stem:String -> bool
+  for bad in ["back", "rear", "disc", "tray", "inside", "inlay", "spine", "label", "cd", "dvd"]
+    if stem.contains bad
+      return true
+  false
+
+def _is_image_ext_name name:String -> bool
+  low = name.to_ascii_lower
+  low.ends_with ".jpg" or low.ends_with ".jpeg" or low.ends_with ".png"
+
+## Locates a real cover image file in the track's directory (or covers/artwork/scans subdir),
+## cached per directory so scanning a multi-track album hits the filesystem only once.
 def find_cover_image_for_track track_path:String -> String
   if track_path.is_empty
     return ""
   dir = _parent_dir track_path
-  if dir.is_empty or not (fs.path_exists dir)
+  if dir.is_empty
     return ""
-  cands = ["cover.jpg", "cover.jpeg", "cover.png", "folder.jpg", "folder.jpeg", "folder.png", "front.jpg", "front.png", "album.jpg", "album.png", "Cover.jpg", "Cover.png", "Folder.jpg"]
-  for nm in cands
+  if G_DIR_COVER_CACHE.contains dir
+    return G_DIR_COVER_CACHE[dir]
+  if not (fs.path_exists dir)
+    G_DIR_COVER_CACHE[dir] = ""
+    return ""
+
+  ## Tier 1: exact fast candidates in album folder
+  fast_cands = ["front.jpg", "front.png", "cover.jpg", "cover.jpeg", "cover.png", "folder.jpg", "folder.jpeg", "folder.png", "album.jpg", "album.png", "Cover.jpg", "Cover.png", "Folder.jpg", "Front.jpg"]
+  for nm in fast_cands
     full = "${dir}/${nm}"
     if fs.path_exists full
+      G_DIR_COVER_CACHE[dir] = full
       return full
+
+  ## Tier 2: preferred stems + any non-back image in track dir and art subdirs
+  mut search_dirs: Array[String] = [dir]
+  for sub in ["covers", "cover", "artwork", "scans", "scan", "Covers", "Artwork"]
+    sp = "${dir}/${sub}"
+    if (fs.path_exists sp) and (fs_is_dir sp)
+      search_dirs.push sp
+
+  pref_stems = ["front", "frontcover", "cover", "folder", "album", "coverart"]
+  mut fallback_img = ""
+  for sd in search_dirs
+    names = fs.list_dir sd
+    mut best_rank: i64 = 999
+    mut best_path = ""
+    for nm in names
+      if nm.starts_with "." or not (_is_image_ext_name nm)
+        continue
+      full = "${sd}/${nm}"
+      if fs_is_dir full
+        continue
+      st = _file_stem_lower nm
+      mut r: i64 = 0
+      while r < pref_stems.length
+        if st == pref_stems[r] and r < best_rank
+          best_rank = r
+          best_path = full
+          break
+        r += 1
+      if fallback_img.is_empty and not (_is_rejected_art_stem st)
+        fallback_img = full
+    if not best_path.is_empty
+      G_DIR_COVER_CACHE[dir] = best_path
+      return best_path
+
+  G_DIR_COVER_CACHE[dir] = fallback_img
+  fallback_img
+
+## ── Native Embedded Album Art Extraction (MP3 ID3v2 APIC, FLAC PICTURE, M4A covr) ──
+
+def _sniff_img_ext ptr:i64 len:i64 -> String
+  if ptr == 0 or len < 8
+    return ""
+  unsafe
+    b0 = ffi.read_u8 ptr 0
+    b1 = ffi.read_u8 ptr 1
+    b2 = ffi.read_u8 ptr 2
+    b3 = ffi.read_u8 ptr 3
+    if b0 == 255 and b1 == 216 and b2 == 255
+      return "jpg"
+    if b0 == 137 and b1 == 80 and b2 == 78 and b3 == 71
+      return "png"
   ""
+
+def _read_u32_be ptr:i64 off:i64 -> i64
+  unsafe
+    b0 = ffi.read_u8 ptr off
+    b1 = ffi.read_u8 ptr (off + 1)
+    b2 = ffi.read_u8 ptr (off + 2)
+    b3 = ffi.read_u8 ptr (off + 3)
+    b0 * 16777216 + b1 * 65536 + b2 * 256 + b3
+
+def _read_syncsafe_u32 ptr:i64 off:i64 -> i64
+  unsafe
+    b0 = ffi.read_u8 ptr off
+    b1 = ffi.read_u8 ptr (off + 1)
+    b2 = ffi.read_u8 ptr (off + 2)
+    b3 = ffi.read_u8 ptr (off + 3)
+    ((b0 & 127) * 2097152) + ((b1 & 127) * 16384) + ((b2 & 127) * 128) + (b3 & 127)
+
+def _write_ptr_to_file path:String ptr:i64 len:i64 -> bool
+  if ptr == 0 or len < 16
+    return false
+  mut ok = false
+  unsafe
+    libc = ffi.dlopen ""
+    fn_fopen = ffi.dlsym libc "fopen"
+    fn_fwrite = ffi.dlsym libc "fwrite"
+    fn_fclose = ffi.dlsym libc "fclose"
+    if fn_fopen != 0 and fn_fwrite != 0 and fn_fclose != 0
+      fp = ffi.call2 fn_fopen (ffi.cstr path) (ffi.cstr "wb")
+      if fp != 0
+        wrote = ffi.call4 fn_fwrite ptr 1 len fp
+        _ = ffi.call1 fn_fclose fp
+        ok = (wrote == len)
+  ok
+
+def _find_img_magic ptr:i64 start_off:i64 end_off:i64 -> (i64, String)
+  mut i = start_off
+  unsafe
+    while i + 8 <= end_off
+      b0 = ffi.read_u8 ptr i
+      if b0 == 255 and (ffi.read_u8 ptr (i + 1)) == 216 and (ffi.read_u8 ptr (i + 2)) == 255
+        return (i, "jpg")
+      if b0 == 137 and (ffi.read_u8 ptr (i + 1)) == 80 and (ffi.read_u8 ptr (i + 2)) == 78 and (ffi.read_u8 ptr (i + 3)) == 71 and (ffi.read_u8 ptr (i + 4)) == 13 and (ffi.read_u8 ptr (i + 5)) == 10 and (ffi.read_u8 ptr (i + 6)) == 26 and (ffi.read_u8 ptr (i + 7)) == 10
+        return (i, "png")
+      i += 1
+  (-1, "")
+
+## Extracts embedded JPEG/PNG artwork from MP3 (ID3v2 APIC), FLAC (PICTURE), or M4A (covr)
+## and writes it to `covers_dir/<key>.<ext>`. Returns cached path or "".
+def extract_embedded_cover track_path:String covers_dir:String key:String -> String
+  dp = _disk_path track_path
+  ext = _file_ext_lower dp
+  if ext != "mp3" and ext != "flac" and ext != "m4a" and ext != "mp4" and ext != "aac"
+    return ""
+  if not (fs.path_exists dp)
+    return ""
+  mut out_path = ""
+  unsafe
+    libc = ffi.dlopen ""
+    fn_fopen = ffi.dlsym libc "fopen"
+    fn_fseek = ffi.dlsym libc "fseek"
+    fn_ftell = ffi.dlsym libc "ftell"
+    fn_fread = ffi.dlsym libc "fread"
+    fn_fclose = ffi.dlsym libc "fclose"
+    if fn_fopen == 0
+      return ""
+    fp = ffi.call2 fn_fopen (ffi.cstr dp) (ffi.cstr "rb")
+    if fp == 0
+      return ""
+    _ = ffi.call3 fn_fseek fp 0 2
+    fsz = ffi.call1 fn_ftell fp
+    _ = ffi.call3 fn_fseek fp 0 0
+    ## Read up to 2MB header (covers almost all embedded cover art without reading giant files)
+    mut cap = fsz
+    if cap > 2097152
+      cap = 2097152
+    if cap >= 32
+      buf = ffi.alloc cap
+      if buf != 0
+        got = ffi.call4 fn_fread buf 1 cap fp
+        if got >= 32
+          b0 = ffi.read_u8 buf 0
+          b1 = ffi.read_u8 buf 1
+          b2 = ffi.read_u8 buf 2
+          b3 = ffi.read_u8 buf 3
+          ## 1. MP3 / ID3v2 ("ID3")
+          if b0 == 73 and b1 == 68 and b2 == 51 and got >= 20
+            ver = ffi.read_u8 buf 3
+            tag_sz = _read_syncsafe_u32 buf 6
+            mut limit = 10 + tag_sz
+            if limit > got
+              limit = got
+            mut pos: i64 = 10
+            while pos + 10 <= limit
+              f0 = ffi.read_u8 buf pos
+              f1 = ffi.read_u8 buf (pos + 1)
+              f2 = ffi.read_u8 buf (pos + 2)
+              f3 = ffi.read_u8 buf (pos + 3)
+              if f0 == 0
+                break
+              mut fsz_i: i64 = 0
+              if ver == 4
+                fsz_i = _read_syncsafe_u32 buf (pos + 4)
+              else
+                fsz_i = _read_u32_be buf (pos + 4)
+              if fsz_i <= 0 or pos + 10 + fsz_i > limit
+                break
+              ## "APIC" = 65, 80, 73, 67
+              if f0 == 65 and f1 == 80 and f2 == 73 and f3 == 67
+                body_start = pos + 10
+                body_end = body_start + fsz_i
+                mut scan_end = body_start + 256
+                if scan_end > body_end
+                  scan_end = body_end
+                (img_off, img_ext) = _find_img_magic buf body_start scan_end
+                if img_off >= 0 and not img_ext.is_empty
+                  img_len = body_end - img_off
+                  if img_len >= 64
+                    _ = fs.mkdir_p covers_dir
+                    cand = "${covers_dir}/${key}.${img_ext}"
+                    if _write_ptr_to_file cand (buf + img_off) img_len
+                      out_path = cand
+                      break
+              pos += 10 + fsz_i
+          ## 2. FLAC ("fLaC")
+          elif b0 == 102 and b1 == 76 and b2 == 97 and b3 == 67 and got >= 16
+            mut pos: i64 = 4
+            while pos + 4 <= got
+              hdr_b = ffi.read_u8 buf pos
+              is_last = (hdr_b & 128) != 0
+              btype = hdr_b & 127
+              blen = ((ffi.read_u8 buf (pos + 1)) * 65536) + ((ffi.read_u8 buf (pos + 2)) * 256) + (ffi.read_u8 buf (pos + 3))
+              pos += 4
+              if blen <= 0 or pos + blen > got
+                break
+              ## METADATA_BLOCK_PICTURE = 6
+              if btype == 6 and blen > 32
+                mut p = pos + 4
+                mime_len = _read_u32_be buf p
+                p += 4 + mime_len
+                if p + 4 <= pos + blen
+                  desc_len = _read_u32_be buf p
+                  p += 4 + desc_len + 16
+                  if p + 4 <= pos + blen
+                    data_len = _read_u32_be buf p
+                    p += 4
+                    if data_len >= 64 and p + data_len <= pos + blen
+                      (img_off, img_ext) = _find_img_magic buf p (p + 16)
+                      if img_off >= 0 and not img_ext.is_empty
+                        _ = fs.mkdir_p covers_dir
+                        cand = "${covers_dir}/${key}.${img_ext}"
+                        if _write_ptr_to_file cand (buf + img_off) (data_len - (img_off - p))
+                          out_path = cand
+                          break
+              pos += blen
+              if is_last
+                break
+          ## 3. M4A / MP4 (scan for "covr" atom + "data" sub-atom)
+          elif ext == "m4a" or ext == "mp4" or ext == "aac"
+            mut pos: i64 = 0
+            while pos + 24 <= got
+              if (ffi.read_u8 buf pos) == 99 and (ffi.read_u8 buf (pos + 1)) == 111 and (ffi.read_u8 buf (pos + 2)) == 118 and (ffi.read_u8 buf (pos + 3)) == 114
+                ## Look for "data" box within next 16 bytes
+                mut dpos = pos + 4
+                while dpos + 16 <= got and dpos < pos + 24
+                  if (ffi.read_u8 buf (dpos + 4)) == 100 and (ffi.read_u8 buf (dpos + 5)) == 97 and (ffi.read_u8 buf (dpos + 6)) == 116 and (ffi.read_u8 buf (dpos + 7)) == 97
+                    dsz = _read_u32_be buf dpos
+                    if dsz > 24 and dpos + dsz <= got
+                      img_start = dpos + 16
+                      img_len = dsz - 16
+                      (img_off, img_ext) = _find_img_magic buf img_start (img_start + 16)
+                      if img_off >= 0 and not img_ext.is_empty
+                        _ = fs.mkdir_p covers_dir
+                        cand = "${covers_dir}/${key}.${img_ext}"
+                        if _write_ptr_to_file cand (buf + img_off) (img_len - (img_off - img_start))
+                          out_path = cand
+                          break
+                  dpos += 1
+                if not out_path.is_empty
+                  break
+              pos += 1
+        ffi.free buf
+    _ = ffi.call1 fn_fclose fp
+  out_path
+
+## ── Fast Cached Track/Album Cover Resolution (matches Rust Kog cache + sibling + embedded) ──
+
+def _album_cache_mem_key track_path:String artist:String album:String -> String
+  dir = _parent_dir track_path
+  "${dir}|${artist.trim}|${album.trim}"
+
+## Checks only in-memory cache first; returns Some(file_url_or_empty) if known, None if not yet resolved.
+def lookup_known_cover_url track_path:String artist:String album:String -> Option[String]
+  if track_path.is_empty
+    return Some ""
+  mk = _album_cache_mem_key track_path artist album
+  if G_ALBUM_ART_CACHE.contains mk
+    return Some G_ALBUM_ART_CACHE[mk]
+  None
+
+## Resolves a track's cover filesystem path (checking Kog's ~/.cache/kog/covers cache keys,
+## sibling folder art, and optionally embedded ID3v2/FLAC/M4A art) and caches the result.
+def resolve_cover_path track_path:String artist:String album:String allow_embedded:bool=true -> String
+  if track_path.is_empty
+    return ""
+  mk = _album_cache_mem_key track_path artist album
+  if G_ALBUM_ART_CACHE.contains mk
+    cached_url = G_ALBUM_ART_CACHE[mk]
+    if cached_url.is_empty
+      return ""
+    if cached_url.starts_with "file://"
+      return cached_url[7:].replace "%20" " "
+    return cached_url
+
+  base = cover_cache_base ()
+  covers_dir = "${base}/covers"
+  dp = _disk_path track_path
+  dir = _parent_dir dp
+  is_game = is_game_audio_path dp
+  alb_t = album.trim
+  art_t = artist.trim
+  lookup_alb = _fallback_album dp alb_t
+
+  mut found = ""
+
+  ## 1. Rust Kog album_cover_key (game-v2 + album)
+  if fs.path_exists covers_dir
+    if is_game
+      k_gv2 = _cache_key_parts "album-game-v2" dir alb_t true
+      found = _cache_lookup covers_dir k_gv2
+    if found.is_empty
+      k_alb = _cache_key_parts "album" dir alb_t true
+      found = _cache_lookup covers_dir k_alb
+    ## 2. Rust Kog track_cache_key (game-v2, game, artist-album)
+    if found.is_empty and not lookup_alb.is_empty
+      if is_game
+        k_tg2 = _cache_key_parts "" "game-v2 " " ${lookup_alb}" true
+        found = _cache_lookup covers_dir k_tg2
+        if found.is_empty
+          k_tg1 = _cache_key_parts "" "game " " ${lookup_alb}" true
+          found = _cache_lookup covers_dir k_tg1
+      if found.is_empty
+        k_ta = cache_key art_t lookup_alb
+        found = _cache_lookup covers_dir k_ta
+      if found.is_empty and not art_t.is_empty
+        k_a0 = cache_key "" lookup_alb
+        found = _cache_lookup covers_dir k_a0
+    ## 3. Rust Kog folder_cover_key
+    if found.is_empty and not dir.is_empty
+      k_fld = cache_key "folder" dir
+      found = _cache_lookup covers_dir k_fld
+
+  ## 4. Sibling cover file in album directory or covers/artwork/scans subdir
+  if found.is_empty
+    found = find_cover_image_for_track dp
+
+  ## 5. Embedded cover art inside MP3 / FLAC / M4A
+  if found.is_empty and allow_embedded
+    ekey = _cache_key_parts (if is_game then "album-game-v2" else "album") dir alb_t true
+    found = extract_embedded_cover dp covers_dir ekey
+
+  url = if found.is_empty then "" else (path_to_file_url found)
+  G_ALBUM_ART_CACHE[mk] = url
+  found
+
+def resolve_cover_url track_path:String artist:String album:String allow_embedded:bool=true -> String
+  if track_path.is_empty
+    return ""
+  mk = _album_cache_mem_key track_path artist album
+  if G_ALBUM_ART_CACHE.contains mk
+    return G_ALBUM_ART_CACHE[mk]
+  _ = resolve_cover_path track_path artist album allow_embedded
+  if G_ALBUM_ART_CACHE.contains mk
+    return G_ALBUM_ART_CACHE[mk]
+  ""
+
+## ── Sidebar Playlist Icons (~/.cache/kog/playlist-tiles/tiles.json + cover-thumbs) ──
+
+def _parse_u64_digits s:String -> i64
+  mut acc: i64 = 0
+  mut i: i64 = 0
+  while i < s.length
+    b = str_byte_at s i
+    if b >= 48 and b <= 57
+      acc = acc * 10 + (b - 48)
+    i += 1
+  acc
+
+def _ensure_playlist_icons_loaded -> ()
+  base = cover_cache_base ()
+  if G_PLAYLIST_ICONS_LOADED and G_PLAYLIST_TILES_BASE == base
+    return ()
+  G_PLAYLIST_ICONS_LOADED = true
+  G_PLAYLIST_TILES_BASE = base
+  G_PLAYLIST_ICONS = Dict.new ()
+  tiles_dir = "${base}/playlist-tiles"
+  thumbs_dir = "${base}/cover-thumbs"
+  tj_path = "${tiles_dir}/tiles.json"
+  if not (fs.path_exists tj_path)
+    return ()
+  raw = (fs.read_text tj_path) ?? ""
+  if raw.is_empty
+    return ()
+  ## Parse `"by_id":{"<pid>":{..."prints":[<u64>,...]...}}` directly from text so u64 prints
+  ## above i64::MAX keep exact 64-bit precision (no f64 rounding loss).
+  by_i = raw.index_of "\"by_id\""
+  if by_i < 0
+    return ()
+  mut pos = by_i + 7
+  n = raw.length
+  while pos < n
+    ## Find next `"<digits>":{` entry key inside by_id
+    mut found_pid = false
+    mut pid: i64 = 0
+    while pos < n
+      if (str_byte_at raw pos) == 34
+        q_start = pos + 1
+        mut q_end = q_start
+        mut all_dig = true
+        if q_end < n and (str_byte_at raw q_end) == 45
+          q_end += 1
+        mut dig_cnt: i64 = 0
+        while q_end < n and (str_byte_at raw q_end) != 34
+          cb = str_byte_at raw q_end
+          if cb >= 48 and cb <= 57
+            dig_cnt += 1
+          else
+            all_dig = false
+          q_end += 1
+        if all_dig and dig_cnt > 0 and q_end + 1 < n
+          ## Check if followed by `:{`
+          mut k = q_end + 1
+          while k < n and ((str_byte_at raw k) == 32 or (str_byte_at raw k) == 9 or (str_byte_at raw k) == 10 or (str_byte_at raw k) == 13)
+            k += 1
+          if k < n and (str_byte_at raw k) == 58
+            k += 1
+            while k < n and ((str_byte_at raw k) == 32 or (str_byte_at raw k) == 9 or (str_byte_at raw k) == 10 or (str_byte_at raw k) == 13)
+              k += 1
+            if k < n and (str_byte_at raw k) == 123
+              pid = (string.try_parse_i64 raw[q_start:q_end]) ?? -999999
+              pos = k + 1
+              found_pid = (pid != -999999)
+              break
+        pos = q_end + 1
+      else
+        pos += 1
+    if not found_pid
+      break
+    ## Locate `"prints":[` for this entry before the closing `}`
+    mut p_idx = -1
+    mut brace_depth: i64 = 1
+    mut scan = pos
+    while scan < n and brace_depth > 0
+      b = str_byte_at raw scan
+      if b == 123
+        brace_depth += 1
+      elif b == 125
+        brace_depth -= 1
+      elif p_idx < 0 and b == 34 and scan + 9 < n and raw[scan:(scan + 8)] == "\"prints\""
+        p_idx = scan + 8
+      scan += 1
+    if p_idx >= 0 and p_idx < scan
+      mut lb = p_idx
+      while lb < scan and (str_byte_at raw lb) != 91
+        lb += 1
+      if lb < scan and (str_byte_at raw lb) == 91
+        mut ds = lb + 1
+        while ds < scan and ((str_byte_at raw ds) < 48 or (str_byte_at raw ds) > 57) and (str_byte_at raw ds) != 93
+          ds += 1
+        mut de = ds
+        while de < scan and (str_byte_at raw de) >= 48 and (str_byte_at raw de) <= 57
+          de += 1
+        if de > ds
+          p_val = _parse_u64_digits raw[ds:de]
+          hex_p = hex16_u64 p_val
+          thumb_p = "${thumbs_dir}/cover-${hex_p}-r72.png"
+          if fs.path_exists thumb_p
+            G_PLAYLIST_ICONS[pid] = path_to_file_url thumb_p
+          else
+            raw_p = "${tiles_dir}/${hex_p}"
+            if fs.path_exists raw_p
+              G_PLAYLIST_ICONS[pid] = path_to_file_url raw_p
+    pos = scan
+
+def playlist_icon_url pid:i64 -> String
+  _ensure_playlist_icons_loaded ()
+  if G_PLAYLIST_ICONS.contains pid
+    return G_PLAYLIST_ICONS[pid]
+  ""
+
+def reset_caches -> ()
+  G_ALBUM_ART_CACHE = Dict.new ()
+  G_DIR_COVER_CACHE = Dict.new ()
+  G_PLAYLIST_ICONS = Dict.new ()
+  G_PLAYLIST_ICONS_LOADED = false
+
+## ── Native FFI Image Decoding & Canvas Blit (used by icons.ben / legacy canvas mode) ──
 
 def _decode_jpeg_file path:String -> DecodedCover
   mut out = DecodedCover { ok: false, w: 0, h: 0, stride: 0, is_bgra: false, pixels: 0 }
@@ -161,7 +803,7 @@ def decode_image_file path:String -> DecodedCover
 def draw_real_cover c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 track_path:String -> bool
   if lw <= 0 or lh <= 0 or track_path.is_empty
     return false
-  img_path = find_cover_image_for_track track_path
+  img_path = resolve_cover_path track_path "" "" false
   if img_path.is_empty
     return false
   cov = decode_image_file img_path

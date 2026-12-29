@@ -65,22 +65,35 @@ def _write_u32_le ptr:i64 off:i64 v:i64 -> ()
     ffi.write_u8 ptr (off + 2) ((v / 65536) % 256)
     ffi.write_u8 ptr (off + 3) ((v / 16777216) % 256)
 
-## Resolves a shared library via standard dlopen, NixOS system profile, or /nix/store package prefix.
-## Zero external CLI shell-outs — pure ffi.dlopen + fs.list_dir.
+static mut G_LIB_CACHE: Dict[String, i64] = Dict.new ()
+static mut G_BEN_SCANNED: bool = false
+static mut G_BEN_ENTRIES: Array[String] = []
+static mut G_NIX_SCANNED: bool = false
+static mut G_NIX_ENTRIES: Array[String] = []
+
+## Resolves a shared library via standard dlopen, NixOS system profile, or /ben/store / /nix/store.
+## Cached per library name + store directory scan cached once per process.
 def open_native_lib names:Array[String] nix_tokens:Array[String] -> i64
+  if names.length > 0 and G_LIB_CACHE.contains names[0]
+    return G_LIB_CACHE[names[0]]
+  mut found: i64 = 0
   unsafe
     for nm in names
       h = ffi.dlopen nm
       if h != 0
-        return h
+        found = h
+        break
       sys_p = "/run/current-system/sw/lib/${nm}"
       if fs.path_exists sys_p
         hs = ffi.dlopen sys_p
         if hs != 0
-          return hs
-    if nix_tokens.length > 0 and (fs.path_exists "/ben/store")
-      bentries = fs.list_dir "/ben/store"
-      for ent in bentries
+          found = hs
+          break
+    if found == 0 and nix_tokens.length > 0 and (fs.path_exists "/ben/store")
+      if not G_BEN_SCANNED
+        G_BEN_SCANNED = true
+        G_BEN_ENTRIES = fs.list_dir "/ben/store"
+      for ent in G_BEN_ENTRIES
         mut matched = false
         for tok in nix_tokens
           mut clean_tok = tok
@@ -97,15 +110,23 @@ def open_native_lib names:Array[String] nix_tokens:Array[String] -> i64
             if fs.path_exists cand
               hb = ffi.dlopen cand
               if hb != 0
-                return hb
+                found = hb
+                break
             cand64 = "/ben/store/${ent}/lib64/${nm}"
             if fs.path_exists cand64
               hb64 = ffi.dlopen cand64
               if hb64 != 0
-                return hb64
-    if nix_tokens.length > 0 and (fs.path_exists "/nix/store")
-      entries = fs.list_dir "/nix/store"
-      for ent in entries
+                found = hb64
+                break
+          if found != 0
+            break
+    if found == 0 and nix_tokens.length > 0 and (fs.path_exists "/nix/store")
+      if not G_NIX_SCANNED
+        G_NIX_SCANNED = true
+        G_NIX_ENTRIES = fs.list_dir "/nix/store"
+      for ent in G_NIX_ENTRIES
+        if ent.ends_with ".drv"
+          continue
         mut matched = false
         for tok in nix_tokens
           if (ent.index_of tok) >= 0
@@ -117,8 +138,13 @@ def open_native_lib names:Array[String] nix_tokens:Array[String] -> i64
             if fs.path_exists cand
               hn = ffi.dlopen cand
               if hn != 0
-                return hn
-  0
+                found = hn
+                break
+          if found != 0
+            break
+  if names.length > 0
+    G_LIB_CACHE[names[0]] = found
+  found
 
 def _open_pulse -> i64
   open_native_lib ["libpulse-simple.so.0", "libpulse-simple.so"] ["-libpulseaudio-", "-pulseaudio-"]
@@ -927,3 +953,161 @@ def probe_track_file file_path:String policy:LoopPolicy -> ProbedMeta
     if m.ok
       return m
   probe_mpv_track file_path
+
+## ── Persistent In-Process Async libmpv Audio Engine (Zero fork(), Real PipeWire/Pulse Output) ──
+
+static mut G_MPV_CTX: i64 = 0
+static mut G_MPV_SET_OPT: i64 = 0
+static mut G_MPV_CMD: i64 = 0
+static mut G_MPV_SET_PROP: i64 = 0
+static mut G_MPV_GET_PROP: i64 = 0
+static mut G_MPV_FREE: i64 = 0
+static mut G_MPV_DESTROY: i64 = 0
+static mut G_MPV_STARTED_PLAY: bool = false
+
+def _mpv_ensure_open -> bool
+  if G_MPV_CTX != 0
+    return true
+  unsafe
+    ## libmpv requires LC_NUMERIC="C" (LC_NUMERIC = 1 on Linux glibc)
+    libc = ffi.dlopen ""
+    fn_setlocale = ffi.dlsym libc "setlocale"
+    if fn_setlocale != 0
+      _ = ffi.call2 fn_setlocale 1 (ffi.cstr "C")
+    h = _open_mpv
+    if h == 0
+      return false
+    fn_create = ffi.dlsym h "mpv_create"
+    fn_set_opt = ffi.dlsym h "mpv_set_option_string"
+    fn_init = ffi.dlsym h "mpv_initialize"
+    fn_cmd = ffi.dlsym h "mpv_command_string"
+    fn_set_prop = ffi.dlsym h "mpv_set_property_string"
+    fn_get_prop = ffi.dlsym h "mpv_get_property_string"
+    fn_free = ffi.dlsym h "mpv_free"
+    fn_destroy = ffi.dlsym h "mpv_terminate_destroy"
+    if fn_create == 0 or fn_init == 0 or fn_cmd == 0 or fn_destroy == 0
+      return false
+    ctx = ffi.call0 fn_create
+    if ctx == 0
+      return false
+    if fn_set_opt != 0
+      _ = ffi.call3 fn_set_opt ctx (ffi.cstr "vid") (ffi.cstr "no")
+      _ = ffi.call3 fn_set_opt ctx (ffi.cstr "keep-open") (ffi.cstr "no")
+      _ = ffi.call3 fn_set_opt ctx (ffi.cstr "terminal") (ffi.cstr "no")
+      _ = ffi.call3 fn_set_opt ctx (ffi.cstr "idle") (ffi.cstr "yes")
+    if (ffi.call1 fn_init ctx) != 0
+      _ = ffi.call1 fn_destroy ctx
+      return false
+    G_MPV_CTX = ctx
+    G_MPV_SET_OPT = fn_set_opt
+    G_MPV_CMD = fn_cmd
+    G_MPV_SET_PROP = fn_set_prop
+    G_MPV_GET_PROP = fn_get_prop
+    G_MPV_FREE = fn_free
+    G_MPV_DESTROY = fn_destroy
+    true
+
+def mpv_load_file file_path:String pos_sec:i64 vol_pct:i64 muted:bool eq_enabled:bool eq_bands:Array[i64] -> bool
+  if not (fs.path_exists file_path)
+    return false
+  if not (_mpv_ensure_open ())
+    return false
+  unsafe
+    if G_MPV_SET_PROP != 0
+      _ = ffi.call3 G_MPV_SET_PROP G_MPV_CTX (ffi.cstr "volume") (ffi.cstr "${vol_pct}")
+      _ = ffi.call3 G_MPV_SET_PROP G_MPV_CTX (ffi.cstr "mute") (ffi.cstr (if muted then "yes" else "no"))
+      af_str = build_mpv_eq_filter eq_enabled eq_bands
+      _ = ffi.call3 G_MPV_SET_PROP G_MPV_CTX (ffi.cstr "af") (ffi.cstr af_str)
+      _ = ffi.call3 G_MPV_SET_PROP G_MPV_CTX (ffi.cstr "pause") (ffi.cstr "no")
+    if G_MPV_SET_OPT != 0
+      _ = ffi.call3 G_MPV_SET_OPT G_MPV_CTX (ffi.cstr "start") (ffi.cstr (if pos_sec > 0 then "${pos_sec}" else "none"))
+    esc = file_path.replace "\\" "\\\\"
+    esc2 = esc.replace "\"" "\\\""
+    cmd = "loadfile \"${esc2}\" replace"
+    rc = (ffi.call2 G_MPV_CMD G_MPV_CTX (ffi.cstr cmd)) & 4294967295
+    if rc == 0
+      G_MPV_STARTED_PLAY = false
+      return true
+  false
+
+def mpv_set_pause paused:bool -> bool
+  if G_MPV_CTX == 0 or G_MPV_SET_PROP == 0
+    return false
+  unsafe
+    rc = (ffi.call3 G_MPV_SET_PROP G_MPV_CTX (ffi.cstr "pause") (ffi.cstr (if paused then "yes" else "no"))) & 4294967295
+    return rc == 0
+
+def mpv_seek_abs pos_sec:i64 -> bool
+  if G_MPV_CTX == 0 or G_MPV_CMD == 0
+    return false
+  p = if pos_sec < 0 then 0 else pos_sec
+  unsafe
+    rc = (ffi.call2 G_MPV_CMD G_MPV_CTX (ffi.cstr "seek ${p} absolute")) & 4294967295
+    return rc == 0
+
+def mpv_set_volume vol_pct:i64 muted:bool -> bool
+  if G_MPV_CTX == 0 or G_MPV_SET_PROP == 0
+    return false
+  unsafe
+    _ = ffi.call3 G_MPV_SET_PROP G_MPV_CTX (ffi.cstr "volume") (ffi.cstr "${vol_pct}")
+    _ = ffi.call3 G_MPV_SET_PROP G_MPV_CTX (ffi.cstr "mute") (ffi.cstr (if muted then "yes" else "no"))
+    true
+
+def mpv_set_eq eq_enabled:bool eq_bands:Array[i64] -> bool
+  if G_MPV_CTX == 0 or G_MPV_SET_PROP == 0
+    return false
+  af_str = build_mpv_eq_filter eq_enabled eq_bands
+  unsafe
+    _ = ffi.call3 G_MPV_SET_PROP G_MPV_CTX (ffi.cstr "af") (ffi.cstr af_str)
+    true
+
+def mpv_stop -> ()
+  if G_MPV_CTX == 0 or G_MPV_CMD == 0
+    return ()
+  G_MPV_STARTED_PLAY = false
+  unsafe
+    _ = ffi.call2 G_MPV_CMD G_MPV_CTX (ffi.cstr "stop")
+
+def mpv_shutdown -> ()
+  if G_MPV_CTX != 0 and G_MPV_DESTROY != 0
+    unsafe
+      _ = ffi.call1 G_MPV_DESTROY G_MPV_CTX
+    G_MPV_CTX = 0
+    G_MPV_STARTED_PLAY = false
+
+def _mpv_get_str prop:String -> String
+  if G_MPV_CTX == 0 or G_MPV_GET_PROP == 0
+    return ""
+  unsafe
+    p = ffi.call2 G_MPV_GET_PROP G_MPV_CTX (ffi.cstr prop)
+    if p == 0
+      return ""
+    s = ffi.read_cstr p
+    if G_MPV_FREE != 0
+      _ = ffi.call1 G_MPV_FREE p
+    s
+
+def mpv_time_pos -> f64
+  s = _mpv_get_str "time-pos"
+  if s.is_empty
+    return -1.0
+  G_MPV_STARTED_PLAY = true
+  (string.try_parse_f64 s.trim) ?? -1.0
+
+def mpv_duration -> f64
+  s = _mpv_get_str "duration"
+  if s.is_empty
+    return -1.0
+  (string.try_parse_f64 s.trim) ?? -1.0
+
+def mpv_has_finished -> bool
+  if G_MPV_CTX == 0
+    return false
+  idle = _mpv_get_str "idle-active"
+  if idle == "no"
+    G_MPV_STARTED_PLAY = true
+    return false
+  if G_MPV_STARTED_PLAY and idle == "yes"
+    G_MPV_STARTED_PLAY = false
+    return true
+  false

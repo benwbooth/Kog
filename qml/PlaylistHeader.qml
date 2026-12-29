@@ -486,7 +486,7 @@ Rectangle {
         required property var column
 
         width: root.effectiveColumnWidth(column)
-        height: root.height
+        height: parent ? parent.height : (root.height - 8)
         radius: 4
         color: headerHover.hovered ? root.theme.button : "transparent"
         Accessible.role: Accessible.Button
@@ -514,6 +514,7 @@ Rectangle {
             // Quiet labels; the sorted column stands out in full colour.
             color: root.theme.buttonText
             opacity: root.sortColumn === cell.column.id ? 1 : 0.65
+            font.family: "Ubuntu Nerd Font Propo"
             font.pixelSize: cell.column.id === "status" ? 7 : 11
             horizontalAlignment: cell.column.alignment
             verticalAlignment: Text.AlignVCenter
@@ -540,9 +541,9 @@ Rectangle {
 
     Row {
         anchors.fill: parent
-        // Ubuntu's capitals sit low in their line box: lift the labels a
-        // pixel so they look centred in the island.
-        anchors.topMargin: 3
+        // Match the island's vertical bounds (y: 4, height: root.height - 8)
+        // so labels and dividers sit vertically centered inside the island.
+        anchors.topMargin: 4
         anchors.bottomMargin: 4
 
         Repeater {

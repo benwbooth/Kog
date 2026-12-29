@@ -29,6 +29,9 @@ struct ChipChannel
 struct PlayerState
   playing: bool
   position_sec: i64
+  position_ms: i64
+  play_started_ms: i64
+  play_base_ms: i64
   volume_pct: i64
   muted: bool
   shuffle_mode: String
@@ -58,6 +61,9 @@ def init_player -> PlayerState
   PlayerState
     playing: false
     position_sec: 0
+    position_ms: 0
+    play_started_ms: 0
+    play_base_ms: 0
     volume_pct: 75
     muted: false
     shuffle_mode: "Off"
@@ -105,6 +111,8 @@ def probe_decoders -> Array[String]
   native_audio.probe_decoders
 
 def stop_audio_proc inout ps:PlayerState -> ()
+  if ps.active_decoder == "libmpv"
+    native_audio.mpv_stop ()
   if ps.playback_pid > 0
     unsafe
       libc = ffi.dlopen ""
@@ -126,10 +134,9 @@ def stop_audio_proc inout ps:PlayerState -> ()
 
 def _spawn_native_audio inout ps:PlayerState file_path:String -> ()
   if not (env.get "KOG_NO_AUDIO" ?? "").is_empty
+    ps.active_decoder = "headless"
     return ()
   if not (fs.path_exists file_path)
-    return ()
-  if ps.muted or ps.volume_pct <= 0
     return ()
   vol = ps.volume_pct
   pos = ps.position_sec
@@ -139,12 +146,19 @@ def _spawn_native_audio inout ps:PlayerState file_path:String -> ()
   mmask = _gme_mute_mask ps
   pol = ps.loop_policy
 
+  ## Use in-process async libmpv directly for all standard audio & tracker files (zero fork()!).
+  ## Use libgme child process for chiptune formats (SPC, NSF, GBS, VGM/VGZ, SID, HES, KSS, AY, SAP).
+  if not (native_audio.is_gme_ext file_path)
+    if native_audio.mpv_load_file file_path pos vol muted eq_en eq_b
+      ps.active_decoder = "libmpv"
+      return ()
+
   mut dec = "libmpv"
   if native_audio.is_gme_ext file_path
     dec = "libgme"
   elif native_audio.is_openmpt_ext file_path
     dec = "libopenmpt"
-  elif file_path.to_ascii_lower.ends_with ".wav" and not eq_en
+  elif file_path.to_ascii_lower.ends_with ".wav"
     dec = "native-pcm"
   ps.active_decoder = dec
 
@@ -165,9 +179,7 @@ def _spawn_native_audio inout ps:PlayerState file_path:String -> ()
         elif dec == "native-pcm"
           _ = native_audio.play_wav_native file_path pos vol
         else
-          if not (native_audio.play_mpv_native file_path pos vol muted eq_en eq_b)
-            if file_path.to_ascii_lower.ends_with ".wav"
-              _ = native_audio.play_wav_native file_path pos vol
+          _ = native_audio.play_mpv_native file_path pos vol muted eq_en eq_b
         _ = ffi.call1 fn_exit 0
       elif pid > 0
         ps.playback_pid = pid
@@ -177,9 +189,73 @@ def start_track_audio inout ps:PlayerState t:Track reset_pos:bool=true -> ()
   ps.playing = true
   if reset_pos
     ps.position_sec = 0
+    ps.position_ms = 0
+  ps.play_base_ms = ps.position_ms
+  ps.play_started_ms = os_monotonic_ms ()
   dp = _disk_path t.path
   if fs.path_exists dp
     _spawn_native_audio ps dp
+
+def pause_audio inout ps:PlayerState -> ()
+  if not ps.playing
+    return ()
+  _ = poll_playback_progress ps
+  ps.playing = false
+  if ps.active_decoder == "libmpv"
+    _ = native_audio.mpv_set_pause true
+  elif ps.playback_pid > 0
+    stop_audio_proc ps
+
+def resume_audio inout ps:PlayerState t:Track -> ()
+  if ps.playing
+    return ()
+  if ps.active_decoder == "libmpv"
+    ps.playing = true
+    ps.play_base_ms = ps.position_ms
+    ps.play_started_ms = os_monotonic_ms ()
+    if native_audio.mpv_set_pause false
+      return ()
+  start_track_audio ps t false
+
+def seek_audio inout ps:PlayerState t:Track secs:i64 -> ()
+  s = if secs < 0 then 0 else secs
+  ps.position_sec = s
+  ps.position_ms = s * 1000
+  ps.play_base_ms = ps.position_ms
+  ps.play_started_ms = os_monotonic_ms ()
+  if ps.active_decoder == "libmpv"
+    _ = native_audio.mpv_seek_abs s
+  elif ps.playing
+    start_track_audio ps t false
+
+def apply_live_volume inout ps:PlayerState -> ()
+  if ps.active_decoder == "libmpv"
+    _ = native_audio.mpv_set_volume ps.volume_pct ps.muted
+
+def apply_live_eq inout ps:PlayerState -> ()
+  if ps.active_decoder == "libmpv"
+    _ = native_audio.mpv_set_eq ps.eq_enabled ps.eq_bands
+
+## Polls live playback progress (returns true if track finished / reached EOF).
+def poll_playback_progress inout ps:PlayerState -> bool
+  if not ps.playing
+    return false
+  if ps.active_decoder == "libmpv"
+    tp = native_audio.mpv_time_pos ()
+    if tp >= 0.0
+      ps.position_ms = (tp * 1000.0) as i64
+      ps.position_sec = tp as i64
+      return false
+    if native_audio.mpv_has_finished ()
+      return true
+  now = os_monotonic_ms ()
+  if ps.play_started_ms <= 0
+    ps.play_started_ms = now
+  elapsed = now - ps.play_started_ms
+  if elapsed > 0
+    ps.position_ms = ps.play_base_ms + elapsed
+    ps.position_sec = ps.position_ms / 1000
+  false
 
 def restart_audio_if_playing inout ps:PlayerState t:Track has_track:bool -> ()
   if ps.playing and has_track
@@ -189,10 +265,13 @@ def toggle_play inout ps:PlayerState t:Track has_track:bool -> ()
   if not has_track
     return ()
   if ps.playing
-    ps.playing = false
-    stop_audio_proc ps
+    pause_audio ps
   else
-    start_track_audio ps t false
+    resume_audio ps t
+
+def shutdown_audio inout ps:PlayerState -> ()
+  stop_audio_proc ps
+  native_audio.mpv_shutdown ()
 
 def cycle_shuffle inout ps:PlayerState -> ()
   if ps.shuffle_mode == "Off"

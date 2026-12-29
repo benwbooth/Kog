@@ -478,7 +478,42 @@ def _probe_track_meta path:String codec:String def_title:String def_artist:Strin
     dur = 120
   [title, artist, album, "$dur"]
 
-def _track_from_path store:LibraryStore path:String starred:bool -> Track
+static mut G_SONG_INFO_OPENED: bool = false
+static mut G_SONG_INFO_DB_ARR: Array[Db] = []
+static mut G_PLAYS_CACHE_DB: String = ""
+static mut G_PLAYS_BY_PATH: Dict[String, Track] = Dict.new ()
+
+def _ensure_plays_cache store:LibraryStore -> ()
+  if G_PLAYS_CACHE_DB == store.db_path
+    return ()
+  G_PLAYS_CACHE_DB = store.db_path
+  G_PLAYS_BY_PATH = Dict.new ()
+  if not (sqlite.is_open store.db)
+    return ()
+  rows = sqlite.query store.db "SELECT path, title, artist, album, codec, length_ms FROM plays ORDER BY played_at ASC;"
+  for r in rows
+    if r.length >= 6 and not r[0].is_empty
+      p = r[0]
+      dms = r[5].to_i64 ?? 0
+      dur = if dms > 0 then dms / 1000 else 0
+      G_PLAYS_BY_PATH[p] = Track { id: p, title: r[1], artist: r[2], album: r[3], composer: r[2], codec: r[4], duration: dur, path: p, starred: false }
+
+def _song_info_db -> Option[Db]
+  if not G_SONG_INFO_OPENED
+    G_SONG_INFO_OPENED = true
+    xdg_c = env.get "XDG_CACHE_HOME" ?? ""
+    home = env.get "HOME" ?? "/home/ben"
+    cdir = if not xdg_c.is_empty then "${xdg_c}/kog" else "${home}/.cache/kog"
+    sip = "${cdir}/song-info.db"
+    if fs.path_exists sip
+      db = sqlite.open sip
+      if sqlite.is_open db
+        G_SONG_INFO_DB_ARR.push db
+  if G_SONG_INFO_DB_ARR.length > 0
+    return Some G_SONG_INFO_DB_ARR[0]
+  None
+
+def _track_from_path store:LibraryStore path:String starred:bool fast_bulk:bool=false -> Track
   sep_i = path.index_of " :: "
   mut file_part = path
   mut album = ""
@@ -503,6 +538,7 @@ def _track_from_path store:LibraryStore path:String starred:bool -> Track
   if album.is_empty or album == "."
     album = "Local Folder"
   mut artist = album
+  mut composer = ""
   dash_i = title.index_of " - "
   if dash_i > 1 and dash_i + 3 < title.length
     cand_a = title[0:dash_i].trim
@@ -514,40 +550,103 @@ def _track_from_path store:LibraryStore path:String starred:bool -> Track
   if codec == "CHIP" and sep_i >= 0
     codec = codec_for_path path
   mut dur: i64 = 0
-  ## Check plays table for real recorded metadata first
-  if sqlite.is_open store.db
-    esc_p = _sql_escape (_disk_path_of path)
-    prows = sqlite.query store.db "SELECT title, artist, album, codec, length_ms FROM plays WHERE path = '$esc_p' ORDER BY played_at DESC LIMIT 1;"
-    if prows.length > 0 and prows[0].length >= 5
-      if not prows[0][0].is_empty
-        title = prows[0][0]
-      if not prows[0][1].is_empty
-        artist = prows[0][1]
-      if not prows[0][2].is_empty
-        album = prows[0][2]
-      if not prows[0][3].is_empty
-        codec = prows[0][3]
-      dms = prows[0][4].to_i64 ?? 0
-      if dms > 0
-        dur = dms / 1000
+  mut got_meta = false
+
+  ## 1. Fast O(1) indexed lookup in ~/.cache/kog/song-info.db (zero disk decoding!)
+  disk_p = _disk_path_of path
+  if let Some(sidb) = _song_info_db ()
+    esc_s = _sql_escape disk_p
+    srows = sqlite.query sidb "SELECT track FROM songs WHERE key = '$esc_s' LIMIT 1;"
+    if srows.length > 0 and srows[0].length > 0 and not srows[0][0].is_empty
+      sj = json.parse srows[0][0]
+      if sj.is_object
+        st_t = sj.s "title"
+        st_a = sj.s "artist"
+        st_aa = sj.s "album_artist"
+        st_alb = sj.s "album"
+        st_cmp = sj.s "composer"
+        st_cod = sj.s "codec"
+        st_dms = sj.i "duration_ms"
+        if not st_t.is_empty
+          title = st_t
+        if not st_a.is_empty
+          artist = st_a
+        elif not st_aa.is_empty
+          artist = st_aa
+        if not st_alb.is_empty
+          album = st_alb
+        if not st_cmp.is_empty
+          composer = st_cmp
+        if not st_cod.is_empty
+          codec = st_cod.to_ascii_upper
+        if st_dms > 0
+          dur = (st_dms + 500) / 1000
+          got_meta = true
+
+  ## 2. O(1) in-memory cache of plays table in kog.db (zero per-row SQLite scan!)
+  if not got_meta
+    _ensure_plays_cache store
+    if G_PLAYS_BY_PATH.contains disk_p
+      pr = G_PLAYS_BY_PATH[disk_p]
+      if not pr.title.is_empty
+        title = pr.title
+      if not pr.artist.is_empty
+        artist = pr.artist
+      if not pr.album.is_empty
+        album = pr.album
+      if not pr.codec.is_empty
+        codec = pr.codec
+      if pr.duration > 0
+        dur = pr.duration
+        got_meta = true
+
+  ## 3. Fast header-only probe for individual files (skip during bulk playlist loads)
   if dur <= 0
-    probed = native_audio.probe_track_file path looping.loop_policy_once
-    if probed.ok
-      if not probed.title.is_empty
-        title = probed.title
-      if not probed.artist.is_empty
-        artist = probed.artist
-      if not probed.album.is_empty
-        album = probed.album
-      if probed.duration_sec > 0
-        dur = probed.duration_sec
-  if dur <= 0
-    meta = _probe_track_meta path codec title artist album
-    title = meta[0]
-    artist = meta[1]
-    album = meta[2]
-    dur = meta[3].to_i64 ?? 120
-  Track { id: path, title: title, artist: artist, album: album, composer: artist, codec: codec, duration: dur, path: path, starred: starred }
+    if not fast_bulk
+      meta = _probe_track_meta path codec title artist album
+      title = meta[0]
+      artist = meta[1]
+      album = meta[2]
+      dur = meta[3].to_i64 ?? 120
+    else
+      dur = 120
+  if composer.is_empty
+    composer = artist
+  Track { id: path, title: title, artist: artist, album: album, composer: composer, codec: codec, duration: dur, path: path, starred: starred }
+
+def collect_audio_files_from_path p:String max_files:i64=500 -> Array[String]
+  mut out: Array[String] = []
+  if p.is_empty or not (fs.path_exists p)
+    return out
+  if not (fs_is_dir p)
+    if is_audio_ext (fs.basename p)
+      out.push p
+    return out
+  mut stack: Array[String] = [p]
+  while not stack.is_empty and out.length < max_files
+    cur = stack.pop
+    names = fs.list_dir cur
+    mut subdirs: Array[String] = []
+    mut files: Array[String] = []
+    for nm in names
+      if nm.starts_with "." or nm == "." or nm == ".."
+        continue
+      full = "${cur}/${nm}"
+      if fs_is_dir full
+        subdirs.push full
+      elif is_audio_ext nm
+        files.push full
+    _sort_strings files
+    for f in files
+      if out.length >= max_files
+        break
+      out.push f
+    _sort_strings subdirs
+    mut si = subdirs.length - 1
+    while si >= 0
+      stack.push subdirs[si]
+      si -= 1
+  out
 
 def track_from_local_file store:LibraryStore path:String -> Track
   _track_from_path store path false
@@ -557,16 +656,16 @@ def load_playlist_tracks store:LibraryStore pl_key:String -> Array[Track]
     return fallback_tracks
   mut out: Array[Track] = []
   if pl_key == "favorites"
-    rows = sqlite.query store.db "SELECT path, entry FROM stars ORDER BY starred_at DESC LIMIT 80;"
+    rows = sqlite.query store.db "SELECT path, entry FROM stars ORDER BY starred_at DESC LIMIT 200;"
     for r in rows
       if r.length >= 1 and not r[0].is_empty
         mut p = r[0]
         if r.length >= 2 and not r[1].is_empty
           p = "${r[0]} :: ${r[1]}"
-        out.push (_track_from_path store p true)
+        out.push (_track_from_path store p true true)
     return out
   elif pl_key == "history"
-    rows = sqlite.query store.db "SELECT path, title, artist, album, codec, length_ms FROM plays ORDER BY played_at DESC LIMIT 80;"
+    rows = sqlite.query store.db "SELECT path, title, artist, album, codec, length_ms FROM plays ORDER BY played_at DESC LIMIT 200;"
     for r in rows
       if r.length >= 6
         p = r[0]
@@ -587,13 +686,13 @@ def load_playlist_tracks store:LibraryStore pl_key:String -> Array[Track]
     return out
   elif pl_key.starts_with "pl:"
     pid = pl_key[3:].to_i64 ?? 0
-    rows = sqlite.query store.db "SELECT path, entry FROM playlist_entries WHERE playlist_id = $pid ORDER BY position LIMIT 80;"
+    rows = sqlite.query store.db "SELECT path, entry FROM playlist_entries WHERE playlist_id = $pid ORDER BY position LIMIT 200;"
     for r in rows
       if r.length >= 1 and not r[0].is_empty
         mut p = r[0]
         if r.length >= 2 and not r[1].is_empty
           p = "${r[0]} :: ${r[1]}"
-        out.push (_track_from_path store p false)
+        out.push (_track_from_path store p false true)
     return out
   if out.is_empty
     return fallback_tracks

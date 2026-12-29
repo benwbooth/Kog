@@ -116,7 +116,13 @@ ApplicationWindow {
     // open tab's entries, so re-parsing it on each queue update stalls frames.
     readonly property var playlistWorkspace: {
         appController.workspace_revision
-        try { return JSON.parse(appController.workspace_json_for_selection(root.selectedRows.length)) } catch (_) { return { active: "queue", tabs: [], entries: [], selected: [] } }
+        const selCount = root.selectedRows ? root.selectedRows.length : 0
+        try {
+            const raw = appController.workspace_json_for_selection(selCount)
+            if (typeof raw === "string" && raw.length > 0)
+                return JSON.parse(raw)
+        } catch (_) {}
+        return { active: "queue", tabs: [], entries: [], selected: [] }
     }
     // Songs the transport controls can act on: the play queue's, or the
     // playlist tab's when it is playing (its songs stay out of the queue).
@@ -472,8 +478,9 @@ ApplicationWindow {
             }
             Label {
                 Layout.fillWidth: true
-                text: sectionHeader.sectionTitle
+                text: sectionHeader.sectionTitle.toUpperCase()
                 // Earshot's section titles: small spaced capitals, quietly grey.
+                font.family: "Ubuntu Nerd Font Propo"
                 font.weight: Font.DemiBold
                 font.pixelSize: 10
                 font.capitalization: Font.AllUppercase
@@ -1323,7 +1330,7 @@ ApplicationWindow {
 
     Timer {
         interval: 50
-        running: true
+        running: appController.playback_state === "playing"
         repeat: true
         onTriggered: appController.poll_audio_levels()
     }
@@ -2653,8 +2660,8 @@ ApplicationWindow {
                 { separator: true },
                 { id: "window.close", text: qsTr("Close Window"), icon: "window-close" }
             ] },
-            { title: qsTr("Help"), icon: "system-help", inWindow: false, items: [
-                { id: "help.mml", text: qsTr("MML Guide"), icon: "help-contents" },
+            { title: qsTr("Help"), icon: "help-about", inWindow: false, items: [
+                { id: "help.mml", text: qsTr("MML Guide"), icon: "help-about" },
                 { id: "help.about", text: qsTr("About Kog…"), icon: "help-about", shortcut: "F1" }
             ] }
         ]
@@ -3586,6 +3593,7 @@ ApplicationWindow {
                                 id: treeRootLabel
                                 Layout.fillWidth: true
                                 text: root.homeRelative(appController.directory_path)
+                                font.family: "Ubuntu Nerd Font Propo"
                                 font.bold: true
                                 // Paths clip at the edge rather than ending in "…".
                                 clip: true
@@ -4474,6 +4482,7 @@ ApplicationWindow {
                     id: playlistWorkspaceBar
                     appendTarget: root.playlistAppendTarget
                     Layout.fillWidth: true
+                    Layout.preferredHeight: playlistWorkspaceBar.implicitHeight
                     app: appController
                     workspaceState: root.playlistWorkspace
                 }

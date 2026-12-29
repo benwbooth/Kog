@@ -10,7 +10,7 @@ Item {
     property int selectionAnchor: -1
     readonly property var workspaceState: {
         app.workspace_revision
-        return JSON.parse(app.workspace_json_for_selection(selectedRows.length))
+        try { return JSON.parse(app.workspace_json_for_selection(selectedRows.length)) } catch (_) { return { active: "queue", tabs: [], entries: [], selected: [] } }
     }
     readonly property bool queueActive: workspaceState.active === "queue"
     readonly property bool homeActive: workspaceState.active === "home"

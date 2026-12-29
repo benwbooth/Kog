@@ -3,6 +3,7 @@ import QtQuick.Controls
 
 Label {
     id: label
+    font.family: "Ubuntu Nerd Font Propo"
     required property string sourceText
     required property string query
     required property var searchModel

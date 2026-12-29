@@ -179,6 +179,7 @@ def build_SearchHighlightLabel _q_req:ui_core.BuildReq -> i64
   ui_core.set_value _q_o0 "wrap" (ui_js.bool false)
   ui_core.bind _q_o0 "highlighting" (fn () -> ui_js.Val = _q_bind_0 _q_ctx _q_o0)
   ui_core.bind _q_o0 "elided" (fn () -> ui_js.Val = _q_bind_1 _q_ctx _q_o0)
+  ui_core.set_sub _q_o0 "font" "family" (ui_js.str "Ubuntu Nerd Font Propo")
   ui_core.bind _q_o0 "text" (fn () -> ui_js.Val = _q_bind_2 _q_ctx _q_o0)
   ui_core.bind _q_o0 "textFormat" (fn () -> ui_js.Val = _q_bind_3 _q_ctx _q_o0)
   ui_core.bind _q_o0 "elide" (fn () -> ui_js.Val = _q_bind_4 _q_ctx _q_o0)

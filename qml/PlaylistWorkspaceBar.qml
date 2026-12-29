@@ -17,7 +17,7 @@ Item {
     readonly property var entries: workspaceState.tabs || []
     readonly property bool multipleTabs: entries.length > 1
     visible: multipleTabs
-    implicitHeight: multipleTabs ? tabs.implicitHeight : 0
+    implicitHeight: multipleTabs ? Math.max(tabs.implicitHeight, 30) : 0
     function send(command) { app.workspace_command(JSON.stringify(command)) }
     function updateTabDrop(x, y) {
         dragX = x; dragY = y; dropX = -1; dropBefore = undefined
@@ -252,7 +252,8 @@ Item {
                 id: tabLabel
                 objectName: "playlistTabLabel"
                 text: tab.text
-                font: tab.font
+                font.family: "Ubuntu Nerd Font Propo"
+                font.pixelSize: 13
                 color: tab.checked ? tab.palette.buttonText
                     : Qt.rgba(tab.palette.buttonText.r, tab.palette.buttonText.g,
                         tab.palette.buttonText.b, 0.66)

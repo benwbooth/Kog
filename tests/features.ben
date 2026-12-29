@@ -10,10 +10,13 @@
 ##   BEN_NO_CRASH_UI=1 /tmp/kog_features
 
 import env
+import ffi
 import fs
+import image
 import json
 import path
 import process
+import sqlite
 import string
 
 def REPO_DIR -> String = "/home/ben/src/Kog"
@@ -166,7 +169,7 @@ def prepare_isolated_dirs td:String -> ()
   for sub in ["cfg", "data", "cache", "state", "out", "crashes", "logs", "home/Music"]
     _ = fs.mkdir_p "$td/$sub"
 
-def run_isolated_cmd binary:String args:Array[String] td:String timeout_sec:i64 script_path:String out_dir:String extra_data_dir:String -> CmdResult
+def run_isolated_cmd binary:String args:Array[String] td:String timeout_sec:i64 script_path:String out_dir:String extra_data_dir:String allow_audio:bool = false -> CmdResult
   prepare_isolated_dirs td
   stdout_log = "$td/logs/stdout.txt"
   stderr_log = "$td/logs/stderr.txt"
@@ -182,10 +185,12 @@ def run_isolated_cmd binary:String args:Array[String] td:String timeout_sec:i64 
   _ = c.arg stdout_log
   _ = c.arg stderr_log
   _ = c.arg "timeout"
+  _ = c.arg "-k"
+  _ = c.arg "2"
   _ = c.arg "$timeout_sec"
   _ = c.arg binary
   _ = c.args args
-  for drop_k in ["BENUI_SCREENSHOT", "BENUI_TEST_SCALE", "UIPROBE_SCRIPT", "UIPROBE_OUT", "KOG_DATA_DIR"]
+  for drop_k in ["BENUI_SCREENSHOT", "BENUI_TEST_SCALE", "UIPROBE_SCRIPT", "UIPROBE_OUT", "KOG_DATA_DIR", "KOG_NO_AUDIO"]
     _ = c.env_remove drop_k
   _ = c.env "HOME" "$td/home"
   _ = c.env "XDG_CONFIG_HOME" "$td/cfg"
@@ -195,7 +200,8 @@ def run_isolated_cmd binary:String args:Array[String] td:String timeout_sec:i64 
   _ = c.env "BEN_NO_CRASH_UI" "1"
   _ = c.env "BEN_UI_PERF" "1"
   _ = c.env "BEN_CRASH_DIR" "$td/crashes"
-  _ = c.env "KOG_NO_AUDIO" "1"
+  if not allow_audio
+    _ = c.env "KOG_NO_AUDIO" "1"
   _ = c.env "DBUS_SESSION_BUS_ADDRESS" ""
   _ = c.env "BENUI_MULTI_INSTANCE" "1"
   if not extra_data_dir.is_empty
@@ -496,7 +502,9 @@ def run_gui_checks inout tr:TestRunner binary:String td:String -> ()
   for t in init_texts
     if t.starts_with "album-"
       album_count += 1
-  sidebar_ok = (str_in_array init_texts "Files") and (str_in_array init_texts "Playlists") and (str_in_array init_texts "Favorites") and (str_in_array init_texts "History") and (str_in_array init_texts "+") and (str_in_array init_texts "album-01") and btn_add_pl.found
+  has_files_hdr = (str_in_array init_texts "FILES") or (str_in_array init_texts "Files")
+  has_pls_hdr = (str_in_array init_texts "PLAYLISTS") or (str_in_array init_texts "Playlists")
+  sidebar_ok = has_files_hdr and has_pls_hdr and (str_in_array init_texts "Favorites") and (str_in_array init_texts "History") and (str_in_array init_texts "+") and (str_in_array init_texts "album-01") and btn_add_pl.found
   record tr "sidebar_files_playlists" sidebar_ok "files+playlists+add_btn present (tree_items=$album_count)"
 
   if not (btn_details.found and btn_rows.found and btn_grid.found and btn_flow.found and btn_appmenu.found and btn_add_pl.found and btn_close.found and file_search_tf.found and pl_search_tf.found)
@@ -696,6 +704,315 @@ def run_gui_checks inout tr:TestRunner binary:String td:String -> ()
     inv_detail = "crashes=[${r1.crashes.join ", "}] fatal_js=${new_js.length} (${new_js.join " | "})"
   record tr "gui_no_crashes_no_fatal_js" (no_crashes and no_new_js) inv_detail
 
+def write_test_wav file_path:String secs:i64 -> bool
+  rate: i64 = 44100
+  n = rate * secs
+  data_sz = n * 2
+  file_sz = 44 + data_sz
+  unsafe
+    buf = ffi.alloc file_sz
+    if buf == 0
+      return false
+    hdr: Array[i64] = [82, 73, 70, 70, (file_sz - 8) & 255, ((file_sz - 8) >> 8) & 255, ((file_sz - 8) >> 16) & 255, ((file_sz - 8) >> 24) & 255, 87, 65, 86, 69, 102, 109, 116, 32, 16, 0, 0, 0, 1, 0, 1, 0, 68, 172, 0, 0, 136, 88, 1, 0, 2, 0, 16, 0, 100, 97, 116, 97, data_sz & 255, (data_sz >> 8) & 255, (data_sz >> 16) & 255, (data_sz >> 24) & 255]
+    mut i: i64 = 0
+    while i < hdr.length
+      ffi.write_u8 buf i hdr[i]
+      i += 1
+    mut s: i64 = 0
+    while s < n
+      phase = s % 100
+      val = if phase < 50 then (phase * 20 - 500) else ((100 - phase) * 20 - 500)
+      ffi.write_u8 buf (44 + s * 2) (val & 255)
+      ffi.write_u8 buf (44 + s * 2 + 1) ((val >> 8) & 255)
+      s += 1
+    h = ffi.dlopen ""
+    fn_fopen = ffi.dlsym h "fopen"
+    fn_fwrite = ffi.dlsym h "fwrite"
+    fn_fclose = ffi.dlsym h "fclose"
+    fp = ffi.call2 fn_fopen (ffi.cstr file_path) (ffi.cstr "wb")
+    if fp == 0
+      ffi.free buf
+      return false
+    _ = ffi.call4 fn_fwrite buf 1 file_sz fp
+    _ = ffi.call1 fn_fclose fp
+    ffi.free buf
+  true
+
+def write_magenta_cover_jpg file_path:String -> bool
+  w: i64 = 96
+  h: i64 = 96
+  mut rgb: Array[u8] = []
+  mut y: i64 = 0
+  while y < h
+    mut x: i64 = 0
+    while x < w
+      rgb.push 230
+      rgb.push 35
+      rgb.push 190
+      x += 1
+    y += 1
+  img = image.RgbImage { width_val: w, height_val: h, data: rgb }
+  mut cur = fs.Cursor.new []
+  enc = image.JpegEncoder.new_with_quality cur 92
+  match enc.encode_image img
+    Ok(_) ->
+      match fs.write_bytes file_path enc.out_buf
+        Ok(_) -> true
+        Err(_) -> false
+    Err(_) -> false
+
+def count_magenta_pixels_in_rect png_path:String x0:i64 y0:i64 x1:i64 y1:i64 -> i64
+  raw = (fs.read_bytes png_path).value_or []
+  if raw.length < 64
+    return 0
+  match image.load_from_memory raw
+    Ok(img) ->
+      w = img.width_val
+      h = img.height_val
+      mut cnt: i64 = 0
+      mut y = if y0 < 0 then 0 else y0
+      y_end = if y1 > h then h else y1
+      x_start = if x0 < 0 then 0 else x0
+      x_end = if x1 > w then w else x1
+      while y < y_end
+        mut x = x_start
+        while x < x_end
+          off = (y * w + x) * 3
+          if off + 2 < img.pixels.length
+            r = img.pixels[off] as i64
+            g = img.pixels[off + 1] as i64
+            b = img.pixels[off + 2] as i64
+            if r >= 170 and g <= 90 and b >= 130
+              cnt += 1
+          x += 1
+        y += 1
+      cnt
+    Err(_) -> 0
+
+def find_text_node_box_rec node:json.Json needle:String inout out:Array[json.Json] -> ()
+  if not node.is_object
+    return ()
+  t = (node.s "text").trim
+  if t == needle or (t.starts_with "$needle ")
+    out.push node
+  for child in (node.arr "c")
+    find_text_node_box_rec child needle out
+
+def first_text_box dump:json.Json needle:String -> Option[json.Json]
+  for win in dump.items
+    root = win.g "root"
+    if root.is_object
+      hdrs = find_nodes_by_id root "playlistHeaderViewport"
+      scope = if not hdrs.is_empty then hdrs[0] else root
+      mut matches: Array[json.Json] = []
+      find_text_node_box_rec scope needle matches
+      if not matches.is_empty
+        return Some matches[0]
+  None
+
+def find_node_by_id_first dump:json.Json target_id:String -> Option[json.Json]
+  for win in dump.items
+    root = win.g "root"
+    if root.is_object
+      ns = find_nodes_by_id root target_id
+      if not ns.is_empty
+        return Some ns[0]
+  None
+
+def parse_perf_int_after line:String key:String -> i64
+  idx = line.index_of key
+  if idx < 0
+    return -1
+  rest = line[(idx + key.length):]
+  mut digits = ""
+  mut i: i64 = 0
+  while i < rest.length
+    b = str_byte_at rest i
+    if b >= 48 and b <= 57
+      digits = "$digits${str_from_byte b}"
+      i += 1
+    else
+      break
+  if digits.is_empty
+    return -1
+  (string.try_parse_i64 digits) ?? -1
+
+def run_populated_regression_checks inout tr:TestRunner binary:String td:String -> ()
+  pop_td = "$td/pop"
+  prepare_isolated_dirs pop_td
+  pop_data = "$pop_td/pop_data"
+  alb_dir = "$pop_td/home/Music/Neon Horizon"
+  _ = fs.mkdir_p pop_data
+  _ = fs.mkdir_p alb_dir
+  wav1 = "$alb_dir/01 Synth Sunrise.wav"
+  wav2 = "$alb_dir/02 Midnight Drive.wav"
+  cov_jpg = "$alb_dir/cover.jpg"
+  w1_ok = write_test_wav wav1 4
+  w2_ok = write_test_wav wav2 4
+  cov_ok = write_magenta_cover_jpg cov_jpg
+  if not (w1_ok and w2_ok and cov_ok)
+    record tr "populated_seed_assets" false "wav1=$w1_ok wav2=$w2_ok cover=$cov_ok"
+    return ()
+
+  db = sqlite.open "$pop_data/kog.db"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS playlists (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, position INTEGER NOT NULL);"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS playlist_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, playlist_id INTEGER NOT NULL, position INTEGER NOT NULL, kind TEXT NOT NULL, path TEXT NOT NULL, entry TEXT NOT NULL DEFAULT '', fragment TEXT);"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS stars (locator TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', entry TEXT NOT NULL DEFAULT '', fragment TEXT, starred_at INTEGER NOT NULL DEFAULT 0);"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS plays (id INTEGER PRIMARY KEY AUTOINCREMENT, locator TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', artist TEXT NOT NULL DEFAULT '', album TEXT NOT NULL DEFAULT '', codec TEXT NOT NULL DEFAULT '', length_ms INTEGER NOT NULL DEFAULT 0, played_at INTEGER NOT NULL DEFAULT 0);"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS app_state (namespace TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(namespace, key));"
+  _ = sqlite.exec db "INSERT INTO playlists (id, name, position) VALUES (1, 'Synthwave Classics', 0);"
+  _ = sqlite.exec db "INSERT INTO playlist_entries (playlist_id, position, kind, path, entry) VALUES (1, 0, 'file', '$wav1', '');"
+  _ = sqlite.exec db "INSERT INTO playlist_entries (playlist_id, position, kind, path, entry) VALUES (1, 1, 'file', '$wav2', '');"
+  _ = sqlite.exec db "INSERT INTO stars (locator, kind, path, entry, starred_at) VALUES ('$wav1', 'file', '$wav1', '', 1);"
+  sess_j = json.from_entries [
+    ("metadata", json.from_array [
+      json.from_entries [("path", json.from_str wav1), ("title", json.from_str "Synth Sunrise"), ("artist", json.from_str "Laser Grid"), ("album", json.from_str "Neon Horizon"), ("codec", json.from_str "WAV"), ("duration", json.from_f64 4.0), ("star", json.from_bool true)],
+      json.from_entries [("path", json.from_str wav2), ("title", json.from_str "Midnight Drive"), ("artist", json.from_str "Laser Grid"), ("album", json.from_str "Neon Horizon"), ("codec", json.from_str "WAV"), ("duration", json.from_f64 4.0), ("star", json.from_bool false)]
+    ])
+  ]
+  sess_esc = (json.stringify sess_j).replace "'" "''"
+  _ = sqlite.exec db "INSERT OR REPLACE INTO app_state (namespace, key, value) VALUES ('sessions', 'qt:default', '$sess_esc');"
+  _ = sqlite.exec db "INSERT OR REPLACE INTO app_state (namespace, key, value) VALUES ('preferences', 'output-volume', '0.02');"
+  _ = sqlite.exec db "INSERT OR REPLACE INTO app_state (namespace, key, value) VALUES ('preferences', 'playlist-column-layout', 'index,52.00,1;star,29.00,1;status,38.00,1;title,260.00,1;album,190.00,1;artist,190.00,1;length,72.00,1');"
+
+  out_dir = "$pop_td/out"
+  _ = fs.mkdir_p out_dir
+
+  ## Step 1: Discover button coordinates on populated library
+  init_sp = "$pop_td/pop_init.txt"
+  _ = fs.write_text init_sp "size 1120 700\nwait 600\nclickables pop_clicks\nquit\n"
+  r_init = run_isolated_cmd binary [] pop_td 30 init_sp out_dir pop_data false
+  c_pop_opt = load_json_file "$out_dir/pop_clicks.json"
+  if r_init.rc != 0 or c_pop_opt.is_none
+    record tr "populated_startup" false "rc=${r_init.rc}"
+    return ()
+  c_pop = c_pop_opt.unwrap
+  btn_details = clickable_by_label c_pop "Show as List"
+  btn_grid = clickable_by_label c_pop "Show as Cover Grid"
+  btn_play = clickable_by_label c_pop "▶"
+  btn_stop = clickable_by_label c_pop "■"
+  if not (btn_details.found and btn_grid.found and btn_play.found and btn_stop.found)
+    record tr "populated_controls" false "details=${btn_details.found} grid=${btn_grid.found} play=${btn_play.found} stop=${btn_stop.found}"
+    return ()
+
+  ## Step 2: Exercise Cover Art, Real WAV Playback, Tall Resize & Steady-State Perf
+  pop_lines: Array[String] = [
+    "size 1120 700",
+    "wait 700",
+    "dump p0_list",
+    "clickables p0_clicks",
+    "shot p0_list",
+    "click ${btn_grid.x} ${btn_grid.y}",
+    "wait 500",
+    "shot p1_grid",
+    "click ${btn_details.x} ${btn_details.y}",
+    "wait 400",
+    "click ${btn_play.x} ${btn_play.y}",
+    "wait 1300",
+    "dump p2_playing",
+    "click ${btn_play.x} ${btn_play.y}",
+    "wait 250",
+    "dump p3_paused",
+    "click ${btn_stop.x} ${btn_stop.y}",
+    "wait 250",
+    "dump p4_stopped",
+    "size 640 1000",
+    "wait 500",
+    "dump p5_tall",
+    "clickables p5_clicks",
+    "shot p5_tall",
+    "wait 800",
+    "quit"
+  ]
+  pop_sp = "$pop_td/pop_run.txt"
+  _ = fs.write_text pop_sp ((pop_lines.join "\n") + "\n")
+  r_pop = run_isolated_cmd binary [] pop_td 45 pop_sp out_dir pop_data true
+  pop_crashes = list_crash_files "$pop_td/crashes"
+
+  ## Check 1: Album art actually decoded & rendered vivid magenta pixels in Now Playing & Cover Grid
+  now_art_px = count_magenta_pixels_in_rect "$out_dir/p0_list.png" 0 600 100 700
+  grid_art_px = count_magenta_pixels_in_rect "$out_dir/p1_grid.png" 240 60 700 420
+  art_ok = r_pop.rc == 0 and pop_crashes.is_empty and now_art_px >= 200 and grid_art_px >= 1000
+  record tr "populated_album_art" art_ok "now_playing_px=$now_art_px grid_cover_px=$grid_art_px rc=${r_pop.rc}"
+
+  ## Check 2: Real WAV playback advances position > 0, then pauses & stops cleanly
+  d_play_opt = load_json_file "$out_dir/p2_playing.json"
+  d_stop_opt = load_json_file "$out_dir/p4_stopped.json"
+  mut play_texts: Array[String] = []
+  mut stop_texts: Array[String] = []
+  if let Some(dp) = d_play_opt
+    play_texts = all_texts dp
+  if let Some(ds) = d_stop_opt
+    stop_texts = all_texts ds
+  has_title = str_in_array play_texts "Synth Sunrise"
+  mut advanced_pos = false
+  for t in play_texts
+    if t == "0:01" or t == "0:02" or t == "0:03" or t == "0:04"
+      advanced_pos = true
+  stopped_reset = str_in_array stop_texts "0:00"
+  play_ok = r_pop.rc == 0 and pop_crashes.is_empty and has_title and advanced_pos and stopped_reset
+  record tr "playback_wav_end_to_end" play_ok "title=$has_title pos_advanced=$advanced_pos stopped_reset=$stopped_reset"
+
+  ## Check 3: Tall resize keeps footer pinned at bottom & PlaylistHeader columns aligned on one row
+  d_list_opt = load_json_file "$out_dir/p0_list.json"
+  c_list_opt = load_json_file "$out_dir/p0_clicks.json"
+  c_tall_opt = load_json_file "$out_dir/p5_clicks.json"
+  mut footer_ok = false
+  mut headers_ok = false
+  mut ftr_detail = "missing dumps"
+  if let Some(dl) = d_list_opt
+    if let Some(cl) = c_list_opt
+      if let Some(ct) = c_tall_opt
+        st_1120 = clickable_by_label cl "■"
+        st_640 = clickable_by_label ct "■"
+        tab_home = clickable_by_label cl "Home"
+        tab_queue = clickable_by_label cl "Play Queue"
+        y1120 = st_1120.y
+        y640 = st_640.y
+        footer_ok = st_1120.found and st_640.found and y1120 >= 600 and y640 >= 900 and tab_home.found and tab_queue.found
+        h_idx = first_text_box dl "#"
+        h_tit = first_text_box dl "Title"
+        h_alb = first_text_box dl "Album"
+        h_art = first_text_box dl "Artist"
+        if h_idx.is_some and h_tit.is_some and h_alb.is_some and h_art.is_some
+          n_idx = h_idx.unwrap
+          n_tit = h_tit.unwrap
+          n_alb = h_alb.unwrap
+          n_art = h_art.unwrap
+          x_ord = (n_idx.f "x") < (n_tit.f "x") and (n_tit.f "x") < (n_alb.f "x") and (n_alb.f "x") < (n_art.f "x")
+          y0 = n_idx.f "y"
+          dy1 = (n_tit.f "y") - y0
+          dy2 = (n_alb.f "y") - y0
+          dy3 = (n_art.f "y") - y0
+          y_aligned = dy1 >= -2.5 and dy1 <= 2.5 and dy2 >= -2.5 and dy2 <= 2.5 and dy3 >= -2.5 and dy3 <= 2.5
+          headers_ok = x_ord and y_aligned
+          ftr_detail = "stop_y_700=$y1120 stop_y_1000=$y640 tabs=${tab_home.found}/${tab_queue.found} hdr_x_ord=$x_ord hdr_y_aligned=$y_aligned"
+        else
+          ftr_detail = "stop_y_700=$y1120 stop_y_1000=$y640 tabs=${tab_home.found}/${tab_queue.found} missing_header_cells"
+  record tr "layout_tall_resize_and_headers" (footer_ok and headers_ok) ftr_detail
+
+  ## Check 4: Performance — zero 10-pass oscillation spin & fast steady-state frames
+  perf_combined = "${r_pop.stderr}\n${r_pop.stdout}"
+  mut max_passes: i64 = 0
+  mut min_frame_ms: i64 = 999999
+  mut last_frame_ms: i64 = -1
+  mut frame_cnt: i64 = 0
+  for ln in (perf_combined.split "\n")
+    if ln.contains "perf_polish:"
+      ps_n = parse_perf_int_after ln "passes="
+      if ps_n > max_passes
+        max_passes = ps_n
+    elif ln.contains "perf: polish="
+      tot = parse_perf_int_after ln "total="
+      if tot >= 0
+        frame_cnt += 1
+        last_frame_ms = tot
+        if tot < min_frame_ms
+          min_frame_ms = tot
+  no_spin = max_passes > 0 and max_passes < 10
+  fast_steady = frame_cnt > 0 and min_frame_ms <= 20 and last_frame_ms <= 25
+  record tr "perf_steady_frame_and_no_spin" (no_spin and fast_steady) "max_passes=$max_passes frames=$frame_cnt min_ms=$min_frame_ms last_ms=$last_frame_ms"
+
 def main_run -> i64
   t0 = time_unix_secs
   binary = resolve_binary
@@ -716,6 +1033,7 @@ def main_run -> i64
 
   run_cli_checks tr binary td
   run_gui_checks tr binary td
+  run_populated_regression_checks tr binary td
 
   _ = fs.remove_tree td
 

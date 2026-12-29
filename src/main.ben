@@ -586,10 +586,12 @@ def main_run -> i64
     ui_core.write_raw win "height" (ui_js.num 700.0)
   ui_core.write_raw win "visible" (ui_js.bool true)
   bridge.layout_window win
+  if not file_args.is_empty
+    bridge.open_cli_files file_args
   bridge.pump ()
 
   pump_timer = ui_core.create "Timer" (ui_core.root_ctx ()) win
-  ui_core.write_raw pump_timer "interval" (ui_js.num 100.0)
+  ui_core.write_raw pump_timer "interval" (ui_js.num 250.0)
   ui_core.write_raw pump_timer "repeat" (ui_js.bool true)
   ui_core.write_raw pump_timer "running" (ui_js.bool true)
   _ = ui_core.connect pump_timer "triggered" (fn (_a:Array[ui_js.Val]) -> ui_js.Val
