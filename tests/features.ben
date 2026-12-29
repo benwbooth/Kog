@@ -1013,6 +1013,141 @@ def run_populated_regression_checks inout tr:TestRunner binary:String td:String 
   fast_steady = frame_cnt > 0 and min_frame_ms <= 20 and last_frame_ms <= 25
   record tr "perf_steady_frame_and_no_spin" (no_spin and fast_steady) "max_passes=$max_passes frames=$frame_cnt min_ms=$min_frame_ms last_ms=$last_frame_ms"
 
+def count_red_pixels_in_rect png_path:String x0:i64 y0:i64 x1:i64 y1:i64 -> i64
+  raw = (fs.read_bytes png_path).value_or []
+  if raw.length < 64
+    return 0
+  match image.load_from_memory raw
+    Ok(img) ->
+      w = img.width_val
+      h = img.height_val
+      mut cnt: i64 = 0
+      mut y = if y0 < 0 then 0 else y0
+      y_end = if y1 > h then h else y1
+      x_start = if x0 < 0 then 0 else x0
+      x_end = if x1 > w then w else x1
+      while y < y_end
+        mut x = x_start
+        while x < x_end
+          off = (y * w + x) * 3
+          if off + 2 < img.pixels.length
+            r = img.pixels[off] as i64
+            g = img.pixels[off + 1] as i64
+            b = img.pixels[off + 2] as i64
+            if r >= 170 and g <= 105 and b <= 115
+              cnt += 1
+          x += 1
+        y += 1
+      cnt
+    Err(_) -> 0
+
+def chrome_buttons_from_clickables clickables:json.Json -> Array[Point]
+  mut btns: Array[Point] = []
+  for c in clickables.items
+    p = c.s "path"
+    if (p.contains "ChromeButtons#wc") and (p.contains "MouseArea#area")
+      btns.push (Point { x: c.i "x", y: c.i "y", found: true })
+  ## Bubble sort left-to-right (minimize, maximize, close)
+  mut i: i64 = 0
+  while i < btns.length
+    mut j = i + 1
+    while j < btns.length
+      if btns[j].x < btns[i].x
+        tmp = btns[i]
+        btns[i] = btns[j]
+        btns[j] = tmp
+      j += 1
+    i += 1
+  btns
+
+def run_decorator_regression_checks inout tr:TestRunner binary:String td:String -> ()
+  dec_td = "$td/dec"
+  prepare_isolated_dirs dec_td
+  dec_data = "$dec_td/data"
+  _ = fs.mkdir_p dec_data
+  out_dir = "$dec_td/out"
+  _ = fs.mkdir_p out_dir
+
+  ## Step 1: Dynamically locate ChromeButtons (minimize, maximize, close) at 1120x700 and 640x1000
+  disc_sp = "$dec_td/disc.txt"
+  _ = fs.write_text disc_sp "size 1120 700\nwait 450\nclickables c1120\nsize 640 1000\nwait 350\nclickables c640\nquit\n"
+  r_disc = run_isolated_cmd binary [] dec_td 30 disc_sp out_dir dec_data false
+  c1120_opt = load_json_file "$out_dir/c1120.json"
+  c640_opt = load_json_file "$out_dir/c640.json"
+  if r_disc.rc != 0 or c1120_opt.is_none or c640_opt.is_none
+    record tr "window_decorators_hover_and_close" false "discovery failed rc=${r_disc.rc}"
+    return ()
+  b1120 = chrome_buttons_from_clickables c1120_opt.unwrap
+  b640 = chrome_buttons_from_clickables c640_opt.unwrap
+  if b1120.length < 3 or b640.length < 3
+    record tr "window_decorators_hover_and_close" false "expected 3 ChromeButtons, got 1120=${b1120.length} 640=${b640.length}"
+    return ()
+  min_b = b1120[0]
+  max_b = b1120[1]
+  cls_b = b1120[2]
+  cls640 = b640[2]
+
+  ## Step 2: Verify unobstructed hover across top-half and right-edge of ×, maximize/restore/minimize,
+  ## and closing Kog by clicking the top half of × at 640x1000 (without an explicit `quit` command).
+  dec_lines: Array[String] = [
+    "size 1120 700",
+    "wait 450",
+    "move ${cls_b.x} ${cls_b.y - 6}",
+    "wait 100",
+    "shot dec_hover_top_1120",
+    "move ${cls_b.x + 8} ${cls_b.y}",
+    "wait 100",
+    "shot dec_hover_right_1120",
+    "click ${max_b.x} ${max_b.y - 4}",
+    "wait 150",
+    "dump dec_after_max",
+    "click ${max_b.x} ${max_b.y - 4}",
+    "wait 150",
+    "dump dec_after_restore",
+    "click ${min_b.x} ${min_b.y - 4}",
+    "wait 150",
+    "dump dec_after_min",
+    "size 640 1000",
+    "wait 300",
+    "move ${cls640.x} ${cls640.y - 6}",
+    "wait 100",
+    "shot dec_hover_top_640",
+    "click ${cls640.x} ${cls640.y - 6}",
+    "wait 300",
+    "dump dec_after_close_640"
+  ]
+  dec_sp = "$dec_td/run.txt"
+  _ = fs.write_text dec_sp ((dec_lines.join "\n") + "\n")
+  r_dec = run_isolated_cmd binary [] dec_td 30 dec_sp out_dir dec_data false
+  dec_crashes = list_crash_files "$dec_td/crashes"
+
+  red_top_1120 = count_red_pixels_in_rect "$out_dir/dec_hover_top_1120.png" (cls_b.x - 12) (cls_b.y - 12) (cls_b.x + 12) (cls_b.y + 12)
+  red_rgt_1120 = count_red_pixels_in_rect "$out_dir/dec_hover_right_1120.png" (cls_b.x - 12) (cls_b.y - 12) (cls_b.x + 12) (cls_b.y + 12)
+  red_top_640 = count_red_pixels_in_rect "$out_dir/dec_hover_top_640.png" (cls640.x - 12) (cls640.y - 12) (cls640.x + 12) (cls640.y + 12)
+
+  mut vis_max: i64 = -1
+  mut vis_rst: i64 = -1
+  mut vis_min: i64 = -1
+  mut main_still_open = true
+  if let Some(dm) = load_json_file "$out_dir/dec_after_max.json"
+    if dm.length > 0
+      vis_max = (dm.at 0).i "visibility"
+  mut had_main_before = false
+  if let Some(dr) = load_json_file "$out_dir/dec_after_restore.json"
+    if dr.length > 0
+      vis_rst = (dr.at 0).i "visibility"
+    had_main_before = (find_node_by_id_first dr "wc").is_some
+  if let Some(dn) = load_json_file "$out_dir/dec_after_min.json"
+    if dn.length > 0
+      vis_min = (dn.at 0).i "visibility"
+  if let Some(dc) = load_json_file "$out_dir/dec_after_close_640.json"
+    main_still_open = (find_node_by_id_first dc "wc").is_some
+
+  hover_ok = red_top_1120 >= 80 and red_rgt_1120 >= 80 and red_top_640 >= 80
+  controls_ok = vis_max == 4 and vis_rst == 2 and vis_min == 3
+  close_ok = had_main_before and (not main_still_open) and r_dec.rc == 0 and dec_crashes.is_empty
+  record tr "window_decorators_hover_and_close" (hover_ok and controls_ok and close_ok) "red_px=(top=$red_top_1120,rgt=$red_rgt_1120,640=$red_top_640) vis=(max=$vis_max,rst=$vis_rst,min=$vis_min) closed=${had_main_before and not main_still_open} rc=${r_dec.rc}"
+
 def main_run -> i64
   t0 = time_unix_secs
   binary = resolve_binary
@@ -1034,6 +1169,7 @@ def main_run -> i64
   run_cli_checks tr binary td
   run_gui_checks tr binary td
   run_populated_regression_checks tr binary td
+  run_decorator_regression_checks tr binary td
 
   _ = fs.remove_tree td
 

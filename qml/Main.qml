@@ -4840,21 +4840,21 @@ ApplicationWindow {
         z: 10000
         edges: Qt.LeftEdge
         width: 8
-        anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+        anchors { left: parent.left; top: parent.top; topMargin: root.header && root.header.visible ? root.header.height : 0; bottom: parent.bottom }
         cursorShape: Qt.SizeHorCursor
     }
     ResizeHandle {
         z: 10000
         edges: Qt.RightEdge
         width: 8
-        anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+        anchors { right: parent.right; top: parent.top; topMargin: root.header && root.header.visible ? root.header.height : 0; bottom: parent.bottom }
         cursorShape: Qt.SizeHorCursor
     }
     ResizeHandle {
         z: 10000
         edges: Qt.LeftEdge
         parent: root.header
-        width: 8
+        width: 4
         anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
         cursorShape: Qt.SizeHorCursor
     }
@@ -4862,7 +4862,7 @@ ApplicationWindow {
         z: 10000
         edges: Qt.RightEdge
         parent: root.header
-        width: 8
+        width: 4
         anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
         cursorShape: Qt.SizeHorCursor
     }
@@ -4886,7 +4886,7 @@ ApplicationWindow {
         z: 10000
         edges: Qt.TopEdge
         parent: root.header
-        height: 8
+        height: 5
         anchors { left: parent.left; top: parent.top; right: parent.right }
         cursorShape: Qt.SizeVerCursor
     }
@@ -4902,8 +4902,8 @@ ApplicationWindow {
         z: 10001
         edges: Qt.TopEdge | Qt.LeftEdge
         parent: root.header
-        width: 24
-        height: 24
+        width: 6
+        height: 6
         anchors { left: parent.left; top: parent.top }
         cursorShape: Qt.SizeFDiagCursor
     }
@@ -4912,17 +4912,10 @@ ApplicationWindow {
         z: 10001
         edges: Qt.TopEdge | Qt.RightEdge
         parent: root.header
-        width: 24
-        height: 24
+        width: 6
+        height: 6
         anchors { right: parent.right; top: parent.top }
         cursorShape: Qt.SizeBDiagCursor
-        // Keep the close button clickable inside the corner's bounding box.
-        containmentMask: QtObject {
-            function contains(point: point): bool {
-                return Qt.platform.os !== "linux"
-                    || point.x >= topRightResizeHandle.width - 8 || point.y < 8
-            }
-        }
     }
     ResizeHandle {
         z: 10001
