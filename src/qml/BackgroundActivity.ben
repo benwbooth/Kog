@@ -114,6 +114,7 @@ def _q_comp_0 _q_req:ui_core.BuildReq -> i64
   ui_items.mark_explicit_h _q_o3
   ui_core.set_value _q_o3 "height" (ui_js.num 7.0)
   ui_core.set_value _q_o3 "radius" (ui_js.num 3.5)
+  ui_core.set_value _q_o3 "antialiasing" (ui_js.bool true)
   ui_core.bind _q_o3 "color" (fn () -> ui_js.Val = _q_bind_1 _q_ctx _q_o3)
   ui_core.bind _q_o4 "text" (fn () -> ui_js.Val = _q_bind_2 _q_ctx _q_o4)
   ui_core.set_sub _q_o4 "font" "bold" (ui_js.bool true)
@@ -374,8 +375,8 @@ def build_BackgroundActivity _q_req:ui_core.BuildReq -> i64
   ui_core.set_ctx_root _q_ctx _q_o0
   ui_core.set_id _q_ctx "activity" _q_o0
   ui_core.set_extra _q_ctx "Job" (ui_core.component "BackgroundActivity__Job" _q_ctx _q_comp_0)
-  _ = ui_core.declare _q_o0 "app" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare _q_o0 "colors" "var" (ui_js.Val.Undef)
+  _ = ui_core.declare_required _q_o0 "app" "var" (ui_js.Val.Undef)
+  _ = ui_core.declare_required _q_o0 "colors" "var" (ui_js.Val.Undef)
   _ = ui_core.declare _q_o0 "status" "var" (ui_js.Val.Undef)
   _ = ui_core.declare _q_o0 "refreshing" "bool" (ui_js.bool false)
   _ = ui_core.declare _q_o0 "now" "real" (ui_js.num 0.0)
@@ -432,6 +433,7 @@ def build_BackgroundActivity _q_req:ui_core.BuildReq -> i64
   ui_items.mark_explicit_h _q_o8
   ui_core.set_value _q_o8 "height" (ui_js.num 8.0)
   ui_core.set_value _q_o8 "radius" (ui_js.num 4.0)
+  ui_core.set_value _q_o8 "antialiasing" (ui_js.bool true)
   ui_core.bind _q_o8 "color" (fn () -> ui_js.Val = _q_bind_24 _q_ctx _q_o8)
   ui_core.bind _q_o8 "opacity" (fn () -> ui_js.Val = _q_bind_25 _q_ctx _q_o8)
   ui_core.set_value _q_o10 "duration" (ui_js.num 250.0)

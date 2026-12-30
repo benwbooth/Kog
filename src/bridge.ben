@@ -91,6 +91,7 @@ static mut G_LAST_HDR_H: f64 = -1.0
 static mut G_LAST_FTR_H: f64 = -1.0
 static mut G_LAYOUT_HOOKED_WIN: i64 = -1
 static mut G_LAST_SYNCED_POS_SEC: i64 = -1
+static mut G_LAST_SYNCED_POS_F: f64 = -1.0
 
 def _qml_dir -> String
   d = env.get "KOG_QML_DIR" ?? ""
@@ -288,6 +289,14 @@ def _album_groups_json tracks:Array[Track] vis:Array[i64] -> String
     ])
   json.stringify (json.from_array arr)
 
+def _zero_audio_levels obj:i64 -> ()
+  ui_core.write_raw obj "audio_level_low" (ui_js.num 0.0)
+  ui_core.write_raw obj "audio_level_low_mid" (ui_js.num 0.0)
+  ui_core.write_raw obj "audio_level_mid" (ui_js.num 0.0)
+  ui_core.write_raw obj "audio_level_high_mid" (ui_js.num 0.0)
+  ui_core.write_raw obj "audio_level_high" (ui_js.num 0.0)
+  ui_core.write_raw obj "audio_level_air" (ui_js.num 0.0)
+
 def _sync_controller obj:i64 -> ()
   if G_STATE.is_empty or not (ui_core.alive obj)
     return ()
@@ -334,8 +343,12 @@ def _sync_controller obj:i64 -> ()
     ui_core.write_raw obj "current_codec" (ui_js.str "")
     ui_core.write_raw obj "duration_seconds" (ui_js.num 0.0)
     ui_core.write_raw obj "current_artwork_path" (ui_js.str "")
-  ui_core.write_raw obj "position_seconds" (ui_js.num (st.ps.position_sec as f64))
+  pos_f = (st.ps.position_ms as f64) / 1000.0
+  ui_core.write_raw obj "position_seconds" (ui_js.num pos_f)
   G_LAST_SYNCED_POS_SEC = st.ps.position_sec
+  G_LAST_SYNCED_POS_F = pos_f
+  if not st.ps.playing
+    _zero_audio_levels obj
   vol_f = if st.ps.muted then 0.0 else ((st.ps.volume_pct as f64) / 100.0)
   ui_core.write_raw obj "volume" (ui_js.num vol_f)
   ui_core.write_raw obj "shuffle_mode" (ui_js.str st.ps.shuffle_mode.to_ascii_lower)
@@ -1571,7 +1584,10 @@ def ac_mml_text _r:ui_js.HostReq -> ui_js.Val
   ui_js.str (lines.string.join "\n")
 
 def ac_visualizer_frame _r:ui_js.HostReq -> ui_js.Val
-  ui_js.str "{\"bars\":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],\"wave\":[]}"
+  raw = native_audio.kog_dec_visualizer_json ()
+  if raw.is_empty
+    return ui_js.str "{\"wave\":[],\"spectrum\":[]}"
+  ui_js.str raw
 
 def ac_parent_directory r:ui_js.HostReq -> ui_js.Val
   if not G_STATE.is_empty
@@ -2384,6 +2400,48 @@ pub def layout_window win:i64 -> ()
         ui_core.write_raw k "y" (ui_js.num hdr_h)
         ui_core.write_raw k "height" (ui_js.num body_h)
 
+def _handle_track_eof obj:i64 -> ()
+  if G_STATE.is_empty
+    return ()
+  nxt = player.next_track_index G_STATE[0].current_index G_STATE[0].tracks.length 1 true G_STATE[0].ps
+  if nxt >= 0 and nxt < G_STATE[0].tracks.length
+    G_STATE[0].current_index = nxt
+    player.start_track_audio G_STATE[0].ps G_STATE[0].tracks[nxt] true
+    _sync_controller obj
+  else
+    player.stop_audio_proc G_STATE[0].ps
+    G_STATE[0].ps.playing = false
+    _sync_controller obj
+
+def ac_poll_audio_levels r:ui_js.HostReq -> ui_js.Val
+  if G_STATE.is_empty
+    return ui_js.Val.Undef
+  if G_STATE[0].ps.playing
+    eof = player.poll_playback_progress G_STATE[0].ps
+    mut cur_dur: i64 = 0
+    if G_STATE[0].current_index >= 0 and G_STATE[0].current_index < G_STATE[0].tracks.length
+      cur_dur = G_STATE[0].tracks[G_STATE[0].current_index].duration
+    headless_eof = G_STATE[0].ps.active_decoder == "headless" and cur_dur > 0 and G_STATE[0].ps.position_sec >= cur_dur
+    if eof or headless_eof
+      _handle_track_eof r.h
+    else
+      pos_f = (G_STATE[0].ps.position_ms as f64) / 1000.0
+      if (math.abs (pos_f - G_LAST_SYNCED_POS_F)) >= 0.015
+        G_LAST_SYNCED_POS_F = pos_f
+        ui_core.write_raw r.h "position_seconds" (ui_js.num pos_f)
+      G_LAST_SYNCED_POS_SEC = G_STATE[0].ps.position_sec
+      lv = native_audio.kog_dec_get_levels_6 ()
+      if lv.length >= 6
+        ui_core.write_raw r.h "audio_level_low" (ui_js.num lv[0])
+        ui_core.write_raw r.h "audio_level_low_mid" (ui_js.num lv[1])
+        ui_core.write_raw r.h "audio_level_mid" (ui_js.num lv[2])
+        ui_core.write_raw r.h "audio_level_high_mid" (ui_js.num lv[3])
+        ui_core.write_raw r.h "audio_level_high" (ui_js.num lv[4])
+        ui_core.write_raw r.h "audio_level_air" (ui_js.num lv[5])
+  else
+    _zero_audio_levels r.h
+  ui_js.Val.Undef
+
 pub def pump -> ()
   if G_MAIN_WIN >= 0 and ui_core.alive G_MAIN_WIN
     cw = ui_core.peek_num G_MAIN_WIN "width"
@@ -2427,18 +2485,12 @@ pub def pump -> ()
       cur_dur = G_STATE[0].tracks[G_STATE[0].current_index].duration
     headless_eof = G_STATE[0].ps.active_decoder == "headless" and cur_dur > 0 and G_STATE[0].ps.position_sec >= cur_dur
     if ended or headless_eof
-      nxt = player.next_track_index G_STATE[0].current_index G_STATE[0].tracks.length 1 true G_STATE[0].ps
-      if nxt >= 0 and nxt < G_STATE[0].tracks.length
-        G_STATE[0].current_index = nxt
-        player.start_track_audio G_STATE[0].ps G_STATE[0].tracks[nxt] true
-        _sync_controller obj
-      else
-        player.stop_audio_proc G_STATE[0].ps
-        G_STATE[0].ps.playing = false
-        _sync_controller obj
+      _handle_track_eof obj
     elif G_STATE[0].ps.position_sec != G_LAST_SYNCED_POS_SEC
+      pos_f = (G_STATE[0].ps.position_ms as f64) / 1000.0
       G_LAST_SYNCED_POS_SEC = G_STATE[0].ps.position_sec
-      ui_core.write_raw obj "position_seconds" (ui_js.num (G_STATE[0].ps.position_sec as f64))
+      G_LAST_SYNCED_POS_F = pos_f
+      ui_core.write_raw obj "position_seconds" (ui_js.num pos_f)
 
 pub def shutdown -> ()
   if not G_COVER_REQ_CH.is_empty
@@ -2843,7 +2895,7 @@ pub def register_kog -> ()
   ui_core.native_method "AppController" "choose_directory" ac_choose_directory
   ui_core.native_method "AppController" "selection_json" ac_selection_json
   ui_core.native_method "AppController" "poll_playback" ac_noop
-  ui_core.native_method "AppController" "poll_audio_levels" ac_noop
+  ui_core.native_method "AppController" "poll_audio_levels" ac_poll_audio_levels
   ui_core.native_method "AppController" "poll_workspace" ac_noop
   ui_core.native_method "AppController" "poll_library_changes" ac_noop
   ui_core.native_method "AppController" "poll_directory_scan" ac_noop

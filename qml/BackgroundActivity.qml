@@ -51,7 +51,7 @@ Item {
         RowLayout {
             spacing: 6
             Rectangle {
-                width: 7; height: 7; radius: 3.5
+                width: 7; height: 7; radius: 3.5; antialiasing: true
                 color: parent.parent.active ? activity.colors.accent : activity.colors.placeholderText
             }
             Label { text: parent.parent.title; font.bold: true }
@@ -94,6 +94,7 @@ Item {
         width: 8
         height: 8
         radius: 4
+        antialiasing: true
         color: activity.busy ? activity.colors.accent : activity.colors.placeholderText
         opacity: activity.busy ? 1 : 0.45
         Behavior on color { ColorAnimation { duration: 250 } }

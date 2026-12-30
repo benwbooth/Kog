@@ -1325,7 +1325,7 @@ ApplicationWindow {
     }
 
     Timer {
-        interval: 50
+        interval: 33
         running: appController.playback_state === "playing"
         repeat: true
         onTriggered: appController.poll_audio_levels()
@@ -4011,7 +4011,7 @@ ApplicationWindow {
                         rightMargin: 4
                         spacing: 2
                         leftPadding: leftMargin + contentIndent
-                        rightPadding: 4
+                        rightPadding: rightMargin + 6
                         implicitWidth: leftPadding + implicitContentWidth + rightPadding
                         indicator: Item {
                             x: treeDelegate.leftMargin + treeDelegate.depth * treeDelegate.indentation
