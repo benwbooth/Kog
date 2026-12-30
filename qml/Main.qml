@@ -1767,6 +1767,10 @@ ApplicationWindow {
                 cellHeight: 182
                 model: coverChooser.candidates
                 ScrollBar.vertical: FadingScrollBar {}
+                KineticWheelHandler {
+                    view: coverGrid
+                    orientation: Qt.Vertical
+                }
                 delegate: Item {
                     required property var modelData
                     width: coverGrid.cellWidth
@@ -4231,6 +4235,7 @@ ApplicationWindow {
 
                     KineticWheelHandler {
                         view: directoryTree
+                        orientation: Qt.Vertical
                     }
                     ScrollBar.vertical: FadingScrollBar {
                         id: directoryScrollBar
@@ -4414,7 +4419,10 @@ ApplicationWindow {
 
                         maximumFlickVelocity: 12000
                         flickDeceleration: 2200
-                        KineticWheelHandler { view: playlistsList }
+                        KineticWheelHandler {
+                            view: playlistsList
+                            orientation: Qt.Vertical
+                        }
                     }
                 }
                 Item {
@@ -4697,6 +4705,7 @@ ApplicationWindow {
                     }
                     ScrollBar.horizontal: FadingScrollBar {
                         id: playlistHorizontalScrollBar
+                        orientation: Qt.Horizontal
                         onPressedChanged: if (pressed)
                             playlistHorizontalWheel.stop()
                     }
@@ -4714,6 +4723,7 @@ ApplicationWindow {
                     KineticWheelHandler {
                         id: playlistKineticWheel
                         view: playlistView
+                        orientation: Qt.Vertical
                     }
                     KineticWheelHandler {
                         id: playlistHorizontalWheel

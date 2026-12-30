@@ -292,7 +292,7 @@ ApplicationWindow {
             model: ListModel { id: mmlModel }
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ScrollBar { }
-            KineticWheelHandler { view: mmlBars }
+            KineticWheelHandler { view: mmlBars; orientation: Qt.Vertical }
             readonly property int playing: root.mmlCurrent
             reuseItems: true
             cacheBuffer: height
@@ -493,14 +493,14 @@ ApplicationWindow {
                 boundsBehavior: Flickable.StopAtBounds
                 maximumFlickVelocity: 12000
                 flickDeceleration: 2200
-                KineticWheelHandler { view: keyboards }
+                KineticWheelHandler { view: keyboards; orientation: Qt.Vertical }
                 KineticWheelHandler { view: keyboards; orientation: Qt.Horizontal }
                 // Keep the full keyboard readable in narrow windows. All
                 // channels share the horizontal scroll position.
                 contentWidth: Math.max(width, 1742)
                 flickableDirection: Flickable.AutoFlickIfNeeded
                 ScrollBar.vertical: ScrollBar { }
-                ScrollBar.horizontal: ScrollBar { }
+                ScrollBar.horizontal: ScrollBar { orientation: Qt.Horizontal }
                 delegate: Rectangle {
                     required property int index
                     readonly property var channel: root.channels[index] || ({})
@@ -602,7 +602,8 @@ ApplicationWindow {
                         contentWidth: Math.max(width, labelWidth + root.channelIds.reduce((sum, id) => sum + root.channelWidth(id), 0))
                         contentHeight: height
                         flickableDirection: Flickable.HorizontalFlick
-                        ScrollBar.horizontal: ScrollBar { }
+                        ScrollBar.horizontal: ScrollBar { orientation: Qt.Horizontal }
+                        KineticWheelHandler { view: trackerHorizontal; orientation: Qt.Horizontal }
                         Column {
                             width: trackerHorizontal.contentWidth
                             height: trackerHorizontal.height - 14
@@ -647,6 +648,7 @@ ApplicationWindow {
                                 onCountChanged: followRow()
                                 Connections { target: root; function onRowsChanged() { tracker.followRow() } }
                                 ScrollBar.vertical: ScrollBar { }
+                                KineticWheelHandler { view: tracker; orientation: Qt.Vertical }
                                 delegate: Rectangle {
                                     id: trackerRow
                                     required property int index

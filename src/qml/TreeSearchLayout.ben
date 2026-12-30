@@ -196,7 +196,7 @@ def build_TreeSearchLayout _q_req:ui_core.BuildReq -> i64
   _ = ui_core.declare _q_o0 "settlingFrames" "int" (ui_js.num 0.0)
   _ = ui_core.declare _q_o0 "openedAncestors" "var" (ui_js.Val.Undef)
   _ = ui_core.declare _q_o0 "work" "var" (ui_js.Val.Undef)
-  _q_o1 = ui_core.child "Timer" _q_ctx _q_o0
+  _q_o1 = ui_core.child "FrameAnimation" _q_ctx _q_o0
   _ = ui_core.declare _q_o0 "results" "var" (ui_js.Val.Undef)
   _q_o2 = ui_core.child "Connections" _q_ctx _q_o0
   _ = ui_core.declare _q_o0 "frames" "var" (ui_js.Val.Undef)
@@ -211,8 +211,6 @@ def build_TreeSearchLayout _q_req:ui_core.BuildReq -> i64
   ui_core.set_value _q_o0 "settlingFrames" (ui_js.num 0.0)
   ui_core.bind _q_o0 "openedAncestors" (fn () -> ui_js.Val = _q_bind_3 _q_ctx _q_o0)
   ui_core.set_value _q_o0 "work" (ui_js.ref _q_o1)
-  ui_core.set_value _q_o1 "interval" (ui_js.num 16.0)
-  ui_core.set_value _q_o1 "repeat" (ui_js.bool true)
   ui_core.on _q_o1 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_4 _q_ctx _q_o1 _q_args)
   ui_core.set_value _q_o0 "results" (ui_js.ref _q_o2)
   ui_core.bind _q_o2 "target" (fn () -> ui_js.Val = _q_bind_5 _q_ctx _q_o2)

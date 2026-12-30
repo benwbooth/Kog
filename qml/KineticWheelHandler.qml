@@ -41,19 +41,32 @@ WheelHandler {
     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 
     function minimumContent() {
+        if (!view)
+            return 0;
         return drivingHorizontally
             ? view.originX - view.leftMargin
             : view.originY - view.topMargin;
     }
 
     function maximumContent() {
+        if (!view)
+            return 0;
         return drivingHorizontally
             ? Math.max(minimumContent(), view.originX + view.contentWidth - view.width + view.rightMargin)
             : Math.max(minimumContent(), view.originY + view.contentHeight - view.height + view.bottomMargin);
     }
 
     function currentContent() {
+        if (!view)
+            return 0;
         return drivingHorizontally ? view.contentX : view.contentY;
+    }
+
+    // Scale glide distance gracefully with scrollable content height/width:
+    // short lists settle crisply, long libraries glide further.
+    function contentScale() {
+        const span = Math.max(1, maximumContent() - minimumContent());
+        return Math.max(0.7, Math.min(1.5, Math.sqrt(span / 2400)));
     }
 
     function stop() {
@@ -69,13 +82,17 @@ WheelHandler {
     }
 
     function start(steps, sideways) {
+        if (!view)
+            return false;
         const axis = sideways !== undefined ? sideways : horizontal;
         if (steps === 0)
             return false;
         if (axis !== drivingHorizontally)
             stop();
         drivingHorizontally = axis;
-        const delta = -steps * wheelStep;
+        const scale = contentScale();
+        const stepPx = wheelStep * Math.max(1.0, Math.min(1.45, scale));
+        const delta = -steps * stepPx;
         const current = currentContent();
         const pending = wheelAnimating ? wheelTarget - current : 0;
         // A reversal starts where the content is now, without first finishing
@@ -85,7 +102,7 @@ WheelHandler {
         pixelGestureEndTimer.stop();
         lastPixelEventTime = 0;
         pixelVelocity = 0;
-        if (wheelTarget === current) {
+        if (Math.abs(wheelTarget - current) < 0.5) {
             stop();
             return false;
         }
@@ -114,6 +131,8 @@ WheelHandler {
     }
 
     function moveTo(position) {
+        if (!view)
+            return;
         const minimum = minimumContent();
         const maximum = maximumContent();
         const clamped = Math.max(minimum, Math.min(maximum, position));
@@ -124,6 +143,8 @@ WheelHandler {
     }
 
     function applyPixelDelta(pixelDelta, sideways, synthesizeMomentum) {
+        if (!view)
+            return;
         const axis = sideways !== undefined ? sideways : horizontal;
         if (axis !== drivingHorizontally)
             stop();
@@ -153,9 +174,10 @@ WheelHandler {
             const instantaneousVelocity = contentDelta / elapsed;
             pixelVelocity = pixelVelocity === 0 ? instantaneousVelocity : pixelVelocity * 0.65 + instantaneousVelocity * 0.35;
         } else {
-            pixelVelocity = contentDelta * 60;
+            pixelVelocity = contentDelta * 18;
         }
-        pixelVelocity = Math.max(-maximumVelocity, Math.min(maximumVelocity, pixelVelocity));
+        const maxV = maximumVelocity * Math.min(1.25, contentScale());
+        pixelVelocity = Math.max(-maxV, Math.min(maxV, pixelVelocity));
         lastPixelEventTime = now;
         pixelGestureEndTimer.restart();
     }
@@ -172,26 +194,33 @@ WheelHandler {
     }
 
     function advance(frameTime) {
+        if (!view) {
+            stop();
+            return;
+        }
+        const dt = Math.max(0, Math.min(0.05, frameTime));
         if (wheelAnimating) {
-            wheelElapsed += Math.max(0, frameTime);
+            wheelElapsed += dt;
             const progress = Math.min(1, wheelElapsed / wheelDuration);
             const point = wheelCurve(progress);
             moveTo(point.position);
             velocity = progress === 1 ? 0 : point.velocity;
-            if (progress === 1 || currentContent() === minimumContent() || currentContent() === maximumContent())
+            if (progress === 1
+                || (velocity < 0 && currentContent() <= minimumContent())
+                || (velocity > 0 && currentContent() >= maximumContent()))
                 stop();
             return;
         }
-        const elapsed = Math.min(0.05, frameTime);
-        if (elapsed <= 0)
+        if (dt <= 0)
             return;
         const minimum = minimumContent();
         const maximum = maximumContent();
-        const next = Math.max(minimum, Math.min(maximum, currentContent() + velocity * elapsed));
+        const next = Math.max(minimum, Math.min(maximum, currentContent() + velocity * dt));
         const hitBoundary = next === currentContent() && ((velocity < 0 && next <= minimum) || (velocity > 0 && next >= maximum));
         moveTo(next);
 
-        const nextSpeed = Math.max(0, Math.abs(velocity) - deceleration * elapsed);
+        const effDecel = deceleration / contentScale();
+        const nextSpeed = Math.max(0, Math.abs(velocity) - effDecel * dt);
         velocity = Math.sign(velocity) * nextSpeed;
         if (hitBoundary || nextSpeed < 1)
             stop();
@@ -204,17 +233,46 @@ WheelHandler {
             handleVerticalWheel(event);
     }
 
+    function isTouchpadEvent(event) {
+        return !!(event.device && event.device.type === PointerDevice.TouchPad);
+    }
+
+    function isEndGesture(event) {
+        return event.isEndEvent === true || event.phase === Qt.ScrollEnd;
+    }
+
     function needsPixelMomentum(event) {
-        return event.device.type === PointerDevice.TouchPad && event.phase !== Qt.ScrollMomentum;
+        return isTouchpadEvent(event) && event.phase !== Qt.ScrollMomentum;
     }
 
     function handleVerticalWheel(event) {
+        if (!view) {
+            event.accepted = false;
+            return;
+        }
+        const isEnd = isEndGesture(event);
+        const isTouchpad = isTouchpadEvent(event);
+        const pixY = event.pixelDelta.y !== 0 ? event.pixelDelta.y
+            : (isTouchpad && event.angleDelta.y !== 0 ? event.angleDelta.y / 8 : 0);
+
         // Shift turns the wheel sideways. The event stays on the y axis, so
         // this vertical handler is the only one Qt offers it to; drive the
         // horizontal engine from here.
         if (event.modifiers & Qt.ShiftModifier) {
-            if (event.pixelDelta.y !== 0) {
-                applyPixelDelta(event.pixelDelta.y, true, needsPixelMomentum(event));
+            if (pixY !== 0) {
+                applyPixelDelta(pixY, true, needsPixelMomentum(event));
+                if (isEnd) {
+                    pixelGestureEndTimer.stop();
+                    finishPixelGesture();
+                }
+                event.accepted = true;
+                return;
+            }
+            if (isEnd && event.angleDelta.y === 0) {
+                if (pixelVelocity !== 0) {
+                    pixelGestureEndTimer.stop();
+                    finishPixelGesture();
+                }
                 event.accepted = true;
                 return;
             }
@@ -223,10 +281,23 @@ WheelHandler {
             return;
         }
 
-        // Precision mice can provide pixel deltas too. Prefer that distance
-        // over angleDelta regardless of the device's reported type.
-        if (event.pixelDelta.y !== 0) {
-            applyPixelDelta(event.pixelDelta.y, false, needsPixelMomentum(event));
+        // Precision mice and touchpads can provide pixel deltas too. Prefer
+        // that distance over angleDelta regardless of the device's reported type.
+        if (pixY !== 0) {
+            applyPixelDelta(pixY, false, needsPixelMomentum(event));
+            if (isEnd) {
+                pixelGestureEndTimer.stop();
+                finishPixelGesture();
+            }
+            event.accepted = true;
+            return;
+        }
+
+        if (isEnd && event.angleDelta.y === 0) {
+            if (pixelVelocity !== 0) {
+                pixelGestureEndTimer.stop();
+                finishPixelGesture();
+            }
             event.accepted = true;
             return;
         }
@@ -241,10 +312,32 @@ WheelHandler {
     }
 
     function handleHorizontalWheel(event) {
+        if (!view) {
+            event.accepted = false;
+            return;
+        }
+        const isEnd = isEndGesture(event);
+        const isTouchpad = isTouchpadEvent(event);
+        const pixX = event.pixelDelta.x !== 0 ? event.pixelDelta.x
+            : (isTouchpad && event.angleDelta.x !== 0 ? event.angleDelta.x / 8 : 0);
+
         // Native horizontal wheels and trackpad swipes report on the x axis,
         // which is the only axis Qt delivers to this handler.
-        if (event.pixelDelta.x !== 0) {
-            applyPixelDelta(event.pixelDelta.x, true, needsPixelMomentum(event));
+        if (pixX !== 0) {
+            applyPixelDelta(pixX, true, needsPixelMomentum(event));
+            if (isEnd) {
+                pixelGestureEndTimer.stop();
+                finishPixelGesture();
+            }
+            event.accepted = true;
+            return;
+        }
+
+        if (isEnd && event.angleDelta.x === 0) {
+            if (pixelVelocity !== 0) {
+                pixelGestureEndTimer.stop();
+                finishPixelGesture();
+            }
             event.accepted = true;
             return;
         }

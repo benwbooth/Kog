@@ -116,7 +116,7 @@ Pane {
                     if (!hasChildren) root.app.activate_local_path(filePath)
                 }
             }
-            KineticWheelHandler { view: tree }
+            KineticWheelHandler { view: tree; orientation: Qt.Vertical }
             ScrollBar.vertical: ScrollBar {}
         }
         Label {

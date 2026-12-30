@@ -12,9 +12,7 @@ QtObject {
     property bool anotherPass: false
     property int settlingFrames: 0
     property var openedAncestors: ({})
-    property Timer work: Timer {
-        interval: 16
-        repeat: true
+    property FrameAnimation work: FrameAnimation {
         onTriggered: layout.expandBatch()
     }
 

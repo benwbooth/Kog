@@ -153,21 +153,29 @@ def _q_bind_18 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
 
 def _q_bind_19 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root ()
-  (_q_env_get _q_ctx _q_scope _q_env "availableWidth")
+  (_q_env_get _q_ctx _q_scope _q_env "contents")
 
 def _q_bind_20 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root ()
-  (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "min" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "page") "availableWidth"), (ui_js.num 920.0)])
+  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "Vertical")
 
 def _q_bind_21 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root ()
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "TextEdit") "Wrap")
+  (_q_env_get _q_ctx _q_scope _q_env "availableWidth")
 
 def _q_bind_22 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root ()
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "TextEdit") "RichText")
+  (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "min" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "page") "availableWidth"), (ui_js.num 920.0)])
 
 def _q_bind_23 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
+  _q_env = _q_env_root ()
+  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "TextEdit") "Wrap")
+
+def _q_bind_24 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
+  _q_env = _q_env_root ()
+  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "TextEdit") "RichText")
+
+def _q_bind_25 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root ()
   mut _q_t13 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "chapters") "length")
@@ -176,20 +184,20 @@ def _q_bind_23 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
     _q_t13 = (ui_js.str "")
   _q_t13
 
-def _q_hdl_24 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
+def _q_hdl_26 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root ()
   _ = (ui_js.set (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "page") "ScrollBar") "vertical") "position" (ui_js.num 0.0))
   ui_js.Val.Undef
 
-def _q_bind_25 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
+def _q_bind_27 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root ()
   (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "‹ Previous")])
 
-def _q_bind_26 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
+def _q_bind_28 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root ()
   (ui_js.gt (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "chapter") (ui_js.num 0.0))
 
-def _q_hdl_27 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
+def _q_hdl_29 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root ()
   _q_t17 = (_q_env_get _q_ctx _q_scope _q_env "root")
   mut _q_t16 = ui_js.get _q_t17 "chapter"
@@ -197,7 +205,7 @@ def _q_hdl_27 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _ = _q_t16
   ui_js.Val.Undef
 
-def _q_bind_28 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
+def _q_bind_30 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root ()
   mut _q_t19 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "chapters") "length")
@@ -206,15 +214,15 @@ def _q_bind_28 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
     _q_t19 = (ui_js.str "")
   _q_t19
 
-def _q_bind_29 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
+def _q_bind_31 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root ()
   (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "Next ›")])
 
-def _q_bind_30 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
+def _q_bind_32 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root ()
   (ui_js.lt (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "chapter") (ui_js.sub (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "chapters") "length") (ui_js.num 1.0)))
 
-def _q_hdl_31 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
+def _q_hdl_33 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root ()
   _q_t22 = (_q_env_get _q_ctx _q_scope _q_env "root")
   mut _q_t21 = ui_js.get _q_t22 "chapter"
@@ -241,18 +249,19 @@ def build_MmlGuide _q_req:ui_core.BuildReq -> i64
   _q_o7 = ui_core.child "Label" _q_ctx _q_o6
   _q_o9 = ui_js.raw_ref (ui_core.component "ItemDelegate" _q_ctx _q_comp_0)
   _q_o10 = ui_core.child "ScrollBar" _q_ctx _q_o6
-  _q_o11 = ui_core.child "Rectangle" _q_ctx _q_o5
-  _q_o12 = ui_core.child "ColumnLayout" _q_ctx _q_o5
-  _q_o13 = ui_core.child "ScrollView" _q_ctx _q_o12
-  ui_core.set_id _q_ctx "page" _q_o13
-  _q_o14 = ui_core.child "TextEdit" _q_ctx _q_o13
-  ui_core.set_id _q_ctx "body" _q_o14
-  _q_o15 = ui_core.child "RowLayout" _q_ctx _q_o12
-  _q_o16 = ui_core.child "Button" _q_ctx _q_o15
-  _q_o17 = ui_core.child "Item" _q_ctx _q_o15
-  _q_o18 = ui_core.child "Label" _q_ctx _q_o15
-  _q_o19 = ui_core.child "Item" _q_ctx _q_o15
-  _q_o20 = ui_core.child "Button" _q_ctx _q_o15
+  _q_o11 = ui_core.child "KineticWheelHandler" _q_ctx _q_o6
+  _q_o12 = ui_core.child "Rectangle" _q_ctx _q_o5
+  _q_o13 = ui_core.child "ColumnLayout" _q_ctx _q_o5
+  _q_o14 = ui_core.child "ScrollView" _q_ctx _q_o13
+  ui_core.set_id _q_ctx "page" _q_o14
+  _q_o15 = ui_core.child "TextEdit" _q_ctx _q_o14
+  ui_core.set_id _q_ctx "body" _q_o15
+  _q_o16 = ui_core.child "RowLayout" _q_ctx _q_o13
+  _q_o17 = ui_core.child "Button" _q_ctx _q_o16
+  _q_o18 = ui_core.child "Item" _q_ctx _q_o16
+  _q_o19 = ui_core.child "Label" _q_ctx _q_o16
+  _q_o20 = ui_core.child "Item" _q_ctx _q_o16
+  _q_o21 = ui_core.child "Button" _q_ctx _q_o16
   ui_core.defer_bindings_begin ()
   ui_core.bind _q_o0 "chapters" (fn () -> ui_js.Val = _q_bind_5 _q_ctx _q_o0)
   ui_core.set_value _q_o0 "chapter" (ui_js.num 0.0)
@@ -298,53 +307,55 @@ def build_MmlGuide _q_req:ui_core.BuildReq -> i64
   ui_core.set_value _q_o6 "delegate" (ui_js.ref _q_o9)
   _q_t7 = ui_core.attached _q_o6 "ScrollBar"
   ui_core.set_value _q_t7 "vertical" (ui_js.ref _q_o10)
-  _q_t8 = ui_core.attached _q_o11 "Layout"
+  ui_core.bind _q_o11 "view" (fn () -> ui_js.Val = _q_bind_19 _q_ctx _q_o11)
+  ui_core.bind _q_o11 "orientation" (fn () -> ui_js.Val = _q_bind_20 _q_ctx _q_o11)
+  _q_t8 = ui_core.attached _q_o12 "Layout"
   ui_core.set_value _q_t8 "fillHeight" (ui_js.bool true)
-  ui_items.mark_explicit_w _q_o11
-  ui_core.set_value _q_o11 "width" (ui_js.num 1.0)
-  ui_core.set_value _q_o11 "color" (ui_js.str "#253944")
-  _q_t9 = ui_core.attached _q_o12 "Layout"
+  ui_items.mark_explicit_w _q_o12
+  ui_core.set_value _q_o12 "width" (ui_js.num 1.0)
+  ui_core.set_value _q_o12 "color" (ui_js.str "#253944")
+  _q_t9 = ui_core.attached _q_o13 "Layout"
   ui_core.set_value _q_t9 "fillWidth" (ui_js.bool true)
-  _q_t10 = ui_core.attached _q_o12 "Layout"
+  _q_t10 = ui_core.attached _q_o13 "Layout"
   ui_core.set_value _q_t10 "fillHeight" (ui_js.bool true)
-  ui_core.set_value _q_o12 "spacing" (ui_js.num 0.0)
-  _q_t11 = ui_core.attached _q_o13 "Layout"
+  ui_core.set_value _q_o13 "spacing" (ui_js.num 0.0)
+  _q_t11 = ui_core.attached _q_o14 "Layout"
   ui_core.set_value _q_t11 "fillWidth" (ui_js.bool true)
-  _q_t12 = ui_core.attached _q_o13 "Layout"
+  _q_t12 = ui_core.attached _q_o14 "Layout"
   ui_core.set_value _q_t12 "fillHeight" (ui_js.bool true)
-  ui_core.bind _q_o13 "contentWidth" (fn () -> ui_js.Val = _q_bind_19 _q_ctx _q_o13)
-  ui_core.set_value _q_o14 "objectName" (ui_js.str "mmlGuideText")
-  ui_items.mark_explicit_w _q_o14
-  ui_core.bind _q_o14 "width" (fn () -> ui_js.Val = _q_bind_20 _q_ctx _q_o14)
-  ui_core.set_value _q_o14 "leftPadding" (ui_js.num 36.0)
-  ui_core.set_value _q_o14 "rightPadding" (ui_js.num 36.0)
-  ui_core.set_value _q_o14 "topPadding" (ui_js.num 24.0)
-  ui_core.set_value _q_o14 "bottomPadding" (ui_js.num 36.0)
-  ui_core.set_value _q_o14 "readOnly" (ui_js.bool true)
-  ui_core.set_value _q_o14 "selectByMouse" (ui_js.bool true)
-  ui_core.bind _q_o14 "wrapMode" (fn () -> ui_js.Val = _q_bind_21 _q_ctx _q_o14)
-  ui_core.bind _q_o14 "textFormat" (fn () -> ui_js.Val = _q_bind_22 _q_ctx _q_o14)
-  ui_core.set_value _q_o14 "color" (ui_js.str "#dce3e8")
-  ui_core.set_value _q_o14 "selectionColor" (ui_js.str "#2e6f86")
-  ui_core.set_sub _q_o14 "font" "pixelSize" (ui_js.num 15.0)
-  ui_core.bind _q_o14 "text" (fn () -> ui_js.Val = _q_bind_23 _q_ctx _q_o14)
-  ui_core.on _q_o14 "textChanged" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_24 _q_ctx _q_o14 _q_args)
-  _q_t14 = ui_core.attached _q_o15 "Layout"
+  ui_core.bind _q_o14 "contentWidth" (fn () -> ui_js.Val = _q_bind_21 _q_ctx _q_o14)
+  ui_core.set_value _q_o15 "objectName" (ui_js.str "mmlGuideText")
+  ui_items.mark_explicit_w _q_o15
+  ui_core.bind _q_o15 "width" (fn () -> ui_js.Val = _q_bind_22 _q_ctx _q_o15)
+  ui_core.set_value _q_o15 "leftPadding" (ui_js.num 36.0)
+  ui_core.set_value _q_o15 "rightPadding" (ui_js.num 36.0)
+  ui_core.set_value _q_o15 "topPadding" (ui_js.num 24.0)
+  ui_core.set_value _q_o15 "bottomPadding" (ui_js.num 36.0)
+  ui_core.set_value _q_o15 "readOnly" (ui_js.bool true)
+  ui_core.set_value _q_o15 "selectByMouse" (ui_js.bool true)
+  ui_core.bind _q_o15 "wrapMode" (fn () -> ui_js.Val = _q_bind_23 _q_ctx _q_o15)
+  ui_core.bind _q_o15 "textFormat" (fn () -> ui_js.Val = _q_bind_24 _q_ctx _q_o15)
+  ui_core.set_value _q_o15 "color" (ui_js.str "#dce3e8")
+  ui_core.set_value _q_o15 "selectionColor" (ui_js.str "#2e6f86")
+  ui_core.set_sub _q_o15 "font" "pixelSize" (ui_js.num 15.0)
+  ui_core.bind _q_o15 "text" (fn () -> ui_js.Val = _q_bind_25 _q_ctx _q_o15)
+  ui_core.on _q_o15 "textChanged" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_26 _q_ctx _q_o15 _q_args)
+  _q_t14 = ui_core.attached _q_o16 "Layout"
   ui_core.set_value _q_t14 "fillWidth" (ui_js.bool true)
-  _q_t15 = ui_core.attached _q_o15 "Layout"
+  _q_t15 = ui_core.attached _q_o16 "Layout"
   ui_core.set_value _q_t15 "margins" (ui_js.num 10.0)
-  ui_core.bind _q_o16 "text" (fn () -> ui_js.Val = _q_bind_25 _q_ctx _q_o16)
-  ui_core.bind _q_o16 "enabled" (fn () -> ui_js.Val = _q_bind_26 _q_ctx _q_o16)
-  ui_core.on _q_o16 "clicked" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_27 _q_ctx _q_o16 _q_args)
-  _q_t18 = ui_core.attached _q_o17 "Layout"
+  ui_core.bind _q_o17 "text" (fn () -> ui_js.Val = _q_bind_27 _q_ctx _q_o17)
+  ui_core.bind _q_o17 "enabled" (fn () -> ui_js.Val = _q_bind_28 _q_ctx _q_o17)
+  ui_core.on _q_o17 "clicked" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_29 _q_ctx _q_o17 _q_args)
+  _q_t18 = ui_core.attached _q_o18 "Layout"
   ui_core.set_value _q_t18 "fillWidth" (ui_js.bool true)
-  ui_core.bind _q_o18 "text" (fn () -> ui_js.Val = _q_bind_28 _q_ctx _q_o18)
-  ui_core.set_value _q_o18 "color" (ui_js.str "#a8bdc9")
-  _q_t20 = ui_core.attached _q_o19 "Layout"
+  ui_core.bind _q_o19 "text" (fn () -> ui_js.Val = _q_bind_30 _q_ctx _q_o19)
+  ui_core.set_value _q_o19 "color" (ui_js.str "#a8bdc9")
+  _q_t20 = ui_core.attached _q_o20 "Layout"
   ui_core.set_value _q_t20 "fillWidth" (ui_js.bool true)
-  ui_core.bind _q_o20 "text" (fn () -> ui_js.Val = _q_bind_29 _q_ctx _q_o20)
-  ui_core.bind _q_o20 "enabled" (fn () -> ui_js.Val = _q_bind_30 _q_ctx _q_o20)
-  ui_core.on _q_o20 "clicked" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_31 _q_ctx _q_o20 _q_args)
+  ui_core.bind _q_o21 "text" (fn () -> ui_js.Val = _q_bind_31 _q_ctx _q_o21)
+  ui_core.bind _q_o21 "enabled" (fn () -> ui_js.Val = _q_bind_32 _q_ctx _q_o21)
+  ui_core.on _q_o21 "clicked" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_33 _q_ctx _q_o21 _q_args)
   ui_core.defer_bindings_end ()
   _q_o0
 

@@ -155,10 +155,22 @@ Item {
         // Keep the style's view. Replacing KDE's eagerly created ListView
         // leaves it attached to contentModel, where it can steal tab buttons
         // into its hidden content item when the model moves them.
+        property bool revealQueued: false
+        property bool revealing: false
+        function queueRevealCurrent() {
+            if (revealing || revealQueued) return
+            revealQueued = true
+            Qt.callLater(revealCurrent)
+        }
         function revealCurrent() {
+            revealQueued = false
+            if (revealing) return
             const view = contentItem
-            if (bar.draggedKey === "" && view.width > 0 && currentIndex >= 0 && currentIndex < count)
+            if (bar.draggedKey === "" && view.width > 0 && currentIndex >= 0 && currentIndex < count) {
+                revealing = true
                 view.positionViewAtIndex(currentIndex, ListView.Contain)
+                revealing = false
+            }
         }
         Binding {
             target: tabs.contentItem
@@ -190,9 +202,9 @@ Item {
         }
         Connections {
             target: tabs.contentItem
-            function onWidthChanged() { Qt.callLater(tabs.revealCurrent) }
-            function onContentWidthChanged() { Qt.callLater(tabs.revealCurrent) }
-            function onCurrentIndexChanged() { Qt.callLater(tabs.revealCurrent) }
+            function onWidthChanged() { tabs.queueRevealCurrent() }
+            function onContentWidthChanged() { tabs.queueRevealCurrent() }
+            function onCurrentIndexChanged() { tabs.queueRevealCurrent() }
         }
         onCurrentIndexChanged: {
             if (bar.syncingTabs) return

@@ -175,7 +175,7 @@ Item {
             }
             background: Item {}
         }
-        KineticWheelHandler { view: list }
+        KineticWheelHandler { view: list; orientation: Qt.Vertical }
     }
     DropArea {
         x: 12; y: 48 + workspaceTabs.implicitHeight; width: 243; height: root.height - y - 38

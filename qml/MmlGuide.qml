@@ -53,6 +53,7 @@ ApplicationWindow {
                 onClicked: root.chapter = index
             }
             ScrollBar.vertical: ScrollBar { }
+            KineticWheelHandler { view: contents; orientation: Qt.Vertical }
         }
         Rectangle { Layout.fillHeight: true; width: 1; color: "#253944" }
         ColumnLayout {

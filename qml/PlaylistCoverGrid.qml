@@ -399,6 +399,7 @@ FocusScope {
         KineticWheelHandler {
             id: gridWheel
             view: grid
+            orientation: Qt.Vertical
         }
 
         delegate: Item {
@@ -820,6 +821,7 @@ FocusScope {
         KineticWheelHandler {
             id: albumWheel
             view: albumList
+            orientation: Qt.Vertical
         }
 
         header: Item {
@@ -1320,17 +1322,43 @@ FocusScope {
 
                 onWheel: wheel => {
                     browser.noteBrowse()
-                    const pixels = wheel.pixelDelta.x !== 0 || wheel.pixelDelta.y !== 0
-                    const delta = Math.abs(wheel.angleDelta.x) > Math.abs(wheel.angleDelta.y)
-                        ? -wheel.angleDelta.x : -wheel.angleDelta.y
-                    const pixelDelta = Math.abs(wheel.pixelDelta.x) > Math.abs(wheel.pixelDelta.y)
-                        ? -wheel.pixelDelta.x : -wheel.pixelDelta.y
-                    wheelRest += pixels ? pixelDelta / 60 : delta / 120
-                    const steps = wheelRest > 0 ? Math.floor(wheelRest) : Math.ceil(wheelRest)
-                    if (steps !== 0) {
-                        wheelRest -= steps
-                        flowPane.moveTo(flowPane.target + steps)
+                    const isEnd = wheel.isEndEvent === true || wheel.phase === Qt.ScrollEnd
+                    const isTouchpad = !!(wheel.device && wheel.device.type === PointerDevice.TouchPad)
+                    const px = wheel.pixelDelta ? (Math.abs(wheel.pixelDelta.x) > Math.abs(wheel.pixelDelta.y)
+                        ? -wheel.pixelDelta.x : -wheel.pixelDelta.y) : 0
+                    const ang = wheel.angleDelta ? (Math.abs(wheel.angleDelta.x) > Math.abs(wheel.angleDelta.y)
+                        ? -wheel.angleDelta.x : -wheel.angleDelta.y) : 0
+                    const hasPixels = px !== 0
+                    if (isEnd && !hasPixels && ang === 0) {
+                        if (Math.abs(wheelRest) >= 0.35)
+                            flowPane.moveTo(flowPane.target + (wheelRest > 0 ? 1 : -1))
+                        wheelRest = 0
+                        wheel.accepted = true
+                        return
                     }
+                    let inc = 0
+                    if (hasPixels) {
+                        inc = px / 60
+                    } else if (isTouchpad && ang !== 0) {
+                        inc = (ang / 8) / 60
+                    } else if (ang !== 0) {
+                        inc = Math.max(-5, Math.min(5, ang / 120))
+                    }
+                    if (inc !== 0) {
+                        if (wheelRest * inc < 0)
+                            wheelRest = 0
+                        wheelRest += inc
+                        const steps = wheelRest > 0 ? Math.floor(wheelRest) : Math.ceil(wheelRest)
+                        if (steps !== 0) {
+                            wheelRest -= steps
+                            const prev = flowPane.target
+                            flowPane.moveTo(prev + steps)
+                            if (flowPane.target === prev)
+                                wheelRest = 0
+                        }
+                    }
+                    if (isEnd)
+                        wheelRest = 0
                     wheel.accepted = true
                 }
                 onPressed: mouse => {
@@ -1523,6 +1551,7 @@ FocusScope {
             KineticWheelHandler {
                 id: flowSongsWheel
                 view: flowSongs
+                orientation: Qt.Vertical
             }
 
             delegate: PlaylistCardRow {

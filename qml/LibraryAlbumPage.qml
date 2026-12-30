@@ -209,6 +209,7 @@ FocusScope {
         KineticWheelHandler {
             id: albumWheel
             view: songList
+            orientation: Qt.Vertical
         }
 
         header: Item {

@@ -126,7 +126,7 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: FadingScrollBar { id: pageBar }
         onContentYChanged: pageBar.flash()
-        KineticWheelHandler { view: page }
+        KineticWheelHandler { view: page; orientation: Qt.Vertical }
 
         Column {
             id: column
@@ -251,7 +251,7 @@ Item {
                         interactive: false
                         boundsBehavior: Flickable.StopAtBounds
                         model: section.modelData.mixes
-                        ScrollBar.horizontal: FadingScrollBar { id: rowBar }
+                        ScrollBar.horizontal: FadingScrollBar { id: rowBar; orientation: Qt.Horizontal }
                         onContentXChanged: rowBar.flash()
                         KineticWheelHandler { view: row; orientation: Qt.Horizontal }
                         function page(direction) {

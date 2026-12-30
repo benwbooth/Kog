@@ -75,6 +75,7 @@ ApplicationWindow {
             cellHeight: 230
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+            KineticWheelHandler { view: grid; orientation: Qt.Vertical }
             delegate: Item {
                 id: card
                 required property var modelData

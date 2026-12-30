@@ -340,9 +340,9 @@ FocusScope {
             // Away from the window's right edge, so the pointer grabs the
             // pill rather than the window's resize border.
             ScrollBar.vertical: FadingScrollBar { id: verticalBar; edgeInset: 10 }
-            ScrollBar.horizontal: FadingScrollBar { id: horizontalBar }
+            ScrollBar.horizontal: FadingScrollBar { id: horizontalBar; orientation: Qt.Horizontal }
             footer: Item { width: 1; height: list.horizontalScrollGutter }
-            KineticWheelHandler { view: list }
+            KineticWheelHandler { view: list; orientation: Qt.Vertical }
             KineticWheelHandler { view: list; orientation: Qt.Horizontal }
             Item {
                 anchors.fill: parent
