@@ -1,0 +1,216 @@
+## Repeatable BenLang End-to-End Test for Kog's In-Process Audio Engine (libkog_decoders.so + libmpv)
+import ffi
+import fs
+import string
+import library
+import looping
+import native_audio
+import player
+from library import Track
+
+def _sleep_ms ms:i64 -> ()
+  unsafe
+    libc = ffi.dlopen ""
+    fn_usleep = ffi.dlsym libc "usleep"
+    if fn_usleep != 0
+      _ = ffi.call1 fn_usleep (ms * 1000)
+
+def _mk_track p:String c:String -> Track
+  Track
+    id: "t-test"
+    title: "Test Track"
+    artist: "Test Artist"
+    album: "Test Album"
+    composer: ""
+    codec: c
+    duration: 10
+    path: p
+    starred: false
+
+def _parse_rms_db label:String -> f64
+  if label == "-inf dBFS" or label == "N/A" or label.is_empty
+    return -999.0
+  sp = label.index_of " "
+  num_s = if sp > 0 then label[0:sp] else label
+  num_s.to_f64 ?? -999.0
+
+def _check_native_case label:String track_path:String disk_check:String expected_dec:String -> i64
+  if not (fs.path_exists disk_check)
+    print "FAIL: missing test fixture for ${label}: ${disk_check}"
+    return 1
+  ch = native_audio.kog_dec_can_handle track_path
+  m = native_audio.probe_track_file track_path looping.loop_policy_once
+  rms = _parse_rms_db m.rms_db_label
+  print "case ${label}: can_handle=${ch} ok=${m.ok} dec=${m.decoder} dur=${m.duration_sec}s rms=${m.rms_db_label} (${rms})"
+  if not ch
+    print "FAIL: ${label} kog_dec_can_handle returned false"
+    return 1
+  if not m.ok or m.decoder != expected_dec
+    print "FAIL: ${label} expected ok=true dec=${expected_dec}, got ok=${m.ok} dec=${m.decoder}"
+    return 1
+  if rms <= -40.0
+    print "FAIL: ${label} silent/too quiet PCM RMS (${m.rms_db_label})"
+    return 1
+  0
+
+def main -> i64
+  mut failures: i64 = 0
+
+  ## 1. Probe decoders
+  decs = player.probe_decoders
+  print "probed decoders (${decs.length}): ${decs.join ", "}"
+  if not (decs.contains "libkog_decoders") or not (decs.contains "libvgm") or not (decs.contains "vgmstream")
+    print "FAIL: missing expected libkog_decoders entries"
+    failures += 1
+
+  ## 2. Probe real user tracks across libvgm, melonds, vgmstream, libopenmpt(archive), libmpv
+  row0_vgz = "/mnt/stuff/Music/Chiptune/VGM-2022/NES/Risa_no_Yousei_Densetsu_(Family_Computer_Disk_System)/01 Start Jingle.vgz"
+  sf2_vgz = "/mnt/stuff/Music/Chiptune/VGM-2022/Arcade/Street_Fighter_II_-_The_World_Warrior_(CP_System)/01 Title.vgz"
+  mp3_file = "/mnt/stuff/Music/Chiptune/VGM-Cartridge/SNES/Mario's Early Years - Fun with Letters (1994-10)(-)(Software Toolworks)[SNES][mod]/MariosEarlyYearsFunWithLetters01Title_02.mp3"
+  xa_file = "/mnt/stuff/Music/Chiptune/Zophar/PSX-PSF/castlevania-symphony-of-the-night/SLUS-00067_01 - Michiru Yamane - Transformation No.1.XA"
+  mini2sf_file = "/mnt/stuff/Music/Chiptune/Zophar/NDS-2SF/atelier-lise-ordre-no-renkinjutsushi/02 Okay! Let's Begin.mini2sf"
+
+  if fs.path_exists row0_vgz
+    m0 = native_audio.probe_track_file row0_vgz looping.loop_policy_once
+    print "probe row0 .vgz: ok=${m0.ok} dec=${m0.decoder} dur=${m0.duration_sec}s rms=${m0.rms_db_label}"
+    if not m0.ok or m0.decoder != "libvgm" or m0.rms_db_label == "-inf dBFS"
+      print "FAIL: row0 .vgz probe failed"
+      failures += 1
+
+  if fs.path_exists xa_file
+    mx = native_audio.probe_track_file xa_file looping.loop_policy_once
+    print "probe .xa: ok=${mx.ok} dec=${mx.decoder} dur=${mx.duration_sec}s rms=${mx.rms_db_label}"
+    if not mx.ok or mx.decoder != "vgmstream" or mx.rms_db_label == "-inf dBFS"
+      print "FAIL: .xa probe failed"
+      failures += 1
+
+  if fs.path_exists mini2sf_file
+    m2 = native_audio.probe_track_file mini2sf_file looping.loop_policy_once
+    print "probe .mini2sf: ok=${m2.ok} dec=${m2.decoder} dur=${m2.duration_sec}s rms=${m2.rms_db_label}"
+    if not m2.ok or m2.decoder != "melonds"
+      print "FAIL: .mini2sf probe failed"
+      failures += 1
+
+  ## 2b. Regression tests for #N subsongs, archive #N subsongs, nested archives, and 0-based SID #0
+  metroid_nsf_disk = "/mnt/stuff/Music/Chiptune/Gr8NSF/Gr8NSF/Metroid.nsf"
+  metroid_nsf = "${metroid_nsf_disk}#1"
+  hc92055_hes_disk = "/mnt/stuff/Music/Chiptune/VGM-Cartridge/TG16/New Adventure Island [Takahashi Meijin no Shin Boukenjima] (1992-06-26)(Now Production)(Hudson)[PCE]/HC92055.hes"
+  hc92055_hes = "${hc92055_hes_disk}#5"
+  batman_kss_disk = "/mnt/stuff/Music/Chiptune/VGM-Cartridge/GG/Batman Forever (1995-10-27)(Probe)(Acclaim Japan)[GG].7z"
+  batman_kss = "${batman_kss_disk} :: T-81187.kss#1"
+  nested_mod_disk = "/mnt/stuff/Music/Chiptune/TMA/modarchive_2007_official_snapshot_120000_modules/_/_T.zip"
+  nested_mod = "${nested_mod_disk} :: _transspace_.mod.zip/_transspace_.mod"
+  nested_mod_frag = "${nested_mod}#0"
+  sid_disk = "/mnt/stuff/Music/Chiptune/HVSC-85/C64Music/GAMES/0-9/007_Car_Chase.sid"
+  sid_frag = "${sid_disk}#0"
+
+  failures += _check_native_case "Metroid.nsf#1" metroid_nsf metroid_nsf_disk "libgme"
+  failures += _check_native_case "HC92055.hes#5" hc92055_hes hc92055_hes_disk "libgme"
+  failures += _check_native_case "BatmanForever.7z::T-81187.kss#1" batman_kss batman_kss_disk "libgme"
+  failures += _check_native_case "NestedZip _T.zip::_transspace_.mod.zip/_transspace_.mod" nested_mod nested_mod_disk "libopenmpt"
+  failures += _check_native_case "NestedZip#0" nested_mod_frag nested_mod_disk "libopenmpt"
+  failures += _check_native_case "007_Car_Chase.sid#0" sid_frag sid_disk "libsidplayfp"
+
+  ## Verify player.start_track_audio (_disk_path + kog_dec_can_handle + kog_dec_play) on #N and nested archive paths
+  mut ps_reg = player.init_player
+  ps_reg.muted = true
+  for reg_p in [metroid_nsf, hc92055_hes, batman_kss, nested_mod]
+    tr_reg = _mk_track reg_p "CHIP"
+    player.start_track_audio ps_reg tr_reg true
+    _sleep_ms 120
+    _ = player.poll_playback_progress ps_reg
+    print "live start_track_audio (${reg_p}): playing=${ps_reg.playing} dec=${ps_reg.active_decoder} pos=${ps_reg.position_ms}ms"
+    if not ps_reg.playing or ps_reg.active_decoder != "kog-native" or ps_reg.position_ms <= 0
+      print "FAIL: live playback failed for ${reg_p}"
+      failures += 1
+    player.stop_audio_proc ps_reg
+
+  ## 3. Live playback + pause + resume + seek + volume + EQ via player.ben on SF2 .vgz (muted so silent on speakers)
+  mut ps = player.init_player
+  ps.muted = true
+  ps.volume_pct = 50
+  if fs.path_exists sf2_vgz
+    t_sf2 = _mk_track sf2_vgz "VGM"
+    player.start_track_audio ps t_sf2 true
+    if not ps.playing or ps.active_decoder != "kog-native" or ps.playback_pid != 0
+      print "FAIL: start_track_audio SF2 .vgz playing=${ps.playing} dec=${ps.active_decoder} pid=${ps.playback_pid}"
+      failures += 1
+    _sleep_ms 300
+    _ = player.poll_playback_progress ps
+    p1 = ps.position_ms
+    print "SF2 .vgz live play: dec=${ps.active_decoder} pos=${p1}ms playing=${ps.playing}"
+    if p1 <= 80
+      print "FAIL: SF2 .vgz position_ms did not advance (${p1}ms)"
+      failures += 1
+
+    player.apply_eq_preset ps "Chiptune Crisp"
+    player.apply_live_eq ps
+    player.apply_live_volume ps
+
+    player.pause_audio ps
+    _sleep_ms 80
+    pa = ps.position_ms
+    _sleep_ms 200
+    _ = player.poll_playback_progress ps
+    pb = ps.position_ms
+    print "SF2 .vgz paused: a=${pa}ms b=${pb}ms playing=${ps.playing}"
+    if ps.playing or pb != pa
+      print "FAIL: pause_audio drifted (${pa} -> ${pb})"
+      failures += 1
+
+    player.seek_audio ps t_sf2 4
+    player.resume_audio ps t_sf2
+    _sleep_ms 250
+    _ = player.poll_playback_progress ps
+    print "SF2 .vgz after seek(4s)+resume: pos=${ps.position_ms}ms playing=${ps.playing}"
+    if not ps.playing or ps.position_ms < 4050
+      print "FAIL: seek+resume failed (pos=${ps.position_ms}ms)"
+      failures += 1
+    player.stop_audio_proc ps
+
+  ## 4. Real natural EOF detection on Row 0 short 1.2s FDS .vgz
+  if fs.path_exists row0_vgz
+    t_r0 = _mk_track row0_vgz "VGM"
+    player.start_track_audio ps t_r0 true
+    mut got_eof = false
+    mut ticks: i64 = 0
+    while ticks < 80
+      if player.poll_playback_progress ps
+        got_eof = true
+        break
+      _sleep_ms 50
+      ticks += 1
+    print "Row0 .vgz EOF test: got_eof=${got_eof} final_pos=${ps.position_ms}ms"
+    if not got_eof or ps.position_ms < 900
+      print "FAIL: Row0 .vgz did not reach real EOF cleanly"
+      failures += 1
+    player.stop_audio_proc ps
+
+  ## 5. Standard audio (.mp3) routed through libmpv
+  if fs.path_exists mp3_file
+    t_mp3 = _mk_track mp3_file "MP3"
+    player.start_track_audio ps t_mp3 true
+    _sleep_ms 400
+    _ = player.poll_playback_progress ps
+    print "MP3 libmpv test: playing=${ps.playing} dec=${ps.active_decoder} pos=${ps.position_ms}ms"
+    if not ps.playing or ps.active_decoder != "libmpv"
+      print "FAIL: MP3 did not route to libmpv"
+      failures += 1
+    player.stop_audio_proc ps
+
+  ## 6. Non-existent file must NOT start fake wall-clock playback
+  t_bad = _mk_track "/tmp/kog_nonexistent_track_xyz.vgz" "VGM"
+  player.start_track_audio ps t_bad true
+  _sleep_ms 100
+  _ = player.poll_playback_progress ps
+  print "Missing file test: playing=${ps.playing} dec=${ps.active_decoder} pos=${ps.position_ms}ms"
+  if ps.playing or ps.position_ms != 0
+    print "FAIL: missing file started fake playback!"
+    failures += 1
+
+  player.shutdown_audio ps
+  if failures == 0
+    print "PASS: ALL BenLang audio engine E2E tests passed!"
+    return 0
+  print "FAIL: ${failures} test(s) failed"
+  1

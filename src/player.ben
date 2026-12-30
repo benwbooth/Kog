@@ -81,10 +81,30 @@ def init_player -> PlayerState
     wave_tick: 1
 
 def _disk_path raw:String -> String
-  sep_i = raw.index_of " :: "
+  mut p = raw
+  sep_i = p.index_of " :: "
   if sep_i >= 0
-    return raw[0:sep_i]
-  raw
+    p = p[0:sep_i]
+  if fs.path_exists p
+    return p
+  ## Strip optional trailing #<digits> subsong fragment when checking disk existence
+  mut hash_i: i64 = -1
+  mut ci: i64 = p.length - 1
+  mut all_digits = true
+  while ci > 0
+    b = str_byte_at p ci
+    if b == 35
+      hash_i = ci
+      break
+    if b < 48 or b > 57
+      all_digits = false
+      break
+    ci -= 1
+  if all_digits and hash_i > 0 and hash_i < p.length - 1
+    cand = p[0:hash_i]
+    if fs.path_exists cand
+      return cand
+  p
 
 def _is_ch_muted ps:PlayerState idx:i64 -> bool
   if ps.solo_channel >= 0
@@ -111,104 +131,85 @@ def probe_decoders -> Array[String]
   native_audio.probe_decoders
 
 def stop_audio_proc inout ps:PlayerState -> ()
-  if ps.active_decoder == "libmpv"
+  if ps.active_decoder == "kog-native"
+    native_audio.kog_dec_stop ()
+  elif ps.active_decoder == "libmpv"
     native_audio.mpv_stop ()
-  if ps.playback_pid > 0
-    unsafe
-      libc = ffi.dlopen ""
-      fn_kill = ffi.dlsym libc "kill"
-      fn_waitpid = ffi.dlsym libc "waitpid"
-      fn_usleep = ffi.dlsym libc "usleep"
-      if fn_kill != 0
-        _ = ffi.call2 fn_kill ps.playback_pid 15
-      if fn_waitpid != 0
-        mut reaped = ffi.call3 fn_waitpid ps.playback_pid 0 1
-        if reaped == 0 and fn_usleep != 0
-          _ = ffi.call1 fn_usleep 20000
-          reaped = ffi.call3 fn_waitpid ps.playback_pid 0 1
-        if reaped == 0 and fn_kill != 0
-          _ = ffi.call2 fn_kill ps.playback_pid 9
-          _ = ffi.call3 fn_waitpid ps.playback_pid 0 0
-    ps.playback_pid = 0
+  ps.playback_pid = 0
   ps.active_decoder = "idle"
 
-def _spawn_native_audio inout ps:PlayerState file_path:String -> ()
+def _spawn_native_audio inout ps:PlayerState file_path:String -> bool
   if not (env.get "KOG_NO_AUDIO" ?? "").is_empty
     ps.active_decoder = "headless"
-    return ()
-  if not (fs.path_exists file_path)
-    return ()
+    return true
+  dp = _disk_path file_path
+  if not (fs.path_exists dp)
+    return false
   vol = ps.volume_pct
   pos = ps.position_sec
+  pos_ms = ps.position_ms
   muted = ps.muted
   eq_en = ps.eq_enabled
   eq_b = ps.eq_bands
   mmask = _gme_mute_mask ps
   pol = ps.loop_policy
+  lc = looping.loop_policy_loops pol 0 60
+  us = looping.loop_policy_untimed_secs pol
 
-  ## Use in-process async libmpv directly for all standard audio & tracker files (zero fork()!).
-  ## Use libgme child process for chiptune formats (SPC, NSF, GBS, VGM/VGZ, SID, HES, KSS, AY, SAP).
-  if not (native_audio.is_gme_ext file_path)
-    if native_audio.mpv_load_file file_path pos vol muted eq_en eq_b
-      ps.active_decoder = "libmpv"
-      return ()
+  ## In-process native decoder engine (libkog_decoders.so: ZERO fork(), ZERO zombies!):
+  ## handles VGM/VGZ (v1.00-v1.71 via libvgm), 2SF/mini2sf (melonDS), PSF/minipsf (libupse),
+  ## PSF2/minipsf2 (Play!), GSF/minigsf (mGBA), USF/miniusf (LazyUSF2), SSF/DSF (Highly Theoretical),
+  ## NCSF/QSF, vgmstream (.xa/.dvi/.bcstm/.strm/.brstm/.adx/.dsp/etc.), GME (.spc/.nsf/.gbs/.hes/.kss),
+  ## SID (libsidplayfp), MIDI (Nuked SC-55 / libADLMIDI), tracker modules (libopenmpt), and archives (" :: ").
+  if native_audio.kog_dec_can_handle file_path
+    if native_audio.kog_dec_play file_path pos_ms vol muted eq_en eq_b mmask lc us
+      ps.active_decoder = "kog-native"
+      return true
+    return false
 
-  mut dec = "libmpv"
-  if native_audio.is_gme_ext file_path
-    dec = "libgme"
-  elif native_audio.is_openmpt_ext file_path
-    dec = "libopenmpt"
-  elif file_path.to_ascii_lower.ends_with ".wav"
-    dec = "native-pcm"
-  ps.active_decoder = dec
+  ## Standard audio formats (.mp3, .flac, .ogg, .opus, .m4a, .wav, .aac, .wma, .wv, .ape) via in-process libmpv:
+  if native_audio.mpv_load_file dp pos vol muted eq_en eq_b
+    ps.active_decoder = "libmpv"
+    return true
 
-  unsafe
-    libc = ffi.dlopen ""
-    fn_fork = ffi.dlsym libc "fork"
-    fn_exit = ffi.dlsym libc "_exit"
-    if fn_fork != 0 and fn_exit != 0
-      pid_raw = (ffi.call0 fn_fork) & 4294967295
-      mut pid = pid_raw
-      if pid_raw >= 2147483648
-        pid = pid_raw - 4294967296
-      if pid == 0
-        if dec == "libgme"
-          _ = native_audio.play_gme_native file_path pos vol mmask pol
-        elif dec == "libopenmpt"
-          _ = native_audio.play_openmpt_native file_path vol
-        elif dec == "native-pcm"
-          _ = native_audio.play_wav_native file_path pos vol
-        else
-          _ = native_audio.play_mpv_native file_path pos vol muted eq_en eq_b
-        _ = ffi.call1 fn_exit 0
-      elif pid > 0
-        ps.playback_pid = pid
+  ## Fallback to libkog_decoders (e.g. special game WAV / ADPCM containers)
+  if native_audio.kog_dec_play file_path pos_ms vol muted eq_en eq_b mmask lc us
+    ps.active_decoder = "kog-native"
+    return true
+  false
 
 def start_track_audio inout ps:PlayerState t:Track reset_pos:bool=true -> ()
   stop_audio_proc ps
-  ps.playing = true
   if reset_pos
     ps.position_sec = 0
     ps.position_ms = 0
   ps.play_base_ms = ps.position_ms
   ps.play_started_ms = os_monotonic_ms ()
-  dp = _disk_path t.path
-  if fs.path_exists dp
-    _spawn_native_audio ps dp
+  if _spawn_native_audio ps t.path
+    ps.playing = true
+  else
+    ps.playing = false
+    ps.active_decoder = "idle"
 
 def pause_audio inout ps:PlayerState -> ()
   if not ps.playing
     return ()
   _ = poll_playback_progress ps
   ps.playing = false
-  if ps.active_decoder == "libmpv"
+  if ps.active_decoder == "kog-native"
+    _ = native_audio.kog_dec_set_pause true
+  elif ps.active_decoder == "libmpv"
     _ = native_audio.mpv_set_pause true
-  elif ps.playback_pid > 0
-    stop_audio_proc ps
 
 def resume_audio inout ps:PlayerState t:Track -> ()
   if ps.playing
     return ()
+  if ps.active_decoder == "kog-native" and (native_audio.kog_dec_is_playing ())
+    ps.playing = true
+    ps.play_base_ms = ps.position_ms
+    ps.play_started_ms = os_monotonic_ms ()
+    if native_audio.kog_dec_set_pause false
+      return ()
   if ps.active_decoder == "libmpv"
     ps.playing = true
     ps.play_base_ms = ps.position_ms
@@ -223,22 +224,41 @@ def seek_audio inout ps:PlayerState t:Track secs:i64 -> ()
   ps.position_ms = s * 1000
   ps.play_base_ms = ps.position_ms
   ps.play_started_ms = os_monotonic_ms ()
-  if ps.active_decoder == "libmpv"
+  if ps.active_decoder == "kog-native" and (native_audio.kog_dec_is_playing ())
+    _ = native_audio.kog_dec_seek_ms (s * 1000)
+  elif ps.active_decoder == "libmpv"
     _ = native_audio.mpv_seek_abs s
   elif ps.playing
     start_track_audio ps t false
 
 def apply_live_volume inout ps:PlayerState -> ()
-  if ps.active_decoder == "libmpv"
+  if ps.active_decoder == "kog-native"
+    native_audio.kog_dec_set_volume ps.volume_pct ps.muted
+  elif ps.active_decoder == "libmpv"
     _ = native_audio.mpv_set_volume ps.volume_pct ps.muted
 
 def apply_live_eq inout ps:PlayerState -> ()
-  if ps.active_decoder == "libmpv"
+  if ps.active_decoder == "kog-native"
+    native_audio.kog_dec_set_eq ps.eq_enabled ps.eq_bands
+  elif ps.active_decoder == "libmpv"
     _ = native_audio.mpv_set_eq ps.eq_enabled ps.eq_bands
 
 ## Polls live playback progress (returns true if track finished / reached EOF).
+## Uses real decoder clocks and EOF/error flags — NEVER advances a fake wall-clock timer on silent failure.
 def poll_playback_progress inout ps:PlayerState -> bool
   if not ps.playing
+    return false
+  if ps.active_decoder == "kog-native"
+    pms = native_audio.kog_dec_position_ms ()
+    if pms >= 0
+      ps.position_ms = pms
+      ps.position_sec = pms / 1000
+    if native_audio.kog_dec_is_eof ()
+      return true
+    if (native_audio.kog_dec_has_error ()) or (not (native_audio.kog_dec_is_playing ()))
+      ps.playing = false
+      ps.active_decoder = "idle"
+      return false
     return false
   if ps.active_decoder == "libmpv"
     tp = native_audio.mpv_time_pos ()
@@ -248,17 +268,34 @@ def poll_playback_progress inout ps:PlayerState -> bool
       return false
     if native_audio.mpv_has_finished ()
       return true
-  now = os_monotonic_ms ()
-  if ps.play_started_ms <= 0
-    ps.play_started_ms = now
-  elapsed = now - ps.play_started_ms
-  if elapsed > 0
-    ps.position_ms = ps.play_base_ms + elapsed
-    ps.position_sec = ps.position_ms / 1000
+    if native_audio.mpv_has_error ()
+      ps.playing = false
+      ps.active_decoder = "idle"
+      return false
+    return false
+  if ps.active_decoder == "headless"
+    now = os_monotonic_ms ()
+    if ps.play_started_ms <= 0
+      ps.play_started_ms = now
+    elapsed = now - ps.play_started_ms
+    if elapsed > 0
+      ps.position_ms = ps.play_base_ms + elapsed
+      ps.position_sec = ps.position_ms / 1000
+    return false
+  ps.playing = false
   false
 
 def restart_audio_if_playing inout ps:PlayerState t:Track has_track:bool -> ()
   if ps.playing and has_track
+    if ps.active_decoder == "kog-native" and (native_audio.kog_dec_is_playing ())
+      native_audio.kog_dec_set_volume ps.volume_pct ps.muted
+      native_audio.kog_dec_set_eq ps.eq_enabled ps.eq_bands
+      native_audio.kog_dec_set_mute_mask (_gme_mute_mask ps)
+      return ()
+    if ps.active_decoder == "libmpv"
+      _ = native_audio.mpv_set_volume ps.volume_pct ps.muted
+      _ = native_audio.mpv_set_eq ps.eq_enabled ps.eq_bands
+      return ()
     start_track_audio ps t false
 
 def toggle_play inout ps:PlayerState t:Track has_track:bool -> ()
@@ -271,24 +308,27 @@ def toggle_play inout ps:PlayerState t:Track has_track:bool -> ()
 
 def shutdown_audio inout ps:PlayerState -> ()
   stop_audio_proc ps
+  native_audio.kog_dec_shutdown ()
   native_audio.mpv_shutdown ()
 
 def cycle_shuffle inout ps:PlayerState -> ()
-  if ps.shuffle_mode == "Off"
+  cur = ps.shuffle_mode.trim.to_ascii_lower
+  if cur.is_empty or cur == "off"
     ps.shuffle_mode = "All"
-  elif ps.shuffle_mode == "All"
+  elif cur == "all"
     ps.shuffle_mode = "Albums"
-  elif ps.shuffle_mode == "Albums"
+  elif cur == "albums"
     ps.shuffle_mode = "Spread"
   else
     ps.shuffle_mode = "Off"
 
 def cycle_repeat inout ps:PlayerState -> ()
-  if ps.repeat_mode == "Off"
+  cur = ps.repeat_mode.trim.to_ascii_lower
+  if cur.is_empty or cur == "off"
     ps.repeat_mode = "All"
-  elif ps.repeat_mode == "All"
+  elif cur == "all"
     ps.repeat_mode = "Album"
-  elif ps.repeat_mode == "Album"
+  elif cur == "album"
     ps.repeat_mode = "One"
   else
     ps.repeat_mode = "Off"
@@ -305,7 +345,7 @@ def loudness_lufs t:Track -> String
   dp = _disk_path t.path
   if not (fs.path_exists dp)
     return "N/A"
-  meta = native_audio.probe_track_file dp looping.loop_policy_once
+  meta = native_audio.probe_track_file t.path looping.loop_policy_once
   if meta.ok and not meta.rms_db_label.is_empty
     return meta.rms_db_label
   "N/A"
@@ -368,8 +408,7 @@ def midi_note_name midi:i64 -> String
 ## Real hardware voice / channel list queried from libgme / libopenmpt / PCM header.
 ## Zero fake byte-hashed notes or fabricated activity.
 def snapshot_channels ps:PlayerState t:Track -> Array[ChipChannel]
-  dp = _disk_path t.path
-  meta = native_audio.probe_track_file dp ps.loop_policy
+  meta = native_audio.probe_track_file t.path ps.loop_policy
   mut voices: Array[String] = meta.voices
   mut chip = meta.system_name
   if chip.is_empty
@@ -394,8 +433,7 @@ def snapshot_channels ps:PlayerState t:Track -> Array[ChipChannel]
 
 ## Real track & decoder inspection summary (zero fake byte-hashed MML).
 def mml_lines t:Track -> Array[String]
-  dp = _disk_path t.path
-  meta = native_audio.probe_track_file dp looping.loop_policy_once
+  meta = native_audio.probe_track_file t.path looping.loop_policy_once
   mut dec = meta.decoder
   if dec.is_empty
     dec = "unprobed"

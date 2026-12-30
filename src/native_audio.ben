@@ -1,6 +1,7 @@
 ## Kog Native FFI Audio Engine — Real Decoders & Output Backends (Zero Shell-Outs, Zero Fake Synth)
 ## Wires libmpv.so.2, libgme.so.0, libopenmpt.so.0, libfluidsynth.so.3, libavformat.so,
 ## libsidplayfp.so.6, libpulse-simple.so.0, libasound.so.2, and libpipewire-0.3.so.0 via ffi.dlopen.
+import env
 import ffi
 import fs
 import string
@@ -173,6 +174,299 @@ def _open_avformat -> i64
 def _open_sidplay -> i64
   open_native_lib ["libsidplayfp.so.6", "libsidplayfp.so"] ["-libsidplayfp-"]
 
+def _open_kog_decoders -> i64
+  if G_LIB_CACHE.contains "libkog_decoders.so"
+    return G_LIB_CACHE["libkog_decoders.so"]
+  mut found: i64 = 0
+  unsafe
+    env_p = env.get "KOG_DECODERS_LIB" ?? ""
+    if not env_p.is_empty and (fs.path_exists env_p)
+      h0 = ffi.dlopen env_p
+      if h0 != 0
+        found = h0
+    if found == 0
+      home = env.get "HOME" ?? "/home/ben"
+      cands = [
+        "${home}/.local/share/kog/lib/libkog_decoders.so",
+        "/home/ben/src/Kog/out/libkog_decoders.so",
+        "./out/libkog_decoders.so",
+        "libkog_decoders.so"
+      ]
+      for c in cands
+        if c == "libkog_decoders.so" or (fs.path_exists c)
+          hc = ffi.dlopen c
+          if hc != 0
+            found = hc
+            break
+  G_LIB_CACHE["libkog_decoders.so"] = found
+  found
+
+## ── Persistent In-Process Native Decoder Library (libkog_decoders.so — Zero fork(), Zero Zombies) ──
+
+static mut G_KDEC_INIT_DONE: bool = false
+static mut G_KDEC_OK: bool = false
+static mut G_KDEC_LIST: i64 = 0
+static mut G_KDEC_CAN_HANDLE: i64 = 0
+static mut G_KDEC_PLAY: i64 = 0
+static mut G_KDEC_STOP: i64 = 0
+static mut G_KDEC_SHUTDOWN: i64 = 0
+static mut G_KDEC_SET_PAUSE: i64 = 0
+static mut G_KDEC_SEEK_MS: i64 = 0
+static mut G_KDEC_SET_VOL: i64 = 0
+static mut G_KDEC_SET_EQ_STR: i64 = 0
+static mut G_KDEC_SET_MUTE: i64 = 0
+static mut G_KDEC_IS_PLAYING: i64 = 0
+static mut G_KDEC_IS_PAUSED: i64 = 0
+static mut G_KDEC_POS_MS: i64 = 0
+static mut G_KDEC_DUR_MS: i64 = 0
+static mut G_KDEC_IS_EOF: i64 = 0
+static mut G_KDEC_HAS_ERR: i64 = 0
+static mut G_KDEC_LAST_ERR: i64 = 0
+static mut G_KDEC_ACTIVE_DEC: i64 = 0
+static mut G_KDEC_PROBE_FILE: i64 = 0
+static mut G_KDEC_PROBE_DEC: i64 = 0
+static mut G_KDEC_PROBE_TITLE: i64 = 0
+static mut G_KDEC_PROBE_ARTIST: i64 = 0
+static mut G_KDEC_PROBE_ALBUM: i64 = 0
+static mut G_KDEC_PROBE_SYS: i64 = 0
+static mut G_KDEC_PROBE_DUR: i64 = 0
+static mut G_KDEC_PROBE_RMS: i64 = 0
+static mut G_KDEC_PROBE_VC: i64 = 0
+static mut G_KDEC_PROBE_VN: i64 = 0
+
+def _kog_dec_ensure_open -> bool
+  if G_KDEC_INIT_DONE
+    return G_KDEC_OK
+  G_KDEC_INIT_DONE = true
+  unsafe
+    h = _open_kog_decoders
+    if h == 0
+      return false
+    fn_init = ffi.dlsym h "kog_dec_init"
+    G_KDEC_LIST = ffi.dlsym h "kog_dec_list_decoders"
+    G_KDEC_CAN_HANDLE = ffi.dlsym h "kog_dec_can_handle"
+    G_KDEC_PLAY = ffi.dlsym h "kog_dec_play"
+    G_KDEC_STOP = ffi.dlsym h "kog_dec_stop"
+    G_KDEC_SHUTDOWN = ffi.dlsym h "kog_dec_shutdown"
+    G_KDEC_SET_PAUSE = ffi.dlsym h "kog_dec_set_pause"
+    G_KDEC_SEEK_MS = ffi.dlsym h "kog_dec_seek_ms"
+    G_KDEC_SET_VOL = ffi.dlsym h "kog_dec_set_volume"
+    G_KDEC_SET_EQ_STR = ffi.dlsym h "kog_dec_set_eq_str"
+    G_KDEC_SET_MUTE = ffi.dlsym h "kog_dec_set_mute_mask"
+    G_KDEC_IS_PLAYING = ffi.dlsym h "kog_dec_is_playing"
+    G_KDEC_IS_PAUSED = ffi.dlsym h "kog_dec_is_paused"
+    G_KDEC_POS_MS = ffi.dlsym h "kog_dec_position_ms"
+    G_KDEC_DUR_MS = ffi.dlsym h "kog_dec_duration_ms"
+    G_KDEC_IS_EOF = ffi.dlsym h "kog_dec_is_eof"
+    G_KDEC_HAS_ERR = ffi.dlsym h "kog_dec_has_error"
+    G_KDEC_LAST_ERR = ffi.dlsym h "kog_dec_last_error"
+    G_KDEC_ACTIVE_DEC = ffi.dlsym h "kog_dec_active_decoder"
+    G_KDEC_PROBE_FILE = ffi.dlsym h "kog_dec_probe_file"
+    G_KDEC_PROBE_DEC = ffi.dlsym h "kog_dec_probe_decoder"
+    G_KDEC_PROBE_TITLE = ffi.dlsym h "kog_dec_probe_title"
+    G_KDEC_PROBE_ARTIST = ffi.dlsym h "kog_dec_probe_artist"
+    G_KDEC_PROBE_ALBUM = ffi.dlsym h "kog_dec_probe_album"
+    G_KDEC_PROBE_SYS = ffi.dlsym h "kog_dec_probe_system"
+    G_KDEC_PROBE_DUR = ffi.dlsym h "kog_dec_probe_duration_sec"
+    G_KDEC_PROBE_RMS = ffi.dlsym h "kog_dec_probe_rms_label"
+    G_KDEC_PROBE_VC = ffi.dlsym h "kog_dec_probe_voice_count"
+    G_KDEC_PROBE_VN = ffi.dlsym h "kog_dec_probe_voice_name"
+    if G_KDEC_PLAY == 0 or G_KDEC_STOP == 0 or G_KDEC_CAN_HANDLE == 0
+      return false
+    if fn_init != 0
+      _ = ffi.call0 fn_init
+    G_KDEC_OK = true
+    true
+
+def _eq_bands_csv eq_bands:Array[i64] -> String
+  mut parts: Array[String] = []
+  mut i: i64 = 0
+  while i < 10
+    if i < eq_bands.length
+      parts.push "${eq_bands[i]}"
+    else
+      parts.push "0"
+    i += 1
+  parts.join ","
+
+def kog_dec_available -> bool
+  _kog_dec_ensure_open ()
+
+def kog_dec_list_decoders -> String
+  if not (_kog_dec_ensure_open ()) or G_KDEC_LIST == 0
+    return ""
+  unsafe
+    p = ffi.call0 G_KDEC_LIST
+    if p == 0
+      return ""
+    ffi.read_cstr p
+
+def kog_dec_can_handle path:String -> bool
+  if not (_kog_dec_ensure_open ()) or G_KDEC_CAN_HANDLE == 0
+    return false
+  unsafe
+    rc = (ffi.call1 G_KDEC_CAN_HANDLE (ffi.cstr path)) & 4294967295
+    rc != 0
+
+def kog_dec_set_eq eq_enabled:bool eq_bands:Array[i64] -> ()
+  if not (_kog_dec_ensure_open ()) or G_KDEC_SET_EQ_STR == 0
+    return ()
+  en: i64 = if eq_enabled then 1 else 0
+  csv = _eq_bands_csv eq_bands
+  unsafe
+    _ = ffi.call2 G_KDEC_SET_EQ_STR en (ffi.cstr csv)
+
+def kog_dec_set_volume vol_pct:i64 muted:bool -> ()
+  if not (_kog_dec_ensure_open ()) or G_KDEC_SET_VOL == 0
+    return ()
+  m: i64 = if muted then 1 else 0
+  unsafe
+    _ = ffi.call2 G_KDEC_SET_VOL vol_pct m
+
+def kog_dec_set_mute_mask mute_mask:i64 -> ()
+  if not (_kog_dec_ensure_open ()) or G_KDEC_SET_MUTE == 0
+    return ()
+  unsafe
+    _ = ffi.call1 G_KDEC_SET_MUTE mute_mask
+
+def kog_dec_play path:String start_ms:i64 vol_pct:i64 muted:bool eq_enabled:bool eq_bands:Array[i64] mute_mask:i64 loop_count:i64 untimed_secs:i64 -> bool
+  if not (_kog_dec_ensure_open ()) or G_KDEC_PLAY == 0
+    return false
+  kog_dec_set_eq eq_enabled eq_bands
+  m: i64 = if muted then 1 else 0
+  unsafe
+    rc = (ffi.call7 G_KDEC_PLAY (ffi.cstr path) start_ms vol_pct m mute_mask loop_count untimed_secs) & 4294967295
+    rc != 0
+
+def kog_dec_stop -> ()
+  if not G_KDEC_OK or G_KDEC_STOP == 0
+    return ()
+  unsafe
+    _ = ffi.call0 G_KDEC_STOP
+
+def kog_dec_shutdown -> ()
+  if not G_KDEC_OK or G_KDEC_SHUTDOWN == 0
+    return ()
+  unsafe
+    _ = ffi.call0 G_KDEC_SHUTDOWN
+
+def kog_dec_set_pause paused:bool -> bool
+  if not G_KDEC_OK or G_KDEC_SET_PAUSE == 0
+    return false
+  p: i64 = if paused then 1 else 0
+  unsafe
+    rc = (ffi.call1 G_KDEC_SET_PAUSE p) & 4294967295
+    rc != 0
+
+def kog_dec_seek_ms pos_ms:i64 -> bool
+  if not G_KDEC_OK or G_KDEC_SEEK_MS == 0
+    return false
+  p = if pos_ms < 0 then 0 else pos_ms
+  unsafe
+    rc = (ffi.call1 G_KDEC_SEEK_MS p) & 4294967295
+    rc != 0
+
+def kog_dec_is_playing -> bool
+  if not G_KDEC_OK or G_KDEC_IS_PLAYING == 0
+    return false
+  unsafe
+    ((ffi.call0 G_KDEC_IS_PLAYING) & 4294967295) != 0
+
+def kog_dec_is_paused -> bool
+  if not G_KDEC_OK or G_KDEC_IS_PAUSED == 0
+    return false
+  unsafe
+    ((ffi.call0 G_KDEC_IS_PAUSED) & 4294967295) != 0
+
+def kog_dec_position_ms -> i64
+  if not G_KDEC_OK or G_KDEC_POS_MS == 0
+    return 0
+  unsafe
+    ffi.call0 G_KDEC_POS_MS
+
+def kog_dec_duration_ms -> i64
+  if not G_KDEC_OK or G_KDEC_DUR_MS == 0
+    return 0
+  unsafe
+    ffi.call0 G_KDEC_DUR_MS
+
+def kog_dec_is_eof -> bool
+  if not G_KDEC_OK or G_KDEC_IS_EOF == 0
+    return false
+  unsafe
+    ((ffi.call0 G_KDEC_IS_EOF) & 4294967295) != 0
+
+def kog_dec_has_error -> bool
+  if not G_KDEC_OK or G_KDEC_HAS_ERR == 0
+    return false
+  unsafe
+    ((ffi.call0 G_KDEC_HAS_ERR) & 4294967295) != 0
+
+def kog_dec_last_error -> String
+  if not G_KDEC_OK or G_KDEC_LAST_ERR == 0
+    return ""
+  unsafe
+    p = ffi.call0 G_KDEC_LAST_ERR
+    if p == 0
+      return ""
+    ffi.read_cstr p
+
+def kog_dec_active_decoder -> String
+  if not G_KDEC_OK or G_KDEC_ACTIVE_DEC == 0
+    return ""
+  unsafe
+    p = ffi.call0 G_KDEC_ACTIVE_DEC
+    if p == 0
+      return ""
+    ffi.read_cstr p
+
+def probe_kog_dec_track file_path:String policy:LoopPolicy -> ProbedMeta
+  mut out = empty_probed_meta
+  if not (_kog_dec_ensure_open ()) or G_KDEC_PROBE_FILE == 0
+    return out
+  lc = looping.loop_policy_loops policy 0 60
+  us = looping.loop_policy_untimed_secs policy
+  unsafe
+    ok = (ffi.call3 G_KDEC_PROBE_FILE (ffi.cstr file_path) lc us) & 4294967295
+    if ok == 0
+      return out
+    out.ok = true
+    if G_KDEC_PROBE_DEC != 0
+      p = ffi.call0 G_KDEC_PROBE_DEC
+      if p != 0
+        out.decoder = ffi.read_cstr p
+    if G_KDEC_PROBE_TITLE != 0
+      p = ffi.call0 G_KDEC_PROBE_TITLE
+      if p != 0
+        out.title = ffi.read_cstr p
+    if G_KDEC_PROBE_ARTIST != 0
+      p = ffi.call0 G_KDEC_PROBE_ARTIST
+      if p != 0
+        out.artist = ffi.read_cstr p
+    if G_KDEC_PROBE_ALBUM != 0
+      p = ffi.call0 G_KDEC_PROBE_ALBUM
+      if p != 0
+        out.album = ffi.read_cstr p
+    if G_KDEC_PROBE_SYS != 0
+      p = ffi.call0 G_KDEC_PROBE_SYS
+      if p != 0
+        out.system_name = ffi.read_cstr p
+    if G_KDEC_PROBE_DUR != 0
+      out.duration_sec = ffi.call0 G_KDEC_PROBE_DUR
+    if G_KDEC_PROBE_RMS != 0
+      p = ffi.call0 G_KDEC_PROBE_RMS
+      if p != 0
+        out.rms_db_label = ffi.read_cstr p
+    if G_KDEC_PROBE_VC != 0 and G_KDEC_PROBE_VN != 0
+      vc = (ffi.call0 G_KDEC_PROBE_VC) & 4294967295
+      mut vi: i64 = 0
+      while vi < vc and vi < 16
+        vp = ffi.call1 G_KDEC_PROBE_VN vi
+        if vp != 0
+          out.voices.push (ffi.read_cstr vp)
+        vi += 1
+  out
+
 ## Probes available native audio output backend ("pulse-simple", "alsa", "pipewire", or "none").
 def probe_audio_backend -> String
   unsafe
@@ -193,16 +487,26 @@ def probe_audio_backend -> String
 ## Probes all installed native FFI audio decoders and verifies symbol resolution.
 def probe_decoders -> Array[String]
   mut out: Array[String] = []
+  if kog_dec_available ()
+    out.push "libkog_decoders"
+    klist = kog_dec_list_decoders ()
+    if not klist.is_empty
+      for item in (klist.split ",")
+        t = item.trim
+        if not t.is_empty
+          out.push t
   unsafe
     hm = _open_mpv
     if hm != 0 and (ffi.dlsym hm "mpv_create") != 0 and (ffi.dlsym hm "mpv_command_string") != 0
       out.push "libmpv"
     hg = _open_gme
     if hg != 0 and (ffi.dlsym hg "gme_open_file") != 0 and (ffi.dlsym hg "gme_play") != 0 and (ffi.dlsym hg "gme_voice_name") != 0
-      out.push "libgme"
+      if not (out.contains "libgme")
+        out.push "libgme"
     ho = _open_openmpt
     if ho != 0 and (ffi.dlsym ho "openmpt_module_create_from_memory2") != 0 and (ffi.dlsym ho "openmpt_module_read_interleaved_stereo") != 0
-      out.push "libopenmpt"
+      if not (out.contains "libopenmpt")
+        out.push "libopenmpt"
     hf = _open_fluidsynth
     if hf != 0 and (ffi.dlsym hf "new_fluid_synth") != 0 and (ffi.dlsym hf "fluid_synth_write_s16") != 0
       out.push "libfluidsynth"
@@ -211,7 +515,8 @@ def probe_decoders -> Array[String]
       out.push "libavformat"
     hs = _open_sidplay
     if hs != 0
-      out.push "libsidplayfp"
+      if not (out.contains "libsidplayfp")
+        out.push "libsidplayfp"
   out
 
 ## Computes real RMS dBFS from actual decoded 16-bit signed PCM samples.
@@ -937,13 +1242,41 @@ def probe_mpv_track file_path:String -> ProbedMeta
 
 ## Unified real metadata probe dispatching to the appropriate native FFI decoder
 def probe_track_file file_path:String policy:LoopPolicy -> ProbedMeta
-  if not (fs.path_exists file_path)
+  mut disk = file_path
+  sep_i = file_path.index_of " :: "
+  if sep_i >= 0
+    disk = file_path[0:sep_i]
+  if not (fs.path_exists disk)
+    mut hash_i: i64 = -1
+    mut ci: i64 = disk.length - 1
+    mut all_digits = true
+    while ci > 0
+      b = str_byte_at disk ci
+      if b == 35
+        hash_i = ci
+        break
+      if b < 48 or b > 57
+        all_digits = false
+        break
+      ci -= 1
+    if all_digits and hash_i > 0 and hash_i < disk.length - 1
+      cand = disk[0:hash_i]
+      if fs.path_exists cand
+        disk = cand
+  if not (fs.path_exists disk)
     return empty_probed_meta
+  if kog_dec_can_handle file_path
+    kd = probe_kog_dec_track file_path policy
+    if kd.ok
+      return kd
   low = file_path.to_ascii_lower
   if low.ends_with ".wav"
     w = probe_wav_track file_path
     if w.ok
       return w
+    kd_w = probe_kog_dec_track file_path policy
+    if kd_w.ok
+      return kd_w
   if is_gme_ext file_path
     g = probe_gme_track file_path policy
     if g.ok
@@ -952,7 +1285,7 @@ def probe_track_file file_path:String policy:LoopPolicy -> ProbedMeta
     m = probe_openmpt_track file_path
     if m.ok
       return m
-  probe_mpv_track file_path
+  probe_mpv_track disk
 
 ## ── Persistent In-Process Async libmpv Audio Engine (Zero fork(), Real PipeWire/Pulse Output) ──
 
@@ -964,6 +1297,7 @@ static mut G_MPV_GET_PROP: i64 = 0
 static mut G_MPV_FREE: i64 = 0
 static mut G_MPV_DESTROY: i64 = 0
 static mut G_MPV_STARTED_PLAY: bool = false
+static mut G_MPV_LOAD_MS: i64 = 0
 
 def _mpv_ensure_open -> bool
   if G_MPV_CTX != 0
@@ -1027,6 +1361,7 @@ def mpv_load_file file_path:String pos_sec:i64 vol_pct:i64 muted:bool eq_enabled
     rc = (ffi.call2 G_MPV_CMD G_MPV_CTX (ffi.cstr cmd)) & 4294967295
     if rc == 0
       G_MPV_STARTED_PLAY = false
+      G_MPV_LOAD_MS = os_monotonic_ms ()
       return true
   false
 
@@ -1110,4 +1445,17 @@ def mpv_has_finished -> bool
   if G_MPV_STARTED_PLAY and idle == "yes"
     G_MPV_STARTED_PLAY = false
     return true
+  false
+
+def mpv_has_error -> bool
+  if G_MPV_CTX == 0
+    return true
+  idle = _mpv_get_str "idle-active"
+  if idle == "no"
+    G_MPV_STARTED_PLAY = true
+    return false
+  if not G_MPV_STARTED_PLAY and idle == "yes"
+    elapsed = (os_monotonic_ms ()) - G_MPV_LOAD_MS
+    if G_MPV_LOAD_MS > 0 and elapsed > 2500
+      return true
   false
