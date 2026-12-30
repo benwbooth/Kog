@@ -23,6 +23,7 @@ ScrollBar {
 
     // Pin to the Flickable's viewport edge (BenUI's Flickable does not auto-anchor
     // ScrollBar.vertical/horizontal children).
+    readonly property real thickness: hovered || pressed ? 7 : 5
     readonly property real stripWidth: (hovered || pressed ? 11 : 8) + edgeInset
     readonly property real stripHeight: hovered || pressed ? 11 : 8
     x: isVert ? (parent ? Math.max(0, parent.width - width - (edgeInset > 0 ? 0 : 2)) : 0) : 2
@@ -31,6 +32,10 @@ ScrollBar {
     height: isVert ? (parent ? Math.max(0, parent.height - 4) : 100) : stripHeight
     implicitWidth: isVert ? 8 + edgeInset : 0
     implicitHeight: isVert ? 0 : 8
+    leftPadding: isVert ? Math.max(0, stripWidth - rightPadding - thickness) : 0
+    rightPadding: isVert ? edgeInset + 1 : 0
+    topPadding: isVert ? 0 : Math.max(0, stripHeight - bottomPadding - thickness)
+    bottomPadding: isVert ? 0 : 1
     visible: size < 0.999
 
     function flash() {
@@ -49,26 +54,15 @@ ScrollBar {
     onPressedChanged: flash()
 
     background: Item {}
-    // Thin, as on macOS: a 5px pill that widens to 7px under the pointer,
-    // positioned proportionally by bar.size and bar.position along the track.
-    contentItem: Item {
-        anchors.fill: parent
-        Rectangle {
-            readonly property real thickness: bar.hovered || bar.pressed ? 7 : 5
-            readonly property real travel: Math.max(0.0001, 1.0 - bar.size)
-            readonly property real frac: Math.max(0, Math.min(1, bar.position / travel))
-            width: bar.isVert ? thickness : Math.max(28, Math.round(bar.size * parent.width))
-            height: bar.isVert ? Math.max(28, Math.round(bar.size * parent.height)) : thickness
-            x: bar.isVert ? Math.max(0, parent.width - width - bar.edgeInset - 1)
-                          : Math.round(frac * Math.max(0, parent.width - width))
-            y: bar.isVert ? Math.round(frac * Math.max(0, parent.height - height))
-                          : Math.max(0, parent.height - height - 1)
-            radius: thickness / 2
-            color: bar.palette.text
-            opacity: bar.pressed ? 0.72 : (bar.hovered ? 0.62 : 0.48)
-            Behavior on width { enabled: bar.isVert; NumberAnimation { duration: 120 } }
-            Behavior on height { enabled: !bar.isVert; NumberAnimation { duration: 120 } }
-        }
+    // Thin, as on macOS: a 5px pill that widens to 7px under the pointer.
+    // Direct thumb Rectangle matches Qt Quick ScrollBar.contentItem and
+    // BenUI's layout_scrollbar (avoiding size^2 * track nesting).
+    contentItem: Rectangle {
+        implicitWidth: bar.isVert ? bar.thickness : 28
+        implicitHeight: bar.isVert ? 28 : bar.thickness
+        radius: bar.thickness / 2
+        color: bar.palette.text
+        opacity: bar.pressed ? 0.72 : (bar.hovered ? 0.62 : 0.48)
     }
     opacity: shown ? 1 : 0
     // Quick to appear, smooth to fade away.

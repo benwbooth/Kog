@@ -55,11 +55,12 @@ def build_SkinSprite _q_req:ui_core.BuildReq -> i64
   ui_core.set_ctx_root _q_ctx _q_o0
   _ = ui_core.declare _q_o0 "sheetX" "int" (ui_js.num 0.0)
   _ = ui_core.declare _q_o0 "sheetY" "int" (ui_js.num 0.0)
+  _ = ui_core.declare _q_o0 "sourceClipRect" "var" (ui_js.Val.Undef)
   ui_core.defer_bindings_begin ()
   ui_core.set_value _q_o0 "sheetX" (ui_js.num 0.0)
   ui_core.set_value _q_o0 "sheetY" (ui_js.num 0.0)
-  ui_core.set_value _q_o0 "smooth" (ui_js.bool false)
   ui_core.bind _q_o0 "sourceClipRect" (fn () -> ui_js.Val = _q_bind_0 _q_ctx _q_o0)
+  ui_core.set_value _q_o0 "smooth" (ui_js.bool false)
   ui_core.defer_bindings_end ()
   _q_o0
 

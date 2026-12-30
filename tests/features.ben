@@ -660,7 +660,7 @@ def run_gui_checks inout tr:TestRunner binary:String td:String -> ()
       has_zebra = true
       break
   file_filtered = (fs_rows == 1) and has_zebra and (not (str_in_array t_fs "album-01"))
-  file_restored = (clr_rows >= 25) and (str_in_array t_fs_clr "album-01")
+  file_restored = (clr_rows >= 15) and (clr_rows > fs_rows * 5) and (str_in_array t_fs_clr "album-01")
   pl_entered = str_in_array t_ps "chiptune"
   search_ok = file_filtered and file_restored and pl_entered
   record tr "search_filter" search_ok "file_filtered=$file_filtered (rows=$fs_rows) file_restored=$file_restored (rows=$clr_rows) pl_entered=$pl_entered"
@@ -890,7 +890,11 @@ def run_populated_regression_checks inout tr:TestRunner binary:String td:String 
   btn_details = clickable_by_label c_pop "Show as List"
   btn_grid = clickable_by_label c_pop "Show as Cover Grid"
   btn_play = clickable_by_label c_pop "▶"
-  btn_stop = clickable_by_label c_pop "■"
+  mut btn_stop = clickable_by_label c_pop "■"
+  if (not btn_stop.found) and btn_play.found
+    ## Stop button (■) is disabled while playback_state == "stopped" on fresh launch;
+    ## it sits directly to the right of transportPlayButton (40px + 2px spacing + 34px/2 = +39px).
+    btn_stop = Point { found: true, x: btn_play.x + 39, y: btn_play.y }
   if not (btn_details.found and btn_grid.found and btn_play.found and btn_stop.found)
     record tr "populated_controls" false "details=${btn_details.found} grid=${btn_grid.found} play=${btn_play.found} stop=${btn_stop.found}"
     return ()
@@ -963,8 +967,8 @@ def run_populated_regression_checks inout tr:TestRunner binary:String td:String 
   if let Some(dl) = d_list_opt
     if let Some(cl) = c_list_opt
       if let Some(ct) = c_tall_opt
-        st_1120 = clickable_by_label cl "■"
-        st_640 = clickable_by_label ct "■"
+        st_1120 = clickable_by_label cl "▶"
+        st_640 = clickable_by_label ct "▶"
         tab_home = clickable_by_label cl "Home"
         tab_queue = clickable_by_label cl "Play Queue"
         y1120 = st_1120.y

@@ -125,8 +125,31 @@ Item {
     implicitHeight: 24
     height: implicitHeight
 
+    // Hoisted per-row cover settle timer (1 timer per row instead of 1 per Cell)
+    // and shared trackPath lookup so non-title cells never create timers or poll art.
+    readonly property string trackPath: {
+        revision
+        return String(app.track_value_at(rowIndex, "path"))
+    }
+    property bool coverWanted: false
+    onTrackPathChanged: {
+        coverWanted = false
+        if (trackPath.length > 0)
+            coverSettle.restart()
+        else
+            coverSettle.stop()
+    }
+    Component.onCompleted: if (trackPath.length > 0) coverSettle.restart()
+    Timer {
+        id: coverSettle
+        interval: 150
+        onTriggered: root.coverWanted = true
+    }
+
     ListView.onPooled: {
         root.hovered = false
+        root.coverWanted = false
+        coverSettle.stop()
         rowPointer.manualDragging = false
         rowPointer.suppressNextClick = false
         rowPointer.hoverX = -1
@@ -163,18 +186,12 @@ Item {
         // The title column carries the track's format icon, the same art
         // the file tree shows, resolved through the tree model so archive
         // members and subsongs agree with it.
-        readonly property string trackPath: {
-            root.revision
-            return cell.column.id === "title"
-                ? String(root.app.track_value_at(root.rowIndex, "path"))
-                : ""
-        }
         readonly property string formatIcon: {
             if (cell.column.id !== "title")
                 return ""
-            if (trackPath.length === 0)
+            if (root.trackPath.length === 0)
                 return "kog-format-audio"
-            const name = String(root.searchModel.icon_name(trackPath))
+            const name = String(root.searchModel.icon_name(root.trackPath))
             return name.startsWith("kog-format-") ? name : "kog-format-audio"
         }
         readonly property bool customIcon:
@@ -183,27 +200,8 @@ Item {
             || (0.2126 * root.theme.base.r
                 + 0.7152 * root.theme.base.g
                 + 0.0722 * root.theme.base.b) < 0.5
-        // The song's album cover takes the format icon's place. A row asks
-        // only once it has stayed on screen a moment, so a fast scroll
-        // passes rows by; the lookup runs off the UI thread and the answer
-        // arrives through desktop_art_revision. The icon stays until the
-        // cover has loaded, and for songs without one.
-        property bool coverWanted: false
-        onTrackPathChanged: {
-            coverWanted = false
-            if (trackPath.length > 0)
-                coverSettle.restart()
-            else
-                coverSettle.stop()
-        }
-        Component.onCompleted: if (trackPath.length > 0) coverSettle.restart()
-        Timer {
-            id: coverSettle
-            interval: 150
-            onTriggered: cell.coverWanted = true
-        }
         readonly property string coverUrl: {
-            if (!cell.coverWanted)
+            if (cell.column.id !== "title" || !root.coverWanted)
                 return ""
             // Again when the row's tags arrive, which name its album.
             root.revision
@@ -211,12 +209,12 @@ Item {
             return String(root.app.track_cover_at(root.rowIndex))
         }
         readonly property string iconExt: {
-            if (formatIcon !== "kog-format-paper")
+            if (cell.column.id !== "title" || formatIcon !== "kog-format-paper")
                 return ""
-            const dot = trackPath.lastIndexOf(".")
+            const dot = root.trackPath.lastIndexOf(".")
             if (dot < 0)
                 return ""
-            return trackPath.slice(dot + 1).toUpperCase().slice(0, 3)
+            return root.trackPath.slice(dot + 1).toUpperCase().slice(0, 3)
         }
 
         Item {

@@ -95,8 +95,10 @@ FocusScope {
     }
     onLiveChanged: {
         switching = true
-        Qt.callLater(() => editor.switching = false)
-        if (live) bumpIfChanged()
+        Qt.callLater(() => {
+            editor.switching = false
+            if (editor.live) editor.bumpIfChanged()
+        })
     }
     onActiveKeyChanged: {
         dropTarget = -1

@@ -18,7 +18,7 @@ Rectangle {
     property string resizingColumn: ""
     property real resizingWidth: 0
 
-    readonly property var visibleColumns: columns.filter(column => column.visible)
+    property var visibleColumns: []
     // Each text column's content width, capped at its saved width (only
     // whether the content is narrower matters). A column is never drawn
     // wider than its widest value; narrower stays the user's choice.
@@ -209,17 +209,49 @@ Rectangle {
         return content === undefined ? column.width : Math.min(column.width, content)
     }
 
-    function refreshFitted() {
-        const next = ({})
-        for (const column of visibleColumns) {
-            if (fixedColumns.indexOf(column.id) < 0)
-                next[column.id] = fittedColumnWidth(column, column.width, true)
+    property bool _suppressColumnsRefit: false
+
+    function _columnsEqual(a, b) {
+        if (!a || !b || a.length !== b.length)
+            return false
+        for (let i = 0; i < a.length; ++i) {
+            if (a[i].id !== b[i].id || a[i].visible !== b[i].visible
+                    || Math.abs(a[i].width - b[i].width) > 0.5)
+                return false
         }
-        fitted = next
+        return true
+    }
+
+    function _fittedEqual(a, b) {
+        const ak = Object.keys(a)
+        const bk = Object.keys(b)
+        if (ak.length !== bk.length)
+            return false
+        for (let i = 0; i < ak.length; ++i) {
+            if (a[ak[i]] !== b[ak[i]])
+                return false
+        }
+        return true
+    }
+
+    function refreshFitted() {
+        const wantGrow = Date.now() < growUntil || fontRefitPending
+        const next = ({})
+        const typical = wantGrow ? ({}) : null
+        for (const column of visibleColumns) {
+            if (fixedColumns.indexOf(column.id) < 0) {
+                const pair = measureColumnWidths(column)
+                next[column.id] = Math.min(column.width, pair.max)
+                if (wantGrow)
+                    typical[column.id] = pair.typical
+            }
+        }
+        if (!_fittedEqual(fitted, next))
+            fitted = next
         if (cacheKey.length > 0)
             fittedCache[cacheKey] = next
-        if (Date.now() < growUntil || fontRefitPending)
-            growToContent()
+        if (wantGrow)
+            growToContent(typical)
     }
     // Songs just loaded or added: widen text columns to their content (up to
     // each column's maximum), so new rows aren't cut off. Their details can
@@ -230,21 +262,26 @@ Rectangle {
     // after that change; widths narrowed by hand later stay as they are.
     readonly property string fontRefitKey: "qml/PlaylistHeader/ubuntuRefit"
     property bool fontRefitPending: false
-    function growToContent() {
+    function growToContent(measuredTypical) {
         const updated = columns.map(copyColumn)
         let changed = false
         for (const column of updated) {
             if (!column.visible || fixedColumns.indexOf(column.id) >= 0)
                 continue
+            const rawW = measuredTypical && measuredTypical[column.id] !== undefined
+                ? measuredTypical[column.id]
+                : fittedColumnWidth(column)
             const width = Math.max(column.minimumWidth,
-                Math.min(column.maximumWidth, fittedColumnWidth(column)))
-            if (width > column.width) {
+                Math.min(column.maximumWidth, rawW))
+            if (width > column.width + 0.5) {
                 column.width = width
                 changed = true
             }
         }
         if (changed) {
+            _suppressColumnsRefit = true
             columns = updated
+            _suppressColumnsRefit = false
             persistLayout()
         }
         if (fontRefitPending && root.app.playlist_count > 0) {
@@ -277,6 +314,9 @@ Rectangle {
         }
     }
     onColumnsChanged: {
+        visibleColumns = (columns || []).filter(column => column.visible)
+        if (_suppressColumnsRefit)
+            return
         fittedCache = ({})
         restoredAt = 0
         scheduleRefit()
@@ -286,10 +326,13 @@ Rectangle {
         const index = columnIndex(identifier)
         if (index < 0)
             return
+        const clamped = Math.max(Math.min(columns[index].minimumWidth, 16),
+            Math.min(columns[index].maximumWidth, width))
+        if (Math.abs(columns[index].width - clamped) <= 0.5)
+            return
         const updated = columns.map(copyColumn)
         // Narrower than the contents is the user's choice, down to a sliver.
-        updated[index].width = Math.max(Math.min(updated[index].minimumWidth, 16),
-            Math.min(updated[index].maximumWidth, width))
+        updated[index].width = clamped
         columns = updated
     }
 
@@ -337,7 +380,8 @@ Rectangle {
                         seen.push(defaultIndex);
                     }
                 }
-                columns = restored
+                if (!_columnsEqual(columns, restored))
+                    columns = restored
                 return
             }
         } else {
@@ -411,22 +455,54 @@ Rectangle {
         persistLayout()
     }
 
-    // The width a column's values need: by default all but a few outliers
-    // (automatic fitting), or with allValues every one (the content cap,
-    // dragging, and a fit asked for by double-clicking a divider).
-    function fittedColumnWidth(column, limit, allValues) {
-        const cap = limit === undefined ? column.maximumWidth : limit
+    // Single-pass column measurement with bounded sampling for large playlists
+    // (all rows up to 200; first 120 + 80 evenly spaced rows for larger lists),
+    // returning both max and 90th-percentile widths so refreshFitted + growToContent
+    // never scan the playlist twice.
+    function measureColumnWidths(column) {
         // PlaylistRow reserves 26 px before title text for the format icon,
         // 6 px after it, and 6 px on each side of other text cells.
         const inset = column.id === "title" ? 36 : 18
         const headerWidth = headerFontMetrics.advanceWidth(
             column.label.length > 0 ? column.label + "  ▼" : "▶")
+        const count = root.app.playlist_count
         const widths = []
-        for (let row = 0; row < root.app.playlist_count; ++row)
-            widths.push(columnFontMetrics.advanceWidth(root.app.track_value_at(row, column.id)))
-        const contentWidth = Math.max(headerWidth,
-            allValues ? widths.reduce((a, b) => Math.max(a, b), 0) : typicalWidth(widths))
-        return Math.min(cap, Math.ceil(contentWidth + inset))
+        let maxW = headerWidth
+        if (count <= 200) {
+            for (let row = 0; row < count; ++row) {
+                const w = columnFontMetrics.advanceWidth(root.app.track_value_at(row, column.id))
+                widths.push(w)
+                if (w > maxW) maxW = w
+            }
+        } else {
+            for (let row = 0; row < 120; ++row) {
+                const w = columnFontMetrics.advanceWidth(root.app.track_value_at(row, column.id))
+                widths.push(w)
+                if (w > maxW) maxW = w
+            }
+            const rest = count - 120
+            const stride = rest / 80.0
+            for (let s = 0; s < 80; ++s) {
+                const row = Math.min(count - 1, 120 + Math.floor(s * stride))
+                const w = columnFontMetrics.advanceWidth(root.app.track_value_at(row, column.id))
+                widths.push(w)
+                if (w > maxW) maxW = w
+            }
+        }
+        const typW = Math.max(headerWidth, typicalWidth(widths))
+        return {
+            max: Math.min(column.maximumWidth, Math.ceil(maxW + inset)),
+            typical: Math.min(column.maximumWidth, Math.ceil(typW + inset))
+        }
+    }
+
+    // The width a column's values need: by default all but a few outliers
+    // (automatic fitting), or with allValues every one (the content cap,
+    // dragging, and a fit asked for by double-clicking a divider).
+    function fittedColumnWidth(column, limit, allValues) {
+        const cap = limit === undefined ? column.maximumWidth : limit
+        const pair = measureColumnWidths(column)
+        return Math.min(cap, allValues ? pair.max : pair.typical)
     }
 
     // The width that fits 90% of the values whole: the 90th-percentile
@@ -455,13 +531,21 @@ Rectangle {
         // Publish the widths together. Every columns assignment recreates the
         // header and visible row cell delegates, which is costly for playlists.
         const updated = columns.map(copyColumn)
+        let changed = false
         for (const column of updated) {
-            if (column.visible)
-                column.width = Math.max(column.minimumWidth,
+            if (column.visible) {
+                const nextW = Math.max(column.minimumWidth,
                     Math.min(column.maximumWidth, fittedColumnWidth(column, undefined, allValues)))
+                if (Math.abs(column.width - nextW) > 0.5) {
+                    column.width = nextW
+                    changed = true
+                }
+            }
         }
-        columns = updated
-        persistLayout()
+        if (changed) {
+            columns = updated
+            persistLayout()
+        }
     }
 
     function resetLayout() {

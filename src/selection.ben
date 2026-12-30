@@ -1,22 +1,18 @@
-## Auto-ported from selection.rs via ben-port v3 (AST-based Rust/cxx-qt/Leptos -> BenLang LLVM 21).
+## Selection state machine for Kog playlist rows (ported from selection.rs).
+import json
 
-@derive(Debug, Json, FromJson)
-@serde(rename_all = "snake_case")
 pub enum Gesture
   Replace
   Toggle
   Range
   AddRange
 
-@derive(Debug, Json, FromJson)
-@serde(tag = "op", rename_all = "snake_case")
 pub enum Command
   Choose(index: i64, gesture: Gesture)
   All
   Clear
   Set(indices: Array[i64], anchor: Option[i64])
 
-@derive(Debug, Default, Eq, Json, FromJson)
 pub struct Selection
   indices: Array[i64]
   anchor: Option[i64]
@@ -28,92 +24,244 @@ impl Selection
       anchor: None
   pub def default_val -> Selection = Selection.default
 
-@derive(Debug, Eq, Json, FromJson)
-@serde(tag = "action", rename_all = "snake_case")
 pub enum Activation
   Play(index: i64)
   TogglePlayback
 
 ## Activating the current queue row toggles output; another row starts there.
-## Gesture recognition (double click, Enter, or touch activation) is platform input.
 pub def activate index:i64 current:Option[i64] count:i64 -> Option[Activation]
-  _tv0 = if ((index < count)) == true then Some (if (current == (Some index)) == true then Activation.TogglePlayback else (Activation.Play index)) else None
-  _tv0
+  if index >= 0 and index < count
+    if current == (Some index)
+      return Some Activation.TogglePlayback
+    return Some (Activation.Play index)
+  None
+
+def _arr_contains arr:Array[i64] val:i64 -> bool
+  for x in arr
+    if x == val
+      return true
+  false
+
+def _arr_index_of arr:Array[i64] val:i64 -> i64
+  mut i: i64 = 0
+  while i < arr.length
+    if arr[i] == val
+      return i
+    i += 1
+  -1
+
+def _sort_dedup_i64 inout arr:Array[i64] count:i64 -> ()
+  mut valid: Array[i64] = []
+  for x in arr
+    if x >= 0 and x < count
+      valid.push x
+  n = valid.length
+  ## Bottom-up O(N log N) merge sort
+  if n > 1
+    mut tmp: Array[i64] = []
+    mut k: i64 = 0
+    while k < n
+      tmp.push 0
+      k += 1
+    mut width: i64 = 1
+    while width < n
+      mut left: i64 = 0
+      while left < n
+        mut mid = left + width
+        if mid > n
+          mid = n
+        mut right = left + width * 2
+        if right > n
+          right = n
+        mut li = left
+        mut ri = mid
+        mut oi = left
+        while li < mid and ri < right
+          if valid[ri] < valid[li]
+            tmp.set oi valid[ri]
+            ri += 1
+          else
+            tmp.set oi valid[li]
+            li += 1
+          oi += 1
+        while li < mid
+          tmp.set oi valid[li]
+          li += 1
+          oi += 1
+        while ri < right
+          tmp.set oi valid[ri]
+          ri += 1
+          oi += 1
+        mut ci = left
+        while ci < right
+          valid.set ci tmp[ci]
+          ci += 1
+        left += width * 2
+      width = width * 2
+  mut deduped: Array[i64] = []
+  for x in valid
+    if deduped.is_empty or deduped[deduped.length - 1] != x
+      deduped.push x
+  arr = deduped
 
 impl Selection
   pub def apply inout self command:Command count:i64 visible:Array[i64] -> ()
-    _ifv1 = do
-      if visible.is_empty
-        0..count
-      else
-        visible.filter (fn (i) = i < count)
-    mut order = _ifv1
-    self.indices.retain (fn (i) = i < count)
-    self.anchor = self.anchor.filter (fn (i) = i < count)
-    mut _mf2 = false
-    if not _mf2
-      if (command == Command.Clear)
-        _mf2 = true
-        self.indices.clear
+    mut order: Array[i64] = []
+    if visible.is_empty
+      mut i: i64 = 0
+      while i < count
+        order.push i
+        i += 1
+    else
+      for v in visible
+        if v >= 0 and v < count
+          order.push v
+    _sort_dedup_i64 self.indices count
+    if let Some(anc) = self.anchor
+      if anc < 0 or anc >= count
         self.anchor = None
-    if not _mf2
-      if (command == Command.All)
-        _mf2 = true
+    match command
+      Command.Clear ->
+        self.indices = []
+        self.anchor = None
+      Command.All ->
         self.indices = order
-        self.anchor = self.indices.first
-    if not _mf2
-      match command
-        Command.Set(indices, anchor) ->
-          _mf2 = true
-          self.indices = indices
-          self.anchor = anchor.filter (fn (i) = i < count)
-        _ -> ()
-    if not _mf2
-      match command
-        Command.Choose(index, gesture) ->
-          if ((index < count) and (order.contains index))
-            _mf2 = true
-            match gesture
-              Gesture.Replace ->
-                self.indices = [index]
-                self.anchor = Some index
-              Gesture.Toggle ->
-                if self.indices.contains index
-                  self.indices.retain (fn (i) = i != index)
-                else
-                  self.indices.push index
-                self.anchor = Some index
-              Gesture.Range ->
-                mut anchor = (self.anchor.filter (fn (a) = order.contains a)) ?? index
-                mut a = (order.position (fn (i) = i == anchor)).unwrap
-                mut b = (order.position (fn (i) = i == index)).unwrap
-                if gesture == Gesture.Range
-                  self.indices.clear
-                self.indices.extend_from_slice order[if (a < b) == true then a else b:(if (a > b) == true then a else b + 1)]
-                self.anchor = Some anchor
-              Gesture.AddRange ->
-                mut anchor = (self.anchor.filter (fn (a) = order.contains a)) ?? index
-                mut a = (order.position (fn (i) = i == anchor)).unwrap
-                mut b = (order.position (fn (i) = i == index)).unwrap
-                if gesture == Gesture.Range
-                  self.indices.clear
-                self.indices.extend_from_slice order[if (a < b) == true then a else b:(if (a > b) == true then a else b + 1)]
-                self.anchor = Some anchor
-        _ -> ()
-    if not _mf2
-      match command
-        Command.Choose(_, _) ->
-          _mf2 = true
-          ()
-        _ -> ()
-    self.indices.retain (fn (i) = i < count)
-    self.indices.sort_unstable
-    self.indices.dedup
+        if order.length > 0
+          self.anchor = Some order[0]
+        else
+          self.anchor = None
+      Command.Set(indices, anchor) ->
+        self.indices = indices
+        if let Some(anc) = anchor
+          self.anchor = if anc >= 0 and anc < count then (Some anc) else None
+        else
+          self.anchor = None
+      Command.Choose(index, gesture) ->
+        if index >= 0 and index < count and (_arr_contains order index)
+          match gesture
+            Gesture.Replace ->
+              self.indices = [index]
+              self.anchor = Some index
+            Gesture.Toggle ->
+              if _arr_contains self.indices index
+                mut kept: Array[i64] = []
+                for x in self.indices
+                  if x != index
+                    kept.push x
+                self.indices = kept
+              else
+                self.indices.push index
+              self.anchor = Some index
+            Gesture.Range ->
+              mut anchor_val = index
+              if let Some(a0) = self.anchor
+                if _arr_contains order a0
+                  anchor_val = a0
+              pa = _arr_index_of order anchor_val
+              pb = _arr_index_of order index
+              if pa >= 0 and pb >= 0
+                lo = if pa < pb then pa else pb
+                hi = if pa > pb then pa else pb
+                self.indices = []
+                mut k = lo
+                while k <= hi
+                  self.indices.push order[k]
+                  k += 1
+              self.anchor = Some anchor_val
+            Gesture.AddRange ->
+              mut anchor_val = index
+              if let Some(a0) = self.anchor
+                if _arr_contains order a0
+                  anchor_val = a0
+              pa = _arr_index_of order anchor_val
+              pb = _arr_index_of order index
+              if pa >= 0 and pb >= 0
+                lo = if pa < pb then pa else pb
+                hi = if pa > pb then pa else pb
+                mut k = lo
+                while k <= hi
+                  self.indices.push order[k]
+                  k += 1
+              self.anchor = Some anchor_val
+    _sort_dedup_i64 self.indices count
 
   pub def remap inout self old_to_new:Array[Option[i64]] -> ()
-    self.indices = self.indices.filter_map (fn (i) = (old_to_new.get i).flatten)
-    self.indices.sort_unstable
-    self.indices.dedup
-    self.anchor = self.anchor.and_then (fn (i) = (old_to_new.get i).flatten)
+    mut mapped: Array[i64] = []
+    for i in self.indices
+      if i >= 0 and i < old_to_new.length
+        if let Some(nv) = old_to_new[i]
+          mapped.push nv
+    self.indices = mapped
+    _sort_dedup_i64 self.indices (old_to_new.length + 1000000)
+    if let Some(a) = self.anchor
+      if a >= 0 and a < old_to_new.length
+        self.anchor = old_to_new[a]
+      else
+        self.anchor = None
 
+def _parse_gesture s:String -> Gesture
+  low = s.trim.to_ascii_lower
+  if low == "toggle"
+    return Gesture.Toggle
+  if low == "range"
+    return Gesture.Range
+  if low == "add_range"
+    return Gesture.AddRange
+  Gesture.Replace
 
+## Applies a JSON selection command to a JSON selection state and returns the updated JSON
+## `{"indices":[...],"anchor":<int|null>,"primary":<int>}` matching Main.qml & ClassicPlaylist.qml.
+pub def apply_selection_json state_raw:String cmd_raw:String count:i64 visible_raw:String="" -> String
+  mut sel = Selection.default ()
+  if not state_raw.trim.is_empty
+    sj = json.parse state_raw
+    if sj.is_object
+      if sj.has "indices"
+        for it in (sj.arr "indices")
+          sel.indices.push it.to_i64
+      if sj.has "anchor"
+        av = sj.get "anchor"
+        if not av.is_null
+          sel.anchor = Some av.to_i64
+  mut visible: Array[i64] = []
+  if not visible_raw.trim.is_empty
+    vj = json.parse visible_raw
+    if vj.is_array
+      for it in vj.items
+        visible.push it.to_i64
+  if not cmd_raw.trim.is_empty
+    cj = json.parse cmd_raw
+    if cj.is_object
+      op = (cj.s "op").trim.to_ascii_lower
+      if op == "clear"
+        sel.apply Command.Clear count visible
+      elif op == "all"
+        sel.apply Command.All count visible
+      elif op == "set"
+        mut idxs: Array[i64] = []
+        if cj.has "indices"
+          for it in (cj.arr "indices")
+            idxs.push it.to_i64
+        mut anc: Option[i64] = None
+        if cj.has "anchor"
+          av = cj.get "anchor"
+          if not av.is_null
+            anc = Some av.to_i64
+        sel.apply (Command.Set idxs anc) count visible
+      elif op == "choose"
+        idx = cj.i "index"
+        gest = _parse_gesture (cj.s "gesture")
+        sel.apply (Command.Choose idx gest) count visible
+  mut out_arr: Array[json.Json] = []
+  for x in sel.indices
+    out_arr.push (json.from_i64 x)
+  anc_j = match sel.anchor
+    Some(a) -> json.from_i64 a
+    None -> json.null_val
+  primary = if sel.indices.length > 0 then sel.indices[0] else -1
+  out_j = json.from_entries [
+    ("indices", json.from_array out_arr),
+    ("anchor", anc_j),
+    ("primary", json.from_i64 primary)
+  ]
+  json.stringify out_j

@@ -30,6 +30,8 @@ Item {
     readonly property var sections: homeData && homeData.sections ? homeData.sections : []
 
     function reload() {
+        if (!visible)
+            return
         const generation = app.discover_generation()
         if (generation === seenGeneration)
             return
@@ -41,7 +43,7 @@ Item {
         } catch (_) {
         }
     }
-    Component.onCompleted: reload()
+    Component.onCompleted: if (visible) reload()
     onVisibleChanged: if (visible) reload()
     Timer {
         interval: 2000
@@ -101,15 +103,24 @@ Item {
         return dark ? Qt.hsla(hue, 0.32, 0.24, 1) : Qt.hsla(hue, 0.36, 0.82, 1)
     }
 
-    // Up to four songs from different albums, for a card's cover mosaic.
+    // Up to four songs from different albums that have resolved cover art,
+    // for a card's 2x2 cover mosaic.
     function coverSongs(mix) {
         const picked = []
         const albums = {}
-        for (const song of mix.songs || []) {
-            const key = (song.album || song.title || "").toLowerCase()
+        const urls = {}
+        const songs = mix && mix.songs ? mix.songs : []
+        for (const song of songs) {
+            const key = (song.album || song.title || song.path || "").toLowerCase()
             if (albums[key])
                 continue
+            const coverUrl = String(app.mix_cover(song.kind || "local",
+                song.path || "", song.entry || "",
+                song.album || "", song.artist || ""))
+            if (!coverUrl || urls[coverUrl])
+                continue
             albums[key] = true
+            urls[coverUrl] = true
             picked.push(song)
             if (picked.length === 4)
                 break
@@ -281,7 +292,10 @@ Item {
     component MixCard: Item {
         id: card
         property var mix: ({})
-        readonly property var covers: home.coverSongs(mix)
+        readonly property var covers: {
+            home.app.desktop_art_revision
+            return home.coverSongs(mix)
+        }
         readonly property bool single: mix.kind === "album" || covers.length < 4
         // Covers loaded so far: the title card hides once one shows.
         property int artReady: 0
@@ -363,19 +377,23 @@ Item {
                         height: side
                         sourceSize.width: 256
                         sourceSize.height: 256
-                        fillMode: Image.PreserveAspectFit
+                        fillMode: Image.PreserveAspectCrop
+                        clip: true
                         asynchronous: true
                         smooth: true
                         mipmap: true
                         opacity: status === Image.Ready ? 1 : 0
                         property bool counted: false
-                        onStatusChanged: {
-                            const ready = status === Image.Ready
+                        function syncReady() {
+                            const ready = status === Image.Ready && String(source).length > 0
                             if (ready !== counted) {
                                 card.artReady += ready ? 1 : -1
                                 counted = ready
                             }
                         }
+                        onStatusChanged: syncReady()
+                        onSourceChanged: syncReady()
+                        Component.onCompleted: syncReady()
                         Component.onDestruction: if (counted) card.artReady -= 1
                         Behavior on opacity { NumberAnimation { duration: 180 } }
                         source: {

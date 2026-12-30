@@ -8,10 +8,10 @@ Window {
 
     required property var app
 
-    width: 720
+    width: 820
     height: 460
-    minimumWidth: 720
-    maximumWidth: 720
+    minimumWidth: 820
+    maximumWidth: 820
     minimumHeight: 460
     maximumHeight: 460
     title: qsTr("Equalizer")
@@ -39,7 +39,7 @@ Window {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 8
 
             CheckBox {
                 id: enabledCheck
@@ -93,7 +93,7 @@ Window {
             MacComboBox {
                 id: presetSelector
 
-                Layout.preferredWidth: 155
+                Layout.preferredWidth: 140
                 model: root.presetNames
                 currentIndex: Math.max(0, root.presetNames.indexOf(
                     root.app.equalizer_preset))
@@ -167,12 +167,36 @@ Window {
                     anchors.topMargin: 18
                     anchors.bottom: parent.bottom
                     anchors.horizontalCenter: parent.horizontalCenter
+                    width: 18
+                    padding: 0
                     orientation: Qt.Vertical
                     from: -20
                     to: 20
                     stepSize: 0.1
                     value: root.app.equalizer_preamp_db
                     onMoved: root.app.update_equalizer_preamp(value)
+                    background: Rectangle {
+                        x: preampSlider.leftPadding + preampSlider.availableWidth / 2 - width / 2
+                        y: preampSlider.topPadding
+                        implicitWidth: 4
+                        implicitHeight: 160
+                        width: 4
+                        height: preampSlider.availableHeight
+                        radius: 2
+                        color: root.palette.mid
+                    }
+                    handle: Rectangle {
+                        x: preampSlider.leftPadding + preampSlider.availableWidth / 2 - width / 2
+                        y: preampSlider.topPadding + (1.0 - preampSlider.position) * (preampSlider.availableHeight - height)
+                        implicitWidth: 14
+                        implicitHeight: 14
+                        width: 14
+                        height: 14
+                        radius: 7
+                        color: preampSlider.pressed ? root.palette.highlight : root.palette.button
+                        border.width: 1
+                        border.color: preampSlider.hovered || preampSlider.pressed ? root.palette.highlight : root.palette.placeholderText
+                    }
                     ToolTip.visible: hovered || pressed
                     ToolTip.text: root.dbLabel(value)
                     Accessible.name: qsTr("Equalizer preamp")
@@ -227,6 +251,8 @@ Window {
                                 anchors.topMargin: 28
                                 anchors.bottom: parent.bottom
                                 anchors.horizontalCenter: parent.horizontalCenter
+                                width: Math.max(14, Math.min(18, band.width - 2))
+                                padding: 0
                                 orientation: Qt.Vertical
                                 from: -20
                                 to: 20
@@ -238,6 +264,28 @@ Window {
                                 }
                                 onMoved: root.app.update_equalizer_band(
                                     band.index, value)
+                                background: Rectangle {
+                                    x: bandSlider.leftPadding + bandSlider.availableWidth / 2 - width / 2
+                                    y: bandSlider.topPadding
+                                    implicitWidth: 4
+                                    implicitHeight: 160
+                                    width: 4
+                                    height: bandSlider.availableHeight
+                                    radius: 2
+                                    color: root.palette.mid
+                                }
+                                handle: Rectangle {
+                                    x: bandSlider.leftPadding + bandSlider.availableWidth / 2 - width / 2
+                                    y: bandSlider.topPadding + (1.0 - bandSlider.position) * (bandSlider.availableHeight - height)
+                                    implicitWidth: 12
+                                    implicitHeight: 12
+                                    width: 12
+                                    height: 12
+                                    radius: 6
+                                    color: bandSlider.pressed ? root.palette.highlight : root.palette.button
+                                    border.width: 1
+                                    border.color: bandSlider.hovered || bandSlider.pressed ? root.palette.highlight : root.palette.placeholderText
+                                }
                                 ToolTip.visible: hovered || pressed
                                 ToolTip.text: root.dbLabel(value)
                                 Accessible.name: root.bandLabels[band.index]

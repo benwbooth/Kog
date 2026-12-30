@@ -201,9 +201,35 @@ def _cache_key_parts artist:String album_a:String album_b:String has_mid_nul:boo
 def cache_key artist:String album:String -> String
   _cache_key_parts artist album "" false
 
-def is_game_audio_path path:String -> bool
-  ext = _file_ext_lower path
+def _entry_ext_lower path:String -> String
+  sep_i = path.index_of " :: "
+  if sep_i < 0
+    return ""
+  entry = path[(sep_i + 4):]
+  mut last_dot: i64 = -1
+  mut last_slash: i64 = -1
+  mut i: i64 = 0
+  while i < entry.length
+    b = str_byte_at entry i
+    if b == 47
+      last_slash = i
+    elif b == 46
+      last_dot = i
+    i += 1
+  if last_dot > last_slash and last_dot + 1 < entry.length
+    return entry[(last_dot + 1):].to_ascii_lower
+  ""
+
+def _is_game_ext ext:String -> bool
   ext == "nsf" or ext == "nsfe" or ext == "spc" or ext == "rsn" or ext == "gbs" or ext == "gsf" or ext == "minigsf" or ext == "2sf" or ext == "mini2sf" or ext == "ncsf" or ext == "minincsf" or ext == "usf" or ext == "miniusf" or ext == "psf" or ext == "minipsf" or ext == "psf2" or ext == "minipsf2" or ext == "ssf" or ext == "minissf" or ext == "dsf" or ext == "minidsf" or ext == "hes" or ext == "sid" or ext == "psid" or ext == "rsid" or ext == "kss" or ext == "vgm" or ext == "vgz" or ext == "gym"
+
+def is_game_audio_path path:String -> bool
+  if _is_game_ext (_file_ext_lower path)
+    return true
+  eext = _entry_ext_lower path
+  if not eext.is_empty and _is_game_ext eext
+    return true
+  false
 
 def _fallback_album track_path:String album:String -> String
   if not album.trim.is_empty
@@ -497,6 +523,30 @@ def _album_cache_mem_key track_path:String artist:String album:String -> String
   dir = _parent_dir track_path
   "${dir}|${artist.trim}|${album.trim}"
 
+## Records an off-thread extracted cover URL into the UI-thread in-memory cache.
+def record_cover_url track_path:String artist:String album:String url:String -> ()
+  if track_path.is_empty
+    return ()
+  mk = _album_cache_mem_key track_path artist album
+  G_ALBUM_ART_CACHE[mk] = url
+
+## Thread-safe off-UI-thread embedded cover extraction (zero global cache access).
+## Returns file:// URL if found/extracted, or "".
+def extract_cover_offthread track_path:String artist:String album:String covers_dir:String -> String
+  if track_path.is_empty
+    return ""
+  dp = _disk_path track_path
+  dir = _parent_dir dp
+  is_game = is_game_audio_path dp
+  alb_t = album.trim
+  ekey = _cache_key_parts (if is_game then "album-game-v2" else "album") dir alb_t true
+  mut found = _cache_lookup covers_dir ekey
+  if found.is_empty
+    found = extract_embedded_cover dp covers_dir ekey
+  if found.is_empty
+    return ""
+  path_to_file_url found
+
 ## Checks only in-memory cache first; returns Some(file_url_or_empty) if known, None if not yet resolved.
 def lookup_known_cover_url track_path:String artist:String album:String -> Option[String]
   if track_path.is_empty
@@ -524,39 +574,51 @@ def resolve_cover_path track_path:String artist:String album:String allow_embedd
   covers_dir = "${base}/covers"
   dp = _disk_path track_path
   dir = _parent_dir dp
-  is_game = is_game_audio_path dp
+  is_game = is_game_audio_path track_path
   alb_t = album.trim
   art_t = artist.trim
   lookup_alb = _fallback_album dp alb_t
 
   mut found = ""
 
-  ## 1. Rust Kog album_cover_key (game-v2 + album)
+  ## Check primary cache dir, plus read-only fallback to ~/.cache/kog/covers when reading the real library
+  mut cache_dirs: Array[String] = []
   if fs.path_exists covers_dir
+    cache_dirs.push covers_dir
+  custom_data = env.get "KOG_DATA_DIR" ?? ""
+  xdg_data = env.get "XDG_DATA_HOME" ?? ""
+  if custom_data.is_empty and xdg_data.is_empty
+    home = env.get "HOME" ?? "/home/ben"
+    real_covers = "${home}/.cache/kog/covers"
+    if real_covers != covers_dir and (fs.path_exists real_covers)
+      cache_dirs.push real_covers
+
+  ## 1-3. Rust Kog cache keys (album-game-v2, album, track game-v2/game/artist-album, folder)
+  for cdir in cache_dirs
+    if not found.is_empty
+      break
     if is_game
       k_gv2 = _cache_key_parts "album-game-v2" dir alb_t true
-      found = _cache_lookup covers_dir k_gv2
+      found = _cache_lookup cdir k_gv2
     if found.is_empty
       k_alb = _cache_key_parts "album" dir alb_t true
-      found = _cache_lookup covers_dir k_alb
-    ## 2. Rust Kog track_cache_key (game-v2, game, artist-album)
+      found = _cache_lookup cdir k_alb
     if found.is_empty and not lookup_alb.is_empty
       if is_game
         k_tg2 = _cache_key_parts "" "game-v2 " " ${lookup_alb}" true
-        found = _cache_lookup covers_dir k_tg2
+        found = _cache_lookup cdir k_tg2
         if found.is_empty
           k_tg1 = _cache_key_parts "" "game " " ${lookup_alb}" true
-          found = _cache_lookup covers_dir k_tg1
+          found = _cache_lookup cdir k_tg1
       if found.is_empty
         k_ta = cache_key art_t lookup_alb
-        found = _cache_lookup covers_dir k_ta
+        found = _cache_lookup cdir k_ta
       if found.is_empty and not art_t.is_empty
         k_a0 = cache_key "" lookup_alb
-        found = _cache_lookup covers_dir k_a0
-    ## 3. Rust Kog folder_cover_key
+        found = _cache_lookup cdir k_a0
     if found.is_empty and not dir.is_empty
       k_fld = cache_key "folder" dir
-      found = _cache_lookup covers_dir k_fld
+      found = _cache_lookup cdir k_fld
 
   ## 4. Sibling cover file in album directory or covers/artwork/scans subdir
   if found.is_empty

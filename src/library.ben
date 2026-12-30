@@ -58,11 +58,56 @@ def is_audio_ext name:String -> bool
       return true
   false
 
+def _is_all_digits s:String -> bool
+  if s.is_empty
+    return false
+  mut i: i64 = 0
+  while i < s.length
+    b = str_byte_at s i
+    if b < 48 or b > 57
+      return false
+    i += 1
+  true
+
+def strip_fragment path:String -> String
+  hi = str_rfind path "#"
+  if hi > 0 and hi + 1 < path.length
+    frag = path[(hi + 1):]
+    if _is_all_digits frag
+      return path[0:hi]
+  path
+
+def format_locator_path path:String entry:String fragment:String -> String
+  mut out = path
+  if not entry.is_empty and not (out.contains " :: ")
+    out = "${out} :: ${entry}"
+  if not fragment.is_empty and not (out.ends_with "#${fragment}")
+    out = "${out}#${fragment}"
+  out
+
+def split_locator_parts loc:String -> Array[String]
+  mut base = loc
+  mut frag = ""
+  hi = str_rfind base "#"
+  if hi > 0 and hi + 1 < base.length
+    cand_f = base[(hi + 1):]
+    if _is_all_digits cand_f
+      frag = cand_f
+      base = base[0:hi]
+  mut p = base
+  mut ent = ""
+  sep_i = base.index_of " :: "
+  if sep_i >= 0
+    p = base[0:sep_i]
+    ent = base[(sep_i + 4):]
+  [p, ent, frag]
+
 def codec_for_path path:String -> String
   mut target = path
   sep_i = path.index_of " :: "
   if sep_i >= 0
     target = path[(sep_i + 4):]
+  target = strip_fragment target
   low = target.to_ascii_lower
   if low.ends_with ".vgm" or low.ends_with ".vgz"
     return "VGM"
@@ -143,7 +188,9 @@ def _ensure_schema db:Db -> ()
   _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS playlists (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, position INTEGER NOT NULL);"
   _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS playlist_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, playlist_id INTEGER NOT NULL, position INTEGER NOT NULL, kind TEXT NOT NULL, path TEXT NOT NULL, entry TEXT NOT NULL DEFAULT '', fragment TEXT);"
   _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS stars (locator TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', entry TEXT NOT NULL DEFAULT '', fragment TEXT, starred_at INTEGER NOT NULL DEFAULT 0);"
-  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS plays (id INTEGER PRIMARY KEY AUTOINCREMENT, locator TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', artist TEXT NOT NULL DEFAULT '', album TEXT NOT NULL DEFAULT '', codec TEXT NOT NULL DEFAULT '', length_ms INTEGER NOT NULL DEFAULT 0, played_at INTEGER NOT NULL DEFAULT 0);"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS plays (id INTEGER PRIMARY KEY AUTOINCREMENT, locator TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', entry TEXT NOT NULL DEFAULT '', fragment TEXT, title TEXT NOT NULL DEFAULT '', artist TEXT NOT NULL DEFAULT '', album TEXT NOT NULL DEFAULT '', codec TEXT NOT NULL DEFAULT '', length_ms INTEGER NOT NULL DEFAULT 0, played_at INTEGER NOT NULL DEFAULT 0);"
+  _ = sqlite.exec db "ALTER TABLE plays ADD COLUMN entry TEXT NOT NULL DEFAULT '';"
+  _ = sqlite.exec db "ALTER TABLE plays ADD COLUMN fragment TEXT;"
   _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS app_state (namespace TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(namespace, key));"
 
 def open_library -> LibraryStore
@@ -321,10 +368,13 @@ def _parse_mmss s:String -> i64
   num_s.to_i64 ?? 0
 
 def _disk_path_of path:String -> String
-  sep_i = path.index_of " :: "
+  mut p = path
+  sep_i = p.index_of " :: "
   if sep_i >= 0
-    return path[0:sep_i]
-  path
+    p = p[0:sep_i]
+  if fs.path_exists p
+    return p
+  strip_fragment p
 
 def _probe_track_meta path:String codec:String def_title:String def_artist:String def_album:String -> Array[String]
   mut title = def_title
@@ -490,13 +540,16 @@ def _ensure_plays_cache store:LibraryStore -> ()
   G_PLAYS_BY_PATH = Dict.new ()
   if not (sqlite.is_open store.db)
     return ()
-  rows = sqlite.query store.db "SELECT path, title, artist, album, codec, length_ms FROM plays ORDER BY played_at ASC;"
+  rows = sqlite.query store.db "SELECT path, COALESCE(entry, ''), COALESCE(fragment, ''), title, artist, album, codec, length_ms FROM plays ORDER BY played_at ASC;"
   for r in rows
-    if r.length >= 6 and not r[0].is_empty
-      p = r[0]
-      dms = r[5].to_i64 ?? 0
+    if r.length >= 8 and not r[0].is_empty
+      full_p = format_locator_path r[0] r[1] r[2]
+      dms = r[7].to_i64 ?? 0
       dur = if dms > 0 then dms / 1000 else 0
-      G_PLAYS_BY_PATH[p] = Track { id: p, title: r[1], artist: r[2], album: r[3], composer: r[2], codec: r[4], duration: dur, path: p, starred: false }
+      tr = Track { id: full_p, title: r[3], artist: r[4], album: r[5], composer: r[4], codec: r[6], duration: dur, path: full_p, starred: false }
+      G_PLAYS_BY_PATH[full_p] = tr
+      if r[0] != full_p and not (G_PLAYS_BY_PATH.contains r[0])
+        G_PLAYS_BY_PATH[r[0]] = tr
 
 def _song_info_db -> Option[Db]
   if not G_SONG_INFO_OPENED
@@ -526,14 +579,15 @@ def _track_from_path store:LibraryStore path:String starred:bool fast_bulk:bool=
       album = arch_base[0:adot]
     else
       album = arch_base
-  base = fs.basename file_part
+  clean_file_part = strip_fragment file_part
+  base = fs.basename clean_file_part
   mut title = base
   dot = str_rfind base "."
   if dot > 0
     title = base[0:dot]
   title = title.replace "_" " "
   if album.is_empty
-    parent = fs.basename (fs.parent_dir file_part)
+    parent = fs.basename (fs.parent_dir clean_file_part)
     album = parent
   if album.is_empty or album == "."
     album = "Local Folder"
@@ -546,7 +600,7 @@ def _track_from_path store:LibraryStore path:String starred:bool fast_bulk:bool=
     if not cand_a.is_empty and not cand_t.is_empty
       artist = cand_a
       title = cand_t
-  mut codec = codec_for_path file_part
+  mut codec = codec_for_path clean_file_part
   if codec == "CHIP" and sep_i >= 0
     codec = codec_for_path path
   mut dur: i64 = 0
@@ -555,8 +609,11 @@ def _track_from_path store:LibraryStore path:String starred:bool fast_bulk:bool=
   ## 1. Fast O(1) indexed lookup in ~/.cache/kog/song-info.db (zero disk decoding!)
   disk_p = _disk_path_of path
   if let Some(sidb) = _song_info_db ()
-    esc_s = _sql_escape disk_p
-    srows = sqlite.query sidb "SELECT track FROM songs WHERE key = '$esc_s' LIMIT 1;"
+    esc_full = _sql_escape path
+    mut srows = sqlite.query sidb "SELECT track FROM songs WHERE key = '$esc_full' LIMIT 1;"
+    if srows.is_empty and disk_p != path
+      esc_s = _sql_escape disk_p
+      srows = sqlite.query sidb "SELECT track FROM songs WHERE key = '$esc_s' LIMIT 1;"
     if srows.length > 0 and srows[0].length > 0 and not srows[0][0].is_empty
       sj = json.parse srows[0][0]
       if sj.is_object
@@ -586,8 +643,9 @@ def _track_from_path store:LibraryStore path:String starred:bool fast_bulk:bool=
   ## 2. O(1) in-memory cache of plays table in kog.db (zero per-row SQLite scan!)
   if not got_meta
     _ensure_plays_cache store
-    if G_PLAYS_BY_PATH.contains disk_p
-      pr = G_PLAYS_BY_PATH[disk_p]
+    lookup_k = if G_PLAYS_BY_PATH.contains path then path else disk_p
+    if G_PLAYS_BY_PATH.contains lookup_k
+      pr = G_PLAYS_BY_PATH[lookup_k]
       if not pr.title.is_empty
         title = pr.title
       if not pr.artist.is_empty
@@ -648,114 +706,246 @@ def collect_audio_files_from_path p:String max_files:i64=500 -> Array[String]
       si -= 1
   out
 
-def track_from_local_file store:LibraryStore path:String -> Track
-  _track_from_path store path false
+def track_from_local_file store:LibraryStore path:String fast_bulk:bool=false -> Track
+  _track_from_path store path false fast_bulk
+
+def track_from_local_file_fast store:LibraryStore path:String -> Track
+  _track_from_path store path false true
 
 def load_playlist_tracks store:LibraryStore pl_key:String -> Array[Track]
   if not (sqlite.is_open store.db)
     return fallback_tracks
   mut out: Array[Track] = []
   if pl_key == "favorites"
-    rows = sqlite.query store.db "SELECT path, entry FROM stars ORDER BY starred_at DESC LIMIT 200;"
+    rows = sqlite.query store.db "SELECT path, COALESCE(entry, ''), COALESCE(fragment, '') FROM stars ORDER BY starred_at DESC LIMIT 200;"
     for r in rows
       if r.length >= 1 and not r[0].is_empty
-        mut p = r[0]
-        if r.length >= 2 and not r[1].is_empty
-          p = "${r[0]} :: ${r[1]}"
+        ent = if r.length >= 2 then r[1] else ""
+        frag = if r.length >= 3 then r[2] else ""
+        p = format_locator_path r[0] ent frag
         out.push (_track_from_path store p true true)
     return out
   elif pl_key == "history"
-    rows = sqlite.query store.db "SELECT path, title, artist, album, codec, length_ms FROM plays ORDER BY played_at DESC LIMIT 200;"
+    rows = sqlite.query store.db "SELECT path, COALESCE(entry, ''), COALESCE(fragment, ''), title, artist, album, codec, length_ms FROM plays ORDER BY played_at DESC LIMIT 200;"
     for r in rows
-      if r.length >= 6
-        p = r[0]
-        mut title = r[1]
+      if r.length >= 8 and not r[0].is_empty
+        p = format_locator_path r[0] r[1] r[2]
+        clean_p = strip_fragment (if not r[1].is_empty then r[1] else r[0])
+        mut title = r[3]
         if title.is_empty
-          title = fs.basename p
-        mut artist = r[2]
+          title = fs.basename clean_p
+        mut artist = r[4]
         if artist.is_empty
           artist = "Unknown Artist"
-        mut album = r[3]
+        mut album = r[5]
         if album.is_empty
-          album = fs.basename (fs.parent_dir p)
-        mut codec = r[4]
+          album = fs.basename (fs.parent_dir clean_p)
+        mut codec = r[6]
         if codec.is_empty
           codec = codec_for_path p
-        dur = (r[5].to_i64 ?? 120000) / 1000
+        dur = (r[7].to_i64 ?? 120000) / 1000
         out.push (Track { id: p, title: title, artist: artist, album: album, composer: artist, codec: codec, duration: dur, path: p, starred: false })
     return out
   elif pl_key.starts_with "pl:"
     pid = pl_key[3:].to_i64 ?? 0
-    rows = sqlite.query store.db "SELECT path, entry FROM playlist_entries WHERE playlist_id = $pid ORDER BY position LIMIT 200;"
+    rows = sqlite.query store.db "SELECT path, COALESCE(entry, ''), COALESCE(fragment, '') FROM playlist_entries WHERE playlist_id = $pid ORDER BY position LIMIT 200;"
     for r in rows
       if r.length >= 1 and not r[0].is_empty
-        mut p = r[0]
-        if r.length >= 2 and not r[1].is_empty
-          p = "${r[0]} :: ${r[1]}"
+        ent = if r.length >= 2 then r[1] else ""
+        frag = if r.length >= 3 then r[2] else ""
+        p = format_locator_path r[0] ent frag
         out.push (_track_from_path store p false true)
     return out
   if out.is_empty
     return fallback_tracks
   out
 
-def load_queue_tracks store:LibraryStore max_rows:i64=160 -> Array[Track]
+def _json_str_opt obj:json.Json key:String -> String
+  if not obj.is_object or not (obj.has key)
+    return ""
+  v = obj.get key
+  if v.is_null
+    return ""
+  v.to_str
+
+def load_queue_session store:LibraryStore max_rows:i64=5000 -> (Array[Track], i64)
   mut out: Array[Track] = []
+  mut saved_cur: i64 = -1
   if sqlite.is_open store.db
     rows = sqlite.query store.db "SELECT value FROM app_state WHERE namespace = 'sessions' AND key = 'qt:default' LIMIT 1;"
     if rows.length > 0 and rows[0].length > 0
       raw = rows[0][0]
       if not raw.trim.is_empty
         sess = json.parse raw
-        meta = sess.get "metadata"
-        mut cnt: i64 = 0
-        for item in meta.items
-          if cnt >= max_rows
-            break
-          p = (item.get "path").to_str
-          if p.is_empty
-            continue
-          mut title = (item.get "title").to_str
-          if title.is_empty
-            title = (item.get "filename").to_str
-          if title.is_empty
-            title = fs.basename p
-          mut artist = (item.get "artist").to_str
-          if artist.is_empty
-            artist = (item.get "album_artist").to_str
-          mut album = (item.get "album").to_str
-          if album.is_empty
-            album = fs.basename (fs.parent_dir p)
-          mut composer = (item.get "composer").to_str
-          if composer.is_empty
-            composer = artist
-          mut codec = (item.get "codec").to_str
-          if codec.is_empty
-            codec = codec_for_path p
-          else
-            sp_i = codec.index_of " "
-            if sp_i > 0
-              codec = codec[0:sp_i]
-            codec = codec.to_ascii_upper
-          dur_f = (item.get "duration").to_f64
-          mut dur = (trunc_i32 (dur_f + 0.5)) as i64
-          if dur <= 0
-            dur = 60
-          st_flag = (item.get "star").is_truthy
-          out.push (Track { id: p, title: title, artist: artist, album: album, composer: composer, codec: codec, duration: dur, path: p, starred: st_flag })
-          cnt += 1
+        if sess.is_object
+          if sess.has "current"
+            cv = sess.get "current"
+            if not cv.is_null
+              saved_cur = cv.to_i64
+          q_items = (sess.get "queue").items
+          m_items = (sess.get "metadata").items
+          total_n = if q_items.length > m_items.length then q_items.length else m_items.length
+          mut i: i64 = 0
+          mut cnt: i64 = 0
+          while i < total_n and cnt < max_rows
+            mut base_p = ""
+            mut ent = ""
+            mut frag = ""
+            if i < q_items.length and q_items[i].is_object
+              qi = q_items[i]
+              base_p = _json_str_opt qi "path"
+              ent = _json_str_opt qi "entry"
+              frag = _json_str_opt qi "fragment"
+            mut has_m = false
+            mut mi = json.null_val
+            if i < m_items.length and m_items[i].is_object
+              has_m = true
+              mi = m_items[i]
+              if base_p.is_empty
+                base_p = _json_str_opt mi "path"
+              if ent.is_empty
+                ent = _json_str_opt mi "entry"
+              if frag.is_empty
+                frag = _json_str_opt mi "fragment"
+            if base_p.is_empty
+              i += 1
+              continue
+            p = format_locator_path base_p ent frag
+            clean_p = strip_fragment (if not ent.is_empty then ent else base_p)
+            mut title = if has_m then (_json_str_opt mi "title") else ""
+            if title.is_empty and has_m
+              title = _json_str_opt mi "filename"
+            if title.is_empty
+              title = fs.basename clean_p
+            mut artist = if has_m then (_json_str_opt mi "artist") else ""
+            if artist.is_empty and has_m
+              artist = _json_str_opt mi "album_artist"
+            mut album = if has_m then (_json_str_opt mi "album") else ""
+            if album.is_empty
+              album = fs.basename (fs.parent_dir clean_p)
+            mut composer = if has_m then (_json_str_opt mi "composer") else ""
+            if composer.is_empty
+              composer = artist
+            mut codec = if has_m then (_json_str_opt mi "codec") else ""
+            if codec.is_empty
+              codec = codec_for_path p
+            else
+              sp_i = codec.index_of " "
+              if sp_i > 0
+                codec = codec[0:sp_i]
+              codec = codec.to_ascii_upper
+            mut dur: i64 = 60
+            if has_m
+              dur_f = (mi.get "duration").to_f64
+              d0 = (trunc_i32 (dur_f + 0.5)) as i64
+              if d0 > 0
+                dur = d0
+            st_flag = if has_m then (mi.get "star").is_truthy else false
+            out.push (Track { id: p, title: title, artist: artist, album: album, composer: composer, codec: codec, duration: dur, path: p, starred: st_flag })
+            cnt += 1
+            i += 1
   if not out.is_empty
-    return out
+    cur = if saved_cur >= 0 and saved_cur < out.length then saved_cur else 0
+    return (out, cur)
   favs = load_playlist_tracks store "favorites"
   if not favs.is_empty
-    return favs
-  fallback_tracks
+    return (favs, 0)
+  fb = fallback_tracks
+  (fb, if fb.length > 0 then 0 else -1)
+
+def load_queue_tracks store:LibraryStore max_rows:i64=5000 -> Array[Track]
+  (load_queue_session store max_rows).0
+
+def find_album_tracks_in_plays store:LibraryStore album_name:String artist_name:String -> Array[Track]
+  mut out: Array[Track] = []
+  if not (sqlite.is_open store.db) or album_name.trim.is_empty
+    return out
+  esc_alb = _sql_escape album_name.trim
+  want_art = artist_name.trim.to_ascii_lower
+  rows = sqlite.query store.db "SELECT path, COALESCE(entry, ''), COALESCE(fragment, ''), title, artist, album, codec, length_ms FROM plays WHERE LOWER(album) = LOWER('$esc_alb') ORDER BY id ASC LIMIT 250;"
+  mut seen: Dict[String, bool] = Dict.new ()
+  mut art_matched: Array[Track] = []
+  for r in rows
+    if r.length >= 8 and not r[0].is_empty
+      p = format_locator_path r[0] r[1] r[2]
+      if seen.contains p
+        continue
+      seen[p] = true
+      clean_p = strip_fragment (if not r[1].is_empty then r[1] else r[0])
+      mut title = r[3]
+      if title.is_empty
+        title = fs.basename clean_p
+      art = r[4]
+      alb = if not r[5].is_empty then r[5] else album_name.trim
+      cod = if not r[6].is_empty then r[6].to_ascii_upper else (codec_for_path p)
+      dms = r[7].to_i64 ?? 0
+      dur = if dms > 0 then (dms + 500) / 1000 else 120
+      tr = Track { id: p, title: title, artist: art, album: alb, composer: art, codec: cod, duration: dur, path: p, starred: false }
+      out.push tr
+      if not want_art.is_empty and art.to_ascii_lower == want_art
+        art_matched.push tr
+  if not want_art.is_empty and not art_matched.is_empty
+    return art_matched
+  out
+
+def find_album_tracks_in_song_info album_name:String artist_name:String -> Array[Track]
+  mut out: Array[Track] = []
+  if album_name.trim.is_empty
+    return out
+  want_alb = album_name.trim.to_ascii_lower
+  want_art = artist_name.trim.to_ascii_lower
+  if let Some(sidb) = _song_info_db ()
+    ## Prefilter with SQLite LIKE (ASCII case-insensitive), then exact-match parsed JSON fields.
+    esc_q = _sql_escape (album_name.trim.replace "\"" "\\\"")
+    rows = sqlite.query sidb "SELECT key, track FROM songs WHERE track LIKE '%\"album\":\"$esc_q\"%' ORDER BY key ASC LIMIT 250;"
+    mut art_matched: Array[Track] = []
+    for r in rows
+      if r.length >= 2 and not r[0].is_empty and not r[1].is_empty
+        sj = json.parse r[1]
+        if not sj.is_object
+          continue
+        alb = sj.s "album"
+        if alb.trim.to_ascii_lower != want_alb
+          continue
+        p = r[0]
+        clean_p = strip_fragment (if (p.index_of " :: ") >= 0 then p[(p.index_of " :: ") + 4:] else p)
+        mut title = sj.s "title"
+        if title.is_empty
+          title = fs.basename clean_p
+        mut art = sj.s "artist"
+        aa = sj.s "album_artist"
+        if art.is_empty
+          art = aa
+        mut cmp = sj.s "composer"
+        if cmp.is_empty
+          cmp = art
+        mut cod = sj.s "codec"
+        if cod.is_empty
+          cod = codec_for_path p
+        else
+          cod = cod.to_ascii_upper
+        dms = sj.i "duration_ms"
+        dur = if dms > 0 then (dms + 500) / 1000 else 120
+        tr = Track { id: p, title: title, artist: art, album: alb, composer: cmp, codec: cod, duration: dur, path: p, starred: false }
+        out.push tr
+        if not want_art.is_empty and (art.trim.to_ascii_lower == want_art or aa.trim.to_ascii_lower == want_art)
+          art_matched.push tr
+    if not want_art.is_empty and not art_matched.is_empty
+      return art_matched
+  out
+
+def load_home_json_raw store:LibraryStore -> String
+  if not (sqlite.is_open store.db)
+    return ""
+  rows = sqlite.query store.db "SELECT value FROM app_state WHERE namespace = 'discover' AND key = 'home' LIMIT 1;"
+  if rows.length > 0 and rows[0].length > 0
+    return rows[0][0].trim
+  ""
 
 def load_home_json store:LibraryStore -> json.Json
-  if not (sqlite.is_open store.db)
-    return json.null_val
-  rows = sqlite.query store.db "SELECT value FROM app_state WHERE namespace = 'discover' AND key = 'home' LIMIT 1;"
-  if rows.length > 0 and rows[0].length > 0 and (not rows[0][0].trim.is_empty)
-    return json.parse rows[0][0]
+  raw = load_home_json_raw store
+  if not raw.is_empty
+    return json.parse raw
   json.null_val
 
 def group_albums tracks:Array[Track] -> Array[AlbumGroup]
@@ -793,30 +983,75 @@ def group_albums tracks:Array[Track] -> Array[AlbumGroup]
 
 def _sort_strings inout arr:Array[String] -> ()
   n = arr.length
+  if n <= 1
+    return ()
+  ## Bottom-up O(N log N) merge sort with precomputed case-folded keys.
+  mut keys: Array[String] = []
   mut i: i64 = 0
   while i < n
-    mut j = i + 1
-    while j < n
-      if arr[j].to_ascii_lower < arr[i].to_ascii_lower
-        tmp = arr[i]
-        arr.set i arr[j]
-        arr.set j tmp
-      j += 1
+    keys.push arr[i].to_ascii_lower
     i += 1
+  mut tmp_vals: Array[String] = []
+  mut tmp_keys: Array[String] = []
+  i = 0
+  while i < n
+    tmp_vals.push ""
+    tmp_keys.push ""
+    i += 1
+  mut width: i64 = 1
+  while width < n
+    mut left: i64 = 0
+    while left < n
+      mut mid = left + width
+      if mid > n
+        mid = n
+      mut right = left + width * 2
+      if right > n
+        right = n
+      mut li = left
+      mut ri = mid
+      mut out_i = left
+      while li < mid and ri < right
+        if keys[ri] < keys[li]
+          tmp_vals.set out_i arr[ri]
+          tmp_keys.set out_i keys[ri]
+          ri += 1
+        else
+          tmp_vals.set out_i arr[li]
+          tmp_keys.set out_i keys[li]
+          li += 1
+        out_i += 1
+      while li < mid
+        tmp_vals.set out_i arr[li]
+        tmp_keys.set out_i keys[li]
+        li += 1
+        out_i += 1
+      while ri < right
+        tmp_vals.set out_i arr[ri]
+        tmp_keys.set out_i keys[ri]
+        ri += 1
+        out_i += 1
+      mut ci = left
+      while ci < right
+        arr.set ci tmp_vals[ci]
+        keys.set ci tmp_keys[ci]
+        ci += 1
+      left += width * 2
+    width = width * 2
 
-def scan_dir dir:String filter_q:String expanded_dirs:Array[String] -> Array[DirEntry]
-  mut out: Array[DirEntry] = []
-  out.push (DirEntry { name: "..", path: fs.parent_dir dir, is_dir: true, depth: 0, expanded: false })
-  if not (fs.path_exists dir)
-    return out
+def _scan_dir_rec dir:String q:String expanded_dirs:Array[String] depth:i64 inout visited:Dict[String, bool] inout out:Array[DirEntry] -> ()
+  if depth > 10 or out.length >= 4000
+    return ()
+  if visited.contains dir or not (fs.path_exists dir)
+    return ()
+  visited[dir] = true
   names = fs.list_dir dir
-  q = filter_q.trim.to_ascii_lower
   mut dirs: Array[String] = []
   mut files: Array[String] = []
   for n in names
     if n.starts_with "." or (media_path.is_metadata_name n)
       continue
-    if not q.is_empty and not (n.to_ascii_lower.contains q)
+    if depth == 0 and not q.is_empty and not (n.to_ascii_lower.contains q)
       continue
     full = "$dir/$n"
     if fs_is_dir full
@@ -827,7 +1062,7 @@ def scan_dir dir:String filter_q:String expanded_dirs:Array[String] -> Array[Dir
   _sort_strings files
   mut cnt: i64 = 0
   for d in dirs
-    if cnt >= 40
+    if cnt >= 500 or out.length >= 4000
       break
     full = "$dir/$d"
     mut exp = false
@@ -835,22 +1070,22 @@ def scan_dir dir:String filter_q:String expanded_dirs:Array[String] -> Array[Dir
       if ex == full
         exp = true
         break
-    out.push (DirEntry { name: d, path: full, is_dir: true, depth: 0, expanded: exp })
+    out.push (DirEntry { name: d, path: full, is_dir: true, depth: depth, expanded: exp })
     cnt += 1
-    if exp
-      mut sub_names = fs.list_dir full
-      _sort_strings sub_names
-      mut sc: i64 = 0
-      for sn in sub_names
-        if sn.starts_with "." or sc >= 16
-          continue
-        sfull = "$full/$sn"
-        if (fs_is_dir sfull) or (is_audio_ext sn)
-          out.push (DirEntry { name: sn, path: sfull, is_dir: (fs_is_dir sfull), depth: 1, expanded: false })
-          sc += 1
+    if exp and depth < 10
+      _scan_dir_rec full "" expanded_dirs (depth + 1) visited out
   for f in files
-    if cnt >= 64
+    if cnt >= 500 or out.length >= 4000
       break
-    out.push (DirEntry { name: f, path: "$dir/$f", is_dir: false, depth: 0, expanded: false })
+    out.push (DirEntry { name: f, path: "$dir/$f", is_dir: false, depth: depth, expanded: false })
     cnt += 1
+
+def scan_dir dir:String filter_q:String expanded_dirs:Array[String] -> Array[DirEntry]
+  mut out: Array[DirEntry] = []
+  out.push (DirEntry { name: "..", path: fs.parent_dir dir, is_dir: true, depth: 0, expanded: false })
+  if not (fs.path_exists dir)
+    return out
+  q = filter_q.trim.to_ascii_lower
+  mut visited: Dict[String, bool] = Dict.new ()
+  _scan_dir_rec dir q expanded_dirs 0 visited out
   out

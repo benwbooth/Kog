@@ -169,6 +169,7 @@ Window {
         if (visible) {
             app.refresh_output_devices()
             reloadBlacklist()
+            soundModelGroup.refreshState()
         }
     }
 
@@ -212,7 +213,7 @@ Window {
                         { title: qsTr("Synthesis"), iconName: "audio-midi" },
                         { title: qsTr("Formats"), iconName: "audio-x-generic" },
                         { title: qsTr("Server"), iconName: "network-server" },
-                        { title: qsTr("Effects"), iconName: "audio-effects" }
+                        { title: qsTr("Effects"), iconName: "view-media-equalizer" }
                     ]
 
                     ItemDelegate {
@@ -271,8 +272,7 @@ Window {
                         title: qsTr("When opening files")
                         Layout.fillWidth: true
 
-                        RowLayout {
-                            anchors.fill: parent
+                        contentItem: RowLayout {
                             PreferenceLabel { text: qsTr("Normally:") }
                             MacComboBox {
                                 Layout.fillWidth: true
@@ -296,8 +296,11 @@ Window {
                         Layout.fillWidth: true
                         property string modelState: ""
                         function refreshState() {
+                            if (!root.visible)
+                                return
                             try {
-                                const status = JSON.parse(root.app.discover_json()).status || {}
+                                const parsed = JSON.parse(root.app.discover_status_json())
+                                const status = parsed.status || {}
                                 modelState = status.embedding
                                     ? qsTr("The sound model %1. %2 songs heard.").arg(status.embedding)
                                         .arg(Number(status.embedded || 0).toLocaleString(Qt.locale(), "f", 0))
@@ -309,13 +312,12 @@ Window {
                         Timer {
                             interval: 5000
                             repeat: true
-                            running: soundModelGroup.visible
-                            triggeredOnStart: true
+                            running: root.visible && soundModelGroup.visible
+                            triggeredOnStart: false
                             onTriggered: soundModelGroup.refreshState()
                         }
 
-                        ColumnLayout {
-                            anchors.fill: parent
+                        contentItem: ColumnLayout {
                             RowLayout {
                                 Layout.fillWidth: true
                                 PreferenceLabel { text: qsTr("Run the sound model on:") }
@@ -347,8 +349,7 @@ Window {
                         title: qsTr("Looping songs")
                         Layout.fillWidth: true
 
-                        RowLayout {
-                            anchors.fill: parent
+                        contentItem: RowLayout {
                             PreferenceLabel { text: qsTr("Play:") }
                             MacComboBox {
                                 readonly property var choices: ["once", "twice", "2min", "3min", "5min"]
@@ -370,8 +371,7 @@ Window {
                         title: qsTr("When adding folders")
                         Layout.fillWidth: true
 
-                        ColumnLayout {
-                            anchors.fill: parent
+                        contentItem: ColumnLayout {
                             PreferenceCheckBox {
                                 text: qsTr("Read CUE sheets")
                                 checked: root.app.read_cue_sheets_in_folders
@@ -395,8 +395,7 @@ Window {
                         title: qsTr("Blacklisted from Random Radio")
                         Layout.fillWidth: true
 
-                        ColumnLayout {
-                            anchors.fill: parent
+                        contentItem: ColumnLayout {
                             spacing: 6
 
                             PreferenceLabel {
@@ -471,8 +470,7 @@ Window {
                         title: qsTr("Audio output")
                         Layout.fillWidth: true
 
-                        ColumnLayout {
-                            anchors.fill: parent
+                        contentItem: ColumnLayout {
                             spacing: 10
                             RowLayout {
                                 Layout.fillWidth: true
@@ -560,8 +558,7 @@ Window {
                         title: qsTr("Music folder")
                         Layout.fillWidth: true
 
-                        ColumnLayout {
-                            anchors.fill: parent
+                        contentItem: ColumnLayout {
                             spacing: 10
                             PreferenceLabel {
                                 Layout.fillWidth: true
@@ -587,8 +584,7 @@ Window {
                         title: qsTr("Appearance")
                         Layout.fillWidth: true
 
-                        RowLayout {
-                            anchors.fill: parent
+                        contentItem: RowLayout {
                             PreferenceLabel { text: qsTr("Colors:") }
                             MacComboBox {
                                 readonly property var choices: ["system", "light", "dark"]
@@ -608,8 +604,7 @@ Window {
                         title: qsTr("System tray")
                         Layout.fillWidth: true
 
-                        ColumnLayout {
-                            anchors.fill: parent
+                        contentItem: ColumnLayout {
                             spacing: 6
 
                             PreferenceCheckBox {
@@ -677,8 +672,7 @@ Window {
                         title: qsTr("MIDI synthesis")
                         Layout.fillWidth: true
 
-                        ColumnLayout {
-                            anchors.fill: parent
+                        contentItem: ColumnLayout {
                             spacing: 10
 
                             RowLayout {
@@ -939,8 +933,7 @@ Window {
                                     title: modelData.name + "  ·  "
                                         + qsTr("%1 extensions").arg(modelData.extensions.length)
 
-                                    ColumnLayout {
-                                        anchors.fill: parent
+                                    contentItem: ColumnLayout {
                                         spacing: 7
 
                                         PreferenceLabel {
@@ -1152,8 +1145,7 @@ Window {
                         title: qsTr("Web API and streaming")
                         Layout.fillWidth: true
 
-                        ColumnLayout {
-                            anchors.fill: parent
+                        contentItem: ColumnLayout {
                             spacing: 8
 
                             PreferenceLabel {
@@ -1220,8 +1212,7 @@ Window {
                         title: qsTr("Authentication")
                         Layout.fillWidth: true
 
-                        ColumnLayout {
-                            anchors.fill: parent
+                        contentItem: ColumnLayout {
                             spacing: 8
 
                             RowLayout {
@@ -1300,10 +1291,9 @@ Window {
                         title: qsTr("Connected devices")
                         Layout.fillWidth: true
 
-                        ColumnLayout {
+                        contentItem: ColumnLayout {
                             id: deviceList
 
-                            anchors.fill: parent
                             spacing: 8
 
                             property var devices: []
@@ -1393,8 +1383,7 @@ Window {
                         title: qsTr("Encryption and codec")
                         Layout.fillWidth: true
 
-                        ColumnLayout {
-                            anchors.fill: parent
+                        contentItem: ColumnLayout {
                             spacing: 8
 
                             RowLayout {
@@ -1461,8 +1450,7 @@ Window {
                         title: qsTr("Status")
                         Layout.fillWidth: true
 
-                        ColumnLayout {
-                            anchors.fill: parent
+                        contentItem: ColumnLayout {
                             spacing: 8
 
                             PreferenceLabel {
@@ -1620,8 +1608,7 @@ Window {
                             title: (index + 1) + ". " + (slot.kind === "custom" ? slot.patch + (root.effectsPatches.some(p => p.name === slot.patch) ? "" : qsTr(" (missing)")) : info.label)
                             Layout.fillWidth: true
 
-                            ColumnLayout {
-                                anchors.fill: parent
+                            contentItem: ColumnLayout {
                                 spacing: 6
                                 RowLayout {
                                     CheckBox {

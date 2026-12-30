@@ -131,8 +131,8 @@ ApplicationWindow {
         appController.playback_state !== "stopped" ? 1 : 0)
     property string previousWorkspaceTab: ""
     // The open tabs' keys, changed in place so each tab's editor survives.
-    property ListModel editorTabs: ListModel { Component.onCompleted: root.syncEditorTabs() }
-    onPlaylistWorkspaceChanged: syncEditorTabs()
+    property ListModel editorTabs: ListModel { Component.onCompleted: Qt.callLater(root.syncEditorTabs) }
+    onPlaylistWorkspaceChanged: Qt.callLater(syncEditorTabs)
     function syncEditorTabs() {
         const keys = (playlistWorkspace.tabs || []).map(tab => tab.key).filter(key => key !== "home")
         for (let i = editorTabs.count - 1; i >= 0; --i)
@@ -365,30 +365,27 @@ ApplicationWindow {
         property alias color: marqueeText.color
         implicitHeight: marqueeText.implicitHeight
         clip: true
-        readonly property real overflow: Math.max(0, marqueeText.implicitWidth - width)
-        readonly property int glideDuration: Math.max(1500, overflow * 33) // ~30 px/s
+        readonly property real overflow: Math.max(0, marqueeMetrics.advanceWidth - width)
+
+        TextMetrics {
+            id: marqueeMetrics
+            text: marqueeText.text
+            font: marqueeText.font
+        }
 
         Label {
             id: marqueeText
+            width: parent.width
             anchors.verticalCenter: parent.verticalCenter
-            onTextChanged: x = 0
+            elide: Text.ElideRight
+            maximumLineCount: 1
         }
 
-        SequentialAnimation {
-            running: marquee.overflow > 0 && marquee.visible
-            loops: Animation.Infinite
-            onRunningChanged: if (!running) marqueeText.x = 0
-            PauseAnimation { duration: 2000 }
-            NumberAnimation {
-                target: marqueeText; property: "x"; to: -marquee.overflow
-                duration: marquee.glideDuration; easing.type: Easing.InOutSine
-            }
-            PauseAnimation { duration: 2000 }
-            NumberAnimation {
-                target: marqueeText; property: "x"; to: 0
-                duration: marquee.glideDuration; easing.type: Easing.InOutSine
-            }
-        }
+        HoverHandler { id: marqueeHover }
+        ToolTip.visible: marqueeHover.hovered && marqueeText.text.length > 0
+            && (marqueeText.truncated || marquee.overflow > 0.5)
+        ToolTip.delay: 500
+        ToolTip.text: marqueeText.text
     }
 
     component KogSlider: Slider {
@@ -1115,13 +1112,12 @@ ApplicationWindow {
     function queueRowPressed(row, modifiers, button) {
         if (button !== Qt.RightButton || !isPlaylistRowSelected(row))
             selectPlaylistRow(row, modifiers)
-        if (button === Qt.RightButton) {
-            if (playlistTileMode)
-                queueCoverGrid.forceActiveFocus()
-            else
-                playlistView.forceActiveFocus()
+        if (playlistTileMode)
+            queueCoverGrid.forceActiveFocus()
+        else
+            playlistView.forceActiveFocus()
+        if (button === Qt.RightButton)
             playlistContextMenu.popup()
-        }
     }
     function queueRowActivated(row) {
         setPlaylistSelection([row], row, row)
@@ -2271,15 +2267,63 @@ ApplicationWindow {
             onTriggered: root.showInFileTree(
                 String(appController.track_value_at(root.selectedRow, "path")))
         }
-        KogMenuItem { action: toggleQueueAction }
-        KogMenuItem { action: stopAfterSelectionAction }
-        KogMenuItem { action: removeSelectedAction; icon.name: "edit-delete" }
-        KogMenuItem { action: undoQueueAppendAction }
-        KogMenuItem { action: redoQueueAppendAction }
+        KogMenuItem {
+            action: toggleQueueAction
+            text: toggleQueueAction.text
+            icon.name: toggleQueueAction.icon.name
+            enabled: toggleQueueAction.enabled
+            onTriggered: toggleQueueAction.trigger()
+        }
+        KogMenuItem {
+            action: stopAfterSelectionAction
+            text: stopAfterSelectionAction.text
+            icon.name: stopAfterSelectionAction.icon.name
+            enabled: stopAfterSelectionAction.enabled
+            onTriggered: stopAfterSelectionAction.trigger()
+        }
+        KogMenuItem {
+            action: removeSelectedAction
+            text: removeSelectedAction.text
+            icon.name: "edit-delete"
+            enabled: removeSelectedAction.enabled
+            onTriggered: removeSelectedAction.trigger()
+        }
+        KogMenuItem {
+            action: undoQueueAppendAction
+            text: undoQueueAppendAction.text
+            icon.name: undoQueueAppendAction.icon.name
+            enabled: undoQueueAppendAction.enabled
+            onTriggered: undoQueueAppendAction.trigger()
+        }
+        KogMenuItem {
+            action: redoQueueAppendAction
+            text: redoQueueAppendAction.text
+            icon.name: redoQueueAppendAction.icon.name
+            enabled: redoQueueAppendAction.enabled
+            onTriggered: redoQueueAppendAction.trigger()
+        }
         KogMenuSeparator {}
-        KogMenuItem { action: saveSelectionAction }
-        KogMenuItem { action: importPlaylistsAction }
-        KogMenuItem { action: editTagsAction }
+        KogMenuItem {
+            action: saveSelectionAction
+            text: saveSelectionAction.text
+            icon.name: saveSelectionAction.icon.name
+            enabled: saveSelectionAction.enabled
+            onTriggered: saveSelectionAction.trigger()
+        }
+        KogMenuItem {
+            action: importPlaylistsAction
+            text: importPlaylistsAction.text
+            icon.name: importPlaylistsAction.icon.name
+            enabled: importPlaylistsAction.enabled
+            onTriggered: importPlaylistsAction.trigger()
+        }
+        KogMenuItem {
+            action: editTagsAction
+            text: editTagsAction.text
+            icon.name: editTagsAction.icon.name
+            enabled: editTagsAction.enabled
+            onTriggered: editTagsAction.trigger()
+        }
         KogMenuItem {
             readonly property var offline: playlistContextMenu.visible && root.selectedRows.length > 0
                 ? JSON.parse(appController.offline_rows(root.selectedRows.join(","))) : ({ remote: 0, saved: 0 })
@@ -2323,7 +2367,13 @@ ApplicationWindow {
             enabled: appController.playlist_count > 0
             onTriggered: selectAllAction.trigger()
         }
-        KogMenuItem { action: clearPlaylistAction }
+        KogMenuItem {
+            action: clearPlaylistAction
+            text: clearPlaylistAction.text
+            icon.name: clearPlaylistAction.icon.name
+            enabled: clearPlaylistAction.enabled
+            onTriggered: clearPlaylistAction.trigger()
+        }
     }
 
     KogMenu {
@@ -3562,6 +3612,7 @@ ApplicationWindow {
                     id: treeSection
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    Layout.minimumHeight: root.treeSectionExpanded ? 185 : 0
                     visible: root.treeSectionExpanded
                     spacing: 0
 
@@ -3599,8 +3650,8 @@ ApplicationWindow {
                                 text: root.homeRelative(appController.directory_path)
                                 font.family: "Ubuntu Nerd Font Propo"
                                 font.bold: true
-                                // Paths clip at the edge rather than ending in "…".
-                                clip: true
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
                                 Accessible.name: qsTr("Music folder: %1").arg(text)
 
                                 MouseArea {
@@ -3901,6 +3952,7 @@ ApplicationWindow {
                     enabled: opacity === 1
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    Layout.minimumHeight: 72
                     clip: true
                     model: fileTreeModel
                     rootIndex: fileTreeModel.viewRootIndex
@@ -4109,7 +4161,7 @@ ApplicationWindow {
                                 id: treeNameLabel
                                 Layout.fillWidth: true
                                 sourceText: treeDelegate.fileName
-                                clipText: true
+                                clipText: false
                                 query: fileTreeModel.searchText
                                 searchModel: fileTreeModel
                                 color: treeDelegate.selected
@@ -4276,7 +4328,7 @@ ApplicationWindow {
                             if (!pressed)
                                 return
                             const y = mapToItem(null, 0, mouse.y).y
-                            const available = sidebarPane.height - 160
+                            const available = Math.max(80, sidebarPane.height - 245)
                             root.playlistsHeight = Math.max(60, Math.min(available, startHeight + startY - y))
                         }
                     }
@@ -4295,9 +4347,13 @@ ApplicationWindow {
 
                 Item {
                     id: playlistsSection
+                    readonly property real cappedPlaylistsHeight: Math.max(
+                        80,
+                        Math.min(root.playlistsHeight, Math.max(80, sidebarPane.height - 255)))
                     Layout.fillWidth: true
-                    Layout.preferredHeight: root.treeSectionExpanded ? root.playlistsHeight : 10000
-                    Layout.maximumHeight: root.treeSectionExpanded ? root.playlistsHeight : 10000
+                    Layout.minimumHeight: root.playlistsSectionExpanded ? 80 : 0
+                    Layout.preferredHeight: root.treeSectionExpanded ? cappedPlaylistsHeight : 10000
+                    Layout.maximumHeight: root.treeSectionExpanded ? cappedPlaylistsHeight : 10000
                     Layout.fillHeight: !root.treeSectionExpanded
                     visible: root.playlistsSectionExpanded
                     clip: true

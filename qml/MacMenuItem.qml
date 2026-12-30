@@ -18,7 +18,8 @@ MenuItem {
     // (Qt.labs.platform's MenuItem name for it: a key sequence string.)
     property var shortcut: undefined
     // "name|fallback" (the first name is looked up in the icon theme).
-    property string iconName: icon.name || ""
+    property string iconName: (icon && icon.name) ? icon.name
+        : (action && action.icon && action.icon.name ? action.icon.name : "")
     // A radio item: a dot instead of a checkmark.
     property bool radio: false
     // A colour swatch instead of an icon (tags, labels); transparent: none.
@@ -42,8 +43,11 @@ MenuItem {
     Component { id: ownStyleMaker; MacMenuStyle {} }
     readonly property bool gutter: menu && menu.gutter !== undefined ? menu.gutter : true
     // "Text\tCtrl+X" (platform menus' way of giving the key): shown apart.
-    readonly property string label: text.split("\t")[0]
-    readonly property string tabKey: text.indexOf("\t") >= 0 ? text.split("\t")[1] : ""
+    readonly property string effectiveText: (text !== undefined && text !== null && String(text) !== "")
+        ? String(text)
+        : (action && action.text !== undefined && action.text !== null ? String(action.text) : "")
+    readonly property string label: effectiveText.split("\t")[0]
+    readonly property string tabKey: effectiveText.indexOf("\t") >= 0 ? effectiveText.split("\t")[1] : ""
     readonly property string keyText: subMenu ? ""
         : st.pcShortcut(shortcutText !== "" ? shortcutText : tabKey !== "" ? tabKey : keyReader.item ? keyReader.item.nativeText : "")
     // The key (a string or a StandardKey, of `shortcut` or the Action) to
@@ -78,7 +82,7 @@ MenuItem {
     readonly property color textColor: !enabled ? st.fgDisabled : lit ? st.accentText : st.fg
 
     implicitWidth: Math.max(st.minWidth - 2 * st.padding,
-                            (gutter ? st.gutter : st.textInset) + label.implicitWidth
+                            (gutter ? st.gutter : st.textInset) + labelText.implicitWidth
                             + (keyText !== "" ? key.implicitWidth + Math.round(28 * st.pt) : 0)
                             + (subMenu ? Math.round(26 * st.pt) : 0) + st.textInset)
     padding: 0
@@ -161,7 +165,7 @@ MenuItem {
             }
         }
         Text {
-            id: label
+            id: labelText
             readonly property int textLeft: mi.gutter ? mi.st.gutter : mi.st.textInset
             x: textLeft + 0.001
             // (From `textLeft`: the 0.001 nudge would make it a hair narrower
@@ -169,7 +173,7 @@ MenuItem {
             width: parent.width - textLeft - (key.visible ? key.implicitWidth + 16 : 0) - (mi.subMenu ? 20 : 0) - mi.st.textInset
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: 0.001
-            text: mi.label
+            text: mi.label || ""
             color: mi.textColor
             font.family: mi.st.family
             font.pixelSize: mi.st.fontSize

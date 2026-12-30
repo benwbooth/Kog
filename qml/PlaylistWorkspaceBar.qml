@@ -44,9 +44,8 @@ Item {
         interval: 40; repeat: true; running: bar.draggedKey !== ""
         onTriggered: {
             if (bar.dragY < 0 || bar.dragY > bar.height) return
-            const view = tabs.contentItem
             const delta = bar.dragX < 28 ? -12 : bar.dragX > bar.width - 28 ? 12 : 0
-            view.contentX = Math.max(0, Math.min(Math.max(0, view.contentWidth - view.width), view.contentX + delta))
+            tabFlick.contentX = Math.max(0, Math.min(Math.max(0, tabFlick.contentWidth - tabFlick.width), tabFlick.contentX + delta))
             bar.updateTabDrop(bar.dragX, bar.dragY)
         }
     }
@@ -55,8 +54,8 @@ Item {
         color: tabs.palette.highlight; visible: bar.draggedKey !== "" && bar.dropX >= 0
     }
     function tabAtPoint(from, x, y) {
-        const point = from.mapToItem(tabs, x, y)
-        if (!visible || point.x < 0 || point.x >= tabs.width || point.y < 0 || point.y >= tabs.height)
+        const point = from.mapToItem(tabFlick, x, y)
+        if (!visible || point.x < 0 || point.x >= tabFlick.width || point.y < 0 || point.y >= tabFlick.height)
             return ""
         for (let index = 0; index < tabs.count; ++index) {
             const item = tabs.itemAt(index)
@@ -93,10 +92,13 @@ Item {
         }
         syncActive()
         syncingTabs = false
+        tabs.queueRevealCurrent()
     }
     function syncActive() {
-        if (tabs && tabs.count === entries.length)
+        if (tabs && tabs.count === entries.length) {
             tabs.setCurrentIndex(Math.max(0, entries.findIndex(tab => tab.key === workspaceState.active)))
+            tabs.queueRevealCurrent()
+        }
     }
     onEntriesChanged: syncTabs()
     onWorkspaceStateChanged: Qt.callLater(syncActive)
@@ -108,8 +110,7 @@ Item {
         font: tabs.font
     }
     // When the tabs overflow the bar, a ▾ at its end lists every tab.
-    readonly property bool overflowing: !!tabs.contentItem
-        && tabs.contentItem.contentWidth > tabs.width + 1
+    readonly property bool overflowing: tabs.implicitWidth > tabFlick.width + 1
     ToolButton {
         id: tabListButton
         objectName: "playlistTabList"
@@ -141,81 +142,70 @@ Item {
             onObjectRemoved: (index, object) => tabListMenu.removeItem(object)
         }
     }
-    TabBar {
-        id: tabs
-        objectName: "playlistTabBar"
+    Flickable {
+        id: tabFlick
         anchors.left: parent.left
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         anchors.right: tabListButton.visible ? tabListButton.left : parent.right
         clip: true
-        // No bar of its own: the playlist's blue glow shows through, as in
-        // Earshot, and the tabs float on it.
-        background: Item {}
-        // Keep the style's view. Replacing KDE's eagerly created ListView
-        // leaves it attached to contentModel, where it can steal tab buttons
-        // into its hidden content item when the model moves them.
-        property bool revealQueued: false
-        property bool revealing: false
-        function queueRevealCurrent() {
-            if (revealing || revealQueued) return
-            revealQueued = true
-            Qt.callLater(revealCurrent)
-        }
-        function revealCurrent() {
-            revealQueued = false
-            if (revealing) return
-            const view = contentItem
-            if (bar.draggedKey === "" && view.width > 0 && currentIndex >= 0 && currentIndex < count) {
+        interactive: bar.overflowing && bar.draggedKey === ""
+        flickableDirection: Flickable.HorizontalFlick
+        boundsBehavior: Flickable.StopAtBounds
+        contentWidth: tabs.width
+        contentHeight: height
+        onWidthChanged: tabs.queueRevealCurrent()
+
+        TabBar {
+            id: tabs
+            objectName: "playlistTabBar"
+            x: 0
+            y: 0
+            width: Math.max(0, implicitWidth)
+            height: tabFlick.height
+            // No bar of its own: the playlist's blue glow shows through, as in
+            // Earshot, and the tabs float on it.
+            background: Item {}
+            property bool revealQueued: false
+            property bool revealing: false
+            function queueRevealCurrent() {
+                if (revealing || revealQueued) return
+                revealQueued = true
+                Qt.callLater(revealCurrent)
+            }
+            function revealCurrent() {
+                revealQueued = false
+                if (revealing) return
+                if (bar.draggedKey !== "" || tabFlick.width <= 0 || currentIndex < 0 || currentIndex >= count)
+                    return
+                const item = itemAt(currentIndex)
+                if (!item) return
                 revealing = true
-                view.positionViewAtIndex(currentIndex, ListView.Contain)
+                const maxScroll = Math.max(0, tabFlick.contentWidth - tabFlick.width)
+                const itemLeft = item.x
+                const itemRight = item.x + item.width
+                if (maxScroll <= 0) {
+                    tabFlick.contentX = 0
+                } else if (itemLeft < tabFlick.contentX) {
+                    tabFlick.contentX = Math.max(0, Math.min(maxScroll, itemLeft))
+                } else if (itemRight > tabFlick.contentX + tabFlick.width) {
+                    tabFlick.contentX = Math.max(0, Math.min(maxScroll, itemRight - tabFlick.width))
+                }
                 revealing = false
             }
-        }
-        Binding {
-            target: tabs.contentItem
-            property: "implicitHeight"
-            value: tabMetrics.implicitHeight
-        }
-        // Container also feeds view index changes back into TabBar. Wait
-        // for reconciliation before updating the view to avoid reentry.
-        Binding {
-            target: tabs.contentItem
-            property: "currentIndex"
-            value: tabs.currentIndex
-            delayed: true
-        }
-        Binding {
-            target: tabs.contentItem
-            property: "interactive"
-            value: bar.draggedKey === ""
-        }
-        Binding {
-            target: tabs.contentItem
-            property: "snapMode"
-            value: bar.draggedKey !== "" ? ListView.NoSnap : ListView.SnapToItem
-        }
-        Binding {
-            target: tabs.contentItem
-            property: "highlightRangeMode"
-            value: bar.draggedKey !== "" ? ListView.NoHighlightRange : ListView.ApplyRange
-        }
-        Connections {
-            target: tabs.contentItem
-            function onWidthChanged() { tabs.queueRevealCurrent() }
-            function onContentWidthChanged() { tabs.queueRevealCurrent() }
-            function onCurrentIndexChanged() { tabs.queueRevealCurrent() }
-        }
-        onCurrentIndexChanged: {
-            if (bar.syncingTabs) return
-            Qt.callLater(function() {
-                // Model updates can change the current index while bindings are
-                // evaluating. Dispatch keyboard navigation after they settle.
-                const entry = bar.entries[tabs.currentIndex]
-                if (tabs.activeFocus && entry && tabs.count === bar.entries.length
-                        && entry.key !== bar.workspaceState.active)
-                    bar.send({op: "focus", key: entry.key})
-            })
+            onImplicitWidthChanged: queueRevealCurrent()
+            onCurrentIndexChanged: {
+                queueRevealCurrent()
+                if (bar.syncingTabs) return
+                Qt.callLater(function() {
+                    // Model updates can change the current index while bindings are
+                    // evaluating. Dispatch keyboard navigation after they settle.
+                    const entry = bar.entries[tabs.currentIndex]
+                    if (tabs.activeFocus && entry && tabs.count === bar.entries.length
+                            && entry.key !== bar.workspaceState.active)
+                        bar.send({op: "focus", key: entry.key})
+                })
+            }
         }
     }
     Component {
@@ -228,8 +218,7 @@ Item {
             // Kog draws the tab itself (below), so the label is always ours.
             readonly property bool nativePaintedLabel: true
             text: title + (dirty ? " •" : "")
-            width: implicitWidth
-            implicitWidth: Math.ceil(implicitContentWidth) + leftPadding + rightPadding
+            implicitWidth: Math.max(56, Math.ceil(tabLabel.implicitWidth) + leftPadding + rightPadding)
             leftPadding: 12
             readonly property bool pinned: tabKey === "queue" || tabKey === "home"
             rightPadding: !pinned ? closeButton.width + 12 : leftPadding
