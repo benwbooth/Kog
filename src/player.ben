@@ -138,6 +138,10 @@ def stop_audio_proc inout ps:PlayerState -> ()
   ps.playback_pid = 0
   ps.active_decoder = "idle"
 
+def _is_mpv_fallback_ext path:String -> bool
+  low = path.to_ascii_lower
+  low.ends_with ".mp3" or low.ends_with ".flac" or low.ends_with ".ogg" or low.ends_with ".opus" or low.ends_with ".m4a" or low.ends_with ".wav" or low.ends_with ".aac" or low.ends_with ".wma" or low.ends_with ".wv" or low.ends_with ".ape" or low.ends_with ".alac" or low.ends_with ".mp4" or low.ends_with ".m4b" or low.ends_with ".webm" or low.ends_with ".mka" or low.ends_with ".oga" or low.ends_with ".aif" or low.ends_with ".aiff"
+
 def _spawn_native_audio inout ps:PlayerState file_path:String -> bool
   if not (env.get "KOG_NO_AUDIO" ?? "").is_empty
     ps.active_decoder = "headless"
@@ -160,19 +164,26 @@ def _spawn_native_audio inout ps:PlayerState file_path:String -> bool
   ## handles VGM/VGZ (v1.00-v1.71 via libvgm), 2SF/mini2sf (melonDS), PSF/minipsf (libupse),
   ## PSF2/minipsf2 (Play!), GSF/minigsf (mGBA), USF/miniusf (LazyUSF2), SSF/DSF (Highly Theoretical),
   ## NCSF/QSF, vgmstream (.xa/.dvi/.bcstm/.strm/.brstm/.adx/.dsp/etc.), GME (.spc/.nsf/.gbs/.hes/.kss),
-  ## SID (libsidplayfp), MIDI (Nuked SC-55 / libADLMIDI), tracker modules (libopenmpt), and archives (" :: ").
+  ## SID (libsidplayfp), MIDI (Nuked SC-55 / libADLMIDI), tracker modules (libopenmpt),
+  ## standard formats via FFmpeg (.mp3/.flac/.ogg/.opus/.m4a/.wav/.aac/.wma/.ape/.wv), and archives (" :: ").
+  ## Provides real-time 6-band + 40-band FFT spectrum, 128-sample oscilloscope, 10-band EQ, and sample-accurate pos_ms.
   if native_audio.kog_dec_can_handle file_path
     if native_audio.kog_dec_play file_path pos_ms vol muted eq_en eq_b mmask lc us
       ps.active_decoder = "kog-native"
       return true
+    ## Automatic fallback to libmpv if FFmpeg/kog_dec fails on an exotic local audio container
+    if (file_path.index_of " :: ") < 0 and (_is_mpv_fallback_ext dp)
+      if native_audio.mpv_load_file dp pos vol muted eq_en eq_b
+        ps.active_decoder = "libmpv"
+        return true
     return false
 
-  ## Standard audio formats (.mp3, .flac, .ogg, .opus, .m4a, .wav, .aac, .wma, .wv, .ape) via in-process libmpv:
+  ## Fallback to in-process libmpv for any other container format:
   if native_audio.mpv_load_file dp pos vol muted eq_en eq_b
     ps.active_decoder = "libmpv"
     return true
 
-  ## Fallback to libkog_decoders (e.g. special game WAV / ADPCM containers)
+  ## Last-chance fallback to libkog_decoders (e.g. special game containers)
   if native_audio.kog_dec_play file_path pos_ms vol muted eq_en eq_b mmask lc us
     ps.active_decoder = "kog-native"
     return true
@@ -387,6 +398,7 @@ def seek_by inout ps:PlayerState delta_sec:i64 dur:i64 -> ()
   if pos > dur
     pos = dur
   ps.position_sec = pos
+  ps.position_ms = pos * 1000
 
 def toggle_channel_mute inout ps:PlayerState idx:i64 -> ()
   if idx < 0 or idx >= ps.channel_mutes.length

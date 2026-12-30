@@ -51,6 +51,10 @@ int32_t     kog_dec_has_error(void);
 const char *kog_dec_last_error(void);
 const char *kog_dec_active_decoder(void);
 
+/* Real-time PCM spectrum (6-band WaveformMeter + 40-band Visualizer) & 128-sample oscilloscope. */
+int32_t     kog_dec_get_levels_6(double *out_6);
+const char *kog_dec_get_visualizer_json(void);
+
 /* Synchronous fast metadata & decoded PCM RMS probe (stores result in internal probe buffer).
  * Returns 1 on success, 0 on failure. */
 int32_t     kog_dec_probe_file(const char *path, int32_t loop_count, int32_t untimed_secs);

@@ -505,6 +505,10 @@ if [ -n "${SIDPLAY_PREFIX}" ]; then
     SID_FLAGS="-DKOG_HAS_SID=1"
     SID_LIBS="-L${SIDPLAY_PREFIX}/lib -Wl,-rpath,${SIDPLAY_PREFIX}/lib -lsidplayfp"
 fi
+FFMPEG_FLAGS=""
+if [ -n "${FFMPEG_INC}" ] && [ -n "${FFMPEG_LIBS}" ]; then
+    FFMPEG_FLAGS="-DKOG_HAS_FFMPEG=1 -I${FFMPEG_INC}"
+fi
 
 # Note: omit libkog_twosf_psflib.a because psflib.o is already inside libkog_bridges.a
 "${CXX}" -shared -O2 -fPIC -std=c++23 \
@@ -519,7 +523,7 @@ fi
     -I"${BUILD_ROOT}/b_sc55" \
     -I"${BUILD_ROOT}/i_adlmidi/include" \
     -I"${ZLIB_INC}" \
-    ${SID_FLAGS} ${PSF2_FLAGS} \
+    ${FFMPEG_FLAGS} ${SID_FLAGS} ${PSF2_FLAGS} \
     -Wl,--start-group \
     "${LIB_DIR}/libkog_bridges.a" \
     "${BUILD_ROOT}/i_libvgm/lib/libvgm-player.a" \

@@ -53,14 +53,92 @@ def _check_native_case label:String track_path:String disk_check:String expected
     return 1
   0
 
+def _max_level levels:Array[f64] -> f64
+  mut m = 0.0
+  for v in levels
+    if v > m
+      m = v
+  m
+
+def _levels_valid levels:Array[f64] -> bool
+  if levels.length != 6
+    return false
+  for v in levels
+    if v < 0.0 or v > 1.0001
+      return false
+  true
+
+## Extracts comma-separated numeric list for a JSON array key like "\"wave\":[" or "\"spectrum\":["
+def _extract_json_array json_s:String key_prefix:String -> Array[f64]
+  mut out: Array[f64] = []
+  idx = json_s.index_of key_prefix
+  if idx < 0
+    return out
+  start = idx + key_prefix.length
+  rest = json_s[start:]
+  end_i = rest.index_of "]"
+  if end_i <= 0
+    return out
+  inner = rest[0:end_i]
+  for tok in (inner.split ",")
+    t = tok.trim
+    if not t.is_empty
+      out.push (t.to_f64 ?? 0.0)
+  out
+
+def _max_abs arr:Array[f64] -> f64
+  mut m = 0.0
+  for v in arr
+    a = if v < 0.0 then (0.0 - v) else v
+    if a > m
+      m = a
+  m
+
+def _check_vis_active label:String -> i64
+  lv = native_audio.kog_dec_get_levels_6 ()
+  vj = native_audio.kog_dec_visualizer_json ()
+  wave = _extract_json_array vj "\"wave\":["
+  spec = _extract_json_array vj "\"spectrum\":["
+  ml = _max_level lv
+  ms = _max_level spec
+  mw = _max_abs wave
+  print "vis active (${label}): lv6_max=${ml} spec_len=${spec.length} spec_max=${ms} wave_len=${wave.length} wave_peak=${mw}"
+  if not (_levels_valid lv) or ml <= 0.05
+    print "FAIL: ${label} kog_dec_get_levels_6 invalid or too low (len=${lv.length} max=${ml})"
+    return 1
+  if spec.length != 40 or ms <= 0.05
+    print "FAIL: ${label} visualizer spectrum invalid (len=${spec.length} max=${ms})"
+    return 1
+  if wave.length != 128 or mw <= 0.001
+    print "FAIL: ${label} visualizer wave invalid (len=${wave.length} peak=${mw})"
+    return 1
+  0
+
+def _check_vis_zeroed label:String -> i64
+  lv = native_audio.kog_dec_get_levels_6 ()
+  vj = native_audio.kog_dec_visualizer_json ()
+  wave = _extract_json_array vj "\"wave\":["
+  spec = _extract_json_array vj "\"spectrum\":["
+  ml = _max_level lv
+  ms = _max_level spec
+  mw = _max_abs wave
+  print "vis zeroed (${label}): lv6_max=${ml} spec_max=${ms} wave_peak=${mw}"
+  if lv.length != 6 or ml > 0.0001
+    print "FAIL: ${label} levels not zeroed when paused/stopped (max=${ml})"
+    return 1
+  if ms > 0.0001 or mw > 0.0001
+    print "FAIL: ${label} visualizer json not zeroed when paused/stopped (spec_max=${ms} wave_peak=${mw})"
+    return 1
+  0
+
 def main -> i64
   mut failures: i64 = 0
 
   ## 1. Probe decoders
   decs = player.probe_decoders
   print "probed decoders (${decs.length}): ${decs.join ", "}"
-  if not (decs.contains "libkog_decoders") or not (decs.contains "libvgm") or not (decs.contains "vgmstream")
-    print "FAIL: missing expected libkog_decoders entries"
+  if not (decs.contains "libkog_decoders") or not (decs.contains "libvgm") or not (decs.contains "vgmstream") or not (decs.contains "ffmpeg")
+    print "FAIL: missing expected libkog_decoders entries (including ffmpeg)"
     failures += 1
 
   ## 2. Probe real user tracks across libvgm, melonds, vgmstream, libopenmpt(archive), libmpv
@@ -143,6 +221,9 @@ def main -> i64
       print "FAIL: SF2 .vgz position_ms did not advance (${p1}ms)"
       failures += 1
 
+    ## Verify real-time 6-band levels + 40-band spectrum + 128-sample oscilloscope wave while playing
+    failures += _check_vis_active "SF2 .vgz"
+
     player.apply_eq_preset ps "Chiptune Crisp"
     player.apply_live_eq ps
     player.apply_live_volume ps
@@ -150,6 +231,8 @@ def main -> i64
     player.pause_audio ps
     _sleep_ms 80
     pa = ps.position_ms
+    ## Verify pause immediately zeros all 6-band levels, 40-band spectrum, and 128-sample wave
+    failures += _check_vis_zeroed "SF2 .vgz paused"
     _sleep_ms 200
     _ = player.poll_playback_progress ps
     pb = ps.position_ms
@@ -162,11 +245,13 @@ def main -> i64
     player.resume_audio ps t_sf2
     _sleep_ms 250
     _ = player.poll_playback_progress ps
-    print "SF2 .vgz after seek(4s)+resume: pos=${ps.position_ms}ms playing=${ps.playing}"
-    if not ps.playing or ps.position_ms < 4050
-      print "FAIL: seek+resume failed (pos=${ps.position_ms}ms)"
+    print "SF2 .vgz after seek(4s)+resume: pos=${ps.position_ms}ms sec=${ps.position_sec}s playing=${ps.playing}"
+    if not ps.playing or ps.position_ms < 4050 or ps.position_sec < 4
+      print "FAIL: seek+resume failed (pos=${ps.position_ms}ms sec=${ps.position_sec}s)"
       failures += 1
+    failures += _check_vis_active "SF2 .vgz resumed"
     player.stop_audio_proc ps
+    failures += _check_vis_zeroed "SF2 .vgz stopped"
 
   ## 4. Real natural EOF detection on Row 0 short 1.2s FDS .vgz
   if fs.path_exists row0_vgz
@@ -186,15 +271,96 @@ def main -> i64
       failures += 1
     player.stop_audio_proc ps
 
-  ## 5. Standard audio (.mp3) routed through libmpv
+  ## 5. Standard audio (.mp3 and .wav) routed through libkog_decoders (FFmpeg) with live spectrum, seek, pause/resume & real position_ms
+  aphex_mp3 = "/mnt/stuff/Music/Electronic/Aphex Twin/Aphex Twin - Donkey Rhubarb/1 - Aphex Twin - Icct Hedral.mp3"
+  tranx_wav = "/mnt/stuff/Music/Soundtracks/Games/Commander Blood/tranx.wav"
+
+  if fs.path_exists aphex_mp3
+    t_aphex = _mk_track aphex_mp3 "MP3"
+    player.start_track_audio ps t_aphex true
+    ## Seek past any intro silence to 15s for guaranteed rich spectrum content, then verify live playback
+    player.seek_audio ps t_aphex 15
+    _sleep_ms 350
+    _ = player.poll_playback_progress ps
+    ap1 = ps.position_ms
+    print "MP3 (Icct Hedral) live play: playing=${ps.playing} dec=${ps.active_decoder} inner=${native_audio.kog_dec_active_decoder ()} pos=${ap1}ms sec=${ps.position_sec}s"
+    if not ps.playing or ps.active_decoder != "kog-native" or ap1 < 15080 or ps.position_sec < 15
+      print "FAIL: MP3 (Icct Hedral) live playback/seek failed (playing=${ps.playing} dec=${ps.active_decoder} pos=${ap1}ms)"
+      failures += 1
+    failures += _check_vis_active "MP3 Icct Hedral"
+
+    player.pause_audio ps
+    _sleep_ms 80
+    apa = ps.position_ms
+    failures += _check_vis_zeroed "MP3 Icct Hedral paused"
+    _sleep_ms 180
+    _ = player.poll_playback_progress ps
+    apb = ps.position_ms
+    if ps.playing or apb != apa
+      print "FAIL: MP3 pause drifted (${apa} -> ${apb})"
+      failures += 1
+
+    player.seek_audio ps t_aphex 30
+    player.resume_audio ps t_aphex
+    _sleep_ms 250
+    _ = player.poll_playback_progress ps
+    print "MP3 (Icct Hedral) after seek(30s)+resume: pos=${ps.position_ms}ms sec=${ps.position_sec}s playing=${ps.playing}"
+    if not ps.playing or ps.position_ms < 30050 or ps.position_sec < 30
+      print "FAIL: MP3 seek+resume failed (pos=${ps.position_ms}ms)"
+      failures += 1
+    failures += _check_vis_active "MP3 Icct Hedral resumed"
+    player.stop_audio_proc ps
+    failures += _check_vis_zeroed "MP3 Icct Hedral stopped"
+  else
+    print "FAIL: missing MP3 test fixture: ${aphex_mp3}"
+    failures += 1
+
+  if fs.path_exists tranx_wav
+    t_wav = _mk_track tranx_wav "WAV"
+    player.start_track_audio ps t_wav true
+    _sleep_ms 350
+    _ = player.poll_playback_progress ps
+    wp1 = ps.position_ms
+    print "WAV (tranx.wav) live play: playing=${ps.playing} dec=${ps.active_decoder} inner=${native_audio.kog_dec_active_decoder ()} pos=${wp1}ms sec=${ps.position_sec}s"
+    if not ps.playing or ps.active_decoder != "kog-native" or wp1 <= 80
+      print "FAIL: WAV (tranx.wav) live playback failed (playing=${ps.playing} dec=${ps.active_decoder} pos=${wp1}ms)"
+      failures += 1
+    failures += _check_vis_active "WAV tranx.wav"
+
+    player.pause_audio ps
+    _sleep_ms 80
+    wpa = ps.position_ms
+    failures += _check_vis_zeroed "WAV tranx.wav paused"
+    _sleep_ms 180
+    _ = player.poll_playback_progress ps
+    wpb = ps.position_ms
+    if ps.playing or wpb != wpa
+      print "FAIL: WAV pause drifted (${wpa} -> ${wpb})"
+      failures += 1
+
+    player.seek_audio ps t_wav 5
+    player.resume_audio ps t_wav
+    _sleep_ms 250
+    _ = player.poll_playback_progress ps
+    print "WAV (tranx.wav) after seek(5s)+resume: pos=${ps.position_ms}ms sec=${ps.position_sec}s playing=${ps.playing}"
+    if not ps.playing or ps.position_ms < 5050 or ps.position_sec < 5
+      print "FAIL: WAV seek+resume failed (pos=${ps.position_ms}ms)"
+      failures += 1
+    failures += _check_vis_active "WAV tranx.wav resumed"
+    player.stop_audio_proc ps
+    failures += _check_vis_zeroed "WAV tranx.wav stopped"
+  else
+    print "FAIL: missing WAV test fixture: ${tranx_wav}"
+    failures += 1
+
   if fs.path_exists mp3_file
     t_mp3 = _mk_track mp3_file "MP3"
     player.start_track_audio ps t_mp3 true
-    _sleep_ms 400
+    _sleep_ms 300
     _ = player.poll_playback_progress ps
-    print "MP3 libmpv test: playing=${ps.playing} dec=${ps.active_decoder} pos=${ps.position_ms}ms"
-    if not ps.playing or ps.active_decoder != "libmpv"
-      print "FAIL: MP3 did not route to libmpv"
+    print "MP3 (Mario) live test: playing=${ps.playing} dec=${ps.active_decoder} inner=${native_audio.kog_dec_active_decoder ()} pos=${ps.position_ms}ms"
+    if not ps.playing or ps.active_decoder != "kog-native" or ps.position_ms <= 80
+      print "FAIL: MP3 (Mario) did not play cleanly via kog-native/ffmpeg"
       failures += 1
     player.stop_audio_proc ps
 

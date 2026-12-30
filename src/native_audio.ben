@@ -233,6 +233,9 @@ static mut G_KDEC_PROBE_DUR: i64 = 0
 static mut G_KDEC_PROBE_RMS: i64 = 0
 static mut G_KDEC_PROBE_VC: i64 = 0
 static mut G_KDEC_PROBE_VN: i64 = 0
+static mut G_KDEC_GET_LEVELS_6: i64 = 0
+static mut G_KDEC_VIS_JSON: i64 = 0
+static mut G_KDEC_LVL_BUF: i64 = 0
 
 def _kog_dec_ensure_open -> bool
   if G_KDEC_INIT_DONE
@@ -271,6 +274,8 @@ def _kog_dec_ensure_open -> bool
     G_KDEC_PROBE_RMS = ffi.dlsym h "kog_dec_probe_rms_label"
     G_KDEC_PROBE_VC = ffi.dlsym h "kog_dec_probe_voice_count"
     G_KDEC_PROBE_VN = ffi.dlsym h "kog_dec_probe_voice_name"
+    G_KDEC_GET_LEVELS_6 = ffi.dlsym h "kog_dec_get_levels_6"
+    G_KDEC_VIS_JSON = ffi.dlsym h "kog_dec_get_visualizer_json"
     if G_KDEC_PLAY == 0 or G_KDEC_STOP == 0 or G_KDEC_CAN_HANDLE == 0
       return false
     if fn_init != 0
@@ -345,6 +350,10 @@ def kog_dec_stop -> ()
     _ = ffi.call0 G_KDEC_STOP
 
 def kog_dec_shutdown -> ()
+  if G_KDEC_LVL_BUF != 0
+    unsafe
+      ffi.free G_KDEC_LVL_BUF
+    G_KDEC_LVL_BUF = 0
   if not G_KDEC_OK or G_KDEC_SHUTDOWN == 0
     return ()
   unsafe
@@ -418,6 +427,36 @@ def kog_dec_active_decoder -> String
     p = ffi.call0 G_KDEC_ACTIVE_DEC
     if p == 0
       return ""
+    ffi.read_cstr p
+
+## Real-time 6-band frequency levels [low, low_mid, mid, high_mid, high, air] in 0.0..1.0.
+## Returns 6 zeros when idle, paused, at EOF, or unavailable.
+def kog_dec_get_levels_6 -> Array[f64]
+  if not G_KDEC_OK or G_KDEC_GET_LEVELS_6 == 0
+    return [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+  unsafe
+    if G_KDEC_LVL_BUF == 0
+      G_KDEC_LVL_BUF = ffi.alloc 48
+    if G_KDEC_LVL_BUF == 0
+      return [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    _ = ffi.call1 G_KDEC_GET_LEVELS_6 G_KDEC_LVL_BUF
+    l0 = ffi.read_f64 G_KDEC_LVL_BUF 0
+    l1 = ffi.read_f64 G_KDEC_LVL_BUF 8
+    l2 = ffi.read_f64 G_KDEC_LVL_BUF 16
+    l3 = ffi.read_f64 G_KDEC_LVL_BUF 24
+    l4 = ffi.read_f64 G_KDEC_LVL_BUF 32
+    l5 = ffi.read_f64 G_KDEC_LVL_BUF 40
+    return [l0, l1, l2, l3, l4, l5]
+
+## Real-time compact JSON visualizer frame: {"wave":[...128...],"spectrum":[...40...]}.
+## Returns {"wave":[],"spectrum":[]} when idle/unavailable.
+def kog_dec_visualizer_json -> String
+  if not G_KDEC_OK or G_KDEC_VIS_JSON == 0
+    return "{\"wave\":[],\"spectrum\":[]}"
+  unsafe
+    p = ffi.call0 G_KDEC_VIS_JSON
+    if p == 0
+      return "{\"wave\":[],\"spectrum\":[]}"
     ffi.read_cstr p
 
 def probe_kog_dec_track file_path:String policy:LoopPolicy -> ProbedMeta

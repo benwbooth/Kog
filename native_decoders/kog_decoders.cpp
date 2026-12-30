@@ -48,6 +48,18 @@
 
 #include <zlib.h>
 
+#ifdef KOG_HAS_FFMPEG
+extern "C" {
+#include <libavformat/avformat.h>
+#include <libavcodec/avcodec.h>
+#include <libswresample/swresample.h>
+#include <libavutil/channel_layout.h>
+#include <libavutil/dict.h>
+#include <libavutil/log.h>
+#include <libavutil/samplefmt.h>
+}
+#endif
+
 /* ── Native Bridge Headers ── */
 #ifndef KOG_EMBEDDED
 #define KOG_EMBEDDED 1
@@ -1845,11 +1857,268 @@ public:
     }
 };
 
+#ifdef KOG_HAS_FFMPEG
+/* ── 11. FFmpeg Decoder (.mp3, .flac, .ogg, .opus, .m4a, .wav, .aac, .wma, .ape, .wv, etc.) ── */
+class FfmpegDecoder final : public DecoderBase {
+    AVFormatContext *fmt_ctx = nullptr;
+    AVCodecContext *codec_ctx = nullptr;
+    SwrContext *swr_ctx = nullptr;
+    AVPacket *pkt = nullptr;
+    AVFrame *frame = nullptr;
+    int audio_stream_idx = -1;
+    int swr_in_rate = 0;
+    int swr_in_fmt = -1;
+    int swr_in_ch = 0;
+    std::vector<float> fifo;
+    size_t fifo_off = 0;
+    bool eof_read = false;
+    bool decoder_flushed = false;
+    bool swr_flushed = false;
+
+    bool ensure_swr(int in_rate, AVSampleFormat in_fmt, const AVChannelLayout &in_layout) {
+        int ch = in_layout.nb_channels > 0 ? in_layout.nb_channels : 2;
+        if (in_rate <= 0) in_rate = 44100;
+        if (swr_ctx && swr_in_rate == in_rate && swr_in_fmt == static_cast<int>(in_fmt) && swr_in_ch == ch) {
+            return true;
+        }
+        if (swr_ctx) {
+            swr_free(&swr_ctx);
+        }
+        AVChannelLayout out_layout{};
+        av_channel_layout_default(&out_layout, 2);
+        AVChannelLayout src_layout{};
+        if (in_layout.nb_channels > 0 && in_layout.order != AV_CHANNEL_ORDER_UNSPEC) {
+            av_channel_layout_copy(&src_layout, &in_layout);
+        } else {
+            av_channel_layout_default(&src_layout, ch);
+        }
+        int rc = swr_alloc_set_opts2(&swr_ctx,
+                                     &out_layout, AV_SAMPLE_FMT_FLT, 44100,
+                                     &src_layout, in_fmt, in_rate,
+                                     0, nullptr);
+        av_channel_layout_uninit(&out_layout);
+        av_channel_layout_uninit(&src_layout);
+        if (rc < 0 || !swr_ctx) {
+            if (swr_ctx) swr_free(&swr_ctx);
+            return false;
+        }
+        if (swr_init(swr_ctx) < 0) {
+            swr_free(&swr_ctx);
+            return false;
+        }
+        swr_in_rate = in_rate;
+        swr_in_fmt = static_cast<int>(in_fmt);
+        swr_in_ch = ch;
+        return true;
+    }
+
+    void append_converted_frame(AVFrame *f) {
+        if (!f || f->nb_samples <= 0) return;
+        AVSampleFormat fmt = static_cast<AVSampleFormat>(f->format);
+        int sr = f->sample_rate > 0 ? f->sample_rate : (codec_ctx->sample_rate > 0 ? codec_ctx->sample_rate : 44100);
+        if (!ensure_swr(sr, fmt, f->ch_layout)) return;
+        int max_out = swr_get_out_samples(swr_ctx, f->nb_samples);
+        if (max_out <= 0) return;
+        size_t old_sz = fifo.size();
+        fifo.resize(old_sz + static_cast<size_t>(max_out) * 2);
+        uint8_t *dst_planes[1] = { reinterpret_cast<uint8_t *>(fifo.data() + old_sz) };
+        int got = swr_convert(swr_ctx, dst_planes, max_out,
+                              const_cast<const uint8_t **>(f->extended_data), f->nb_samples);
+        if (got > 0) {
+            fifo.resize(old_sz + static_cast<size_t>(got) * 2);
+        } else {
+            fifo.resize(old_sz);
+        }
+    }
+
+    void flush_swr() {
+        if (!swr_ctx || swr_flushed) return;
+        swr_flushed = true;
+        int max_out = swr_get_out_samples(swr_ctx, 0);
+        if (max_out <= 0) max_out = 256;
+        size_t old_sz = fifo.size();
+        fifo.resize(old_sz + static_cast<size_t>(max_out) * 2);
+        uint8_t *dst_planes[1] = { reinterpret_cast<uint8_t *>(fifo.data() + old_sz) };
+        int got = swr_convert(swr_ctx, dst_planes, max_out, nullptr, 0);
+        if (got > 0) {
+            fifo.resize(old_sz + static_cast<size_t>(got) * 2);
+        } else {
+            fifo.resize(old_sz);
+        }
+    }
+
+    static std::string read_tag(AVDictionary *dict, const char *key) {
+        if (!dict) return "";
+        AVDictionaryEntry *e = av_dict_get(dict, key, nullptr, 0);
+        return (e && e->value) ? std::string(e->value) : "";
+    }
+
+public:
+    ~FfmpegDecoder() override {
+        if (frame) av_frame_free(&frame);
+        if (pkt) av_packet_free(&pkt);
+        if (swr_ctx) swr_free(&swr_ctx);
+        if (codec_ctx) avcodec_free_context(&codec_ctx);
+        if (fmt_ctx) avformat_close_input(&fmt_ctx);
+    }
+
+    bool open(const std::string &path, std::string &err) {
+        static std::once_flag log_once;
+        std::call_once(log_once, []() { av_log_set_level(AV_LOG_QUIET); });
+
+        if (avformat_open_input(&fmt_ctx, path.c_str(), nullptr, nullptr) < 0 || !fmt_ctx) {
+            err = "FFmpeg failed to open: " + path;
+            return false;
+        }
+        if (avformat_find_stream_info(fmt_ctx, nullptr) < 0) {
+            err = "FFmpeg failed to find stream info: " + path;
+            return false;
+        }
+        const AVCodec *codec = nullptr;
+        audio_stream_idx = av_find_best_stream(fmt_ctx, AVMEDIA_TYPE_AUDIO, -1, -1, &codec, 0);
+        if (audio_stream_idx < 0 || !codec) {
+            err = "FFmpeg found no audio stream: " + path;
+            return false;
+        }
+        AVStream *st = fmt_ctx->streams[audio_stream_idx];
+        codec_ctx = avcodec_alloc_context3(codec);
+        if (!codec_ctx) {
+            err = "FFmpeg avcodec_alloc_context3 failed";
+            return false;
+        }
+        if (avcodec_parameters_to_context(codec_ctx, st->codecpar) < 0) {
+            err = "FFmpeg avcodec_parameters_to_context failed";
+            return false;
+        }
+        codec_ctx->pkt_timebase = st->time_base;
+        if (avcodec_open2(codec_ctx, codec, nullptr) < 0) {
+            err = "FFmpeg avcodec_open2 failed";
+            return false;
+        }
+        pkt = av_packet_alloc();
+        frame = av_frame_alloc();
+        if (!pkt || !frame) {
+            err = "FFmpeg packet/frame allocation failed";
+            return false;
+        }
+        if (codec_ctx->sample_fmt != AV_SAMPLE_FMT_NONE && codec_ctx->sample_rate > 0) {
+            ensure_swr(codec_ctx->sample_rate, codec_ctx->sample_fmt, codec_ctx->ch_layout);
+        }
+
+        meta.decoder_name = "ffmpeg";
+        meta.sample_rate = 44100;
+        meta.channels = 2;
+        meta.system_name = (codec->name && codec->name[0]) ? std::string(codec->name) : "FFmpeg";
+        if (fmt_ctx->duration != AV_NOPTS_VALUE && fmt_ctx->duration > 0) {
+            meta.total_frames = static_cast<uint64_t>(
+                (static_cast<double>(fmt_ctx->duration) / static_cast<double>(AV_TIME_BASE)) * 44100.0);
+        } else if (st->duration != AV_NOPTS_VALUE && st->duration > 0) {
+            meta.total_frames = static_cast<uint64_t>(
+                av_q2d(st->time_base) * static_cast<double>(st->duration) * 44100.0);
+        }
+        meta.title = read_tag(fmt_ctx->metadata, "title");
+        if (meta.title.empty()) meta.title = read_tag(st->metadata, "title");
+        meta.artist = read_tag(fmt_ctx->metadata, "artist");
+        if (meta.artist.empty()) meta.artist = read_tag(st->metadata, "artist");
+        meta.album = read_tag(fmt_ctx->metadata, "album");
+        if (meta.album.empty()) meta.album = read_tag(st->metadata, "album");
+        if (codec_ctx->ch_layout.nb_channels == 1) {
+            meta.voices = {"Mono"};
+        } else {
+            meta.voices = {"Left", "Right"};
+        }
+        return true;
+    }
+
+    int64_t render_stereo(float *out, size_t frames) override {
+        if (!fmt_ctx || !codec_ctx || !pkt || !frame) return 0;
+        while ((fifo.size() - fifo_off) < frames * 2) {
+            if (fifo_off >= 4096) {
+                fifo.erase(fifo.begin(), fifo.begin() + static_cast<ptrdiff_t>(fifo_off));
+                fifo_off = 0;
+            }
+            int rc = avcodec_receive_frame(codec_ctx, frame);
+            if (rc == 0) {
+                append_converted_frame(frame);
+                av_frame_unref(frame);
+                continue;
+            }
+            if (rc == AVERROR_EOF) {
+                flush_swr();
+                break;
+            }
+            if (rc != AVERROR(EAGAIN)) {
+                break;
+            }
+            if (eof_read) {
+                if (!decoder_flushed) {
+                    avcodec_send_packet(codec_ctx, nullptr);
+                    decoder_flushed = true;
+                    continue;
+                }
+                flush_swr();
+                break;
+            }
+            int rrc = av_read_frame(fmt_ctx, pkt);
+            if (rrc < 0) {
+                eof_read = true;
+                if (!decoder_flushed) {
+                    avcodec_send_packet(codec_ctx, nullptr);
+                    decoder_flushed = true;
+                }
+                continue;
+            }
+            if (pkt->stream_index == audio_stream_idx) {
+                avcodec_send_packet(codec_ctx, pkt);
+            }
+            av_packet_unref(pkt);
+        }
+        size_t avail = (fifo.size() - fifo_off) / 2;
+        size_t take = std::min(frames, avail);
+        if (take > 0) {
+            std::memcpy(out, fifo.data() + fifo_off, take * 2 * sizeof(float));
+            fifo_off += take * 2;
+        }
+        return static_cast<int64_t>(take);
+    }
+
+    bool seek_frame(uint64_t target_frame) override {
+        if (!fmt_ctx || !codec_ctx || audio_stream_idx < 0) return false;
+        AVStream *st = fmt_ctx->streams[audio_stream_idx];
+        int rc = -1;
+        if (st && st->time_base.den > 0 && st->time_base.num > 0) {
+            int64_t ts = av_rescale_q(static_cast<int64_t>(target_frame), AVRational{1, 44100}, st->time_base);
+            if (st->start_time != AV_NOPTS_VALUE) ts += st->start_time;
+            rc = av_seek_frame(fmt_ctx, audio_stream_idx, ts, AVSEEK_FLAG_BACKWARD);
+        }
+        if (rc < 0) {
+            int64_t target_us = av_rescale(static_cast<int64_t>(target_frame), AV_TIME_BASE, 44100);
+            rc = av_seek_frame(fmt_ctx, -1, target_us, AVSEEK_FLAG_BACKWARD);
+        }
+        if (rc < 0) return false;
+        avcodec_flush_buffers(codec_ctx);
+        if (swr_ctx) {
+            swr_free(&swr_ctx);
+            swr_in_rate = 0;
+            swr_in_fmt = -1;
+            swr_in_ch = 0;
+        }
+        fifo.clear();
+        fifo_off = 0;
+        eof_read = false;
+        decoder_flushed = false;
+        swr_flushed = false;
+        return true;
+    }
+};
+#endif
+
 /* ── Format Classification & Unified Decoder Factory ── */
-static bool is_standard_mpv_ext(const std::string &ext) {
+static bool is_standard_audio_ext(const std::string &ext) {
     static const char *kStd[] = {
-        ".mp3", ".flac", ".ogg", ".opus", ".m4a", ".aac", ".wma",
-        ".wv", ".ape", ".alac", ".mp4", ".m4b", ".webm", ".mka", ".oga"
+        ".mp3", ".flac", ".ogg", ".opus", ".m4a", ".wav", ".aac", ".wma",
+        ".wv", ".ape", ".alac", ".mp4", ".m4b", ".webm", ".mka", ".oga",
+        ".aif", ".aiff"
     };
     for (const char *s : kStd) if (ext == s) return true;
     return false;
@@ -2051,6 +2320,18 @@ static std::unique_ptr<DecoderBase> open_any_decoder(const std::string &raw_path
         if (d->open(path, err)) return attach(std::move(d));
         return nullptr;
     }
+#ifdef KOG_HAS_FFMPEG
+    if (is_standard_audio_ext(ext)) {
+        std::string ff_err;
+        auto d = std::make_unique<FfmpegDecoder>();
+        if (d->open(path, ff_err)) return attach(std::move(d));
+        /* For .wav, fall through to vgmstream in case it is a special game ADPCM WAV */
+        if (ext != ".wav") {
+            err = ff_err;
+            return nullptr;
+        }
+    }
+#endif
     /* vgmstream handles .xa, .dvi, .brstm, .adx, .dsp, .bcstm, .strm, .genh, .mib, .gms, special .wav, etc. */
     if (is_vgmstream_ext(ext_nd) || ext == ".wav") {
         auto d = std::make_unique<VgmstreamDecoder>();
@@ -2058,16 +2339,214 @@ static std::unique_ptr<DecoderBase> open_any_decoder(const std::string &raw_path
         return nullptr;
     }
 
-    /* Last-chance fallback: try vgmstream for unknown game audio extensions */
+    /* Last-chance fallback: try vgmstream, then FFmpeg for unknown containers */
     {
         auto d = std::make_unique<VgmstreamDecoder>();
         if (d->open(path, loop_count, err)) return attach(std::move(d));
     }
+#ifdef KOG_HAS_FFMPEG
+    {
+        auto d = std::make_unique<FfmpegDecoder>();
+        if (d->open(path, err)) return attach(std::move(d));
+    }
+#endif
     if (err.empty()) err = "Unsupported format: " + ext;
     return nullptr;
 }
 
+/* ── Real-Time 512-Point Radix-2 FFT Spectrum & Oscilloscope Analyzer (Zero Audio-Thread Allocations) ── */
+struct RealtimeAnalyzer {
+    static constexpr size_t kN = 512;
+    static constexpr size_t kHalf = kN / 2;
+    static constexpr size_t kBands6 = 6;
+    static constexpr size_t kBands40 = 40;
+    static constexpr size_t kWave128 = 128;
+
+    float hann[kN];
+    uint16_t bitrev[kN];
+    float tw_re[kHalf];
+    float tw_im[kHalf];
+
+    uint32_t cached_sr = 0;
+    float f40_lo[kBands40];
+    float f40_hi[kBands40];
+
+    float mono[kN];
+    float re[kN];
+    float im[kN];
+    float mag[kHalf];
+
+    float smooth6[kBands6];
+    float smooth40[kBands40];
+
+    RealtimeAnalyzer() {
+        constexpr float kTwoPi = 6.28318530717958647692f;
+        for (size_t i = 0; i < kN; ++i) {
+            hann[i] = 0.5f * (1.0f - std::cos(kTwoPi * static_cast<float>(i) / static_cast<float>(kN - 1)));
+            uint16_t x = static_cast<uint16_t>(i);
+            uint16_t r = 0;
+            for (int b = 0; b < 9; ++b) {
+                r = static_cast<uint16_t>((r << 1) | (x & 1));
+                x >>= 1;
+            }
+            bitrev[i] = r;
+        }
+        for (size_t k = 0; k < kHalf; ++k) {
+            float ang = -kTwoPi * static_cast<float>(k) / static_cast<float>(kN);
+            tw_re[k] = std::cos(ang);
+            tw_im[k] = std::sin(ang);
+        }
+        update_sr(44100);
+        reset();
+    }
+
+    void update_sr(uint32_t sr) {
+        if (sr == 0) sr = 44100;
+        if (sr == cached_sr) return;
+        cached_sr = sr;
+        float f_min = 30.0f;
+        float f_max = std::min(18000.0f, static_cast<float>(sr) * 0.45f);
+        if (f_max <= f_min * 2.0f) f_max = f_min * 2.0f;
+        float ratio = f_max / f_min;
+        for (size_t b = 0; b < kBands40; ++b) {
+            f40_lo[b] = f_min * std::pow(ratio, static_cast<float>(b) / static_cast<float>(kBands40));
+            f40_hi[b] = f_min * std::pow(ratio, static_cast<float>(b + 1) / static_cast<float>(kBands40));
+        }
+    }
+
+    void reset() {
+        std::memset(smooth6, 0, sizeof(smooth6));
+        std::memset(smooth40, 0, sizeof(smooth40));
+    }
+
+    void fft_inplace() {
+        for (size_t len = 2; len <= kN; len <<= 1) {
+            size_t half = len >> 1;
+            size_t step = kN / len;
+            for (size_t i = 0; i < kN; i += len) {
+                size_t tw_idx = 0;
+                for (size_t j = 0; j < half; ++j) {
+                    float wr = tw_re[tw_idx];
+                    float wi = tw_im[tw_idx];
+                    tw_idx += step;
+                    size_t u = i + j;
+                    size_t v = u + half;
+                    float tr = wr * re[v] - wi * im[v];
+                    float ti = wr * im[v] + wi * re[v];
+                    float ur = re[u];
+                    float ui = im[u];
+                    re[u] = ur + tr;
+                    im[u] = ui + ti;
+                    re[v] = ur - tr;
+                    im[v] = ui - ti;
+                }
+            }
+        }
+    }
+
+    static inline float db_to_norm(float amp) {
+        float db = 20.0f * std::log10(amp + 1e-6f);
+        float n = (db + 54.0f) / 48.0f;
+        if (n < 0.0f) return 0.0f;
+        if (n > 1.0f) return 1.0f;
+        return n;
+    }
+
+    float sample_band_amp(float f_lo, float f_hi, float sr) const {
+        float df = sr / static_cast<float>(kN);
+        float bf_lo = f_lo / df;
+        float bf_hi = f_hi / df;
+        float max_bin = static_cast<float>(kHalf - 1);
+        if (bf_lo > max_bin) bf_lo = max_bin;
+        if (bf_hi > max_bin) bf_hi = max_bin;
+
+        if (bf_hi - bf_lo < 1.0f) {
+            float bf = 0.5f * (bf_lo + bf_hi);
+            if (bf <= 1.0f) {
+                return mag[1] * (0.72f + 0.28f * bf);
+            }
+            size_t b0 = static_cast<size_t>(bf);
+            if (b0 >= kHalf - 1) return mag[kHalf - 1];
+            float frac = bf - static_cast<float>(b0);
+            return mag[b0] * (1.0f - frac) + mag[b0 + 1] * frac;
+        }
+
+        size_t k0 = static_cast<size_t>(std::max(1.0f, std::floor(bf_lo)));
+        size_t k1 = static_cast<size_t>(std::min(max_bin, std::ceil(bf_hi)));
+        if (k1 < k0) k1 = k0;
+        float sum_sq = 0.0f;
+        float peak = 0.0f;
+        size_t count = (k1 - k0) + 1;
+        for (size_t k = k0; k <= k1; ++k) {
+            float m = mag[k];
+            sum_sq += m * m;
+            if (m > peak) peak = m;
+        }
+        float rms = std::sqrt(sum_sq / static_cast<float>(count));
+        return std::max(rms, 0.72f * peak);
+    }
+
+    void analyze(const float *stereo, size_t nf, uint32_t sample_rate,
+                 double out_lvl6[kBands6], float out_spec40[kBands40], float out_wave128[kWave128]) {
+        update_sr(sample_rate);
+        size_t n = std::min(nf, kN);
+        float sum = 0.0f;
+        for (size_t i = 0; i < n; ++i) {
+            float m = 0.5f * (stereo[i * 2] + stereo[i * 2 + 1]);
+            mono[i] = m;
+            sum += m;
+        }
+        for (size_t i = n; i < kN; ++i) {
+            mono[i] = 0.0f;
+        }
+        float dc = (n > 0) ? (sum / static_cast<float>(n)) : 0.0f;
+
+        size_t wsrc = (n > 0) ? n : kN;
+        for (size_t i = 0; i < kWave128; ++i) {
+            size_t idx = (i * wsrc) / kWave128;
+            float v = mono[idx];
+            if (v > 1.0f) v = 1.0f;
+            else if (v < -1.0f) v = -1.0f;
+            out_wave128[i] = v;
+        }
+
+        for (size_t i = 0; i < kN; ++i) {
+            uint16_t bi = bitrev[i];
+            re[bi] = (mono[i] - dc) * hann[i];
+            im[bi] = 0.0f;
+        }
+        fft_inplace();
+
+        constexpr float kScale = 4.0f / static_cast<float>(kN);
+        for (size_t k = 0; k < kHalf; ++k) {
+            mag[k] = std::hypot(re[k], im[k]) * kScale;
+        }
+
+        static constexpr float kEdges6[7] = {20.0f, 120.0f, 350.0f, 1000.0f, 3000.0f, 8000.0f, 18000.0f};
+        float sr_f = static_cast<float>(cached_sr);
+        for (size_t b = 0; b < kBands6; ++b) {
+            float raw = db_to_norm(sample_band_amp(kEdges6[b], kEdges6[b + 1], sr_f));
+            float alpha = (raw > smooth6[b]) ? 0.65f : 0.22f;
+            smooth6[b] += alpha * (raw - smooth6[b]);
+            out_lvl6[b] = static_cast<double>(smooth6[b]);
+        }
+        for (size_t b = 0; b < kBands40; ++b) {
+            float raw = db_to_norm(sample_band_amp(f40_lo[b], f40_hi[b], sr_f));
+            float alpha = (raw > smooth40[b]) ? 0.70f : 0.25f;
+            smooth40[b] += alpha * (raw - smooth40[b]);
+            out_spec40[b] = smooth40[b];
+        }
+    }
+};
+
 /* ── Persistent In-Process Playback Engine (Single Dedicated Pthread) ── */
+struct VisSnapshot {
+    double levels6[6] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+    float spectrum40[40] = {};
+    float wave128[128] = {};
+    bool has_data = false;
+};
+
 struct EngineState {
     std::mutex ctrl_mutex;
     std::thread play_thread;
@@ -2096,6 +2575,25 @@ struct EngineState {
     std::string last_error;
     std::string active_decoder;
 
+    std::mutex vis_mutex;
+    VisSnapshot vis;
+
+    void clear_vis() {
+        std::lock_guard<std::mutex> lk(vis_mutex);
+        std::memset(vis.levels6, 0, sizeof(vis.levels6));
+        std::memset(vis.spectrum40, 0, sizeof(vis.spectrum40));
+        std::memset(vis.wave128, 0, sizeof(vis.wave128));
+        vis.has_data = false;
+    }
+
+    void publish_vis(const double l6[6], const float s40[40], const float w128[128]) {
+        std::lock_guard<std::mutex> lk(vis_mutex);
+        std::memcpy(vis.levels6, l6, sizeof(vis.levels6));
+        std::memcpy(vis.spectrum40, s40, sizeof(vis.spectrum40));
+        std::memcpy(vis.wave128, w128, sizeof(vis.wave128));
+        vis.has_data = true;
+    }
+
     void set_error(const std::string &e) {
         std::lock_guard<std::mutex> lk(str_mutex);
         last_error = e;
@@ -2116,6 +2614,7 @@ struct EngineState {
         playing.store(false, std::memory_order_release);
         paused.store(false, std::memory_order_release);
         g_decoder_cancelled.store(false, std::memory_order_release);
+        clear_vis();
     }
 };
 
@@ -2199,6 +2698,9 @@ const char *kog_dec_list_decoders(void) {
         d.push_back("nuked-sc55");
         d.push_back("libadlmidi");
         if (g_openmpt.init()) d.push_back("libopenmpt");
+#ifdef KOG_HAS_FFMPEG
+        d.push_back("ffmpeg");
+#endif
         if (g_archive.init()) d.push_back("libarchive");
         for (size_t i = 0; i < d.size(); ++i) {
             if (i) list += ",";
@@ -2214,8 +2716,11 @@ int32_t kog_dec_can_handle(const char *path) {
     /* Archive paths ("arc :: member"): always extract & decode via libkog_decoders */
     if (p.find(" :: ") != std::string::npos) return 1;
     std::string ext = path_extension_lower(p);
-    if (is_standard_mpv_ext(ext)) return 0;
-    if (ext == ".wav") return 0; /* let libmpv handle normal WAV unless forced */
+#ifdef KOG_HAS_FFMPEG
+    if (is_standard_audio_ext(ext)) return 1;
+#else
+    if (is_standard_audio_ext(ext)) return 0;
+#endif
     if (is_libvgm_ext(ext) || is_gme_ext(ext) || is_psf1_ext(ext) ||
         is_gsf_ext(ext) || is_2sf_ext(ext) || is_usf_ext(ext) ||
         is_sdsf_ext(ext) || is_ncsf_ext(ext) || is_qsf_ext(ext) ||
@@ -2267,7 +2772,11 @@ void kog_dec_set_mute_mask(int32_t mute_mask) {
 }
 
 int32_t kog_dec_set_pause(int32_t paused) {
-    g_eng.paused.store(paused != 0, std::memory_order_release);
+    bool p = (paused != 0);
+    g_eng.paused.store(p, std::memory_order_release);
+    if (p) {
+        g_eng.clear_vis();
+    }
     return 1;
 }
 
@@ -2365,6 +2874,10 @@ int32_t kog_dec_play(const char *path,
     g_eng.play_thread = std::thread([raw_dec, pa, sr, start_frame]() {
         std::unique_ptr<DecoderBase> decoder(raw_dec);
         EqProcessor eq;
+        RealtimeAnalyzer analyzer;
+        double lv6[6] = {};
+        float sp40[40] = {};
+        float w128[128] = {};
         uint32_t last_eq_gen = UINT32_MAX;
         uint32_t last_mute_gen = g_eng.mute_gen.load(std::memory_order_acquire);
         uint64_t played_frames = start_frame;
@@ -2382,6 +2895,7 @@ int32_t kog_dec_play(const char *path,
                 if (decoder->seek_frame(tf)) {
                     played_frames = tf;
                     eq.reset();
+                    analyzer.reset();
                     if (g_pulse.simple_flush) {
                         int fe = 0;
                         g_pulse.simple_flush(pa, &fe);
@@ -2391,9 +2905,13 @@ int32_t kog_dec_play(const char *path,
 
             /* Handle live pause */
             if (g_eng.paused.load(std::memory_order_acquire)) {
-                if (!was_paused && g_pulse.simple_flush) {
-                    int fe = 0;
-                    g_pulse.simple_flush(pa, &fe);
+                if (!was_paused) {
+                    analyzer.reset();
+                    g_eng.clear_vis();
+                    if (g_pulse.simple_flush) {
+                        int fe = 0;
+                        g_pulse.simple_flush(pa, &fe);
+                    }
                     was_paused = true;
                 }
                 ::usleep(12000);
@@ -2419,10 +2937,12 @@ int32_t kog_dec_play(const char *path,
 
             int64_t got = decoder->render_stereo(fbuf.data(), kChunkFrames);
             if (got < 0) {
+                g_eng.clear_vis();
                 g_eng.set_error("Decoder render error");
                 break;
             }
             if (got == 0) {
+                g_eng.clear_vis();
                 if (!g_eng.stop_req.load(std::memory_order_acquire)) {
                     if (g_pulse.simple_drain) {
                         int de = 0;
@@ -2435,6 +2955,12 @@ int32_t kog_dec_play(const char *path,
 
             size_t nf = static_cast<size_t>(got);
             eq.process_stereo(fbuf.data(), nf);
+
+            /* Real-time 512-pt FFT spectrum + 128-sample oscilloscope analysis (pre-volume/mute) */
+            analyzer.analyze(fbuf.data(), nf, sr, lv6, sp40, w128);
+            if (!g_eng.paused.load(std::memory_order_acquire) && !g_eng.stop_req.load(std::memory_order_acquire)) {
+                g_eng.publish_vis(lv6, sp40, w128);
+            }
 
             float gain = g_eng.muted.load(std::memory_order_acquire)
                 ? 0.0f
@@ -2458,6 +2984,7 @@ int32_t kog_dec_play(const char *path,
             g_eng.pos_ms.store(static_cast<int64_t>((played_frames * 1000ULL) / sr), std::memory_order_release);
         }
 
+        g_eng.clear_vis();
         if (g_eng.stop_req.load(std::memory_order_acquire) && g_pulse.simple_flush) {
             int fe = 0;
             g_pulse.simple_flush(pa, &fe);
@@ -2488,6 +3015,70 @@ const char *kog_dec_active_decoder(void) {
     std::lock_guard<std::mutex> lk(g_eng.str_mutex);
     copy = g_eng.active_decoder;
     return copy.c_str();
+}
+
+int32_t kog_dec_get_levels_6(double *out_6) {
+    if (!out_6) return 0;
+    if (!g_eng.playing.load(std::memory_order_acquire) ||
+        g_eng.paused.load(std::memory_order_acquire) ||
+        g_eng.eof_flag.load(std::memory_order_acquire)) {
+        for (int i = 0; i < 6; ++i) out_6[i] = 0.0;
+        return 0;
+    }
+    std::lock_guard<std::mutex> lk(g_eng.vis_mutex);
+    if (!g_eng.vis.has_data) {
+        for (int i = 0; i < 6; ++i) out_6[i] = 0.0;
+        return 0;
+    }
+    for (int i = 0; i < 6; ++i) {
+        out_6[i] = g_eng.vis.levels6[i];
+    }
+    return 1;
+}
+
+const char *kog_dec_get_visualizer_json(void) {
+    static thread_local std::string json_buf;
+    float spec[40] = {};
+    float wave[128] = {};
+    bool active = g_eng.playing.load(std::memory_order_acquire) &&
+                  !g_eng.paused.load(std::memory_order_acquire) &&
+                  !g_eng.eof_flag.load(std::memory_order_acquire);
+    if (active) {
+        std::lock_guard<std::mutex> lk(g_eng.vis_mutex);
+        if (g_eng.vis.has_data) {
+            std::memcpy(spec, g_eng.vis.spectrum40, sizeof(spec));
+            std::memcpy(wave, g_eng.vis.wave128, sizeof(wave));
+        } else {
+            active = false;
+        }
+    }
+    json_buf.clear();
+    json_buf.reserve(1536);
+    json_buf += "{\"wave\":[";
+    char num[24];
+    for (int i = 0; i < 128; ++i) {
+        if (i) json_buf += ',';
+        float v = active ? wave[i] : 0.0f;
+        if (std::fabs(v) < 0.0005f) {
+            json_buf += '0';
+        } else {
+            int n = std::snprintf(num, sizeof(num), "%.3f", static_cast<double>(v));
+            if (n > 0) json_buf.append(num, static_cast<size_t>(n));
+        }
+    }
+    json_buf += "],\"spectrum\":[";
+    for (int i = 0; i < 40; ++i) {
+        if (i) json_buf += ',';
+        float v = active ? spec[i] : 0.0f;
+        if (v < 0.0005f) {
+            json_buf += '0';
+        } else {
+            int n = std::snprintf(num, sizeof(num), "%.3f", static_cast<double>(v));
+            if (n > 0) json_buf.append(num, static_cast<size_t>(n));
+        }
+    }
+    json_buf += "]}";
+    return json_buf.c_str();
 }
 
 /* ── Probe & Direct PCM RMS Verification ── */
