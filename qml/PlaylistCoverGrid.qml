@@ -101,6 +101,7 @@ FocusScope {
     readonly property int revision: app.playlist_revision
     onRevisionChanged: regroup.restart()
     onRowCountChanged: regroup.restart()
+    onSearchQueryChanged: regroup.restart()
     Component.onCompleted: refreshGroups()
     Timer {
         id: regroup
@@ -271,7 +272,8 @@ FocusScope {
         if (!group || group.single)
             return
         if (libraryAlbums && ApplicationWindow.window && ApplicationWindow.window.openLibraryAlbum) {
-            const separator = group.key.indexOf("\u0001")
+            const sep1 = group.key.indexOf("\u0001")
+            const separator = sep1 >= 0 ? sep1 : group.key.lastIndexOf("|")
             ApplicationWindow.window.openLibraryAlbum(group.album,
                 separator >= 0 ? group.key.slice(separator + 1) : "")
             return
@@ -469,6 +471,7 @@ FocusScope {
                 coverWanted = false
                 coverSettle.stop()
                 pointer.hoverX = -1
+                pointer.hoverY = -1
             }
             GridView.onReused: if (trackPath.length > 0) coverSettle.restart()
             Timer {
@@ -686,17 +689,22 @@ FocusScope {
                 id: pointer
                 property real hoverX: -1
                 property real hoverY: -1
-                readonly property bool overPlay: playButton.visible && hoverX >= 0
-                    && hoverX >= art.x + shownArt.x + shownArt.width - 48
-                    && hoverX < art.x + shownArt.x + shownArt.width
-                    && hoverY >= art.y + art.height - 48 && hoverY < art.y + art.height
+                function isOverPlay(x, y) {
+                    return playButton.visible && x >= 0
+                        && x >= art.x + shownArt.x + shownArt.width - 48
+                        && x < art.x + shownArt.x + shownArt.width
+                        && y >= art.y + art.height - 48 && y < art.y + art.height
+                }
+                readonly property bool overPlay: hoverX >= 0 && isOverPlay(hoverX, hoverY)
                 anchors.fill: parent
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 hoverEnabled: true
+                cursorShape: !tile.single || overPlay ? Qt.PointingHandCursor : Qt.ArrowCursor
                 onEntered: tile.hovered = true
                 onExited: {
                     tile.hovered = false
                     hoverX = -1
+                    hoverY = -1
                 }
                 onPositionChanged: mouse => {
                     hoverX = mouse.x
@@ -709,7 +717,7 @@ FocusScope {
                     grid.currentTile = tile.index
                     if (tile.row < 0)
                         return
-                    if (mouse.button === Qt.LeftButton && overPlay) {
+                    if (mouse.button === Qt.LeftButton && isOverPlay(mouse.x, mouse.y)) {
                         browser.togglePlayTile(tile.index)
                         return
                     }
@@ -727,7 +735,7 @@ FocusScope {
                         browser.openVisualizer()
                         return
                     }
-                    if (tile.single && tile.row >= 0 && !overPlay)
+                    if (tile.single && tile.row >= 0 && !isOverPlay(mouse.x, mouse.y))
                         browser.activated(tile.row)
                 }
             }

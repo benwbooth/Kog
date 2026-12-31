@@ -1,0 +1,409 @@
+## Kog Winamp Skin Library (Internet Archive search, .wsz/.wal/.zip import & install, active skin state)
+## Matches main:src/skin_library.rs and qml/SkinBrowser.qml contracts 100%.
+import env
+import fs
+import http_client
+import json
+import prefs_store
+import process
+import string
+import ui_anim
+import ui_core
+import ui_js
+
+struct SkinWorkerMsg
+  kind: String
+  catalog_json: String
+  installed_json: String
+  active_json: String
+  total: i64
+  status: String
+
+static mut G_SKIN_CH: Dict[i64, Channel[SkinWorkerMsg]] = Dict.new ()
+static mut G_SKIN_INSTALLED: Dict[i64, Array[json.Json]] = Dict.new ()
+static mut G_SKIN_BUSY: Dict[i64, bool] = Dict.new ()
+
+pub def skins_data_dir -> String
+  custom = env.get "KOG_DATA_DIR" ?? ""
+  if not custom.is_empty
+    return "${custom}/skins"
+  xdg = env.get "XDG_DATA_HOME" ?? ""
+  if not xdg.is_empty
+    return "${xdg}/kog/skins"
+  home = env.get "HOME" ?? "/home/ben"
+  "${home}/.local/share/kog/skins"
+
+def _valid_archive_id id:String -> bool
+  if id.is_empty or id.length > 256
+    return false
+  mut i: i64 = 0
+  while i < id.length
+    b = str_byte_at id i
+    ok = (b >= 48 and b <= 57) or (b >= 65 and b <= 90) or (b >= 97 and b <= 122) or b == 95 or b == 45 or b == 46
+    if not ok
+      return false
+    i += 1
+  true
+
+def _url_encode s:String -> String
+  mut out = ""
+  mut i: i64 = 0
+  while i < s.length
+    b = str_byte_at s i
+    if (b >= 48 and b <= 57) or (b >= 65 and b <= 90) or (b >= 97 and b <= 122) or b == 45 or b == 95 or b == 46 or b == 126
+      out += s[i : i + 1]
+    elif b == 32
+      out += "+"
+    else
+      hi = (b / 16) & 15
+      lo = b & 15
+      tbl = "0123456789ABCDEF"
+      out += "%${tbl[hi : hi + 1]}${tbl[lo : lo + 1]}"
+    i += 1
+  out
+
+def _sanitize_slug raw:String -> String
+  mut out = ""
+  mut i: i64 = 0
+  while i < raw.length and out.length < 64
+    b = str_byte_at raw i
+    if (b >= 48 and b <= 57) or (b >= 65 and b <= 90) or (b >= 97 and b <= 122) or b == 45 or b == 95
+      out += raw[i : i + 1]
+    else
+      out += "_"
+    i += 1
+  if out.is_empty then "skin" else out
+
+pub def scan_installed_skins -> Array[json.Json]
+  mut out: Array[json.Json] = []
+  dir = skins_data_dir ()
+  if not (fs.path_exists dir)
+    return out
+  names = fs.list_dir dir
+  for nm in names
+    if nm == "." or nm == ".." or (nm.starts_with ".")
+      continue
+    meta_p = "${dir}/${nm}/skin.json"
+    if fs.path_exists meta_p
+      txt = (fs.read_text meta_p) ?? ""
+      if not txt.is_empty
+        j = json.parse txt
+        if j.is_object
+          out.push j
+  out
+
+def _find_asset_in_dir dir:String target_lower:String -> String
+  if not (fs.path_exists dir)
+    return ""
+  names = fs.list_dir dir
+  for nm in names
+    if nm == "." or nm == ".."
+      continue
+    full = "${dir}/${nm}"
+    if fs_is_dir full
+      sub = _find_asset_in_dir full target_lower
+      if not sub.is_empty
+        return sub
+    elif nm.to_ascii_lower == target_lower
+      return full
+  ""
+
+def _parse_pledit_txt path:String -> json.Json
+  mut normal = "#00ff00"
+  mut current = "#ffffff"
+  mut normalbg = "#000000"
+  mut selectedbg = "#0000c6"
+  if not path.is_empty and (fs.path_exists path)
+    txt = (fs.read_text path) ?? ""
+    for line in (txt.split "\n")
+      tr = line.trim
+      eq = tr.index_of "="
+      if eq > 0
+        k = tr[0:eq].trim.to_ascii_lower
+        v = tr[(eq + 1):].trim
+        if k == "normal" and not v.is_empty
+          normal = v
+        elif k == "current" and not v.is_empty
+          current = v
+        elif k == "normalbg" and not v.is_empty
+          normalbg = v
+        elif k == "selectedbg" and not v.is_empty
+          selectedbg = v
+  json.from_entries [
+    ("normal", json.from_str normal),
+    ("current", json.from_str current),
+    ("normalbg", json.from_str normalbg),
+    ("selectedbg", json.from_str selectedbg)
+  ]
+
+pub def install_skin_archive archive_path:String title:String source_url:String -> Result[json.Json, String]
+  if archive_path.is_empty or not (fs.path_exists archive_path)
+    return Err "Skin archive file not found"
+  base_dir = skins_data_dir ()
+  _ = fs.mkdir_p base_dir
+  base_nm = fs.basename archive_path
+  mut disp_title = title.trim
+  if disp_title.is_empty
+    dot = str_rfind base_nm "."
+    disp_title = if dot > 0 then base_nm[0:dot] else base_nm
+  slug = _sanitize_slug disp_title
+  dest = "${base_dir}/${slug}"
+  _ = fs.mkdir_p dest
+  low = archive_path.to_ascii_lower
+  mut extracted = false
+  if not (process.which "unzip").is_empty
+    match process.run_cmd "unzip" ["-o", "-q", archive_path, "-d", dest]
+      Ok(_) -> extracted = true
+      Err(_) -> ()
+  if not extracted and not (process.which "bsdtar").is_empty
+    match process.run_cmd "bsdtar" ["-xf", archive_path, "-C", dest]
+      Ok(_) -> extracted = true
+      Err(_) -> ()
+  if not extracted
+    return Err "Could not extract skin archive (unzip/bsdtar failed)"
+
+  ## Check classic vs modern (.wal / skin.xml)
+  skin_xml = _find_asset_in_dir dest "skin.xml"
+  main_bmp = _find_asset_in_dir dest "main.bmp"
+  if not main_bmp.is_empty
+    cbuttons = _find_asset_in_dir dest "cbuttons.bmp"
+    titlebar = _find_asset_in_dir dest "titlebar.bmp"
+    pledit_bmp = _find_asset_in_dir dest "pledit.bmp"
+    pledit_txt = _find_asset_in_dir dest "pledit.txt"
+    eqmain = _find_asset_in_dir dest "eqmain.bmp"
+    shufrep = _find_asset_in_dir dest "shufrep.bmp"
+    volume = _find_asset_in_dir dest "volume.bmp"
+    posbar = _find_asset_in_dir dest "posbar.bmp"
+    numbers = _find_asset_in_dir dest "numbers.bmp"
+    text_bmp = _find_asset_in_dir dest "text.bmp"
+    mut assets: Array[(String, json.Json)] = [
+      ("main", json.from_str "file://${main_bmp}")
+    ]
+    if not cbuttons.is_empty
+      assets.push ("cbuttons", json.from_str "file://${cbuttons}")
+    if not titlebar.is_empty
+      assets.push ("titlebar", json.from_str "file://${titlebar}")
+    if not pledit_bmp.is_empty
+      assets.push ("pledit", json.from_str "file://${pledit_bmp}")
+    if not eqmain.is_empty
+      assets.push ("eqmain", json.from_str "file://${eqmain}")
+    if not shufrep.is_empty
+      assets.push ("shufrep", json.from_str "file://${shufrep}")
+    if not volume.is_empty
+      assets.push ("volume", json.from_str "file://${volume}")
+    if not posbar.is_empty
+      assets.push ("posbar", json.from_str "file://${posbar}")
+    if not numbers.is_empty
+      assets.push ("numbers", json.from_str "file://${numbers}")
+    if not text_bmp.is_empty
+      assets.push ("text", json.from_str "file://${text_bmp}")
+    skin_j = json.from_entries [
+      ("id", json.from_str slug),
+      ("title", json.from_str disp_title),
+      ("kind", json.from_str "classic"),
+      ("source", json.from_str source_url),
+      ("assets", json.from_entries assets),
+      ("colors", _parse_pledit_txt pledit_txt)
+    ]
+    _ = fs.write_text "${dest}/skin.json" (json.stringify skin_j)
+    return Ok skin_j
+  if (low.ends_with ".wal") or not skin_xml.is_empty
+    dst_arch = "${dest}/${base_nm}"
+    if dst_arch != archive_path
+      _ = fs.copy_file archive_path dst_arch
+    skin_j = json.from_entries [
+      ("id", json.from_str slug),
+      ("title", json.from_str disp_title),
+      ("kind", json.from_str "modern"),
+      ("source", json.from_str source_url),
+      ("archivePath", json.from_str dst_arch)
+    ]
+    _ = fs.write_text "${dest}/skin.json" (json.stringify skin_j)
+    return Ok skin_j
+  Err "Archive does not contain a Winamp classic (main.bmp) or modern (skin.xml) skin"
+
+def _search_archive_org query:String page:i64 modern:bool -> SkinWorkerMsg
+  mut q = if modern then "collection:winampskinsmodern AND mediatype:software" else "collection:winampskins AND NOT collection:winampskinsmodern AND mediatype:software"
+  mut word_cnt: i64 = 0
+  for w in (query.trim.split " ")
+    cw = w.trim
+    if not cw.is_empty and word_cnt < 12
+      q += " AND title:(${cw}*)"
+      word_cnt += 1
+  pg = if page < 1 then 1 else page
+  url = "https://archive.org/advancedsearch.php?q=${_url_encode q}&fl[]=identifier&fl[]=title&rows=24&page=${pg}&sort[]=downloads+desc&output=json"
+  resp = http_client.get url ["User-Agent: Kog/0.11.4"] 15000
+  if resp.status != 200 or resp.body.is_empty
+    return SkinWorkerMsg { kind: "error", catalog_json: "[]", installed_json: "", active_json: "", total: 0, status: "Could not reach Internet Archive (HTTP ${resp.status})" }
+  parsed = json.parse resp.body
+  response = parsed.g "response"
+  docs = response.arr "docs"
+  total = response.i "numFound"
+  mut items: Array[json.Json] = []
+  for doc in docs
+    if doc.is_object
+      id = doc.s "identifier"
+      if _valid_archive_id id
+        ttl = doc.s "title"
+        items.push (json.from_entries [
+          ("id", json.from_str id),
+          ("title", json.from_str (if ttl.is_empty then id else ttl))
+        ])
+  SkinWorkerMsg {
+    kind: "catalog",
+    catalog_json: json.stringify (json.from_array items),
+    installed_json: "",
+    active_json: "",
+    total: total,
+    status: "Showing ${items.length} of ${total} skins"
+  }
+
+def _install_archive_org id:String -> SkinWorkerMsg
+  if not (_valid_archive_id id)
+    return SkinWorkerMsg { kind: "error", catalog_json: "", installed_json: "", active_json: "", total: 0, status: "Invalid Internet Archive identifier" }
+  meta_resp = http_client.get "https://archive.org/metadata/${id}" ["User-Agent: Kog/0.11.4"] 15000
+  if meta_resp.status != 200 or meta_resp.body.is_empty
+    return SkinWorkerMsg { kind: "error", catalog_json: "", installed_json: "", active_json: "", total: 0, status: "Could not fetch Archive metadata for ${id}" }
+  meta = json.parse meta_resp.body
+  files = meta.arr "files"
+  mut cand_name = ""
+  for f in files
+    nm = f.s "name"
+    low = nm.to_ascii_lower
+    if (low.ends_with ".wsz") or (low.ends_with ".wal") or (low.ends_with ".zip")
+      if cand_name.is_empty or (low.ends_with ".wsz" and not (cand_name.to_ascii_lower.ends_with ".wsz"))
+        cand_name = nm
+  if cand_name.is_empty
+    return SkinWorkerMsg { kind: "error", catalog_json: "", installed_json: "", active_json: "", total: 0, status: "No .wsz, .wal or .zip skin in this Archive item." }
+  tmp_p = "/tmp/kog_skin_${id}_${_sanitize_slug cand_name}"
+  dl_url = "https://archive.org/download/${id}/${_url_encode cand_name}"
+  rc = http_client.http_download dl_url tmp_p ["User-Agent: Kog/0.11.4"] 30000
+  if rc != 200 or not (fs.path_exists tmp_p)
+    _ = fs.remove_file tmp_p
+    return SkinWorkerMsg { kind: "error", catalog_json: "", installed_json: "", active_json: "", total: 0, status: "Failed to download ${cand_name} (HTTP ${rc})" }
+  mdata = meta.g "metadata"
+  ttl = mdata.s "title"
+  inst = install_skin_archive tmp_p (if ttl.is_empty then id else ttl) "https://archive.org/details/${id}"
+  _ = fs.remove_file tmp_p
+  match inst
+    Ok(skin_j) ->
+      all = scan_installed_skins ()
+      SkinWorkerMsg {
+        kind: "installed",
+        catalog_json: "",
+        installed_json: json.stringify (json.from_array all),
+        active_json: json.stringify skin_j,
+        total: all.length,
+        status: "Installed skin: ${skin_j.s "title"}"
+      }
+    Err(e) ->
+      SkinWorkerMsg { kind: "error", catalog_json: "", installed_json: "", active_json: "", total: 0, status: e }
+
+## ── QML SkinLibrary native hooks ──
+
+pub def skin_init obj:i64 -> ()
+  installed = scan_installed_skins ()
+  G_SKIN_INSTALLED[obj] = installed
+  G_SKIN_BUSY[obj] = false
+  ui_core.write_raw obj "installed_json" (ui_js.str (json.stringify (json.from_array installed)))
+  ui_core.write_raw obj "catalog_json" (ui_js.str "[]")
+  ui_core.write_raw obj "active_json" (ui_js.str (if installed.is_empty then "{}" else (json.stringify installed[0])))
+  ui_core.write_raw obj "status" (ui_js.str "Browse Internet Archive, or import a .wsz / .wal / .zip skin.")
+  ui_core.write_raw obj "busy" (ui_js.bool false)
+  ui_core.write_raw obj "total" (ui_js.num 0.0)
+
+pub def skin_search r:ui_js.HostReq -> ui_js.Val
+  if G_SKIN_BUSY.contains r.h and G_SKIN_BUSY[r.h]
+    return ui_js.Val.Undef
+  query = ui_js.to_str (ui_js.arg r.args 0)
+  page = (ui_js.to_num (ui_js.arg r.args 1)) as i64
+  modern = ui_core.peek_bool r.h "modern"
+  http_client.init_curl ()
+  ch = make_chan[SkinWorkerMsg] 4
+  G_SKIN_CH[r.h] = ch
+  G_SKIN_BUSY[r.h] = true
+  ui_core.write_raw r.h "busy" (ui_js.bool true)
+  ui_core.write_raw r.h "status" (ui_js.str "Searching Internet Archive…")
+  _ = spawn fn () -> ()
+    msg = _search_archive_org query page modern
+    _ = ch.try_send msg
+    ui_anim.wake_ui ()
+  ui_js.Val.Undef
+
+pub def skin_install r:ui_js.HostReq -> ui_js.Val
+  if G_SKIN_BUSY.contains r.h and G_SKIN_BUSY[r.h]
+    return ui_js.Val.Undef
+  id = (ui_js.to_str (ui_js.arg r.args 0)).trim
+  if id.is_empty
+    return ui_js.Val.Undef
+  http_client.init_curl ()
+  ch = make_chan[SkinWorkerMsg] 4
+  G_SKIN_CH[r.h] = ch
+  G_SKIN_BUSY[r.h] = true
+  ui_core.write_raw r.h "busy" (ui_js.bool true)
+  ui_core.write_raw r.h "status" (ui_js.str "Downloading skin ${id}…")
+  _ = spawn fn () -> ()
+    msg = _install_archive_org id
+    _ = ch.try_send msg
+    ui_anim.wake_ui ()
+  ui_js.Val.Undef
+
+pub def skin_import_file r:ui_js.HostReq -> ui_js.Val
+  if G_SKIN_BUSY.contains r.h and G_SKIN_BUSY[r.h]
+    return ui_js.Val.Undef
+  ch = make_chan[SkinWorkerMsg] 4
+  G_SKIN_CH[r.h] = ch
+  G_SKIN_BUSY[r.h] = true
+  ui_core.write_raw r.h "busy" (ui_js.bool true)
+  ui_core.write_raw r.h "status" (ui_js.str "Choose a .wsz / .wal / .zip skin archive…")
+  _ = spawn fn () -> ()
+    picked = prefs_store.pick_file "Import Winamp Skin" "" "Winamp Skins" "*.wsz *.wal *.zip"
+    if picked.is_empty
+      _ = ch.try_send (SkinWorkerMsg { kind: "cancelled", catalog_json: "", installed_json: "", active_json: "", total: 0, status: "Import cancelled" })
+    else
+      match install_skin_archive picked "" ""
+        Ok(skin_j) ->
+          all = scan_installed_skins ()
+          _ = ch.try_send (SkinWorkerMsg {
+            kind: "installed",
+            catalog_json: "",
+            installed_json: json.stringify (json.from_array all),
+            active_json: json.stringify skin_j,
+            total: all.length,
+            status: "Imported skin: ${skin_j.s "title"}"
+          })
+        Err(e) ->
+          _ = ch.try_send (SkinWorkerMsg { kind: "error", catalog_json: "", installed_json: "", active_json: "", total: 0, status: e })
+    ui_anim.wake_ui ()
+  ui_js.Val.Undef
+
+pub def skin_apply r:ui_js.HostReq -> ui_js.Val
+  idx = (ui_js.to_num (ui_js.arg r.args 0)) as i64
+  if not (G_SKIN_INSTALLED.contains r.h)
+    G_SKIN_INSTALLED[r.h] = scan_installed_skins ()
+  inst = G_SKIN_INSTALLED[r.h]
+  if idx >= 0 and idx < inst.length
+    skin_j = inst[idx]
+    ui_core.write_raw r.h "active_json" (ui_js.str (json.stringify skin_j))
+    ui_core.write_raw r.h "status" (ui_js.str "Applied skin: ${skin_j.s "title"}")
+  ui_js.Val.Undef
+
+pub def skin_poll r:ui_js.HostReq -> ui_js.Val
+  if not (G_SKIN_CH.contains r.h)
+    return ui_js.Val.Undef
+  got = G_SKIN_CH[r.h].try_recv ()
+  if got.is_none
+    return ui_js.Val.Undef
+  msg = got.unwrap
+  G_SKIN_BUSY[r.h] = false
+  ui_core.write_raw r.h "busy" (ui_js.bool false)
+  ui_core.write_raw r.h "status" (ui_js.str msg.status)
+  if msg.kind == "catalog"
+    ui_core.write_raw r.h "catalog_json" (ui_js.str msg.catalog_json)
+    ui_core.write_raw r.h "total" (ui_js.num (msg.total as f64))
+  elif msg.kind == "installed"
+    all = scan_installed_skins ()
+    G_SKIN_INSTALLED[r.h] = all
+    ui_core.write_raw r.h "installed_json" (ui_js.str msg.installed_json)
+    ui_core.write_raw r.h "active_json" (ui_js.str msg.active_json)
+  ui_js.Val.Undef

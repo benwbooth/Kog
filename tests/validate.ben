@@ -446,11 +446,11 @@ def main_run args:Array[String] -> i64
   else
     record_case st "web" "server_routes_check" "fail" "server.ben check failed: ${first_error_line r_routes.out}"
 
-  r_web = check_ben_file "$pdir/src/ui_app.ben" 1
+  r_web = check_ben_file "$pdir/src/Main.ben" 1
   if r_web.code == 0
-    record_case st "web" "web_spa_check" "pass" "src/ui_app.ben passed check"
+    record_case st "web" "web_spa_check" "pass" "src/Main.ben passed check"
   else
-    record_case st "web" "web_spa_check" "fail" "src/ui_app.ben check failed: ${first_error_line r_web.out}"
+    record_case st "web" "web_spa_check" "fail" "src/Main.ben check failed: ${first_error_line r_web.out}"
 
   _ = fs.remove_file TMP_OUT
   _ = fs.remove_file TMP_RC

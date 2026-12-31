@@ -17,7 +17,7 @@ import looping
 import native_audio
 import playback_order
 import player
-import qml.qml_registry
+import ui.qml_registry
 import server
 import theme
 import tui
@@ -573,7 +573,7 @@ def main_run -> i64
 
   ui_controls_basic.init ()
   bridge.register_kog ()
-  qml.qml_registry.register_all ()
+  ui.qml_registry.register_all ()
 
   win = ui_core.create "Main" (ui_core.root_ctx ()) -1
   is_probe = not (env.get "UIPROBE_SCRIPT" ?? "").is_empty

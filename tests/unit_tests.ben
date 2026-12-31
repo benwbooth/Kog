@@ -1,0 +1,91 @@
+## Real LLVM 21 Unit Tests for Kog (album_groups, looping, playback_order, theme, player, actions, BenUI GUI/TUI/Web)
+import env
+import fs
+import string
+import ui
+import actions
+import album_groups
+import cover_art
+import library
+import looping
+import native_audio
+import playback_order
+import player
+import server
+import theme
+import tui
+import app_state
+
+test "album_groups groups compilation albums and formats duration"
+  ags = album_groups.group_album_items ["Out Run", "Out Run", "Out Run"] ["", "", ""] ["A", "B", "C"] ["VGM", "VGM", "VGM"] [60, 60, 60]
+  assert_eq ags.length 1
+  assert_eq ags[0].artist "Various Artists"
+  assert_eq (album_groups.length_label 185) "3 min 5 sec"
+  pipe_ags = album_groups.group_album_items ["Live | Unplugged"] ["Echo Band"] ["Echo Band"] ["WAV"] [120]
+  assert_eq pipe_ags.length 1
+  sep = str_from_byte 1
+  assert_eq pipe_ags[0].key "live | unplugged${sep}echo band"
+
+test "looping policies compute loop counts accurately"
+  pol = looping.loop_policy_minutes 2
+  assert_eq (looping.loop_policy_loops pol 20 40) 3
+
+test "playback_order sorts and steps indices accurately"
+  ra = playback_order.make_sort_row "Alpha" "Artist1" "Album1" "Comp1" "VGM" 120 "/a.vgm"
+  rb = playback_order.make_sort_row "Beta" "Artist2" "Album2" "Comp2" "SPC" 90 "/b.spc"
+  assert (not (playback_order.compare_sort_rows ra rb "Title" true))
+  assert (playback_order.compare_sort_rows rb ra "Title" true)
+  nxt = playback_order.next_order_index 0 5 1 false "All" "Off" 1
+  assert_eq nxt 1
+
+test "theme dark palette uses OLED black and Kog blue/purple accents"
+  dk = theme.dark_theme
+  assert_eq dk.bg.r 0
+  assert_eq dk.bg.g 0
+  assert_eq dk.bg.b 0
+  assert_eq dk.accent.r 77
+  assert_eq dk.accent.g 159
+  assert_eq dk.accent.b 255
+  assert_eq dk.accent2.r 122
+
+test "player EQ presets and channel mute/solo state updates"
+  mut ps = player.init_player
+  player.apply_eq_preset ps "Bass Boost"
+  assert_eq ps.eq_preset "Bass Boost"
+  assert_eq ps.eq_bands[0] 7
+  player.set_eq_band ps 0 5
+  assert_eq ps.eq_preset "Custom"
+  assert_eq ps.eq_bands[0] 5
+  player.toggle_channel_mute ps 0
+  assert ps.channel_mutes[0]
+  player.toggle_channel_solo ps 1
+  assert_eq ps.solo_channel 1
+
+test "native audio backend, decoders, and cover art decoders probe"
+  ab = player.probe_audio_backend
+  assert (ab == "pulse-simple" or ab == "alsa" or ab == "pipewire")
+  decs = player.probe_decoders
+  assert (decs.length >= 3)
+  covs = cover_art.probe_cover_decoders
+  assert (covs.length >= 2)
+  eq_af = native_audio.build_mpv_eq_filter true [2, 0, 0, -1, 0, 0, 0, 3, 0, 0]
+  assert (eq_af.starts_with "lavfi=[equalizer=")
+
+test "shared BenUI component tree renders across GUI, TUI, and Web"
+  env.set_env "KOG_NO_AUDIO" "1"
+  env.set_env "KOG_DATA_DIR" "/tmp/kog_unit_test_db"
+  store = library.open_library
+  mut gui_st = actions.init_app_state store [] "gui"
+  gui_tree = app_state.build_tree gui_st
+  assert (gui_tree.nodes.length > 20)
+
+  mut tui_st = actions.init_app_state store [] "tui"
+  tui_ansi = tui.render_tui_frame tui_st
+  assert (tui_ansi.contains "Kog 0.11.4")
+  assert (tui_ansi.contains "Play Queue")
+
+  mut web_st = actions.init_app_state store [] "web"
+  web_html = server.render_web_page web_st
+  assert (web_html.contains "Kog Web")
+  assert (web_html.contains "data-action=")
+  assert (web_html.contains "/api/action")

@@ -5,8 +5,11 @@
 import env
 import ffi
 import fs
+import http_client
 import json
+import math
 import string
+import sync
 import ui_canvas
 import native_audio
 
@@ -99,6 +102,70 @@ def cover_cache_base -> String
     return "${xdg}/kog"
   home = env.get "HOME" ?? "/home/ben"
   "${home}/.cache/kog"
+
+def _hex_val b:i64 -> i64
+  if b >= 48 and b <= 57
+    return b - 48
+  if b >= 65 and b <= 70
+    return 10 + (b - 65)
+  if b >= 97 and b <= 102
+    return 10 + (b - 97)
+  -1
+
+def percent_decode s:String -> String
+  if not (s.contains "%")
+    return s
+  mut out = ""
+  mut i: i64 = 0
+  n = s.length
+  while i < n
+    b = str_byte_at s i
+    if b == 37 and i + 2 < n
+      hi = _hex_val (str_byte_at s (i + 1))
+      lo = _hex_val (str_byte_at s (i + 2))
+      if hi >= 0 and lo >= 0
+        out += str_from_byte (hi * 16 + lo)
+        i += 3
+        continue
+    out += str_from_byte b
+    i += 1
+  out
+
+def file_url_to_path raw:String -> String
+  if raw.is_empty
+    return ""
+  s = if raw.starts_with "file://" then raw[7:] else raw
+  percent_decode s
+
+def _pct_byte b:i64 -> String
+  digits = "0123456789ABCDEF"
+  hi = (b >> 4) & 15
+  lo = b & 15
+  "%${digits[hi:(hi + 1)]}${digits[lo:(lo + 1)]}"
+
+def url_encode s:String -> String
+  mut out = ""
+  mut i: i64 = 0
+  while i < s.length
+    b = str_byte_at s i
+    if _is_alnum_ascii b
+      out += str_from_byte b
+    else
+      out += _pct_byte b
+    i += 1
+  out
+
+def path_encode s:String -> String
+  mut out = ""
+  mut i: i64 = 0
+  while i < s.length
+    b = str_byte_at s i
+    if (_is_alnum_ascii b) or b == 45 or b == 95 or b == 46 or b == 126
+      out += str_from_byte b
+    else
+      out += _pct_byte b
+    i += 1
+  out
 
 def path_to_file_url raw_path:String -> String
   if raw_path.is_empty
@@ -537,12 +604,19 @@ def extract_cover_offthread track_path:String artist:String album:String covers_
     return ""
   dp = _disk_path track_path
   dir = _parent_dir dp
-  is_game = is_game_audio_path dp
+  is_game = is_game_audio_path track_path
   alb_t = album.trim
   ekey = _cache_key_parts (if is_game then "album-game-v2" else "album") dir alb_t true
   mut found = _cache_lookup covers_dir ekey
+  if not found.is_empty and (is_rejected_file covers_dir found)
+    found = ""
   if found.is_empty
-    found = extract_embedded_cover dp covers_dir ekey
+    emb = extract_embedded_cover dp covers_dir ekey
+    if not emb.is_empty
+      if is_rejected_file covers_dir emb
+        _ = fs.remove_file emb
+      else
+        found = emb
   if found.is_empty
     return ""
   path_to_file_url found
@@ -566,9 +640,7 @@ def resolve_cover_path track_path:String artist:String album:String allow_embedd
     cached_url = G_ALBUM_ART_CACHE[mk]
     if cached_url.is_empty
       return ""
-    if cached_url.starts_with "file://"
-      return cached_url[7:].replace "%20" " "
-    return cached_url
+    return file_url_to_path cached_url
 
   base = cover_cache_base ()
   covers_dir = "${base}/covers"
@@ -599,35 +671,56 @@ def resolve_cover_path track_path:String artist:String album:String allow_embedd
       break
     if is_game
       k_gv2 = _cache_key_parts "album-game-v2" dir alb_t true
-      found = _cache_lookup cdir k_gv2
+      cand = _cache_lookup cdir k_gv2
+      if not cand.is_empty and not (is_rejected_file covers_dir cand)
+        found = cand
     if found.is_empty
       k_alb = _cache_key_parts "album" dir alb_t true
-      found = _cache_lookup cdir k_alb
+      cand = _cache_lookup cdir k_alb
+      if not cand.is_empty and not (is_rejected_file covers_dir cand)
+        found = cand
     if found.is_empty and not lookup_alb.is_empty
       if is_game
         k_tg2 = _cache_key_parts "" "game-v2 " " ${lookup_alb}" true
-        found = _cache_lookup cdir k_tg2
+        cand2 = _cache_lookup cdir k_tg2
+        if not cand2.is_empty and not (is_rejected_file covers_dir cand2)
+          found = cand2
         if found.is_empty
           k_tg1 = _cache_key_parts "" "game " " ${lookup_alb}" true
-          found = _cache_lookup cdir k_tg1
+          cand1 = _cache_lookup cdir k_tg1
+          if not cand1.is_empty and not (is_rejected_file covers_dir cand1)
+            found = cand1
       if found.is_empty
         k_ta = cache_key art_t lookup_alb
-        found = _cache_lookup cdir k_ta
+        cand_ta = _cache_lookup cdir k_ta
+        if not cand_ta.is_empty and not (is_rejected_file covers_dir cand_ta)
+          found = cand_ta
       if found.is_empty and not art_t.is_empty
         k_a0 = cache_key "" lookup_alb
-        found = _cache_lookup cdir k_a0
+        cand_a0 = _cache_lookup cdir k_a0
+        if not cand_a0.is_empty and not (is_rejected_file covers_dir cand_a0)
+          found = cand_a0
     if found.is_empty and not dir.is_empty
       k_fld = cache_key "folder" dir
-      found = _cache_lookup cdir k_fld
+      cand_f = _cache_lookup cdir k_fld
+      if not cand_f.is_empty and not (is_rejected_file covers_dir cand_f)
+        found = cand_f
 
   ## 4. Sibling cover file in album directory or covers/artwork/scans subdir
   if found.is_empty
-    found = find_cover_image_for_track dp
+    sib = find_cover_image_for_track dp
+    if not sib.is_empty and not (is_rejected_file covers_dir sib)
+      found = sib
 
   ## 5. Embedded cover art inside MP3 / FLAC / M4A
   if found.is_empty and allow_embedded
     ekey = _cache_key_parts (if is_game then "album-game-v2" else "album") dir alb_t true
-    found = extract_embedded_cover dp covers_dir ekey
+    emb = extract_embedded_cover dp covers_dir ekey
+    if not emb.is_empty
+      if is_rejected_file covers_dir emb
+        _ = fs.remove_file emb
+      else
+        found = emb
 
   url = if found.is_empty then "" else (path_to_file_url found)
   G_ALBUM_ART_CACHE[mk] = url
@@ -757,6 +850,10 @@ def playlist_icon_url pid:i64 -> String
   if G_PLAYLIST_ICONS.contains pid
     return G_PLAYLIST_ICONS[pid]
   ""
+
+def invalidate_mem_caches -> ()
+  G_ALBUM_ART_CACHE = Dict.new ()
+  G_DIR_COVER_CACHE = Dict.new ()
 
 def reset_caches -> ()
   G_ALBUM_ART_CACHE = Dict.new ()
@@ -951,3 +1048,1150 @@ def draw_real_cover c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 track_path:String 
   unsafe
     ffi.free cov.pixels
   true
+
+
+## ── Cover Rejection, Misses, Atomic Cache Storage & Online Cover Providers ──
+## Matches Original Rust Kog (`crates/kog-audio/src/cover_art.rs`) end-to-end.
+## All network & disk functions here are thread-safe (zero shared global mut state)
+## and designed to run on background worker threads off the UI thread.
+
+const MAX_COVER_BYTES: i64 = 8388608
+const MAX_SEARCH_BYTES: i64 = 524288
+const MAX_BOX_ART_INDEX_BYTES: i64 = 8388608
+const REJECTED_COVERS_FILE: String = "rejected-covers.txt"
+const COVER_CHANGES_FILE: String = "cover-changes.txt"
+const LIBRETRO_THUMBNAILS: String = "https://thumbnails.libretro.com"
+
+struct CoverCandidate
+  kind: String
+  source: String
+  title: String
+  url: String
+
+def fnv1a64_u8 bs:Array[u8] -> i64
+  mut h = _fnv1a64_init ()
+  mut i: i64 = 0
+  n = bs.length
+  while i < n
+    h = _fnv1a64_byte h (bs[i] as i64)
+    i += 1
+  h
+
+def image_hash_u8 bs:Array[u8] -> String
+  hex16_u64 (fnv1a64_u8 bs)
+
+def sniff_image_kind_u8 bs:Array[u8] -> String
+  n = bs.length
+  if n >= 3 and (bs[0] as i64) == 255 and (bs[1] as i64) == 216 and (bs[2] as i64) == 255
+    return "jpg"
+  if n >= 8 and (bs[0] as i64) == 137 and (bs[1] as i64) == 80 and (bs[2] as i64) == 78 and (bs[3] as i64) == 71 and (bs[4] as i64) == 13 and (bs[5] as i64) == 10 and (bs[6] as i64) == 26 and (bs[7] as i64) == 10
+    return "png"
+  ""
+
+def _read_bytes_or_empty path:String -> Array[u8]
+  mut empty: Array[u8] = []
+  if path.is_empty or not (fs.path_exists path)
+    return empty
+  match fs.read_bytes path
+    Ok bs -> bs
+    Err _ -> empty
+
+def _bytes_equal a:Array[u8] b:Array[u8] -> bool
+  if a.length != b.length
+    return false
+  mut i: i64 = 0
+  while i < a.length
+    if a[i] != b[i]
+      return false
+    i += 1
+  true
+
+def _is_cache_list_name name:String -> bool
+  name == REJECTED_COVERS_FILE or name == COVER_CHANGES_FILE
+
+def _append_line path:String line:String -> bool
+  mut existing = ""
+  if fs.path_exists path
+    existing = (fs.read_text path) ?? ""
+  out = "${existing}${line}\n"
+  match fs.write_text path out
+    Ok _ -> true
+    Err _ -> false
+
+def is_rejected covers_dir:String bs:Array[u8] -> bool
+  if covers_dir.is_empty or bs.is_empty
+    return false
+  rp = "${covers_dir}/${REJECTED_COVERS_FILE}"
+  if not (fs.path_exists rp)
+    return false
+  h = image_hash_u8 bs
+  raw = (fs.read_text rp) ?? ""
+  for ln in str_split raw "\n"
+    if ln.trim == h
+      return true
+  false
+
+def is_rejected_file covers_dir:String path:String -> bool
+  if covers_dir.is_empty or path.is_empty
+    return false
+  rp = "${covers_dir}/${REJECTED_COVERS_FILE}"
+  if not (fs.path_exists rp)
+    return false
+  bs = _read_bytes_or_empty path
+  if bs.is_empty
+    return false
+  is_rejected covers_dir bs
+
+def note_cover_change covers_dir:String replaced_hash:String -> ()
+  if covers_dir.is_empty
+    return ()
+  _ = fs.mkdir_p covers_dir
+  ln = if replaced_hash.is_empty then "-" else replaced_hash
+  _ = _append_line "${covers_dir}/${COVER_CHANGES_FILE}" ln
+
+def sweep_rejected_copies covers_dir:String bs:Array[u8] -> ()
+  if covers_dir.is_empty or bs.is_empty or not (fs.path_exists covers_dir)
+    return ()
+  target_len = bs.length
+  for nm in fs.list_dir covers_dir
+    if _is_cache_list_name nm or nm.starts_with "."
+      continue
+    fp = "${covers_dir}/${nm}"
+    if fs_is_dir fp
+      continue
+    if (fs.file_size fp) != target_len
+      continue
+    fbs = _read_bytes_or_empty fp
+    if _bytes_equal fbs bs
+      _ = fs.remove_file fp
+
+## Fast O(1) rejection (no directory scan): appends hash to rejected-covers.txt and cover-changes.txt,
+## and deletes shown_path (if inside covers_dir) plus known key/album_key cache files.
+def reject_cached_cover_fast covers_dir:String shown_path:String key:String album_key:String -> (bool, Array[u8])
+  mut empty: Array[u8] = []
+  fs_path = file_url_to_path shown_path
+  if covers_dir.is_empty or fs_path.is_empty or not (fs.path_exists fs_path)
+    return (false, empty)
+  bs = _read_bytes_or_empty fs_path
+  if bs.is_empty
+    return (false, empty)
+  _ = fs.mkdir_p covers_dir
+  h = image_hash_u8 bs
+  mut already = false
+  rp = "${covers_dir}/${REJECTED_COVERS_FILE}"
+  if fs.path_exists rp
+    raw = (fs.read_text rp) ?? ""
+    for ln in str_split raw "\n"
+      if ln.trim == h
+        already = true
+        break
+  if not already
+    if not (_append_line rp h)
+      return (false, empty)
+  if (_path_is_inside_dir fs_path covers_dir) and (fs.path_exists fs_path)
+    _ = fs.remove_file fs_path
+  for k in [album_key, key]
+    if k.is_empty
+      continue
+    for ext in ["jpg", "png"]
+      kp = "${covers_dir}/${k}.${ext}"
+      if fs.path_exists kp and (fs.file_size kp) == bs.length
+        kbs = _read_bytes_or_empty kp
+        if _bytes_equal kbs bs
+          _ = fs.remove_file kp
+  note_cover_change covers_dir h
+  (true, bs)
+
+def reject_cover covers_dir:String bs:Array[u8] -> bool
+  if covers_dir.is_empty or bs.is_empty
+    return false
+  _ = fs.mkdir_p covers_dir
+  h = image_hash_u8 bs
+  mut already = false
+  rp = "${covers_dir}/${REJECTED_COVERS_FILE}"
+  if fs.path_exists rp
+    raw = (fs.read_text rp) ?? ""
+    for ln in str_split raw "\n"
+      if ln.trim == h
+        already = true
+        break
+  mut ok = true
+  if not already
+    ok = _append_line rp h
+  sweep_rejected_copies covers_dir bs
+  note_cover_change covers_dir h
+  ok
+
+def _path_is_inside_dir path:String dir:String -> bool
+  if path.is_empty or dir.is_empty
+    return false
+  mut d = dir
+  while d.length > 1 and d.ends_with "/"
+    d = d[0:(d.length - 1)]
+  path.starts_with "${d}/"
+
+## Marks a shown cover as wrong: records its hash in rejected-covers.txt and removes
+## all matching cached copies inside covers_dir (never deleting user files outside covers_dir).
+def reject_cached_cover covers_dir:String shown_path:String -> bool
+  fs_path = file_url_to_path shown_path
+  if fs_path.is_empty or not (fs.path_exists fs_path)
+    return false
+  bs = _read_bytes_or_empty fs_path
+  if bs.is_empty
+    return false
+  if not (reject_cover covers_dir bs)
+    return false
+  if (_path_is_inside_dir fs_path covers_dir) and (fs.path_exists fs_path)
+    _ = fs.remove_file fs_path
+  true
+
+def unreject_cover covers_dir:String bs:Array[u8] -> ()
+  if covers_dir.is_empty or bs.is_empty
+    return ()
+  rp = "${covers_dir}/${REJECTED_COVERS_FILE}"
+  if not (fs.path_exists rp)
+    return ()
+  h = image_hash_u8 bs
+  raw = (fs.read_text rp) ?? ""
+  mut kept: Array[String] = []
+  for ln in str_split raw "\n"
+    t = ln.trim
+    if not t.is_empty and t != h
+      kept.push t
+  mut out = ""
+  for k in kept
+    out += "${k}\n"
+  _ = fs.write_text rp out
+
+def _miss_path covers_dir:String key:String -> String
+  "${covers_dir}/${key}.miss"
+
+def record_miss covers_dir:String key:String -> ()
+  if covers_dir.is_empty or key.is_empty
+    return ()
+  _ = fs.mkdir_p covers_dir
+  _ = fs.write_text (_miss_path covers_dir key) ""
+
+def clear_miss covers_dir:String key:String -> ()
+  if covers_dir.is_empty or key.is_empty
+    return ()
+  mp = _miss_path covers_dir key
+  if fs.path_exists mp
+    _ = fs.remove_file mp
+
+def has_miss covers_dir:String key:String -> bool
+  if covers_dir.is_empty or key.is_empty
+    return false
+  fs.path_exists (_miss_path covers_dir key)
+
+def store_cache covers_dir:String key:String bs:Array[u8] -> String
+  if covers_dir.is_empty or key.is_empty or bs.is_empty
+    return ""
+  ext = sniff_image_kind_u8 bs
+  if ext.is_empty
+    return ""
+  if is_rejected covers_dir bs
+    return ""
+  _ = fs.mkdir_p covers_dir
+  dst = "${covers_dir}/${key}.${ext}"
+  ## Remove stale sibling extension (.jpg vs .png) for the same key so lookup is unambiguous
+  other_ext = if ext == "jpg" then "png" else "jpg"
+  other_p = "${covers_dir}/${key}.${other_ext}"
+  if fs.path_exists other_p
+    _ = fs.remove_file other_p
+  tmp = "${covers_dir}/.${key}.${os_monotonic_ms ()}.tmp"
+  match fs.write_bytes tmp bs
+    Ok _ ->
+      match fs.rename tmp dst
+        Ok _ -> dst
+        Err _ ->
+          _ = fs.remove_file tmp
+          ""
+    Err _ ->
+      _ = fs.remove_file tmp
+      ""
+
+def fallback_album track_path:String album:String -> String
+  _fallback_album track_path album
+
+def album_cache_key track_path:String tagged_album:String -> String
+  dp = _disk_path track_path
+  dir = _parent_dir dp
+  is_game = is_game_audio_path track_path
+  _cache_key_parts (if is_game then "album-game-v2" else "album") dir tagged_album.trim true
+
+def track_cache_key artist:String tagged_album:String lookup_album:String track_path:String -> (String, bool)
+  dp = _disk_path track_path
+  if artist.trim.is_empty and tagged_album.trim.is_empty
+    return (_cache_key_parts "" "${lookup_album} " " ${dp}" true, false)
+  if is_game_audio_path track_path
+    return (_cache_key_parts "" "game-v2 " " ${lookup_album}" true, true)
+  (cache_key artist lookup_album, true)
+
+## ── Title Normalization, Game Platforms & Libretro Box Art Matching ──
+
+def album_lookup_name album:String -> String
+  t = album.trim
+  pairs = [(" (", ")"), (" [", "]")]
+  for pair in pairs
+    open_s = pair.0
+    close_s = pair.1
+    if t.ends_with close_s
+      mut last_i: i64 = -1
+      mut pos: i64 = 0
+      while pos < t.length
+        found_i = t[pos:].index_of open_s
+        if found_i < 0
+          break
+        last_i = pos + found_i
+        pos = last_i + 1
+      if last_i > 0
+        title = t[0:last_i]
+        inner = t[(last_i + open_s.length):(t.length - 1)].trim.to_ascii_lower
+        mut rest = ""
+        if inner.starts_with "disc"
+          rest = inner[4:].trim
+        elif inner.starts_with "cd"
+          rest = inner[2:].trim
+        if not rest.is_empty
+          b0 = str_byte_at rest 0
+          if b0 >= 48 and b0 <= 57
+            return title.trim
+  t
+
+def without_tag_groups title:String -> String
+  mut base = title.trim
+  while base.length > 0 and ((base.ends_with ")") or (base.ends_with "]"))
+    mut last_open: i64 = -1
+    mut i: i64 = 0
+    while i < base.length
+      b = str_byte_at base i
+      if b == 40 or b == 91
+        last_open = i
+      i += 1
+    if last_open <= 0
+      break
+    base = base[0:last_open].trim
+  base
+
+def _vgm_u32_le bs:Array[u8] off:i64 -> i64
+  if off + 4 > bs.length
+    return 0
+  (bs[off] as i64) + ((bs[off + 1] as i64) * 256) + ((bs[off + 2] as i64) * 65536) + ((bs[off + 3] as i64) * 16777216)
+
+def _vgm_header_platforms bs:Array[u8] -> Array[String]
+  mut empty: Array[String] = []
+  if bs.length < 64
+    return empty
+  if (bs[0] as i64) != 86 or (bs[1] as i64) != 103 or (bs[2] as i64) != 109 or (bs[3] as i64) != 32
+    return empty
+  ver = _vgm_u32_le bs 8
+  off34 = _vgm_u32_le bs 52
+  data_start = if off34 == 0 then 64 else (if ver >= 336 then 52 + off34 else 64)
+  clocks = [12, 16, 44, 48, 56, 64, 68, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108, 112, 116, 128, 132, 136, 140, 144, 152, 156, 160, 164, 168, 172, 176, 180, 192, 196, 200, 204, 208, 216, 220, 224]
+  mut others: Array[i64] = []
+  for off in clocks
+    if off != 12 and off != 16 and off + 4 <= data_start
+      if ((_vgm_u32_le bs off) & 1073741823) != 0
+        others.push off
+  c_nes = 132 + 4 <= data_start and ((_vgm_u32_le bs 132) & 1073741823) != 0
+  c_gb = 128 + 4 <= data_start and ((_vgm_u32_le bs 128) & 1073741823) != 0
+  c_pce = 164 + 4 <= data_start and ((_vgm_u32_le bs 164) & 1073741823) != 0
+  c_ws = 192 + 4 <= data_start and ((_vgm_u32_le bs 192) & 1073741823) != 0
+  c_vb = 196 + 4 <= data_start and ((_vgm_u32_le bs 196) & 1073741823) != 0
+  c_sn_raw = if 12 + 4 <= data_start then _vgm_u32_le bs 12 else 0
+  c_sn = (c_sn_raw & 1073741823) != 0
+  c_ym2413 = 16 + 4 <= data_start and ((_vgm_u32_le bs 16) & 1073741823) != 0
+  c_ay = 116 + 4 <= data_start and ((_vgm_u32_le bs 116) & 1073741823) != 0
+  c_32x = 112 + 4 <= data_start and ((_vgm_u32_le bs 112) & 1073741823) != 0
+  c_mcd = 108 + 4 <= data_start and ((_vgm_u32_le bs 108) & 1073741823) != 0
+  if c_nes
+    return ["Nintendo - Nintendo Entertainment System", "Nintendo - Family Computer Disk System"]
+  if c_gb
+    return ["Nintendo - Game Boy", "Nintendo - Game Boy Color"]
+  if c_pce
+    return ["NEC - PC Engine - TurboGrafx 16", "NEC - PC Engine CD - TurboGrafx-CD"]
+  if c_ws
+    return ["Bandai - WonderSwan", "Bandai - WonderSwan Color"]
+  if c_vb
+    return ["Nintendo - Virtual Boy"]
+  if c_sn and (c_sn_raw & 2147483648) != 0 and others.is_empty
+    return ["SNK - Neo Geo Pocket", "SNK - Neo Geo Pocket Color"]
+  mut only_sega = not others.is_empty
+  for o in others
+    if o != 44 and o != 108 and o != 112
+      only_sega = false
+  if only_sega
+    if c_32x
+      return ["Sega - 32X", "Sega - Mega Drive - Genesis"]
+    if c_mcd
+      return ["Sega - Mega-CD - Sega CD", "Sega - Mega Drive - Genesis"]
+    return ["Sega - Mega Drive - Genesis"]
+  if c_sn and others.is_empty
+    return ["Sega - Master System - Mark III", "Sega - Game Gear", "Sega - SG-1000"]
+  mut only_msx = true
+  for o in others
+    if o != 116 and o != 156
+      only_msx = false
+  if (c_ay or c_ym2413) and (not c_sn) and only_msx
+    return ["Microsoft - MSX", "Microsoft - MSX2"]
+  ["MAME"]
+
+def game_platforms track_path:String -> Array[String]
+  mut ext = _entry_ext_lower track_path
+  if ext.is_empty
+    ext = _file_ext_lower track_path
+  if ext == "nsf" or ext == "nsfe"
+    return ["Nintendo - Nintendo Entertainment System"]
+  if ext == "spc" or ext == "rsn"
+    return ["Nintendo - Super Nintendo Entertainment System"]
+  if ext == "gbs"
+    return ["Nintendo - Game Boy", "Nintendo - Game Boy Color"]
+  if ext == "gsf" or ext == "minigsf"
+    return ["Nintendo - Game Boy Advance"]
+  if ext == "2sf" or ext == "mini2sf" or ext == "ncsf" or ext == "minincsf"
+    return ["Nintendo - Nintendo DS"]
+  if ext == "usf" or ext == "miniusf"
+    return ["Nintendo - Nintendo 64"]
+  if ext == "psf" or ext == "minipsf"
+    return ["Sony - PlayStation"]
+  if ext == "psf2" or ext == "minipsf2"
+    return ["Sony - PlayStation 2"]
+  if ext == "ssf" or ext == "minissf"
+    return ["Sega - Saturn"]
+  if ext == "dsf" or ext == "minidsf"
+    return ["Sega - Dreamcast"]
+  if ext == "hes"
+    return ["NEC - PC Engine - TurboGrafx 16"]
+  if ext == "sid" or ext == "psid" or ext == "rsid"
+    return ["Commodore - 64"]
+  if ext == "kss"
+    return ["Microsoft - MSX", "Microsoft - MSX2"]
+  if ext == "vgm" or ext == "vgz" or ext == "gym"
+    dp = _disk_path track_path
+    if ext == "vgm" and (fs.path_exists dp)
+      hdr = _read_bytes_or_empty dp
+      vp = _vgm_header_platforms hdr
+      if not vp.is_empty
+        return vp
+    return ["Sega - Mega Drive - Genesis", "Sega - Master System - Mark III", "Sega - Game Gear"]
+  mut empty: Array[String] = []
+  empty
+
+def _libretro_sanitize name:String -> String
+  mut out = ""
+  mut i: i64 = 0
+  while i < name.length
+    b = str_byte_at name i
+    ## & * / : ` < > ? \ | "
+    if b == 38 or b == 42 or b == 47 or b == 58 or b == 96 or b == 60 or b == 62 or b == 63 or b == 92 or b == 124 or b == 34
+      out += "_"
+    else
+      out += str_from_byte b
+    i += 1
+  out
+
+def box_art_url platform:String name:String -> String
+  "${LIBRETRO_THUMBNAILS}/${path_encode platform}/Named_Boxarts/${path_encode name}.png"
+
+def box_art_index_url platform:String -> String
+  "${LIBRETRO_THUMBNAILS}/${path_encode platform}/Named_Boxarts/?F=0"
+
+def game_box_art_urls game:String platforms:Array[String] -> Array[String]
+  mut urls: Array[String] = []
+  if platforms.is_empty
+    return urls
+  base = without_tag_groups (album_lookup_name game)
+  if base.is_empty
+    return urls
+  mut titles: Array[String] = [base]
+  if base.starts_with "The "
+    titles.push "${base[4:]}, The"
+  if base.contains ": "
+    titles.push (base.replace ": " " - ")
+  regions = ["", " (USA)", " (World)", " (USA, Europe)", " (Europe)", " (Japan)"]
+  for plat in platforms
+    for t in titles
+      for reg in regions
+        nm = _libretro_sanitize "${t}${reg}"
+        urls.push (box_art_url plat nm)
+  urls
+
+def _roman_to_num w:String -> String
+  if w == "i"
+    return "1"
+  if w == "ii"
+    return "2"
+  if w == "iii"
+    return "3"
+  if w == "iv"
+    return "4"
+  if w == "v"
+    return "5"
+  if w == "vi"
+    return "6"
+  if w == "vii"
+    return "7"
+  if w == "viii"
+    return "8"
+  if w == "ix"
+    return "9"
+  if w == "x"
+    return "10"
+  if w == "xi"
+    return "11"
+  if w == "xii"
+    return "12"
+  if w == "xiii"
+    return "13"
+  if w == "xiv"
+    return "14"
+  if w == "xv"
+    return "15"
+  w
+
+def game_title_words title:String -> String
+  base = (without_tag_groups title).to_ascii_lower.replace "&" " and "
+  mut words: Array[String] = []
+  mut cur = ""
+  mut i: i64 = 0
+  while i < base.length
+    b = str_byte_at base i
+    if (_is_alnum_ascii b) or b >= 128
+      cur += str_from_byte b
+    elif not cur.is_empty
+      words.push (_roman_to_num cur)
+      cur = ""
+    i += 1
+  if not cur.is_empty
+    words.push (_roman_to_num cur)
+  mut start: i64 = 0
+  mut end_i: i64 = words.length
+  if start < end_i and words[start] == "the"
+    start += 1
+  if start < end_i and words[end_i - 1] == "the"
+    end_i -= 1
+  mut out = ""
+  mut k = start
+  while k < end_i
+    if not out.is_empty
+      out += " "
+    out += words[k]
+    k += 1
+  out
+
+def parse_box_art_index html:String -> Array[String]
+  mut names: Array[String] = []
+  mut pos: i64 = 0
+  n = html.length
+  while pos < n
+    hi = html[pos:].index_of "href=\""
+    if hi < 0
+      break
+    s = pos + hi + 6
+    qi = html[s:].index_of "\""
+    if qi < 0
+      break
+    raw_name = html[s:(s + qi)]
+    pos = s + qi + 1
+    if raw_name.ends_with ".png" and not (raw_name.contains "/")
+      stem = raw_name[0:(raw_name.length - 4)]
+      names.push (percent_decode stem)
+  names
+
+def _is_little_word w:String -> bool
+  w == "of" or w == "the" or w == "a" or w == "an" or w == "and" or w == "in" or w == "to" or w == "on"
+
+def _significant_words s:String -> Array[String]
+  mut out: Array[String] = []
+  for w in str_split s " "
+    if not w.is_empty and not (_is_little_word w)
+      out.push w
+  out
+
+def _box_art_rank name:String -> i64
+  low = name.to_ascii_lower
+  mut score: i64 = 0
+  if (low.contains "[b") or (low.contains "[h") or (low.contains "(beta") or (low.contains "(proto") or (low.contains "(hack") or (low.contains "bootleg")
+    score += 100000
+  if not ((low.contains "(usa") or (low.contains "(world"))
+    score += 10000
+  score + name.length
+
+def box_art_matches game:String names:Array[String] max_n:i64=8 -> Array[String]
+  wanted = game_title_words (album_lookup_name game)
+  if wanted.is_empty
+    mut empty: Array[String] = []
+    return empty
+  mut exact: Array[String] = []
+  mut main_t: Array[String] = []
+  mut close_names: Array[String] = []
+  mut close_scores: Array[f64] = []
+  w_sig = _significant_words wanted
+  needed = if w_sig.length < 2 then w_sig.length else 2
+  for nm in names
+    nw = game_title_words nm
+    if nw == wanted
+      exact.push nm
+    else
+      t_clean = without_tag_groups nm
+      mut cut = t_clean.length
+      ci = t_clean.index_of ":"
+      if ci >= 0 and ci < cut
+        cut = ci
+      ui = t_clean.index_of "_"
+      if ui >= 0 and ui < cut
+        cut = ui
+      di = t_clean.index_of " - "
+      if di >= 0 and di < cut
+        cut = di
+      main_part = t_clean[0:cut]
+      if (game_title_words main_part) == wanted
+        main_t.push nm
+      elif needed > 0
+        c_sig = _significant_words nw
+        mut shared: i64 = 0
+        for sw in w_sig
+          for cw in c_sig
+            if sw == cw
+              shared += 1
+              break
+        denom = math.max_i64 1 (math.max_i64 w_sig.length c_sig.length)
+        sc = (shared as f64) / (denom as f64)
+        if shared >= needed and sc >= 0.5
+          close_names.push nm
+          close_scores.push sc
+  ## Simple selection sort by rank for exact & main_t (small lists)
+  mut out: Array[String] = []
+  mut i: i64 = 0
+  while i < exact.length
+    mut best = i
+    mut j = i + 1
+    while j < exact.length
+      if (_box_art_rank exact[j]) < (_box_art_rank exact[best])
+        best = j
+      j += 1
+    if best != i
+      tmp = exact[i]
+      exact[i] = exact[best]
+      exact[best] = tmp
+    out.push exact[i]
+    if out.length >= max_n
+      return out
+    i += 1
+  i = 0
+  while i < main_t.length
+    mut best = i
+    mut j = i + 1
+    while j < main_t.length
+      if (_box_art_rank main_t[j]) < (_box_art_rank main_t[best])
+        best = j
+      j += 1
+    if best != i
+      tmp = main_t[i]
+      main_t[i] = main_t[best]
+      main_t[best] = tmp
+    out.push main_t[i]
+    if out.length >= max_n
+      return out
+    i += 1
+  i = 0
+  while i < close_names.length
+    mut best = i
+    mut j = i + 1
+    while j < close_names.length
+      if close_scores[j] > close_scores[best] or (close_scores[j] == close_scores[best] and (_box_art_rank close_names[j]) < (_box_art_rank close_names[best]))
+        best = j
+      j += 1
+    if best != i
+      tn = close_names[i]
+      close_names[i] = close_names[best]
+      close_names[best] = tn
+      ts = close_scores[i]
+      close_scores[i] = close_scores[best]
+      close_scores[best] = ts
+    out.push close_names[i]
+    if out.length >= max_n
+      return out
+    i += 1
+  out
+
+def _normalize_alnum s:String -> String
+  low = s.to_ascii_lower
+  mut out = ""
+  mut i: i64 = 0
+  while i < low.length
+    b = str_byte_at low i
+    if (_is_alnum_ascii b) or b >= 128
+      out += str_from_byte b
+    i += 1
+  out
+
+def titles_match query_artist:String query_album:String cand_title:String cand_artist:String -> bool
+  alb = _normalize_alnum query_album
+  tit = _normalize_alnum cand_title
+  if alb.length < 3 or tit.is_empty
+    return false
+  if (not (tit.contains alb)) and (not (alb.contains tit))
+    return false
+  qa = _normalize_alnum query_artist
+  ca = _normalize_alnum cand_artist
+  if qa.length < 2 or ca.is_empty
+    return true
+  (qa.contains ca) or (ca.contains qa)
+
+def album_title_exact query_album:String cand_title:String -> bool
+  alb = _normalize_alnum query_album
+  alb.length >= 8 and alb == (_normalize_alnum cand_title)
+
+def _query_text artist:String album:String -> String
+  a = artist.trim
+  l = album.trim
+  if a.is_empty
+    return l
+  if l.is_empty
+    return a
+  "${a} ${l}"
+
+def _collapse_ws s:String -> String
+  mut out = ""
+  mut in_ws = true
+  mut i: i64 = 0
+  while i < s.length
+    b = str_byte_at s i
+    if b == 32 or b == 9 or b == 10 or b == 13
+      if not in_ws
+        out += " "
+        in_ws = true
+    else
+      out += str_from_byte b
+      in_ws = false
+    i += 1
+  out.trim
+
+def _search_title track_path:String album:String -> String
+  if (game_platforms track_path).is_empty
+    return album_lookup_name album
+  without_tag_groups (album_lookup_name album)
+
+def _image_search_query track_path:String artist:String album:String -> String
+  plats = game_platforms track_path
+  if not plats.is_empty
+    p0 = plats[0]
+    mut short_p = p0
+    mut pos: i64 = 0
+    while pos < p0.length
+      di = p0[pos:].index_of " - "
+      if di < 0
+        break
+      short_p = p0[(pos + di + 3):]
+      pos = pos + di + 3
+    return _collapse_ws "${_search_title track_path album} ${short_p} box art"
+  _collapse_ws "${artist} ${album} album cover"
+
+## ── Provider URL Builders & Response Parsers ──
+
+def deezer_search_url artist:String album:String -> String
+  "https://api.deezer.com/search/album?q=${url_encode (_query_text artist album)}&limit=5"
+
+def itunes_search_url artist:String album:String -> String
+  "https://itunes.apple.com/search?term=${url_encode (_query_text artist album)}&media=music&entity=album&limit=5"
+
+def mb_release_group_url artist:String album:String -> String
+  at = artist.trim
+  lt = album.trim
+  q = if at.is_empty then "releasegroup:\"${lt}\"" else "artist:\"${at}\" AND releasegroup:\"${lt}\""
+  "https://musicbrainz.org/ws/2/release-group/?query=${url_encode q}&fmt=json&limit=5"
+
+def mb_release_url artist:String album:String -> String
+  at = artist.trim
+  lt = album.trim
+  q = if at.is_empty then "release:\"${lt}\"" else "artist:\"${at}\" AND release:\"${lt}\""
+  "https://musicbrainz.org/ws/2/release/?query=${url_encode q}&fmt=json&limit=5"
+
+def caa_front_url mbid:String -> String
+  "https://coverartarchive.org/release-group/${mbid}/front-500"
+
+def caa_release_front_url mbid:String -> String
+  "https://coverartarchive.org/release/${mbid}/front-500"
+
+def ddg_page_url query:String -> String
+  "https://duckduckgo.com/?q=${url_encode query}&iar=images&iax=images&ia=images"
+
+def ddg_image_url query:String token:String -> String
+  "https://duckduckgo.com/i.js?q=${url_encode query}&vqd=${url_encode token}&p=1"
+
+def ddg_token page:String -> String
+  markers = [("vqd=\"", "\""), ("vqd='", "'")]
+  for m in markers
+    idx = page.index_of m.0
+    if idx >= 0
+      rest = page[(idx + m.0.length):]
+      end_i = rest.index_of m.1
+      if end_i > 0 and end_i <= 128
+        return rest[0:end_i]
+  ""
+
+def parse_ddg_images raw_json:String -> Array[(String, String)]
+  mut out: Array[(String, String)] = []
+  if raw_json.is_empty
+    return out
+  root = json.parse raw_json
+  for r in root.arr "results"
+    img = r.s "image"
+    if (img.starts_with "https://") or (img.starts_with "http://")
+      tit = r.s "title"
+      prox = "https://external-content.duckduckgo.com/iu/?u=${url_encode img}&f=1"
+      out.push (tit, prox)
+  out
+
+## ── Native libcurl HTTP Fetch Helpers (Thread-Safe, Off UI Thread) ──
+
+def fetch_url_bytes url:String max_bytes:i64=MAX_COVER_BYTES timeout_ms:i64=12000 -> Array[u8]
+  mut empty: Array[u8] = []
+  if url.is_empty
+    return empty
+  mut opts = http_client.default_options timeout_ms
+  opts.connect_timeout_ms = 6000
+  opts.user_agent = "Kog/0.1 (https://github.com/ben/Kog)"
+  opts.http_status_as_error = false
+  mut empty_body: Array[u8] = []
+  mut hdrs: Array[String] = ["Accept: application/json, image/*, */*;q=0.8"]
+  resp = http_client.request_bytes "GET" url empty_body hdrs opts
+  if resp.status < 200 or resp.status >= 300
+    return empty
+  if resp.body_bytes.is_empty or resp.body_bytes.length > max_bytes
+    return empty
+  resp.body_bytes
+
+def fetch_url_text url:String max_bytes:i64=MAX_SEARCH_BYTES timeout_ms:i64=10000 -> String
+  if url.is_empty
+    return ""
+  mut opts = http_client.default_options timeout_ms
+  opts.connect_timeout_ms = 6000
+  opts.user_agent = "Kog/0.1 (https://github.com/ben/Kog)"
+  opts.http_status_as_error = false
+  mut empty_body: Array[u8] = []
+  mut hdrs: Array[String] = ["Accept: application/json, text/html, */*;q=0.8"]
+  resp = http_client.request_bytes "GET" url empty_body hdrs opts
+  if resp.status < 200 or resp.status >= 300
+    return ""
+  if resp.body.is_empty or resp.body.length > max_bytes
+    return ""
+  resp.body
+
+def _try_fetch_and_store url:String covers_dir:String key:String album_key:String -> String
+  bs = fetch_url_bytes url MAX_COVER_BYTES 12000
+  if bs.is_empty
+    return ""
+  if (sniff_image_kind_u8 bs).is_empty
+    return ""
+  if is_rejected covers_dir bs
+    return ""
+  if not album_key.is_empty and album_key != key
+    _ = store_cache covers_dir album_key bs
+  store_cache covers_dir key bs
+
+def _ddg_search_urls track_path:String artist:String album:String -> Array[String]
+  mut urls: Array[String] = []
+  q = _image_search_query track_path artist album
+  if q.is_empty
+    return urls
+  page = fetch_url_text (ddg_page_url q) MAX_SEARCH_BYTES 8000
+  tok = ddg_token page
+  if tok.is_empty
+    return urls
+  txt = fetch_url_text (ddg_image_url q tok) MAX_SEARCH_BYTES 8000
+  imgs = parse_ddg_images txt
+  is_g = not (game_platforms track_path).is_empty
+  lkp = _search_title track_path album
+  mut matched: i64 = 0
+  for pair in imgs
+    if matched < 3 and (titles_match (if is_g then "" else artist) lkp pair.0 "")
+      urls.push pair.1
+      matched += 1
+  mut k: i64 = 0
+  while k < imgs.length and k < 3
+    u = imgs[k].1
+    mut seen = false
+    for ex in urls
+      if ex == u
+        seen = true
+        break
+    if not seen
+      urls.push u
+    k += 1
+  urls
+
+## Online cover art search with progress reporting (`progress_fn source frac`).
+## Automatically skips any previously rejected cover image hashes and tries the next provider/result.
+def download_cover_online track_path:String artist:String tagged_album:String covers_dir:String progress_fn:(fn (String, f64) -> ()) -> String
+  lookup_alb = fallback_album track_path tagged_album
+  if lookup_alb.is_empty
+    return ""
+  (key, may_dl) = track_cache_key artist tagged_album lookup_alb track_path
+  if not may_dl
+    return ""
+  alb_key = if tagged_album.trim.is_empty then "" else (album_cache_key track_path tagged_album)
+  plats = game_platforms track_path
+  is_game = not plats.is_empty
+  lkp_name = album_lookup_name lookup_alb
+
+  ## 1. Game music: Libretro thumbnails (direct guessed URLs, then platform directory listing, then DDG box art)
+  if is_game
+    progress_fn "Libretro Box Art" 0.12
+    gurls = game_box_art_urls lookup_alb plats
+    mut gi: i64 = 0
+    while gi < gurls.length and gi < 18
+      got = _try_fetch_and_store gurls[gi] covers_dir key alb_key
+      if not got.is_empty
+        return got
+      gi += 1
+    progress_fn "Libretro Box Art" 0.28
+    for plat in plats
+      html = fetch_url_text (box_art_index_url plat) MAX_BOX_ART_INDEX_BYTES 12000
+      if not html.is_empty
+        names = parse_box_art_index html
+        matches = box_art_matches lookup_alb names 4
+        for nm in matches
+          got = _try_fetch_and_store (box_art_url plat nm) covers_dir key alb_key
+          if not got.is_empty
+            return got
+    progress_fn "Image search" 0.42
+    for u in _ddg_search_urls track_path artist lookup_alb
+      got = _try_fetch_and_store u covers_dir key alb_key
+      if not got.is_empty
+        return got
+
+  ## 2. Deezer album search (try all matching entries so a rejected cover falls through!)
+  progress_fn "Deezer" (if is_game then 0.55 else 0.22)
+  dz_txt = fetch_url_text (deezer_search_url artist lkp_name) MAX_SEARCH_BYTES 9000
+  if not dz_txt.is_empty
+    dz = json.parse dz_txt
+    for entry in dz.arr "data"
+      cov = entry.s "cover_xl"
+      tit = entry.s "title"
+      art_obj = entry.get "artist"
+      m_art = art_obj.s "name"
+      if not cov.is_empty and (titles_match artist lkp_name tit m_art)
+        got = _try_fetch_and_store cov covers_dir key alb_key
+        if not got.is_empty
+          return got
+
+  ## 3. Apple Music / iTunes album search (try all matching entries!)
+  progress_fn "Apple Music" (if is_game then 0.70 else 0.45)
+  it_txt = fetch_url_text (itunes_search_url artist lkp_name) MAX_SEARCH_BYTES 9000
+  if not it_txt.is_empty
+    it = json.parse it_txt
+    for entry in it.arr "results"
+      raw_u = entry.s "artworkUrl100"
+      cov = raw_u.replace "100x100bb" "600x600bb"
+      tit = entry.s "collectionName"
+      m_art = entry.s "artistName"
+      if not cov.is_empty and (titles_match artist lkp_name tit m_art)
+        got = _try_fetch_and_store cov covers_dir key alb_key
+        if not got.is_empty
+          return got
+
+  ## 4. MusicBrainz + Cover Art Archive (release-group, then release)
+  progress_fn "MusicBrainz" (if is_game then 0.85 else 0.68)
+  mb_rg = fetch_url_text (mb_release_group_url artist lkp_name) MAX_SEARCH_BYTES 10000
+  if not mb_rg.is_empty
+    rg = json.parse mb_rg
+    for entry in rg.arr "release-groups"
+      mbid = entry.s "id"
+      tit = entry.s "title"
+      ac = entry.arr "artist-credit"
+      m_art = if ac.length > 0 then (ac[0].s "name") else ""
+      if not mbid.is_empty and (titles_match artist lkp_name tit m_art)
+        got = _try_fetch_and_store (caa_front_url mbid) covers_dir key alb_key
+        if not got.is_empty
+          return got
+
+  sync.sleep_ms 1100
+  mut mb_artists: Array[String] = []
+  if artist.trim.is_empty
+    mb_artists.push ""
+  else
+    mb_artists.push artist
+    mb_artists.push ""
+  for qa in mb_artists
+    mb_rel = fetch_url_text (mb_release_url qa lkp_name) MAX_SEARCH_BYTES 10000
+    if not mb_rel.is_empty
+      rel = json.parse mb_rel
+      for entry in rel.arr "releases"
+        mbid = entry.s "id"
+        tit = entry.s "title"
+        ac = entry.arr "artist-credit"
+        m_art = if ac.length > 0 then (ac[0].s "name") else ""
+        ok_m = if qa.is_empty then (album_title_exact lkp_name tit) else (titles_match qa lkp_name tit m_art)
+        if ok_m and not mbid.is_empty
+          got = _try_fetch_and_store (caa_release_front_url mbid) covers_dir key alb_key
+          if not got.is_empty
+            return got
+    sync.sleep_ms 1100
+
+  ## 5. Last resort for music albums: DuckDuckGo image search
+  if not is_game
+    progress_fn "Image search" 0.88
+    for u in _ddg_search_urls track_path artist lookup_alb
+      got = _try_fetch_and_store u covers_dir key alb_key
+      if not got.is_empty
+        return got
+
+  record_miss covers_dir key
+  ""
+
+def _ddg_candidates kind:String query:String -> Array[CoverCandidate]
+  mut out: Array[CoverCandidate] = []
+  q = _collapse_ws query
+  if q.is_empty
+    return out
+  page = fetch_url_text (ddg_page_url q) MAX_SEARCH_BYTES 8000
+  tok = ddg_token page
+  if tok.is_empty
+    return out
+  txt = fetch_url_text (ddg_image_url q tok) MAX_SEARCH_BYTES 8000
+  imgs = parse_ddg_images txt
+  mut i: i64 = 0
+  while i < imgs.length and i < 12
+    out.push (CoverCandidate { kind: kind, source: "Image search", title: imgs[i].0, url: imgs[i].1 })
+    i += 1
+  out
+
+## Lists candidate covers for both Game and Music tabs (matching Rust `cover_art::cover_candidates`).
+## Returns JSON: `{"game": <bool>, "candidates": [{"kind":..., "source":..., "title":..., "url":...}, ...]}`.
+def find_cover_candidates_json track_path:String artist:String album:String -> String
+  plats = game_platforms track_path
+  is_game = not plats.is_empty
+  lookup_alb = fallback_album track_path album
+  lkp = album_lookup_name lookup_alb
+  mut cands: Array[CoverCandidate] = []
+  mut seen: Dict[String, bool] = Dict.new ()
+
+  ## Game candidates: Libretro box art + DDG game box art
+  mut game_box_count: i64 = 0
+  for plat in plats
+    html = fetch_url_text (box_art_index_url plat) MAX_BOX_ART_INDEX_BYTES 12000
+    if not html.is_empty
+      names = parse_box_art_index html
+      matches = box_art_matches lookup_alb names 8
+      for nm in matches
+        u = box_art_url plat nm
+        k = "game|${u}"
+        if not (seen.contains k)
+          seen[k] = true
+          cands.push (CoverCandidate { kind: "game", source: "Box art", title: nm, url: u })
+          game_box_count += 1
+  if game_box_count == 0 and not plats.is_empty
+    gurls = game_box_art_urls lookup_alb plats
+    mut gi: i64 = 0
+    while gi < gurls.length and gi < 12
+      bs = fetch_url_bytes gurls[gi] MAX_COVER_BYTES 5000
+      if not (sniff_image_kind_u8 bs).is_empty
+        u = gurls[gi]
+        k = "game|${u}"
+        if not (seen.contains k)
+          seen[k] = true
+          mut ttl = fs.basename u
+          if ttl.ends_with ".png"
+            ttl = ttl[0:(ttl.length - 4)]
+          cands.push (CoverCandidate { kind: "game", source: "Box art", title: (percent_decode ttl), url: u })
+      gi += 1
+  g_title = without_tag_groups lkp
+  g_query = if not plats.is_empty then "${g_title} ${plats[0]} box art" else "${g_title} video game box art"
+  for c in _ddg_candidates "game" g_query
+    k = "game|${c.url}"
+    if not (seen.contains k)
+      seen[k] = true
+      cands.push c
+
+  ## Music candidates: Deezer + Apple Music + DDG album cover
+  dz_txt = fetch_url_text (deezer_search_url artist lkp) MAX_SEARCH_BYTES 9000
+  if not dz_txt.is_empty
+    dz = json.parse dz_txt
+    for entry in dz.arr "data"
+      u = entry.s "cover_xl"
+      if not u.is_empty
+        k = "music|${u}"
+        if not (seen.contains k)
+          seen[k] = true
+          by = (entry.get "artist").s "name"
+          cands.push (CoverCandidate { kind: "music", source: "Deezer", title: "${entry.s "title"} – ${by}", url: u })
+  it_txt = fetch_url_text (itunes_search_url artist lkp) MAX_SEARCH_BYTES 9000
+  if not it_txt.is_empty
+    it = json.parse it_txt
+    for entry in it.arr "results"
+      raw_u = entry.s "artworkUrl100"
+      u = raw_u.replace "100x100bb" "600x600bb"
+      if not u.is_empty
+        k = "music|${u}"
+        if not (seen.contains k)
+          seen[k] = true
+          cands.push (CoverCandidate { kind: "music", source: "Apple Music", title: "${entry.s "collectionName"} – ${entry.s "artistName"}", url: u })
+  for c in _ddg_candidates "music" "${artist} ${lkp} album cover"
+    k = "music|${c.url}"
+    if not (seen.contains k)
+      seen[k] = true
+      cands.push c
+
+  mut arr: Array[json.Json] = []
+  for c in cands
+    arr.push (json.from_entries [
+      ("kind", json.from_str c.kind),
+      ("source", json.from_str c.source),
+      ("title", json.from_str c.title),
+      ("url", json.from_str c.url)
+    ])
+  json.stringify (json.from_entries [
+    ("game", json.from_bool is_game),
+    ("candidates", json.from_array arr)
+  ])
+
+## Downloads a user-chosen cover URL, unrejects it if needed, replaces both album_key and key,
+## records cover changes, and returns `(stored_path, replaced_paths)`.
+def download_and_store_chosen_cover url:String track_path:String artist:String tagged_album:String covers_dir:String -> (String, Array[String])
+  mut evict: Array[String] = []
+  bs = fetch_url_bytes url MAX_COVER_BYTES 15000
+  if bs.is_empty or (sniff_image_kind_u8 bs).is_empty
+    return ("", evict)
+  unreject_cover covers_dir bs
+  lookup_alb = fallback_album track_path tagged_album
+  (key, _) = track_cache_key artist tagged_album lookup_alb track_path
+  alb_key = album_cache_key track_path tagged_album
+  mut replaced_hashes: Array[String] = []
+  keys = [alb_key, key]
+  for k in keys
+    if k.is_empty
+      continue
+    for ext in ["jpg", "png"]
+      p = "${covers_dir}/${k}.${ext}"
+      if fs.path_exists p
+        evict.push p
+        old_bs = _read_bytes_or_empty p
+        if not old_bs.is_empty and not (_bytes_equal old_bs bs)
+          oh = image_hash_u8 old_bs
+          mut dup = false
+          for rh in replaced_hashes
+            if rh == oh
+              dup = true
+              break
+          if not dup
+            replaced_hashes.push oh
+        _ = fs.remove_file p
+  clear_miss covers_dir key
+  mut stored_alb = ""
+  if not alb_key.is_empty
+    stored_alb = store_cache covers_dir alb_key bs
+    if not stored_alb.is_empty
+      evict.push stored_alb
+  stored_key = store_cache covers_dir key bs
+  if not stored_key.is_empty
+    evict.push stored_key
+  if replaced_hashes.is_empty
+    note_cover_change covers_dir ""
+  else
+    for rh in replaced_hashes
+      note_cover_change covers_dir rh
+  chosen_p = if not stored_key.is_empty then stored_key else stored_alb
+  (chosen_p, evict)

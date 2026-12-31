@@ -307,7 +307,46 @@ Item {
             cursorShape: Qt.PointingHandCursor
         }
         TapHandler {
-            onTapped: home.app.open_mix(card.mix.id, card.mix.title)
+            onTapped: {
+                if (card.mix.kind === "album" && ApplicationWindow.window
+                        && ApplicationWindow.window.openLibraryAlbum) {
+                    const songs = Array.isArray(card.mix.songs) ? card.mix.songs : []
+                    let albumName = ""
+                    for (const s of songs) {
+                        if (s && s.album && String(s.album).trim().length > 0) {
+                            albumName = String(s.album).trim()
+                            break
+                        }
+                    }
+                    if (albumName.length === 0)
+                        albumName = String(card.mix.title || "").trim()
+                    let albumArtist = String(card.mix.album_artist || card.mix.artist || "").trim()
+                    if (albumArtist.length === 0 && songs.length > 0) {
+                        let shared = ""
+                        let same = true
+                        for (const s of songs) {
+                            const a = s && s.artist ? String(s.artist).trim() : ""
+                            if (a.length === 0) {
+                                same = false
+                                break
+                            }
+                            if (shared.length === 0)
+                                shared = a
+                            else if (shared.toLowerCase() !== a.toLowerCase()) {
+                                same = false
+                                break
+                            }
+                        }
+                        if (same && shared.length > 0)
+                            albumArtist = shared
+                    }
+                    if (albumName.length > 0) {
+                        ApplicationWindow.window.openLibraryAlbum(albumName, albumArtist)
+                        return
+                    }
+                }
+                home.app.open_mix(card.mix.id, card.mix.title)
+            }
         }
 
         Rectangle {

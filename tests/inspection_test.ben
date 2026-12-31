@@ -1,0 +1,291 @@
+## End-to-End Test for Kog Channel Inspector (Keyboards, Tracker, Piano Roll, MML Score & Guide)
+## Exercises real native playback on .vgz (libvgm), .mini2sf (melonds), .mod (libopenmpt),
+## .nsf (libgme), and .sid (libsidplayfp) tracks (muted) and validates exact QML JSON contracts.
+import ffi
+import fs
+import json
+import string
+import native_audio
+import inspection
+
+def _sleep_ms ms:i64 -> ()
+  unsafe
+    libc = ffi.dlopen ""
+    fn_usleep = ffi.dlsym libc "usleep"
+    if fn_usleep != 0
+      _ = ffi.call1 fn_usleep (ms * 1000)
+
+def _test_mml_guide -> i64
+  mut fails: i64 = 0
+  raw = inspection.mml_guide_json ()
+  parsed = json.parse raw
+  if not parsed.is_array
+    print "FAIL: mml_guide_json did not parse as JSON array"
+    return 1
+  arr = parsed.items
+  print "mml_guide_json: ${arr.length} chapters (${raw.length} bytes)"
+  if arr.length != 17
+    print "FAIL: expected 17 MML guide chapters, got ${arr.length}"
+    return 1
+  mut i: i64 = 0
+  while i < arr.length
+    obj = arr[i]
+    title = if obj.has "title" then (obj.get "title").to_str else ""
+    html = if obj.has "html" then (obj.get "html").to_str else ""
+    expected_prefix = "${i + 1}. "
+    if not (title.starts_with expected_prefix)
+      print "FAIL: chapter ${i} title '${title}' missing prefix '${expected_prefix}'"
+      fails += 1
+    if not (html.starts_with "<html><head><style>") or (html.index_of "<h1>") < 0
+      print "FAIL: chapter ${i} html missing expected styled rich-text structure"
+      fails += 1
+    if (html.index_of "```") >= 0
+      print "FAIL: chapter ${i} html still has raw markdown code fences"
+      fails += 1
+    i += 1
+  if fails == 0
+    print "PASS: mml_guide_json all 17 chapters valid Qt RichText HTML"
+  fails
+
+def _test_track label:String path:String disk_check:String expected_backend:String wait_ms:i64 do_export:bool -> i64
+  if not (fs.path_exists disk_check)
+    print "SKIP: ${label} (test file not present on disk: ${disk_check})"
+    return 0
+  mut fails: i64 = 0
+  eq0: Array[i64] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  ok = native_audio.kog_dec_play path 0 0 true false eq0 0 2 180
+  if not ok
+    err = native_audio.kog_dec_last_error ()
+    print "FAIL: ${label} kog_dec_play failed: ${err}"
+    return 1
+
+  ## Trigger auto-enable on first query, then poll while music plays to observe real notes
+  _ = inspection.channel_snapshot_json true
+  mut saw_notes: i64 = 0
+  mut max_channels: i64 = 0
+  mut max_rows: i64 = 0
+  mut last_snap = ""
+  mut elapsed: i64 = 0
+  while elapsed < wait_ms
+    _sleep_ms 60
+    elapsed += 60
+    last_snap = inspection.channel_snapshot_json true
+    so = json.parse last_snap
+    if so.is_object
+      chs = if so.has "channels" then (so.get "channels").items else []
+      rws = if so.has "rows" then (so.get "rows").items else []
+      if chs.length > max_channels
+        max_channels = chs.length
+      if rws.length > max_rows
+        max_rows = rws.length
+      for co in chs
+        notes = if co.has "notes" then (co.get "notes").items else []
+        for no in notes
+          k = if no.has "key" then (no.get "key").to_f64 else -1.0
+          if k >= 0.0 and k <= 127.5
+            saw_notes += 1
+
+  ## 1. Validate channel_snapshot_json(true)
+  so = json.parse last_snap
+  if not so.is_object
+    print "FAIL: ${label} channel_snapshot_json(true) invalid JSON"
+    fails += 1
+  else
+    playing = if so.has "playing" then (json.stringify (so.get "playing")) == "true" else false
+    desc = so.get "description"
+    backend = if desc.has "backend" then (desc.get "backend").to_str else ""
+    detail = if desc.has "detail" then (desc.get "detail").to_str else ""
+    chs = if so.has "channels" then (so.get "channels").items else []
+    rws = if so.has "rows" then (so.get "rows").items else []
+    cr_v = so.get "current_row"
+    cur_row = if cr_v.is_null then -1 else cr_v.to_i64
+    print "${label}: backend=${backend} channels=${chs.length} rows=${rws.length} cur_row=${cur_row} note_hits=${saw_notes} detail='${detail}'"
+    if not playing
+      print "FAIL: ${label} snapshot playing=false while playing"
+      fails += 1
+    if backend != expected_backend
+      print "FAIL: ${label} expected backend=${expected_backend}, got '${backend}'"
+      fails += 1
+    if max_channels < 1
+      print "FAIL: ${label} channels array is empty"
+      fails += 1
+    if saw_notes < 1
+      print "FAIL: ${label} saw 0 active MIDI notes during ${wait_ms}ms playback"
+      fails += 1
+    if max_rows < 1
+      print "FAIL: ${label} tracker rows array is empty"
+      fails += 1
+    if rws.length > 0 and cur_row < 0
+      print "FAIL: ${label} current_row missing when rows non-empty"
+      fails += 1
+    if chs.length > 0
+      c0 = chs[0]
+      id0 = if c0.has "id" then (c0.get "id").to_i64 else -1
+      nm0 = if c0.has "name" then (c0.get "name").to_str else ""
+      if id0 < 0 or nm0.is_empty
+        print "FAIL: ${label} channel[0] bad id=${id0} or empty name='${nm0}'"
+        fails += 1
+
+  ## 2. Validate channel_snapshot_json(false) omits tracker rows
+  snap_no_tr = inspection.channel_snapshot_json false
+  so2 = json.parse snap_no_tr
+  if not so2.is_object
+    print "FAIL: ${label} channel_snapshot_json(false) invalid JSON"
+    fails += 1
+  else
+    rws2 = if so2.has "rows" then (so2.get "rows").items else []
+    cr2_null = (so2.get "current_row").is_null
+    if rws2.length != 0 or not cr2_null
+      print "FAIL: ${label} include_tracker=false returned rows=${rws2.length} cur_row_null=${cr2_null}"
+      fails += 1
+
+  ## 3. Validate piano_roll_json()
+  roll_raw = inspection.piano_roll_json ()
+  ro = json.parse roll_raw
+  if not ro.is_object
+    print "FAIL: ${label} piano_roll_json invalid JSON"
+    fails += 1
+  else
+    rpos = if ro.has "position" then (ro.get "position").to_f64 else -1.0
+    lanes = if ro.has "lanes" then (ro.get "lanes").items else []
+    bars = if ro.has "bars" then (ro.get "bars").items else []
+    print "${label} piano_roll: pos=${rpos}s lanes=${lanes.length} bars=${bars.length}"
+    if rpos <= 0.0
+      print "FAIL: ${label} piano_roll position <= 0 (${rpos})"
+      fails += 1
+    if lanes.length < 1
+      print "FAIL: ${label} piano_roll lanes empty"
+      fails += 1
+    else
+      l0 = lanes[0]
+      if not (l0.has "id") or not (l0.has "name") or not (l0.has "hue") or not (l0.has "low") or not (l0.has "high")
+        print "FAIL: ${label} piano_roll lane[0] missing required QML keys (id/name/hue/low/high)"
+        fails += 1
+    if bars.length < 1
+      print "FAIL: ${label} piano_roll bars empty"
+      fails += 1
+    else
+      b0 = bars[0]
+      bk = if b0.has "key" then (b0.get "key").to_f64 else -1.0
+      if bk < 0.0 or bk > 127.5
+        print "FAIL: ${label} piano_roll bar[0] invalid key=${bk}"
+        fails += 1
+
+  ## 4. Validate mml_state_json() & mml_bar_html(0)
+  inspection.set_mml_bars_per_line 4
+  mml_raw = inspection.mml_state_json ()
+  mo = json.parse mml_raw
+  if not mo.is_object
+    print "FAIL: ${label} mml_state_json invalid JSON"
+    fails += 1
+  else
+    rev = if mo.has "revision" then (mo.get "revision").to_i64 else 0
+    bc = if mo.has "bars" then (mo.get "bars").to_i64 else 0
+    cur = if mo.has "current" then (mo.get "current").to_i64 else -1
+    hdr = if mo.has "header" then (mo.get "header").to_str else ""
+    chtml = if mo.has "currentHtml" then (mo.get "currentHtml").to_str else ""
+    print "${label} mml_state: rev=${rev} bars=${bc} current=${cur} hdr_len=${hdr.length} curHtml_len=${chtml.length}"
+    if rev < 1 or bc < 1 or cur < 0
+      print "FAIL: ${label} mml_state incomplete (rev=${rev} bars=${bc} current=${cur})"
+      fails += 1
+    if (hdr.index_of "#KOG-MML 1") < 0
+      print "FAIL: ${label} mml_state header missing #KOG-MML 1"
+      fails += 1
+    if (chtml.index_of "; bar ") < 0
+      print "FAIL: ${label} mml_state currentHtml missing '; bar '"
+      fails += 1
+
+  bar0 = inspection.mml_bar_html 0
+  if (bar0.index_of "<font color=") < 0 or (bar0.index_of "background-color") >= 0
+    print "FAIL: ${label} mml_bar_html(0) unexpected HTML: ${bar0}"
+    fails += 1
+
+  ## 5. Export & seek verification on primary track
+  if do_export
+    inspection.set_mml_bars_per_line 1
+    _ = inspection.mml_state_json ()
+    txt = inspection.mml_text ()
+    if not (txt.starts_with "#KOG-MML 1\n")
+      print "FAIL: ${label} mml_text does not start with '#KOG-MML 1\\n'"
+      fails += 1
+    tmp_path = "/tmp/kog_insp_test score.mml"
+    ok_exp = inspection.export_mml_to_path "file:///tmp/kog_insp_test%20score.mml"
+    if not ok_exp or not (fs.path_exists tmp_path)
+      print "FAIL: ${label} export_mml_to_path failed"
+      fails += 1
+    else
+      rd = match fs.read_text tmp_path
+        Ok s => s
+        Err _ => ""
+      if not (rd.starts_with "#KOG-MML 1\n")
+        print "FAIL: ${label} exported MML file content invalid"
+        fails += 1
+      _ = fs.remove_file tmp_path
+    inspection.set_mml_bars_per_line 4
+
+    ## Seek test: seek forward to 3.0s and verify snapshot stays valid
+    _ = native_audio.kog_dec_seek_ms 3000
+    _sleep_ms 250
+    after_seek = inspection.channel_snapshot_json true
+    so3 = json.parse after_seek
+    if not so3.is_object
+      print "FAIL: ${label} invalid snapshot after seek"
+      fails += 1
+    else
+      p_after = if so3.has "position" then (so3.get "position").to_f64 else 0.0
+      print "${label} after seek(3.0s): pos=${p_after}s"
+      if p_after < 2.5
+        print "FAIL: ${label} position did not reflect seek (${p_after}s)"
+        fails += 1
+
+  ## 6. Clean stop
+  native_audio.kog_dec_stop ()
+  _sleep_ms 40
+  stopped_raw = inspection.channel_snapshot_json false
+  so4 = json.parse stopped_raw
+  if not so4.is_object
+    print "FAIL: ${label} invalid JSON after stop"
+    fails += 1
+  else
+    if (json.stringify (so4.get "playing")) == "true"
+      print "FAIL: ${label} snapshot still reports playing=true after stop"
+      fails += 1
+
+  if fails == 0
+    print "PASS: ${label}"
+  fails
+
+def main -> i64
+  print "=== Kog Channel Inspector End-to-End Test ==="
+  mut failures: i64 = 0
+
+  failures += _test_mml_guide ()
+
+  ## 1. libvgm (.vgz) — Street Fighter II CPS-1 (YM2151 + OKIM6295)
+  sf2_vgz = "/mnt/stuff/Music/Chiptune/VGM-2022/Arcade/Street_Fighter_II_-_The_World_Warrior_(CP_System)/01 Title.vgz"
+  failures += _test_track "SF2 .vgz (libvgm)" sf2_vgz sf2_vgz "libvgm" 600 true
+
+  ## 2. melonDS (.mini2sf) — Nintendo DS 16-ch SPU via kog_inspection_publish
+  mini2sf = "/mnt/stuff/Music/Chiptune/Zophar/NDS-2SF/atelier-lise-ordre-no-renkinjutsushi/02 Okay! Let's Begin.mini2sf"
+  failures += _test_track "Atelier Lise .mini2sf (melonds)" mini2sf mini2sf "melonds" 750 false
+
+  ## 3. libopenmpt (.mod inside nested zip) — native pattern tracker rows + VU + notes
+  mod_arc = "/mnt/stuff/Music/Chiptune/TMA/modarchive_2007_official_snapshot_120000_modules/_/_T.zip"
+  mod_path = "${mod_arc} :: _transspace_.mod.zip/_transspace_.mod"
+  failures += _test_track "_transspace_.mod (libopenmpt)" mod_path mod_arc "libopenmpt" 600 false
+
+  ## 4. libgme (.nsf) — NES APU voices via isolated shadow GME + YIN pitch
+  nsf_disk = "/mnt/stuff/Music/Chiptune/Gr8NSF/Gr8NSF/Metroid.nsf"
+  failures += _test_track "Metroid.nsf#1 (libgme)" "${nsf_disk}#1" nsf_disk "libgme" 650 false
+
+  ## 5. libsidplayfp (.sid) — C64 SID hardware register inspection
+  sid_disk = "/mnt/stuff/Music/Chiptune/HVSC-85/C64Music/GAMES/0-9/007_Car_Chase.sid"
+  failures += _test_track "007_Car_Chase.sid#0 (libsidplayfp)" "${sid_disk}#0" sid_disk "libsidplayfp" 650 false
+
+  native_audio.kog_dec_shutdown ()
+
+  if failures == 0
+    print "PASS: ALL Kog Channel Inspector E2E tests passed!"
+    return 0
+  print "FAIL: ${failures} Channel Inspector test(s) failed"
+  1

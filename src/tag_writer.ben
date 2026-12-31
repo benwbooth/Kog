@@ -1,0 +1,377 @@
+## Kog Tag Editor Backend (reads/writes metadata to track list, kog.db app_state/plays, and song-info.db)
+## Matches qml/TagEditor.qml and main:src/tag_editor.rs 100%.
+import cover_art
+import env
+import fs
+import json
+import library
+import prefs_store
+import sqlite
+import string
+from library import LibraryStore, Track
+
+struct ExtendedTags
+  title: String
+  artist: String
+  album_artist: String
+  album: String
+  composer: String
+  genre: String
+  year: String
+  track_number: String
+  track_total: String
+  disc_number: String
+  disc_total: String
+  comment: String
+  lyrics: String
+
+def _song_info_db_path -> String
+  xdg = env.get "XDG_CACHE_HOME" ?? ""
+  home = env.get "HOME" ?? "/home/ben"
+  cdir = if not xdg.is_empty then "${xdg}/kog" else "${home}/.cache/kog"
+  "${cdir}/song-info.db"
+
+def _parse_indices raw:String max_n:i64 -> Array[i64]
+  mut out: Array[i64] = []
+  mut seen: Dict[i64, bool] = Dict.new ()
+  for tok in (raw.split ",")
+    tr = tok.trim
+    if not tr.is_empty
+      if let Some(v) = string.try_parse_i64 tr
+        if v >= 0 and v < max_n and not (seen.contains v)
+          seen[v] = true
+          out.push v
+  out
+
+def _load_extended_tags store:LibraryStore tr:Track row_num:i64 -> ExtendedTags
+  mut et = ExtendedTags
+    title: tr.title
+    artist: tr.artist
+    album_artist: tr.artist
+    album: tr.album
+    composer: tr.composer
+    genre: tr.codec
+    year: ""
+    track_number: "$row_num"
+    track_total: ""
+    disc_number: ""
+    disc_total: ""
+    comment: ""
+    lyrics: ""
+
+  ## Overlay any saved tags from kog.db app_state('tag_overrides', tr.path)
+  if let Some(ov_raw) = prefs_store.load_pref store "tag_overrides" tr.path
+    j = json.parse ov_raw
+    if j.is_object
+      if j.has "title"
+        et.title = j.s "title"
+      if j.has "artist"
+        et.artist = j.s "artist"
+      if j.has "albumArtist"
+        et.album_artist = j.s "albumArtist"
+      if j.has "album"
+        et.album = j.s "album"
+      if j.has "composer"
+        et.composer = j.s "composer"
+      if j.has "genre"
+        et.genre = j.s "genre"
+      if j.has "year"
+        et.year = j.s "year"
+      if j.has "trackNumber"
+        et.track_number = j.s "trackNumber"
+      if j.has "trackTotal"
+        et.track_total = j.s "trackTotal"
+      if j.has "discNumber"
+        et.disc_number = j.s "discNumber"
+      if j.has "discTotal"
+        et.disc_total = j.s "discTotal"
+      if j.has "comment"
+        et.comment = j.s "comment"
+      if j.has "lyrics"
+        et.lyrics = j.s "lyrics"
+  et
+
+def _field_json vals:Array[String] -> json.Json
+  if vals.is_empty
+    return json.from_entries [("value", json.from_str ""), ("mixed", json.from_bool false)]
+  first = vals[0]
+  mut mixed = false
+  mut i: i64 = 1
+  while i < vals.length
+    if vals[i] != first
+      mixed = true
+      break
+    i += 1
+  json.from_entries [
+    ("value", json.from_str (if mixed then "" else first)),
+    ("mixed", json.from_bool mixed)
+  ]
+
+pub def tag_editor_data_json store:LibraryStore tracks:Array[Track] visible_indices:Array[i64] indices_raw:String -> String
+  rows = _parse_indices indices_raw visible_indices.length
+  if rows.is_empty
+    return "{\"ok\":false,\"error\":\"Select one or more tracks to edit tags.\"}"
+  mut titles: Array[String] = []
+  mut artists: Array[String] = []
+  mut album_artists: Array[String] = []
+  mut albums: Array[String] = []
+  mut composers: Array[String] = []
+  mut genres: Array[String] = []
+  mut years: Array[String] = []
+  mut track_nums: Array[String] = []
+  mut track_tots: Array[String] = []
+  mut disc_nums: Array[String] = []
+  mut disc_tots: Array[String] = []
+  mut comments: Array[String] = []
+  mut lyrics_arr: Array[String] = []
+  mut arts: Array[String] = []
+  mut first_path = ""
+
+  for r in rows
+    si = visible_indices[r]
+    if si < 0 or si >= tracks.length
+      continue
+    tr = tracks[si]
+    if first_path.is_empty
+      first_path = tr.path
+    et = _load_extended_tags store tr (si + 1)
+    titles.push et.title
+    artists.push et.artist
+    album_artists.push et.album_artist
+    albums.push et.album
+    composers.push et.composer
+    genres.push et.genre
+    years.push et.year
+    track_nums.push et.track_number
+    track_tots.push et.track_total
+    disc_nums.push et.disc_number
+    disc_tots.push et.disc_total
+    comments.push et.comment
+    lyrics_arr.push et.lyrics
+    art = cover_art.resolve_cover_url (library.strip_fragment tr.path) tr.artist tr.album false
+    arts.push art
+
+  if titles.is_empty
+    return "{\"ok\":false,\"error\":\"No editable tracks in selection.\"}"
+
+  mut art_state = "none"
+  mut art_uri = ""
+  mut art_desc = ""
+  mut any_art = false
+  mut all_same_art = true
+  first_art = arts[0]
+  for a in arts
+    if not a.is_empty
+      any_art = true
+    if a != first_art
+      all_same_art = false
+  if any_art
+    if all_same_art
+      art_state = "same"
+      art_uri = first_art
+      art_desc = fs.basename (cover_art.file_url_to_path first_art)
+    else
+      art_state = "mixed"
+      art_uri = ""
+      art_desc = "Different covers across selected tracks"
+
+  summary = if titles.length == 1 then (if not titles[0].is_empty then titles[0] else (fs.basename first_path)) else "${titles.length} tracks selected"
+  loc = if titles.length == 1 then first_path else "${titles.length} files"
+
+  fields_j = json.from_entries [
+    ("title", _field_json titles),
+    ("artist", _field_json artists),
+    ("albumArtist", _field_json album_artists),
+    ("album", _field_json albums),
+    ("composer", _field_json composers),
+    ("genre", _field_json genres),
+    ("year", _field_json years),
+    ("trackNumber", _field_json track_nums),
+    ("trackTotal", _field_json track_tots),
+    ("discNumber", _field_json disc_nums),
+    ("discTotal", _field_json disc_tots),
+    ("comment", _field_json comments),
+    ("lyrics", _field_json lyrics_arr)
+  ]
+  art_j = json.from_entries [
+    ("state", json.from_str art_state),
+    ("uri", json.from_str art_uri),
+    ("description", json.from_str art_desc)
+  ]
+  json.stringify (json.from_entries [
+    ("ok", json.from_bool true),
+    ("summary", json.from_str summary),
+    ("location", json.from_str loc),
+    ("fields", fields_j),
+    ("artwork", art_j)
+  ])
+
+pub def choose_tag_artwork_json initial_dir:String -> String
+  picked = prefs_store.pick_file "Choose Cover Artwork" initial_dir "Images" "*.png *.jpg *.jpeg *.webp *.bmp"
+  if picked.is_empty
+    return "{\"ok\":false,\"cancelled\":true}"
+  if not (fs.path_exists picked)
+    return "{\"ok\":false,\"error\":\"Selected artwork file does not exist\"}"
+  uri = cover_art.path_to_file_url picked
+  sz = fs.file_size picked
+  kb = if sz > 0 then (sz + 1023) / 1024 else 0
+  desc = "${fs.basename picked} (${kb} KB)"
+  json.stringify (json.from_entries [
+    ("ok", json.from_bool true),
+    ("path", json.from_str picked),
+    ("uri", json.from_str uri),
+    ("description", json.from_str desc)
+  ])
+
+def _update_song_info_db path:String et:ExtendedTags codec:String dur_sec:i64 -> ()
+  sip = _song_info_db_path ()
+  if not (fs.path_exists sip)
+    return ()
+  mut sidb = sqlite.open sip
+  if not (sqlite.is_open sidb)
+    return ()
+  esc_k = prefs_store.sql_esc path
+  rows = sqlite.query sidb "SELECT track FROM songs WHERE key = '${esc_k}' LIMIT 1;"
+  mut sj = json.from_entries [
+    ("title", json.from_str et.title),
+    ("artist", json.from_str et.artist),
+    ("album_artist", json.from_str et.album_artist),
+    ("album", json.from_str et.album),
+    ("composer", json.from_str et.composer),
+    ("genre", json.from_str et.genre),
+    ("year", json.from_str et.year),
+    ("codec", json.from_str codec),
+    ("duration_ms", json.from_i64 (dur_sec * 1000))
+  ]
+  if rows.length > 0 and rows[0].length > 0
+    existing = json.parse rows[0][0]
+    if existing.is_object
+      mut entries: Array[(String, json.Json)] = [
+        ("title", json.from_str et.title),
+        ("artist", json.from_str et.artist),
+        ("album_artist", json.from_str et.album_artist),
+        ("album", json.from_str et.album),
+        ("composer", json.from_str et.composer),
+        ("genre", json.from_str et.genre),
+        ("year", json.from_str et.year),
+        ("codec", json.from_str (if not (existing.s "codec").is_empty then (existing.s "codec") else codec)),
+        ("duration_ms", json.from_i64 (if (existing.i "duration_ms") > 0 then (existing.i "duration_ms") else (dur_sec * 1000)))
+      ]
+      sj = json.from_entries entries
+      esc_v = prefs_store.sql_esc (json.stringify sj)
+      _ = sqlite.exec sidb "UPDATE songs SET track = '${esc_v}' WHERE key = '${esc_k}';"
+  else
+    esc_v = prefs_store.sql_esc (json.stringify sj)
+    _ = sqlite.exec sidb "INSERT OR REPLACE INTO songs (key, track) VALUES ('${esc_k}', '${esc_v}');"
+  sqlite.close sidb
+
+pub def save_tags_json store:LibraryStore inout tracks:Array[Track] visible_indices:Array[i64] indices_raw:String edits_raw:String -> (String, i64, bool)
+  rows = _parse_indices indices_raw visible_indices.length
+  if rows.is_empty
+    return ("{\"ok\":false,\"error\":\"No rows selected\"}", 0, false)
+  req = json.parse edits_raw
+  if not req.is_object
+    return ("{\"ok\":false,\"error\":\"Invalid tag edit payload\"}", 0, false)
+  fields = req.g "fields"
+  has_art = req.has "artwork"
+  art_j = req.g "artwork"
+  art_act = if has_art then (art_j.s "action") else "keep"
+  art_src = if has_art then (art_j.s "path") else ""
+  covers_dir = "${cover_art.cover_cache_base ()}/covers"
+  mut art_changed = false
+  mut updated: i64 = 0
+
+  for r in rows
+    si = visible_indices[r]
+    if si < 0 or si >= tracks.length
+      continue
+    mut tr = tracks[si]
+    mut et = _load_extended_tags store tr (si + 1)
+    if fields.is_object
+      if fields.has "title"
+        et.title = fields.s "title"
+        tr.title = et.title
+      if fields.has "artist"
+        et.artist = fields.s "artist"
+        tr.artist = et.artist
+      if fields.has "albumArtist"
+        et.album_artist = fields.s "albumArtist"
+        if tr.artist.is_empty
+          tr.artist = et.album_artist
+      if fields.has "album"
+        et.album = fields.s "album"
+        tr.album = et.album
+      if fields.has "composer"
+        et.composer = fields.s "composer"
+        tr.composer = et.composer
+      if fields.has "genre"
+        et.genre = fields.s "genre"
+      if fields.has "year"
+        et.year = fields.s "year"
+      if fields.has "trackNumber"
+        et.track_number = fields.s "trackNumber"
+      if fields.has "trackTotal"
+        et.track_total = fields.s "trackTotal"
+      if fields.has "discNumber"
+        et.disc_number = fields.s "discNumber"
+      if fields.has "discTotal"
+        et.disc_total = fields.s "discTotal"
+      if fields.has "comment"
+        et.comment = fields.s "comment"
+      if fields.has "lyrics"
+        et.lyrics = fields.s "lyrics"
+
+    tracks.set si tr
+    ov_j = json.from_entries [
+      ("title", json.from_str et.title),
+      ("artist", json.from_str et.artist),
+      ("albumArtist", json.from_str et.album_artist),
+      ("album", json.from_str et.album),
+      ("composer", json.from_str et.composer),
+      ("genre", json.from_str et.genre),
+      ("year", json.from_str et.year),
+      ("trackNumber", json.from_str et.track_number),
+      ("trackTotal", json.from_str et.track_total),
+      ("discNumber", json.from_str et.disc_number),
+      ("discTotal", json.from_str et.disc_total),
+      ("comment", json.from_str et.comment),
+      ("lyrics", json.from_str et.lyrics)
+    ]
+    _ = prefs_store.save_pref store "tag_overrides" tr.path (json.stringify ov_j)
+    if sqlite.is_open store.db
+      esc_p = prefs_store.sql_esc tr.path
+      _ = sqlite.exec store.db "UPDATE plays SET title = '${prefs_store.sql_esc et.title}', artist = '${prefs_store.sql_esc et.artist}', album = '${prefs_store.sql_esc et.album}' WHERE path = '${esc_p}';"
+    _update_song_info_db tr.path et tr.codec tr.duration
+
+    ## Handle cover artwork replace / remove
+    if art_act == "replace" and not art_src.is_empty and (fs.path_exists art_src)
+      clean_p = library.strip_fragment tr.path
+      lookup_alb = cover_art.fallback_album clean_p tr.album
+      (tkey, _) = cover_art.track_cache_key tr.artist tr.album lookup_alb clean_p
+      akey = cover_art.album_cache_key clean_p tr.album
+      _ = fs.mkdir_p covers_dir
+      ext = if art_src.to_ascii_lower.ends_with ".png" then "png" else "jpg"
+      for k in [tkey, akey]
+        if not k.is_empty
+          _ = fs.copy_file art_src "${covers_dir}/${k}.${ext}"
+      art_changed = true
+    elif art_act == "remove"
+      clean_p = library.strip_fragment tr.path
+      lookup_alb = cover_art.fallback_album clean_p tr.album
+      (tkey, _) = cover_art.track_cache_key tr.artist tr.album lookup_alb clean_p
+      akey = cover_art.album_cache_key clean_p tr.album
+      for k in [tkey, akey]
+        if not k.is_empty
+          _ = fs.remove_file "${covers_dir}/${k}.jpg"
+          _ = fs.remove_file "${covers_dir}/${k}.png"
+      art_changed = true
+
+    updated += 1
+
+  if art_changed
+    cover_art.invalidate_mem_caches ()
+  res_json = json.stringify (json.from_entries [
+    ("ok", json.from_bool true),
+    ("updated", json.from_i64 updated)
+  ])
+  (res_json, updated, art_changed)

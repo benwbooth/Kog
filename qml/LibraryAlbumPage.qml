@@ -36,36 +36,39 @@ FocusScope {
         if (!albumName || String(albumName).trim().length === 0)
             return
         ticket = app.request_album(String(albumName), String(albumArtist || ""))
-        poll.restart()
+        if (!checkResult())
+            poll.restart()
     }
     function close() {
         ticket = 0
         poll.stop()
         album = null
     }
+    function checkResult() {
+        if (page.ticket === 0) {
+            poll.stop()
+            return true
+        }
+        const json = String(page.app.album_result(page.ticket))
+        if (json.length === 0)
+            return false
+        poll.stop()
+        page.ticket = 0
+        try {
+            const found = JSON.parse(json)
+            if (found.songs && found.songs.length > 0) {
+                page.album = found
+                songList.positionViewAtBeginning()
+                songList.forceActiveFocus()
+            }
+        } catch (_) {}
+        return true
+    }
     Timer {
         id: poll
         interval: 40
         repeat: true
-        onTriggered: {
-            if (page.ticket === 0) {
-                stop()
-                return
-            }
-            const json = String(page.app.album_result(page.ticket))
-            if (json.length === 0)
-                return
-            stop()
-            page.ticket = 0
-            try {
-                const found = JSON.parse(json)
-                if (found.songs && found.songs.length > 0) {
-                    page.album = found
-                    songList.positionViewAtBeginning()
-                    songList.forceActiveFocus()
-                }
-            } catch (_) {}
-        }
+        onTriggered: page.checkResult()
     }
 
     readonly property var songs: album ? album.songs : []

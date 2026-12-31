@@ -12,6 +12,7 @@ import ui
 import actions
 import library
 import player
+import prefs_store
 import theme
 import app_state
 from library import LibraryStore, Track, Playlist
@@ -21,6 +22,13 @@ from app_state import AppState
 struct ServerSession
   store: LibraryStore
   st: AppState
+  radio_seed: i64
+
+static mut G_EMBED_STOP: bool = false
+static mut G_EMBED_RUNNING: bool = false
+static mut G_EMBED_LFD: i64 = -1
+static mut G_EMBED_URL: String = ""
+static mut G_EMBED_CERT: String = ""
 
 def _isatty fd:i64 -> bool
   mut ok = false
@@ -249,7 +257,54 @@ def _resolve_icon_svg name:String -> String
       return p
   ""
 
-def _handle_api inout sess:ServerSession path:String body:String -> HttpResponse
+def _query_param query:String key:String -> String
+  if query.is_empty
+    return ""
+  for part in (query.split "&")
+    eq = part.index_of "="
+    if eq > 0
+      k = part[0:eq].trim
+      if k == key
+        return part[(eq + 1):].trim
+  ""
+
+def _next_radio_seed prev:i64 -> i64
+  now = prefs_store.wall_time_ms ()
+  mut s = (prev * 6364136223846793005 + 1442695040888963407) ^ now
+  if s == 0 or s == prev
+    s = prev + 2654435761
+  if s < 0
+    s = 0 - s
+  s
+
+pub def handle_radio_api inout sess:ServerSession query:String -> HttpResponse
+  seed_s = _query_param query "seed"
+  reshuf = _query_param query "reshuffle"
+  lim_s = _query_param query "limit"
+  mut limit = (string.try_parse_i64 lim_s) ?? 50
+  if limit <= 0 or limit > 500
+    limit = 50
+  if sess.radio_seed == 0
+    saved = prefs_store.load_pref sess.store "radio" "seed" ?? ""
+    sess.radio_seed = (string.try_parse_i64 saved.trim) ?? (_next_radio_seed 1337)
+  mut use_seed = sess.radio_seed
+  if reshuf == "1" or reshuf == "true"
+    sess.radio_seed = _next_radio_seed sess.radio_seed
+    _ = prefs_store.save_pref sess.store "radio" "seed" "${sess.radio_seed}"
+    use_seed = sess.radio_seed
+  elif not seed_s.is_empty
+    if let Some(sv) = string.try_parse_i64 seed_s
+      use_seed = sv
+  bl = prefs_store.load_blacklist_rows sess.store
+  picked = prefs_store.radio_shuffle_tracks sess.st.tracks bl use_seed limit
+  http.http_json 200 (json.obj [
+    json.kv "musicDir" sess.store.music_dir,
+    json.kv_int "seed" use_seed,
+    json.kv_int "count" picked.length,
+    "\"tracks\":${_tracks_json picked}"
+  ])
+
+def _handle_api inout sess:ServerSession path:String query:String body:String -> HttpResponse
   if path == "/api/health"
     return http.http_json 200 (json.obj [
       json.kv "status" "ok",
@@ -294,7 +349,9 @@ def _handle_api inout sess:ServerSession path:String body:String -> HttpResponse
         json.kv "kind" p.kind
       ])
     return http.http_json 200 (json.arr pj)
-  elif path == "/api/library" or path == "/api/tracks" or path == "/api/radio"
+  elif path == "/api/radio"
+    return handle_radio_api sess query
+  elif path == "/api/library" or path == "/api/tracks"
     trs = sess.st.tracks
     return http.http_json 200 (json.obj [
       json.kv "musicDir" sess.store.music_dir,
@@ -418,15 +475,46 @@ def _read_http_request cfd:i64 -> String
       b_tries += 1
   raw
 
-def _handle_conn inout sess:ServerSession cfd:i64 -> ()
+def _header_value raw_req:String want_lower:String -> String
+  hdr_end = raw_req.index_of "\r\n\r\n"
+  hdr_block = if hdr_end > 0 then raw_req[0:hdr_end] else raw_req
+  for line in (hdr_block.split "\n")
+    col = line.index_of ":"
+    if col > 0
+      k = line[0:col].trim.to_ascii_lower
+      if k == want_lower
+        return line[(col + 1):].trim
+  ""
+
+def _handle_conn inout sess:ServerSession cfd:i64 require_token:String -> ()
   raw = _read_http_request cfd
   if raw.is_empty
     net.net_close cfd
     return ()
   req = http.http_parse_request raw
   mut path = req.path
+  mut query = ""
   qsplit = path.split "?"
   path = qsplit[0]
+  if qsplit.length >= 2
+    query = qsplit[1]
+
+  ua = _header_value raw "user-agent"
+  dev_id = if not ua.is_empty then "dev:${prefs_store.fnv1a64 ua}" else "dev:unknown"
+  if path.starts_with "/api/" and path != "/api/health"
+    blocked = prefs_store.record_device_hit dev_id ua "local" (prefs_store.wall_time_ms ())
+    if blocked
+      _ = net.net_write cfd (http.http_format_response (http.http_json 403 (json.obj [json.kv "error" "device_blocked"])))
+      net.net_close cfd
+      return ()
+    if not require_token.is_empty
+      auth_hdr = _header_value raw "authorization"
+      q_tok = _query_param query "token"
+      ok_tok = (auth_hdr == "Bearer ${require_token}") or (q_tok == require_token)
+      if not ok_tok
+        _ = net.net_write cfd (http.http_format_response (http.http_json 401 (json.obj [json.kv "error" "unauthorized"])))
+        net.net_close cfd
+        return ()
 
   mut resp = http.http_text 404 "Not Found"
   if path == "/" or path == "/index.html" or path == "/api/ui"
@@ -452,16 +540,76 @@ def _handle_conn inout sess:ServerSession cfd:i64 -> ()
       return ()
     resp = http.http_json 404 (json.obj [json.kv "error" "stream_unavailable"])
   elif path.starts_with "/api/"
-    resp = _handle_api sess path req.body
+    resp = _handle_api sess path query req.body
 
   _ = net.net_write cfd (http.http_format_response resp)
   net.net_close cfd
+
+pub def embedded_server_running -> bool
+  G_EMBED_RUNNING
+
+pub def embedded_server_url -> String
+  G_EMBED_URL
+
+pub def embedded_server_cert -> String
+  G_EMBED_CERT
+
+pub def start_embedded_server store:LibraryStore -> String
+  if G_EMBED_RUNNING
+    return "{\"ok\":true,\"alreadyRunning\":true,\"url\":\"${G_EMBED_URL}\"}"
+  cfg = prefs_store.load_server_config store
+  probs = prefs_store.server_config_problems cfg
+  if not probs.is_empty
+    return json.stringify (json.from_entries [("ok", json.from_bool false), ("error", json.from_str probs[0])])
+  lfd = (net.net_listen cfg.address cfg.port) ?? -1
+  if lfd < 0
+    return json.stringify (json.from_entries [("ok", json.from_bool false), ("error", json.from_str "Could not bind ${cfg.address}:${cfg.port}")])
+  mut actual_port = cfg.port
+  if actual_port == 0
+    bp = _bound_port lfd
+    if bp > 0
+      actual_port = bp
+  scheme = if cfg.tls == "off" then "http" else "https"
+  url = "${scheme}://${cfg.address}:${actual_port}"
+  G_EMBED_STOP = false
+  G_EMBED_RUNNING = true
+  G_EMBED_LFD = lfd
+  G_EMBED_URL = url
+  G_EMBED_CERT = cfg.certificate_path
+  req_tok = if cfg.auth == "token" then cfg.token else ""
+  _ = spawn fn () -> ()
+    bg_store = library.open_library
+    bg_st = actions.init_app_state bg_store [] "web"
+    mut bg_sess = ServerSession { store: bg_store, st: bg_st, radio_seed: 0 }
+    while not G_EMBED_STOP
+      cfd = (net.net_accept lfd) ?? -1
+      if cfd < 0
+        break
+      if G_EMBED_STOP
+        net.net_close cfd
+        break
+      _handle_conn bg_sess cfd req_tok
+    G_EMBED_RUNNING = false
+  json.stringify (json.from_entries [
+    ("ok", json.from_bool true),
+    ("url", json.from_str url)
+  ])
+
+pub def stop_embedded_server -> String
+  G_EMBED_STOP = true
+  if G_EMBED_LFD >= 0
+    net.net_close G_EMBED_LFD
+    G_EMBED_LFD = -1
+  G_EMBED_RUNNING = false
+  G_EMBED_URL = ""
+  G_EMBED_CERT = ""
+  "{\"ok\":true,\"running\":false}"
 
 def run_server listen_addr:String -> i64
   env.set_env "KOG_NO_AUDIO" "1"
   store = library.open_library
   st = actions.init_app_state store [] "web"
-  mut sess = ServerSession { store, st }
+  mut sess = ServerSession { store: store, st: st, radio_seed: 0 }
   web_dir = find_web_dir
   if not (env.get "KOG_WEB_DUMP" ?? "").is_empty
     html = render_web_page sess.st
@@ -502,6 +650,6 @@ def run_server listen_addr:String -> i64
     cfd = (net.net_accept lfd) ?? -1
     if cfd < 0
       break
-    _handle_conn sess cfd
+    _handle_conn sess cfd ""
   net.net_close lfd
   0

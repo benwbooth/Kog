@@ -1,0 +1,43 @@
+{
+  "name": "kog",
+  "entry": "src/main.ben",
+  "launcher": "~/.local/bin/kog",
+  "study_cmd": "rm -rf /tmp/kog_study_home && mkdir -p /tmp/kog_study_home/.local/share && cp -a /home/ben/.local/share/kog /tmp/kog_study_home/.local/share/kog && HOME=/tmp/kog_study_home /home/ben/src/benos/out/arbor_offscreen --out {REF_PNG} --wait-ms 4500 --size 1120x700 -- /run/current-system/sw/bin/kog",
+  "screenshot_args": [],
+  "min_layout_similarity": 65.0,
+  "max_stubs": {
+    "match_expr": 0,
+    "matches_pat": 0,
+    "array_str_find": 0
+  },
+  "claims": [
+    {
+      "title": "CLI --version prints Kog 0.11.4",
+      "args": ["--version"],
+      "expect_contains": ["Kog 0.11.4"]
+    },
+    {
+      "title": "CLI --help prints usage and all modes",
+      "args": ["--help"],
+      "expect_contains": ["Usage: kog", "--gui", "--tui", "--server", "--background"]
+    },
+    {
+      "title": "Interactive BenUI GUI, SQLite, codecs, EQ, inspector, and shared TUI/Web render tests pass",
+      "args": ["--test-dispatch"],
+      "expect_contains": ["dispatch-tests: passed=16 failed=0"],
+      "expect_not_contains": ["FAIL", "panic"]
+    },
+    {
+      "title": "Shared BenUI TUI (ui.render_tui) renders all tabs",
+      "args": ["--test-tui"],
+      "expect_contains": ["TUI:home", "TUI:queue", "TUI:equalizer", "TUI:inspector", "tui_test: ok"],
+      "expect_not_contains": ["FAIL", "panic"]
+    },
+    {
+      "title": "Shared BenUI Web (ui.render_html) renders interactive tree and EQ view",
+      "args": ["--test-server"],
+      "expect_contains": ["server_test: ok"],
+      "expect_not_contains": ["FAIL", "panic"]
+    }
+  ]
+}

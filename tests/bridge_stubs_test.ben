@@ -1,0 +1,359 @@
+## Comprehensive BenLang unit tests for Kog bridge & server features
+## Covers: Queue/Stop-After, Playlists CRUD + M3U8/PLS/XSPF I/O, Tag Editor, Blacklist,
+## Preferences & Effects persistence, EQ preamp/tracking/skin_state, Server token/settings/devices,
+## Export formats, Offline cache, Notifications, Flush Session, SkinLibrary, and /api/radio.
+import actions
+import bridge
+import env
+import export_audio
+import fs
+import json
+import library
+import prefs_store
+import server
+import skins
+import sqlite
+import string
+import ui_controls_basic
+import ui_core
+import ui_js
+
+def _call obj:i64 method:String args:Array[ui_js.Val] -> ui_js.Val
+  ui_js.call_method (ui_js.ref obj) method args
+
+def _setup_controller db_dir:String -> i64
+  env.set_env "KOG_NO_AUDIO" "1"
+  env.set_env "KOG_DATA_DIR" db_dir
+  env.set_env "UIPROBE_SCRIPT" ""
+  env.set_env "BENUI_SCREENSHOT" ""
+  _ = fs.remove_tree db_dir
+  _ = fs.mkdir_p db_dir
+  ui_controls_basic.init ()
+  bridge.register_kog ()
+  ac = ui_core.create "AppController" (ui_core.root_ctx ()) -1
+  ## Populate deterministic tracks via play_entries
+  entries = json.stringify (json.from_array [
+    json.from_entries [("path", json.from_str "/tmp/kog_t1.vgm"), ("title", json.from_str "Moon Beach"), ("artist", json.from_str "Yuzo Koshiro"), ("album", json.from_str "Streets of Rage"), ("codec", json.from_str "VGM"), ("durationMs", json.from_i64 150000)],
+    json.from_entries [("path", json.from_str "/tmp/kog_t2.nsf"), ("title", json.from_str "Dr Wily Stage 1"), ("artist", json.from_str "Takashi Tateishi"), ("album", json.from_str "Mega Man 2"), ("codec", json.from_str "NSF"), ("durationMs", json.from_i64 120000)],
+    json.from_entries [("path", json.from_str "/tmp/kog_t3.spc"), ("title", json.from_str "Corridors of Time"), ("artist", json.from_str "Yasunori Mitsuda"), ("album", json.from_str "Chrono Trigger"), ("codec", json.from_str "SPC"), ("durationMs", json.from_i64 180000)],
+    json.from_entries [("path", json.from_str "/tmp/kog_t4.sid"), ("title", json.from_str "Monty on the Run"), ("artist", json.from_str "Rob Hubbard"), ("album", json.from_str "C64 Classics"), ("codec", json.from_str "SID"), ("durationMs", json.from_i64 195000)]
+  ])
+  _ = _call ac "play_entries" [ui_js.str entries, ui_js.num 0.0]
+  ac
+
+test "queue play-next and stop-after track controls"
+  ac = _setup_controller "/tmp/kog_bridge_test_q"
+  assert_eq (ui_core.peek_num ac "playlist_count") 4.0
+  assert_eq (ui_core.peek_num ac "current_index") 0.0
+
+  ## Toggle queue on rows 2 and 3
+  _ = _call ac "toggle_queue" [ui_js.str "2,3"]
+  assert_eq (ui_core.peek_num ac "queue_count") 2.0
+  assert_eq (ui_js.to_str (_call ac "queue_selection_state" [ui_js.str "2,3"])) "all"
+  assert_eq (ui_js.to_str (_call ac "queue_selection_state" [ui_js.str "0,2"])) "mixed"
+  assert_eq (ui_js.to_str (_call ac "queue_selection_state" [ui_js.str "0"])) "none"
+  assert_eq (ui_js.to_str (_call ac "track_status_at" [ui_js.num 2.0])) "1"
+  assert_eq (ui_js.to_str (_call ac "track_status_message_at" [ui_js.num 2.0])) "Queued at position 1"
+
+  ## next() pops queued track 2 instead of sequential 1
+  _ = _call ac "next" []
+  assert_eq (ui_core.peek_num ac "current_index") 2.0
+  assert_eq (ui_core.peek_num ac "queue_count") 1.0
+
+  ## clear_queue() empties remaining queued tracks
+  _ = _call ac "clear_queue" []
+  assert_eq (ui_core.peek_num ac "queue_count") 0.0
+  assert_eq (ui_js.to_str (_call ac "queue_selection_state" [ui_js.str "3"])) "none"
+
+  ## Stop-after track
+  _ = _call ac "toggle_stop_after" [ui_js.str "2"]
+  assert_eq (ui_js.to_str (_call ac "stop_after_selection_state" [ui_js.str "2"])) "all"
+  assert_eq (ui_js.to_str (_call ac "track_status_at" [ui_js.num 2.0])) "■"
+  assert_eq (ui_js.to_str (_call ac "track_status_message_at" [ui_js.num 2.0])) "Playback will stop after this track"
+
+  ## Seek past track duration in headless mode and poll -> triggers EOF -> honors stop-after
+  _ = _call ac "seek" [ui_js.num 185.0]
+  _ = _call ac "poll_playback" []
+  assert_eq (ui_core.peek_str ac "playback_state") "stopped"
+  assert_eq (ui_js.to_str (_call ac "stop_after_selection_state" [ui_js.str "2"])) "none"
+  _ = fs.remove_tree "/tmp/kog_bridge_test_q"
+
+test "playlist CRUD, sorting, moving, removing, and M3U8/PLS/XSPF round-trip"
+  ac = _setup_controller "/tmp/kog_bridge_test_pl"
+
+  ## Save pane as playlist, rename, duplicate, move, prune missing, delete
+  sp_res = json.parse (ui_js.to_str (_call ac "save_pane_as_playlist" [ui_js.str "Chiptune Hits"]))
+  assert (sp_res.get "ok").is_truthy
+  pid = sp_res.i "id"
+  assert (pid > 0)
+
+  rn_res = json.parse (ui_js.to_str (_call ac "rename_playlist" [ui_js.num (pid as f64), ui_js.str "Renamed Hits"]))
+  assert (rn_res.get "ok").is_truthy
+  assert_eq (rn_res.s "name") "Renamed Hits"
+
+  dup_res = json.parse (ui_js.to_str (_call ac "duplicate_playlist" [ui_js.num (pid as f64), ui_js.str "Hits Copy"]))
+  assert (dup_res.get "ok").is_truthy
+  dup_id = dup_res.i "id"
+  assert (dup_id > 0 and dup_id != pid)
+
+  _ = _call ac "move_playlist" [ui_js.num (dup_id as f64), ui_js.num 0.0]
+
+  ## Prune missing entries (/tmp/kog_t*.vgm do not exist on disk -> should remove all 4)
+  pr_res = json.parse (ui_js.to_str (_call ac "prune_missing_playlist_entries" [ui_js.num (pid as f64)]))
+  assert (pr_res.get "ok").is_truthy
+  assert_eq (pr_res.i "removed") 4
+
+  _ = _call ac "delete_playlist" [ui_js.num (pid as f64)]
+  _ = _call ac "delete_playlist" [ui_js.num (dup_id as f64)]
+
+  ## Sort playlist by title ascending & verify track order + selection CSV
+  sel_after = ui_js.to_str (_call ac "sort_playlist" [ui_js.str "title", ui_js.str "0"])
+  assert (not sel_after.is_empty)
+  assert_eq (ui_js.to_str (_call ac "track_title_at" [ui_js.num 0.0])) "Corridors of Time"
+
+  ## Move row 0 to position 3
+  moved = ui_js.to_str (_call ac "move_tracks" [ui_js.str "0", ui_js.num 3.0])
+  assert_eq moved "2"
+  assert_eq (ui_js.to_str (_call ac "track_title_at" [ui_js.num 2.0])) "Corridors of Time"
+
+  ## Remove row 1
+  nxt = (ui_js.to_num (_call ac "remove_tracks" [ui_js.str "1"])) as i64
+  assert_eq nxt 1
+  assert_eq (ui_core.peek_num ac "playlist_count") 3.0
+
+  ## M3U8, PLS, XSPF export & import round-trip
+  trs = [
+    library.Track { id: "a", title: "Track A", artist: "Artist A", album: "Alb A", composer: "Artist A", codec: "VGM", duration: 90, path: "/music/a.vgm", starred: false },
+    library.Track { id: "b", title: "Track B", artist: "Artist B", album: "Alb B", composer: "Artist B", codec: "SPC", duration: 120, path: "/music/b.spc", starred: false }
+  ]
+  for ext in ["m3u8", "pls", "xspf"]
+    fp = "/tmp/kog_bridge_test_pl/test_export.${ext}"
+    match prefs_store.write_playlist_file fp "Test PL" trs
+      Ok(_) -> ()
+      Err(e) -> assert false
+    parsed = prefs_store.parse_playlist_file fp
+    assert_eq parsed.length 2
+    assert_eq parsed[0] "/music/a.vgm"
+    assert_eq parsed[1] "/music/b.spc"
+
+  _ = fs.remove_tree "/tmp/kog_bridge_test_pl"
+
+test "tag editor reads, edits, and persists tags"
+  ac = _setup_controller "/tmp/kog_bridge_test_tags"
+  d0 = json.parse (ui_js.to_str (_call ac "tag_editor_data" [ui_js.str "0"]))
+  assert (d0.get "ok").is_truthy
+  assert_eq (((d0.g "fields").g "title").s "value") "Moon Beach"
+
+  ## Multi-row selection reports mixed: true for differing titles
+  d01 = json.parse (ui_js.to_str (_call ac "tag_editor_data" [ui_js.str "0,1"]))
+  assert (d01.get "ok").is_truthy
+  assert (((d01.g "fields").g "title").get "mixed").is_truthy
+
+  ## Save tags
+  rev_before = ui_core.peek_num ac "playlist_revision"
+  edits = "{\"fields\":{\"title\":\"Moon Beach (Remastered)\",\"artist\":\"Y. Koshiro\",\"album\":\"Bare Knuckle\",\"year\":\"1991\",\"genre\":\"FM Synth\",\"trackNumber\":\"3\"}}"
+  sv = json.parse (ui_js.to_str (_call ac "save_tags" [ui_js.str "0", ui_js.str edits]))
+  assert (sv.get "ok").is_truthy
+  assert_eq (sv.i "updated") 1
+  assert ((ui_core.peek_num ac "playlist_revision") > rev_before)
+  assert_eq (ui_js.to_str (_call ac "track_title_at" [ui_js.num 0.0])) "Moon Beach (Remastered)"
+
+  ## Re-read persisted extended tags (year, genre, trackNumber)
+  d_after = json.parse (ui_js.to_str (_call ac "tag_editor_data" [ui_js.str "0"]))
+  assert_eq (((d_after.g "fields").g "year").s "value") "1991"
+  assert_eq (((d_after.g "fields").g "genre").s "value") "FM Synth"
+  assert_eq (((d_after.g "fields").g "trackNumber").s "value") "3"
+  _ = fs.remove_tree "/tmp/kog_bridge_test_tags"
+
+test "preferences, effects, EQ preamp/skin_state, blacklist, server token, and /api/radio"
+  ac = _setup_controller "/tmp/kog_bridge_test_prefs"
+
+  ## Effects catalog & persistence
+  fx0 = json.parse (ui_js.to_str (_call ac "effects_state" []))
+  assert_eq (fx0.arr "effects").length 8
+  assert_eq (fx0.arr "presets").length 8
+  fx_save_err = ui_js.to_str (_call ac "set_effects" [ui_js.str "{\"version\":1,\"enabled\":true,\"preset\":\"Room\",\"chain\":[{\"kind\":\"reverb\",\"enabled\":true,\"params\":{\"size\":0.5,\"mix\":0.2}}],\"patches\":[]}"])
+  assert_eq fx_save_err ""
+  fx1 = json.parse (ui_js.to_str (_call ac "effects_state" []))
+  assert ((fx1.g "settings").get "enabled").is_truthy
+  assert_eq ((fx1.g "settings").s "preset") "Room"
+
+  ## Preferences & MIDI persistence
+  _ = _call ac "select_midi_engine" [ui_js.str "munt-mt32"]
+  assert_eq (ui_core.peek_str ac "midi_engine") "munt-mt32"
+  _ = _call ac "update_mt32_gm_program_mapping" [ui_js.bool false]
+  assert (not (ui_core.peek_bool ac "mt32_gm_program_mapping"))
+  _ = _call ac "select_opening_files_behavior" [ui_js.str "enqueue"]
+  assert_eq (ui_core.peek_str ac "opening_files_behavior") "enqueue"
+  _ = _call ac "select_loop_policy" [ui_js.str "2min"]
+  assert_eq (ui_core.peek_str ac "loop_policy") "2min"
+  _ = _call ac "update_volume_leveling" [ui_js.bool true]
+  assert (ui_core.peek_bool ac "volume_leveling")
+  _ = _call ac "set_embedding_backend" [ui_js.str "cpu"]
+  assert_eq (ui_js.to_str (_call ac "embedding_backend" [])) "cpu"
+
+  ## EQ preamp, leveling, tracking, and skin_state
+  _ = _call ac "update_equalizer_band" [ui_js.num 5.0, ui_js.num 6.0]
+  _ = _call ac "level_equalizer_preamp" []
+  assert_eq (ui_core.peek_num ac "equalizer_preamp_db") -6.0
+  _ = _call ac "update_equalizer_preamp" [ui_js.num -3.5]
+  assert_eq (ui_core.peek_num ac "equalizer_preamp_db") -3.5
+  _ = _call ac "update_skin_equalizer_band" [ui_js.num 0.0, ui_js.num 4.0]
+  ss = json.parse (ui_js.to_str (_call ac "skin_state" [ui_js.bool true]))
+  assert_eq (ss.arr "eq").length 10
+  assert_eq (ss.arr "tracks").length 4
+
+  ## Export formats, notification, build timestamp, flush session
+  fmts = json.parse (ui_js.to_str (_call ac "export_formats" []))
+  assert_eq fmts.items.length 5
+  n0 = ui_core.peek_num ac "notification_serial"
+  _ = _call ac "show_now_playing_notification" []
+  assert_eq (ui_core.peek_num ac "notification_serial") (n0 + 1.0)
+  assert ((ui_js.to_num (_call ac "build_timestamp" [])) > 0.0)
+  _ = _call ac "flush_session" [ui_js.str "[\"/tmp\"]"]
+
+  ## Blacklist add, list, remove
+  bl_add = json.parse (ui_js.to_str (_call ac "blacklist_pane_selection" [ui_js.str "0", ui_js.bool false]))
+  assert (bl_add.get "ok").is_truthy
+  assert_eq (bl_add.i "added") 1
+  bl_list = json.parse (ui_js.to_str (_call ac "blacklist_json" []))
+  assert (bl_list.get "ok").is_truthy
+  assert_eq (bl_list.arr "entries").length 1
+  eid = (bl_list.arr "entries")[0].i "id"
+  _ = _call ac "remove_blacklist_entry" [ui_js.num (eid as f64)]
+  bl_after = json.parse (ui_js.to_str (_call ac "blacklist_json" []))
+  assert_eq (bl_after.arr "entries").length 0
+
+  ## Server token generation (/dev/urandom) & server settings & addresses
+  t1 = json.parse (ui_js.to_str (_call ac "generate_api_token" []))
+  t2 = json.parse (ui_js.to_str (_call ac "generate_api_token" []))
+  assert (t1.get "ok").is_truthy
+  assert_eq (t1.s "token").length 64
+  assert ((t1.s "token") != (t2.s "token"))
+  sv_save = json.parse (ui_js.to_str (_call ac "save_server_settings" [ui_js.str "{\"enabled\":false,\"address\":\"127.0.0.1\",\"port\":8421,\"auth\":\"token\",\"token\":\"${t1.s "token"}\",\"tls\":\"off\",\"defaultCodec\":\"opus\",\"cacheBytes\":1048576}"]))
+  assert (sv_save.get "ok").is_truthy
+  sv_get = json.parse (ui_js.to_str (_call ac "server_settings_json" []))
+  assert_eq (sv_get.i "port") 8421
+  assert_eq (sv_get.s "defaultCodec") "opus"
+  addrs = json.parse (ui_js.to_str (_call ac "server_addresses_json" []))
+  assert (addrs.get "ok").is_truthy
+  assert ((addrs.arr "addresses").length >= 1)
+
+  ## SkinLibrary QObject initializes cleanly
+  sl = ui_core.create "SkinLibrary" (ui_core.root_ctx ()) -1
+  assert_eq (ui_core.peek_str sl "catalog_json") "[]"
+  assert (not (ui_core.peek_str sl "status").is_empty)
+
+  ## /api/radio returns seeded & blacklist-filtered shuffle (and proves flush_session persisted 4 tracks!)
+  store = library.open_library
+  mut wst = actions.init_app_state store [] "web"
+  assert_eq wst.tracks.length 4
+  mut sess = server.ServerSession { store: store, st: wst, radio_seed: 0 }
+  ## Blacklist first track -> 4 - 1 = 3 tracks
+  first_path = wst.tracks[0].path
+  _ = prefs_store.add_blacklist_entry store "song" first_path ""
+  r1 = server.handle_radio_api sess "seed=42&limit=5"
+  assert_eq r1.status 200
+  rj1 = json.parse r1.body
+  assert_eq (rj1.i "seed") 42
+  assert_eq (rj1.i "count") 3
+  for tr in (rj1.arr "tracks")
+    assert ((tr.s "path") != first_path)
+  ## With 10 fallback tracks + limit=5, returns 5 shuffled tracks and reshuffle=1 rotates seed
+  sess.st.tracks = library.fallback_tracks
+  r2 = server.handle_radio_api sess "reshuffle=1&limit=5"
+  assert_eq r2.status 200
+  rj2 = json.parse r2.body
+  assert ((rj2.i "seed") != 42)
+  assert_eq (rj2.i "count") 5
+
+  _ = fs.remove_tree "/tmp/kog_bridge_test_prefs"
+
+test "TextMetrics computes advanceWidth, height, and elidedText synchronously"
+  ui_controls_basic.init ()
+  tm = ui_core.create "TextMetrics" (ui_core.root_ctx ()) -1
+  ui_core.set_sub tm "font" "family" (ui_js.str "Ubuntu Nerd Font Propo")
+  ui_core.set_sub tm "font" "pixelSize" (ui_js.num 12.0)
+
+  ## Assigning .text updates advanceWidth, width, height, elidedText immediately (synchronously)
+  _ = ui_core.assign tm "text" (ui_js.str "Neon Horizon")
+  w1 = ui_core.peek_num tm "advanceWidth"
+  assert (w1 > 30.0)
+  assert_eq (ui_core.peek_num tm "width") w1
+  assert ((ui_core.peek_num tm "height") >= 10.0)
+  assert_eq (ui_core.peek_str tm "elidedText") "Neon Horizon"
+
+  _ = ui_core.assign tm "text" (ui_js.str "Neon Horizon Extended Original Soundtrack")
+  w2 = ui_core.peek_num tm "advanceWidth"
+  assert (w2 > w1)
+
+  ## Elision modes: ElideRight=1, ElideLeft=0, ElideMiddle=2, ElideNone=3
+  _ = ui_core.assign tm "elideWidth" (ui_js.num 60.0)
+  _ = ui_core.assign tm "elide" (ui_js.num 1.0)
+  er = ui_core.peek_str tm "elidedText"
+  assert (er.ends_with "…")
+  assert (er.length < "Neon Horizon Extended Original Soundtrack".length)
+
+  _ = ui_core.assign tm "elide" (ui_js.num 0.0)
+  el = ui_core.peek_str tm "elidedText"
+  assert (el.starts_with "…")
+
+  _ = ui_core.assign tm "elide" (ui_js.num 2.0)
+  em = ui_core.peek_str tm "elidedText"
+  assert (em.contains "…")
+  assert (not (em.starts_with "…"))
+  assert (not (em.ends_with "…"))
+
+  _ = ui_core.assign tm "elide" (ui_js.num 3.0)
+  assert_eq (ui_core.peek_str tm "elidedText") "Neon Horizon Extended Original Soundtrack"
+
+test "filtered workspace_tab_album_groups and HomeView request_album from mix cache"
+  db_dir = "/tmp/kog_bridge_test_albums"
+  ac = _setup_controller db_dir
+
+  ## Seed HomeView discover JSON with an album-* card NOT in Play Queue + a multi-album mix card
+  home_json = "{\"sections\":[{\"title\":\"Unplayed Albums\",\"mixes\":[{\"id\":\"album-velvet-drift\",\"kind\":\"album\",\"title\":\"Velvet Drift\",\"subtitle\":\"Cobalt Wave · 2 songs\",\"songs\":[{\"kind\":\"file\",\"path\":\"/tmp/vd1.wav\",\"entry\":\"\",\"title\":\"Drift I\",\"artist\":\"Cobalt Wave\",\"album\":\"Velvet Drift\",\"system\":\"WAV\",\"duration\":120000},{\"kind\":\"file\",\"path\":\"/tmp/vd2.wav\",\"entry\":\"\",\"title\":\"Drift II\",\"artist\":\"Cobalt Wave\",\"album\":\"Velvet Drift\",\"system\":\"WAV\",\"duration\":140000}]},{\"id\":\"daily-filter\",\"kind\":\"mix\",\"title\":\"Daily Filter Mix\",\"subtitle\":\"Mixed\",\"songs\":[{\"kind\":\"file\",\"path\":\"/tmp/m1.vgm\",\"entry\":\"\",\"title\":\"Moon Beach\",\"artist\":\"Yuzo Koshiro\",\"album\":\"Streets of Rage\",\"system\":\"VGM\",\"duration\":150000},{\"kind\":\"file\",\"path\":\"/tmp/m2.nsf\",\"entry\":\"\",\"title\":\"Dr Wily\",\"artist\":\"Takashi Tateishi\",\"album\":\"Mega Man 2\",\"system\":\"NSF\",\"duration\":120000},{\"kind\":\"file\",\"path\":\"/tmp/m3.spc\",\"entry\":\"\",\"title\":\"Corridors\",\"artist\":\"Yasunori Mitsuda\",\"album\":\"Chrono Trigger\",\"system\":\"SPC\",\"duration\":180000}]}]}]}"
+  mut db = sqlite.open "${db_dir}/kog.db"
+  assert (sqlite.is_open db)
+  hj_esc = home_json.replace "'" "''"
+  _ = sqlite.exec db "INSERT OR REPLACE INTO app_state (namespace, key, value) VALUES ('discover', 'home', '$hj_esc');"
+  sqlite.close db
+
+  ## 1. Invalidate mix cache (simulating fresh HomeView launch before any open_mix call) and focus Home tab
+  _ = _call ac "discover_refresh" []
+  _ = _call ac "workspace_command" [ui_js.str "{\"op\":\"focus\",\"key\":\"home\"}"]
+
+  ## Request album directly from HomeView WITHOUT calling open_mix -> resolves synchronously with both songs!
+  ticket = ui_js.to_num (_call ac "request_album" [ui_js.str "Velvet Drift", ui_js.str "Cobalt Wave"])
+  assert (ticket > 0.0)
+  res_raw = ui_js.to_str (_call ac "album_result" [ui_js.num ticket])
+  assert (not res_raw.is_empty)
+  res_j = json.parse res_raw
+  assert_eq (res_j.s "album") "Velvet Drift"
+  assert_eq (res_j.arr "songs").length 2
+  assert_eq ((res_j.arr "songs")[0].s "title") "Drift I"
+  assert_eq ((res_j.arr "songs")[1].s "title") "Drift II"
+
+  ## 2. Open mix tab and verify filtered workspace_tab_album_groups honors rows_json
+  _ = _call ac "open_mix" [ui_js.str "daily-filter", ui_js.str "Daily Filter Mix"]
+  tab_key = "mix:daily-filter"
+
+  ## Unfiltered -> 3 albums
+  g_all = json.parse (ui_js.to_str (_call ac "workspace_tab_album_groups" [ui_js.str tab_key]))
+  assert_eq g_all.items.length 3
+
+  ## Filtered rows [0, 2] -> only "Streets of Rage" (row 0 -> number 1) and "Chrono Trigger" (row 1 -> number 3)
+  g_filt = json.parse (ui_js.to_str (_call ac "workspace_tab_album_groups" [ui_js.str tab_key, ui_js.str "[0,2]"]))
+  assert_eq g_filt.items.length 2
+  assert_eq (g_filt.items[0].s "album") "Streets of Rage"
+  assert_eq ((g_filt.items[0].arr "rows")[0].to_i64) 0
+  assert_eq ((g_filt.items[0].arr "numbers")[0].to_i64) 1
+  assert_eq (g_filt.items[1].s "album") "Chrono Trigger"
+  assert_eq ((g_filt.items[1].arr "rows")[0].to_i64) 1
+  assert_eq ((g_filt.items[1].arr "numbers")[0].to_i64) 3
+
+  ## Empty filter [] -> 0 groups (must not fall back to unfiltered tracks)
+  g_empty = json.parse (ui_js.to_str (_call ac "workspace_tab_album_groups" [ui_js.str tab_key, ui_js.str "[]"]))
+  assert_eq g_empty.items.length 0
+
+  _ = fs.remove_tree db_dir

@@ -1,0 +1,1029 @@
+## Kog Preferences, Effects Catalog, MIDI/ROMs, Blacklist, Server Config, Playlist I/O, and Radio Shuffle
+import env
+import ffi
+import fs
+import json
+import library
+import math
+import process
+import sqlite
+import string
+from library import LibraryStore, Track
+
+## ── SQLite app_state & Blacklist helpers ──
+
+pub def sql_esc s:String -> String
+  s.replace "'" "''"
+
+pub def load_pref store:LibraryStore ns:String key:String -> Option[String]
+  if not (sqlite.is_open store.db)
+    return None
+  rows = sqlite.query store.db "SELECT value FROM app_state WHERE namespace = '${sql_esc ns}' AND key = '${sql_esc key}' LIMIT 1;"
+  if rows.length > 0 and rows[0].length > 0
+    return Some rows[0][0]
+  None
+
+pub def save_pref store:LibraryStore ns:String key:String val:String -> bool
+  if not (sqlite.is_open store.db)
+    return false
+  _ = sqlite.exec store.db "INSERT INTO app_state(namespace, key, value, revision, updated_at) VALUES('${sql_esc ns}', '${sql_esc key}', '${sql_esc val}', 1, 0) ON CONFLICT(namespace, key) DO UPDATE SET value = excluded.value, revision = revision + 1;"
+  true
+
+pub def ensure_blacklist_schema store:LibraryStore -> ()
+  if not (sqlite.is_open store.db)
+    return ()
+  _ = sqlite.exec store.db "CREATE TABLE IF NOT EXISTS blacklist (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, path TEXT NOT NULL, entry TEXT NOT NULL DEFAULT '', UNIQUE(kind, path, entry));"
+
+pub def add_blacklist_entry store:LibraryStore kind:String path:String entry:String -> bool
+  if not (sqlite.is_open store.db) or path.trim.is_empty
+    return false
+  ensure_blacklist_schema store
+  k = if kind == "folder" then "folder" else "song"
+  _ = sqlite.exec store.db "INSERT OR IGNORE INTO blacklist (kind, path, entry) VALUES ('${sql_esc k}', '${sql_esc path.trim}', '${sql_esc entry.trim}');"
+  true
+
+pub def list_blacklist_json store:LibraryStore -> String
+  if not (sqlite.is_open store.db)
+    return "{\"ok\":true,\"entries\":[]}"
+  ensure_blacklist_schema store
+  rows = sqlite.query store.db "SELECT id, kind, path, COALESCE(entry, '') FROM blacklist ORDER BY id DESC;"
+  mut arr: Array[json.Json] = []
+  for r in rows
+    if r.length >= 4
+      eid = (string.try_parse_i64 r[0].trim) ?? 0
+      arr.push (json.from_entries [
+        ("id", json.from_i64 eid),
+        ("kind", json.from_str r[1]),
+        ("path", json.from_str r[2]),
+        ("entry", json.from_str r[3])
+      ])
+  json.stringify (json.from_entries [
+    ("ok", json.from_bool true),
+    ("entries", json.from_array arr)
+  ])
+
+pub def remove_blacklist_entry store:LibraryStore entry_id:i64 -> String
+  if not (sqlite.is_open store.db)
+    return "{\"ok\":false,\"error\":\"Database not open\"}"
+  ensure_blacklist_schema store
+  _ = sqlite.exec store.db "DELETE FROM blacklist WHERE id = ${entry_id};"
+  json.stringify (json.from_entries [
+    ("ok", json.from_bool true),
+    ("id", json.from_i64 entry_id)
+  ])
+
+pub def load_blacklist_rows store:LibraryStore -> Array[Array[String]]
+  mut out: Array[Array[String]] = []
+  if not (sqlite.is_open store.db)
+    return out
+  ensure_blacklist_schema store
+  rows = sqlite.query store.db "SELECT kind, path, COALESCE(entry, '') FROM blacklist;"
+  for r in rows
+    if r.length >= 3
+      out.push [r[0], r[1], r[2]]
+  out
+
+pub def is_path_blacklisted bl_rows:Array[Array[String]] full_path:String -> bool
+  if bl_rows.is_empty or full_path.is_empty
+    return false
+  parts = library.split_locator_parts full_path
+  disk_p = parts[0]
+  ent = parts[1]
+  for r in bl_rows
+    if r.length < 3
+      continue
+    kind = r[0]
+    bp = r[1]
+    be = r[2]
+    if kind == "folder"
+      if full_path == bp or disk_p == bp or (full_path.starts_with "${bp}/") or (disk_p.starts_with "${bp}/") or (full_path.starts_with "${bp} :: ")
+        return true
+    else
+      if be.is_empty
+        if disk_p == bp or full_path == bp
+          return true
+      else
+        if disk_p == bp and ent == be
+          return true
+  false
+
+## ── Audio Effects Catalog & Settings (matches main:crates/kog-core/src/effects.rs) ──
+
+def _param_j id:String label:String mn:f64 mx:f64 defv:f64 step:f64 unit:String -> json.Json
+  json.from_entries [
+    ("id", json.from_str id),
+    ("label", json.from_str label),
+    ("min", json.from_f64 mn),
+    ("max", json.from_f64 mx),
+    ("default", json.from_f64 defv),
+    ("step", json.from_f64 step),
+    ("unit", json.from_str unit)
+  ]
+
+def _slot_j kind:String enabled:bool params:Array[(String, f64)] -> json.Json
+  mut p_entries: Array[(String, json.Json)] = []
+  for kv in params
+    p_entries.push (kv.0, json.from_f64 kv.1)
+  json.from_entries [
+    ("kind", json.from_str kind),
+    ("enabled", json.from_bool enabled),
+    ("params", json.from_entries p_entries),
+    ("patch", json.null_val)
+  ]
+
+def _preset_j name:String chain:Array[json.Json] -> json.Json
+  json.from_entries [
+    ("version", json.from_i64 1),
+    ("enabled", json.from_bool true),
+    ("preset", json.from_str name),
+    ("chain", json.from_array chain),
+    ("patches", json.from_array [])
+  ]
+
+def _default_effects_settings_json -> json.Json
+  json.from_entries [
+    ("version", json.from_i64 1),
+    ("enabled", json.from_bool false),
+    ("preset", json.from_str "None"),
+    ("chain", json.from_array []),
+    ("patches", json.from_array [])
+  ]
+
+pub def effects_state_json store:LibraryStore -> String
+  mut settings_j = _default_effects_settings_json ()
+  if let Some(raw) = load_pref store "preferences" "effects-settings"
+    parsed = json.parse raw
+    if parsed.is_object and (parsed.has "chain")
+      settings_j = parsed
+
+  effects_arr = [
+    json.from_entries [
+      ("kind", json.from_str "reverb"),
+      ("label", json.from_str "Reverb"),
+      ("params", json.from_array [
+        _param_j "size" "Room size" 0.0 1.0 0.6 0.01 "",
+        _param_j "damping" "Damping" 0.0 1.0 0.5 0.01 "",
+        _param_j "width" "Width" 0.0 1.0 1.0 0.01 "",
+        _param_j "mix" "Mix" 0.0 1.0 0.25 0.01 ""
+      ])
+    ],
+    json.from_entries [
+      ("kind", json.from_str "widener"),
+      ("label", json.from_str "Stereo widener"),
+      ("params", json.from_array [
+        _param_j "width" "Width" 0.0 2.0 1.5 0.01 "×"
+      ])
+    ],
+    json.from_entries [
+      ("kind", json.from_str "delay"),
+      ("label", json.from_str "Echo"),
+      ("params", json.from_array [
+        _param_j "time" "Time" 20.0 1500.0 350.0 1.0 "ms",
+        _param_j "feedback" "Feedback" 0.0 0.95 0.35 0.01 "",
+        _param_j "ping_pong" "Ping-pong" 0.0 1.0 1.0 1.0 "",
+        _param_j "mix" "Mix" 0.0 1.0 0.3 0.01 ""
+      ])
+    ],
+    json.from_entries [
+      ("kind", json.from_str "chorus"),
+      ("label", json.from_str "Chorus"),
+      ("params", json.from_array [
+        _param_j "rate" "Rate" 0.05 5.0 0.8 0.01 "Hz",
+        _param_j "depth" "Depth" 0.0 10.0 3.0 0.1 "ms",
+        _param_j "delay" "Delay" 5.0 30.0 12.0 0.1 "ms",
+        _param_j "mix" "Mix" 0.0 1.0 0.4 0.01 ""
+      ])
+    ],
+    json.from_entries [
+      ("kind", json.from_str "warmth"),
+      ("label", json.from_str "Warmth"),
+      ("params", json.from_array [
+        _param_j "bass" "Bass boost" 0.0 12.0 4.0 0.1 "dB",
+        _param_j "cutoff" "High cut" 1000.0 20000.0 9000.0 10.0 "Hz"
+      ])
+    ],
+    json.from_entries [
+      ("kind", json.from_str "bitcrusher"),
+      ("label", json.from_str "Bitcrusher"),
+      ("params", json.from_array [
+        _param_j "bits" "Bits" 2.0 16.0 8.0 1.0 "",
+        _param_j "rate" "Sample rate" 1000.0 48000.0 11025.0 1.0 "Hz",
+        _param_j "mix" "Mix" 0.0 1.0 1.0 0.01 ""
+      ])
+    ],
+    json.from_entries [
+      ("kind", json.from_str "distortion"),
+      ("label", json.from_str "Distortion"),
+      ("params", json.from_array [
+        _param_j "drive" "Drive" 0.0 40.0 12.0 0.1 "dB",
+        _param_j "tone" "Tone" 500.0 20000.0 6000.0 10.0 "Hz",
+        _param_j "mix" "Mix" 0.0 1.0 0.6 0.01 ""
+      ])
+    ],
+    json.from_entries [
+      ("kind", json.from_str "compressor"),
+      ("label", json.from_str "Compressor"),
+      ("params", json.from_array [
+        _param_j "threshold" "Threshold" -40.0 0.0 -18.0 0.1 "dB",
+        _param_j "ratio" "Ratio" 1.0 20.0 4.0 0.1 ":1",
+        _param_j "attack" "Attack" 0.1 100.0 5.0 0.1 "ms",
+        _param_j "release" "Release" 10.0 1000.0 120.0 1.0 "ms",
+        _param_j "makeup" "Makeup gain" 0.0 24.0 4.0 0.1 "dB",
+        _param_j "ceiling" "Limiter ceiling" -12.0 0.0 -1.0 0.1 "dB"
+      ])
+    ]
+  ]
+
+  presets_arr = [
+    _preset_j "None" [],
+    _preset_j "Room" [_slot_j "reverb" true [("size", 0.45), ("damping", 0.55), ("width", 1.0), ("mix", 0.18)]],
+    _preset_j "Hall" [_slot_j "reverb" true [("size", 0.85), ("damping", 0.4), ("width", 1.0), ("mix", 0.3)]],
+    _preset_j "Wide chip" [
+      _slot_j "chorus" true [("rate", 0.4), ("depth", 2.0), ("delay", 12.0), ("mix", 0.25)],
+      _slot_j "widener" true [("width", 1.6)],
+      _slot_j "reverb" true [("size", 0.4), ("damping", 0.5), ("width", 1.0), ("mix", 0.15)]
+    ],
+    _preset_j "Lo-fi handheld" [
+      _slot_j "bitcrusher" true [("bits", 8.0), ("rate", 16384.0), ("mix", 1.0)],
+      _slot_j "warmth" true [("bass", 0.0), ("cutoff", 5000.0)],
+      _slot_j "widener" true [("width", 0.0)]
+    ],
+    _preset_j "Arcade cabinet" [
+      _slot_j "warmth" true [("bass", 6.0), ("cutoff", 7000.0)],
+      _slot_j "reverb" true [("size", 0.3), ("damping", 0.7), ("width", 1.0), ("mix", 0.12)],
+      _slot_j "compressor" true [("threshold", -18.0), ("ratio", 4.0), ("attack", 5.0), ("release", 120.0), ("makeup", 4.0), ("ceiling", -1.0)]
+    ],
+    _preset_j "Echo chamber" [
+      _slot_j "delay" true [("time", 350.0), ("feedback", 0.35), ("ping_pong", 1.0), ("mix", 0.3)],
+      _slot_j "reverb" true [("size", 0.7), ("damping", 0.5), ("width", 1.0), ("mix", 0.2)]
+    ],
+    _preset_j "Overdrive" [
+      _slot_j "distortion" true [("drive", 12.0), ("tone", 6000.0), ("mix", 0.6)],
+      _slot_j "compressor" true [("threshold", -12.0), ("ratio", 4.0), ("attack", 5.0), ("release", 120.0), ("makeup", 0.0), ("ceiling", -1.0)]
+    ]
+  ]
+
+  custom_j = json.from_entries [
+    ("templates", json.from_array []),
+    ("blocks", json.from_array [
+      json.from_entries [("kind", json.from_str "gain"), ("label", json.from_str "Gain"), ("params", json.from_array [_param_j "db" "Gain" -24.0 24.0 0.0 0.1 "dB"])],
+      json.from_entries [("kind", json.from_str "lowpass"), ("label", json.from_str "Low-pass"), ("params", json.from_array [_param_j "cutoff" "Cutoff" 80.0 20000.0 4000.0 10.0 "Hz"])],
+      json.from_entries [("kind", json.from_str "highpass"), ("label", json.from_str "High-pass"), ("params", json.from_array [_param_j "cutoff" "Cutoff" 20.0 10000.0 120.0 10.0 "Hz"])],
+      json.from_entries [("kind", json.from_str "delay"), ("label", json.from_str "Delay"), ("params", json.from_array [_param_j "time" "Time" 5.0 1000.0 200.0 1.0 "ms", _param_j "feedback" "Feedback" 0.0 0.9 0.3 0.01 ""])]
+    ])
+  ]
+
+  root = json.from_entries [
+    ("settings", settings_j),
+    ("effects", json.from_array effects_arr),
+    ("presets", json.from_array presets_arr),
+    ("custom", custom_j)
+  ]
+  json.stringify root
+
+pub def save_effects_json store:LibraryStore raw:String -> String
+  if raw.length > 1048576
+    return "The effects settings are too large"
+  parsed = json.parse raw
+  if not parsed.is_object or not (parsed.has "chain")
+    return "The effects settings could not be read"
+  chain_v = parsed.get "chain"
+  if not chain_v.is_array
+    return "The effects settings could not be read"
+  mut clean_chain: Array[json.Json] = []
+  mut ci: i64 = 0
+  for slot in chain_v.items
+    if ci >= 16
+      break
+    if slot.is_object
+      k = slot.s "kind"
+      if not k.is_empty
+        clean_chain.push slot
+        ci += 1
+  mut patches_arr: Array[json.Json] = []
+  if parsed.has "patches"
+    pv = parsed.get "patches"
+    if pv.is_array
+      mut pi: i64 = 0
+      for p in pv.items
+        if pi >= 64
+          break
+        patches_arr.push p
+        pi += 1
+  en = if parsed.has "enabled" then (parsed.get "enabled").is_truthy else true
+  preset = parsed.s "preset"
+  clean = json.from_entries [
+    ("version", json.from_i64 1),
+    ("enabled", json.from_bool en),
+    ("preset", json.from_str preset),
+    ("chain", json.from_array clean_chain),
+    ("patches", json.from_array patches_arr)
+  ]
+  ok = save_pref store "preferences" "effects-settings" (json.stringify clean)
+  if ok then "" else "Could not save effects settings"
+
+## ── MIDI Status & ROM Import ──
+
+pub def midi_status_text engine:String sf2:String sc55:String mt32:String -> String
+  if engine == "rustysynth-sf2"
+    if sf2.is_empty
+      return "RustySynth (SF2) — select a SoundFont (.sf2) file"
+    return "RustySynth (SF2) — ${fs.basename sf2}"
+  if engine == "nuked-sc55"
+    if sc55.is_empty
+      return "Nuked SC-55 — select or import Roland SC-55 ROMs"
+    return "Nuked SC-55 — ROMs loaded from ${fs.basename sc55}"
+  if engine == "munt-mt32"
+    if mt32.is_empty
+      return "Munt (MT-32) — select or import MT-32 / CM-32L ROMs"
+    return "Munt (MT-32) — ROMs loaded from ${fs.basename mt32}"
+  if engine == "opl3windows"
+    return "OPL3Windows (Nuked OPL3) — ready (no external ROMs needed)"
+  "Ready"
+
+pub def extract_rom_archive archive_path:String kind:String -> Result[String, String]
+  if archive_path.is_empty or not (fs.path_exists archive_path)
+    return Err "Archive file not found"
+  home = env.get "HOME" ?? "/home/ben"
+  xdg = env.get "XDG_DATA_HOME" ?? ""
+  base_data = if not xdg.is_empty then "${xdg}/kog" else "${home}/.local/share/kog"
+  dest = "${base_data}/roms/${kind}"
+  _ = fs.mkdir_p dest
+  low = archive_path.to_ascii_lower
+  if low.ends_with ".zip" and not (process.which "unzip").is_empty
+    match process.run_cmd "unzip" ["-o", "-q", archive_path, "-d", dest]
+      Ok(_) -> return Ok dest
+      Err(e) -> return Err "Could not extract ZIP archive: $e"
+  if not (process.which "bsdtar").is_empty
+    match process.run_cmd "bsdtar" ["-xf", archive_path, "-C", dest]
+      Ok(_) -> return Ok dest
+      Err(e) -> return Err "Could not extract archive: $e"
+  if not (process.which "7z").is_empty
+    match process.run_cmd "7z" ["x", "-y", "-o${dest}", archive_path]
+      Ok(_) -> return Ok dest
+      Err(e) -> return Err "Could not extract archive: $e"
+  if (low.ends_with ".tar" or low.ends_with ".tgz" or low.ends_with ".tar.gz" or low.ends_with ".tar.xz" or low.ends_with ".tar.bz2") and not (process.which "tar").is_empty
+    match process.run_cmd "tar" ["-xf", archive_path, "-C", dest]
+      Ok(_) -> return Ok dest
+      Err(e) -> return Err "Could not extract tar archive: $e"
+  Err "No archive extractor (unzip/bsdtar/7z/tar) found"
+
+## ── Native Off-Thread File & Folder Picker Helpers (zenity / kdialog / yad) ──
+
+pub def pick_file title:String initial_dir:String filter_label:String filter_globs:String -> String
+  ## Never pop GUI pickers during headless/automated probes
+  if not (env.get "UIPROBE_SCRIPT" ?? "").is_empty or not (env.get "BENUI_SCREENSHOT" ?? "").is_empty
+    return ""
+  mut start_dir = initial_dir
+  if start_dir.is_empty or not (fs.path_exists start_dir)
+    start_dir = env.get "HOME" ?? "/home/ben"
+  if not (process.which "zenity").is_empty
+    mut args: Array[String] = ["--file-selection", "--title=${title}", "--filename=${start_dir}/"]
+    if not filter_globs.is_empty
+      args.push "--file-filter=${filter_label} | ${filter_globs}"
+      args.push "--file-filter=All files | *"
+    match process.run_cmd "zenity" args
+      Ok(out) -> return out.trim
+      Err(_) -> return ""
+  if not (process.which "kdialog").is_empty
+    filt = if filter_globs.is_empty then "" else "${filter_globs} | ${filter_label}"
+    mut args: Array[String] = ["--title", title, "--getopenfilename", start_dir]
+    if not filt.is_empty
+      args.push filt
+    match process.run_cmd "kdialog" args
+      Ok(out) -> return out.trim
+      Err(_) -> return ""
+  ""
+
+pub def pick_files title:String initial_dir:String filter_label:String filter_globs:String -> Array[String]
+  mut res: Array[String] = []
+  if not (env.get "UIPROBE_SCRIPT" ?? "").is_empty or not (env.get "BENUI_SCREENSHOT" ?? "").is_empty
+    return res
+  mut start_dir = initial_dir
+  if start_dir.is_empty or not (fs.path_exists start_dir)
+    start_dir = env.get "HOME" ?? "/home/ben"
+  if not (process.which "zenity").is_empty
+    mut args: Array[String] = ["--file-selection", "--multiple", "--separator=\n", "--title=${title}", "--filename=${start_dir}/"]
+    if not filter_globs.is_empty
+      args.push "--file-filter=${filter_label} | ${filter_globs}"
+      args.push "--file-filter=All files | *"
+    match process.run_cmd "zenity" args
+      Ok(out) ->
+        for ln in (out.split "\n")
+          t = ln.trim
+          if not t.is_empty
+            res.push t
+      Err(_) -> ()
+    return res
+  if not (process.which "kdialog").is_empty
+    mut args: Array[String] = ["--title", title, "--multiple", "--separate-output", "--getopenfilename", start_dir]
+    if not filter_globs.is_empty
+      args.push "${filter_globs} | ${filter_label}"
+    match process.run_cmd "kdialog" args
+      Ok(out) ->
+        for ln in (out.split "\n")
+          t = ln.trim
+          if not t.is_empty
+            res.push t
+      Err(_) -> ()
+    return res
+  res
+
+pub def pick_folder title:String initial_dir:String -> String
+  if not (env.get "UIPROBE_SCRIPT" ?? "").is_empty or not (env.get "BENUI_SCREENSHOT" ?? "").is_empty
+    return ""
+  mut start_dir = initial_dir
+  if start_dir.is_empty or not (fs.path_exists start_dir)
+    start_dir = env.get "HOME" ?? "/home/ben"
+  if not (process.which "zenity").is_empty
+    match process.run_cmd "zenity" ["--file-selection", "--directory", "--title=${title}", "--filename=${start_dir}/"]
+      Ok(out) -> return out.trim
+      Err(_) -> return ""
+  if not (process.which "kdialog").is_empty
+    match process.run_cmd "kdialog" ["--title", title, "--getexistingdirectory", start_dir]
+      Ok(out) -> return out.trim
+      Err(_) -> return ""
+  ""
+
+pub def pick_save_file title:String initial_path:String filter_label:String filter_globs:String -> String
+  if not (env.get "UIPROBE_SCRIPT" ?? "").is_empty or not (env.get "BENUI_SCREENSHOT" ?? "").is_empty
+    return ""
+  if not (process.which "zenity").is_empty
+    mut args: Array[String] = ["--file-selection", "--save", "--confirm-overwrite", "--title=${title}", "--filename=${initial_path}"]
+    if not filter_globs.is_empty
+      args.push "--file-filter=${filter_label} | ${filter_globs}"
+      args.push "--file-filter=All files | *"
+    match process.run_cmd "zenity" args
+      Ok(out) -> return out.trim
+      Err(_) -> return ""
+  if not (process.which "kdialog").is_empty
+    mut args: Array[String] = ["--title", title, "--getsavefilename", initial_path]
+    if not filter_globs.is_empty
+      args.push "${filter_globs} | ${filter_label}"
+    match process.run_cmd "kdialog" args
+      Ok(out) -> return out.trim
+      Err(_) -> return ""
+  ""
+
+## ── Cryptographic Token Generation (/dev/urandom) & API Server Settings ──
+
+def _hex_digit n:i64 -> String
+  tbl = "0123456789abcdef"
+  idx = n & 15
+  tbl[idx : idx + 1]
+
+pub def generate_random_token nbytes:i64=32 -> String
+  mut out = ""
+  unsafe
+    h = ffi.dlopen ""
+    fn_fopen = ffi.dlsym h "fopen"
+    fn_fread = ffi.dlsym h "fread"
+    fn_fclose = ffi.dlsym h "fclose"
+    fp = ffi.call2 fn_fopen (ffi.cstr "/dev/urandom") (ffi.cstr "rb")
+    if fp != 0
+      buf = ffi.alloc nbytes
+      if buf != 0
+        got = ffi.call4 fn_fread buf 1 nbytes fp
+        mut i: i64 = 0
+        while i < got
+          b = ffi.read_u8 buf i
+          out += _hex_digit (b / 16)
+          out += _hex_digit (b % 16)
+          i += 1
+        ffi.free buf
+      _ = ffi.call1 fn_fclose fp
+  out
+
+pub def generate_api_token_json -> String
+  tok = generate_random_token 32
+  if tok.length < 32
+    return "{\"ok\":false,\"error\":\"Could not read /dev/urandom\"}"
+  json.stringify (json.from_entries [
+    ("ok", json.from_bool true),
+    ("token", json.from_str tok)
+  ])
+
+pub struct ServerConfig
+  enabled: bool
+  address: String
+  port: i64
+  auth: String
+  token: String
+  username: String
+  password_hash: String
+  tls: String
+  certificate_path: String
+  private_key_path: String
+  default_codec: String
+  cache_bytes: i64
+
+pub def default_server_config -> ServerConfig
+  ServerConfig
+    enabled: false
+    address: "127.0.0.1"
+    port: 8420
+    auth: "token"
+    token: ""
+    username: ""
+    password_hash: ""
+    tls: "off"
+    certificate_path: ""
+    private_key_path: ""
+    default_codec: "aac"
+    cache_bytes: 2147483648
+
+pub def fnv1a64 s:String -> i64
+  mut h: i64 = -3750763034362895579
+  mut i: i64 = 0
+  n = s.length
+  while i < n
+    b = str_byte_at s i
+    h = (h ^ b) * 1099511628211
+    i += 1
+  h
+
+def _hash_password pw:String -> String
+  h1 = fnv1a64 "kog-pw-v1:${pw}"
+  h2 = fnv1a64 "${pw}:kog-salt-v1"
+  "v1:${h1}:${h2}"
+
+pub def load_server_config store:LibraryStore -> ServerConfig
+  mut cfg = default_server_config ()
+  if let Some(raw) = load_pref store "server" "config"
+    j = json.parse raw
+    if j.is_object
+      if j.has "enabled"
+        cfg.enabled = (j.get "enabled").is_truthy
+      if not (j.s "address").is_empty
+        cfg.address = j.s "address"
+      p = j.i "port"
+      if p >= 1 and p <= 65535
+        cfg.port = p
+      if not (j.s "auth").is_empty
+        cfg.auth = j.s "auth"
+      cfg.token = j.s "token"
+      cfg.username = j.s "username"
+      cfg.password_hash = j.s "passwordHash"
+      if not (j.s "tls").is_empty
+        cfg.tls = j.s "tls"
+      cfg.certificate_path = j.s "certificatePath"
+      cfg.private_key_path = j.s "privateKeyPath"
+      if not (j.s "defaultCodec").is_empty
+        cfg.default_codec = j.s "defaultCodec"
+      cb = j.i "cacheBytes"
+      if cb >= 0
+        cfg.cache_bytes = cb
+  cfg
+
+pub def save_server_config store:LibraryStore cfg:ServerConfig -> bool
+  j = json.from_entries [
+    ("enabled", json.from_bool cfg.enabled),
+    ("address", json.from_str cfg.address),
+    ("port", json.from_i64 cfg.port),
+    ("auth", json.from_str cfg.auth),
+    ("token", json.from_str cfg.token),
+    ("username", json.from_str cfg.username),
+    ("passwordHash", json.from_str cfg.password_hash),
+    ("tls", json.from_str cfg.tls),
+    ("certificatePath", json.from_str cfg.certificate_path),
+    ("privateKeyPath", json.from_str cfg.private_key_path),
+    ("defaultCodec", json.from_str cfg.default_codec),
+    ("cacheBytes", json.from_i64 cfg.cache_bytes)
+  ]
+  save_pref store "server" "config" (json.stringify j)
+
+pub def server_config_problems cfg:ServerConfig -> Array[String]
+  mut probs: Array[String] = []
+  is_loopback = cfg.address == "127.0.0.1" or cfg.address == "::1" or cfg.address == "localhost"
+  if cfg.port < 1 or cfg.port > 65535
+    probs.push "Port must be between 1 and 65535"
+  if cfg.auth == "none" and not is_loopback
+    probs.push "Authentication cannot be disabled when listening on a non-loopback address"
+  if cfg.auth == "token" and cfg.token.trim.is_empty
+    probs.push "Generate or enter an API token"
+  if cfg.auth == "basic" and (cfg.username.trim.is_empty or cfg.password_hash.is_empty)
+    probs.push "Set both a username and a password"
+  if cfg.tls == "pem" and (cfg.certificate_path.is_empty or cfg.private_key_path.is_empty)
+    probs.push "Import both a TLS certificate and a private key"
+  probs
+
+pub def server_settings_json store:LibraryStore music_dir:String running:bool run_url:String run_cert:String -> String
+  cfg = load_server_config store
+  probs = server_config_problems cfg
+  mut prob_j: Array[json.Json] = []
+  for pr in probs
+    prob_j.push (json.from_str pr)
+  mut status_j = json.null_val
+  if running
+    status_j = json.from_entries [
+      ("running", json.from_bool true),
+      ("url", json.from_str run_url),
+      ("certificatePath", if run_cert.is_empty then json.null_val else (json.from_str run_cert))
+    ]
+  json.stringify (json.from_entries [
+    ("ok", json.from_bool true),
+    ("enabled", json.from_bool cfg.enabled),
+    ("address", json.from_str cfg.address),
+    ("port", json.from_i64 cfg.port),
+    ("auth", json.from_str cfg.auth),
+    ("token", json.from_str cfg.token),
+    ("username", json.from_str cfg.username),
+    ("hasPassword", json.from_bool (not cfg.password_hash.is_empty)),
+    ("tls", json.from_str cfg.tls),
+    ("certificatePath", json.from_str cfg.certificate_path),
+    ("privateKeyPath", json.from_str cfg.private_key_path),
+    ("defaultCodec", json.from_str cfg.default_codec),
+    ("cacheBytes", json.from_i64 cfg.cache_bytes),
+    ("problems", json.from_array prob_j),
+    ("musicDirectory", json.from_str music_dir),
+    ("status", status_j)
+  ])
+
+pub def apply_and_save_server_settings store:LibraryStore raw_json:String -> String
+  j = json.parse raw_json
+  if not j.is_object
+    return "{\"ok\":false,\"error\":\"Invalid server settings JSON\"}"
+  mut cfg = load_server_config store
+  if j.has "enabled"
+    cfg.enabled = (j.get "enabled").is_truthy
+  if j.has "address"
+    a = (j.s "address").trim
+    if a.is_empty
+      return "{\"ok\":false,\"error\":\"Bind address cannot be empty\"}"
+    cfg.address = a
+  if j.has "port"
+    p = j.i "port"
+    if p < 1 or p > 65535
+      return "{\"ok\":false,\"error\":\"The port must be between 1 and 65535\"}"
+    cfg.port = p
+  if j.has "auth"
+    au = (j.s "auth").trim
+    if au != "none" and au != "token" and au != "basic"
+      return "{\"ok\":false,\"error\":\"Unknown authentication mode\"}"
+    cfg.auth = au
+  if j.has "token"
+    cfg.token = (j.s "token").trim
+  if cfg.auth == "token" and cfg.token.is_empty
+    cfg.token = generate_random_token 32
+  if j.has "username"
+    cfg.username = (j.s "username").trim
+  if j.has "password"
+    pw = j.s "password"
+    if not pw.is_empty
+      cfg.password_hash = _hash_password pw
+  if j.has "tls"
+    tm = (j.s "tls").trim
+    if tm != "off" and tm != "selfSigned" and tm != "pem"
+      return "{\"ok\":false,\"error\":\"Unknown TLS mode\"}"
+    cfg.tls = tm
+  if j.has "defaultCodec"
+    dc = (j.s "defaultCodec").trim.to_ascii_lower
+    if dc != "aac" and dc != "opus" and dc != "flac"
+      return "{\"ok\":false,\"error\":\"Unknown codec\"}"
+    cfg.default_codec = dc
+  if j.has "cacheBytes"
+    cb = j.i "cacheBytes"
+    if cb >= 0
+      cfg.cache_bytes = cb
+  _ = save_server_config store cfg
+  probs = server_config_problems cfg
+  mut prob_j: Array[json.Json] = []
+  for pr in probs
+    prob_j.push (json.from_str pr)
+  json.stringify (json.from_entries [
+    ("ok", json.from_bool true),
+    ("problems", json.from_array prob_j)
+  ])
+
+pub def import_server_certificate store:LibraryStore cert_url:String key_url:String -> String
+  mut cp = cert_url.trim
+  if cp.starts_with "file://"
+    cp = cp[7:]
+  mut kp = key_url.trim
+  if kp.starts_with "file://"
+    kp = kp[7:]
+  if cp.is_empty or not (fs.path_exists cp)
+    return "{\"ok\":false,\"error\":\"Choose a local certificate file\"}"
+  if kp.is_empty or not (fs.path_exists kp)
+    return "{\"ok\":false,\"error\":\"Choose a local private key file\"}"
+  home = env.get "HOME" ?? "/home/ben"
+  xdg = env.get "XDG_DATA_HOME" ?? ""
+  tls_dir = if not xdg.is_empty then "${xdg}/kog/tls" else "${home}/.local/share/kog/tls"
+  _ = fs.mkdir_p tls_dir
+  dst_cert = "${tls_dir}/server.crt"
+  dst_key = "${tls_dir}/server.key"
+  c_txt = (fs.read_text cp) ?? ""
+  k_txt = (fs.read_text kp) ?? ""
+  if not (c_txt.contains "BEGIN CERTIFICATE")
+    return "{\"ok\":false,\"error\":\"Certificate file is not a valid PEM certificate\"}"
+  if not (k_txt.contains "PRIVATE KEY")
+    return "{\"ok\":false,\"error\":\"Key file is not a valid PEM private key\"}"
+  _ = fs.write_file dst_cert c_txt 420
+  _ = fs.write_file dst_key k_txt 384
+  mut cfg = load_server_config store
+  cfg.tls = "pem"
+  cfg.certificate_path = dst_cert
+  cfg.private_key_path = dst_key
+  _ = save_server_config store cfg
+  json.stringify (json.from_entries [
+    ("ok", json.from_bool true),
+    ("certificatePath", json.from_str dst_cert)
+  ])
+
+def _is_ipv4_addr s:String -> bool
+  parts = s.split "."
+  if parts.length != 4
+    return false
+  for p in parts
+    if p.is_empty or p.length > 3
+      return false
+    v = (string.try_parse_i64 p) ?? -1
+    if v < 0 or v > 255
+      return false
+  true
+
+pub def local_ipv4_addresses -> Array[String]
+  mut ips: Array[String] = []
+  mut seen: Dict[String, bool] = Dict.new ()
+  ## 1. Parse `ip -4 -o addr show scope global` if available
+  match process.run_cmd "ip" ["-4", "-o", "addr", "show", "scope", "global"]
+    Ok(txt) ->
+      for line in (txt.split "\n")
+        inet_i = line.index_of " inet "
+        if inet_i >= 0
+          rest = line[(inet_i + 6):].trim
+          sp_i = rest.index_of " "
+          cidr = if sp_i > 0 then rest[0:sp_i] else rest
+          sl_i = cidr.index_of "/"
+          ip = if sl_i > 0 then cidr[0:sl_i] else cidr
+          if (_is_ipv4_addr ip) and ip != "127.0.0.1" and not (seen.contains ip)
+            seen[ip] = true
+            ips.push ip
+    Err(_) -> ()
+  ## 2. Fallback: parse /proc/net/fib_trie for LOCAL host addresses
+  if ips.is_empty and (fs.path_exists "/proc/net/fib_trie")
+    txt = (fs.read_text "/proc/net/fib_trie") ?? ""
+    mut prev_ip = ""
+    for line in (txt.split "\n")
+      tr = line.trim
+      if tr.starts_with "|-- "
+        cand = tr[4:].trim
+        if _is_ipv4_addr cand
+          prev_ip = cand
+      elif (tr.contains "/32 host LOCAL") and not prev_ip.is_empty
+        if prev_ip != "127.0.0.1" and not (prev_ip.starts_with "127.") and not (seen.contains prev_ip)
+          seen[prev_ip] = true
+          ips.push prev_ip
+        prev_ip = ""
+  if ips.is_empty
+    ips.push "127.0.0.1"
+  ips
+
+pub def server_addresses_json store:LibraryStore -> String
+  cfg = load_server_config store
+  scheme = if cfg.tls == "off" then "http" else "https"
+  is_loop = cfg.address == "127.0.0.1" or cfg.address == "::1" or cfg.address == "localhost"
+  is_any = cfg.address == "0.0.0.0" or cfg.address == "::"
+  mut addrs: Array[json.Json] = []
+  if is_loop
+    addrs.push (json.from_str "${scheme}://127.0.0.1:${cfg.port}")
+  elif is_any
+    for ip in (local_ipv4_addresses ())
+      addrs.push (json.from_str "${scheme}://${ip}:${cfg.port}")
+  else
+    addrs.push (json.from_str "${scheme}://${cfg.address}:${cfg.port}")
+  json.stringify (json.from_entries [
+    ("ok", json.from_bool true),
+    ("addresses", json.from_array addrs),
+    ("port", json.from_i64 cfg.port),
+    ("shared", json.from_bool (not is_loop))
+  ])
+
+## ── Connected Devices Registry (persisted/live) ──
+
+pub struct ConnectedDevice
+  id: String
+  agent: String
+  addr: String
+  last_seen: i64
+  requests: i64
+  blocked: bool
+
+static mut G_DEVICES: Array[ConnectedDevice] = []
+
+pub def record_device_hit dev_id:String agent:String addr:String now_ms:i64 -> bool
+  mut i: i64 = 0
+  while i < G_DEVICES.length
+    if G_DEVICES[i].id == dev_id
+      G_DEVICES[i].last_seen = now_ms
+      G_DEVICES[i].requests += 1
+      if not agent.is_empty
+        G_DEVICES[i].agent = agent
+      if not addr.is_empty
+        G_DEVICES[i].addr = addr
+      return G_DEVICES[i].blocked
+    i += 1
+  G_DEVICES.push (ConnectedDevice {
+    id: dev_id,
+    agent: if agent.is_empty then "-" else agent,
+    addr: if addr.is_empty then "-" else addr,
+    last_seen: now_ms,
+    requests: 1,
+    blocked: false
+  })
+  false
+
+pub def set_device_blocked dev_id:String blocked:bool -> ()
+  mut i: i64 = 0
+  while i < G_DEVICES.length
+    if G_DEVICES[i].id == dev_id
+      G_DEVICES[i].blocked = blocked
+      return ()
+    i += 1
+  if blocked and not dev_id.is_empty
+    G_DEVICES.push (ConnectedDevice { id: dev_id, agent: "-", addr: "-", last_seen: 0, requests: 0, blocked: true })
+
+pub def is_device_blocked dev_id:String -> bool
+  for d in G_DEVICES
+    if d.id == dev_id
+      return d.blocked
+  false
+
+pub def connected_devices_json -> String
+  mut arr: Array[json.Json] = []
+  for d in G_DEVICES
+    arr.push (json.from_entries [
+      ("id", json.from_str d.id),
+      ("agent", json.from_str d.agent),
+      ("addr", json.from_str d.addr),
+      ("last_seen", json.from_i64 d.last_seen),
+      ("requests", json.from_i64 d.requests),
+      ("blocked", json.from_bool d.blocked)
+    ])
+  json.stringify (json.from_array arr)
+
+## ── Playlist Export (M3U8 / PLS / XSPF) & Import (M3U / M3U8 / PLS / XSPF) ──
+
+def _xml_esc s:String -> String
+  s1 = s.replace "&" "&amp;"
+  s2 = s1.replace "<" "&lt;"
+  s3 = s2.replace ">" "&gt;"
+  s3.replace "\"" "&quot;"
+
+pub def format_playlist_m3u8 tracks:Array[Track] -> String
+  mut lines: Array[String] = ["#EXTM3U"]
+  for t in tracks
+    dur = if t.duration > 0 then t.duration else -1
+    label = if not t.artist.is_empty then "${t.artist} - ${t.title}" else t.title
+    lines.push "#EXTINF:${dur},${label}"
+    lines.push t.path
+  (lines.join "\n") + "\n"
+
+pub def format_playlist_pls tracks:Array[Track] -> String
+  mut lines: Array[String] = ["[playlist]"]
+  mut i: i64 = 0
+  while i < tracks.length
+    t = tracks[i]
+    n = i + 1
+    lines.push "File${n}=${t.path}"
+    label = if not t.artist.is_empty then "${t.artist} - ${t.title}" else t.title
+    lines.push "Title${n}=${label}"
+    dur = if t.duration > 0 then t.duration else -1
+    lines.push "Length${n}=${dur}"
+    i += 1
+  lines.push "NumberOfEntries=${tracks.length}"
+  lines.push "Version=2"
+  (lines.join "\n") + "\n"
+
+pub def format_playlist_xspf name:String tracks:Array[Track] -> String
+  mut lines: Array[String] = [
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+    "<playlist version=\"1\" xmlns=\"http://xspf.org/ns/0/\">",
+    "  <title>${_xml_esc name}</title>",
+    "  <trackList>"
+  ]
+  for t in tracks
+    loc = if (t.path.starts_with "http://") or (t.path.starts_with "https://") or (t.path.starts_with "file://") then t.path else "file://${t.path}"
+    lines.push "    <track>"
+    lines.push "      <location>${_xml_esc loc}</location>"
+    if not t.title.is_empty
+      lines.push "      <title>${_xml_esc t.title}</title>"
+    if not t.artist.is_empty
+      lines.push "      <creator>${_xml_esc t.artist}</creator>"
+    if not t.album.is_empty
+      lines.push "      <album>${_xml_esc t.album}</album>"
+    if t.duration > 0
+      lines.push "      <duration>${t.duration * 1000}</duration>"
+    lines.push "    </track>"
+  lines.push "  </trackList>"
+  lines.push "</playlist>"
+  (lines.join "\n") + "\n"
+
+pub def write_playlist_file path:String name:String tracks:Array[Track] -> Result[(), String]
+  low = path.to_ascii_lower
+  content = if low.ends_with ".pls" then (format_playlist_pls tracks) else (if low.ends_with ".xspf" then (format_playlist_xspf name tracks) else (format_playlist_m3u8 tracks))
+  match fs.write_text path content
+    Ok(_) -> Ok ()
+    Err(e) -> Err "Could not write playlist: $e"
+
+def _resolve_playlist_entry base_dir:String raw:String -> String
+  mut p = raw.trim
+  if p.is_empty
+    return ""
+  if p.starts_with "file://"
+    p = p[7:].replace "%20" " "
+  if (p.starts_with "/") or (p.starts_with "http://") or (p.starts_with "https://")
+    return p
+  if not base_dir.is_empty
+    return "${base_dir}/${p}"
+  p
+
+pub def parse_playlist_file path:String -> Array[String]
+  mut out: Array[String] = []
+  if path.is_empty or not (fs.path_exists path)
+    return out
+  txt = (fs.read_text path) ?? ""
+  if txt.is_empty
+    return out
+  base_dir = fs.parent_dir path
+  low = path.to_ascii_lower
+  if low.ends_with ".pls"
+    for line in (txt.split "\n")
+      tr = line.trim
+      low_l = tr.to_ascii_lower
+      if low_l.starts_with "file"
+        eq_i = tr.index_of "="
+        if eq_i > 4
+          val = _resolve_playlist_entry base_dir tr[(eq_i + 1):]
+          if not val.is_empty
+            out.push val
+    return out
+  if low.ends_with ".xspf"
+    mut pos: i64 = 0
+    while true
+      s = txt[pos:]
+      si = s.index_of "<location>"
+      if si < 0
+        break
+      rest = s[(si + 10):]
+      ei = rest.index_of "</location>"
+      if ei < 0
+        break
+      loc = rest[0:ei].trim.replace "&amp;" "&"
+      val = _resolve_playlist_entry base_dir loc
+      if not val.is_empty
+        out.push val
+      pos += si + 10 + ei + 11
+    return out
+  ## Default: M3U / M3U8
+  for line in (txt.split "\n")
+    tr = line.trim
+    if tr.is_empty or (tr.starts_with "#")
+      continue
+    val = _resolve_playlist_entry base_dir tr
+    if not val.is_empty
+      out.push val
+  out
+
+## ── Seeded Radio Shuffle (filters blacklisted songs/folders, deterministic per seed) ──
+
+pub def radio_shuffle_tracks tracks:Array[Track] bl_rows:Array[Array[String]] seed:i64 limit:i64=50 -> Array[Track]
+  mut pool: Array[Track] = []
+  for t in tracks
+    if not (is_path_blacklisted bl_rows t.path)
+      pool.push t
+  n = pool.length
+  if n <= 1
+    return pool
+  ## Deterministic Fisher-Yates shuffle seeded by `seed`
+  mut rng = if seed == 0 then 2654435761 else seed
+  mut i = n - 1
+  while i > 0
+    rng = rng * 6364136223846793005 + 1442695040888963407
+    mut u = rng
+    if u < 0
+      u = 0 - u
+    j = u % (i + 1)
+    tmp = pool[i]
+    pool.set i pool[j]
+    pool.set j tmp
+    i -= 1
+  if limit > 0 and pool.length > limit
+    mut trimmed: Array[Track] = []
+    mut k: i64 = 0
+    while k < limit
+      trimmed.push pool[k]
+      k += 1
+    return trimmed
+  pool
+
+pub def wall_time_ms -> i64
+  mut ms: i64 = 0
+  unsafe
+    h = ffi.dlopen ""
+    fn_time = ffi.dlsym h "time"
+    if fn_time != 0
+      sec = ffi.call1 fn_time 0
+      if sec > 0
+        ms = sec * 1000
+  ms

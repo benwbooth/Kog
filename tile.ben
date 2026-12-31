@@ -1,0 +1,3 @@
+# benOS native dependency manifest for Kog
+name = "kog"
+inputs = ["wayland", "dbus", "sqlite", "cairo", "libjpeg-turbo", "libpng", "alsa-lib", "pipewire"]

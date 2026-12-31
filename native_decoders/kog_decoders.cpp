@@ -26,18 +26,21 @@
 #include <array>
 #include <atomic>
 #include <cctype>
+#include <chrono>
 #include <cmath>
 #include <csignal>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
 #include <dirent.h>
 #include <dlfcn.h>
 #include <errno.h>
 #include <filesystem>
 #include <fstream>
 #include <limits>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <sstream>
@@ -87,6 +90,13 @@ extern "C" {
 #include "upse.h"
 void kog_upse_disable_stop(upse_module_t *module);
 
+/* Voice inspection functions compiled into libkog_bridges.a */
+size_t kog_libvgm_inspect(kog_libvgm *decoder, KogVoice *out, size_t capacity);
+size_t kog_gsf_inspect(KogGsf *decoder, KogVoice *out, size_t capacity, double *ahead);
+size_t kog_usf_inspect(KogUsf *decoder, KogVoice *out, size_t capacity);
+size_t kog_sdsf_inspect(KogSdsf *decoder, KogVoice *out, size_t capacity);
+size_t kog_qsf_inspect(KogQsf *decoder, KogVoice *out, size_t capacity);
+
 int kog_twosf_embedded_run(const char *path, uint64_t start_frame,
                            uint32_t length_ms, uint32_t fade_ms,
                            intptr_t descriptor, char *error,
@@ -102,18 +112,1320 @@ int kog_psf2_embedded_run(const char *path, uint64_t start_frame,
 
 namespace fs = std::filesystem;
 
-/* ── Embedded Helper Hooks ── */
+/* ── Embedded Helper Hooks & Live Channel Inspection Engine ── */
 static std::atomic<bool> g_decoder_cancelled{false};
+static std::atomic<bool> g_insp_enabled{false};
+static std::atomic<bool> g_insp_pinned{false};
+static std::atomic<bool> g_insp_live_session{false};
+static std::atomic<int>  g_insp_suppress_depth{0};
+static std::atomic<int64_t> g_insp_last_query_ms{0};
+
+static int64_t insp_steady_ms() {
+    using namespace std::chrono;
+    return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+}
+
+struct InspSuppressGuard {
+    InspSuppressGuard()  { g_insp_suppress_depth.fetch_add(1, std::memory_order_acq_rel); }
+    ~InspSuppressGuard() { g_insp_suppress_depth.fetch_sub(1, std::memory_order_acq_rel); }
+};
+
+struct InspField {
+    std::string name;
+    std::string value;
+    bool operator==(const InspField &o) const { return name == o.name && value == o.value; }
+    bool operator!=(const InspField &o) const { return !(*this == o); }
+};
+
+struct InspNote {
+    float key = 0.0f;
+    float velocity = 0.0f;
+    bool held = true;
+};
+
+struct InspPad {
+    std::string label;
+    float level = 0.0f;
+};
+
+struct InspChannel {
+    uint32_t id = 0;
+    std::string name;
+    std::string kind = "tonal"; /* tonal, noise, sample, percussion, mixed */
+    std::vector<InspNote> notes;
+    std::string instrument;
+    float level = 0.0f;
+    float pan = 0.0f;
+    bool active = false;
+    std::vector<InspField> fields;
+    std::vector<InspPad> pads;
+
+    const std::string *field(const char *nm) const {
+        for (const auto &f : fields) {
+            if (f.name == nm) return &f.value;
+        }
+        return nullptr;
+    }
+
+    bool has_relative_pitch() const {
+        const auto *v = field("Pitch basis");
+        return v && v->rfind("Relative", 0) == 0;
+    }
+};
+
+struct InspCell {
+    uint32_t channel = 0;
+    std::string notes;
+    std::string instrument;
+    std::string volume;
+    std::vector<InspField> effects;
+};
+
+struct InspRow {
+    double time = 0.0;
+    std::string label;
+    std::vector<InspCell> cells;
+    std::vector<InspField> global;
+};
+
+struct InspPianoLane {
+    uint32_t id = 0;
+    std::string name;
+    float hue = 200.0f;
+    float low = 127.0f;
+    float high = -1.0f;
+};
+
+struct InspPianoBar {
+    size_t lane = 0;
+    float key = 60.0f;
+    double start = 0.0;
+    double end = 0.0;
+    float velocity = 0.8f;
+};
+
+struct InspMmlSpan {
+    double start = 0.0;
+    double end = 0.0;
+    float key = -1.0f;
+    float velocity = 0.8f;
+    bool is_hit = false;
+};
+
+struct InspMmlTrack {
+    uint32_t ch_id = 0;
+    std::string label;
+    std::string name;
+    std::string kind;
+    std::vector<InspMmlSpan> spans;
+    int open_span = -1;
+};
+
+struct InspMmlToken {
+    std::string text;
+    const char *color = "#dce3e8";
+    bool bold = false;
+    double start_sec = -1.0;
+    double end_sec = -1.0;
+};
+
+struct InspMmlBarBlock {
+    int bar_start = 0; /* 0-based bar index */
+    int bar_end = 0;   /* exclusive */
+    double start_sec = 0.0;
+    double end_sec = 0.0;
+    std::string plain_text;
+    std::vector<InspMmlToken> tokens;
+};
+
+static std::string insp_note_name(float key) {
+    if (!std::isfinite(key)) return "—";
+    int rounded = static_cast<int>(std::lround(key));
+    static const char *kNames[12] = {
+        "C-", "C#", "D-", "D#", "E-", "F-", "F#", "G-", "G#", "A-", "A#", "B-"
+    };
+    int semi = ((rounded % 12) + 12) % 12;
+    int oct = (rounded - semi) / 12 - 1;
+    char buf[16];
+    std::snprintf(buf, sizeof(buf), "%s%d", kNames[semi], oct);
+    return buf;
+}
+
+static std::string insp_mml_track_label(size_t index) {
+    std::string out;
+    size_t n = index;
+    do {
+        out.insert(out.begin(), static_cast<char>('A' + (n % 26)));
+        if (n < 26) break;
+        n = (n / 26) - 1;
+    } while (true);
+    return out;
+}
+
+static void insp_json_escape(std::string &out, const std::string &s) {
+    out.push_back('"');
+    for (unsigned char c : s) {
+        switch (c) {
+            case '"':  out += "\\\""; break;
+            case '\\': out += "\\\\"; break;
+            case '\b': out += "\\b"; break;
+            case '\f': out += "\\f"; break;
+            case '\n': out += "\\n"; break;
+            case '\r': out += "\\r"; break;
+            case '\t': out += "\\t"; break;
+            default:
+                if (c < 0x20) {
+                    char buf[8];
+                    std::snprintf(buf, sizeof(buf), "\\u%04x", c);
+                    out += buf;
+                } else if (c >= 0x80) {
+                    /* Preserve valid UTF-8 bytes as-is; keep ASCII/UTF-8 safe */
+                    out.push_back(static_cast<char>(c));
+                } else {
+                    out.push_back(static_cast<char>(c));
+                }
+                break;
+        }
+    }
+    out.push_back('"');
+}
+
+static void insp_json_num(std::string &out, double v, int prec = 4) {
+    if (!std::isfinite(v)) {
+        out += '0';
+        return;
+    }
+    char buf[48];
+    int n = std::snprintf(buf, sizeof(buf), "%.*f", prec, v);
+    if (n <= 0) { out += '0'; return; }
+    /* Trim trailing zeros after decimal point for compact JSON */
+    char *dot = std::strchr(buf, '.');
+    if (dot) {
+        char *end = buf + n - 1;
+        while (end > dot && *end == '0') { *end-- = '\0'; }
+        if (end == dot) *end = '\0';
+    }
+    if (std::strcmp(buf, "-0") == 0) { out += '0'; return; }
+    out += buf;
+}
+
+static std::string insp_html_escape(const std::string &s) {
+    std::string out;
+    out.reserve(s.size() + 16);
+    for (char c : s) {
+        switch (c) {
+            case '&': out += "&amp;"; break;
+            case '<': out += "&lt;"; break;
+            case '>': out += "&gt;"; break;
+            case '"': out += "&quot;"; break;
+            default:  out.push_back(c); break;
+        }
+    }
+    return out;
+}
+
+static float insp_lane_hue(size_t idx) {
+    return std::fmod(200.0f + static_cast<float>(idx) * 137.508f, 360.0f);
+}
+
+static std::string insp_trim_str(const std::string &s) {
+    size_t a = 0;
+    while (a < s.size() && (s[a] == ' ' || s[a] == '\t' || s[a] == '\r' || s[a] == '\n')) ++a;
+    size_t b = s.size();
+    while (b > a && (s[b - 1] == ' ' || s[b - 1] == '\t' || s[b - 1] == '\r' || s[b - 1] == '\n')) --b;
+    return s.substr(a, b - a);
+}
+
+static bool insp_parse_hex_u32(const std::string &s, uint32_t &out) {
+    std::string t = insp_trim_str(s);
+    if (t.empty()) return false;
+    char *end = nullptr;
+    unsigned long v = std::strtoul(t.c_str(), &end, 16);
+    if (!end || *end != '\0') return false;
+    out = static_cast<uint32_t>(v);
+    return true;
+}
+
+static bool insp_parse_dec_u32(const std::string &s, uint32_t &out) {
+    std::string t = insp_trim_str(s);
+    if (t.empty()) return false;
+    char *end = nullptr;
+    unsigned long v = std::strtoul(t.c_str(), &end, 10);
+    if (!end || *end != '\0') return false;
+    out = static_cast<uint32_t>(v);
+    return true;
+}
+
+static void insp_remember_sample(std::vector<std::string> &seen, const std::string &addr) {
+    auto it = std::find(seen.begin(), seen.end(), addr);
+    if (it != seen.end()) {
+        seen.erase(it);
+    } else if (seen.size() >= 16) {
+        seen.erase(seen.begin());
+    }
+    seen.push_back(addr);
+}
+
+static bool insp_noise_pads(const InspChannel &ch, std::vector<std::string> &labels, size_t &lit) {
+    auto sixteen = [&](uint32_t l) {
+        labels.clear();
+        for (uint32_t i = 0; i < 16; ++i) {
+            char b[4];
+            std::snprintf(b, sizeof(b), "%X", i);
+            labels.emplace_back(b);
+        }
+        lit = std::min<uint32_t>(l, 15u);
+        return true;
+    };
+    uint32_t val = 0;
+    if (const auto *f = ch.field("Rate/mode"); f && insp_parse_hex_u32(*f, val)) {
+        return sixteen(15u - (val & 0x0Fu));
+    }
+    if (ch.name.rfind("SN76489", 0) == 0) {
+        if (const auto *f = ch.field("Period"); f && insp_parse_dec_u32(*f, val)) {
+            labels = {"Low", "Mid", "High", "Tone 3"};
+            lit = (val == 64) ? 0 : (val == 32 ? 1 : (val == 16 ? 2 : 3));
+            return true;
+        }
+    }
+    if (const auto *f = ch.field("Shift"); f && insp_parse_dec_u32(*f, val)) {
+        return sixteen(15u - std::min<uint32_t>(val, 15u));
+    }
+    if (ch.name.rfind("GB Noise", 0) == 0) {
+        if (const auto *f = ch.field("Frequency"); f && insp_parse_hex_u32(*f, val)) {
+            return sixteen(15u - ((val >> 4) & 0x0Fu));
+        }
+    }
+    if (ch.name.rfind("HuC6280", 0) == 0) {
+        if (const auto *f = ch.field("Noise"); f && insp_parse_hex_u32(*f, val)) {
+            return sixteen((val & 0x1Fu) >> 1);
+        }
+    }
+    if (const auto *f = ch.field("Noise"); f && insp_parse_hex_u32(*f, val)) {
+        return sixteen(15u - ((val & 0x1Fu) >> 1));
+    }
+    return false;
+}
+
+static void insp_annotate_pads(std::vector<InspChannel> &channels,
+                               std::map<uint32_t, std::vector<std::string>> &samples) {
+    for (auto &ch : channels) {
+        ch.pads.clear();
+        if (!ch.notes.empty() ||
+            (ch.kind != "noise" && ch.kind != "sample" && ch.kind != "percussion") ||
+            ch.field("Pitch basis") != nullptr) {
+            continue;
+        }
+        float lvl = ch.active ? std::max(ch.level, 0.05f) : 0.0f;
+        if (ch.kind == "noise") {
+            std::vector<std::string> labels;
+            size_t lit = 0;
+            if (insp_noise_pads(ch, labels, lit)) {
+                for (size_t i = 0; i < labels.size(); ++i) {
+                    ch.pads.push_back({labels[i], (i == lit) ? lvl : 0.0f});
+                }
+                continue;
+            }
+        }
+        std::string sample_addr;
+        if (const auto *a = ch.field("Address")) {
+            sample_addr = *a;
+        } else if (ch.kind == "sample" && !ch.instrument.empty()) {
+            sample_addr = ch.instrument;
+            const std::string pref = "BRR sample ";
+            if (sample_addr.rfind(pref, 0) == 0) sample_addr = sample_addr.substr(pref.size());
+        }
+        if (!sample_addr.empty()) {
+            auto &seen = samples[ch.id];
+            if (ch.active) insp_remember_sample(seen, sample_addr);
+            auto ordered = seen;
+            std::sort(ordered.begin(), ordered.end());
+            for (const auto &lbl : ordered) {
+                ch.pads.push_back({lbl, (lbl == sample_addr) ? lvl : 0.0f});
+            }
+            if (!ch.pads.empty()) continue;
+        }
+        const char *fallback = (ch.kind == "noise") ? "Noise" : (ch.kind == "sample" ? "Sample" : "Drums");
+        ch.pads.push_back({fallback, lvl});
+    }
+}
+
+static bool insp_spu_event_cell(const InspChannel *before, const InspChannel &ch, InspCell &out) {
+    auto gate = [](const InspChannel &c) {
+        const auto *g = c.field("Gate");
+        return c.active && (!g || *g != "Off");
+    };
+    bool down = gate(ch);
+    bool was_down = before ? gate(*before) : false;
+    bool retrigger = false;
+    if (before) {
+        const auto *k_now = ch.field("Key on");
+        const auto *k_old = before->field("Key on");
+        if (k_now && (!k_old || *k_old != *k_now)) retrigger = true;
+    }
+    bool started = down && (!was_down || retrigger);
+    bool stopped = was_down && !down;
+    std::vector<InspField> effs;
+    for (const auto &f : ch.fields) {
+        bool relevant = (f.name == "Pitch rate" || f.name == "ADSR" || f.name == "Volume L/R" ||
+                         f.name == "Loop" || f.name == "Reverb" || f.name == "Control");
+        if (!relevant) continue;
+        if (started) {
+            effs.push_back(f);
+        } else if (down && f.name != "Pitch rate" && f.name != "Volume L/R" && before) {
+            const auto *oldv = before->field(f.name.c_str());
+            if (!oldv || *oldv != f.value) effs.push_back(f);
+        }
+    }
+    if (!started && !stopped && effs.empty()) return false;
+    out.channel = ch.id;
+    if (stopped) {
+        out.notes = "OFF";
+    } else if (started) {
+        for (size_t i = 0; i < ch.notes.size(); ++i) {
+            if (i) out.notes += ' ';
+            out.notes += insp_note_name(ch.notes[i].key);
+        }
+    }
+    out.instrument = started ? ch.instrument : "";
+    if (started) {
+        char vb[8];
+        int v = static_cast<int>(std::lround(std::clamp(ch.level, 0.0f, 1.0f) * 255.0f));
+        std::snprintf(vb, sizeof(vb), "%02X", std::clamp(v, 0, 255));
+        out.volume = vb;
+    } else {
+        out.volume.clear();
+    }
+    out.effects = std::move(effs);
+    return true;
+}
+
+static bool insp_changes_row(const std::vector<InspChannel> &prev,
+                             const std::vector<InspChannel> &curr,
+                             const std::vector<InspField> &global,
+                             double time_sec,
+                             InspRow &out) {
+    out.time = time_sec;
+    out.cells.clear();
+    out.global = global;
+    for (const auto &ch : curr) {
+        const InspChannel *before = nullptr;
+        for (const auto &p : prev) {
+            if (p.id == ch.id) { before = &p; break; }
+        }
+        if (ch.has_relative_pitch()) {
+            InspCell cell;
+            if (insp_spu_event_cell(before, ch, cell)) {
+                out.cells.push_back(std::move(cell));
+            }
+            continue;
+        }
+        auto note_keys = [](const InspChannel &c) {
+            std::vector<int> ks;
+            ks.reserve(c.notes.size());
+            for (const auto &n : c.notes) ks.push_back(static_cast<int>(std::lround(n.key)));
+            return ks;
+        };
+        bool changed = false;
+        if (!before) {
+            changed = ch.active || !ch.notes.empty();
+        } else {
+            if (before->active != ch.active || before->instrument != ch.instrument || note_keys(*before) != note_keys(ch)) {
+                changed = true;
+            } else {
+                const auto *ko1 = before->field("Key on");
+                const auto *ko2 = ch.field("Key on");
+                const auto *g1 = before->field("Gate");
+                const auto *g2 = ch.field("Gate");
+                if ((ko1 ? *ko1 : "") != (ko2 ? *ko2 : "") || (g1 ? *g1 : "") != (g2 ? *g2 : "")) {
+                    changed = true;
+                }
+            }
+        }
+        if (!changed) continue;
+        InspCell cell;
+        cell.channel = ch.id;
+        if (!ch.active) {
+            cell.notes = "OFF";
+        } else if (const auto *pb = ch.field("Pitch basis"); pb && pb->rfind("Drum map", 0) == 0) {
+            for (size_t i = 0; i < ch.notes.size(); ++i) {
+                if (i) cell.notes += ' ';
+                char sb[16];
+                int sn = static_cast<int>(std::lround(ch.notes[i].key)) - 35;
+                std::snprintf(sb, sizeof(sb), "S%02d", std::max(0, sn));
+                cell.notes += sb;
+            }
+        } else if (ch.notes.empty()) {
+            for (char c : ch.kind) cell.notes.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(c))));
+        } else {
+            for (size_t i = 0; i < ch.notes.size(); ++i) {
+                if (i) cell.notes += ' ';
+                cell.notes += insp_note_name(ch.notes[i].key);
+            }
+        }
+        cell.instrument = ch.instrument;
+        char vb[8];
+        int v = static_cast<int>(std::lround(std::clamp(ch.level, 0.0f, 1.0f) * 255.0f));
+        std::snprintf(vb, sizeof(vb), "%02X", std::clamp(v, 0, 255));
+        cell.volume = vb;
+        cell.effects = ch.fields;
+        out.cells.push_back(std::move(cell));
+    }
+    if (out.cells.empty()) return false;
+    char lbuf[32];
+    std::snprintf(lbuf, sizeof(lbuf), "%08.3f", time_sec);
+    out.label = lbuf;
+    return true;
+}
+
+class InspectionEngine {
+public:
+    static constexpr size_t kMaxTrackerRows = 256;
+    static constexpr size_t kSnapshotTrackerRows = 96;
+    static constexpr double kPianoHistorySec = 30.0;
+    static constexpr float  kPianoBarStep = 0.5f;
+    static constexpr size_t kMaxMmlSpansPerTrack = 4096;
+
+    std::mutex mutex;
+    std::string backend;
+    std::string kind = "unavailable";
+    std::string detail;
+    std::string title;
+    double position = 0.0;
+    double bpm = 120.0;
+    bool playing = false;
+    bool seeking = false;
+    uint64_t dropped_frames = 0;
+
+    std::vector<InspChannel> channels;
+    std::vector<InspField> global;
+    std::map<uint32_t, std::vector<std::string>> seen_samples;
+    std::deque<InspRow> rows;
+
+    /* Piano roll state */
+    double roll_position = 0.0;
+    std::vector<InspPianoLane> roll_lanes;
+    std::vector<InspPianoBar> roll_bars;
+    std::vector<size_t> roll_open;
+
+    /* Live MML accumulation & cached formatted blocks */
+    std::vector<InspMmlTrack> mml_tracks;
+    double mml_max_sec = 0.0;
+    uint64_t mml_data_gen = 0;
+    uint64_t mml_cache_gen = 0;
+    int32_t mml_cache_bpl = 0;
+    uint64_t mml_revision = 0;
+    std::string mml_header_plain;
+    std::string mml_header_html;
+    std::vector<InspMmlBarBlock> mml_blocks;
+
+    void reset_for_track(const std::string &dec_backend,
+                         const std::string &insp_kind,
+                         const std::string &insp_detail,
+                         const std::string &track_title) {
+        std::lock_guard<std::mutex> lk(mutex);
+        backend = dec_backend;
+        kind = insp_kind;
+        detail = insp_detail;
+        title = track_title;
+        position = 0.0;
+        bpm = 120.0;
+        playing = true;
+        seeking = false;
+        dropped_frames = 0;
+        channels.clear();
+        global.clear();
+        seen_samples.clear();
+        rows.clear();
+        clear_roll_locked();
+        clear_mml_locked();
+    }
+
+    void on_stop() {
+        std::lock_guard<std::mutex> lk(mutex);
+        playing = false;
+        seeking = false;
+        for (auto &ch : channels) {
+            ch.active = false;
+            ch.level = 0.0f;
+            ch.notes.clear();
+            for (auto &p : ch.pads) p.level = 0.0f;
+        }
+    }
+
+    void on_pause(bool p) {
+        std::lock_guard<std::mutex> lk(mutex);
+        playing = !p;
+    }
+
+    void on_seek(double new_pos) {
+        std::lock_guard<std::mutex> lk(mutex);
+        position = new_pos;
+        seeking = false;
+        rows.clear();
+        clear_roll_locked();
+        for (auto &tr : mml_tracks) tr.open_span = -1;
+    }
+
+    void set_seeking(bool s) {
+        std::lock_guard<std::mutex> lk(mutex);
+        seeking = s;
+    }
+
+    void publish_voices(double time_sec, const KogVoice *voices, size_t count) {
+        std::vector<InspChannel> next_ch;
+        next_ch.reserve(count);
+        for (size_t i = 0; i < count; ++i) {
+            const KogVoice &v = voices[i];
+            InspChannel ch;
+            ch.id = v.id;
+            ch.name.assign(v.name, strnlen(v.name, sizeof(v.name)));
+            ch.instrument.assign(v.instrument, strnlen(v.instrument, sizeof(v.instrument)));
+            switch (v.kind) {
+                case 1:  ch.kind = "noise"; break;
+                case 2:  ch.kind = "sample"; break;
+                case 3:  ch.kind = "percussion"; break;
+                case 4:  ch.kind = "mixed"; break;
+                default: ch.kind = "tonal"; break;
+            }
+            ch.active = (v.active != 0);
+            ch.level = std::isfinite(v.level) ? std::clamp(v.level, 0.0f, 1.0f) : 0.0f;
+            ch.pan   = std::isfinite(v.pan)   ? std::clamp(v.pan, -1.0f, 1.0f) : 0.0f;
+            std::string det(v.details, strnlen(v.details, sizeof(v.details)));
+            size_t pos = 0;
+            bool held = true;
+            while (pos < det.size()) {
+                size_t sep = det.find(" | ", pos);
+                std::string item = (sep == std::string::npos) ? det.substr(pos) : det.substr(pos, sep - pos);
+                if (!item.empty()) {
+                    size_t eq = item.find('=');
+                    std::string fn = (eq == std::string::npos) ? "State" : item.substr(0, eq);
+                    std::string fv = (eq == std::string::npos) ? item : item.substr(eq + 1);
+                    if (fn == "Gate" && fv == "Off") held = false;
+                    ch.fields.push_back({std::move(fn), std::move(fv)});
+                }
+                if (sep == std::string::npos) break;
+                pos = sep + 3;
+            }
+            if (ch.active && std::isfinite(v.key) && v.key >= 0.0f && v.key <= 127.5f) {
+                ch.notes.push_back({v.key, ch.level > 0.0f ? ch.level : 0.5f, held});
+            }
+            next_ch.push_back(std::move(ch));
+        }
+        publish_rich(time_sec, std::move(next_ch), {}, nullptr, -1.0);
+    }
+
+    void publish_rich(double time_sec,
+                      std::vector<InspChannel> next_ch,
+                      std::vector<InspField> next_global,
+                      const InspRow *native_row,
+                      double detected_bpm) {
+        if (!std::isfinite(time_sec) || time_sec < 0.0) time_sec = 0.0;
+        std::lock_guard<std::mutex> lk(mutex);
+        if (detected_bpm >= 20.0 && detected_bpm <= 400.0) {
+            bpm = detected_bpm;
+        }
+        std::sort(next_ch.begin(), next_ch.end(), [](const InspChannel &a, const InspChannel &b) {
+            return a.id < b.id;
+        });
+        insp_annotate_pads(next_ch, seen_samples);
+
+        /* Build / record tracker row */
+        if (native_row && !native_row->label.empty()) {
+            bool dup = !rows.empty() && rows.back().label == native_row->label;
+            if (!dup) {
+                InspRow r = *native_row;
+                r.time = time_sec;
+                if (rows.size() >= kMaxTrackerRows) rows.pop_front();
+                rows.push_back(std::move(r));
+            }
+        } else {
+            InspRow diff;
+            if (insp_changes_row(channels, next_ch, next_global, time_sec, diff)) {
+                if (rows.size() >= kMaxTrackerRows) rows.pop_front();
+                rows.push_back(std::move(diff));
+            }
+        }
+
+        /* Update piano roll & MML score */
+        update_roll_locked(time_sec, next_ch);
+        update_mml_locked(time_sec, next_ch);
+
+        position = time_sec;
+        channels = std::move(next_ch);
+        if (!next_global.empty()) global = std::move(next_global);
+    }
+
+    std::string build_snapshot_json(bool include_tracker, bool live_playing, bool live_paused, double live_pos_sec) {
+        std::lock_guard<std::mutex> lk(mutex);
+        bool eff_playing = live_playing && !live_paused;
+        double eff_pos = (position > 0.0) ? position : live_pos_sec;
+
+        std::string out;
+        out.reserve(8192);
+        out += "{\"version\":1,\"description\":{\"backend\":";
+        insp_json_escape(out, backend);
+        out += ",\"kind\":";
+        insp_json_escape(out, kind);
+        out += ",\"detail\":";
+        insp_json_escape(out, detail.empty() ? (backend.empty() ? "Play a track to inspect its channels." : backend) : detail);
+        out += "},\"position\":";
+        insp_json_num(out, eff_pos, 4);
+        out += ",\"playing\":";
+        out += (eff_playing ? "true" : "false");
+        out += ",\"seeking\":";
+        out += (seeking ? "true" : "false");
+
+        /* channels */
+        out += ",\"channels\":[";
+        for (size_t i = 0; i < channels.size(); ++i) {
+            if (i) out += ',';
+            const auto &ch = channels[i];
+            out += "{\"id\":";
+            out += std::to_string(ch.id);
+            out += ",\"name\":";
+            insp_json_escape(out, ch.name);
+            out += ",\"kind\":";
+            insp_json_escape(out, ch.kind);
+            out += ",\"instrument\":";
+            insp_json_escape(out, ch.instrument);
+            out += ",\"level\":";
+            insp_json_num(out, ch.level, 3);
+            out += ",\"pan\":";
+            insp_json_num(out, ch.pan, 3);
+            out += ",\"active\":";
+            out += (ch.active ? "true" : "false");
+            out += ",\"notes\":[";
+            for (size_t ni = 0; ni < ch.notes.size(); ++ni) {
+                if (ni) out += ',';
+                out += "{\"key\":";
+                insp_json_num(out, ch.notes[ni].key, 3);
+                out += ",\"velocity\":";
+                insp_json_num(out, ch.notes[ni].velocity, 3);
+                out += ",\"held\":";
+                out += (ch.notes[ni].held ? "true" : "false");
+                out += '}';
+            }
+            out += "],\"fields\":[";
+            for (size_t fi = 0; fi < ch.fields.size(); ++fi) {
+                if (fi) out += ',';
+                out += "{\"name\":";
+                insp_json_escape(out, ch.fields[fi].name);
+                out += ",\"value\":";
+                insp_json_escape(out, ch.fields[fi].value);
+                out += '}';
+            }
+            out += ']';
+            if (!ch.pads.empty()) {
+                out += ",\"pads\":[";
+                for (size_t pi = 0; pi < ch.pads.size(); ++pi) {
+                    if (pi) out += ',';
+                    out += "{\"label\":";
+                    insp_json_escape(out, ch.pads[pi].label);
+                    out += ",\"level\":";
+                    insp_json_num(out, ch.pads[pi].level, 3);
+                    out += '}';
+                }
+                out += ']';
+            }
+            out += '}';
+        }
+        out += ']';
+
+        /* rows & current_row */
+        out += ",\"rows\":[";
+        int64_t cur_row = -1;
+        if (include_tracker && !rows.empty()) {
+            size_t start = (rows.size() > kSnapshotTrackerRows) ? (rows.size() - kSnapshotTrackerRows) : 0;
+            size_t emitted = 0;
+            for (size_t ri = start; ri < rows.size(); ++ri) {
+                if (emitted) out += ',';
+                const auto &r = rows[ri];
+                out += "{\"time\":";
+                insp_json_num(out, r.time, 4);
+                out += ",\"label\":";
+                insp_json_escape(out, r.label);
+                out += ",\"cells\":[";
+                for (size_t ci = 0; ci < r.cells.size(); ++ci) {
+                    if (ci) out += ',';
+                    const auto &c = r.cells[ci];
+                    out += "{\"channel\":";
+                    out += std::to_string(c.channel);
+                    out += ",\"notes\":";
+                    insp_json_escape(out, c.notes);
+                    out += ",\"instrument\":";
+                    insp_json_escape(out, c.instrument);
+                    out += ",\"volume\":";
+                    insp_json_escape(out, c.volume);
+                    out += ",\"effects\":[";
+                    for (size_t ei = 0; ei < c.effects.size(); ++ei) {
+                        if (ei) out += ',';
+                        out += "{\"name\":";
+                        insp_json_escape(out, c.effects[ei].name);
+                        out += ",\"value\":";
+                        insp_json_escape(out, c.effects[ei].value);
+                        out += '}';
+                    }
+                    out += "]}";
+                }
+                out += "],\"global\":[";
+                for (size_t gi = 0; gi < r.global.size(); ++gi) {
+                    if (gi) out += ',';
+                    out += "{\"name\":";
+                    insp_json_escape(out, r.global[gi].name);
+                    out += ",\"value\":";
+                    insp_json_escape(out, r.global[gi].value);
+                    out += '}';
+                }
+                out += "]}";
+                emitted++;
+            }
+            if (emitted > 0) cur_row = static_cast<int64_t>(emitted - 1);
+        }
+        out += "],\"current_row\":";
+        if (cur_row >= 0) out += std::to_string(cur_row);
+        else out += "null";
+
+        /* global */
+        out += ",\"global\":[";
+        for (size_t gi = 0; gi < global.size(); ++gi) {
+            if (gi) out += ',';
+            out += "{\"name\":";
+            insp_json_escape(out, global[gi].name);
+            out += ",\"value\":";
+            insp_json_escape(out, global[gi].value);
+            out += '}';
+        }
+        out += "],\"dropped_frames\":";
+        out += std::to_string(dropped_frames);
+        out += '}';
+        return out;
+    }
+
+    std::string build_piano_roll_json(double live_pos_sec) {
+        std::lock_guard<std::mutex> lk(mutex);
+        double pos = (roll_position > 0.0) ? roll_position : live_pos_sec;
+        std::string out;
+        out.reserve(4096);
+        out += "{\"position\":";
+        insp_json_num(out, pos, 4);
+        out += ",\"lanes\":[";
+        for (size_t i = 0; i < roll_lanes.size(); ++i) {
+            if (i) out += ',';
+            const auto &ln = roll_lanes[i];
+            out += "{\"id\":";
+            out += std::to_string(ln.id);
+            out += ",\"name\":";
+            insp_json_escape(out, ln.name);
+            out += ",\"hue\":";
+            insp_json_num(out, ln.hue, 2);
+            out += ",\"low\":";
+            insp_json_num(out, ln.low, 2);
+            out += ",\"high\":";
+            insp_json_num(out, ln.high, 2);
+            out += '}';
+        }
+        out += "],\"bars\":[";
+        for (size_t i = 0; i < roll_bars.size(); ++i) {
+            if (i) out += ',';
+            const auto &b = roll_bars[i];
+            out += "{\"lane\":";
+            out += std::to_string(b.lane);
+            out += ",\"key\":";
+            insp_json_num(out, b.key, 3);
+            out += ",\"start\":";
+            insp_json_num(out, b.start, 4);
+            out += ",\"end\":";
+            insp_json_num(out, b.end, 4);
+            out += ",\"velocity\":";
+            insp_json_num(out, b.velocity, 3);
+            out += '}';
+        }
+        out += "]}";
+        return out;
+    }
+
+    std::string build_mml_state_json(int32_t bars_per_line, bool live_playing, double live_pos_sec) {
+        std::lock_guard<std::mutex> lk(mutex);
+        int32_t bpl = std::clamp(bars_per_line <= 0 ? 4 : bars_per_line, 1, 64);
+        rebuild_mml_cache_locked(bpl);
+
+        double eff_pos = (position > 0.0) ? position : live_pos_sec;
+        int64_t cur_idx = -1;
+        for (size_t i = 0; i < mml_blocks.size(); ++i) {
+            if (eff_pos >= mml_blocks[i].start_sec - 0.001 && eff_pos <= mml_blocks[i].end_sec + 0.001) {
+                cur_idx = static_cast<int64_t>(i);
+            }
+        }
+        if (cur_idx < 0 && !mml_blocks.empty()) {
+            cur_idx = static_cast<int64_t>(mml_blocks.size() - 1);
+        }
+
+        std::string msg;
+        if (mml_blocks.empty()) {
+            msg = live_playing ? "Recording live channels into MML score…" : "Play a song to see its MML score.";
+        }
+
+        std::string cur_html;
+        if (cur_idx >= 0 && static_cast<size_t>(cur_idx) < mml_blocks.size()) {
+            cur_html = render_mml_block_html(mml_blocks[static_cast<size_t>(cur_idx)], eff_pos, true);
+        }
+
+        std::string out;
+        out.reserve(2048);
+        out += "{\"revision\":";
+        out += std::to_string(mml_revision);
+        out += ",\"message\":";
+        insp_json_escape(out, msg);
+        out += ",\"bars\":";
+        out += std::to_string(mml_blocks.size());
+        out += ",\"current\":";
+        out += std::to_string(cur_idx);
+        out += ",\"header\":";
+        insp_json_escape(out, mml_header_html);
+        out += ",\"currentHtml\":";
+        insp_json_escape(out, cur_html);
+        out += '}';
+        return out;
+    }
+
+    std::string build_mml_bar_html(int32_t index, int32_t bars_per_line) {
+        std::lock_guard<std::mutex> lk(mutex);
+        int32_t bpl = std::clamp(bars_per_line <= 0 ? 4 : bars_per_line, 1, 64);
+        rebuild_mml_cache_locked(bpl);
+        if (index < 0 || static_cast<size_t>(index) >= mml_blocks.size()) return "";
+        return render_mml_block_html(mml_blocks[static_cast<size_t>(index)], -1.0, false);
+    }
+
+    std::string build_mml_export_text(int32_t bars_per_line) {
+        std::lock_guard<std::mutex> lk(mutex);
+        int32_t def_bpl = (mml_cache_bpl > 0) ? mml_cache_bpl : 4;
+        int32_t bpl = std::clamp(bars_per_line <= 0 ? def_bpl : bars_per_line, 1, 64);
+        rebuild_mml_cache_locked(bpl);
+        if (mml_header_plain.empty()) return "";
+        std::string out = mml_header_plain;
+        for (const auto &blk : mml_blocks) {
+            out += "\n";
+            out += blk.plain_text;
+        }
+        return out;
+    }
+
+private:
+    void clear_roll_locked() {
+        roll_position = 0.0;
+        roll_lanes.clear();
+        roll_bars.clear();
+        roll_open.clear();
+    }
+
+    void clear_mml_locked() {
+        mml_tracks.clear();
+        mml_max_sec = 0.0;
+        mml_data_gen = 0;
+        mml_cache_gen = 0;
+        mml_cache_bpl = 0;
+        mml_revision = 0;
+        mml_header_plain.clear();
+        mml_header_html.clear();
+        mml_blocks.clear();
+    }
+
+    void update_roll_locked(double pos, const std::vector<InspChannel> &chs) {
+        if (pos < roll_position - 0.05 || pos > roll_position + 2.0) {
+            clear_roll_locked();
+        }
+        std::vector<size_t> still_open;
+        for (const auto &ch : chs) {
+            if (!ch.active) continue;
+            size_t lane = SIZE_MAX;
+            for (size_t i = 0; i < roll_lanes.size(); ++i) {
+                if (roll_lanes[i].id == ch.id) {
+                    lane = i;
+                    if (!ch.name.empty() && roll_lanes[i].name != ch.name) {
+                        roll_lanes[i].name = ch.name;
+                    }
+                    break;
+                }
+            }
+            if (lane == SIZE_MAX) {
+                lane = roll_lanes.size();
+                roll_lanes.push_back({ch.id, ch.name, insp_lane_hue(lane), 127.0f, -1.0f});
+            }
+            for (const auto &note : ch.notes) {
+                if (note.velocity <= 0.0f || !std::isfinite(note.key)) continue;
+                auto &ln = roll_lanes[lane];
+                if (ln.low > ln.high) {
+                    ln.low = note.key;
+                    ln.high = note.key;
+                } else {
+                    if (note.key < ln.low) ln.low = note.key;
+                    if (note.key > ln.high) ln.high = note.key;
+                }
+                size_t found = SIZE_MAX;
+                for (size_t idx : roll_open) {
+                    const auto &b = roll_bars[idx];
+                    if (b.lane == lane && std::fabs(b.key - note.key) < kPianoBarStep &&
+                        std::find(still_open.begin(), still_open.end(), idx) == still_open.end()) {
+                        found = idx;
+                        break;
+                    }
+                }
+                if (found != SIZE_MAX) {
+                    roll_bars[found].end = pos;
+                    still_open.push_back(found);
+                } else {
+                    size_t ni = roll_bars.size();
+                    roll_bars.push_back({lane, note.key, pos, pos, note.velocity});
+                    still_open.push_back(ni);
+                }
+            }
+        }
+        for (size_t idx : roll_open) {
+            if (std::find(still_open.begin(), still_open.end(), idx) == still_open.end()) {
+                if (pos > roll_bars[idx].end) roll_bars[idx].end = pos;
+            }
+        }
+        roll_open = std::move(still_open);
+        roll_position = pos;
+        size_t expired = 0;
+        while (expired < roll_bars.size() && roll_bars[expired].end < pos - kPianoHistorySec) {
+            ++expired;
+        }
+        if (expired > 0) {
+            roll_bars.erase(roll_bars.begin(), roll_bars.begin() + static_cast<ptrdiff_t>(expired));
+            std::vector<size_t> adjusted;
+            adjusted.reserve(roll_open.size());
+            for (size_t idx : roll_open) {
+                if (idx >= expired) adjusted.push_back(idx - expired);
+            }
+            roll_open = std::move(adjusted);
+        }
+    }
+
+    void update_mml_locked(double pos, const std::vector<InspChannel> &chs) {
+        if (pos > mml_max_sec) mml_max_sec = pos;
+        bool mutated = false;
+        for (const auto &ch : chs) {
+            size_t ti = SIZE_MAX;
+            for (size_t i = 0; i < mml_tracks.size(); ++i) {
+                if (mml_tracks[i].ch_id == ch.id) { ti = i; break; }
+            }
+            bool has_sound = ch.active && (!ch.notes.empty() || ch.kind == "noise" || ch.kind == "percussion");
+            if (ti == SIZE_MAX) {
+                if (!has_sound) continue;
+                ti = mml_tracks.size();
+                InspMmlTrack tr;
+                tr.ch_id = ch.id;
+                tr.label = insp_mml_track_label(ti);
+                tr.name = ch.name.empty() ? ("Channel " + std::to_string(ch.id + 1)) : ch.name;
+                tr.kind = ch.kind;
+                mml_tracks.push_back(std::move(tr));
+                mutated = true;
+            }
+            auto &tr = mml_tracks[ti];
+            if (!ch.name.empty() && tr.name != ch.name) tr.name = ch.name;
+
+            if (has_sound) {
+                bool is_hit = ch.notes.empty();
+                float key = is_hit ? -1.0f : ch.notes[0].key;
+                float vel = is_hit ? std::max(ch.level, 0.2f) : ch.notes[0].velocity;
+                if (tr.open_span >= 0 && static_cast<size_t>(tr.open_span) < tr.spans.size()) {
+                    auto &sp = tr.spans[static_cast<size_t>(tr.open_span)];
+                    bool same = (sp.is_hit == is_hit) && (is_hit || std::fabs(sp.key - key) < 0.5f) && (pos >= sp.start);
+                    if (same) {
+                        if (pos > sp.end) {
+                            sp.end = pos;
+                            mutated = true;
+                        }
+                    } else {
+                        if (pos > sp.end) sp.end = pos;
+                        tr.open_span = -1;
+                    }
+                }
+                if (tr.open_span < 0 && tr.spans.size() < kMaxMmlSpansPerTrack) {
+                    tr.open_span = static_cast<int>(tr.spans.size());
+                    tr.spans.push_back({pos, pos + 0.05, key, vel, is_hit});
+                    mutated = true;
+                }
+            } else {
+                if (tr.open_span >= 0 && static_cast<size_t>(tr.open_span) < tr.spans.size()) {
+                    auto &sp = tr.spans[static_cast<size_t>(tr.open_span)];
+                    if (pos > sp.end) sp.end = pos;
+                    tr.open_span = -1;
+                    mutated = true;
+                }
+            }
+        }
+        if (mutated) {
+            mml_data_gen++;
+        }
+    }
+
+    static std::string quantize_len_str(int ticks_32) {
+        /* Quarter note = 8 thirty-second notes (ticks_32); whole note = 32 */
+        if (ticks_32 >= 32) return "1";
+        if (ticks_32 >= 24) return "2.";
+        if (ticks_32 >= 16) return "2";
+        if (ticks_32 >= 12) return "4.";
+        if (ticks_32 >= 8)  return "4";
+        if (ticks_32 >= 6)  return "8.";
+        if (ticks_32 >= 4)  return "8";
+        if (ticks_32 >= 3)  return "16.";
+        if (ticks_32 >= 2)  return "16";
+        return "32";
+    }
+
+    static int quantize_len_ticks(int ticks_32) {
+        if (ticks_32 >= 32) return 32;
+        if (ticks_32 >= 24) return 24;
+        if (ticks_32 >= 16) return 16;
+        if (ticks_32 >= 12) return 12;
+        if (ticks_32 >= 8)  return 8;
+        if (ticks_32 >= 6)  return 6;
+        if (ticks_32 >= 4)  return 4;
+        if (ticks_32 >= 3)  return 3;
+        if (ticks_32 >= 2)  return 2;
+        return 1;
+    }
+
+    static std::string mml_pitch_str(int midi_key) {
+        static const char *kNotes[12] = {
+            "c", "c+", "d", "d+", "e", "f", "f+", "g", "g+", "a", "a+", "b"
+        };
+        int semi = ((midi_key % 12) + 12) % 12;
+        return kNotes[semi];
+    }
+
+    static int mml_octave(int midi_key) {
+        int semi = ((midi_key % 12) + 12) % 12;
+        return (midi_key - semi) / 12 - 1;
+    }
+
+    void rebuild_mml_cache_locked(int32_t bpl) {
+        if (mml_tracks.empty()) {
+            mml_blocks.clear();
+            mml_header_plain.clear();
+            mml_header_html.clear();
+            return;
+        }
+        /* Re-encode when bars_per_line changed OR new MML note data arrived */
+        if (mml_cache_bpl == bpl && mml_cache_gen == mml_data_gen && !mml_blocks.empty()) {
+            return;
+        }
+        mml_cache_bpl = bpl;
+        mml_cache_gen = mml_data_gen;
+        mml_revision++;
+
+        double eff_bpm = (bpm >= 20.0 && bpm <= 400.0) ? bpm : 120.0;
+        double bar_sec = (60.0 / eff_bpm) * 4.0; /* 4/4 bar duration in seconds */
+        double step_sec = bar_sec / 32.0;        /* 1/32nd note step */
+
+        /* Header */
+        std::ostringstream hp;
+        std::ostringstream hh;
+        hp << "#KOG-MML 1\n";
+        hh << "<font color=\"#6f8794\">#KOG-MML 1</font><br/>";
+        if (!title.empty()) {
+            hp << "; title " << title << "\n";
+            hh << "<font color=\"#7d9aa8\">; title " << insp_html_escape(title) << "</font><br/>";
+        }
+        if (!backend.empty()) {
+            hp << "; backend " << backend << "\n";
+            hh << "<font color=\"#7d9aa8\">; backend " << insp_html_escape(backend) << "</font><br/>";
+        }
+        char tbuf[64];
+        std::snprintf(tbuf, sizeof(tbuf), "%.1f", eff_bpm);
+        hp << "#tempo " << tbuf << "\n";
+        hh << "<font color=\"#6f8794\">#tempo </font><font color=\"#c3e88d\">" << tbuf << "</font><br/>";
+        for (const auto &tr : mml_tracks) {
+            hp << "#track " << tr.label << " " << tr.name << " (" << tr.kind << ")\n";
+            hh << "<font color=\"#6f8794\">#track </font><font color=\"#ffcb6b\"><b>"
+               << insp_html_escape(tr.label) << "</b></font> <font color=\"#dce3e8\">"
+               << insp_html_escape(tr.name) << "</font> <font color=\"#7d9aa8\">("
+               << insp_html_escape(tr.kind) << ")</font><br/>";
+        }
+        mml_header_plain = hp.str();
+        mml_header_html = hh.str();
+        /* Trim trailing <br/> */
+        if (mml_header_html.size() >= 5 && mml_header_html.compare(mml_header_html.size() - 5, 5, "<br/>") == 0) {
+            mml_header_html.erase(mml_header_html.size() - 5);
+        }
+
+        int total_bars = std::max(1, static_cast<int>(std::floor(mml_max_sec / bar_sec)) + 1);
+        int num_blocks = (total_bars + bpl - 1) / bpl;
+        mml_blocks.clear();
+        mml_blocks.reserve(static_cast<size_t>(num_blocks));
+
+        for (int bi = 0; bi < num_blocks; ++bi) {
+            int b0 = bi * bpl;
+            int b1 = std::min(total_bars, b0 + bpl);
+            InspMmlBarBlock blk;
+            blk.bar_start = b0;
+            blk.bar_end = b1;
+            blk.start_sec = b0 * bar_sec;
+            blk.end_sec = b1 * bar_sec;
+
+            /* Comment header line: "; bar 1" or "; bar 1-4" */
+            std::string comment = (b1 - b0 == 1)
+                ? ("; bar " + std::to_string(b0 + 1))
+                : ("; bar " + std::to_string(b0 + 1) + "-" + std::to_string(b1));
+            blk.plain_text += comment + "\n";
+            blk.tokens.push_back({comment, "#7d9aa8", false, -1.0, -1.0});
+            blk.tokens.push_back({"\n", "#dce3e8", false, -1.0, -1.0});
+
+            for (const auto &tr : mml_tracks) {
+                std::string prefix = tr.label + ": ";
+                blk.plain_text += prefix;
+                blk.tokens.push_back({tr.label, "#ffcb6b", true, -1.0, -1.0});
+                blk.tokens.push_back({": ", "#7d9aa8", false, -1.0, -1.0});
+
+                int cur_oct = -99;
+                for (int b = b0; b < b1; ++b) {
+                    if (b > b0) {
+                        blk.plain_text += "| ";
+                        blk.tokens.push_back({"| ", "#46606e", false, -1.0, -1.0});
+                    }
+                    double bs = b * bar_sec;
+                    double be = (b + 1) * bar_sec;
+                    int cursor = 0; /* 0..32 */
+
+                    /* Find spans overlapping [bs, be) */
+                    for (const auto &sp : tr.spans) {
+                        if (sp.end <= bs || sp.start >= be) continue;
+                        double s0 = std::max(sp.start, bs);
+                        double s1 = std::min(sp.end, be);
+                        int st = std::clamp(static_cast<int>(std::lround((s0 - bs) / step_sec)), 0, 31);
+                        int et = std::clamp(static_cast<int>(std::lround((s1 - bs) / step_sec)), st + 1, 32);
+                        if (st > cursor) {
+                            /* Emit rest(s) */
+                            int rem = st - cursor;
+                            while (rem > 0) {
+                                int take = quantize_len_ticks(rem);
+                                std::string rlen = quantize_len_str(take);
+                                blk.plain_text += "r" + rlen + " ";
+                                blk.tokens.push_back({"r", "#5f7482", false, -1.0, -1.0});
+                                blk.tokens.push_back({rlen + " ", "#6fb3d9", false, -1.0, -1.0});
+                                rem -= take;
+                            }
+                            cursor = st;
+                        }
+                        if (et <= cursor) continue;
+                        int dur = et - cursor;
+                        double tok_s = bs + cursor * step_sec;
+                        double tok_e = bs + et * step_sec;
+                        if (sp.is_hit) {
+                            std::string dlen = quantize_len_str(dur);
+                            blk.plain_text += "x" + dlen + " ";
+                            blk.tokens.push_back({"x" + dlen, "#f78c6c", true, tok_s, tok_e});
+                            blk.tokens.push_back({" ", "#dce3e8", false, -1.0, -1.0});
+                        } else {
+                            int mk = static_cast<int>(std::lround(sp.key));
+                            int oct = mml_octave(mk);
+                            if (oct != cur_oct) {
+                                if (cur_oct == -99 || std::abs(oct - cur_oct) > 1) {
+                                    std::string ostr = "o" + std::to_string(oct);
+                                    blk.plain_text += ostr + " ";
+                                    blk.tokens.push_back({ostr, "#c792ea", false, -1.0, -1.0});
+                                    blk.tokens.push_back({" ", "#dce3e8", false, -1.0, -1.0});
+                                } else if (oct == cur_oct + 1) {
+                                    blk.plain_text += "> ";
+                                    blk.tokens.push_back({">", "#c792ea", false, -1.0, -1.0});
+                                    blk.tokens.push_back({" ", "#dce3e8", false, -1.0, -1.0});
+                                } else {
+                                    blk.plain_text += "< ";
+                                    blk.tokens.push_back({"<", "#c792ea", false, -1.0, -1.0});
+                                    blk.tokens.push_back({" ", "#dce3e8", false, -1.0, -1.0});
+                                }
+                                cur_oct = oct;
+                            }
+                            std::string pstr = mml_pitch_str(mk);
+                            std::string dlen = quantize_len_str(dur);
+                            blk.plain_text += pstr + dlen + " ";
+                            blk.tokens.push_back({pstr + dlen, "#f4f7f9", true, tok_s, tok_e});
+                            blk.tokens.push_back({" ", "#dce3e8", false, -1.0, -1.0});
+                        }
+                        cursor = et;
+                    }
+                    if (cursor < 32) {
+                        int rem = 32 - cursor;
+                        while (rem > 0) {
+                            int take = quantize_len_ticks(rem);
+                            std::string rlen = quantize_len_str(take);
+                            blk.plain_text += "r" + rlen + " ";
+                            blk.tokens.push_back({"r", "#5f7482", false, -1.0, -1.0});
+                            blk.tokens.push_back({rlen + " ", "#6fb3d9", false, -1.0, -1.0});
+                            rem -= take;
+                        }
+                    }
+                }
+                blk.plain_text += "\n";
+                blk.tokens.push_back({"\n", "#dce3e8", false, -1.0, -1.0});
+            }
+            mml_blocks.push_back(std::move(blk));
+        }
+    }
+
+    static std::string render_mml_block_html(const InspMmlBarBlock &blk, double active_pos, bool highlight) {
+        std::string html;
+        html.reserve(blk.plain_text.size() * 4);
+        bool any_lit = false;
+        for (const auto &tok : blk.tokens) {
+            if (tok.text == "\n") {
+                html += "<br/>";
+                continue;
+            }
+            std::string esc = insp_html_escape(tok.text);
+            std::string piece = tok.bold ? ("<b>" + esc + "</b>") : esc;
+            bool lit = highlight && tok.start_sec >= 0.0 &&
+                       active_pos >= tok.start_sec - 0.06 && active_pos <= tok.end_sec + 0.06;
+            if (lit) {
+                any_lit = true;
+                html += "<span style=\"background-color:#50c8ef;color:#0b1016\">";
+                html += piece;
+                html += "</span>";
+            } else {
+                html += "<font color=\"";
+                html += tok.color;
+                html += "\">";
+                html += piece;
+                html += "</font>";
+            }
+        }
+        while (html.size() >= 5 && html.compare(html.size() - 5, 5, "<br/>") == 0) {
+            html.erase(html.size() - 5);
+        }
+        if (any_lit) {
+            return "<p style=\"white-space:pre-wrap\">" + html + "</p>";
+        }
+        return html;
+    }
+};
+
+static InspectionEngine g_insp;
+
+static void insp_touch_active() {
+    g_insp_last_query_ms.store(insp_steady_ms(), std::memory_order_relaxed);
+    g_insp_enabled.store(true, std::memory_order_release);
+}
 
 extern "C" bool kog_decoder_cancelled(void) {
     return g_decoder_cancelled.load(std::memory_order_relaxed);
 }
 
 extern "C" bool kog_inspection_enabled(void) {
-    return false;
+    if (g_insp_suppress_depth.load(std::memory_order_acquire) > 0) return false;
+    if (!g_insp_live_session.load(std::memory_order_acquire)) return false;
+    return g_insp_pinned.load(std::memory_order_acquire) ||
+           g_insp_enabled.load(std::memory_order_acquire);
 }
 
-extern "C" void kog_inspection_publish(double, const KogVoice *, size_t) {}
+extern "C" void kog_inspection_publish(double position, const KogVoice *voices, size_t count) {
+    if (!voices || count == 0) return;
+    if (g_insp_suppress_depth.load(std::memory_order_acquire) > 0) return;
+    if (!g_insp_live_session.load(std::memory_order_acquire)) return;
+    g_insp.publish_voices(position, voices, count);
+}
 
 /* ── Utilities ── */
 static std::string to_lower_ascii(std::string s) {
@@ -390,6 +1702,22 @@ struct OpenMptApi {
     int32_t (*get_num_ch)(void *mod) = nullptr;
     const char *(*get_ch_name)(void *mod, int32_t idx) = nullptr;
     size_t (*read_float_stereo)(void *mod, int32_t rate, size_t count, float *out) = nullptr;
+    /* Live channel/pattern inspection symbols */
+    int32_t (*get_cur_order)(void *mod) = nullptr;
+    int32_t (*get_cur_pattern)(void *mod) = nullptr;
+    int32_t (*get_cur_row)(void *mod) = nullptr;
+    int32_t (*get_cur_speed)(void *mod) = nullptr;
+    double (*get_cur_tempo2)(void *mod) = nullptr;
+    int32_t (*get_cur_tempo)(void *mod) = nullptr;
+    float (*get_ch_vu_mono)(void *mod, int32_t ch) = nullptr;
+    float (*get_ch_vu_left)(void *mod, int32_t ch) = nullptr;
+    float (*get_ch_vu_right)(void *mod, int32_t ch) = nullptr;
+    const char *(*fmt_pat_cmd)(void *mod, int32_t pat, int32_t row, int32_t ch, int32_t cmd) = nullptr;
+    uint8_t (*get_pat_cmd)(void *mod, int32_t pat, int32_t row, int32_t ch, int32_t cmd) = nullptr;
+    int32_t (*get_num_inst)(void *mod) = nullptr;
+    const char *(*get_inst_name)(void *mod, int32_t idx) = nullptr;
+    int32_t (*get_num_samp)(void *mod) = nullptr;
+    const char *(*get_samp_name)(void *mod, int32_t idx) = nullptr;
 
     bool init() {
         if (handle) return create_mem && destroy && read_float_stereo;
@@ -404,6 +1732,21 @@ struct OpenMptApi {
         get_num_ch        = reinterpret_cast<decltype(get_num_ch)>(dlsym(handle, "openmpt_module_get_num_channels"));
         get_ch_name       = reinterpret_cast<decltype(get_ch_name)>(dlsym(handle, "openmpt_module_get_channel_name"));
         read_float_stereo = reinterpret_cast<decltype(read_float_stereo)>(dlsym(handle, "openmpt_module_read_interleaved_float_stereo"));
+        get_cur_order     = reinterpret_cast<decltype(get_cur_order)>(dlsym(handle, "openmpt_module_get_current_order"));
+        get_cur_pattern   = reinterpret_cast<decltype(get_cur_pattern)>(dlsym(handle, "openmpt_module_get_current_pattern"));
+        get_cur_row       = reinterpret_cast<decltype(get_cur_row)>(dlsym(handle, "openmpt_module_get_current_row"));
+        get_cur_speed     = reinterpret_cast<decltype(get_cur_speed)>(dlsym(handle, "openmpt_module_get_current_speed"));
+        get_cur_tempo2    = reinterpret_cast<decltype(get_cur_tempo2)>(dlsym(handle, "openmpt_module_get_current_tempo2"));
+        get_cur_tempo     = reinterpret_cast<decltype(get_cur_tempo)>(dlsym(handle, "openmpt_module_get_current_tempo"));
+        get_ch_vu_mono    = reinterpret_cast<decltype(get_ch_vu_mono)>(dlsym(handle, "openmpt_module_get_current_channel_vu_mono"));
+        get_ch_vu_left    = reinterpret_cast<decltype(get_ch_vu_left)>(dlsym(handle, "openmpt_module_get_current_channel_vu_left"));
+        get_ch_vu_right   = reinterpret_cast<decltype(get_ch_vu_right)>(dlsym(handle, "openmpt_module_get_current_channel_vu_right"));
+        fmt_pat_cmd       = reinterpret_cast<decltype(fmt_pat_cmd)>(dlsym(handle, "openmpt_module_format_pattern_row_channel_command"));
+        get_pat_cmd       = reinterpret_cast<decltype(get_pat_cmd)>(dlsym(handle, "openmpt_module_get_pattern_row_channel_command"));
+        get_num_inst      = reinterpret_cast<decltype(get_num_inst)>(dlsym(handle, "openmpt_module_get_num_instruments"));
+        get_inst_name     = reinterpret_cast<decltype(get_inst_name)>(dlsym(handle, "openmpt_module_get_instrument_name"));
+        get_num_samp      = reinterpret_cast<decltype(get_num_samp)>(dlsym(handle, "openmpt_module_get_num_samples"));
+        get_samp_name     = reinterpret_cast<decltype(get_samp_name)>(dlsym(handle, "openmpt_module_get_sample_name"));
         return create_mem && destroy && read_float_stereo;
     }
 };
@@ -754,6 +2097,12 @@ public:
     virtual bool seek_frame(uint64_t frame) = 0;
     /* Optional live hardware voice mute mask (bit i = mute voice i). */
     virtual void set_mute_mask(int32_t /*mask*/) {}
+    /* Optional live channel inspection snapshot (called when Channel Inspector is active). */
+    virtual void publish_inspection(double /*time_sec*/) {}
+    virtual const char *inspection_kind() const { return "registers"; }
+    virtual std::string inspection_detail() const {
+        return !meta.system_name.empty() ? meta.system_name : meta.decoder_name;
+    }
 };
 
 /* ── 1. libvgm Decoder (.vgm, .vgz, .s98, .dro, .gym) ── */
@@ -807,15 +2156,202 @@ public:
         if (!dec) return false;
         return kog_libvgm_seek(dec, frame) == 0;
     }
+
+    void publish_inspection(double time_sec) override {
+        if (!dec) return;
+        KogVoice voices[64];
+        size_t n = kog_libvgm_inspect(dec, voices, 64);
+        if (n > 0) kog_inspection_publish(time_sec, voices, n);
+    }
+
+    std::string inspection_detail() const override {
+        return meta.system_name.empty() ? "Live sound-chip register inspection" : ("Live chip registers · " + meta.system_name);
+    }
 };
 
 /* ── 2. libgme Decoder (.spc, .nsf, .nsfe, .gbs, .hes, .kss, .ay, .sap) ── */
+static double gme_estimate_pitch_hz(const float *buf, size_t len, double sr) {
+    /* YIN cumulative mean normalized difference on an isolated single-voice waveform */
+    if (!buf || len < 512) return 0.0;
+    const size_t W = len / 2;       /* 512 samples for 1024-sample window */
+    const size_t tau_min = 7;       /* ~3150 Hz at 22050 Hz */
+    const size_t tau_max = std::min<size_t>(W - 2, 500); /* ~44 Hz at 22050 Hz */
+    if (tau_max <= tau_min + 2) return 0.0;
+
+    /* Remove DC offset */
+    double mean = 0.0;
+    for (size_t i = 0; i < len; ++i) mean += buf[i];
+    mean /= static_cast<double>(len);
+
+    std::vector<float> x(len);
+    double energy = 0.0;
+    for (size_t i = 0; i < len; ++i) {
+        float v = static_cast<float>(buf[i] - mean);
+        x[i] = v;
+        energy += static_cast<double>(v) * static_cast<double>(v);
+    }
+    if (energy < 1e-5) return 0.0;
+
+    std::vector<double> d(tau_max + 1, 0.0);
+    std::vector<double> cmnd(tau_max + 1, 1.0);
+    double running_sum = 0.0;
+    for (size_t tau = 1; tau <= tau_max; ++tau) {
+        double sum = 0.0;
+        for (size_t j = 0; j < W; ++j) {
+            double diff = static_cast<double>(x[j]) - static_cast<double>(x[j + tau]);
+            sum += diff * diff;
+        }
+        d[tau] = sum;
+        running_sum += sum;
+        cmnd[tau] = (running_sum > 1e-12) ? (sum * static_cast<double>(tau) / running_sum) : 1.0;
+    }
+
+    /* Pick first dip below threshold 0.18, or global best below 0.35 */
+    size_t best_tau = 0;
+    for (size_t tau = tau_min; tau < tau_max; ++tau) {
+        if (cmnd[tau] < 0.18) {
+            while (tau + 1 < tau_max && cmnd[tau + 1] < cmnd[tau]) ++tau;
+            best_tau = tau;
+            break;
+        }
+    }
+    if (best_tau == 0) {
+        double best_val = 0.35;
+        for (size_t tau = tau_min; tau < tau_max; ++tau) {
+            if (cmnd[tau] < best_val) {
+                best_val = cmnd[tau];
+                best_tau = tau;
+            }
+        }
+    }
+    if (best_tau == 0) return 0.0;
+
+    /* Parabolic interpolation for sub-sample frequency precision */
+    double refined = static_cast<double>(best_tau);
+    if (best_tau > 1 && best_tau < tau_max) {
+        double s0 = cmnd[best_tau - 1];
+        double s1 = cmnd[best_tau];
+        double s2 = cmnd[best_tau + 1];
+        double denom = 2.0 * (2.0 * s1 - s2 - s0);
+        if (std::fabs(denom) > 1e-9) {
+            double delta = (s2 - s0) / denom;
+            if (std::fabs(delta) < 1.0) refined += delta;
+        }
+    }
+    return (refined > 1.0) ? (sr / refined) : 0.0;
+}
+
 class GmeDecoder final : public DecoderBase {
     void *emu = nullptr;
+    std::string file_path;
+    int track_idx = 0;
     uint64_t pos_frames = 0;
     std::vector<short> tmp;
+
+    /* Lazy isolated per-voice shadow emulators (allocated ONLY while Channel Inspector is active) */
+    static constexpr int kShadowRate = 22050;
+    static constexpr size_t kShadowWin = 1024;
+    struct ShadowVoice {
+        void *emu = nullptr;
+        std::string name;
+        uint32_t kind = 0; /* 0 tonal, 1 noise, 2 sample */
+        std::array<float, kShadowWin> ring{};
+        size_t ring_pos = 0;
+        float last_rms = 0.0f;
+        float last_pan = 0.0f;
+        double last_hz = 0.0;
+    };
+    std::vector<ShadowVoice> shadows;
+    bool shadows_init = false;
+    uint64_t shadow_frames_44k = 0;
+    std::vector<short> shadow_tmp;
+
+    void close_shadows() {
+        for (auto &sv : shadows) {
+            if (sv.emu && g_gme.del) g_gme.del(sv.emu);
+            sv.emu = nullptr;
+        }
+        shadows.clear();
+        shadows_init = false;
+    }
+
+    static uint32_t classify_gme_voice_kind(const std::string &nm) {
+        std::string lo = to_lower_ascii(nm);
+        if (lo.find("noise") != std::string::npos) return 1;
+        if (lo.find("dmc") != std::string::npos || lo.find("pcm") != std::string::npos ||
+            lo.find("sample") != std::string::npos || lo.find("dac") != std::string::npos) return 2;
+        return 0;
+    }
+
+    void ensure_shadows() {
+        if (shadows_init || file_path.empty() || !g_gme.open_file || !g_gme.mute_voices) return;
+        shadows_init = true;
+        int vc = (emu && g_gme.voice_count) ? std::min(g_gme.voice_count(emu), 8) : 0;
+        if (vc <= 0) return;
+        int ms = static_cast<int>(pos_frames * 1000ULL / 44100ULL);
+        for (int i = 0; i < vc; ++i) {
+            void *se = nullptr;
+            if (g_gme.open_file(file_path.c_str(), &se, kShadowRate) != nullptr || !se) continue;
+            if (g_gme.start_track(se, track_idx) != nullptr) {
+                g_gme.del(se);
+                continue;
+            }
+            if (g_gme.ignore_silence) g_gme.ignore_silence(se, 1);
+            g_gme.mute_voices(se, ~(1 << i));
+            if (ms > 0 && g_gme.seek) g_gme.seek(se, ms);
+            ShadowVoice sv;
+            sv.emu = se;
+            const char *vn = g_gme.voice_name ? g_gme.voice_name(emu, i) : nullptr;
+            sv.name = (vn && vn[0]) ? std::string(vn) : ("Voice " + std::to_string(i + 1));
+            sv.kind = classify_gme_voice_kind(sv.name);
+            shadows.push_back(std::move(sv));
+        }
+        shadow_frames_44k = pos_frames;
+    }
+
+    void advance_shadows_to(uint64_t target_44k) {
+        if (shadows.empty() || target_44k <= shadow_frames_44k) return;
+        uint64_t delta_44k = target_44k - shadow_frames_44k;
+        size_t sframes = static_cast<size_t>((delta_44k * kShadowRate) / 44100ULL);
+        if (sframes == 0) return;
+        if (sframes > 2048) sframes = 2048;
+        shadow_tmp.resize(sframes * 2);
+        constexpr float kInv = 1.0f / 32768.0f;
+        for (auto &sv : shadows) {
+            if (!sv.emu) continue;
+            if (g_gme.play(sv.emu, static_cast<int>(sframes * 2), shadow_tmp.data()) != nullptr) continue;
+            double sum_l = 0.0, sum_r = 0.0, sum_m = 0.0;
+            for (size_t i = 0; i < sframes; ++i) {
+                float l = static_cast<float>(shadow_tmp[i * 2]) * kInv;
+                float r = static_cast<float>(shadow_tmp[i * 2 + 1]) * kInv;
+                float m = 0.5f * (l + r);
+                sum_l += static_cast<double>(l) * l;
+                sum_r += static_cast<double>(r) * r;
+                sum_m += static_cast<double>(m) * m;
+                sv.ring[sv.ring_pos] = m;
+                sv.ring_pos = (sv.ring_pos + 1) % kShadowWin;
+            }
+            float rms_l = static_cast<float>(std::sqrt(sum_l / static_cast<double>(sframes)));
+            float rms_r = static_cast<float>(std::sqrt(sum_r / static_cast<double>(sframes)));
+            sv.last_rms = static_cast<float>(std::sqrt(sum_m / static_cast<double>(sframes)));
+            float lr_sum = rms_l + rms_r;
+            sv.last_pan = (lr_sum > 1e-4f) ? std::clamp((rms_r - rms_l) / lr_sum, -1.0f, 1.0f) : 0.0f;
+            if (sv.kind == 0 && sv.last_rms > 0.004f) {
+                float ordered[kShadowWin];
+                size_t tail = kShadowWin - sv.ring_pos;
+                std::memcpy(ordered, sv.ring.data() + sv.ring_pos, tail * sizeof(float));
+                if (sv.ring_pos > 0) std::memcpy(ordered + tail, sv.ring.data(), sv.ring_pos * sizeof(float));
+                sv.last_hz = gme_estimate_pitch_hz(ordered, kShadowWin, static_cast<double>(kShadowRate));
+            } else {
+                sv.last_hz = 0.0;
+            }
+        }
+        shadow_frames_44k = target_44k;
+    }
+
 public:
     ~GmeDecoder() override {
+        close_shadows();
         if (emu && g_gme.del) g_gme.del(emu);
     }
 
@@ -824,13 +2360,14 @@ public:
             err = "libgme.so.0 not available";
             return false;
         }
+        file_path = path;
         const char *ge = g_gme.open_file(path.c_str(), &emu, 44100);
         if (ge || !emu) {
             err = ge ? ge : "libgme rejected file";
             return false;
         }
         int tc = g_gme.track_count ? g_gme.track_count(emu) : 1;
-        int track_idx = (subsong >= 0 && subsong < tc) ? subsong : 0;
+        track_idx = (subsong >= 0 && subsong < tc) ? subsong : 0;
         /* For multi-track GME containers (e.g. HES/NSF/GBS) with no explicit subsong,
          * skip empty/stop slot 0 if it produces pure silence and start at the first audible track. */
         if (subsong < 0 && tc > 1) {
@@ -911,6 +2448,14 @@ public:
         int ms = static_cast<int>(frame * 1000ULL / 44100ULL);
         if (g_gme.seek(emu, ms) == nullptr) {
             pos_frames = frame;
+            if (shadows_init) {
+                for (auto &sv : shadows) {
+                    if (sv.emu) g_gme.seek(sv.emu, ms);
+                    sv.ring.fill(0.0f);
+                    sv.ring_pos = 0;
+                }
+                shadow_frames_44k = frame;
+            }
             return true;
         }
         return false;
@@ -918,6 +2463,35 @@ public:
 
     void set_mute_mask(int32_t mask) override {
         if (emu && g_gme.mute_voices) g_gme.mute_voices(emu, mask);
+    }
+
+    void publish_inspection(double time_sec) override {
+        if (!emu) return;
+        ensure_shadows();
+        advance_shadows_to(pos_frames);
+        if (shadows.empty()) return;
+        KogVoice out_v[16];
+        KogVoices voices{out_v, 16};
+        for (const auto &sv : shadows) {
+            bool active = sv.last_rms > 0.004f;
+            float lvl = active ? std::clamp(sv.last_rms * 3.5f, 0.05f, 1.0f) : 0.0f;
+            auto &v = voices.add(sv.name.c_str(), sv.kind, active, sv.kind == 0 ? sv.last_hz : 0.0, lvl, sv.last_pan);
+            if (!meta.system_name.empty()) {
+                std::snprintf(v.instrument, sizeof(v.instrument), "%s", meta.system_name.c_str());
+            }
+            if (active && sv.kind == 0 && sv.last_hz > 0.0) {
+                std::snprintf(v.details, sizeof(v.details), "Frequency=%.2f Hz | Level=%d%%",
+                              sv.last_hz, static_cast<int>(std::lround(lvl * 100.0f)));
+            } else if (active) {
+                std::snprintf(v.details, sizeof(v.details), "Level=%d%%",
+                              static_cast<int>(std::lround(lvl * 100.0f)));
+            }
+        }
+        if (voices.count > 0) kog_inspection_publish(time_sec, out_v, voices.count);
+    }
+
+    std::string inspection_detail() const override {
+        return meta.system_name.empty() ? "Live isolated hardware voice inspection" : ("Live voices · " + meta.system_name);
     }
 };
 
@@ -1043,6 +2617,11 @@ public:
 };
 
 /* ── 4. Bridge-based xSF Decoders (GSF, USF, SSF/DSF, NCSF, QSF) ── */
+static size_t gsf_inspect_wrap(KogGsf *h, KogVoice *out, size_t cap) {
+    double ahead = 0.0;
+    return kog_gsf_inspect(h, out, cap, &ahead);
+}
+
 template <typename Handle,
           Handle *(*OpenFn)(const char *, uint32_t, uint32_t),
           void (*FreeFn)(Handle *),
@@ -1053,7 +2632,8 @@ template <typename Handle,
           const char *(*AlbumFn)(const Handle *),
           int64_t (*RenderFn)(Handle *, float *, size_t),
           int64_t (*SeekFn)(Handle *, uint64_t),
-          const char *(*ErrFn)(void)>
+          const char *(*ErrFn)(void),
+          size_t (*InspectFn)(Handle *, KogVoice *, size_t)>
 class XsfBridgeDecoder final : public DecoderBase {
     Handle *h = nullptr;
 public:
@@ -1092,13 +2672,20 @@ public:
         if (!h || !SeekFn) return false;
         return SeekFn(h, frame) >= 0;
     }
+
+    void publish_inspection(double time_sec) override {
+        if (!h || !InspectFn) return;
+        KogVoice voices[64];
+        size_t n = InspectFn(h, voices, 64);
+        if (n > 0) kog_inspection_publish(time_sec, voices, n);
+    }
 };
 
-using GsfDecoder  = XsfBridgeDecoder<KogGsf,  kog_gsf_open,  kog_gsf_free,  kog_gsf_sample_rate,  kog_gsf_total_frames,  kog_gsf_title,  kog_gsf_artist,  kog_gsf_album,  kog_gsf_render,  kog_gsf_seek,  kog_gsf_last_error>;
-using UsfDecoder  = XsfBridgeDecoder<KogUsf,  kog_usf_open,  kog_usf_free,  kog_usf_sample_rate,  kog_usf_total_frames,  kog_usf_title,  kog_usf_artist,  kog_usf_album,  kog_usf_render,  kog_usf_seek,  kog_usf_last_error>;
-using SdsfDecoder = XsfBridgeDecoder<KogSdsf, kog_sdsf_open, kog_sdsf_free, kog_sdsf_sample_rate, kog_sdsf_total_frames, kog_sdsf_title, kog_sdsf_artist, kog_sdsf_album, kog_sdsf_render, kog_sdsf_seek, kog_sdsf_last_error>;
-using NcsfDecoder = XsfBridgeDecoder<KogNcsf, kog_ncsf_open, kog_ncsf_free, kog_ncsf_sample_rate, kog_ncsf_total_frames, kog_ncsf_title, kog_ncsf_artist, kog_ncsf_album, kog_ncsf_render, kog_ncsf_seek, kog_ncsf_last_error>;
-using QsfDecoder  = XsfBridgeDecoder<KogQsf,  kog_qsf_open,  kog_qsf_free,  kog_qsf_sample_rate,  kog_qsf_total_frames,  kog_qsf_title,  kog_qsf_artist,  kog_qsf_album,  kog_qsf_render,  kog_qsf_seek,  kog_qsf_last_error>;
+using GsfDecoder  = XsfBridgeDecoder<KogGsf,  kog_gsf_open,  kog_gsf_free,  kog_gsf_sample_rate,  kog_gsf_total_frames,  kog_gsf_title,  kog_gsf_artist,  kog_gsf_album,  kog_gsf_render,  kog_gsf_seek,  kog_gsf_last_error,  gsf_inspect_wrap>;
+using UsfDecoder  = XsfBridgeDecoder<KogUsf,  kog_usf_open,  kog_usf_free,  kog_usf_sample_rate,  kog_usf_total_frames,  kog_usf_title,  kog_usf_artist,  kog_usf_album,  kog_usf_render,  kog_usf_seek,  kog_usf_last_error,  kog_usf_inspect>;
+using SdsfDecoder = XsfBridgeDecoder<KogSdsf, kog_sdsf_open, kog_sdsf_free, kog_sdsf_sample_rate, kog_sdsf_total_frames, kog_sdsf_title, kog_sdsf_artist, kog_sdsf_album, kog_sdsf_render, kog_sdsf_seek, kog_sdsf_last_error, kog_sdsf_inspect>;
+using NcsfDecoder = XsfBridgeDecoder<KogNcsf, kog_ncsf_open, kog_ncsf_free, kog_ncsf_sample_rate, kog_ncsf_total_frames, kog_ncsf_title, kog_ncsf_artist, kog_ncsf_album, kog_ncsf_render, kog_ncsf_seek, kog_ncsf_last_error, kog_ncsf_inspection>;
+using QsfDecoder  = XsfBridgeDecoder<KogQsf,  kog_qsf_open,  kog_qsf_free,  kog_qsf_sample_rate,  kog_qsf_total_frames,  kog_qsf_title,  kog_qsf_artist,  kog_qsf_album,  kog_qsf_render,  kog_qsf_seek,  kog_qsf_last_error,  kog_qsf_inspect>;
 
 /* ── 5. Pipe-Streamed Embedded Decoders (melonDS 2SF & Play! PSF2) ── */
 using EmbeddedRunFn = int (*)(const char *, uint64_t, uint32_t, uint32_t, intptr_t, char *, size_t) noexcept;
@@ -1375,6 +2962,71 @@ public:
         if (!dec) return false;
         return kog_sid_seek(dec, frame) >= 0;
     }
+
+    void publish_inspection(double time_sec) override {
+        if (!dec) return;
+        uint8_t regs[32 * 3] = {};
+        uint32_t count = std::min<uint32_t>(kog_sid_registers(dec, regs, 3), 3u);
+        double clock = kog_sid_clock(dec);
+        if (clock <= 0.0) clock = 985248.0;
+        std::vector<InspChannel> chs;
+        std::vector<InspField> glob;
+        for (uint32_t chip = 0; chip < count; ++chip) {
+            const uint8_t *r = regs + chip * 32;
+            uint8_t vol = r[24] & 15u;
+            uint16_t cutoff = static_cast<uint16_t>(r[21] & 7u) | (static_cast<uint16_t>(r[22]) << 3);
+            char fb[96];
+            std::snprintf(fb, sizeof(fb), "cutoff %03X resonance %X routing %X",
+                          cutoff, (r[23] >> 4) & 0xF, r[23] & 0xF);
+            glob.push_back({"SID " + std::to_string(chip + 1) + " filter", fb});
+            for (uint32_t voice = 0; voice < 3; ++voice) {
+                const uint8_t *d = r + voice * 7;
+                uint16_t freq = static_cast<uint16_t>(d[0]) | (static_cast<uint16_t>(d[1]) << 8);
+                uint16_t pw = static_cast<uint16_t>(d[2]) | (static_cast<uint16_t>(d[3] & 15u) << 8);
+                uint8_t ctrl = d[4];
+                bool gate = (ctrl & 1u) != 0;
+                bool noise = (ctrl & 0x80u) != 0;
+                bool active = gate && ((ctrl & 0xF0u) != 0) && ((ctrl & 8u) == 0);
+                double hz = static_cast<double>(freq) * clock / 16777216.0;
+                std::string wave;
+                auto add_w = [&](uint8_t bit, const char *nm) {
+                    if (ctrl & bit) { if (!wave.empty()) wave += " + "; wave += nm; }
+                };
+                add_w(0x10, "Triangle");
+                add_w(0x20, "Saw");
+                add_w(0x40, "Pulse");
+                add_w(0x80, "Noise");
+
+                InspChannel ch;
+                ch.id = chip * 3 + voice;
+                ch.name = "SID " + std::to_string(chip + 1) + " · Voice " + std::to_string(voice + 1);
+                ch.kind = noise ? "noise" : "tonal";
+                ch.instrument = wave;
+                ch.active = active;
+                ch.level = active ? (static_cast<float>(vol) / 15.0f) : 0.0f;
+                ch.pan = 0.0f;
+                if (active && !noise) {
+                    float key = kog_frequency_key(hz);
+                    if (key >= 0.0f && key <= 127.5f) {
+                        ch.notes.push_back({key, ch.level, gate});
+                    }
+                }
+                char tmpb[64];
+                std::snprintf(tmpb, sizeof(tmpb), "%04X · %.2f Hz", freq, hz);
+                ch.fields.push_back({"Frequency", tmpb});
+                std::snprintf(tmpb, sizeof(tmpb), "%03X", pw);
+                ch.fields.push_back({"Pulse width", tmpb});
+                ch.fields.push_back({"Gate", gate ? "On" : "Off"});
+                std::snprintf(tmpb, sizeof(tmpb), "%02X %02X", d[5], d[6]);
+                ch.fields.push_back({"ADSR", tmpb});
+                std::snprintf(tmpb, sizeof(tmpb), "%02X", ctrl);
+                ch.fields.push_back({"Control", tmpb});
+                ch.fields.push_back({"Volume", std::to_string(vol)});
+                chs.push_back(std::move(ch));
+            }
+        }
+        if (!chs.empty()) g_insp.publish_rich(time_sec, std::move(chs), std::move(glob), nullptr, -1.0);
+    }
 };
 #endif
 
@@ -1616,8 +3268,149 @@ struct Sc55Cached {
 };
 static Sc55Cached g_sc55;
 
+struct MidiChannelTracker {
+    struct NoteState {
+        float velocity = 0.0f;
+        bool held = true;
+    };
+    struct ChState {
+        bool seen = false;
+        uint8_t program = 0;
+        uint8_t volume = 100;
+        uint8_t expr = 127;
+        uint8_t pan = 64;
+        bool sustain = false;
+        float bend_semi = 0.0f;
+        std::map<uint8_t, NoteState> notes;
+    };
+    std::array<ChState, 16> chs{};
+
+    static const char *gm_name(uint8_t p) {
+        static const char *kGm[128] = {
+            "Acoustic Grand Piano", "Bright Acoustic Piano", "Electric Grand Piano", "Honky-tonk Piano",
+            "Electric Piano 1", "Electric Piano 2", "Harpsichord", "Clavinet",
+            "Celesta", "Glockenspiel", "Music Box", "Vibraphone",
+            "Marimba", "Xylophone", "Tubular Bells", "Dulcimer",
+            "Drawbar Organ", "Percussive Organ", "Rock Organ", "Church Organ",
+            "Reed Organ", "Accordion", "Harmonica", "Tango Accordion",
+            "Acoustic Guitar (nylon)", "Acoustic Guitar (steel)", "Electric Guitar (jazz)", "Electric Guitar (clean)",
+            "Electric Guitar (muted)", "Overdriven Guitar", "Distortion Guitar", "Guitar Harmonics",
+            "Acoustic Bass", "Electric Bass (finger)", "Electric Bass (pick)", "Fretless Bass",
+            "Slap Bass 1", "Slap Bass 2", "Synth Bass 1", "Synth Bass 2",
+            "Violin", "Viola", "Cello", "Contrabass",
+            "Tremolo Strings", "Pizzicato Strings", "Orchestral Harp", "Timpani",
+            "String Ensemble 1", "String Ensemble 2", "Synth Strings 1", "Synth Strings 2",
+            "Choir Aahs", "Voice Oohs", "Synth Voice", "Orchestra Hit",
+            "Trumpet", "Trombone", "Tuba", "Muted Trumpet",
+            "French Horn", "Brass Section", "Synth Brass 1", "Synth Brass 2",
+            "Soprano Sax", "Alto Sax", "Tenor Sax", "Baritone Sax",
+            "Oboe", "English Horn", "Bassoon", "Clarinet",
+            "Piccolo", "Flute", "Recorder", "Pan Flute",
+            "Blown Bottle", "Shakuhachi", "Whistle", "Ocarina",
+            "Lead 1 (square)", "Lead 2 (sawtooth)", "Lead 3 (calliope)", "Lead 4 (chiff)",
+            "Lead 5 (charang)", "Lead 6 (voice)", "Lead 7 (fifths)", "Lead 8 (bass + lead)",
+            "Pad 1 (new age)", "Pad 2 (warm)", "Pad 3 (polysynth)", "Pad 4 (choir)",
+            "Pad 5 (bowed)", "Pad 6 (metallic)", "Pad 7 (halo)", "Pad 8 (sweep)",
+            "FX 1 (rain)", "FX 2 (soundtrack)", "FX 3 (crystal)", "FX 4 (atmosphere)",
+            "FX 5 (brightness)", "FX 6 (goblins)", "FX 7 (echoes)", "FX 8 (sci-fi)",
+            "Sitar", "Banjo", "Shamisen", "Koto",
+            "Kalimba", "Bagpipe", "Fiddle", "Shanai",
+            "Tinkle Bell", "Agogo", "Steel Drums", "Woodblock",
+            "Taiko Drum", "Melodic Tom", "Synth Drum", "Reverse Cymbal",
+            "Guitar Fret Noise", "Breath Noise", "Seashore", "Bird Tweet",
+            "Telephone Ring", "Helicopter", "Applause", "Gunshot"
+        };
+        return kGm[p & 127];
+    }
+
+    void reset() {
+        for (auto &c : chs) c = ChState{};
+    }
+
+    void apply(const std::vector<uint8_t> &bytes) {
+        if (bytes.empty()) return;
+        uint8_t st = bytes[0];
+        if (st < 0x80 || st >= 0xF0) return;
+        uint8_t cmd = st & 0xF0;
+        uint8_t ch = st & 0x0F;
+        auto &c = chs[ch];
+        c.seen = true;
+        if (cmd == 0x90 && bytes.size() >= 3) {
+            uint8_t k = bytes[1] & 127;
+            uint8_t v = bytes[2] & 127;
+            if (v > 0) {
+                c.notes[k] = {static_cast<float>(v) / 127.0f, true};
+            } else {
+                auto it = c.notes.find(k);
+                if (it != c.notes.end()) {
+                    if (c.sustain) it->second.held = false;
+                    else c.notes.erase(it);
+                }
+            }
+        } else if (cmd == 0x80 && bytes.size() >= 3) {
+            uint8_t k = bytes[1] & 127;
+            auto it = c.notes.find(k);
+            if (it != c.notes.end()) {
+                if (c.sustain) it->second.held = false;
+                else c.notes.erase(it);
+            }
+        } else if (cmd == 0xC0 && bytes.size() >= 2) {
+            c.program = bytes[1] & 127;
+        } else if (cmd == 0xB0 && bytes.size() >= 3) {
+            uint8_t cc = bytes[1] & 127;
+            uint8_t val = bytes[2] & 127;
+            if (cc == 7) c.volume = val;
+            else if (cc == 11) c.expr = val;
+            else if (cc == 10) c.pan = val;
+            else if (cc == 64) {
+                c.sustain = (val >= 64);
+                if (!c.sustain) {
+                    for (auto it = c.notes.begin(); it != c.notes.end(); ) {
+                        if (!it->second.held) it = c.notes.erase(it);
+                        else ++it;
+                    }
+                }
+            } else if (cc == 120 || cc == 123) {
+                c.notes.clear();
+            }
+        } else if (cmd == 0xE0 && bytes.size() >= 3) {
+            int raw = (static_cast<int>(bytes[1] & 127)) | (static_cast<int>(bytes[2] & 127) << 7);
+            c.bend_semi = (static_cast<float>(raw - 8192) / 8192.0f) * 2.0f;
+        }
+    }
+
+    void publish(double time_sec) const {
+        std::vector<InspChannel> out;
+        for (uint32_t i = 0; i < 16; ++i) {
+            const auto &c = chs[i];
+            if (!c.seen) continue;
+            InspChannel ic;
+            ic.id = i;
+            ic.name = "MIDI Ch " + std::to_string(i + 1);
+            ic.kind = (i == 9) ? "percussion" : "tonal";
+            ic.instrument = (i == 9) ? "GM Percussion" : gm_name(c.program);
+            float vol_scale = (static_cast<float>(c.volume) / 127.0f) * (static_cast<float>(c.expr) / 127.0f);
+            float max_vel = 0.0f;
+            for (const auto &[k, ns] : c.notes) {
+                float vel = std::clamp(ns.velocity * vol_scale, 0.01f, 1.0f);
+                if (vel > max_vel) max_vel = vel;
+                ic.notes.push_back({static_cast<float>(k) + (i == 9 ? 0.0f : c.bend_semi), vel, ns.held});
+            }
+            ic.active = !ic.notes.empty();
+            ic.level = ic.active ? max_vel : 0.0f;
+            ic.pan = (static_cast<float>(c.pan) - 64.0f) / 64.0f;
+            ic.fields.push_back({"Program", std::to_string(c.program + 1)});
+            ic.fields.push_back({"Volume", std::to_string(c.volume)});
+            if (c.sustain) ic.fields.push_back({"Sustain", "On"});
+            out.push_back(std::move(ic));
+        }
+        if (!out.empty()) g_insp.publish_rich(time_sec, std::move(out), {}, nullptr, -1.0);
+    }
+};
+
 class Sc55MidiDecoder final : public DecoderBase {
     ParsedMidi midi;
+    MidiChannelTracker midi_insp;
     size_t ev_idx = 0;
     uint64_t sim_ns = 0;
     uint64_t ns_per_step = 500;
@@ -1643,6 +3436,7 @@ class Sc55MidiDecoder final : public DecoderBase {
         pos_frames = 0;
         ring.clear();
         ring_off = 0;
+        midi_insp.reset();
     }
 
 public:
@@ -1697,6 +3491,7 @@ public:
                 ring_off = 0;
             }
             while (ev_idx < midi.events.size() && sim_ns >= midi.events[ev_idx].timestamp_ns) {
+                midi_insp.apply(midi.events[ev_idx].bytes);
                 g_sc55.emu->PostMIDI(std::span<const uint8_t>(midi.events[ev_idx].bytes));
                 ev_idx++;
             }
@@ -1726,6 +3521,7 @@ public:
         uint64_t target_ns = (target * 1000000000ULL) / meta.sample_rate;
         while (sim_ns < target_ns) {
             while (ev_idx < midi.events.size() && sim_ns >= midi.events[ev_idx].timestamp_ns) {
+                midi_insp.apply(midi.events[ev_idx].bytes);
                 g_sc55.emu->PostMIDI(std::span<const uint8_t>(midi.events[ev_idx].bytes));
                 ev_idx++;
             }
@@ -1737,12 +3533,23 @@ public:
         pos_frames = target;
         return true;
     }
+
+    void publish_inspection(double time_sec) override {
+        midi_insp.publish(time_sec);
+    }
+
+    const char *inspection_kind() const override { return "events"; }
 };
 
 /* ── 9. libADLMIDI Decoder (OPL3 MIDI / XMI / MUS / fallback) ── */
 class AdlMidiDecoder final : public DecoderBase {
     ADL_MIDIPlayer *adl = nullptr;
     std::vector<short> tmp;
+    ParsedMidi smf_shadow;
+    bool has_smf = false;
+    size_t smf_idx = 0;
+    MidiChannelTracker midi_insp;
+    uint64_t pos_frames = 0;
 public:
     ~AdlMidiDecoder() override {
         if (adl) adl_close(adl);
@@ -1759,6 +3566,13 @@ public:
             err = (ae && ae[0]) ? ae : "libADLMIDI failed to open file";
             return false;
         }
+        std::vector<uint8_t> raw;
+        if (read_file_bytes(path, raw) && parse_smf_bytes(raw, smf_shadow)) {
+            has_smf = true;
+            smf_idx = 0;
+            midi_insp.reset();
+        }
+        pos_frames = 0;
         meta.decoder_name = "libadlmidi";
         meta.system_name = "OPL3 FM MIDI (libADLMIDI)";
         meta.sample_rate = 44100;
@@ -1777,19 +3591,93 @@ public:
         if (got <= 0) return 0;
         constexpr float kInv = 1.0f / 32768.0f;
         for (int i = 0; i < got; ++i) out[i] = static_cast<float>(tmp[i]) * kInv;
+        pos_frames += static_cast<uint64_t>(got / 2);
+        if (has_smf) {
+            uint64_t cur_ns = (pos_frames * 1000000000ULL) / 44100ULL;
+            while (smf_idx < smf_shadow.events.size() && smf_shadow.events[smf_idx].timestamp_ns <= cur_ns) {
+                midi_insp.apply(smf_shadow.events[smf_idx].bytes);
+                smf_idx++;
+            }
+        }
         return got / 2;
     }
 
     bool seek_frame(uint64_t frame) override {
         if (!adl) return false;
         adl_positionSeek(adl, static_cast<double>(frame) / 44100.0);
+        pos_frames = frame;
+        if (has_smf) {
+            midi_insp.reset();
+            smf_idx = 0;
+            uint64_t cur_ns = (pos_frames * 1000000000ULL) / 44100ULL;
+            while (smf_idx < smf_shadow.events.size() && smf_shadow.events[smf_idx].timestamp_ns <= cur_ns) {
+                midi_insp.apply(smf_shadow.events[smf_idx].bytes);
+                smf_idx++;
+            }
+        }
         return true;
     }
+
+    void publish_inspection(double time_sec) override {
+        if (has_smf) midi_insp.publish(time_sec);
+    }
+
+    const char *inspection_kind() const override { return has_smf ? "events" : "registers"; }
 };
 
 /* ── 10. libopenmpt Decoder (.mod, .xm, .it, .s3m, .mptm, etc.) ── */
+static bool openmpt_parse_note_str(const std::string &s, float &out_key, bool &is_off) {
+    is_off = false;
+    if (s.size() < 3) return false;
+    if (s == "===" || s == "^^^" || s == "~~~" || s == "OFF") {
+        is_off = true;
+        return false;
+    }
+    int semi = -1;
+    switch (std::toupper(static_cast<unsigned char>(s[0]))) {
+        case 'C': semi = 0; break;
+        case 'D': semi = 2; break;
+        case 'E': semi = 4; break;
+        case 'F': semi = 5; break;
+        case 'G': semi = 7; break;
+        case 'A': semi = 9; break;
+        case 'B': semi = 11; break;
+        default: return false;
+    }
+    if (s[1] == '#' || s[1] == '+') semi += 1;
+    else if (s[1] == 'b') semi -= 1;
+    else if (s[1] != '-') return false;
+    if (s[2] < '0' || s[2] > '9') return false;
+    int oct = s[2] - '0';
+    int key = (oct + 1) * 12 + semi;
+    if (key < 0 || key > 127) return false;
+    out_key = static_cast<float>(key);
+    return true;
+}
+
+static std::string openmpt_clean_dots(const std::string &s) {
+    bool all_dots = !s.empty();
+    for (char c : s) {
+        if (c != '.' && c != ' ') { all_dots = false; break; }
+    }
+    return all_dots ? "" : insp_trim_str(s);
+}
+
 class OpenMptDecoder final : public DecoderBase {
     void *mod = nullptr;
+    int32_t num_ch = 0;
+    std::vector<std::string> ch_names;
+    std::vector<std::string> inst_names;
+    std::vector<std::string> samp_names;
+    struct ChTrackState {
+        float last_key = -1.0f;
+        bool held = false;
+        std::string last_inst;
+        std::string last_vol;
+        std::string last_fx;
+    };
+    std::vector<ChTrackState> ch_state;
+    int32_t last_pat = -1, last_ord = -1, last_row = -1;
 public:
     ~OpenMptDecoder() override {
         if (mod && g_openmpt.destroy) g_openmpt.destroy(mod);
@@ -1830,18 +3718,38 @@ public:
             meta.system_name = rd_m("type_long");
         }
         if (g_openmpt.get_num_ch) {
-            int32_t nc = g_openmpt.get_num_ch(mod);
-            for (int32_t i = 0; i < nc && i < 16; ++i) {
-                std::string nm = "CH " + std::to_string(i + 1);
+            num_ch = std::clamp(g_openmpt.get_num_ch(mod), 0, 64);
+            ch_names.clear();
+            ch_state.assign(static_cast<size_t>(num_ch), ChTrackState{});
+            for (int32_t i = 0; i < num_ch; ++i) {
+                std::string nm = "Channel " + std::to_string(i + 1);
                 if (g_openmpt.get_ch_name && g_openmpt.free_str) {
                     if (const char *cn = g_openmpt.get_ch_name(mod, i)) {
                         if (cn[0]) nm = cn;
                         g_openmpt.free_str(cn);
                     }
                 }
-                meta.voices.push_back(std::move(nm));
+                ch_names.push_back(nm);
+                if (i < 16) meta.voices.push_back(nm);
             }
         }
+        if (g_openmpt.get_num_inst && g_openmpt.get_inst_name && g_openmpt.free_str) {
+            int32_t ni = std::clamp(g_openmpt.get_num_inst(mod), 0, 256);
+            for (int32_t i = 0; i < ni; ++i) {
+                const char *s = g_openmpt.get_inst_name(mod, i);
+                inst_names.emplace_back(s ? s : "");
+                if (s) g_openmpt.free_str(s);
+            }
+        }
+        if (g_openmpt.get_num_samp && g_openmpt.get_samp_name && g_openmpt.free_str) {
+            int32_t ns = std::clamp(g_openmpt.get_num_samp(mod), 0, 256);
+            for (int32_t i = 0; i < ns; ++i) {
+                const char *s = g_openmpt.get_samp_name(mod, i);
+                samp_names.emplace_back(s ? s : "");
+                if (s) g_openmpt.free_str(s);
+            }
+        }
+        last_pat = last_ord = last_row = -1;
         return true;
     }
 
@@ -1853,8 +3761,116 @@ public:
     bool seek_frame(uint64_t frame) override {
         if (!mod || !g_openmpt.set_pos_sec) return false;
         g_openmpt.set_pos_sec(mod, static_cast<double>(frame) / 44100.0);
+        last_pat = last_ord = last_row = -1;
+        for (auto &cs : ch_state) cs = ChTrackState{};
         return true;
     }
+
+    void publish_inspection(double time_sec) override {
+        if (!mod || num_ch <= 0) return;
+        int32_t pat = g_openmpt.get_cur_pattern ? g_openmpt.get_cur_pattern(mod) : 0;
+        int32_t ord = g_openmpt.get_cur_order   ? g_openmpt.get_cur_order(mod)   : 0;
+        int32_t row = g_openmpt.get_cur_row     ? g_openmpt.get_cur_row(mod)     : 0;
+        int32_t spd = g_openmpt.get_cur_speed   ? g_openmpt.get_cur_speed(mod)   : 6;
+        double tempo = 125.0;
+        if (g_openmpt.get_cur_tempo2) tempo = g_openmpt.get_cur_tempo2(mod);
+        else if (g_openmpt.get_cur_tempo) tempo = static_cast<double>(g_openmpt.get_cur_tempo(mod));
+
+        bool row_changed = (pat != last_pat || ord != last_ord || row != last_row);
+        InspRow native_row;
+        bool has_native_row = false;
+        if (row_changed && g_openmpt.fmt_pat_cmd && g_openmpt.free_str) {
+            last_pat = pat; last_ord = ord; last_row = row;
+            char lbuf[32];
+            std::snprintf(lbuf, sizeof(lbuf), "%02X:%02X:%02X", ord & 0xFF, pat & 0xFF, row & 0xFF);
+            native_row.label = lbuf;
+            native_row.time = time_sec;
+            has_native_row = true;
+            for (int32_t c = 0; c < num_ch; ++c) {
+                auto fmt = [&](int32_t cmd) -> std::string {
+                    const char *s = g_openmpt.fmt_pat_cmd(mod, pat, row, c, cmd);
+                    if (!s) return "";
+                    std::string r(s);
+                    g_openmpt.free_str(s);
+                    return r;
+                };
+                std::string note_s = openmpt_clean_dots(fmt(0));
+                std::string inst_s = openmpt_clean_dots(fmt(1));
+                std::string vol_s  = openmpt_clean_dots(fmt(2) + fmt(4));
+                std::string fx_s   = openmpt_clean_dots(fmt(3) + fmt(5));
+
+                auto &cs = ch_state[static_cast<size_t>(c)];
+                if (!note_s.empty()) {
+                    float parsed_key = -1.0f;
+                    bool is_off = false;
+                    if (openmpt_parse_note_str(note_s, parsed_key, is_off)) {
+                        cs.last_key = parsed_key;
+                        cs.held = true;
+                    } else if (is_off) {
+                        cs.held = false;
+                    }
+                }
+                if (!inst_s.empty()) {
+                    int idx = static_cast<int>(std::strtol(inst_s.c_str(), nullptr, 10));
+                    std::string nm;
+                    if (idx > 0 && static_cast<size_t>(idx - 1) < inst_names.size() && !inst_names[static_cast<size_t>(idx - 1)].empty()) {
+                        nm = inst_names[static_cast<size_t>(idx - 1)];
+                    } else if (idx > 0 && static_cast<size_t>(idx - 1) < samp_names.size() && !samp_names[static_cast<size_t>(idx - 1)].empty()) {
+                        nm = samp_names[static_cast<size_t>(idx - 1)];
+                    }
+                    cs.last_inst = nm.empty() ? inst_s : (inst_s + " " + nm);
+                }
+                if (!vol_s.empty()) cs.last_vol = vol_s;
+                if (!fx_s.empty()) cs.last_fx = fx_s;
+
+                InspCell cell;
+                cell.channel = static_cast<uint32_t>(c);
+                cell.notes = note_s;
+                cell.instrument = inst_s;
+                cell.volume = vol_s;
+                if (!fx_s.empty()) cell.effects.push_back({"FX", fx_s});
+                native_row.cells.push_back(std::move(cell));
+            }
+        }
+
+        std::vector<InspChannel> chs;
+        chs.reserve(static_cast<size_t>(num_ch));
+        for (int32_t c = 0; c < num_ch; ++c) {
+            float vu_m = g_openmpt.get_ch_vu_mono  ? g_openmpt.get_ch_vu_mono(mod, c)  : 0.0f;
+            float vu_l = g_openmpt.get_ch_vu_left  ? g_openmpt.get_ch_vu_left(mod, c)  : vu_m;
+            float vu_r = g_openmpt.get_ch_vu_right ? g_openmpt.get_ch_vu_right(mod, c) : vu_m;
+            float lvl = std::clamp(vu_m, 0.0f, 1.0f);
+            float pan = (vu_l + vu_r > 1e-4f) ? std::clamp((vu_r - vu_l) / (vu_l + vu_r), -1.0f, 1.0f) : 0.0f;
+            const auto &cs = ch_state[static_cast<size_t>(c)];
+
+            InspChannel ic;
+            ic.id = static_cast<uint32_t>(c);
+            ic.name = ch_names[static_cast<size_t>(c)];
+            ic.kind = "sample";
+            ic.instrument = cs.last_inst;
+            ic.level = lvl;
+            ic.pan = pan;
+            ic.active = (lvl > 0.004f) || (cs.held && cs.last_key >= 0.0f);
+            if (ic.active && cs.last_key >= 0.0f) {
+                ic.notes.push_back({cs.last_key, std::max(lvl, 0.2f), cs.held});
+            }
+            if (!cs.last_fx.empty()) ic.fields.push_back({"FX", cs.last_fx});
+            chs.push_back(std::move(ic));
+        }
+
+        char tbuf[32];
+        std::snprintf(tbuf, sizeof(tbuf), "%.2f BPM", tempo);
+        std::vector<InspField> glob = {
+            {"Order", std::to_string(ord)},
+            {"Pattern", std::to_string(pat)},
+            {"Row", std::to_string(row)},
+            {"Speed", std::to_string(spd)},
+            {"Tempo", tbuf}
+        };
+        g_insp.publish_rich(time_sec, std::move(chs), std::move(glob), has_native_row ? &native_row : nullptr, tempo);
+    }
+
+    const char *inspection_kind() const override { return "patterns"; }
 };
 
 #ifdef KOG_HAS_FFMPEG
@@ -2354,199 +4370,311 @@ static std::unique_ptr<DecoderBase> open_any_decoder(const std::string &raw_path
     return nullptr;
 }
 
-/* ── Real-Time 512-Point Radix-2 FFT Spectrum & Oscilloscope Analyzer (Zero Audio-Thread Allocations) ── */
-struct RealtimeAnalyzer {
-    static constexpr size_t kN = 512;
-    static constexpr size_t kHalf = kN / 2;
-    static constexpr size_t kBands6 = 6;
-    static constexpr size_t kBands40 = 40;
-    static constexpr size_t kWave128 = 128;
+/* ── Exact Port of kog_playback_policy::waveform (6-Band Dynamic Island Meter) ── */
+static constexpr size_t   kWaveformBars            = 6;
+static constexpr uint32_t kWaveformUpdatesPerSec   = 20;
+static constexpr float    kWaveformStopsHz[7]      = {20.0f, 81.0f, 170.0f, 527.0f, 1500.0f, 4500.0f, 10000.0f};
+static constexpr float    kWaveformAmplitudeGain   = 0.6f;
+static constexpr float    kWaveformExponentialGain = 0.4f;
+static constexpr float    kWaveformFreqExponent    = -0.15f;
+static constexpr double   kWaveformAdjustment[5]   = {0.0, 3.840823, -8.182433, 7.772333, -2.430722};
 
-    float hann[kN];
-    uint16_t bitrev[kN];
-    float tw_re[kHalf];
-    float tw_im[kHalf];
+static size_t waveform_next_pow2_min4(size_t len) {
+    size_t n = 4;
+    while (n < len) {
+        n <<= 1;
+    }
+    return n;
+}
 
-    uint32_t cached_sr = 0;
-    float f40_lo[kBands40];
-    float f40_hi[kBands40];
+static size_t waveform_frame_len_impl(uint32_t sample_rate) {
+    double half_update = std::ceil(static_cast<double>(sample_rate) / static_cast<double>(kWaveformUpdatesPerSec)) * 0.5;
+    size_t shift = static_cast<size_t>(std::llround(std::log2(std::max(2.0, half_update))));
+    if (shift > 20) shift = 20;
+    return static_cast<size_t>(1) << shift;
+}
 
-    float mono[kN];
-    float re[kN];
-    float im[kN];
-    float mag[kHalf];
-
-    float smooth6[kBands6];
-    float smooth40[kBands40];
-
-    RealtimeAnalyzer() {
-        constexpr float kTwoPi = 6.28318530717958647692f;
-        for (size_t i = 0; i < kN; ++i) {
-            hann[i] = 0.5f * (1.0f - std::cos(kTwoPi * static_cast<float>(i) / static_cast<float>(kN - 1)));
-            uint16_t x = static_cast<uint16_t>(i);
-            uint16_t r = 0;
-            for (int b = 0; b < 9; ++b) {
-                r = static_cast<uint16_t>((r << 1) | (x & 1));
-                x >>= 1;
+static void waveform_fft_inplace(float *real, float *imag, size_t n) {
+    size_t j = 0;
+    for (size_t i = 1; i < n; ++i) {
+        size_t bit = n >> 1;
+        while ((j & bit) != 0) {
+            j ^= bit;
+            bit >>= 1;
+        }
+        j |= bit;
+        if (i < j) {
+            std::swap(real[i], real[j]);
+            std::swap(imag[i], imag[j]);
+        }
+    }
+    constexpr double kPiD = 3.14159265358979323846;
+    for (size_t len = 2; len <= n; len <<= 1) {
+        double angle = -2.0 * kPiD / static_cast<double>(len);
+        size_t half = len >> 1;
+        for (size_t start = 0; start < n; start += len) {
+            for (size_t k = 0; k < half; ++k) {
+                double ang = angle * static_cast<double>(k);
+                float wr = static_cast<float>(std::cos(ang));
+                float wi = static_cast<float>(std::sin(ang));
+                size_t a = start + k;
+                size_t b = a + half;
+                float tr = real[b] * wr - imag[b] * wi;
+                float ti = real[b] * wi + imag[b] * wr;
+                real[b] = real[a] - tr;
+                imag[b] = imag[a] - ti;
+                real[a] += tr;
+                imag[a] += ti;
             }
-            bitrev[i] = r;
         }
-        for (size_t k = 0; k < kHalf; ++k) {
-            float ang = -kTwoPi * static_cast<float>(k) / static_cast<float>(kN);
-            tw_re[k] = std::cos(ang);
-            tw_im[k] = std::sin(ang);
+    }
+}
+
+static void waveform_levels_with_scratch(const float *samples, size_t len, uint32_t sample_rate,
+                                         std::vector<float> &real, std::vector<float> &imag,
+                                         double out_6[6]) {
+    if (!out_6) return;
+    size_t n = waveform_next_pow2_min4(len);
+    if (real.size() != n) real.resize(n);
+    if (imag.size() != n) imag.resize(n);
+    std::fill(real.begin(), real.end(), 0.0f);
+    std::fill(imag.begin(), imag.end(), 0.0f);
+    constexpr float kPiF = 3.14159265358979323846f;
+    if (samples) {
+        for (size_t i = 0; i < len; ++i) {
+            float phase = 2.0f * kPiF * static_cast<float>(i) / static_cast<float>(n);
+            real[i] = samples[i] * 0.8165f * (1.0f - std::cos(phase));
         }
-        update_sr(44100);
-        reset();
+    }
+    waveform_fft_inplace(real.data(), imag.data(), n);
+    size_t half = n / 2;
+    float scale = 2.0f / static_cast<float>(half);
+    auto magnitude = [&](size_t i) -> float {
+        float re = (i == 0) ? real[0] : real[i];
+        float im = (i == 0) ? real[half] : imag[i];
+        return 2.0f * std::sqrt(re * re + im * im) * scale;
+    };
+
+    float bands[kWaveformBars] = {};
+    float bin_hz = static_cast<float>(sample_rate) / static_cast<float>(2 * half);
+    size_t band = 0;
+    for (size_t i = 0; i < half; ++i) {
+        if (band == kWaveformBars) break;
+        float frequency = static_cast<float>(i) * bin_hz;
+        float low = kWaveformStopsHz[band];
+        float high = kWaveformStopsHz[band + 1];
+        if (frequency >= low && frequency <= high) {
+            bands[band] += magnitude(i);
+            continue;
+        }
+        if (5 > band && frequency >= high) {
+            for (;;) {
+                band += 1;
+                if (5 <= band || frequency < kWaveformStopsHz[band + 1]) break;
+            }
+        }
+        if (band < kWaveformBars) {
+            bands[band] += magnitude(i) / (high - low);
+        }
     }
 
-    void update_sr(uint32_t sr) {
-        if (sr == 0) sr = 44100;
-        if (sr == cached_sr) return;
-        cached_sr = sr;
-        float f_min = 30.0f;
-        float f_max = std::min(18000.0f, static_cast<float>(sr) * 0.45f);
-        if (f_max <= f_min * 2.0f) f_max = f_min * 2.0f;
-        float ratio = f_max / f_min;
-        for (size_t b = 0; b < kBands40; ++b) {
-            f40_lo[b] = f_min * std::pow(ratio, static_cast<float>(b) / static_cast<float>(kBands40));
-            f40_hi[b] = f_min * std::pow(ratio, static_cast<float>(b + 1) / static_cast<float>(kBands40));
+    for (size_t idx = 0; idx < kWaveformBars; ++idx) {
+        float compressed = std::pow(bands[idx] * kWaveformAmplitudeGain, kWaveformExponentialGain);
+        double x = static_cast<double>((1.0f + static_cast<float>(idx) * kWaveformFreqExponent) * compressed);
+        double curve = 0.0;
+        double xp = 1.0;
+        for (int p = 0; p < 5; ++p) {
+            curve += kWaveformAdjustment[p] * xp;
+            xp *= x;
         }
+        float v = compressed * static_cast<float>(curve);
+        if (!(v >= 0.0f)) v = 0.0f;
+        if (v > 1.0f) v = 1.0f;
+        out_6[idx] = static_cast<double>(v);
+    }
+}
+
+struct WaveformAnalyzer {
+    uint32_t sample_rate = 44100;
+    uint32_t update_interval = 2205;
+    std::vector<float> frame;
+    std::vector<float> ordered;
+    std::vector<float> scratch_re;
+    std::vector<float> scratch_im;
+    size_t cursor = 0;
+    uint32_t since_update = 0;
+    double levels[kWaveformBars] = {};
+
+    void init(uint32_t sr) {
+        sample_rate = (sr > 0) ? sr : 44100u;
+        update_interval = std::max<uint32_t>(1u, sample_rate / kWaveformUpdatesPerSec);
+        size_t flen = waveform_frame_len_impl(sample_rate);
+        size_t n = waveform_next_pow2_min4(flen);
+        frame.assign(flen, 0.0f);
+        ordered.assign(flen, 0.0f);
+        scratch_re.assign(n, 0.0f);
+        scratch_im.assign(n, 0.0f);
+        cursor = 0;
+        since_update = 0;
+        std::memset(levels, 0, sizeof(levels));
+    }
+
+    bool push(float mono_sample) {
+        if (frame.empty()) return false;
+        frame[cursor] = mono_sample;
+        cursor = (cursor + 1) % frame.size();
+        since_update += 1;
+        if (since_update < update_interval) {
+            return false;
+        }
+        since_update = 0;
+        size_t tail = frame.size() - cursor;
+        if (tail > 0) {
+            std::memcpy(ordered.data(), frame.data() + cursor, tail * sizeof(float));
+        }
+        if (cursor > 0) {
+            std::memcpy(ordered.data() + tail, frame.data(), cursor * sizeof(float));
+        }
+        waveform_levels_with_scratch(ordered.data(), ordered.size(), sample_rate,
+                                     scratch_re, scratch_im, levels);
+        return true;
     }
 
     void reset() {
-        std::memset(smooth6, 0, sizeof(smooth6));
-        std::memset(smooth40, 0, sizeof(smooth40));
+        std::fill(frame.begin(), frame.end(), 0.0f);
+        cursor = 0;
+        since_update = 0;
+        std::memset(levels, 0, sizeof(levels));
     }
+};
 
-    void fft_inplace() {
-        for (size_t len = 2; len <= kN; len <<= 1) {
-            size_t half = len >> 1;
-            size_t step = kN / len;
-            for (size_t i = 0; i < kN; i += len) {
-                size_t tw_idx = 0;
-                for (size_t j = 0; j < half; ++j) {
-                    float wr = tw_re[tw_idx];
-                    float wi = tw_im[tw_idx];
-                    tw_idx += step;
-                    size_t u = i + j;
-                    size_t v = u + half;
-                    float tr = wr * re[v] - wi * im[v];
-                    float ti = wr * im[v] + wi * re[v];
-                    float ur = re[u];
-                    float ui = im[u];
-                    re[u] = ur + tr;
-                    im[u] = ui + ti;
-                    re[v] = ur - tr;
-                    im[v] = ui - ti;
-                }
-            }
+/* ── Exact Port of kog_audio::visualizer (Lock-Free AudioTap + 2048-pt 40-Band Spectrum + 256-Sample Scope) ── */
+struct AudioTap {
+    static constexpr size_t kSize = 2048;
+    static constexpr size_t kWaveLen = 256;
+    static constexpr size_t kBands40 = 40;
+
+    std::array<std::atomic<uint32_t>, kSize> samples;
+    std::atomic<size_t> cursor{0};
+    std::atomic<uint32_t> rate{48000};
+
+    AudioTap() {
+        for (auto &s : samples) {
+            s.store(0u, std::memory_order_relaxed);
         }
     }
 
-    static inline float db_to_norm(float amp) {
-        float db = 20.0f * std::log10(amp + 1e-6f);
-        float n = (db + 54.0f) / 48.0f;
-        if (n < 0.0f) return 0.0f;
-        if (n > 1.0f) return 1.0f;
-        return n;
+    static inline uint32_t float_to_bits(float v) {
+        uint32_t bits = 0;
+        std::memcpy(&bits, &v, sizeof(bits));
+        return bits;
     }
 
-    float sample_band_amp(float f_lo, float f_hi, float sr) const {
-        float df = sr / static_cast<float>(kN);
-        float bf_lo = f_lo / df;
-        float bf_hi = f_hi / df;
-        float max_bin = static_cast<float>(kHalf - 1);
-        if (bf_lo > max_bin) bf_lo = max_bin;
-        if (bf_hi > max_bin) bf_hi = max_bin;
-
-        if (bf_hi - bf_lo < 1.0f) {
-            float bf = 0.5f * (bf_lo + bf_hi);
-            if (bf <= 1.0f) {
-                return mag[1] * (0.72f + 0.28f * bf);
-            }
-            size_t b0 = static_cast<size_t>(bf);
-            if (b0 >= kHalf - 1) return mag[kHalf - 1];
-            float frac = bf - static_cast<float>(b0);
-            return mag[b0] * (1.0f - frac) + mag[b0 + 1] * frac;
-        }
-
-        size_t k0 = static_cast<size_t>(std::max(1.0f, std::floor(bf_lo)));
-        size_t k1 = static_cast<size_t>(std::min(max_bin, std::ceil(bf_hi)));
-        if (k1 < k0) k1 = k0;
-        float sum_sq = 0.0f;
-        float peak = 0.0f;
-        size_t count = (k1 - k0) + 1;
-        for (size_t k = k0; k <= k1; ++k) {
-            float m = mag[k];
-            sum_sq += m * m;
-            if (m > peak) peak = m;
-        }
-        float rms = std::sqrt(sum_sq / static_cast<float>(count));
-        return std::max(rms, 0.72f * peak);
+    static inline float bits_to_float(uint32_t bits) {
+        float v = 0.0f;
+        std::memcpy(&v, &bits, sizeof(bits));
+        return v;
     }
 
-    void analyze(const float *stereo, size_t nf, uint32_t sample_rate,
-                 double out_lvl6[kBands6], float out_spec40[kBands40], float out_wave128[kWave128]) {
-        update_sr(sample_rate);
-        size_t n = std::min(nf, kN);
-        float sum = 0.0f;
-        for (size_t i = 0; i < n; ++i) {
-            float m = 0.5f * (stereo[i * 2] + stereo[i * 2 + 1]);
-            mono[i] = m;
-            sum += m;
-        }
-        for (size_t i = n; i < kN; ++i) {
-            mono[i] = 0.0f;
-        }
-        float dc = (n > 0) ? (sum / static_cast<float>(n)) : 0.0f;
+    void set_rate(uint32_t r) {
+        rate.store(r > 0 ? r : 48000u, std::memory_order_relaxed);
+    }
 
-        size_t wsrc = (n > 0) ? n : kN;
-        for (size_t i = 0; i < kWave128; ++i) {
-            size_t idx = (i * wsrc) / kWave128;
-            float v = mono[idx];
-            if (v > 1.0f) v = 1.0f;
-            else if (v < -1.0f) v = -1.0f;
-            out_wave128[i] = v;
-        }
+    uint32_t get_rate() const {
+        return rate.load(std::memory_order_relaxed);
+    }
 
-        for (size_t i = 0; i < kN; ++i) {
-            uint16_t bi = bitrev[i];
-            re[bi] = (mono[i] - dc) * hann[i];
-            im[bi] = 0.0f;
-        }
-        fft_inplace();
+    void push(float sample) {
+        size_t cur = cursor.load(std::memory_order_relaxed);
+        float clamped = std::isfinite(sample) ? std::clamp(sample, -1.0f, 1.0f) : 0.0f;
+        samples[cur % kSize].store(float_to_bits(clamped), std::memory_order_relaxed);
+        cursor.store(cur + 1, std::memory_order_release);
+    }
 
-        constexpr float kScale = 4.0f / static_cast<float>(kN);
-        for (size_t k = 0; k < kHalf; ++k) {
-            mag[k] = std::hypot(re[k], im[k]) * kScale;
+    void reset() {
+        for (auto &s : samples) {
+            s.store(0u, std::memory_order_relaxed);
         }
+    }
 
-        static constexpr float kEdges6[7] = {20.0f, 120.0f, 350.0f, 1000.0f, 3000.0f, 8000.0f, 18000.0f};
-        float sr_f = static_cast<float>(cached_sr);
-        for (size_t b = 0; b < kBands6; ++b) {
-            float raw = db_to_norm(sample_band_amp(kEdges6[b], kEdges6[b + 1], sr_f));
-            float alpha = (raw > smooth6[b]) ? 0.65f : 0.22f;
-            smooth6[b] += alpha * (raw - smooth6[b]);
-            out_lvl6[b] = static_cast<double>(smooth6[b]);
+    void snapshot(bool playing, float out[kSize]) const {
+        size_t cur = cursor.load(std::memory_order_acquire);
+        if (!playing) {
+            std::memset(out, 0, kSize * sizeof(float));
+            return;
         }
-        for (size_t b = 0; b < kBands40; ++b) {
-            float raw = db_to_norm(sample_band_amp(f40_lo[b], f40_hi[b], sr_f));
-            float alpha = (raw > smooth40[b]) ? 0.70f : 0.25f;
-            smooth40[b] += alpha * (raw - smooth40[b]);
-            out_spec40[b] = smooth40[b];
+        for (size_t i = 0; i < kSize; ++i) {
+            uint32_t bits = samples[(cur + i) % kSize].load(std::memory_order_relaxed);
+            out[i] = bits_to_float(bits);
         }
     }
 };
+
+static inline size_t visualizer_bitrev_11(size_t x) {
+    size_t r = 0;
+    for (int b = 0; b < 11; ++b) {
+        r = (r << 1) | (x & 1u);
+        x >>= 1;
+    }
+    return r;
+}
+
+static void visualizer_spectrum_impl(const float *mono_2048, uint32_t rate, float out_40[40]) {
+    if (!out_40) return;
+    constexpr size_t kSize = AudioTap::kSize;
+    constexpr float kTauF = 6.28318530717958647692f;
+    float real[kSize] = {};
+    float imag[kSize] = {};
+    if (mono_2048) {
+        for (size_t i = 0; i < kSize; ++i) {
+            size_t reversed = visualizer_bitrev_11(i);
+            float w = 0.5f - 0.5f * std::cos(kTauF * static_cast<float>(i) / static_cast<float>(kSize - 1));
+            real[reversed] = mono_2048[i] * w;
+        }
+    }
+    for (size_t length = 2; length <= kSize; length <<= 1) {
+        size_t half = length >> 1;
+        for (size_t start = 0; start < kSize; start += length) {
+            for (size_t k = 0; k < half; ++k) {
+                float angle = -kTauF * static_cast<float>(k) / static_cast<float>(length);
+                float s = std::sin(angle);
+                float c = std::cos(angle);
+                size_t a = start + k;
+                size_t b = a + half;
+                float r = c * real[b] - s * imag[b];
+                float im = s * real[b] + c * imag[b];
+                real[b] = real[a] - r;
+                imag[b] = imag[a] - im;
+                real[a] += r;
+                imag[a] += im;
+            }
+        }
+    }
+    float top = std::max(40.0f, std::min(static_cast<float>(rate) * 0.5f, 20000.0f));
+    float denom = static_cast<float>(std::max<uint32_t>(rate, 1u));
+    auto bin = [&](int edge) -> size_t {
+        float f = 30.0f * std::pow(top / 30.0f, static_cast<float>(edge) / 40.0f) * static_cast<float>(kSize) / denom;
+        long long rounded = std::llround(static_cast<double>(f));
+        if (rounded < 1) return 1;
+        if (rounded > static_cast<long long>(kSize / 2)) return kSize / 2;
+        return static_cast<size_t>(rounded);
+    };
+    for (int band = 0; band < 40; ++band) {
+        size_t low = bin(band);
+        size_t high = std::min<size_t>(std::max<size_t>(bin(band + 1), low + 1), kSize / 2 + 1);
+        float magnitude = 0.0f;
+        for (size_t i = low; i < high; ++i) {
+            float m = std::hypot(real[i], imag[i]) * 4.0f / static_cast<float>(kSize);
+            if (m > magnitude) magnitude = m;
+        }
+        float val = (20.0f * std::log10(std::max(magnitude, 1e-6f)) + 72.0f) / 72.0f;
+        if (!(val >= 0.0f)) val = 0.0f;
+        if (val > 1.0f) val = 1.0f;
+        out_40[band] = val;
+    }
+}
 
 /* ── Persistent In-Process Playback Engine (Single Dedicated Pthread) ── */
-struct VisSnapshot {
-    double levels6[6] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
-    float spectrum40[40] = {};
-    float wave128[128] = {};
-    bool has_data = false;
-};
-
 struct EngineState {
     std::mutex ctrl_mutex;
     std::thread play_thread;
@@ -2575,23 +4703,25 @@ struct EngineState {
     std::string last_error;
     std::string active_decoder;
 
-    std::mutex vis_mutex;
-    VisSnapshot vis;
+    std::mutex levels_mutex;
+    double levels6[6] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+    bool has_levels = false;
+
+    AudioTap tap;
 
     void clear_vis() {
-        std::lock_guard<std::mutex> lk(vis_mutex);
-        std::memset(vis.levels6, 0, sizeof(vis.levels6));
-        std::memset(vis.spectrum40, 0, sizeof(vis.spectrum40));
-        std::memset(vis.wave128, 0, sizeof(vis.wave128));
-        vis.has_data = false;
+        {
+            std::lock_guard<std::mutex> lk(levels_mutex);
+            std::memset(levels6, 0, sizeof(levels6));
+            has_levels = false;
+        }
+        tap.reset();
     }
 
-    void publish_vis(const double l6[6], const float s40[40], const float w128[128]) {
-        std::lock_guard<std::mutex> lk(vis_mutex);
-        std::memcpy(vis.levels6, l6, sizeof(vis.levels6));
-        std::memcpy(vis.spectrum40, s40, sizeof(vis.spectrum40));
-        std::memcpy(vis.wave128, w128, sizeof(vis.wave128));
-        vis.has_data = true;
+    void publish_levels6(const double l6[6]) {
+        std::lock_guard<std::mutex> lk(levels_mutex);
+        std::memcpy(levels6, l6, sizeof(levels6));
+        has_levels = true;
     }
 
     void set_error(const std::string &e) {
@@ -2608,12 +4738,14 @@ struct EngineState {
     void stop_unlocked() {
         stop_req.store(true, std::memory_order_release);
         g_decoder_cancelled.store(true, std::memory_order_release);
+        g_insp_live_session.store(false, std::memory_order_release);
         if (play_thread.joinable()) {
             play_thread.join();
         }
         playing.store(false, std::memory_order_release);
         paused.store(false, std::memory_order_release);
         g_decoder_cancelled.store(false, std::memory_order_release);
+        g_insp.on_stop();
         clear_vis();
     }
 };
@@ -2774,6 +4906,7 @@ void kog_dec_set_mute_mask(int32_t mute_mask) {
 int32_t kog_dec_set_pause(int32_t paused) {
     bool p = (paused != 0);
     g_eng.paused.store(p, std::memory_order_release);
+    g_insp.on_pause(p);
     if (p) {
         g_eng.clear_vis();
     }
@@ -2783,6 +4916,7 @@ int32_t kog_dec_set_pause(int32_t paused) {
 int32_t kog_dec_seek_ms(int64_t pos_ms) {
     if (!g_eng.playing.load(std::memory_order_acquire)) return 0;
     if (pos_ms < 0) pos_ms = 0;
+    g_insp.set_seeking(true);
     g_eng.seek_target_ms.store(pos_ms, std::memory_order_release);
     g_eng.seek_pending.store(true, std::memory_order_release);
     g_eng.pos_ms.store(pos_ms, std::memory_order_release);
@@ -2823,12 +4957,28 @@ int32_t kog_dec_play(const char *path,
         g_eng.active_decoder.clear();
     }
 
+    /* Reset inspection buffer BEFORE opening decoder so embedded pipe workers (2SF/PSF2)
+     * can publish early voices cleanly from frame 0. */
+    g_insp.reset_for_track("", "registers", "", "");
+    g_insp_live_session.store(true, std::memory_order_release);
+
     /* Open decoder synchronously on play() so errors are reported IMMEDIATELY (never silent failure!) */
     std::string err;
     std::unique_ptr<DecoderBase> dec = open_any_decoder(path, loop_count, untimed_secs, mute_mask, err);
     if (!dec) {
+        g_insp_live_session.store(false, std::memory_order_release);
+        g_insp.on_stop();
         g_eng.set_error(err);
         return 0;
+    }
+
+    {
+        std::lock_guard<std::mutex> ilk(g_insp.mutex);
+        g_insp.backend = dec->meta.decoder_name;
+        g_insp.kind = dec->inspection_kind();
+        g_insp.detail = dec->inspection_detail();
+        g_insp.title = dec->meta.title;
+        g_insp.playing = true;
     }
 
     uint32_t sr = dec->meta.sample_rate ? dec->meta.sample_rate : 44100;
@@ -2874,10 +5024,10 @@ int32_t kog_dec_play(const char *path,
     g_eng.play_thread = std::thread([raw_dec, pa, sr, start_frame]() {
         std::unique_ptr<DecoderBase> decoder(raw_dec);
         EqProcessor eq;
-        RealtimeAnalyzer analyzer;
-        double lv6[6] = {};
-        float sp40[40] = {};
-        float w128[128] = {};
+        WaveformAnalyzer wf_analyzer;
+        wf_analyzer.init(sr);
+        g_eng.tap.set_rate(sr);
+        g_eng.tap.reset();
         uint32_t last_eq_gen = UINT32_MAX;
         uint32_t last_mute_gen = g_eng.mute_gen.load(std::memory_order_acquire);
         uint64_t played_frames = start_frame;
@@ -2895,18 +5045,22 @@ int32_t kog_dec_play(const char *path,
                 if (decoder->seek_frame(tf)) {
                     played_frames = tf;
                     eq.reset();
-                    analyzer.reset();
+                    wf_analyzer.reset();
+                    g_eng.clear_vis();
+                    g_insp.on_seek(static_cast<double>(tf) / static_cast<double>(sr));
                     if (g_pulse.simple_flush) {
                         int fe = 0;
                         g_pulse.simple_flush(pa, &fe);
                     }
+                } else {
+                    g_insp.set_seeking(false);
                 }
             }
 
             /* Handle live pause */
             if (g_eng.paused.load(std::memory_order_acquire)) {
                 if (!was_paused) {
-                    analyzer.reset();
+                    wf_analyzer.reset();
                     g_eng.clear_vis();
                     if (g_pulse.simple_flush) {
                         int fe = 0;
@@ -2937,11 +5091,13 @@ int32_t kog_dec_play(const char *path,
 
             int64_t got = decoder->render_stereo(fbuf.data(), kChunkFrames);
             if (got < 0) {
+                wf_analyzer.reset();
                 g_eng.clear_vis();
                 g_eng.set_error("Decoder render error");
                 break;
             }
             if (got == 0) {
+                wf_analyzer.reset();
                 g_eng.clear_vis();
                 if (!g_eng.stop_req.load(std::memory_order_acquire)) {
                     if (g_pulse.simple_drain) {
@@ -2956,10 +5112,18 @@ int32_t kog_dec_play(const char *path,
             size_t nf = static_cast<size_t>(got);
             eq.process_stereo(fbuf.data(), nf);
 
-            /* Real-time 512-pt FFT spectrum + 128-sample oscilloscope analysis (pre-volume/mute) */
-            analyzer.analyze(fbuf.data(), nf, sr, lv6, sp40, w128);
+            /* Feed lock-free AudioTap (for on-demand Visualizer) & 20 Hz Dynamic Island WaveformAnalyzer (pre-volume/mute) */
             if (!g_eng.paused.load(std::memory_order_acquire) && !g_eng.stop_req.load(std::memory_order_acquire)) {
-                g_eng.publish_vis(lv6, sp40, w128);
+                for (size_t i = 0; i < nf; ++i) {
+                    float mono = 0.5f * (fbuf[i * 2] + fbuf[i * 2 + 1]);
+                    g_eng.tap.push(mono);
+                    if (wf_analyzer.push(mono)) {
+                        if (!g_eng.paused.load(std::memory_order_acquire) &&
+                            !g_eng.stop_req.load(std::memory_order_acquire)) {
+                            g_eng.publish_levels6(wf_analyzer.levels);
+                        }
+                    }
+                }
             }
 
             float gain = g_eng.muted.load(std::memory_order_acquire)
@@ -2982,8 +5146,22 @@ int32_t kog_dec_play(const char *path,
             }
             played_frames += nf;
             g_eng.pos_ms.store(static_cast<int64_t>((played_frames * 1000ULL) / sr), std::memory_order_release);
+
+            /* Live Channel Inspector voice capture (zero overhead when Channel Inspector is closed) */
+            if (g_insp_enabled.load(std::memory_order_acquire) &&
+                !g_insp_pinned.load(std::memory_order_acquire)) {
+                int64_t last_q = g_insp_last_query_ms.load(std::memory_order_relaxed);
+                if (last_q > 0 && (insp_steady_ms() - last_q) > 5000) {
+                    g_insp_enabled.store(false, std::memory_order_release);
+                }
+            }
+            if (kog_inspection_enabled()) {
+                decoder->publish_inspection(static_cast<double>(played_frames) / static_cast<double>(sr));
+            }
         }
 
+        g_insp_live_session.store(false, std::memory_order_release);
+        g_insp.on_stop();
         g_eng.clear_vis();
         if (g_eng.stop_req.load(std::memory_order_acquire) && g_pulse.simple_flush) {
             int fe = 0;
@@ -3025,38 +5203,34 @@ int32_t kog_dec_get_levels_6(double *out_6) {
         for (int i = 0; i < 6; ++i) out_6[i] = 0.0;
         return 0;
     }
-    std::lock_guard<std::mutex> lk(g_eng.vis_mutex);
-    if (!g_eng.vis.has_data) {
+    std::lock_guard<std::mutex> lk(g_eng.levels_mutex);
+    if (!g_eng.has_levels) {
         for (int i = 0; i < 6; ++i) out_6[i] = 0.0;
         return 0;
     }
     for (int i = 0; i < 6; ++i) {
-        out_6[i] = g_eng.vis.levels6[i];
+        out_6[i] = g_eng.levels6[i];
     }
     return 1;
 }
 
 const char *kog_dec_get_visualizer_json(void) {
     static thread_local std::string json_buf;
-    float spec[40] = {};
-    float wave[128] = {};
     bool active = g_eng.playing.load(std::memory_order_acquire) &&
                   !g_eng.paused.load(std::memory_order_acquire) &&
                   !g_eng.eof_flag.load(std::memory_order_acquire);
+    float samples[AudioTap::kSize];
+    g_eng.tap.snapshot(active, samples);
+    float spec[AudioTap::kBands40] = {};
     if (active) {
-        std::lock_guard<std::mutex> lk(g_eng.vis_mutex);
-        if (g_eng.vis.has_data) {
-            std::memcpy(spec, g_eng.vis.spectrum40, sizeof(spec));
-            std::memcpy(wave, g_eng.vis.wave128, sizeof(wave));
-        } else {
-            active = false;
-        }
+        visualizer_spectrum_impl(samples, g_eng.tap.get_rate(), spec);
     }
+    const float *wave = samples + (AudioTap::kSize - AudioTap::kWaveLen);
     json_buf.clear();
-    json_buf.reserve(1536);
+    json_buf.reserve(3072);
     json_buf += "{\"wave\":[";
     char num[24];
-    for (int i = 0; i < 128; ++i) {
+    for (size_t i = 0; i < AudioTap::kWaveLen; ++i) {
         if (i) json_buf += ',';
         float v = active ? wave[i] : 0.0f;
         if (std::fabs(v) < 0.0005f) {
@@ -3067,7 +5241,7 @@ const char *kog_dec_get_visualizer_json(void) {
         }
     }
     json_buf += "],\"spectrum\":[";
-    for (int i = 0; i < 40; ++i) {
+    for (size_t i = 0; i < AudioTap::kBands40; ++i) {
         if (i) json_buf += ',';
         float v = active ? spec[i] : 0.0f;
         if (v < 0.0005f) {
@@ -3079,6 +5253,69 @@ const char *kog_dec_get_visualizer_json(void) {
     }
     json_buf += "]}";
     return json_buf.c_str();
+}
+
+void kog_dec_set_inspection_enabled(int32_t enabled) {
+    bool on = (enabled != 0);
+    g_insp_pinned.store(on, std::memory_order_release);
+    g_insp_enabled.store(on, std::memory_order_release);
+    if (on) g_insp_last_query_ms.store(insp_steady_ms(), std::memory_order_relaxed);
+}
+
+const char *kog_dec_channel_snapshot_json(int32_t include_tracker) {
+    static thread_local std::string json_buf;
+    insp_touch_active();
+    bool playing = g_eng.playing.load(std::memory_order_acquire);
+    bool paused = g_eng.paused.load(std::memory_order_acquire);
+    double pos_sec = static_cast<double>(g_eng.pos_ms.load(std::memory_order_acquire)) / 1000.0;
+    json_buf = g_insp.build_snapshot_json(include_tracker != 0, playing, paused, pos_sec);
+    return json_buf.c_str();
+}
+
+const char *kog_dec_piano_roll_json(void) {
+    static thread_local std::string json_buf;
+    insp_touch_active();
+    double pos_sec = static_cast<double>(g_eng.pos_ms.load(std::memory_order_acquire)) / 1000.0;
+    json_buf = g_insp.build_piano_roll_json(pos_sec);
+    return json_buf.c_str();
+}
+
+const char *kog_dec_mml_state_json(int32_t bars_per_line) {
+    static thread_local std::string json_buf;
+    insp_touch_active();
+    bool playing = g_eng.playing.load(std::memory_order_acquire) &&
+                   !g_eng.paused.load(std::memory_order_acquire);
+    double pos_sec = static_cast<double>(g_eng.pos_ms.load(std::memory_order_acquire)) / 1000.0;
+    json_buf = g_insp.build_mml_state_json(bars_per_line, playing, pos_sec);
+    return json_buf.c_str();
+}
+
+const char *kog_dec_mml_bar_html(int32_t index, int32_t bars_per_line) {
+    static thread_local std::string html_buf;
+    insp_touch_active();
+    html_buf = g_insp.build_mml_bar_html(index, bars_per_line);
+    return html_buf.c_str();
+}
+
+const char *kog_dec_mml_export_text(void) {
+    static thread_local std::string text_buf;
+    insp_touch_active();
+    text_buf = g_insp.build_mml_export_text(0);
+    return text_buf.c_str();
+}
+
+size_t kog_dec_waveform_frame_len(uint32_t sample_rate) {
+    return waveform_frame_len_impl(sample_rate);
+}
+
+void kog_dec_waveform_levels(const float *mono, size_t len, uint32_t sample_rate, double *out_6) {
+    if (!out_6) return;
+    std::vector<float> real, imag;
+    waveform_levels_with_scratch(mono, len, sample_rate, real, imag, out_6);
+}
+
+void kog_dec_visualizer_spectrum(const float *mono_2048, uint32_t sample_rate, float *out_40) {
+    visualizer_spectrum_impl(mono_2048, sample_rate, out_40);
 }
 
 /* ── Probe & Direct PCM RMS Verification ── */
@@ -3097,6 +5334,7 @@ int32_t kog_dec_decode_rms(const char *path,
     if (!path || !path[0]) return 0;
 
     kog_dec_init();
+    InspSuppressGuard suppress_insp;
     std::string err;
     auto dec = open_any_decoder(path, 2, 180, 0, err);
     if (!dec) {
@@ -3139,6 +5377,7 @@ int32_t kog_dec_probe_file(const char *path, int32_t loop_count, int32_t untimed
 
     if (!path || !path[0]) return 0;
     kog_dec_init();
+    InspSuppressGuard suppress_insp;
 
     std::string err;
     auto dec = open_any_decoder(path, loop_count, untimed_secs, 0, err);

@@ -1,0 +1,342 @@
+## Kog Channel Inspector Module (Keyboards, Tracker, Piano Roll, MML Score & Guide)
+## Bridges live native voice capture in libkog_decoders.so and the 17-chapter Kog MML guide
+## to QML's ChannelInspector.qml and MmlGuide.qml.
+import fs
+import json
+import string
+import native_audio
+
+struct GuideChapter
+  title: String
+  markdown: String
+
+static mut G_MML_BARS_PER_LINE: i64 = 4
+static mut G_MML_GUIDE_JSON_CACHE: String = ""
+
+## Enable or disable native voice capture explicitly (also auto-enabled on snapshot queries).
+pub def set_inspection_enabled enabled:bool -> ()
+  native_audio.kog_dec_set_inspection_enabled enabled
+
+## Live Channel Inspector snapshot JSON for Keyboards, Tracker, and Keyboards + Tracker tabs.
+pub def channel_snapshot_json include_tracker:bool -> String
+  native_audio.kog_dec_channel_snapshot_json include_tracker
+
+## Live Piano Roll JSON (position, lanes with id/name/hue/low/high, and 30s note bars).
+pub def piano_roll_json -> String
+  native_audio.kog_dec_piano_roll_json ()
+
+## Live MML Score state JSON (revision, message, bars, current, header, currentHtml).
+pub def mml_state_json -> String
+  native_audio.kog_dec_mml_state_json G_MML_BARS_PER_LINE
+
+## StyledText HTML for one MML bar block (0-based index).
+pub def mml_bar_html index:i64 -> String
+  native_audio.kog_dec_mml_bar_html index G_MML_BARS_PER_LINE
+
+## Set bars per line for MML score wrapping (clamped to 1..64).
+pub def set_mml_bars_per_line bars:i64 -> ()
+  mut b = bars
+  if b < 1
+    b = 1
+  if b > 64
+    b = 64
+  G_MML_BARS_PER_LINE = b
+
+## Full plain-text Kog MML score (#KOG-MML 1 ...) for Copy and Export.
+pub def mml_text -> String
+  native_audio.kog_dec_mml_export_text ()
+
+def _hex_digit b:i64 -> i64
+  if b >= 48 and b <= 57
+    return b - 48
+  if b >= 65 and b <= 70
+    return b - 55
+  if b >= 97 and b <= 102
+    return b - 87
+  -1
+
+def _decode_file_url raw:String -> String
+  mut p = raw.trim
+  if p.starts_with "file://"
+    p = p[7:]
+  ## Percent-decode %XX sequences (e.g. %20 -> space)
+  if (p.index_of "%") < 0
+    return p
+  mut out = ""
+  mut i: i64 = 0
+  n = p.length
+  while i < n
+    b = str_byte_at p i
+    if b == 37 and i + 2 < n
+      h1 = _hex_digit (str_byte_at p (i + 1))
+      h2 = _hex_digit (str_byte_at p (i + 2))
+      if h1 >= 0 and h2 >= 0
+        out += str_from_byte (h1 * 16 + h2)
+        i += 3
+        continue
+    out += str_from_byte b
+    i += 1
+  out
+
+## Export the current MML score to `path` (plain filesystem path or file:// URL).
+## Returns true on success, false if there is no MML score yet or the write fails.
+pub def export_mml_to_path path:String -> bool
+  dest = _decode_file_url path
+  if dest.is_empty
+    return false
+  txt = mml_text ()
+  if txt.is_empty
+    return false
+  match fs.write_text dest txt
+    Ok _ => true
+    Err _ => false
+
+## Export MML score returning "" on success or an error string (matching QML export_mml contract).
+pub def export_mml_error path:String -> String
+  dest = _decode_file_url path
+  if dest.is_empty
+    return "No export path specified."
+  txt = mml_text ()
+  if txt.is_empty
+    return "There is no MML score to export yet."
+  match fs.write_text dest txt
+    Ok _ => ""
+    Err e => "Could not write ${dest}: ${e}"
+
+## ── Kog MML Guide (Ported from main:crates/kog-inspection/src/guide.rs) ──
+
+def _guide_escape text:String -> String
+  mut out = text.replace "&" "&amp;"
+  out = out.replace "<" "&lt;"
+  out = out.replace ">" "&gt;"
+  out
+
+def _find_char_from s:String ch:String start:i64 -> i64
+  if start >= s.length
+    return -1
+  sub = s[start:]
+  rel = sub.index_of ch
+  if rel < 0
+    return -1
+  start + rel
+
+def _guide_inline text:String -> String
+  mut out = ""
+  mut pos: i64 = 0
+  n = text.length
+  while pos < n
+    rest = text[pos:]
+    if rest.starts_with "`"
+      end_rel = (rest[1:]).index_of "`"
+      if end_rel >= 0
+        code_inner = rest[1:(1 + end_rel)]
+        out += "<code>" + (_guide_escape code_inner) + "</code>"
+        pos += 2 + end_rel
+        continue
+    if rest.starts_with "**"
+      end_rel = (rest[2:]).index_of "**"
+      if end_rel >= 0
+        bold_inner = rest[2:(2 + end_rel)]
+        out += "<strong>" + (_guide_inline bold_inner) + "</strong>"
+        pos += 4 + end_rel
+        continue
+    if rest.starts_with "*"
+      end_rel = (rest[1:]).index_of "*"
+      if end_rel >= 0
+        ital_inner = rest[1:(1 + end_rel)]
+        out += "<em>" + (_guide_inline ital_inner) + "</em>"
+        pos += 2 + end_rel
+        continue
+    tail = rest[1:]
+    next_bt = tail.index_of "`"
+    next_st = tail.index_of "*"
+    mut step: i64 = rest.length
+    if next_bt >= 0 and (next_bt + 1) < step
+      step = next_bt + 1
+    if next_st >= 0 and (next_st + 1) < step
+      step = next_st + 1
+    out += _guide_escape rest[0:step]
+    pos += step
+  out
+
+def _guide_ordered_rest line:String -> String
+  bs = line.bytes
+  mut d: i64 = 0
+  while d < bs.length and bs[d] >= 48 and bs[d] <= 57
+    d += 1
+  if d > 0 and d + 2 <= line.length and line[d:(d + 2)] == ". "
+    return line[(d + 2):]
+  ""
+
+def _guide_is_ordered line:String -> bool
+  bs = line.bytes
+  mut d: i64 = 0
+  while d < bs.length and bs[d] >= 48 and bs[d] <= 57
+    d += 1
+  d > 0 and d + 2 <= line.length and line[d:(d + 2)] == ". "
+
+def _guide_table_cells line:String -> Array[String]
+  mut inner = line.trim
+  if inner.starts_with "|"
+    inner = inner[1:]
+  if inner.ends_with "|"
+    inner = inner[0:(inner.length - 1)]
+  masked = inner.replace "\\|" "__KOG_PIPE__"
+  raw_cells = masked.split "|"
+  mut out: Array[String] = []
+  for cell in raw_cells
+    out.push ((cell.trim).replace "__KOG_PIPE__" "|")
+  out
+
+def _guide_heading_level trimmed:String -> i64
+  if trimmed.starts_with "#### "
+    return 4
+  if trimmed.starts_with "### "
+    return 3
+  if trimmed.starts_with "## "
+    return 2
+  if trimmed.starts_with "# "
+    return 1
+  0
+
+def _guide_html markdown:String -> String
+  lines = markdown.split "\n"
+  mut out = ""
+  mut para: Array[String] = []
+  mut idx: i64 = 0
+  n = lines.length
+  while idx < n
+    line = lines[idx]
+    trimmed = line.trim_start
+    if trimmed.starts_with "```"
+      if para.length > 0
+        out += "<p>" + (_guide_inline (para.join " ")) + "</p>\n"
+        para = []
+      idx += 1
+      mut code = ""
+      while idx < n and not (lines[idx].trim_start.starts_with "```")
+        code += (_guide_escape lines[idx]) + "\n"
+        idx += 1
+      out += "<pre><code>" + code + "</code></pre>\n"
+      idx += 1
+      continue
+    hlvl = _guide_heading_level trimmed
+    if hlvl > 0
+      if para.length > 0
+        out += "<p>" + (_guide_inline (para.join " ")) + "</p>\n"
+        para = []
+      htxt = trimmed[(hlvl + 1):]
+      out += "<h${hlvl}>" + (_guide_inline htxt) + "</h${hlvl}>\n"
+      idx += 1
+      continue
+    if trimmed.starts_with "|"
+      if para.length > 0
+        out += "<p>" + (_guide_inline (para.join " ")) + "</p>\n"
+        para = []
+      out += "<table>\n<thead><tr>"
+      for cell in (_guide_table_cells line)
+        out += "<th>" + (_guide_inline cell) + "</th>"
+      out += "</tr></thead>\n<tbody>\n"
+      idx += 2
+      while idx < n and (lines[idx].trim_start.starts_with "|")
+        out += "<tr>"
+        for cell in (_guide_table_cells lines[idx])
+          out += "<td>" + (_guide_inline cell) + "</td>"
+        out += "</tr>\n"
+        idx += 1
+      out += "</tbody></table>\n"
+      continue
+    if (trimmed.starts_with "- ") or (_guide_is_ordered trimmed)
+      if para.length > 0
+        out += "<p>" + (_guide_inline (para.join " ")) + "</p>\n"
+        para = []
+      tag = if trimmed.starts_with "- " then "ul" else "ol"
+      out += "<${tag}>\n"
+      while idx < n
+        item = lines[idx].trim_start
+        mut itxt = ""
+        if item.starts_with "- "
+          itxt = item[2:]
+        else if _guide_is_ordered item
+          itxt = _guide_ordered_rest item
+        else
+          break
+        while idx + 1 < n and (lines[idx + 1].starts_with "  ") and not (lines[idx + 1].trim_start.starts_with "- ") and not (_guide_is_ordered lines[idx + 1].trim_start)
+          idx += 1
+          itxt += " " + lines[idx].trim
+        out += "<li>" + (_guide_inline itxt) + "</li>\n"
+        idx += 1
+      out += "</${tag}>\n"
+      continue
+    if trimmed.is_empty
+      if para.length > 0
+        out += "<p>" + (_guide_inline (para.join " ")) + "</p>\n"
+        para = []
+    else
+      para.push trimmed
+    idx += 1
+  if para.length > 0
+    out += "<p>" + (_guide_inline (para.join " ")) + "</p>\n"
+  out
+
+def _guide_qt_style -> String
+  rules = [
+    "body { color: #dce3e8; font-size: 15px; line-height: 140%; }",
+    "h1 { color: #edf4f7; font-size: 28px; font-weight: 600; margin-top: 4px; margin-bottom: 18px; }",
+    "h2 { color: #edf4f7; font-size: 20px; font-weight: 600; margin-top: 30px; margin-bottom: 10px; }",
+    "h3 { color: #edf4f7; font-size: 17px; font-weight: 600; margin-top: 22px; margin-bottom: 8px; }",
+    "h4 { color: #edf4f7; font-size: 15px; font-weight: 600; margin-top: 18px; margin-bottom: 6px; }",
+    "p { margin-top: 0px; margin-bottom: 14px; }",
+    "ul, ol { margin-top: 0px; margin-bottom: 14px; }",
+    "li { margin-bottom: 6px; }",
+    "code { font-family: monospace; color: #c3e88d; background-color: #18262e; }",
+    "pre { font-family: monospace; font-size: 14px; line-height: 135%; margin: 0px; color: #dce3e8; }",
+    "pre code { color: #dce3e8; background-color: #0b1216; }",
+    "th { color: #edf4f7; font-weight: 600; text-align: left; line-height: 120%; }",
+    "td { vertical-align: top; line-height: 120%; }"
+  ]
+  rules.join "\n"
+
+def _guide_rich_text markdown:String -> String
+  mut body = _guide_html markdown
+  body = body.replace "\n</code></pre>" "</code></pre>"
+  body = body.replace "<pre>" "<table width=\"100%\" cellspacing=\"0\" cellpadding=\"14\" bgcolor=\"#0b1216\" style=\"margin-top: 4px; margin-bottom: 18px; border-color: #1f2f38; border-style: solid;\" border=\"1\"><tr><td><pre>"
+  body = body.replace "</pre>" "</pre></td></tr></table>"
+  body = body.replace "<th>" "<th bgcolor=\"#152229\">"
+  body = body.replace "<table>" "<table cellspacing=\"0\" cellpadding=\"7\" border=\"1\" style=\"margin-top: 6px; margin-bottom: 18px; border-color: #253944; border-style: solid; border-collapse: collapse;\">"
+  "<html><head><style>" + (_guide_qt_style ()) + "</style></head><body>" + body + "</body></html>"
+
+## All 17 Kog MML Guide chapters as JSON array: [{"title":"1. Introduction","html":"<html>..."}, ...]
+pub def mml_guide_json -> String
+  if not G_MML_GUIDE_JSON_CACHE.is_empty
+    return G_MML_GUIDE_JSON_CACHE
+  chs = _mml_guide_chapters ()
+  mut arr: Array[json.Json] = []
+  for ch in chs
+    arr.push (json.from_entries [
+      ("title", json.from_str ch.title),
+      ("html", json.from_str (_guide_rich_text ch.markdown))
+    ])
+  G_MML_GUIDE_JSON_CACHE = json.stringify (json.from_array arr)
+  G_MML_GUIDE_JSON_CACHE
+
+def _mml_guide_chapters -> Array[GuideChapter]
+  [
+    GuideChapter { title: "1. Introduction", markdown: "# 1. Introduction\n\nKog MML is a text notation for the music Kog plays. It describes MIDI files,\ntracker modules, FM synthesis, and the sound chips of game consoles and home\ncomputers in one language. Every song Kog can show in its Channel Inspector\ncan also be read as Kog MML.\n\nMML, short for Music Macro Language, is a family of notations that began on\n1980s home computers and lives on in chiptune composition tools. A line of MML\nreads like a melody: `o4 l8 c d e f g4 > c4` plays a C major scale run in\neighth notes and ends on two quarter notes, the last one an octave higher.\nKog MML keeps that style and adds what is needed to describe a recording\nexactly: tracks for every voice, bar lines, chip registers, envelopes,\ndetuning, triplets, and a timing map for songs whose tempo drifts.\n\n## What a score is\n\nKog does not read the song file to produce MML. It plays the song once more,\nsilently, with the same decoder and synth settings used for playback, and\nwatches what the sound hardware does: which voices start and stop, at which\npitch, with which instrument and parameters. The result is a *score*: every\nvoice's notes on a beat grid, and the parameters that changed while they\nplayed.\n\nThe score is then written as MML. Writing and reading are exact inverses: the\ntext Kog writes reads back into the identical score, event for event. You can\nsave the text, edit it, or compare two recordings without losing anything the\nscore holds.\n\nThe score is a careful recording, not the composer's source file. Chapter 13,\n\"How Kog records a score\", explains what is kept, what is placed on the beat,\nand what is left out.\n\n## How this guide is organised\n\n- Chapter 2 shows where to find the MML view and how to use it.\n- Chapters 3 to 5 describe the shape of a file: its headers, tracks and bars.\n- Chapters 6 to 9 cover everything that can appear on a track line: notes,\n  lengths, rests, and commands.\n- Chapters 10 to 12 cover the tables that keep the text short: macros, pitch\n  and tuning tables, and transposition for sample-based chips.\n- Chapter 13 explains timing and how recordings are made, and chapter 14 goes\n  through each family of formats.\n- Chapter 15 is a complete grammar, chapter 16 walks through an example, and\n  chapter 17 answers common questions.\n\nExamples in this guide are real Kog MML. Text after `;` is a comment.\n" },
+    GuideChapter { title: "2. The MML view", markdown: "# 2. The MML view\n\n## Opening it\n\nThe MML view is part of the Channel Inspector, and has its own entry in the\nView menu. Inside the inspector, the tabs along the top switch between the\nkeyboards, the tracker and the MML score.\n\n| Player | How to open it |\n| --- | --- |\n| Desktop (Qt) | **View → MML Score** |\n| Web player | **View → MML Score** in the menu |\n| Terminal | **View → MML Score…**, or press **4** in the Channel Inspector |\n| Android and iOS | Open **Channel Inspector** from Now Playing, then choose **MML** |\n\nThe **Guide** button next to the score opens this book.\n\n## Recording\n\nWhen you open the view for a song, Kog starts recording its score in the\nbackground. Recording runs faster than playback: from a few times real time\nfor PlayStation music to hundreds of times for NES music. The first bars appear\nafter a few seconds of audio have been recorded, and the score grows while\nrecording continues. A status line shows how far recording has got, for\nexample `Still recording… 1:12 of 2:38`.\n\nSongs without a known length (some chip music loops forever) are recorded for\nten minutes.\n\n## Following playback\n\nThe block of bars that is playing is outlined, and every note that is sounding\nis highlighted. A note that runs across a bar line is highlighted in each\npiece, so held chords stay lit until they end.\n\nWith **Follow playback** on, the view scrolls so the playing block stays in\nsight. Scroll away and turn following off to read ahead or back; the\nhighlighting continues wherever you are.\n\n## Bars per line\n\nBy default each line holds four bars of one track. Change it with:\n\n| Player | Control |\n| --- | --- |\n| Desktop | the **Bars per line** box in the toolbar |\n| Web player | the **Bars per line** selector (remembered in your browser) |\n| Terminal | **+** and **-** |\n| Android and iOS | the **Bars per line** stepper |\n\nChanging it rearranges the recorded score; it does not record the song again.\n\n## Copying and saving\n\n**Copy** puts the whole score on the clipboard, and **Export** saves it as a\n`.mml` file named after the song's title. Both take the full text, headers\nincluded, laid out with the current bars per line; a score that is still\nrecording is copied as far as it has got.\n\n| Player | Copy | Export |\n| --- | --- | --- |\n| Desktop | **Copy** | **Export…**, then choose where to save |\n| Web player | **Copy** | **Export** downloads the file |\n| Terminal | **Y** (through the terminal's clipboard, OSC 52) | **E** saves into the folder Kog was started from |\n| Android and iOS | **Copy** | **Export**, then choose where to save |\n\nThe file can be read back exactly: see chapter 17.\n\n## Colours\n\nTokens are coloured by what they are:\n\n| Colour | Tokens |\n| --- | --- |\n| White, bold | note names (`c`, `f+`) |\n| Light blue | lengths and ties (`8.`, `^16`) |\n| Purple | octave changes (`o4`, `<`, `>`) and macros (`~3`) |\n| Grey | rests (`r`) and comments |\n| Orange | unpitched hits (`x`) and detune (`(+12)`) |\n| Blue and green | parameter names and values (`Period=253`) |\n| Gold | track labels and instruments (`@\"Pulse duty 1\"`) |\n| Cyan | velocity, level, pan and bend (`V100`, `v750`) |\n| Red | legato marks (`&`) |\n" },
+    GuideChapter { title: "3. The shape of a file", markdown: "# 3. The shape of a file\n\nA Kog MML file has two parts: a header, then the music in blocks of bars.\n\n```\n#KOG-MML 1\n#TITLE \"Stage 1\"\n#SOURCE \"Game Music Emu 0.6.5\"\n#TEMPO 150.223 inferred\n#TICKS 96 ; per quarter note\n#BAR 4 ; quarter notes\n#LENGTH 9600 ; ticks\n#TRACK A \"2A03 Pulse 1\" channel=0 voice=0 kind=tonal l8\n#TRACK B \"2A03 Pulse 2\" channel=1 voice=0 kind=tonal l4\n#TUNE A 69:+2 73:+7\n#PITCH A Period= 69(+2):253 73(+7):200\n#MACRO 0 v 0:1000 4:933 14:867\n; bars 1-4 0:00.025\nA | @\"Pulse duty 1\" p0 o4 a > c+ f+ c+ | < g+ > c+ < a > c+ | … | … |\nB | @\"Pulse duty 1\" p0 o3 f+ > f+ f < f+ | a > c+ f+ d | … | … |\n; bars 5-8 0:06.792\nA | …\n```\n\n## Lines\n\nThe file is plain text, one statement per line. Kog writes ASCII only: any\nother character in a name is written as an escape (chapter 9).\n\n- A line starting with `#` is a header.\n- A line starting with `;` is a comment. Kog writes one before each block of\n  bars, giving the bar numbers and the time the block starts.\n- A line starting with a track label (`A`, `B`, … `Z`, `AA`, …) holds music\n  for that track.\n- Blank lines are ignored.\n\nA `;` anywhere else starts a comment that runs to the end of the line.\n\n## Header first\n\nAll headers come before the first track line. A header after the music has\nstarted is an error. Chapter 4 describes each header.\n\n## Blocks of bars\n\nThe music is written in blocks. Each block starts with a comment such as\n`; bars 5-8 0:06.792`, followed by one line for every track. Each line holds\nthe same bars for its track, separated by bar lines (`|`). With the default\nsetting a block covers four bars; chapter 2 shows how to change it.\n\nReading a track means reading its lines in order, block after block. The\noctave, default length and velocity carry over from one line to the next.\n\nBar lines are checked: the first `|` on a line must fall on a bar boundary, and\neach later `|` must close a bar of exactly the length set by `#BAR` (the first\nbar may be longer; see `#PICKUP`). A note that lasts past a bar line is\ncontinued with `^` in the next bar (chapter 7).\n" },
+    GuideChapter { title: "4. Header reference", markdown: "# 4. Header reference\n\nHeaders describe the whole song. Each takes one line and starts with `#`\nfollowed by its name. Values that may contain spaces are quoted (chapter 9).\n\n## `#KOG-MML 1`\n\nRequired, and conventionally first. It names the language and its version.\nKog reads version 1.\n\n## `#TITLE \"text\"`\n\nThe song's title, quoted.\n\n## `#SOURCE \"text\"`\n\nThe decoder that played the song, for example `\"Game Music Emu 0.6.5\"`,\n`\"Psf\"`, or `\"HivelyTracker 1.9\"`.\n\n## `#TEMPO bpm[ inferred]`\n\nQuarter notes per minute, with exactly three decimal places: `#TEMPO 120.000`.\nWhen the song states its tempo (MIDI files do) Kog uses it. Otherwise Kog\nworks the tempo out from where the notes fall and adds `inferred`. When\n`#TIMING` is present it gives the real times, and `#TEMPO` is the song's\naverage.\n\n## `#TICKS n`\n\nHow many ticks make a quarter note. Recorded scores use 96, which makes every\nnote value from a whole note down to a 1/128 note, and every triplet down to\n1/96, a whole number of ticks. All times in the file are counted in ticks from\nthe start of the song.\n\n## `#BAR n`\n\nQuarter notes per bar: `#BAR 4` is 4/4 time, `#BAR 3` is 3/4. Kog uses the\nsong's time signature when it has one (MIDI), otherwise 4.\n\n## `#LENGTH n`\n\nThe song's length in ticks. Every track must add up to exactly this length.\n\n## `#PICKUP n`\n\nExtra ticks at the start of the first bar, so that later bar lines fall where\nthe strongest beats are. With `#PICKUP 32`, bar 1 is 32 ticks longer than the\nothers. Omitted when zero.\n\n## `#TIMING tick:seconds …`\n\nTimes for songs whose tempo drifts. Each entry pins a tick to a time in\nseconds with six decimals: `#TIMING 0:0.025057 48:0.200455 768:3.202261`.\nBetween two entries time runs evenly; after the last, at `#TEMPO`. Long maps\ncontinue on further `#TIMING` lines. Chapter 13 explains where they come from.\nTiming only affects when notes sound, not how they are written: a quarter note\nis 96 ticks wherever it is.\n\n## `#TRANSPOSE instrument ±semitones`\n\nAn octave shift for one instrument whose pitch is only relative (chapter 12):\n`#TRANSPOSE \"ADPCM 065010\" +24`.\n\n## `#TRACK label name key=value … l<length>`\n\nDeclares a track. The label is one or more capital letters and is used at the\nstart of the track's lines. The name is the voice's name from the Channel\nInspector, quoted if it has spaces.\n\n| Property | Meaning |\n| --- | --- |\n| `channel=n` | the decoder's channel number |\n| `voice=n` | which voice of that channel (0 for most; see chapter 5) |\n| `kind=k` | `tonal`, `noise`, `percussion`, `sample` or `mixed` |\n| `l<length>` | the default length for notes and rests written without one (required) |\n\nExample: `#TRACK C \"SPU 1 · Voice 3\" channel=2 voice=0 kind=sample l4.`\n\n## `#TUNE label key:cents …`\n\nThe usual detune of each key on a track (chapter 11).\n\n## `#PITCH label name= key(cents):value …`\n\nA register that follows the pitch, listed once per pitch (chapter 11).\n\n## `#MACRO n target offset:value …`\n\nA sequence of parameter changes that starts with a note (chapter 10). Macros\nare numbered from 0 in order.\n" },
+    GuideChapter { title: "5. Tracks and voices", markdown: "# 5. Tracks and voices\n\nEach track is one channel: whatever the decoder reports as a channel, such as\na pulse wave on the NES, an operator pair on an OPL chip, one of the\nPlayStation's 24 sample voices, or a MIDI channel. Most chip channels play one\nnote at a time, so their tracks are plain melodies.\n\n## Polyphonic channels and chords\n\nSome channels play several notes at once. A MIDI channel can play chords and\nlet notes ring while others start, and a tracker channel can keep a note\nringing in the background. Such a channel is still one track. Notes that start\ntogether are written as a chord between single quotes, and a note that rings\non past the next one carries its own length inside the chord:\n\n```\n#TRACK A \"MIDI 1\" channel=0 voice=0 kind=tonal l4\nA | o4 'ceg'4 'c1e'4 f4 g4 |\n```\n\nThe first chord is a C major triad, a quarter note. In the second, the low C\nholds for a whole note while E, then F and G, play above it. Chapter 6 has\nthe details.\n\nOnly channels that really play several notes become chords; a chip channel\nthat plays one note at a time never does. Two cases still split a channel\ninto several tracks, told apart by `voice=`:\n\n- a channel that has drum hits (`x`) as well as notes;\n- a decoder that reports separate voices with their own pitch bends.\n\n## Channel commands\n\nInstrument changes, levels, pans, pitch bends and chip parameters belong to\nthe channel and are written on its track. On a split channel they are written\non voice 0, and bends on the track of the voice that bends.\n\n## Kinds\n\n| Kind | Meaning | Notes are written as |\n| --- | --- | --- |\n| `tonal` | a voice with a musical pitch | note names |\n| `sample` | a sample-playback voice | note names (often relative pitch, chapter 12) |\n| `noise` | a noise generator | hits (`x`) |\n| `percussion` | drum or rhythm voices | hits (`x`), or note names when the drum has a pitch |\n| `mixed` | the decoder only reports a mix of voices | hits (`x`) |\n\n## Track order and labels\n\nTracks are ordered by channel number, then voice. Labels run `A` to `Z`, then\n`AA`, `AB`, and so on. A channel that never sounds a note or changes a setting\nhas no track.\n" },
+    GuideChapter { title: "6. Notes, octaves and pitch", markdown: "# 6. Notes, octaves and pitch\n\n## Note names\n\nA note is a letter from `a` to `g`, optionally followed by accidentals and a\nlength:\n\n| Written | Meaning |\n| --- | --- |\n| `c` | C |\n| `c+` or `c#` | C sharp |\n| `d-` | D flat (the same key as C sharp) |\n| `c++` | C double sharp (the same key as D) |\n\nKog writes sharps with `+`; it accepts `#` and `-` when reading. Accidentals\ncan be repeated, and each moves the note one semitone.\n\n## Octaves\n\nEach track has a current octave. A note is played in the current octave.\n\n| Command | Meaning |\n| --- | --- |\n| `o4` | set the octave to 4 |\n| `>` | one octave up |\n| `<` | one octave down |\n\nOctaves count like MIDI: `o4 c` is middle C (MIDI key 60), `o4 a` is the A at\n440 Hz (key 69), `o-1 c` is MIDI key 0. Octaves may be negative.\n\nEvery track starts in octave 4. Kog writes `o` for the first note of a track\nand for jumps of more than two octaves, and `<`, `>`, `<<`, `>>` for smaller\nmoves, so melodies read the way they move.\n\nOctave changes are commands in their own right. They do not take time and can\nstand anywhere, including in front of a note: `> c` and `>c` are the same.\n\n## Detune\n\nNotes are written as the nearest semitone, with an optional detune in cents\n(hundredths of a semitone) in brackets:\n\n```\na(+12)    ; A, 12 cents sharp\na(-50)    ; A, half a semitone flat\na(+0)     ; A, exactly in tune\n```\n\nWhen a note has no brackets, its detune is the one listed for its key in the\ntrack's `#TUNE` table, or 0 if the key is not listed (chapter 11). Kog writes\nbrackets only when a note's detune differs from its key's usual one.\n\nDetune is the pitch at the moment the note starts. If the pitch moves while\nthe note is held, that is a bend.\n\n## Bends\n\n`P` sets the sounding note's pitch offset in cents from its semitone:\n\n```\nc4 P+20 ^8 P+40 ^8 P0 ^4   ; a slide up and back\n```\n\nBends apply to the note that is sounding on the track. A bend that keeps\nchanging during a note, such as vibrato, is usually written as a macro\n(chapter 10).\n\nA slide that crosses into the next semitone ends the note and starts the next\none. With chips that report key-ons (chapter 8), the new note is marked\nlegato with `&`.\n\n## Chords\n\nNotes that start at the same moment on one track are a chord: the notes\nbetween single quotes, then one length.\n\n```\n'ceg'4                     ; C, E and G together, a quarter note\n'ceg'                      ; the same, at the default length\n'c>c'2                     ; C and the C an octave above, a half note\n```\n\nInside the quotes, `<`, `>` and `o` change the octave and `V` changes the\nvelocity for the notes after them, exactly as outside, and the change\ncarries on after the chord. Kog writes a chord's notes from low to high.\nDetunes `(±cents)` and legato `&` belong to each note: `'&ce(+5)g'`.\n\nThe length after the closing quote is how far the track moves on. A note\nwhose sound is longer or shorter than that carries its own length inside the\nquotes:\n\n```\n'c1eg'4 f4 g4 a4           ; C rings for a whole note under E G, F, G, A\n'c8eg'4                    ; C is let go after an eighth; E and G last a quarter\n```\n\nA tie after a chord, `'ceg'4 ^8`, lengthens the notes written without a\nlength of their own. Notes with their own length are complete.\n\nA single note written in quotes, such as `'c1'4`, is a note that keeps\nringing while the track moves on after a quarter note.\n\nWhile a chord plays, it is highlighted until its longest note ends.\n\n" },
+    GuideChapter { title: "7. Lengths, dots, ties and triplets", markdown: "# 7. Lengths, dots, ties and triplets\n\n## Note values\n\nA length follows a note, rest or hit. It is the fraction of a whole note:\n\n| Length | Value | Ticks at `#TICKS 96` |\n| --- | --- | --- |\n| `1` | whole note | 384 |\n| `2` | half note | 192 |\n| `4` | quarter note | 96 |\n| `8` | eighth note | 48 |\n| `16` | sixteenth note | 24 |\n| `32` | 1/32 note | 12 |\n| `64` | 1/64 note | 6 |\n| `128` | 1/128 note | 3 |\n\n## Triplets\n\nTriplet values divide a whole note by multiples of three:\n\n| Length | Value | Ticks |\n| --- | --- | --- |\n| `3` | half-note triplet | 128 |\n| `6` | quarter-note triplet | 64 |\n| `12` | eighth-note triplet | 32 |\n| `24` | sixteenth-note triplet | 16 |\n| `48` | 1/32-note triplet | 8 |\n| `96` | 1/64-note triplet | 4 |\n\nThree `12`s fill one quarter note: `c12 d12 e12`.\n\nAny divisor of the whole note is accepted when reading (`5`, `10`, and so on,\nif the result is a whole number of ticks); Kog writes only the values above.\n\n## Dots\n\nA dot adds half of the value; a second dot adds a quarter more:\n\n| Written | Value |\n| --- | --- |\n| `4.` | quarter plus eighth (144 ticks) |\n| `4..` | quarter plus eighth plus sixteenth (168 ticks) |\n| `8.` | eighth plus sixteenth (72 ticks) |\n\n## Ties\n\n`^` joins values into one length:\n\n```\nc4^16      ; a quarter note plus a sixteenth, one note\nc1^1^2     ; two and a half whole notes\n```\n\nKog writes a length as a single value (with dots) when it can, and as a\nfraction when it cannot (see below). You can still write ties yourself.\n\n## Fractions\n\n`n/d` is n d-ths of a whole note:\n\n```\nc5/16      ; five sixteenths: a quarter plus a sixteenth\nc3/8       ; three eighths, the same as c4.\nc9/4       ; two and a quarter whole notes\nc5/96      ; five sixty-fourth triplets\n```\n\nThe fraction must come to a whole number of ticks. Kog writes a fraction,\nreduced to lowest terms, for any length that is not a single plain, dotted or\ntriplet value, so a note held for five sixteenths reads `c5/16` rather than\n`c4^16`. Ties appear only where a note continues across a bar line or past a\ncommand.\n\n## Exact ticks\n\n`Nt` is a length of exactly N ticks: `c7t`. Kog reads it but writes\nfractions instead.\n\n## Default length\n\nA note, rest or hit with no length uses its track's default length, set by\n`l` on the `#TRACK` line. Kog picks the length the track uses most:\n\n```\n#TRACK A \"Pulse 1\" channel=0 voice=0 kind=tonal l8\nA | c d e f g4 > c4 |      ; c d e f are eighth notes\n```\n\n## Continuing across bar lines and commands\n\nA note that lasts past a bar line is split there. The part in the next bar is\nwritten as a continuation: `^` followed by its length.\n\n```\nA | … c2 | ^4 r2. |        ; the c lasts a half plus a quarter\n```\n\nA continuation also appears where a command changes something in the middle\nof a note:\n\n```\nc4 v600 ^4                 ; a half note whose level drops halfway\n```\n\nA continuation has no note name, does not restart the sound, and belongs to\nthe note before it. A `^` after a rest continues the rest.\n" },
+    GuideChapter { title: "8. Rests, hits and legato", markdown: "# 8. Rests, hits and legato\n\n## Rests\n\n`r` is silence for a length: `r4`, `r8.`, `r1^4`. A rest with no length uses\nthe default length. Two rests in a row simply add up; Kog writes a new `r`\nwhere a command or bar line splits a silence.\n\nThe end of a note is where its sound was released. A note that is let go a\nlittle before the next one leaves a short rest, so staccato phrases read as\n`c8 r16 d8 r16`.\n\n## Hits\n\n`x` is an unpitched sound: a noise channel, a drum, or a sample with no\nknown pitch. It takes a length like a note:\n\n```\n#TRACK D \"2A03 Noise\" channel=3 voice=0 kind=noise l16\nD | V100 x x V60 x x V100 x8 x8 |\n```\n\nHits take their loudness from `V` and their sound from the track's\ninstrument and parameters.\n\n## Velocity\n\n`V` sets the key-on velocity, 0 to 127, for the notes and hits that follow on\nthe track:\n\n```\nV127 c4 V64 d4 e4          ; c loud, d and e at half velocity\n```\n\nKog writes `V` only when it changes. Velocity is the strength of the key-on;\nfor chips without velocity Kog uses the voice's level at that moment.\n\n## Legato\n\n`&` before a note means its pitch changed without a new key-on: the same\nsound slides or steps to the next note.\n\n```\nc8 &d8 &e8                 ; one sound that steps through three pitches\n```\n\nKog marks legato only for chips that report their key-on events (the\nPlayStation SPU, for example). For other chips a pitch change and a new\nkey-on look the same, so notes are written normally.\n\n## Same-pitch retriggers\n\nWhen a chip starts the same pitch again, it is a new note: `c8 c8`. When the\npitch merely continues it is one note, possibly continued with `^`.\n" },
+    GuideChapter { title: "9. Commands and parameters", markdown: "# 9. Commands and parameters\n\nCommands change a setting at the moment they appear on the track line. They\ntake no time.\n\n## Level, pan and bend\n\n| Command | Range | Meaning |\n| --- | --- | --- |\n| `v750` | 0 to 1000 | the channel's level, in thousandths of full scale |\n| `p-250` | -1000 to 1000 | the channel's pan, from full left to full right |\n| `P+12` | cents | the sounding note's pitch offset from its semitone (chapter 6) |\n| `V100` | 0 to 127 | the velocity of following key-ons (chapter 8) |\n\nThe level is what the decoder reports for the channel: a programmed volume, a\nhardware envelope, or a measured output level, depending on the chip.\n\n## Instruments\n\n`@` sets the channel's instrument:\n\n```\n@\"Pulse duty 1\"\n@\"ADPCM 065010\"\n@Piano\n```\n\nInstrument names come from the decoder: a MIDI program, a tracker instrument\nnumber, a sample's address in sound memory, or a waveform name. Quotes are\nneeded only when the name has spaces or MML symbols.\n\n## Chip parameters\n\nEverything else the chip exposes is a parameter, written `name=value`:\n\n```\nPeriod=253 Sweep=0 Envelope=15 ADSR=\"255 24517\" \"Volume L/R\"=750/288\n```\n\nNames are the ones shown in the Channel Inspector's channel details. Each\nparameter is written when its value changes. Values are written as the decoder\nreports them, with one change: register values reported in hexadecimal are\nwritten in decimal (`Period=0FD` becomes `Period=253`). Values wider than 16\nbits, such as memory addresses or several registers packed together, stay in\nhexadecimal, which is easier to read for those: `Loop=066120`.\n\nA parameter that changes on nearly every frame is a measurement rather than a\nsetting, for example the sample position a voice is currently playing. Kog\nleaves those out; the Channel Inspector still shows them live (chapter 13).\n\n## Quoting\n\nA name or value can be written bare if it is one word of printable ASCII\nwithout `\"`, `=`, `|`, `;` or `\\`. Otherwise it is quoted:\n\n| Escape | Meaning |\n| --- | --- |\n| `\\\"` | a double quote |\n| `\\\\` | a backslash |\n| `\\u{b7}` | any other character, by its Unicode number in hex |\n\nSo a channel named \"SPU 1 · Voice 3\" is written `\"SPU 1 \\u{b7} Voice 3\"`.\nWhen reading, Kog also accepts UTF-8 text inside quotes.\n\n## Order within a tick\n\nCommands written before a note at the same moment apply before it sounds.\nKog writes each moment's commands first, then its note:\n\n```\n@\"Pulse duty 2\" v800 Envelope=12 V96 e8\n```\n\nCommands written in the middle of a note split it with `^` (chapter 7).\n" },
+    GuideChapter { title: "10. Macros", markdown: "# 10. Macros\n\nMany chips shape each note over time: a volume envelope fades it, a duty\ncycle sequence changes its tone, vibrato wobbles its pitch. Written out, every\nnote would be followed by a stream of small changes. Macros collect them.\n\n## Defining a macro\n\n```\n#MACRO 1 v 0:1000 4:933 14:867 22:800 32:733 41:667\n#MACRO 2 Envelope= 0:15 4:14 14:13 22:12 32:11 41:10\n#MACRO 5 P 0:0 12:+15 24:0 36:-15 48:0\n```\n\nA macro has a number, a target, and steps. Each step is\n`ticks after the macro starts:value`.\n\n| Target | Sets |\n| --- | --- |\n| `v` | the level |\n| `p` | the pan |\n| `P` | the pitch bend in cents |\n| `Name=` | the chip parameter `Name` |\n\nValues for `v`, `p` and `P` are whole numbers; parameter values are words or\nquoted strings like any parameter value.\n\nMacros are numbered from 0, in order, with no gaps.\n\n## Starting a macro\n\n`~n` starts macro n at that point on the track. It is usually written just\nbefore a note:\n\n```\nA | ~1 ~2 c+4 ~1 ~2 f+4 |\n```\n\nHere both notes get the same fade, carried out by two macros: one for the\nlevel and one for the chip's envelope register.\n\n## How Kog makes macros\n\nWhile recording, any value that changes more than once during a single note\nbecomes a macro. The value set as the note starts becomes the macro's step at\n0. Notes with exactly the same sequence share one macro, so a song with a\nhandful of envelopes has a handful of macros, however many notes it has.\n\nChanges that happen once per note, or between notes, stay as ordinary\ncommands on the track.\n\n## Expanding macros\n\nA macro is shorthand: starting macro 1 at tick T means the same as writing\neach of its steps at T plus its offset. Programs that read Kog MML can call\n`Score::expanded_events` to replace macros with the commands they stand for.\n" },
+    GuideChapter { title: "11. Pitch and tuning tables", markdown: "# 11. Pitch and tuning tables\n\nTwo kinds of information repeat with the pitch rather than with time. Kog\nlists them once per track instead of at every note.\n\n## Tuning tables: `#TUNE`\n\nMany chips cannot play exactly in tune. The NES makes its notes from whole\nnumber period registers, so its A is 2 cents sharp and its C sharp 7 cents\nsharp, every time. Writing `a(+2) c+(+7)` at every note would bury the melody,\nso each track lists its keys' usual detune:\n\n```\n#TUNE A 61:+2 64:+2 69:+2 73:+7 75:+7\n```\n\nEach entry is `MIDI key:cents`. On that track:\n\n- `a` (key 69 in octave 4) means A, 2 cents sharp.\n- `a(+0)` means A exactly in tune.\n- `a(-12)` means A, 12 cents flat.\n- A key that is not listed has a detune of 0.\n\nKog lists, for each key, the detune that key has most often. Notes that differ\nfrom it are written with brackets.\n\n## Pitch tables: `#PITCH`\n\nSome registers simply follow the pitch, such as the NES period register or a\nfrequency number. Kog moves them into a table:\n\n```\n#PITCH A Period= 61(+2):402 69(+2):253 73(+7):200 78(+2):150\n```\n\nEach entry is `MIDI key(cents):value`, where the cents part is left out when\nzero. On that track, every note sets the register to the value listed for its\npitch, and so does every bend (`P`) while a note sounds: a bend to `P+20` on\na `c` sets the value listed for C plus 20 cents. A note whose pitch is not\nlisted leaves the register alone.\n\nA setting written at the same moment as a note or bend overrides the table\nfor that note: `F-number=644 c` sets 644 even if the table lists another\nvalue for C. Kog writes such settings only where the recording differs from\nthe table, so the table and the exceptions together give every register\nvalue exactly.\n\nKog makes a table when a register follows the pitch: at least four in five\nnotes and bends of each pitch have the same value, and the register either\ntakes about as many values as there are pitches (a frequency) or rises or\nfalls with the pitch (an octave block, a period). A setting that changes\ntogether with other instrument settings is an instrument setting that only\nhappens to line up with the notes, and gets no table.\n" },
+    GuideChapter { title: "12. Relative sample pitch", markdown: "# 12. Relative sample pitch\n\nSample-playback chips, such as the PlayStation SPU, do not know which note a\nsample plays. They only know how fast to play it: at normal speed, twice as\nfast (an octave up), and so on. Kog shows such voices with relative keys:\nmiddle C (`o4 c`) is the sample at its normal rate.\n\nThat rate says nothing about the note the sample was recorded at. A bass\nsample recorded high and played slowly can come out many octaves below middle\nC, and a melody played with it would read `o-1 b o-1 a+` even though it is\nplainly a bass line in the second octave.\n\n## Transposition\n\nFor each instrument on a relative-pitch voice, Kog looks at the notes it\nplays and moves them by whole octaves until their middle note is near middle\nC. The shift is recorded so that the score still reads back exactly:\n\n```\n#TRANSPOSE \"ADPCM 065010\" +24\n#TRANSPOSE \"ADPCM 0680E0\" +24\n```\n\nWhile a track's instrument (`@`) is one with a `#TRANSPOSE` entry, its notes\nare written that many semitones higher than their relative key, and read back\nby subtracting it again. Shifts are always whole octaves, so note names stay\nthe same; only the octave changes.\n\n## What the keys mean\n\nEven after transposition, keys on these voices are relative. Intervals within\none instrument are right, and a melody's shape is right, but the absolute key\nis a guess. Two instruments can be shifted by different amounts. When the\nmusic sounds in a different key from the score, this is why.\n" },
+    GuideChapter { title: "13. How Kog records a score", markdown: "# 13. How Kog records a score\n\nThis chapter explains what happens between pressing play and reading MML, and\nso what a score can and cannot tell you.\n\n## Frames\n\nKog plays the song again with the decoder used for playback, with the audio\ndiscarded. Every few milliseconds (up to 200 times a second, or at the chip's\nown frame rate) the decoder reports a *frame*: for every voice, whether it is\nsounding, its pitch, instrument, level, pan and parameters.\n\nChanges shorter than one frame are not seen. A drum that lasts two\nmilliseconds may be missed, and two writes to the same register within a\nframe leave only the second.\n\n## From frames to notes\n\nFor each voice, Kog compares each frame with the previous one:\n\n- A voice starts sounding, or a new pitch appears: a note starts.\n- The voice stops (its key is released) or its pitch moves to another\n  semitone: the note ends. The release is where the note ends; the fading\n  tail after release is not part of the note.\n- The pitch moves within a semitone: a bend. A pitch that glides, moving\n  less than three quarters of a semitone from one frame to the next, stays\n  one note and bends even past the next semitone, so a slide or a wide\n  vibrato is one note rather than a string of short ones.\n- The chip reports a new key-on at the same pitch: the note ends and a new\n  one starts.\n- An unpitched voice starts: a hit.\n\nInstrument, level, pan and parameter changes are recorded at the frame where\nthey happen.\n\n## Measurements are left out\n\nSome values change on nearly every frame because they are measurements rather\nthan settings: the address a sample voice is currently reading, an envelope's\nexact level as it decays, a measured output level. For each channel Kog counts\nhow often each value changes while the voice sounds. Values that change on\nmore than half of those frames are left out of the score. Level and pan of\nsuch channels are written at each key-on only.\n\n## Finding the beat\n\nFrames are spaced in milliseconds, but music moves in beats. To write note\nvalues instead of milliseconds, Kog finds the beat:\n\n1. It collects the start time of every note in the song, leaving out tracks\n   whose notes mostly follow each other faster than any beat (fast\n   arpeggios, or drums played as pitch sweeps): those would hide the beat.\n2. It looks for the longest step (between about 45 milliseconds and a slow\n   quarter note) that nearly every gap between starts is a whole number of.\n   Promising steps are refined to a fraction of a frame, because a step that\n   is slightly wrong drifts across a long song.\n3. It decides how many steps make a quarter note by trying 1, 2, 3, 4, 6, 8,\n   12 and 16 and keeping the choice that writes the most gaps as plain note\n   values. A step that divides beats into threes therefore produces triplets\n   rather than awkward ties. Ties are broken toward a tempo near 125 BPM.\n\nMIDI files state their tempo and time signature, so this step uses those.\n\n## Following the beat\n\nReal recordings are not perfectly steady. Tempo drifts between sections,\nchips report key-ons a few milliseconds early or late, and long held chords\nend on a slightly different beat than a fixed grid predicts. Kog walks\nthrough the song's note starts in order and places each on the nearest beat,\nor half, third or quarter of a beat, if it is close enough. A start that lines\nup with a whole beat also nudges the length of the beat, so slow drift is\nfollowed instead of accumulating. Over long gaps the window is wider, because\na few percent of tempo drift adds up over a held chord.\n\nStarts that fit no beat line are kept at a quarter of a beat's resolution.\nReleases are snapped more loosely, to the nearest beat, half, third or\nquarter of a beat when they are within about half of that line's spacing,\nso a note let go just before the next one ends on the line. Commands between notes are placed the same way; commands during a\nnote keep full resolution so that envelopes and vibrato stay intact.\n\n## The timing map\n\nBecause the beat is followed rather than assumed, the time of each beat is\nknown. Kog keeps the points where the real timing departs from a straight\nline by more than 5 milliseconds, and writes them as `#TIMING`. The views use\nit to highlight the right notes even when the tempo drifts.\n\n## Bars\n\nKog places bar lines where the biggest chords start: it counts how many voices\nstart on each beat of the bar and picks the beat with the most, weighting\nchords heavily. `#PICKUP` makes the first bar longer to line the rest up.\n\n## Finishing\n\nBefore the score is written, Kog:\n\n- drops all but the last value of a setting written twice at the same moment;\n- drops what cannot be heard: bends while no note sounds, and settings made\n  between notes that are set again before the next note starts;\n- moves registers that only follow the pitch into `#PITCH` tables;\n- records each key's usual detune in `#TUNE`;\n- turns repeated changes within notes into macros;\n- shifts relative-pitch instruments by octaves (`#TRANSPOSE`);\n- converts hexadecimal register values to decimal.\n\nThe score is then written as text. Reading that text gives back exactly the\nsame score.\n\n## Speed\n\nRecording speed depends on the decoder. NES, Game Boy and similar chips record\nhundreds of times faster than real time. PlayStation music runs an emulated\nprocessor and records about five times faster than real time. The first bars\nappear after a few seconds of recorded audio, and the view updates as the rest\narrives.\n" },
+    GuideChapter { title: "14. Formats and chips", markdown: "# 14. Formats and chips\n\nEvery format Kog can inspect can be written as MML. What appears in the score\ndepends on what the decoder can see. Parameter names are the ones shown in\nthe Channel Inspector; this chapter describes what to expect.\n\n## MIDI\n\nMIDI files, including all four selectable synths and supported containers.\nNotes come straight from the sequence, so lengths, velocities, tempo\n(`#TEMPO` without `inferred`) and time signature (`#BAR`) are those of the\nfile. Each MIDI channel is one track, with chords and held notes written as\nchords (chapter 6).\nInstruments are bank and program (`@\"Bank 0:0 \\u{b7} Program 1\"`); controllers, sustain, pitch bend\nand pressure appear as parameters and bends.\n\n## HMI, HMP, HMQ, MUS, XMI\n\nLegacy game MIDI formats played through libADLMIDI. Notes, controllers and\nevents come from the running sequencer, much like MIDI.\n\n## Tracker modules (OpenMPT)\n\nMOD, S3M, XM, IT and the other OpenMPT formats. Pitches are the mixer's real\nplaying pitches, so slides and vibrato effects appear as bends and macros.\nBackground voices kept by \"new note actions\" are assigned to the channel that\nstarted them, so a note ringing in the background shows up as a held note in\na chord.\n\n## Hively and AHX\n\nAmiga-style chip trackers. Notes come from the real channel periods, with the\ninstrument and both effect columns available as parameters.\n\n## Organya\n\nCave Story's format. Wavetable pitches, original note lengths, volume and pan\nevents, and drum hits.\n\n## Syntrax\n\nLive voice pitch, instruments, arpeggio and modulation state.\n\n## AdPlug (OPL2 and OPL3)\n\nFM synthesis. Key gates and frequencies give notes; operator settings appear\nas parameters. Levels are the programmed attenuation, not the sound's actual\nloudness. Rhythm-mode drums are hits.\n\n## Game Music Emu: NSF, NSFE, GBS, AY, HES, SAP, SPC\n\nLive hardware voices and registers, including NES expansion chips. Tonal\nvoices get keys from their frequency, which is where `#TUNE` tables come from:\nfixed period registers make each key a few cents off. Period and frequency\nregisters usually become `#PITCH` tables. Envelopes and duty sequences become\nmacros. Noise channels are hits.\n\n## VGM, VGZ, S98, DRO, GYM\n\nRegister logs played through the matching sound cores. Mapped chips give\nvoices, key gates, frequencies and controls. On the Sega PSG the level is\nthe attenuation, so it is not repeated as a parameter. On the YM2612 the\nlevel is operator 4's total level, so the operator levels list operators 1\nto 3, and only channel 3 shows its special mode (the timer bits drivers\nrewrite constantly are left out).\n\n### Drums on the Mega Drive DAC\n\nThe YM2612's sixth channel can play 8-bit samples through its DAC, which is\nhow most Mega Drive music plays drums. The DAC has no key-on, so Kog finds\neach hit itself: sound starting again after a quiet moment, or a sample\nrestarting from its first bytes. Each sample is told apart by its opening\nbytes and numbered in the order it is first heard. The track is a drum map,\nlike MIDI percussion: sample 1 is `c` in octave 2 (key 36), sample 2 `c+`,\nand so on, so a kick and snare pattern reads `o2 c c+ c c c+`. The keys are\nsample numbers, not pitches. The tracker writes them `S01`, `S02`, and the\nkeyboard lights one key per sample.\n\nDrivers that mix several samples into the DAC in software (XGM, GEMS) are\nheard as one stream, so overlapping drums show as a single hit. Programmable DSP devices without\nindividual voices appear only as register parameters.\n\n## SID and RSID\n\nThree voices per SID chip: waveform, frequency, pulse width, gate, ADSR and\nfilter. Release tails and software sample playback are not reconstructed.\n\n## PlayStation: PSF, PSF2, miniPSF, miniPSF2\n\n24 or 48 SPU sample voices. Keys are relative sample pitch (chapter 12) and\ninstruments are sample addresses (`@\"ADPCM 065010\"`). The SPU reports\nkey-ons, so retriggers are exact and legato is marked. Sample read positions\nand raw envelope levels are measurements and are left out. Key-on reports\ncan arrive tens of milliseconds late, which the beat tracking absorbs.\n\n## SNES: SNSF, SFM, SPC\n\nEight DSP voices with sample identity and rate, envelope, noise, echo and\npitch modulation.\n\n## Nintendo DS: 2SF and NCSF\n\nSixteen hardware voices. NCSF also knows the sequence's source notes, so its\npitches are real keys; 2SF voices are hardware pitch and sample state.\n\n## GBA: GSF\n\nFour PSG voices and the two Direct Sound mixes. Software voices mixed by the\ngame into Direct Sound cannot be separated and appear as one mixed track.\n\n## QSound, Saturn and Dreamcast: QSF, SSF, DSF\n\nQSound PCM and ADPCM voices, 32 SCSP voices, or 64 AICA voices with sample\nplayback, envelopes, looping and LFO settings.\n\n## Nintendo 64: USF\n\nOnly the stereo output and its registers are visible; the game's own\nsequencer voices are mixed before Kog sees them.\n\n## Recordings\n\nMP3, FLAC and other recorded audio have no voices to read. The MML view says\nso instead of showing a score.\n" },
+    GuideChapter { title: "15. Grammar", markdown: "# 15. Grammar\n\nThis chapter defines Kog MML precisely. Spaces and tabs separate tokens and\nmay appear between any two tokens; inside a token they are not allowed. A `;`\noutside a quoted string starts a comment to the end of the line.\n\n```\nfile        = { line } ;\nline        = header | comment | music | blank ;\ncomment     = \";\" text ;\n\nheader      = \"#KOG-MML\" \"1\"\n            | \"#TITLE\" string\n            | \"#SOURCE\" string\n            | \"#TEMPO\" integer \".\" digit digit digit [ \"inferred\" ]\n            | \"#TICKS\" integer\n            | \"#BAR\" integer\n            | \"#LENGTH\" integer\n            | \"#PICKUP\" integer\n            | \"#TIMING\" { integer \":\" integer \".\" digit*6 }\n            | \"#TRANSPOSE\" word signed\n            | \"#TRACK\" label word { property } \"l\" length\n            | \"#TUNE\" label { integer \":\" signed }\n            | \"#PITCH\" label word \"=\" { signed [ cents ] \":\" word }\n            | \"#MACRO\" integer target { integer \":\" word } ;\n\nproperty    = ( \"channel\" | \"voice\" | \"kind\" ) \"=\" word ;\ntarget      = \"v\" | \"p\" | \"P\" | word \"=\" ;\n\nmusic       = label { item } ;\nitem        = \"|\"\n            | note | chord | rest | hit | tie\n            | \"o\" signed | \">\" | \"<\"\n            | \"V\" integer | \"v\" signed | \"p\" signed | \"P\" signed\n            | \"@\" word\n            | \"~\" integer\n            | word \"=\" word ;\n\nnote        = [ \"&\" ] letter { accidental } [ cents ] [ length ] ;\nchord       = \"'\" { chordpart } \"'\" [ length ] ;\nchordpart   = note | \"o\" signed | \">\" | \"<\" | \"V\" integer ;\nletter      = \"a\" | \"b\" | \"c\" | \"d\" | \"e\" | \"f\" | \"g\" ;\naccidental  = \"+\" | \"#\" | \"-\" ;\ncents       = \"(\" signed \")\" ;\nrest        = \"r\" [ length ] ;\nhit         = \"x\" [ length ] ;\ntie         = \"^\" [ length ] ;\n\nlength      = value { \"^\" value } ;\nvalue       = integer \"t\"\n            | integer \"/\" integer\n            | integer { \".\" } ;\n\nword        = bare | string ;\nbare        = 1*( printable ASCII except space \" = | ; \\ ) ;\nstring      = '\"' { character | \"\\\\\\\"\" | \"\\\\\\\\\" | \"\\\\u{\" hex \"}\" } '\"' ;\nlabel       = 1*( \"A\" .. \"Z\" ) ;\nsigned      = [ \"+\" | \"-\" ] integer ;\n```\n\n## Rules beyond the grammar\n\n- `#KOG-MML 1` must be present. All headers come before the first music line.\n- `#TICKS` and `#BAR` must come before any `#TRACK`. `#TUNE` and `#PITCH`\n  must come after the `#TRACK` they name.\n- `#MACRO` numbers start at 0 and increase by one.\n- A length `n` must divide the whole note (`4 × #TICKS`) evenly, and each dot\n  must add a whole number of ticks. A fraction `n/d` must come to a whole\n  number of ticks.\n- A track's notes, chords, hits, rests and ties must add up to `#LENGTH`\n  (a chord counts its length after the closing quote).\n- A chord holds at least one note and no spaces.\n- On each line, the first `|` must fall on a bar boundary and every later `|`\n  must close one bar exactly. The first bar is `#PICKUP` ticks longer than\n  the rest; the last bar ends at `#LENGTH`.\n- `~n` must name a defined macro.\n- A macro step's value must be a whole number for `v`, `p` and `P`.\n- `V` values are clamped to 0–127.\n\n## State carried along a track\n\n| State | Starts at | Changed by |\n| --- | --- | --- |\n| octave | 4 | `o`, `<`, `>` |\n| velocity | 0 | `V` |\n| default length | the `l` of `#TRACK` | (fixed) |\n| instrument for `#TRANSPOSE` | none | `@` |\n\nThe state carries across bar lines and from one line of a track to the next.\n\n## How the reader builds events\n\n| Text | Event at the current tick | Time advances by |\n| --- | --- | --- |\n| note | a note: key (minus any `#TRANSPOSE` shift), detune (bracket, else `#TUNE`, else 0), current velocity, legato flag, length | its length |\n| chord | a note for each note inside, all at the current tick; each lasts its own length, or the chord's length if it has none | the chord's length |\n| `x` | a hit with the current velocity | its length |\n| `r` | nothing | its length |\n| `^` | adds its length to the preceding note or hit, or to the preceding chord's notes that have no length of their own (or continues a rest) | its length |\n| `v`, `p`, `P`, `@`, `name=value`, `~n` | that command | 0 |\n| `o`, `<`, `>`, `V` | nothing (changes state only) | 0 |\n| `\\|` | nothing (checks bar boundaries) | 0 |\n\n## A complete small file\n\nThis file is complete and valid: two bars of a melody over a bass line, with\nan envelope macro and a noise hit.\n\n```\n#KOG-MML 1\n#TITLE \"Example\"\n#SOURCE \"Hand written\"\n#TEMPO 120.000\n#TICKS 96\n#BAR 4\n#LENGTH 768\n#TRACK A \"Lead\" channel=0 voice=0 kind=tonal l8\n#TRACK B \"Bass\" channel=1 voice=0 kind=tonal l4\n#TRACK C \"Noise\" channel=2 voice=0 kind=noise l4\n#TUNE A 72:+5\n#MACRO 0 v 0:1000 48:800 96:600\n; bars 1-2 0:00.000\nA | @Square V100 ~0 o4 c d e f g4 > c4 | c(+0)12 < b12 a12 g2. |\nB | @Triangle V90 o2 c c g g | c1 |\nC | V80 r4 x r x | r4 x8 x8 r2 |\n```\n\nThe `> c4` at the end of bar 1 is key 72, so the `#TUNE` entry makes it 5\ncents sharp. In bar 2 the same C is written `c(+0)`, which plays it in tune.\nThe first C of bar 1 is key 60, which has no entry and so is in tune.\n" },
+    GuideChapter { title: "16. A worked example", markdown: "# 16. A worked example\n\nThis is the opening of an NES song, recorded by Kog, followed by a line by\nline reading. Some macros and table entries are shortened with `…`.\n\n```\n#KOG-MML 1\n#TITLE \"Stage 1\"\n#SOURCE \"Game Music Emu 0.6.5\"\n#TEMPO 150.223 inferred\n#TICKS 96 ; per quarter note\n#BAR 4 ; quarter notes\n#LENGTH 9600 ; ticks\n#TIMING 0:0.025057 48:0.200455 768:3.202261 816:3.392693 …\n#TRACK A \"2A03 Pulse 1\" channel=0 voice=0 kind=tonal l8\n#TRACK B \"2A03 Pulse 2\" channel=1 voice=0 kind=tonal l4\n#TUNE A 61:+2 64:+2 65:+2 66:+2 68:+2 69:+2 73:+7 …\n#PITCH A Period= 61(+2):402 64(+2):338 65(+2):319 69(+2):253 73(+7):200 …\n#TUNE B 45:+2 50:+2 54:+2 57:+2 …\n#PITCH B Period= 45(+2):1015 54(+2):603 57(+2):507 …\n#MACRO 0 v 0:1000 4:933 14:867 22:800 32:733 41:667\n#MACRO 1 Envelope= 0:15 4:14 14:13 22:12 32:11 41:10\n; bars 1-4 0:00.025\nA | @\"Pulse duty 1\" p0 Sweep=0 ~0 ~1 V127 o4 a > c+ f+ c+ < g+ > c+ < a > c+ | …\nB | @\"Pulse duty 1\" p0 Sweep=0 ~0 ~1 V127 o3 f+ > f+ f < f+ a | > c+ f+ d c+ | …\n```\n\n## The header\n\n- `#TEMPO 150.223 inferred`: the NES file has no tempo of its own; Kog found\n  the beat from where notes fall, about 150 quarter notes a minute.\n- `#TICKS 96`, `#BAR 4`: 96 ticks to a quarter note, four quarter notes to a\n  bar. `#LENGTH 9600` is 25 bars.\n- `#TIMING`: the song starts 25 milliseconds in, and the beat drifts a little;\n  these points keep highlighting in time.\n- Two tracks, one for each NES pulse channel. Track A's notes are mostly\n  eighth notes (`l8`), track B's quarter notes (`l4`).\n- `#TUNE A …69:+2 73:+7`: on the NES, this channel's A plays 2 cents sharp and\n  its C sharp 7 cents sharp. Notes on track A are written without brackets\n  and carry those detunes.\n- `#PITCH A Period= …`: the NES period register for each pitch. Every note on\n  track A sets it; it is listed here once instead of before every note.\n- `#MACRO 0` and `#MACRO 1`: the NES volume envelope, as a level (`v`) and as\n  the chip's 4-bit envelope register, both stepping down from full as the note\n  plays.\n\n## Track A, bar 1\n\n| Text | Meaning |\n| --- | --- |\n| `@\"Pulse duty 1\"` | instrument: pulse wave with duty setting 1 |\n| `p0` | centre pan |\n| `Sweep=0` | the pulse channel's sweep register is off |\n| `~0 ~1` | start the two envelope macros with the next note |\n| `V127` | full velocity |\n| `o4 a` | A in octave 4, an eighth note (the default), 2 cents sharp (`#TUNE`) |\n| `> c+` | up an octave: C sharp in octave 5, an eighth note |\n| `f+ c+` | F sharp, then C sharp, eighth notes |\n| `< g+` | down an octave: G sharp in octave 4 |\n| `> c+ < a > c+` | the arpeggio continues |\n| `\\|` | end of bar 1: eight eighth notes, exactly one bar |\n\nTrack B plays the bass line in quarter notes underneath.\n" },
+    GuideChapter { title: "17. Questions and limits", markdown: "# 17. Questions and limits\n\n## Why does a note have a length like `13/192`?\n\nThe note's length is not a single note value at the score's tempo, so Kog\nwrites it as a fraction of a whole note. Either the music really holds it\nthat long (a note held for two thirds of a bar in 4/4 is `2/3`), or the beat\nKog found does not match the music in that section, for example because the\ntempo changes or a voice plays slightly behind the others as an echo.\nFractions never change what is played; they only show a length that has no\nsingle note value.\n\n## Why does a MIDI song have fewer tracks than voices?\n\nEach MIDI channel is one track. Chords and notes that ring on while others\nplay are written as chords (chapter 6), so a piano part stays on one line\ninstead of one line per finger.\n\n## Why is the tempo double or half what I expect?\n\nWithout a tempo in the file, Kog chooses how many beat steps make a quarter\nnote. Music written in eighths at 75 BPM and in sixteenths at 150 BPM look the\nsame in a recording. Kog prefers the choice that writes the most note gaps as\nplain values, then a tempo near 125 BPM.\n\n## Why do the bar lines not match the sheet music?\n\nKog cannot see the time signature of a chip song, and it places bar 1 where\nthe biggest chords fall. Pick-up notes, tempo changes and songs in 3/4 or 6/8\ncan therefore have bar lines in different places from the original score. The\nnotes and their timing are unaffected.\n\n## Why are the notes of a PlayStation song in the wrong key?\n\nSample voices only report playback rates. See chapter 12.\n\n## Why are some register values hexadecimal?\n\nValues wider than 16 bits are memory addresses or packed registers and stay\nhexadecimal (chapter 9). Everything else is decimal.\n\n## Where did `Current=` and other values go?\n\nValues that change on nearly every frame are measurements, not settings, and\nare left out of scores. The Channel Inspector shows them live.\n\n## Can I edit the text?\n\nYes. The text is complete: Kog's reader rebuilds the score from it exactly.\nChanging notes, lengths or parameters changes the score; a mistake such as a\nbar that is too long is reported with its line number.\n\n## Can Kog play MML?\n\nNot yet. The MML view shows a recording of what Kog played.\n\n## What is lost compared with the song file?\n\n- Events shorter than one frame (a few milliseconds).\n- Exact timing: notes are placed on the beat, half, third or quarter beat.\n- Measurements such as sample read positions.\n- For relative-pitch sample chips, the absolute key.\n- Anything the decoder does not report, such as a game's own software mixing.\n\n## Is the score the same on every device?\n\nYes, given the same decoder and synth settings. Phones and the desktop use the\nsame recorder; the web player asks the server, which records with the\nsettings of its stream.\n" }
+  ]

@@ -109,7 +109,7 @@ def _check_vis_active label:String -> i64
   if spec.length != 40 or ms <= 0.05
     print "FAIL: ${label} visualizer spectrum invalid (len=${spec.length} max=${ms})"
     return 1
-  if wave.length != 128 or mw <= 0.001
+  if wave.length != 256 or mw <= 0.001
     print "FAIL: ${label} visualizer wave invalid (len=${wave.length} peak=${mw})"
     return 1
   0
@@ -139,6 +139,54 @@ def main -> i64
   print "probed decoders (${decs.length}): ${decs.join ", "}"
   if not (decs.contains "libkog_decoders") or not (decs.contains "libvgm") or not (decs.contains "vgmstream") or not (decs.contains "ffmpeg")
     print "FAIL: missing expected libkog_decoders entries (including ffmpeg)"
+    failures += 1
+
+  ## 1b. Exact Rust-parity waveform (6-band Dynamic Island) & visualizer (40-band spectrum) math tests
+  fl48 = native_audio.kog_dec_waveform_frame_len 48000
+  fl44 = native_audio.kog_dec_waveform_frame_len 44100
+  print "waveform frame_len: 48000=${fl48} 44100=${fl44}"
+  if fl48 != 1024 or fl44 != 1024
+    print "FAIL: waveform frame_len expected 1024/1024, got ${fl48}/${fl44}"
+    failures += 1
+
+  wf_sil = native_audio.kog_dec_waveform_levels_sine 0.0 0.0 48000
+  wf_sil_max = _max_level wf_sil
+  print "waveform silence @48k: max=${wf_sil_max} [${wf_sil[0]}, ${wf_sil[1]}, ${wf_sil[2]}, ${wf_sil[3]}, ${wf_sil[4]}, ${wf_sil[5]}]"
+  if wf_sil.length != 6 or wf_sil_max > 0.000001
+    print "FAIL: waveform silence expected all 0.0, got max=${wf_sil_max}"
+    failures += 1
+
+  wf_bass = native_audio.kog_dec_waveform_levels_sine 120.0 0.5 48000
+  print "waveform 120Hz@0.5 @48k: [${wf_bass[0]}, ${wf_bass[1]}, ${wf_bass[2]}, ${wf_bass[3]}, ${wf_bass[4]}, ${wf_bass[5]}]"
+  if not (_levels_valid wf_bass) or not (wf_bass[1] > 0.5 and wf_bass[5] < wf_bass[1])
+    print "FAIL: waveform 120Hz bass check failed (bass[1]=${wf_bass[1]}, bass[5]=${wf_bass[5]})"
+    failures += 1
+
+  wf_treb = native_audio.kog_dec_waveform_levels_sine 6000.0 0.5 48000
+  print "waveform 6000Hz@0.5 @48k: [${wf_treb[0]}, ${wf_treb[1]}, ${wf_treb[2]}, ${wf_treb[3]}, ${wf_treb[4]}, ${wf_treb[5]}]"
+  if not (_levels_valid wf_treb) or not (wf_treb[5] > 0.3 and wf_treb[0] < wf_treb[5])
+    print "FAIL: waveform 6000Hz treble check failed (treble[5]=${wf_treb[5]}, treble[0]=${wf_treb[0]})"
+    failures += 1
+
+  spec_sil = native_audio.kog_dec_visualizer_spectrum_sine 0.0 0.0 48000
+  spec_sil_max = _max_level spec_sil
+  print "visualizer spectrum silence @48k: len=${spec_sil.length} max=${spec_sil_max}"
+  if spec_sil.length != 40 or spec_sil_max > 0.000001
+    print "FAIL: visualizer silence expected 40 zeros, got len=${spec_sil.length} max=${spec_sil_max}"
+    failures += 1
+
+  spec_1k = native_audio.kog_dec_visualizer_spectrum_sine 1000.0 0.5 48000
+  mut peak_band: i64 = -1
+  mut peak_val: f64 = -1.0
+  mut bi: i64 = 0
+  while bi < spec_1k.length
+    if spec_1k[bi] > peak_val
+      peak_val = spec_1k[bi]
+      peak_band = bi
+    bi += 1
+  print "visualizer spectrum 1000Hz@0.5 @48k: len=${spec_1k.length} peak_band=${peak_band} peak_val=${peak_val}"
+  if spec_1k.length != 40 or peak_band < 20 or peak_band > 22
+    print "FAIL: visualizer 1000Hz expected peak_band in 20..22, got ${peak_band} (len=${spec_1k.length})"
     failures += 1
 
   ## 2. Probe real user tracks across libvgm, melonds, vgmstream, libopenmpt(archive), libmpv
@@ -221,7 +269,7 @@ def main -> i64
       print "FAIL: SF2 .vgz position_ms did not advance (${p1}ms)"
       failures += 1
 
-    ## Verify real-time 6-band levels + 40-band spectrum + 128-sample oscilloscope wave while playing
+    ## Verify real-time 6-band levels + 40-band spectrum + 256-sample oscilloscope wave while playing
     failures += _check_vis_active "SF2 .vgz"
 
     player.apply_eq_preset ps "Chiptune Crisp"
@@ -231,7 +279,7 @@ def main -> i64
     player.pause_audio ps
     _sleep_ms 80
     pa = ps.position_ms
-    ## Verify pause immediately zeros all 6-band levels, 40-band spectrum, and 128-sample wave
+    ## Verify pause immediately zeros all 6-band levels, 40-band spectrum, and 256-sample wave
     failures += _check_vis_zeroed "SF2 .vgz paused"
     _sleep_ms 200
     _ = player.poll_playback_progress ps

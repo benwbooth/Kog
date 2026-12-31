@@ -1,0 +1,462 @@
+## Kog Background Audio Export, Offline Remote Cache, and Tree Delete Workers
+import env
+import fs
+import http_client
+import json
+import library
+import native_audio
+import prefs_store
+import process
+import string
+import ui_anim
+import ui_js
+from library import Track
+
+## ── Audio Export (matches ExportDialog.qml + main:crates/kog-audio/src/export.rs) ──
+
+struct ExportMsg
+  done: bool
+  done_ms: i64
+  total_ms: i64
+  message: String
+
+static mut G_EXPORT_RUNNING: bool = false
+static mut G_EXPORT_CANCEL: bool = false
+static mut G_EXPORT_DONE_MS: i64 = 0
+static mut G_EXPORT_TOTAL_MS: i64 = 0
+static mut G_EXPORT_MSG: String = ""
+static mut G_EXPORT_CH: Array[Channel[ExportMsg]] = []
+
+pub def export_formats_json -> String
+  formats = [
+    json.from_entries [
+      ("id", json.from_str "wav"),
+      ("label", json.from_str "WAV (lossless PCM)"),
+      ("lossy", json.from_bool false),
+      ("bitrate", json.from_i64 0),
+      ("extension", json.from_str "wav")
+    ],
+    json.from_entries [
+      ("id", json.from_str "flac"),
+      ("label", json.from_str "FLAC (lossless)"),
+      ("lossy", json.from_bool false),
+      ("bitrate", json.from_i64 0),
+      ("extension", json.from_str "flac")
+    ],
+    json.from_entries [
+      ("id", json.from_str "mp3"),
+      ("label", json.from_str "MP3"),
+      ("lossy", json.from_bool true),
+      ("bitrate", json.from_i64 256),
+      ("extension", json.from_str "mp3")
+    ],
+    json.from_entries [
+      ("id", json.from_str "ogg"),
+      ("label", json.from_str "Ogg Vorbis"),
+      ("lossy", json.from_bool true),
+      ("bitrate", json.from_i64 192),
+      ("extension", json.from_str "ogg")
+    ],
+    json.from_entries [
+      ("id", json.from_str "opus"),
+      ("label", json.from_str "Opus"),
+      ("lossy", json.from_bool true),
+      ("bitrate", json.from_i64 160),
+      ("extension", json.from_str "opus")
+    ]
+  ]
+  json.stringify (json.from_array formats)
+
+def _safe_filename raw:String -> String
+  mut out = ""
+  mut i: i64 = 0
+  while i < raw.length and out.length < 120
+    b = str_byte_at raw i
+    if b == 47 or b == 92 or b == 58 or b == 42 or b == 63 or b == 34 or b == 60 or b == 62 or b == 124 or b < 32
+      out += "_"
+    else
+      out += raw[i : i + 1]
+    i += 1
+  tr = out.trim
+  if tr.is_empty then "track" else tr
+
+def _ext_for_fmt fmt:String -> String
+  if fmt == "wav" or fmt == "flac" or fmt == "mp3" or fmt == "ogg" or fmt == "opus"
+    return fmt
+  ""
+
+def _export_one_track src_path:String dst_path:String fmt:String bitrate:i64 eq_enabled:bool eq_bands:Array[i64] t:Track -> Result[(), String]
+  clean = library.strip_fragment src_path
+  if clean.contains " :: "
+    return Err "Archive member export requires extraction first: ${fs.basename clean}"
+  if not (fs.path_exists clean)
+    return Err "Source file missing: ${clean}"
+  if (process.which "ffmpeg").is_empty
+    ## Fallback: copy directly if format matches source extension
+    if clean.to_ascii_lower.ends_with ".${fmt}"
+      match fs.copy_file clean dst_path
+        Ok(_) -> return Ok ()
+        Err(e) -> return Err "Copy failed: $e"
+    return Err "ffmpeg is required to transcode to ${fmt}"
+  mut args: Array[String] = ["-y", "-v", "error", "-i", clean]
+  if eq_enabled
+    af = native_audio.build_mpv_eq_filter true eq_bands
+    if af.starts_with "lavfi=[" and af.ends_with "]"
+      flt = af[7 : af.length - 1]
+      if not flt.is_empty
+        args.push "-af"
+        args.push flt
+  if fmt == "wav"
+    args.push "-c:a"
+    args.push "pcm_s16le"
+  elif fmt == "flac"
+    args.push "-c:a"
+    args.push "flac"
+  elif fmt == "mp3"
+    args.push "-c:a"
+    args.push "libmp3lame"
+    br = if bitrate > 0 then bitrate else 256
+    args.push "-b:a"
+    args.push "${br}k"
+  elif fmt == "ogg"
+    args.push "-c:a"
+    args.push "libvorbis"
+    br = if bitrate > 0 then bitrate else 192
+    args.push "-b:a"
+    args.push "${br}k"
+  elif fmt == "opus"
+    args.push "-c:a"
+    args.push "libopus"
+    br = if bitrate > 0 then bitrate else 160
+    args.push "-b:a"
+    args.push "${br}k"
+  if not t.title.is_empty
+    args.push "-metadata"
+    args.push "title=${t.title}"
+  if not t.artist.is_empty
+    args.push "-metadata"
+    args.push "artist=${t.artist}"
+  if not t.album.is_empty
+    args.push "-metadata"
+    args.push "album=${t.album}"
+  args.push dst_path
+  match process.run_cmd "ffmpeg" args
+    Ok(_) -> Ok ()
+    Err(e) -> Err "Export failed for ${t.title}: $e"
+
+pub def start_export tracks:Array[Track] options_raw:String eq_enabled:bool eq_bands:Array[i64] -> String
+  if G_EXPORT_RUNNING
+    return "An export is already running"
+  opts = json.parse options_raw
+  if not opts.is_object
+    return "The export options could not be read"
+  fmt = (opts.s "format").trim.to_ascii_lower
+  ext = _ext_for_fmt fmt
+  if ext.is_empty
+    return "Choose a format"
+  mut folder = (opts.s "folder").trim
+  if folder.starts_with "file://"
+    folder = ui_js.uri_decode folder[7:]
+  if folder.is_empty
+    return "Choose a folder"
+  if tracks.is_empty
+    return "Select tracks to export"
+  bitrate = opts.i "bitrate"
+  apply_fx = (opts.get "applyEffects").is_truthy
+  playlist_name = (opts.s "playlist").trim
+  _ = fs.mkdir_p folder
+  mut total_ms: i64 = 0
+  for t in tracks
+    d = if t.duration > 0 then t.duration * 1000 else 60000
+    total_ms += d
+  if total_ms <= 0
+    total_ms = tracks.length * 1000
+  G_EXPORT_RUNNING = true
+  G_EXPORT_CANCEL = false
+  G_EXPORT_DONE_MS = 0
+  G_EXPORT_TOTAL_MS = total_ms
+  G_EXPORT_MSG = "Exporting ${tracks.length} track(s)…"
+  ch = make_chan[ExportMsg] 64
+  G_EXPORT_CH = [ch]
+  trs_copy = tracks
+  bands_copy = eq_bands
+  total_ms_ro = total_ms
+  folder_ro = folder
+  _ = spawn fn () -> ()
+    mut done_ms: i64 = 0
+    mut written: Array[Track] = []
+    mut first_err = ""
+    mut idx: i64 = 0
+    while idx < trs_copy.length
+      if G_EXPORT_CANCEL
+        break
+      t = trs_copy[idx]
+      stem = _safe_filename (if not t.title.is_empty then t.title else (fs.basename t.path))
+      prefix = if trs_copy.length > 1 then "${if idx + 1 < 10 then "0" else ""}${idx + 1} - " else ""
+      dst = "${folder_ro}/${prefix}${stem}.${ext}"
+      _ = ch.try_send (ExportMsg { done: false, done_ms: done_ms, total_ms: total_ms_ro, message: "Exporting ${idx + 1} of ${trs_copy.length}: ${t.title}" })
+      ui_anim.wake_ui ()
+      match _export_one_track t.path dst fmt bitrate (apply_fx and eq_enabled) bands_copy t
+        Ok(_) ->
+          mut wt = t
+          wt.path = dst
+          written.push wt
+        Err(e) ->
+          if first_err.is_empty
+            first_err = e
+      d = if t.duration > 0 then t.duration * 1000 else 60000
+      done_ms += d
+      idx += 1
+    if not playlist_name.is_empty and not written.is_empty and not G_EXPORT_CANCEL
+      pl_dst = "${folder_ro}/${_safe_filename playlist_name}.m3u8"
+      _ = prefs_store.write_playlist_file pl_dst playlist_name written
+    mut msg = if G_EXPORT_CANCEL then "Export cancelled after ${written.length} of ${trs_copy.length} tracks" else "Exported ${written.length} of ${trs_copy.length} tracks to ${folder_ro}"
+    if not first_err.is_empty
+      msg += " · ${first_err}"
+    _ = ch.try_send (ExportMsg { done: true, done_ms: done_ms, total_ms: total_ms_ro, message: msg })
+    ui_anim.wake_ui ()
+  ""
+
+pub def drain_export -> ()
+  if G_EXPORT_CH.is_empty
+    return ()
+  while true
+    got = G_EXPORT_CH[0].try_recv ()
+    if got.is_none
+      break
+    m = got.unwrap
+    G_EXPORT_DONE_MS = m.done_ms
+    G_EXPORT_TOTAL_MS = m.total_ms
+    G_EXPORT_MSG = m.message
+    if m.done
+      G_EXPORT_RUNNING = false
+      G_EXPORT_CH = []
+      break
+
+pub def export_state_json -> String
+  drain_export ()
+  json.stringify (json.from_entries [
+    ("running", json.from_bool G_EXPORT_RUNNING),
+    ("doneMs", json.from_i64 G_EXPORT_DONE_MS),
+    ("totalMs", json.from_i64 G_EXPORT_TOTAL_MS),
+    ("message", json.from_str G_EXPORT_MSG)
+  ])
+
+pub def cancel_export -> ()
+  if G_EXPORT_RUNNING
+    G_EXPORT_CANCEL = true
+    G_EXPORT_MSG = "Cancelling export…"
+
+## ── Offline Remote Track Cache ──
+
+struct OfflineMsg
+  done: bool
+  completed: i64
+  total: i64
+  saved: i64
+  error: String
+
+static mut G_OFFLINE_RUNNING: bool = false
+static mut G_OFFLINE_CH: Array[Channel[OfflineMsg]] = []
+static mut G_OFFLINE_STATUS: String = ""
+
+pub def offline_cache_dir -> String
+  xdg = env.get "XDG_CACHE_HOME" ?? ""
+  if not xdg.is_empty
+    return "${xdg}/kog/offline"
+  home = env.get "HOME" ?? "/home/ben"
+  "${home}/.cache/kog/offline"
+
+pub def is_remote_url p:String -> bool
+  (p.starts_with "http://") or (p.starts_with "https://")
+
+pub def offline_file_path url:String -> String
+  h = prefs_store.fnv1a64 url
+  mut uh = h
+  if uh < 0
+    uh = 0 - uh
+  "${offline_cache_dir ()}/${uh}.audio"
+
+pub def offline_rows_json urls:Array[String] -> String
+  mut remote_n: i64 = 0
+  mut saved_n: i64 = 0
+  for u in urls
+    if is_remote_url u
+      remote_n += 1
+      if fs.path_exists (offline_file_path u)
+        saved_n += 1
+  json.stringify (json.from_entries [
+    ("remote", json.from_i64 remote_n),
+    ("saved", json.from_i64 saved_n)
+  ])
+
+pub def start_offline_download urls:Array[String] -> String
+  if G_OFFLINE_RUNNING
+    return "A download is already running"
+  mut remote_urls: Array[String] = []
+  for u in urls
+    if is_remote_url u
+      remote_urls.push u
+  if remote_urls.is_empty
+    return "Select tracks from a Kog server to download"
+  dir = offline_cache_dir ()
+  _ = fs.mkdir_p dir
+  http_client.init_curl ()
+  G_OFFLINE_RUNNING = true
+  G_OFFLINE_STATUS = "Downloading ${remote_urls.length} tracks for offline play…"
+  ch = make_chan[OfflineMsg] 32
+  G_OFFLINE_CH = [ch]
+  total = remote_urls.length
+  urls_ro = remote_urls
+  _ = spawn fn () -> ()
+    mut done: i64 = 0
+    mut saved: i64 = 0
+    mut first_err = ""
+    for u in urls_ro
+      dst = offline_file_path u
+      rc = http_client.http_download u dst ["User-Agent: Kog/0.11.4"] 30000
+      if rc >= 200 and rc < 300 and (fs.path_exists dst)
+        saved += 1
+      else
+        _ = fs.remove_file dst
+        if first_err.is_empty
+          first_err = "HTTP ${rc} for ${u}"
+      done += 1
+      _ = ch.try_send (OfflineMsg { done: false, completed: done, total: total, saved: saved, error: first_err })
+      ui_anim.wake_ui ()
+    _ = ch.try_send (OfflineMsg { done: true, completed: done, total: total, saved: saved, error: first_err })
+    ui_anim.wake_ui ()
+  G_OFFLINE_STATUS
+
+pub def remove_offline_urls urls:Array[String] -> i64
+  mut removed: i64 = 0
+  for u in urls
+    if is_remote_url u
+      p = offline_file_path u
+      if fs.path_exists p
+        _ = fs.remove_file p
+        if not (fs.path_exists p)
+          removed += 1
+  removed
+
+pub def poll_offline_download -> (bool, String)
+  if not G_OFFLINE_RUNNING and G_OFFLINE_CH.is_empty
+    return (false, "")
+  if not G_OFFLINE_CH.is_empty
+    while true
+      got = G_OFFLINE_CH[0].try_recv ()
+      if got.is_none
+        break
+      m = got.unwrap
+      if m.done
+        G_OFFLINE_RUNNING = false
+        G_OFFLINE_CH = []
+        mut msg = "Saved ${m.saved} of ${m.total} tracks for offline play in ${offline_cache_dir ()}"
+        if not m.error.is_empty
+          msg += " · ${m.error}"
+        G_OFFLINE_STATUS = msg
+        return (false, msg)
+      else
+        G_OFFLINE_STATUS = "Downloading for offline play… ${m.completed} of ${m.total}"
+  (G_OFFLINE_RUNNING, G_OFFLINE_STATUS)
+
+## ── Off-Thread Tree Delete (Trash or Permanent) ──
+
+pub struct TreeDeleteMsg
+  done_all: bool
+  done_count: i64
+  total_count: i64
+  current_path: String
+  error: String
+  deleted_paths: Array[String]
+  cancelled: bool
+
+static mut G_DEL_ACTIVE: bool = false
+static mut G_DEL_CANCEL: bool = false
+static mut G_DEL_CH: Array[Channel[TreeDeleteMsg]] = []
+
+def _move_to_trash p:String -> Result[(), String]
+  if not (process.which "gio").is_empty
+    match process.run_cmd "gio" ["trash", p]
+      Ok(_) -> return Ok ()
+      Err(_) -> ()
+  ## Pure FreeDesktop Trash fallback: ~/.local/share/Trash/{files,info}
+  xdg = env.get "XDG_DATA_HOME" ?? ""
+  home = env.get "HOME" ?? "/home/ben"
+  trash_base = if not xdg.is_empty then "${xdg}/Trash" else "${home}/.local/share/Trash"
+  tfiles = "${trash_base}/files"
+  tinfo = "${trash_base}/info"
+  _ = fs.mkdir_p tfiles
+  _ = fs.mkdir_p tinfo
+  base = fs.basename p
+  mut dst_name = base
+  mut n: i64 = 1
+  while fs.path_exists "${tfiles}/${dst_name}"
+    dst_name = "${base}.${n}"
+    n += 1
+  dst = "${tfiles}/${dst_name}"
+  info_txt = "[Trash Info]\nPath=${p}\nDeletionDate=2026-01-01T00:00:00\n"
+  _ = fs.write_text "${tinfo}/${dst_name}.trashinfo" info_txt
+  match fs.move_path p dst
+    Ok(_) -> Ok ()
+    Err(e) -> Err "Could not trash ${p}: $e"
+
+def _delete_permanent p:String -> Result[(), String]
+  if fs_is_dir p and not (fs_is_symlink p)
+    match fs.remove_tree p
+      Ok(_) -> Ok ()
+      Err(e) -> Err "Could not delete folder ${p}: $e"
+  else
+    match fs.remove_file p
+      Ok(_) -> Ok ()
+      Err(e) -> Err "Could not delete file ${p}: $e"
+
+pub def start_tree_delete paths:Array[String] permanent:bool -> bool
+  if G_DEL_ACTIVE or paths.is_empty
+    return false
+  G_DEL_ACTIVE = true
+  G_DEL_CANCEL = false
+  ch = make_chan[TreeDeleteMsg] 64
+  G_DEL_CH = [ch]
+  total = paths.length
+  ps = paths
+  _ = spawn fn () -> ()
+    mut done: i64 = 0
+    mut deleted: Array[String] = []
+    mut first_err = ""
+    for p in ps
+      if G_DEL_CANCEL
+        break
+      _ = ch.try_send (TreeDeleteMsg { done_all: false, done_count: done, total_count: total, current_path: p, error: first_err, deleted_paths: [], cancelled: false })
+      ui_anim.wake_ui ()
+      if fs.path_exists p
+        res = if permanent then (_delete_permanent p) else (_move_to_trash p)
+        match res
+          Ok(_) -> deleted.push p
+          Err(e) ->
+            if first_err.is_empty
+              first_err = e
+      done += 1
+    _ = ch.try_send (TreeDeleteMsg { done_all: true, done_count: done, total_count: total, current_path: "", error: first_err, deleted_paths: deleted, cancelled: G_DEL_CANCEL })
+    ui_anim.wake_ui ()
+  true
+
+pub def cancel_tree_delete -> ()
+  if G_DEL_ACTIVE
+    G_DEL_CANCEL = true
+
+pub def poll_tree_delete -> Option[TreeDeleteMsg]
+  if G_DEL_CH.is_empty
+    return None
+  mut latest: Option[TreeDeleteMsg] = None
+  while true
+    got = G_DEL_CH[0].try_recv ()
+    if got.is_none
+      break
+    m = got.unwrap
+    latest = Some m
+    if m.done_all
+      G_DEL_ACTIVE = false
+      G_DEL_CH = []
+      break
+  latest

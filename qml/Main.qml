@@ -686,20 +686,42 @@ ApplicationWindow {
     // Reveal a playlist song in the file tree: show the pane, expand the
     // folders on the path (the restore timer retries while children load),
     // then select the song's row and scroll it into view.
-    function showInFileTree(path) {
+    function showInFileTree(rawPath) {
+        let path = String(rawPath || "").trim()
+        if (path.length === 0)
+            return
+        if (path.startsWith("http://") || path.startsWith("https://"))
+            return
+        if (path.startsWith("file://"))
+            path = path.slice(7)
+        const archiveSep = path.indexOf(" :: ")
+        if (archiveSep > 0)
+            path = path.slice(0, archiveSep)
+        path = path.replace(/#\d+$/, "")
         if (path.length === 0)
             return
         if (!root.sidebarVisible)
             root.sidebarVisible = true
+        if (!root.treeSectionExpanded)
+            root.treeSectionExpanded = true
+        if (treeSearchField.text.length > 0)
+            treeSearchField.text = ""
+        if (fileTreeModel.searchText.length > 0)
+            fileTreeModel.searchText = ""
         const music = appController.directory_path.replace(/\/+$/, "")
         const cut = path.lastIndexOf("/")
         const folder = cut > 0 ? path.slice(0, cut) : "/"
-        if (!path.startsWith(music)) {
+        const insideMusic = music.length === 0
+            ? path.startsWith("/")
+            : (path === music || path.startsWith(music + "/"))
+        if (!insideMusic) {
             // Outside the music folder the tree can only root at the folder.
             root.useTreeRoot(folder)
             root.pendingShowPath = path
             root.showSelectAttempts = 0
-            showSelectTimer.restart()
+            root.trySelectPendingShow()
+            if (root.pendingShowPath.length > 0)
+                showSelectTimer.restart()
             return
         }
         const ancestors = []
@@ -712,11 +734,16 @@ ApplicationWindow {
         ancestors.reverse()
         root.pendingTreeExpanded = ancestors
         root.treeExpandRestoreAttempts = 0
-        if (ancestors.length > 0)
-            treeExpandRestoreTimer.restart()
+        if (ancestors.length > 0) {
+            root.expandPendingTreeFolders()
+            if (root.pendingTreeExpanded.length > 0)
+                treeExpandRestoreTimer.restart()
+        }
         root.pendingShowPath = path
         root.showSelectAttempts = 0
-        showSelectTimer.restart()
+        root.trySelectPendingShow()
+        if (root.pendingShowPath.length > 0)
+            showSelectTimer.restart()
     }
 
     function trySelectPendingShow() {
@@ -732,13 +759,20 @@ ApplicationWindow {
                 directoryTree.selectionModel.clear()
                 directoryTree.selectionModel.select(index,
                     ItemSelectionModel.Select | ItemSelectionModel.Rows)
-                // Selecting does not scroll: a row far outside the
-                // viewport has no delegate yet, so the delegate's own
-                // centering cannot fire either. Pull the row in first;
-                // its delegate then finishes the centering once it exists.
-                directoryTree.positionViewAtRow(candidate, TableView.Contain)
-                // The delegate centers the pane; selection order matters, so
-                // the flag is only cleared after it has fired.
+                root.treeSelectedPaths = [path]
+                root.treeSelectionAnchorRow = candidate
+                // Wait until directoryTree is laid out (e.g. if sidebar or
+                // Files section was just shown) before finalizing the scroll.
+                if (directoryTree.height <= 0) {
+                    root.showSelectAttempts += 1
+                    if (root.showSelectAttempts >= 40) {
+                        showSelectTimer.stop()
+                        root.pendingShowPath = ""
+                    }
+                    return
+                }
+                directoryTree.positionViewAtRow(candidate, TableView.AlignVCenter)
+                root.pendingShowPath = ""
                 showSelectTimer.stop()
                 return
             }
@@ -1860,8 +1894,8 @@ ApplicationWindow {
             Label {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
-                visible: root.footer.trackSubtitle.length > 0
-                text: root.footer.trackSubtitle
+                visible: root.footer && root.footer.trackSubtitle && root.footer.trackSubtitle.length > 0
+                text: root.footer && root.footer.trackSubtitle ? root.footer.trackSubtitle : ""
                 color: root.palette.placeholderText
                 font.pixelSize: 11
                 elide: Text.ElideRight
@@ -3459,11 +3493,6 @@ ApplicationWindow {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
-                    // What Kog is doing in the background, on a click.
-                    BackgroundActivity {
-                        app: appController
-                        colors: root.palette
-                    }
                     Label {
                         id: buildStampLabel
                         objectName: "buildStampFooter"
@@ -3551,15 +3580,25 @@ ApplicationWindow {
                     }
                 }
 
-                Label {
+                RowLayout {
                     Layout.fillWidth: true
-                    horizontalAlignment: Text.AlignRight
-                    text: {
-                        return root.footer.transientStatus ? appController.status : ""
+                    spacing: 5
+
+                    Item { Layout.fillWidth: true }
+                    // What Kog is doing in the background, on a click.
+                    BackgroundActivity {
+                        Layout.alignment: Qt.AlignVCenter
+                        app: appController
+                        colors: root.palette
                     }
-                    font.pixelSize: 10
-                    color: root.palette.placeholderText
-                    elide: Text.ElideRight
+                    Label {
+                        Layout.alignment: Qt.AlignVCenter
+                        visible: root.footer.transientStatus && (appController.status || "").length > 0
+                        text: root.footer.transientStatus ? appController.status : ""
+                        font.pixelSize: 10
+                        color: root.palette.placeholderText
+                        elide: Text.ElideRight
+                    }
                 }
             }
         }
@@ -4065,11 +4104,15 @@ ApplicationWindow {
                         onSelectedChanged: maybeRevealScroll()
                         Component.onCompleted: maybeRevealScroll()
                         function maybeRevealScroll() {
-                            if (!revealTarget)
+                            if (!revealTarget || directoryTree.height <= 0)
                                 return
-                            const center = mapToItem(directoryTree, 0, height / 2).y
-                            directoryTree.contentY +=
-                                center - directoryTree.height / 2
+                            const maxY = Math.max(0,
+                                directoryTree.contentHeight - directoryTree.height)
+                            const targetY = Math.max(0, Math.min(maxY,
+                                row * directoryTree.rowPitch
+                                    + directoryTree.rowPitch / 2
+                                    - directoryTree.height / 2))
+                            directoryTree.contentY = targetY
                             root.pendingShowPath = ""
                         }
                         width: Math.max(0,

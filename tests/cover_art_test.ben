@@ -1,0 +1,108 @@
+## Unit Tests for Kog Cover Art Rejection, Caching, Game Matching & URL/Candidate Parsing
+import env
+import fs
+import json
+import cover_art
+
+def _sample_jpeg tag:i64 -> Array[u8]
+  [255 as u8, 216 as u8, 255 as u8, 224 as u8, 0 as u8, 16 as u8, tag as u8]
+
+def _sample_png tag:i64 -> Array[u8]
+  [137 as u8, 80 as u8, 78 as u8, 71 as u8, 13 as u8, 10 as u8, 26 as u8, 10 as u8, tag as u8]
+
+test "cover_art sniff, hash, reject, unreject, and store_cache"
+  tmp_root = "/tmp/kog_cover_art_unit_test_${os_monotonic_ms ()}"
+  covers_dir = "${tmp_root}/covers"
+  _ = fs.mkdir_p covers_dir
+  jpg1 = _sample_jpeg 1
+  jpg2 = _sample_jpeg 2
+  png1 = _sample_png 9
+  bad: Array[u8] = [60 as u8, 104 as u8, 116 as u8, 109 as u8, 108 as u8]
+
+  assert_eq (cover_art.sniff_image_kind_u8 jpg1) "jpg"
+  assert_eq (cover_art.sniff_image_kind_u8 png1) "png"
+  assert_eq (cover_art.sniff_image_kind_u8 bad) ""
+  assert_eq (cover_art.store_cache covers_dir "bad" bad) ""
+
+  stored1 = cover_art.store_cache covers_dir "album-k" jpg1
+  assert (not stored1.is_empty)
+  assert (fs.path_exists stored1)
+  assert (not (cover_art.is_rejected covers_dir jpg1))
+
+  ## Rejecting deletes cached copy and blocks re-storing identical bytes
+  assert (cover_art.reject_cached_cover covers_dir stored1)
+  assert (not (fs.path_exists stored1))
+  assert (cover_art.is_rejected covers_dir jpg1)
+  assert_eq (cover_art.store_cache covers_dir "album-k" jpg1) ""
+
+  ## Different cover bytes are still accepted
+  stored2 = cover_art.store_cache covers_dir "album-k" jpg2
+  assert (not stored2.is_empty)
+  assert (fs.path_exists stored2)
+
+  ## Unrejecting allows the original bytes again (manual choose_cover)
+  cover_art.unreject_cover covers_dir jpg1
+  assert (not (cover_art.is_rejected covers_dir jpg1))
+  stored1_again = cover_art.store_cache covers_dir "album-k2" jpg1
+  assert (not stored1_again.is_empty)
+
+  _ = fs.remove_dir_all tmp_root
+
+test "reject_cached_cover never deletes user folder art outside cache dir"
+  tmp_root = "/tmp/kog_cover_art_sibling_test_${os_monotonic_ms ()}"
+  covers_dir = "${tmp_root}/cache/kog/covers"
+  album_dir = "${tmp_root}/music/My Album"
+  _ = fs.mkdir_p covers_dir
+  _ = fs.mkdir_p album_dir
+  sib_cover = "${album_dir}/cover.jpg"
+  track_file = "${album_dir}/01.mp3"
+  jpg1 = _sample_jpeg 42
+  _ = fs.write_bytes sib_cover jpg1
+  _ = fs.write_text track_file ""
+
+  env.set_env "XDG_CACHE_HOME" "${tmp_root}/cache"
+  env.set_env "KOG_DATA_DIR" "${tmp_root}/data"
+  cover_art.reset_caches ()
+
+  resolved1 = cover_art.resolve_cover_path track_file "Artist" "My Album" false
+  assert_eq resolved1 sib_cover
+
+  ## Reject the sibling cover: must keep the user's file on disk, but stop returning it
+  assert (cover_art.reject_cached_cover covers_dir sib_cover)
+  assert (fs.path_exists sib_cover)
+  cover_art.invalidate_mem_caches ()
+  resolved2 = cover_art.resolve_cover_path track_file "Artist" "My Album" false
+  assert_eq resolved2 ""
+
+  _ = fs.remove_dir_all tmp_root
+
+test "url_encode, file_url_to_path, game platforms, and Libretro box art matching"
+  assert_eq (cover_art.file_url_to_path "file:///tmp/My%20Album/cover%231.jpg") "/tmp/My Album/cover#1.jpg"
+  assert_eq (cover_art.album_lookup_name "Super Mario Galaxy (Disc 2)") "Super Mario Galaxy"
+  assert_eq (cover_art.album_lookup_name "Album [CD 1]") "Album"
+  assert_eq (cover_art.without_tag_groups "Metroid (1986-08)(Nintendo R&D1)(Nintendo)") "Metroid"
+  assert_eq (cover_art.game_title_words "The Legend of Zelda") "legend of zelda"
+  assert_eq (cover_art.game_title_words "Ultima V") "ultima 5"
+
+  nes_plats = cover_art.game_platforms "/music/Metroid/01.nsf"
+  assert_eq nes_plats.length 1
+  assert_eq nes_plats[0] "Nintendo - Nintendo Entertainment System"
+  assert_eq (cover_art.game_platforms "/music/song.mp3").length 0
+
+  urls = cover_art.game_box_art_urls "Metroid (1986-08)(Nintendo)" nes_plats
+  assert (urls.length >= 6)
+  assert_eq urls[1] "https://thumbnails.libretro.com/Nintendo%20-%20Nintendo%20Entertainment%20System/Named_Boxarts/Metroid%20%28USA%29.png"
+
+  html = "<li><a href=\"/Nintendo/\">Parent</a></li><li><a href=\"Vs.%20Super%20Mario%20Bros.%20(1986)(Nintendo)%5bb2%5d.png\">x</a></li><li><a href=\"Vs.%20Super%20Mario%20Bros.%20(1986)(Nintendo).png\">x</a></li>"
+  names = cover_art.parse_box_art_index html
+  assert_eq names.length 2
+  matches = cover_art.box_art_matches "VS. Super Mario Bros" names 4
+  assert_eq matches.length 2
+  assert_eq matches[0] "Vs. Super Mario Bros. (1986)(Nintendo)"
+
+  assert (cover_art.titles_match "Fumihito Kasatani" "Alisia Dragoon" "Alisia Dragoon" "Kasatani")
+  assert (not (cover_art.titles_match "" "Alisia Dragoon" "Alinia" "Some Artist"))
+  assert_eq (cover_art.ddg_token "<script>vqd=\"4-123abc\";</script>") "4-123abc"
+  ddg_imgs = cover_art.parse_ddg_images "{\"results\":[{\"title\":\"Box\",\"image\":\"https://media.example/a.jpg\"},{\"title\":\"bad\",\"image\":\"javascript:1\"}]}"
+  assert_eq ddg_imgs.length 1
+  assert (ddg_imgs[0].1.starts_with "https://external-content.duckduckgo.com/iu/?u=")

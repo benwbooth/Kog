@@ -21,8 +21,8 @@ Item {
     readonly property bool listening: (status.embed_at || 0) > now - 20000
     readonly property bool busy: crawling || listening || refreshing
 
-    implicitWidth: 18
-    implicitHeight: 18
+    implicitWidth: 14
+    implicitHeight: 14
 
     function number(value) {
         return Number(value || 0).toLocaleString(Qt.locale(), "f", 0)
@@ -89,14 +89,21 @@ Item {
     }
 
     Rectangle {
+        anchors.fill: parent
+        radius: height / 2
+        color: (hover.hovered || panel.opened) ? activity.colors.button : "transparent"
+        Behavior on color { ColorAnimation { duration: 120 } }
+    }
+
+    Rectangle {
         id: dot
         anchors.centerIn: parent
-        width: 8
-        height: 8
-        radius: 4
+        width: 7
+        height: 7
+        radius: 3.5
         antialiasing: true
         color: activity.busy ? activity.colors.accent : activity.colors.placeholderText
-        opacity: activity.busy ? 1 : 0.45
+        opacity: activity.busy ? 1 : (hover.hovered ? 0.8 : 0.45)
         Behavior on color { ColorAnimation { duration: 250 } }
         SequentialAnimation on scale {
             running: activity.busy

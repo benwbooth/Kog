@@ -50,9 +50,17 @@ struct LibraryStore
   db: Db
   read_only_real_db: bool
 
+def is_archive_ext name:String -> bool
+  low = name.to_ascii_lower
+  exts = [".zip", ".7z", ".rar", ".rsn", ".tar", ".tgz", ".gz", ".bz2", ".xz"]
+  for e in exts
+    if low.ends_with e
+      return true
+  false
+
 def is_audio_ext name:String -> bool
   low = name.to_ascii_lower
-  exts = [".vgm", ".vgz", ".spc", ".nsf", ".nsfe", ".sid", ".psid", ".rsid", ".gym", ".hes", ".kss", ".ay", ".gbs", ".sap", ".sndh", ".ym", ".org", ".mid", ".midi", ".rmi", ".mod", ".xm", ".it", ".s3m", ".mptm", ".fur", ".ahx", ".hvl", ".psf", ".minipsf", ".psf2", ".minipsf2", ".usf", ".miniusf", ".gsf", ".minigsf", ".2sf", ".mini2sf", ".ncsf", ".minincsf", ".dsf", ".minidsf", ".ssf", ".minissf", ".qsf", ".miniqsf", ".mp3", ".flac", ".ogg", ".opus", ".wav", ".aif", ".aiff", ".m4a", ".aac", ".cue", ".m3u"]
+  exts = [".vgm", ".vgz", ".spc", ".nsf", ".nsfe", ".sid", ".psid", ".rsid", ".gym", ".hes", ".kss", ".ay", ".gbs", ".sap", ".sndh", ".ym", ".org", ".mid", ".midi", ".rmi", ".mod", ".xm", ".it", ".s3m", ".mptm", ".fur", ".ahx", ".hvl", ".stm", ".669", ".med", ".okt", ".mtm", ".ult", ".psm", ".umx", ".amf", ".far", ".dmf", ".mo3", ".psf", ".minipsf", ".psf1", ".minipsf1", ".psf2", ".minipsf2", ".usf", ".miniusf", ".gsf", ".minigsf", ".2sf", ".mini2sf", ".3sf", ".mini3sf", ".ncsf", ".minincsf", ".dsf", ".minidsf", ".ssf", ".minissf", ".qsf", ".miniqsf", ".adx", ".brstm", ".bcstm", ".bfstm", ".s98", ".mdx", ".sc68", ".vtx", ".pt3", ".mp3", ".flac", ".ogg", ".oga", ".opus", ".wav", ".aif", ".aiff", ".m4a", ".m4b", ".aac", ".wma", ".wv", ".ape", ".mpc", ".tta", ".alac", ".dff", ".weba", ".webm", ".mka", ".ac3", ".dts", ".caf", ".cue", ".m3u", ".m3u8", ".pls"]
   for e in exts
     if low.ends_with e
       return true
@@ -111,7 +119,7 @@ def codec_for_path path:String -> String
   low = target.to_ascii_lower
   if low.ends_with ".vgm" or low.ends_with ".vgz"
     return "VGM"
-  elif low.ends_with ".spc"
+  elif low.ends_with ".spc" or low.ends_with ".rsn"
     return "SPC"
   elif low.ends_with ".nsf" or low.ends_with ".nsfe"
     return "NSF"
@@ -141,7 +149,7 @@ def codec_for_path path:String -> String
     return "FUR"
   elif low.ends_with ".ahx" or low.ends_with ".hvl"
     return "HVL"
-  elif low.ends_with ".2sf" or low.ends_with ".mini2sf" or low.ends_with ".ncsf" or low.ends_with ".minincsf"
+  elif low.ends_with ".2sf" or low.ends_with ".mini2sf" or low.ends_with ".3sf" or low.ends_with ".mini3sf" or low.ends_with ".ncsf" or low.ends_with ".minincsf"
     return "2SF"
   elif low.ends_with ".gsf" or low.ends_with ".minigsf"
     return "GSF"
@@ -1040,7 +1048,7 @@ def _sort_strings inout arr:Array[String] -> ()
     width = width * 2
 
 def _scan_dir_rec dir:String q:String expanded_dirs:Array[String] depth:i64 inout visited:Dict[String, bool] inout out:Array[DirEntry] -> ()
-  if depth > 10 or out.length >= 4000
+  if depth > 20 or out.length >= 100000
     return ()
   if visited.contains dir or not (fs.path_exists dir)
     return ()
@@ -1056,13 +1064,13 @@ def _scan_dir_rec dir:String q:String expanded_dirs:Array[String] depth:i64 inou
     full = "$dir/$n"
     if fs_is_dir full
       dirs.push n
-    elif is_audio_ext n
+    elif (is_audio_ext n) or (is_archive_ext n)
       files.push n
   _sort_strings dirs
   _sort_strings files
   mut cnt: i64 = 0
   for d in dirs
-    if cnt >= 500 or out.length >= 4000
+    if cnt >= 50000 or out.length >= 100000
       break
     full = "$dir/$d"
     mut exp = false
@@ -1072,10 +1080,10 @@ def _scan_dir_rec dir:String q:String expanded_dirs:Array[String] depth:i64 inou
         break
     out.push (DirEntry { name: d, path: full, is_dir: true, depth: depth, expanded: exp })
     cnt += 1
-    if exp and depth < 10
+    if exp and depth < 20
       _scan_dir_rec full "" expanded_dirs (depth + 1) visited out
   for f in files
-    if cnt >= 500 or out.length >= 4000
+    if cnt >= 50000 or out.length >= 100000
       break
     out.push (DirEntry { name: f, path: "$dir/$f", is_dir: false, depth: depth, expanded: false })
     cnt += 1

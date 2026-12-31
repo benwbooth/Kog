@@ -104,7 +104,8 @@ def group_album_items albums:Array[String] album_artists:Array[String] artists:A
       row += 1
       continue
 
-    key = "${alb.to_ascii_lower}|${aa.to_ascii_lower}"
+    sep = str_from_byte 1
+    key = "${alb.to_ascii_lower}${sep}${aa.to_ascii_lower}"
     mut found: i64 = -1
     mut gi: i64 = 0
     while gi < group_keys.length

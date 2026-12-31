@@ -1,0 +1,945 @@
+## End-to-end GUI regression test for single-click-to-open-album across ALL 6 Kog surfaces:
+##   1. List view (`PlaylistRow` Album column vs empty whitespace / Title column)
+##   2. Rows view (`PlaylistCardRow` album name vs Title)
+##   3. HomeView (`kind === "album"` card opens LibraryAlbumPage directly; `kind === "mix"` opens mix tab)
+##   4. Cover Grid (Play Queue multi-track & 1-track album open inline `albumList`; Mix tab opens `LibraryAlbumPage`; play button toggles playback without opening)
+##   5. Cover Flow (`flowSongs` album name opens `LibraryAlbumPage`; side cover click centres it)
+##   6. Now Playing cover & subtitle open `LibraryAlbumPage`
+##
+## Build & run:
+##   ben lang build /home/ben/src/Kog/tests/album_click_test.ben -o /tmp/kog_album_click_test
+##   BEN_NO_CRASH_UI=1 KOG_BIN=~/.local/bin/kog /tmp/kog_album_click_test
+
+import env
+import fs
+import image
+import json
+import path
+import process
+import sqlite
+import string
+
+def REPO_DIR -> String = "/home/ben/src/Kog"
+
+struct CmdResult
+  rc: i64
+  stdout: String
+  stderr: String
+
+struct Point
+  found: bool
+  x: i64
+  y: i64
+
+struct Box
+  found: bool
+  x: i64
+  y: i64
+  w: i64
+  h: i64
+
+struct TestRunner
+  passed: i64
+  failed: i64
+  total: i64
+
+def round_f64 v:f64 -> i64
+  if v >= 0.0
+    return (v + 0.5) as i64
+  (v - 0.5) as i64
+
+def expand_home raw:String -> String
+  if raw == "~"
+    return env.get_env_or "HOME" "/tmp"
+  if raw.starts_with "~/"
+    home = env.get_env_or "HOME" "/tmp"
+    return "$home/${raw[2:]}"
+  raw
+
+def resolve_binary -> String
+  ov = env.get_env_or "KOG_BIN" ""
+  if not ov.is_empty
+    ex = expand_home ov
+    if (path.new ex).is_file
+      return ex
+  home = env.get_env_or "HOME" "/tmp"
+  loc = "$home/.local/bin/kog"
+  if (path.new loc).is_file
+    return loc
+  repo_bin = "${REPO_DIR}/out/kog"
+  if (path.new repo_bin).is_file
+    return repo_bin
+  ""
+
+def record inout tr:TestRunner name:String ok:bool detail:String -> ()
+  tr.total += 1
+  if ok
+    tr.passed += 1
+  else
+    tr.failed += 1
+  tag = if ok then "PASS" else "FAIL"
+  print "  [$tag] $name: $detail"
+
+def write_u32_le inout buf:Array[u8] v:i64 -> ()
+  buf.push ((v & 255) as u8)
+  buf.push (((v >> 8) & 255) as u8)
+  buf.push (((v >> 16) & 255) as u8)
+  buf.push (((v >> 24) & 255) as u8)
+
+def write_u16_le inout buf:Array[u8] v:i64 -> ()
+  buf.push ((v & 255) as u8)
+  buf.push (((v >> 8) & 255) as u8)
+
+def write_test_wav file_path:String seconds:i64 -> bool
+  sr: i64 = 8000
+  nsamples = sr * seconds
+  data_bytes = nsamples * 2
+  mut buf: Array[u8] = []
+  for b in [82, 73, 70, 70]
+    buf.push (b as u8)
+  write_u32_le buf (36 + data_bytes)
+  for b in [87, 65, 86, 69, 102, 109, 116, 32]
+    buf.push (b as u8)
+  write_u32_le buf 16
+  write_u16_le buf 1
+  write_u16_le buf 1
+  write_u32_le buf sr
+  write_u32_le buf (sr * 2)
+  write_u16_le buf 2
+  write_u16_le buf 16
+  for b in [100, 97, 116, 97]
+    buf.push (b as u8)
+  write_u32_le buf data_bytes
+  mut i: i64 = 0
+  while i < nsamples
+    s = if (i % 18) < 9 then 1200 else -1200
+    write_u16_le buf (s & 65535)
+    i += 1
+  match fs.write_bytes file_path buf
+    Ok(_) -> true
+    Err(_) -> false
+
+def write_solid_cover_jpg file_path:String r:u8 g:u8 b:u8 -> bool
+  mut px: Array[u8] = []
+  mut i: i64 = 0
+  while i < 96 * 96
+    px.push r
+    px.push g
+    px.push b
+    i += 1
+  img = image.RgbImage { width_val: 96, height_val: 96, data: px }
+  mut cur = fs.Cursor.new []
+  enc = image.JpegEncoder.new_with_quality cur 92
+  match enc.encode_image img
+    Ok(_) ->
+      match fs.write_bytes file_path enc.out_buf
+        Ok(_) -> true
+        Err(_) -> false
+    Err(_) -> false
+
+def prepare_isolated_dirs td:String -> ()
+  for sub in ["cfg", "data", "cache", "state", "out", "crashes", "logs", "home/Music"]
+    _ = fs.mkdir_p "$td/$sub"
+
+def run_isolated binary:String td:String script_path:String out_dir:String data_dir:String timeout_sec:i64 -> CmdResult
+  prepare_isolated_dirs td
+  stdout_log = "$td/logs/stdout.txt"
+  stderr_log = "$td/logs/stderr.txt"
+  _ = fs.remove_file stdout_log
+  _ = fs.remove_file stderr_log
+  d = str_from_byte 36
+  sh_cmd = "out=\"${d}1\"; err=\"${d}2\"; shift 2; exec \"${d}@\" </dev/null >\"${d}out\" 2>\"${d}err\""
+  mut c = process.Command.new "sh"
+  _ = c.arg "-c"
+  _ = c.arg sh_cmd
+  _ = c.arg "_"
+  _ = c.arg stdout_log
+  _ = c.arg stderr_log
+  _ = c.arg "timeout"
+  _ = c.arg "-k"
+  _ = c.arg "2"
+  _ = c.arg "$timeout_sec"
+  _ = c.arg binary
+  for drop_k in ["BENUI_SCREENSHOT", "BENUI_TEST_SCALE", "UIPROBE_SCRIPT", "UIPROBE_OUT", "KOG_DATA_DIR", "KOG_NO_AUDIO"]
+    _ = c.env_remove drop_k
+  _ = c.env "HOME" "$td/home"
+  _ = c.env "XDG_CONFIG_HOME" "$td/cfg"
+  _ = c.env "XDG_DATA_HOME" "$td/data"
+  _ = c.env "XDG_CACHE_HOME" "$td/cache"
+  _ = c.env "XDG_STATE_HOME" "$td/state"
+  _ = c.env "BEN_NO_CRASH_UI" "1"
+  _ = c.env "BEN_CRASH_DIR" "$td/crashes"
+  _ = c.env "KOG_NO_AUDIO" "1"
+  _ = c.env "DBUS_SESSION_BUS_ADDRESS" ""
+  _ = c.env "BENUI_MULTI_INSTANCE" "1"
+  _ = c.env "KOG_DATA_DIR" data_dir
+  _ = c.env "UIPROBE_SCRIPT" script_path
+  _ = c.env "UIPROBE_OUT" out_dir
+  res = c.status
+  out_txt = (fs.read_text stdout_log) ?? ""
+  err_txt = (fs.read_text stderr_log) ?? ""
+  match res
+    Ok(st) -> CmdResult { rc: (st.code ?? -1) as i64, stdout: out_txt, stderr: err_txt }
+    Err(e) -> CmdResult { rc: -1, stdout: out_txt, stderr: "$err_txt\n$e" }
+
+def list_crash_files crash_dir:String -> Array[String]
+  mut out: Array[String] = []
+  if not (fs.path_exists crash_dir)
+    return out
+  for name in (fs.list_dir crash_dir)
+    if (path.new "$crash_dir/$name").is_file
+      out.push name
+  out
+
+def load_json_file file_path:String -> Option[json.Json]
+  if not (path.new file_path).is_file
+    return None
+  raw = (fs.read_text file_path) ?? ""
+  if raw.is_empty
+    return None
+  parsed = json.parse raw
+  if not parsed.found
+    return None
+  Some parsed
+
+def clickable_by_label clicks:json.Json label:String -> Point
+  for c in clicks.items
+    if (c.s "label") == label
+      return Point { found: true, x: c.i "x", y: c.i "y" }
+  Point { found: false, x: 0, y: 0 }
+
+def rightmost_clickable_by_suffix clicks:json.Json suffix:String -> Point
+  mut best = Point { found: false, x: -1000000, y: 0 }
+  for c in clicks.items
+    if (c.s "path").ends_with suffix
+      cx = c.i "x"
+      if (not best.found) or cx > best.x
+        best = Point { found: true, x: cx, y: c.i "y" }
+  best
+
+def find_nodes_by_id_rec node:json.Json target_id:String inout out:Array[json.Json] -> ()
+  if not node.is_object
+    return ()
+  if (node.s "id") == target_id
+    out.push node
+  for child in (node.arr "c")
+    find_nodes_by_id_rec child target_id out
+
+def find_node_by_id dump:json.Json target_id:String -> Option[json.Json]
+  for win in dump.items
+    root = win.g "root"
+    if root.is_object
+      mut ns: Array[json.Json] = []
+      find_nodes_by_id_rec root target_id ns
+      if not ns.is_empty
+        return Some ns[0]
+  None
+
+def find_nodes_by_type_rec node:json.Json target_t:String inout out:Array[json.Json] -> ()
+  if not node.is_object
+    return ()
+  if (node.s "t") == target_t
+    out.push node
+  for child in (node.arr "c")
+    find_nodes_by_type_rec child target_t out
+
+def find_node_by_type dump:json.Json target_t:String -> Option[json.Json]
+  for win in dump.items
+    root = win.g "root"
+    if root.is_object
+      mut ns: Array[json.Json] = []
+      find_nodes_by_type_rec root target_t ns
+      if not ns.is_empty
+        return Some ns[0]
+  None
+
+def find_visible_node_by_id dump:json.Json target_id:String -> Option[json.Json]
+  for win in dump.items
+    root = win.g "root"
+    if root.is_object
+      mut ns: Array[json.Json] = []
+      find_nodes_by_id_rec root target_id ns
+      for n in ns
+        if (n.f "w") > 1.0 and (n.f "h") > 1.0
+          return Some n
+  None
+
+def collect_texts_rec node:json.Json inout out:Array[String] -> ()
+  if not node.is_object
+    return ()
+  t = node.s "text"
+  if not t.is_empty
+    out.push t
+  for child in (node.arr "c")
+    collect_texts_rec child out
+
+def visible_texts_in node:json.Json -> Array[String]
+  mut out: Array[String] = []
+  collect_texts_rec node out
+  out
+
+def has_text texts:Array[String] needle:String -> bool
+  for t in texts
+    if t == needle or (t.contains needle)
+      return true
+  false
+
+def find_visible_text_box_rec node:json.Json needle:String exact:bool min_y:f64 max_y:f64 inout out:Array[json.Json] -> ()
+  if not node.is_object
+    return ()
+  t = (node.s "text").trim
+  matched = if exact then (t == needle) else (t.contains needle)
+  y = node.f "y"
+  w = node.f "w"
+  h = node.f "h"
+  if matched and w > 2.0 and h > 2.0 and y >= min_y and y <= max_y
+    out.push node
+  for child in (node.arr "c")
+    find_visible_text_box_rec child needle exact min_y max_y out
+
+def find_text_box_in node:json.Json needle:String exact:bool min_y:f64 max_y:f64 -> Box
+  mut ms: Array[json.Json] = []
+  find_visible_text_box_rec node needle exact min_y max_y ms
+  if not ms.is_empty
+    n = ms[0]
+    return Box { found: true, x: round_f64 (n.f "x"), y: round_f64 (n.f "y"), w: round_f64 (n.f "w"), h: round_f64 (n.f "h") }
+  Box { found: false, x: 0, y: 0, w: 0, h: 0 }
+
+def find_text_box dump:json.Json needle:String exact:bool min_y:f64 max_y:f64 -> Box
+  for win in dump.items
+    root = win.g "root"
+    if root.is_object
+      b = find_text_box_in root needle exact min_y max_y
+      if b.found
+        return b
+  Box { found: false, x: 0, y: 0, w: 0, h: 0 }
+
+def find_id_text_box_rec node:json.Json target_id:String needle:String inout out:Array[json.Json] -> ()
+  if not node.is_object
+    return ()
+  if (node.s "id") == target_id and (node.s "text").trim == needle and (node.f "w") > 2.0 and (node.f "h") > 2.0
+    out.push node
+  for child in (node.arr "c")
+    find_id_text_box_rec child target_id needle out
+
+def find_id_text_box dump:json.Json target_id:String needle:String -> Box
+  for win in dump.items
+    root = win.g "root"
+    if root.is_object
+      mut ms: Array[json.Json] = []
+      find_id_text_box_rec root target_id needle ms
+      if not ms.is_empty
+        n = ms[0]
+        return Box { found: true, x: round_f64 (n.f "x"), y: round_f64 (n.f "y"), w: round_f64 (n.f "w"), h: round_f64 (n.f "h") }
+  Box { found: false, x: 0, y: 0, w: 0, h: 0 }
+
+def find_text_box_bottom dump:json.Json needle:String exact:bool min_y:f64 max_y:f64 -> Box
+  mut best = Box { found: false, x: 0, y: 0, w: 0, h: 0 }
+  for win in dump.items
+    root = win.g "root"
+    if root.is_object
+      mut ms: Array[json.Json] = []
+      find_visible_text_box_rec root needle exact min_y max_y ms
+      for n in ms
+        ny = round_f64 (n.f "y")
+        if (not best.found) or ny > best.y
+          best = Box { found: true, x: round_f64 (n.f "x"), y: ny, w: round_f64 (n.f "w"), h: round_f64 (n.f "h") }
+  best
+
+def album_page_open_with dump:json.Json album_title:String song_title:String -> (bool, String)
+  pg_opt = find_node_by_type dump "LibraryAlbumPage"
+  if pg_opt.is_none
+    return (false, "LibraryAlbumPage not visible")
+  pg = pg_opt.unwrap
+  txts = visible_texts_in pg
+  has_alb = has_text txts album_title
+  has_song = has_text txts song_title
+  (has_alb and has_song, "visible=true has_album=$has_alb has_song=$has_song")
+
+def album_page_closed dump:json.Json -> bool
+  (find_node_by_type dump "LibraryAlbumPage").is_none
+
+def inline_album_list_open_with dump:json.Json album_title:String song_title:String -> (bool, String)
+  al_opt = find_visible_node_by_id dump "albumList"
+  if al_opt.is_none
+    return (false, "albumList not visible")
+  txts = visible_texts_in al_opt.unwrap
+  has_alb = has_text txts album_title
+  has_song = has_text txts song_title
+  (has_alb and has_song, "visible=true has_album=$has_alb has_song=$has_song")
+
+def seed_test_library td:String data_dir:String -> bool
+  _ = fs.mkdir_p data_dir
+  alb1 = "$td/home/Music/Neon Horizon"
+  alb2 = "$td/home/Music/Starlight Echo Extended Remastered"
+  alb3 = "$td/home/Music/Velvet Drift"
+  alb4 = "$td/home/Music/Live Unplugged"
+  _ = fs.mkdir_p alb1
+  _ = fs.mkdir_p alb2
+  _ = fs.mkdir_p alb3
+  _ = fs.mkdir_p alb4
+
+  w1 = "$alb1/01 Synth Sunrise.wav"
+  w2 = "$alb1/02 Midnight Drive.wav"
+  w3 = "$alb2/01 Orbit Dawn.wav"
+  w4 = "$alb3/01 Drift I.wav"
+  w5 = "$alb3/02 Drift II.wav"
+  w6 = "$alb4/01 Acoustic Intro.wav"
+  ok1 = write_test_wav w1 4
+  ok2 = write_test_wav w2 4
+  ok3 = write_test_wav w3 4
+  ok4 = write_test_wav w4 4
+  ok5 = write_test_wav w5 4
+  ok6 = write_test_wav w6 4
+  c1 = write_solid_cover_jpg "$alb1/cover.jpg" 220 40 180
+  c2 = write_solid_cover_jpg "$alb2/cover.jpg" 40 180 220
+  c3 = write_solid_cover_jpg "$alb3/cover.jpg" 90 140 240
+  c4 = write_solid_cover_jpg "$alb4/cover.jpg" 50 190 110
+  if not (ok1 and ok2 and ok3 and ok4 and ok5 and ok6 and c1 and c2 and c3 and c4)
+    return false
+
+  mut db = sqlite.open "$data_dir/kog.db"
+  if not (sqlite.is_open db)
+    return false
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS playlists (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, position INTEGER NOT NULL);"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS playlist_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, playlist_id INTEGER NOT NULL, position INTEGER NOT NULL, kind TEXT NOT NULL, path TEXT NOT NULL, entry TEXT NOT NULL DEFAULT '', fragment TEXT);"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS stars (locator TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', entry TEXT NOT NULL DEFAULT '', fragment TEXT, starred_at INTEGER NOT NULL DEFAULT 0);"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS plays (id INTEGER PRIMARY KEY AUTOINCREMENT, locator TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', entry TEXT NOT NULL DEFAULT '', fragment TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', artist TEXT NOT NULL DEFAULT '', album TEXT NOT NULL DEFAULT '', codec TEXT NOT NULL DEFAULT '', length_ms INTEGER NOT NULL DEFAULT 0, played_at INTEGER NOT NULL DEFAULT 0);"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS app_state (namespace TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(namespace, key));"
+
+  ## Seed 1 isolated playlist so sidebar never falls back to built-in fallback playlists
+  _ = sqlite.exec db "INSERT INTO playlists (id, name, position) VALUES (1, 'Synthwave Classics', 0);"
+  _ = sqlite.exec db "INSERT INTO playlist_entries (playlist_id, position, kind, path, entry) VALUES (1, 0, 'file', '$w1', '');"
+  _ = sqlite.exec db "INSERT INTO playlist_entries (playlist_id, position, kind, path, entry) VALUES (1, 1, 'file', '$w2', '');"
+
+  ## Seed plays so LibraryAlbumPage resolves full albums cleanly
+  _ = sqlite.exec db "INSERT INTO plays (locator, path, title, artist, album, codec, length_ms, played_at) VALUES ('$w1', '$w1', 'Synth Sunrise', 'Laser Grid', 'Neon Horizon', 'WAV', 4000, 1);"
+  _ = sqlite.exec db "INSERT INTO plays (locator, path, title, artist, album, codec, length_ms, played_at) VALUES ('$w2', '$w2', 'Midnight Drive', 'Laser Grid', 'Neon Horizon', 'WAV', 4000, 2);"
+  _ = sqlite.exec db "INSERT INTO plays (locator, path, title, artist, album, codec, length_ms, played_at) VALUES ('$w3', '$w3', 'Orbit Dawn', 'Nova Pulse', 'Starlight Echo Extended Remastered', 'WAV', 4000, 3);"
+  _ = sqlite.exec db "INSERT INTO plays (locator, path, title, artist, album, codec, length_ms, played_at) VALUES ('$w6', '$w6', 'Acoustic Intro', 'Echo Band', 'Live | Unplugged', 'WAV', 4000, 4);"
+
+  ## Seed active Play Queue session: 2-track short-named album ("Neon Horizon") + 1-track wide-named album ("Starlight Echo Extended Remastered")
+  sess_j = json.from_entries [
+    ("metadata", json.from_array [
+      json.from_entries [("path", json.from_str w1), ("title", json.from_str "Synth Sunrise"), ("artist", json.from_str "Laser Grid"), ("album", json.from_str "Neon Horizon"), ("codec", json.from_str "WAV"), ("duration", json.from_f64 4.0), ("star", json.from_bool false)],
+      json.from_entries [("path", json.from_str w2), ("title", json.from_str "Midnight Drive"), ("artist", json.from_str "Laser Grid"), ("album", json.from_str "Neon Horizon"), ("codec", json.from_str "WAV"), ("duration", json.from_f64 4.0), ("star", json.from_bool false)],
+      json.from_entries [("path", json.from_str w3), ("title", json.from_str "Orbit Dawn"), ("artist", json.from_str "Nova Pulse"), ("album", json.from_str "Starlight Echo Extended Remastered"), ("codec", json.from_str "WAV"), ("duration", json.from_f64 4.0), ("star", json.from_bool false)]
+    ])
+  ]
+  sess_esc = (json.stringify sess_j).replace "'" "''"
+  _ = sqlite.exec db "INSERT OR REPLACE INTO app_state (namespace, key, value) VALUES ('sessions', 'qt:default', '$sess_esc');"
+  _ = sqlite.exec db "INSERT OR REPLACE INTO app_state (namespace, key, value) VALUES ('preferences', 'output-volume', '0.02');"
+  _ = sqlite.exec db "INSERT OR REPLACE INTO app_state (namespace, key, value) VALUES ('preferences', 'playlist-column-layout', 'index,52.00,1;star,29.00,1;status,38.00,1;title,220.00,1;album,200.00,1;artist,160.00,1;length,72.00,1');"
+
+  ## Seed HomeView with an Unplayed Album card (kind === "album") and Daily Mix 1 (kind === "mix", 3 distinct 1-song albums including pipe in title)
+  home_j = json.from_entries [
+    ("sections", json.from_array [
+      json.from_entries [
+        ("title", json.from_str "Unplayed Albums"),
+        ("mixes", json.from_array [
+          json.from_entries [
+            ("id", json.from_str "album-velvet-drift"),
+            ("kind", json.from_str "album"),
+            ("title", json.from_str "Velvet Drift"),
+            ("subtitle", json.from_str "Cobalt Wave · 2 songs"),
+            ("songs", json.from_array [
+              json.from_entries [("kind", json.from_str "file"), ("path", json.from_str w4), ("entry", json.from_str ""), ("title", json.from_str "Drift I"), ("artist", json.from_str "Cobalt Wave"), ("album", json.from_str "Velvet Drift"), ("system", json.from_str "WAV"), ("duration", json.from_i64 4000)],
+              json.from_entries [("kind", json.from_str "file"), ("path", json.from_str w5), ("entry", json.from_str ""), ("title", json.from_str "Drift II"), ("artist", json.from_str "Cobalt Wave"), ("album", json.from_str "Velvet Drift"), ("system", json.from_str "WAV"), ("duration", json.from_i64 4000)]
+            ])
+          ],
+          json.from_entries [
+            ("id", json.from_str "daily-1"),
+            ("kind", json.from_str "mix"),
+            ("title", json.from_str "Daily Mix 1"),
+            ("subtitle", json.from_str "Laser Grid, Cobalt Wave, Echo Band"),
+            ("songs", json.from_array [
+              json.from_entries [("kind", json.from_str "file"), ("path", json.from_str w1), ("entry", json.from_str ""), ("title", json.from_str "Synth Sunrise"), ("artist", json.from_str "Laser Grid"), ("album", json.from_str "Neon Horizon"), ("system", json.from_str "WAV"), ("duration", json.from_i64 4000)],
+              json.from_entries [("kind", json.from_str "file"), ("path", json.from_str w4), ("entry", json.from_str ""), ("title", json.from_str "Drift I"), ("artist", json.from_str "Cobalt Wave"), ("album", json.from_str "Velvet Drift"), ("system", json.from_str "WAV"), ("duration", json.from_i64 4000)],
+              json.from_entries [("kind", json.from_str "file"), ("path", json.from_str w6), ("entry", json.from_str ""), ("title", json.from_str "Acoustic Intro"), ("artist", json.from_str "Echo Band"), ("album", json.from_str "Live | Unplugged"), ("system", json.from_str "WAV"), ("duration", json.from_i64 4000)]
+            ])
+          ]
+        ])
+      ]
+    ])
+  ]
+  home_esc = (json.stringify home_j).replace "'" "''"
+  _ = sqlite.exec db "INSERT OR REPLACE INTO app_state (namespace, key, value) VALUES ('discover', 'home', '$home_esc');"
+  sqlite.close db
+  true
+
+def main_run -> i64
+  binary = resolve_binary
+  if binary.is_empty
+    print "FAIL: Kog binary not found"
+    return 1
+
+  td_res = fs.mkdtemp "kog_album_click_"
+  mut td = ""
+  match td_res
+    Ok(d) -> td = d
+    Err(e) ->
+      print "FAIL: mkdtemp failed: $e"
+      return 1
+
+  print "Kog Single-Click Album E2E Suite — binary: $binary"
+  mut tr = TestRunner { passed: 0, failed: 0, total: 0 }
+  data_dir = "$td/data"
+  out_dir = "$td/out"
+  _ = fs.mkdir_p out_dir
+  keep_shots_dir = env.get_env_or "KOG_ALBUM_SHOT_DIR" ""
+  if not keep_shots_dir.is_empty
+    _ = fs.mkdir_p keep_shots_dir
+
+  if not (seed_test_library td data_dir)
+    print "FAIL: could not seed test library"
+    _ = fs.remove_tree td
+    return 1
+
+  ## Phase 0: Discover toolbar/tab/list/rows/home/grid/flow coordinates dynamically
+  p0_sp = "$td/p0_disc.txt"
+  _ = fs.write_text p0_sp "size 1120 700\nwait 650\nclickables c_list\ndump d_list\nquit\n"
+  r0 = run_isolated binary td p0_sp out_dir data_dir 30
+  c_list_opt = load_json_file "$out_dir/c_list.json"
+  d_list_opt = load_json_file "$out_dir/d_list.json"
+  if r0.rc != 0 or c_list_opt.is_none or d_list_opt.is_none
+    record tr "discover_initial" false "rc=${r0.rc}"
+    _ = fs.remove_tree td
+    return 1
+
+  c_list = c_list_opt.unwrap
+  d_list = d_list_opt.unwrap
+  btn_list = clickable_by_label c_list "Show as List"
+  btn_rows = clickable_by_label c_list "Show as Rows"
+  btn_grid = clickable_by_label c_list "Show as Cover Grid"
+  btn_flow = clickable_by_label c_list "Show as Cover Flow"
+  tab_home = clickable_by_label c_list "Home"
+  tab_queue = clickable_by_label c_list "Play Queue"
+  btn_play = clickable_by_label c_list "▶"
+  mut btn_stop = clickable_by_label c_list "■"
+  if (not btn_stop.found) and btn_play.found
+    btn_stop = Point { found: true, x: btn_play.x + 39, y: btn_play.y }
+
+  ## Find List View cells: "Synth Sunrise" (title) and "Neon Horizon" (album), plus playlist search field
+  box_list_title = find_text_box d_list "Synth Sunrise" true 60.0 500.0
+  box_list_album = find_text_box d_list "Neon Horizon" true 60.0 500.0
+  pl_search_tf = rightmost_clickable_by_suffix c_list "TextField#control"
+
+  ## Verify isolated sidebar (seeded Synthwave Classics present, fallback Arcade Classics absent)
+  has_seeded_pl = (find_text_box d_list "Synthwave Classics" true 250.0 650.0).found
+  has_fallback_pl = (find_text_box d_list "Arcade Classics" true 250.0 650.0).found
+  record tr "isolated_sidebar_playlists" (has_seeded_pl and (not has_fallback_pl)) "seeded=$has_seeded_pl fallback_absent=${not has_fallback_pl}"
+
+  if not (btn_list.found and btn_rows.found and btn_grid.found and btn_flow.found and tab_home.found and tab_queue.found and btn_play.found and box_list_title.found and box_list_album.found and pl_search_tf.found)
+    record tr "discover_coords" false "list=${btn_list.found} rows=${btn_rows.found} grid=${btn_grid.found} flow=${btn_flow.found} home=${tab_home.found} queue=${tab_queue.found} play=${btn_play.found} title=${box_list_title.found} album=${box_list_album.found} search=${pl_search_tf.found}"
+    _ = fs.remove_tree td
+    return 1
+
+  sf_x = pl_search_tf.x
+  sf_y = pl_search_tf.y
+
+  ## Phase 1: Test Surface 1 (List View incl. right-click) + discover Rows/Home/Grid/Flow geometry
+  list_title_x = box_list_title.x + 30
+  list_title_y = box_list_title.y + box_list_title.h / 2
+  list_alb_x = box_list_album.x + 28
+  list_alb_y = box_list_album.y + box_list_album.h / 2
+  list_alb_ws_x = box_list_album.x + box_list_album.w - 14
+
+  p1_lines: Array[String] = [
+    "size 1120 700",
+    "wait 600",
+    "click $list_title_x $list_title_y",
+    "wait 200",
+    "dump s1_after_title_click",
+    "click $list_alb_ws_x $list_alb_y",
+    "wait 200",
+    "dump s1_after_ws_click",
+    "rclick $list_alb_x $list_alb_y",
+    "wait 200",
+    "dump s1_after_rclick",
+    "key Escape",
+    "wait 150",
+    "move $list_alb_x $list_alb_y",
+    "wait 150",
+    "shot s1_list_hover_underline",
+    "click $list_alb_x $list_alb_y",
+    "wait 350",
+    "dump s1_list_album_open",
+    "shot s1_list_album_open",
+    "key Escape",
+    "wait 200",
+    "dump s1_list_album_closed",
+    "click ${btn_rows.x} ${btn_rows.y}",
+    "wait 400",
+    "dump d_rows",
+    "click ${tab_home.x} ${tab_home.y}",
+    "wait 500",
+    "dump d_home",
+    "shot s3_home",
+    "click ${tab_queue.x} ${tab_queue.y}",
+    "wait 300",
+    "click ${btn_grid.x} ${btn_grid.y}",
+    "wait 450",
+    "dump d_grid",
+    "click ${btn_flow.x} ${btn_flow.y}",
+    "wait 500",
+    "dump d_flow",
+    "shot s5_cover_flow",
+    "click ${btn_list.x} ${btn_list.y}",
+    "wait 250",
+    "quit"
+  ]
+  p1_sp = "$td/p1_list_and_disc.txt"
+  _ = fs.write_text p1_sp ((p1_lines.join "\n") + "\n")
+  r1 = run_isolated binary td p1_sp out_dir data_dir 45
+  c1 = list_crash_files "$td/crashes"
+
+  ## Verify Surface 1 (List View: title/ws/right-click do not open, left-click album opens, Escape closes)
+  mut s1_ok = false
+  mut s1_det = "missing dumps"
+  if let Some(d_t) = load_json_file "$out_dir/s1_after_title_click.json"
+    if let Some(d_w) = load_json_file "$out_dir/s1_after_ws_click.json"
+      if let Some(d_r) = load_json_file "$out_dir/s1_after_rclick.json"
+        if let Some(d_o) = load_json_file "$out_dir/s1_list_album_open.json"
+          if let Some(d_c) = load_json_file "$out_dir/s1_list_album_closed.json"
+            t_closed = album_page_closed d_t
+            w_closed = album_page_closed d_w
+            r_closed = album_page_closed d_r
+            op = album_page_open_with d_o "Neon Horizon" "Midnight Drive"
+            c_closed = album_page_closed d_c
+            s1_ok = r1.rc == 0 and c1.is_empty and t_closed and w_closed and r_closed and op.0 and c_closed
+            s1_det = "title_no_open=$t_closed ws_no_open=$w_closed rclick_no_open=$r_closed open=(${op.1}) esc_closed=$c_closed"
+  record tr "surface1_list_view_album_click" s1_ok s1_det
+
+  ## Extract discovered coordinates for Surfaces 2, 3, 4, 5
+  d_rows_opt = load_json_file "$out_dir/d_rows.json"
+  d_home_opt = load_json_file "$out_dir/d_home.json"
+  d_grid_opt = load_json_file "$out_dir/d_grid.json"
+  d_flow_opt = load_json_file "$out_dir/d_flow.json"
+  if d_rows_opt.is_none or d_home_opt.is_none or d_grid_opt.is_none or d_flow_opt.is_none
+    record tr "discover_other_surfaces" false "missing surface dumps"
+    _ = fs.remove_tree td
+    return 1
+
+  ## Surface 2 coords (Rows View)
+  box_rows_title = find_text_box d_rows_opt.unwrap "Synth Sunrise" true 60.0 550.0
+  box_rows_detail = find_text_box d_rows_opt.unwrap "Neon Horizon  ·" false 60.0 550.0
+
+  ## Surface 3 coords (HomeView cards — match bottom-most title, i.e. cardTitle below cover)
+  box_home_album = find_text_box_bottom d_home_opt.unwrap "Velvet Drift" true 60.0 600.0
+  box_home_mix = find_text_box_bottom d_home_opt.unwrap "Daily Mix 1" true 60.0 600.0
+
+  ## Surface 4 coords (Cover Grid tiles: Neon Horizon = tile 0, Starlight Echo Extended Remastered = tile 1)
+  box_grid_neon = find_text_box d_grid_opt.unwrap "Neon Horizon" true 60.0 600.0
+  box_grid_star = find_text_box d_grid_opt.unwrap "Starlight Echo Extended Remastered" true 60.0 600.0
+
+  ## Surface 5 coords (Cover Flow: flowSongs detailLabel + side cover)
+  box_flow_pane = find_visible_node_by_id d_flow_opt.unwrap "coverFlow"
+  box_flow_songs_opt = find_visible_node_by_id d_flow_opt.unwrap "flowSongs"
+  mut box_flow_detail = Box { found: false, x: 0, y: 0, w: 0, h: 0 }
+  if let Some(fs_node) = box_flow_songs_opt
+    box_flow_detail = find_text_box_in fs_node "Neon Horizon  ·" false 60.0 650.0
+
+  if not (box_rows_title.found and box_rows_detail.found and box_home_album.found and box_home_mix.found and box_grid_neon.found and box_grid_star.found and box_flow_pane.is_some and box_flow_detail.found)
+    record tr "discover_surface_coords" false "rows_t=${box_rows_title.found} rows_d=${box_rows_detail.found} home_alb=${box_home_album.found} home_mix=${box_home_mix.found} grid_n=${box_grid_neon.found} grid_s=${box_grid_star.found} flow_p=${box_flow_pane.is_some} flow_d=${box_flow_detail.found}"
+    _ = fs.remove_tree td
+    return 1
+
+  ## Phase 2: Exercise Surfaces 2, 3, 4, 5, 6 in one clean run!
+  rows_title_x = box_rows_title.x + 25
+  rows_title_y = box_rows_title.y + 6
+  rows_alb_x = box_rows_detail.x + 25
+  rows_alb_y = box_rows_detail.y + 6
+
+  ## HomeView card cover sits directly above cardTitle (y - 10 is cover bottom; playButton is 44x44 at bottom-right with 10px margin)
+  home_alb_x = box_home_album.x + 60
+  home_alb_y = box_home_album.y - 80
+  home_alb_play_x = box_home_album.x + 172 - 32
+  home_alb_play_y = box_home_album.y - 10 - 32
+  home_mix_x = box_home_mix.x + 60
+  home_mix_y = box_home_mix.y - 80
+
+  ## Cover Grid tiles: art sits directly above titleLabel (coverSize ~160px; play button is bottom-right 48x48 of art)
+  grid_neon_cx = box_grid_neon.x + box_grid_neon.w / 2
+  grid_neon_cy = box_grid_neon.y - 70
+  grid_neon_play_x = box_grid_neon.x + box_grid_neon.w - 22
+  grid_neon_play_y = box_grid_neon.y - 26
+  grid_star_cx = box_grid_star.x + box_grid_star.w / 2
+  grid_star_cy = box_grid_star.y - 70
+  ## Tile 2 in 3-tile Mix Cover Grid (same row, 1 cell stride to the right of tile 1)
+  grid_tile_stride = grid_star_cx - grid_neon_cx
+  grid_tile2_cx = grid_star_cx + grid_tile_stride
+  grid_tile2_cy = grid_neon_cy
+
+  ## Cover Flow: side cover 1 sits to the right of coverFlow center
+  fp_n = box_flow_pane.unwrap
+  fp_cx = round_f64 ((fp_n.f "x") + (fp_n.f "w") / 2.0)
+  fp_cy = round_f64 ((fp_n.f "y") + (fp_n.f "h") * 0.42)
+  fp_side_x = fp_cx + 125
+  flow_alb_x = box_flow_detail.x + 25
+  flow_alb_y = box_flow_detail.y + 6
+
+  p2_lines: Array[String] = [
+    "size 1120 700",
+    "wait 550",
+
+    ## --- Surface 2: Rows View ---
+    "click ${btn_rows.x} ${btn_rows.y}",
+    "wait 350",
+    "click $rows_title_x $rows_title_y",
+    "wait 200",
+    "dump s2_rows_title_click",
+    "click $rows_alb_x $rows_alb_y",
+    "wait 350",
+    "dump s2_rows_album_open",
+    "shot s2_rows_album_open",
+    "key Escape",
+    "wait 200",
+    "dump s2_rows_album_closed",
+
+    ## --- Surface 3: HomeView (album card -> LibraryAlbumPage directly; mix card -> mix tab) ---
+    "click ${tab_home.x} ${tab_home.y}",
+    "wait 450",
+    "click $home_alb_x $home_alb_y",
+    "wait 350",
+    "dump s3_home_album_open",
+    "shot s3_home_album_open",
+    "key Escape",
+    "wait 200",
+    "dump s3_home_album_closed",
+    "click $home_mix_x $home_mix_y",
+    "wait 400",
+    "dump s3_home_mix_open",
+
+    ## --- Surface 4a: Mix tab in Cover Grid -> same-count refilter ("Synth" -> "Drift", both 1 row) + pipe album ("Live | Unplugged") ---
+    "click ${btn_grid.x} ${btn_grid.y}",
+    "wait 450",
+    "dump s4_mix_grid",
+    "click $sf_x $sf_y",
+    "wait 100",
+    "type Synth",
+    "wait 450",
+    "dump s4_refilter_synth",
+    "key Backspace",
+    "key Backspace",
+    "key Backspace",
+    "key Backspace",
+    "key Backspace",
+    "type Drift",
+    "wait 450",
+    "dump s4_refilter_drift",
+    "click $grid_neon_cx $grid_neon_cy",
+    "wait 350",
+    "dump s4_mix_grid_album_open",
+    "shot s4_mix_grid_album_open",
+    "key Escape",
+    "wait 200",
+    "click $sf_x $sf_y",
+    "wait 100",
+    "key Backspace",
+    "key Backspace",
+    "key Backspace",
+    "key Backspace",
+    "key Backspace",
+    "wait 450",
+    "click $grid_tile2_cx $grid_tile2_cy",
+    "wait 350",
+    "dump s4_pipe_album_open",
+    "shot s4_pipe_album_open",
+    "key Escape",
+    "wait 200",
+
+    ## --- Surface 4b: Play Queue in Cover Grid (play button, multi-track tile, 1-track tile) ---
+    "click ${tab_queue.x} ${tab_queue.y}",
+    "wait 450",
+    "move 10 10",
+    "wait 100",
+    "click $grid_neon_play_x $grid_neon_play_y",
+    "wait 300",
+    "dump s4_grid_play_clicked",
+    "click ${btn_stop.x} ${btn_stop.y}",
+    "wait 200",
+    "click $grid_neon_cx $grid_neon_cy",
+    "wait 300",
+    "dump s4_grid_multi_open",
+    "shot s4_queue_grid_multi_open",
+    "key Escape",
+    "wait 200",
+    "click $grid_star_cx $grid_star_cy",
+    "wait 300",
+    "dump s4_grid_single_open",
+    "shot s4_queue_grid_single_open",
+    "key Escape",
+    "wait 200",
+
+    ## --- Surface 5: Cover Flow (side cover centres it; flowSongs album name opens LibraryAlbumPage) ---
+    "click ${btn_flow.x} ${btn_flow.y}",
+    "wait 500",
+    "click $fp_side_x $fp_cy",
+    "wait 500",
+    "dump s5_flow_after_side_click",
+    "click $flow_alb_x $flow_alb_y",
+    "wait 350",
+    "dump s5_flow_album_open",
+    "shot s5_flow_album_open",
+    "key Escape",
+    "wait 200",
+
+    ## --- Surface 6: Now Playing cover & subtitle ---
+    "click ${btn_list.x} ${btn_list.y}",
+    "wait 250",
+    "click ${btn_play.x} ${btn_play.y}",
+    "wait 350",
+    "dump s6_playing_bar",
+    "quit"
+  ]
+  p2_sp = "$td/p2_surfaces.txt"
+  _ = fs.write_text p2_sp ((p2_lines.join "\n") + "\n")
+  r2 = run_isolated binary td p2_sp out_dir data_dir 60
+  c2 = list_crash_files "$td/crashes"
+
+  ## Verify Surface 2 (Rows View)
+  mut s2_ok = false
+  mut s2_det = "missing dumps"
+  if let Some(d_t) = load_json_file "$out_dir/s2_rows_title_click.json"
+    if let Some(d_o) = load_json_file "$out_dir/s2_rows_album_open.json"
+      if let Some(d_c) = load_json_file "$out_dir/s2_rows_album_closed.json"
+        t_cl = album_page_closed d_t
+        op = album_page_open_with d_o "Neon Horizon" "Midnight Drive"
+        c_cl = album_page_closed d_c
+        s2_ok = r2.rc == 0 and c2.is_empty and t_cl and op.0 and c_cl
+        s2_det = "title_no_open=$t_cl open=(${op.1}) esc_closed=$c_cl"
+  record tr "surface2_rows_view_album_click" s2_ok s2_det
+
+  ## Verify Surface 3 (HomeView: album card opens directly; mix card opens mix tab — play overlay verified in Phase 3)
+  mut s3_core_ok = false
+  mut s3_core_det = "missing dumps"
+  if let Some(d_o) = load_json_file "$out_dir/s3_home_album_open.json"
+    if let Some(d_c) = load_json_file "$out_dir/s3_home_album_closed.json"
+      if let Some(d_m) = load_json_file "$out_dir/s3_home_mix_open.json"
+        op = album_page_open_with d_o "Velvet Drift" "Drift II"
+        c_cl = album_page_closed d_c
+        m_cl = album_page_closed d_m
+        mix_has_tab = (find_text_box d_m "Daily Mix 1" true 0.0 130.0).found
+        s3_core_ok = r2.rc == 0 and c2.is_empty and op.0 and c_cl and m_cl and mix_has_tab
+        s3_core_det = "album_direct=(${op.1}) esc_closed=$c_cl mix_no_alb_page=$m_cl mix_tab_open=$mix_has_tab"
+
+  ## Verify Surface 4 (Cover Grid: same-count refilter Synth->Drift, pipe-in-title Live|Unplugged artist, Play Queue play btn + multi + 1-track)
+  mut s4_ok = false
+  mut s4_det = "missing dumps"
+  if let Some(d_rs) = load_json_file "$out_dir/s4_refilter_synth.json"
+    if let Some(d_rd) = load_json_file "$out_dir/s4_refilter_drift.json"
+      if let Some(d_mo) = load_json_file "$out_dir/s4_mix_grid_album_open.json"
+        if let Some(d_pipe) = load_json_file "$out_dir/s4_pipe_album_open.json"
+          if let Some(d_pl) = load_json_file "$out_dir/s4_grid_play_clicked.json"
+            if let Some(d_mu) = load_json_file "$out_dir/s4_grid_multi_open.json"
+              if let Some(d_si) = load_json_file "$out_dir/s4_grid_single_open.json"
+                refilt_synth = (find_text_box d_rs "Neon Horizon" true 100.0 550.0).found
+                refilt_drift = (find_text_box d_rd "Velvet Drift" true 100.0 550.0).found and (not (find_text_box d_rd "Neon Horizon" true 100.0 550.0).found)
+                mix_op = album_page_open_with d_mo "Velvet Drift" "Drift II"
+                pipe_op = album_page_open_with d_pipe "Live | Unplugged" "Acoustic Intro"
+                mut pipe_artist_ok = false
+                if let Some(pg_pipe) = find_node_by_type d_pipe "LibraryAlbumPage"
+                  pipe_txts = visible_texts_in pg_pipe
+                  pipe_artist_ok = (has_text pipe_txts "Echo Band") and (not (has_text pipe_txts "unplugged|"))
+                play_no_open = (find_visible_node_by_id d_pl "albumList").is_none and (album_page_closed d_pl)
+                pl_bar = find_text_box d_pl "Synth Sunrise" true 580.0 700.0
+                mu_op = inline_album_list_open_with d_mu "Neon Horizon" "Midnight Drive"
+                si_op = inline_album_list_open_with d_si "Starlight Echo Extended Remastered" "Orbit Dawn"
+                s4_ok = r2.rc == 0 and c2.is_empty and refilt_synth and refilt_drift and mix_op.0 and pipe_op.0 and pipe_artist_ok and play_no_open and pl_bar.found and mu_op.0 and si_op.0
+                s4_det = "refilter=$refilt_synth/$refilt_drift mix_grid=(${mix_op.1}) pipe=(${pipe_op.1},art=$pipe_artist_ok) play_no_open=$play_no_open playing=${pl_bar.found} multi=(${mu_op.1}) single=(${si_op.1})"
+  record tr "surface4_cover_grid_all_cases" s4_ok s4_det
+
+  ## Verify Surface 5 (Cover Flow: side cover centres Starlight Echo; flowSongs album name opens LibraryAlbumPage)
+  mut s5_ok = false
+  mut s5_det = "missing dumps"
+  if let Some(d_sc) = load_json_file "$out_dir/s5_flow_after_side_click.json"
+    if let Some(d_fo) = load_json_file "$out_dir/s5_flow_album_open.json"
+      fs_opt = find_visible_node_by_id d_sc "flowSongs"
+      mut side_switched = false
+      if let Some(fs_n) = fs_opt
+        side_switched = has_text (visible_texts_in fs_n) "Orbit Dawn"
+      fo_op = album_page_open_with d_fo "Starlight Echo Extended Remastered" "Orbit Dawn"
+      s5_ok = r2.rc == 0 and c2.is_empty and side_switched and fo_op.0
+      s5_det = "side_switched=$side_switched flow_alb_open=(${fo_op.1})"
+  record tr "surface5_cover_flow_side_and_album" s5_ok s5_det
+
+  ## Phase 3: Exercise Surface 6 (Now Playing cover & subtitle) using exact coordinates from s6_playing_bar
+  mut s6_ok = false
+  mut s6_det = "missing s6_playing_bar"
+  if let Some(d_bar) = load_json_file "$out_dir/s6_playing_bar.json"
+    box_sub = find_text_box d_bar "Neon Horizon" false 580.0 700.0
+    if box_sub.found
+      sub_x = box_sub.x + 30
+      sub_y = box_sub.y + box_sub.h / 2
+      cov_x: i64 = 44
+      cov_y: i64 = 648
+      p3_lines: Array[String] = [
+        "size 1120 700",
+        "wait 500",
+        "click ${btn_play.x} ${btn_play.y}",
+        "wait 350",
+        "click $cov_x $cov_y",
+        "wait 350",
+        "dump s6_cover_album_open",
+        "key Escape",
+        "wait 200",
+        "dump s6_cover_album_closed",
+        "click $sub_x $sub_y",
+        "wait 350",
+        "dump s6_subtitle_album_open",
+        "shot s6_now_playing_album_open",
+        "key Escape",
+        "wait 200",
+        "dump s6_subtitle_album_closed",
+        "click ${btn_stop.x} ${btn_stop.y}",
+        "wait 200",
+        "click ${tab_home.x} ${tab_home.y}",
+        "wait 450",
+        "move $home_alb_play_x $home_alb_play_y",
+        "wait 260",
+        "click $home_alb_play_x $home_alb_play_y",
+        "wait 350",
+        "dump s3_home_album_play_clicked",
+        "quit"
+      ]
+      p3_sp = "$td/p3_now_playing.txt"
+      _ = fs.write_text p3_sp ((p3_lines.join "\n") + "\n")
+      r3 = run_isolated binary td p3_sp out_dir data_dir 35
+      c3 = list_crash_files "$td/crashes"
+      mut s3_play_ok = false
+      mut s3_play_det = "play_dump_missing"
+      if let Some(d_hp) = load_json_file "$out_dir/s3_home_album_play_clicked.json"
+        hp_no_open = album_page_closed d_hp
+        hp_started = (find_text_box d_hp "Drift I" true 580.0 700.0).found
+        s3_play_ok = r3.rc == 0 and c3.is_empty and hp_no_open and hp_started
+        s3_play_det = "play_no_open=$hp_no_open play_started=$hp_started"
+      record tr "surface3_home_view_album_and_mix" (s3_core_ok and s3_play_ok) "$s3_play_det $s3_core_det"
+      if let Some(d_co) = load_json_file "$out_dir/s6_cover_album_open.json"
+        if let Some(d_cc) = load_json_file "$out_dir/s6_cover_album_closed.json"
+          if let Some(d_so) = load_json_file "$out_dir/s6_subtitle_album_open.json"
+            if let Some(d_sc) = load_json_file "$out_dir/s6_subtitle_album_closed.json"
+              co = album_page_open_with d_co "Neon Horizon" "Midnight Drive"
+              cc = album_page_closed d_cc
+              so = album_page_open_with d_so "Neon Horizon" "Midnight Drive"
+              sc = album_page_closed d_sc
+              s6_ok = r3.rc == 0 and c3.is_empty and co.0 and cc and so.0 and sc
+              s6_det = "cover=(${co.1}) cov_esc=$cc subtitle=(${so.1}) sub_esc=$sc"
+    else
+      s6_det = "subtitle containing Neon Horizon not found in footer"
+  record tr "surface6_now_playing_cover_and_subtitle" s6_ok s6_det
+
+  ## Optionally copy captured screenshots for visual inspection
+  if not keep_shots_dir.is_empty
+    for sn in ["s1_list_hover_underline.png", "s1_list_album_open.png", "s2_rows_album_open.png", "s3_home.png", "s3_home_album_open.png", "s4_mix_grid_album_open.png", "s4_pipe_album_open.png", "s4_queue_grid_multi_open.png", "s4_queue_grid_single_open.png", "s5_cover_flow.png", "s5_flow_album_open.png", "s6_now_playing_album_open.png"]
+      src = "$out_dir/$sn"
+      if (path.new src).is_file
+        if let Ok(bs) = fs.read_bytes src
+          _ = fs.write_bytes "$keep_shots_dir/$sn" bs
+
+  _ = fs.remove_tree td
+  print "=== Kog Single-Click Album E2E Suite (${tr.passed}/${tr.total} passed) ==="
+  if tr.passed == tr.total and tr.total > 0
+    return 0
+  1
+
+exit main_run

@@ -51,9 +51,22 @@ int32_t     kog_dec_has_error(void);
 const char *kog_dec_last_error(void);
 const char *kog_dec_active_decoder(void);
 
-/* Real-time PCM spectrum (6-band WaveformMeter + 40-band Visualizer) & 128-sample oscilloscope. */
+/* Real-time PCM spectrum (6-band Dynamic Island WaveformMeter + 40-band Visualizer) & 256-sample oscilloscope. */
 int32_t     kog_dec_get_levels_6(double *out_6);
 const char *kog_dec_get_visualizer_json(void);
+
+/* Live Channel Inspector (Keyboards, Tracker, Piano Roll, and MML Score). */
+void        kog_dec_set_inspection_enabled(int32_t enabled);
+const char *kog_dec_channel_snapshot_json(int32_t include_tracker);
+const char *kog_dec_piano_roll_json(void);
+const char *kog_dec_mml_state_json(int32_t bars_per_line);
+const char *kog_dec_mml_bar_html(int32_t index, int32_t bars_per_line);
+const char *kog_dec_mml_export_text(void);
+
+/* Exact Rust-parity waveform & visualizer analysis helpers (also used by automated tests). */
+size_t      kog_dec_waveform_frame_len(uint32_t sample_rate);
+void        kog_dec_waveform_levels(const float *mono, size_t len, uint32_t sample_rate, double *out_6);
+void        kog_dec_visualizer_spectrum(const float *mono_2048, uint32_t sample_rate, float *out_40);
 
 /* Synchronous fast metadata & decoded PCM RMS probe (stores result in internal probe buffer).
  * Returns 1 on success, 0 on failure. */

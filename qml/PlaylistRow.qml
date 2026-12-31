@@ -70,6 +70,36 @@ Item {
         return null
     }
 
+    TextMetrics {
+        id: albumMetrics
+        font.family: "Ubuntu Nerd Font Propo"
+        font.pixelSize: 12
+    }
+
+    // True when x lands on the album text inside the "album" column (empty
+    // trailing space in a wide column still selects the row).
+    function albumHit(x) {
+        if (x < 0 || !ApplicationWindow.window || !ApplicationWindow.window.openLibraryAlbum)
+            return false
+        let offset = 0
+        const cols = columns.visibleColumns
+        for (let i = 0; i < cols.length; i++) {
+            const column = cols[i]
+            const width = columns.effectiveColumnWidth(column)
+            if (x >= offset && x < offset + width) {
+                if (column.id !== "album")
+                    return false
+                const album = String(root.app.track_value_at(root.rowIndex, "album"))
+                if (album.trim().length === 0)
+                    return false
+                albumMetrics.text = album
+                return x >= offset + 4 && x <= offset + Math.min(width, 6 + albumMetrics.advanceWidth + 6)
+            }
+            offset += width
+        }
+        return false
+    }
+
     // Grayed out once playback proves the file is gone; skipped over
     // by next/previous/auto-advance from then on.
     readonly property bool isMissing: {
@@ -286,6 +316,7 @@ Item {
                         : (cell.column.alignment === Text.AlignRight
                             ? root.mutedText : root.theme.text)))
             font.pixelSize: cell.column.alignment === Text.AlignRight ? 11 : 12
+            font.underline: cell.column.id === "album" && root.hovered && rowPointer.overAlbum
             horizontalAlignment: cell.column.alignment
             verticalAlignment: Text.AlignVCenter
         }
@@ -391,6 +422,9 @@ Item {
         preventStealing: true
         scrollGestureEnabled: false
         property real hoverX: -1
+        readonly property bool overStar: hoverX >= 0 && root.starColumnHit(hoverX)
+        readonly property bool overAlbum: hoverX >= 0 && root.albumHit(hoverX)
+        cursorShape: overStar || overAlbum ? Qt.PointingHandCursor : Qt.ArrowCursor
         // The cursor in view coordinates, kept as properties so the tooltip's
         // bindings re-evaluate on every hover move. A mapToItem call inside a
         // binding is opaque to QML: it evaluates once, goes stale when the
@@ -455,6 +489,13 @@ Item {
             // click path that reliably reaches it.
             if (root.starColumnHit(mouse.x)) {
                 root.app.toggle_stars(String(root.rowIndex))
+                return
+            }
+            if (mouse.button === Qt.LeftButton && mouse.modifiers === Qt.NoModifier
+                    && root.albumHit(mouse.x)) {
+                ApplicationWindow.window.openLibraryAlbum(
+                    String(root.app.track_value_at(root.rowIndex, "album")),
+                    String(root.app.track_value_at(root.rowIndex, "albumartist")))
                 return
             }
             root.pressed(root.rowIndex, mouse.modifiers, mouse.button)

@@ -4,6 +4,7 @@
 import env
 import ffi
 import fs
+import math
 import string
 import looping
 from looping import LoopPolicy
@@ -235,6 +236,15 @@ static mut G_KDEC_PROBE_VC: i64 = 0
 static mut G_KDEC_PROBE_VN: i64 = 0
 static mut G_KDEC_GET_LEVELS_6: i64 = 0
 static mut G_KDEC_VIS_JSON: i64 = 0
+static mut G_KDEC_WF_FRAME_LEN: i64 = 0
+static mut G_KDEC_WF_LEVELS: i64 = 0
+static mut G_KDEC_VIS_SPEC: i64 = 0
+static mut G_KDEC_SET_INSP_EN: i64 = 0
+static mut G_KDEC_CH_SNAP: i64 = 0
+static mut G_KDEC_PIANO_ROLL: i64 = 0
+static mut G_KDEC_MML_STATE: i64 = 0
+static mut G_KDEC_MML_BAR: i64 = 0
+static mut G_KDEC_MML_TEXT: i64 = 0
 static mut G_KDEC_LVL_BUF: i64 = 0
 
 def _kog_dec_ensure_open -> bool
@@ -276,6 +286,15 @@ def _kog_dec_ensure_open -> bool
     G_KDEC_PROBE_VN = ffi.dlsym h "kog_dec_probe_voice_name"
     G_KDEC_GET_LEVELS_6 = ffi.dlsym h "kog_dec_get_levels_6"
     G_KDEC_VIS_JSON = ffi.dlsym h "kog_dec_get_visualizer_json"
+    G_KDEC_WF_FRAME_LEN = ffi.dlsym h "kog_dec_waveform_frame_len"
+    G_KDEC_WF_LEVELS = ffi.dlsym h "kog_dec_waveform_levels"
+    G_KDEC_VIS_SPEC = ffi.dlsym h "kog_dec_visualizer_spectrum"
+    G_KDEC_SET_INSP_EN = ffi.dlsym h "kog_dec_set_inspection_enabled"
+    G_KDEC_CH_SNAP = ffi.dlsym h "kog_dec_channel_snapshot_json"
+    G_KDEC_PIANO_ROLL = ffi.dlsym h "kog_dec_piano_roll_json"
+    G_KDEC_MML_STATE = ffi.dlsym h "kog_dec_mml_state_json"
+    G_KDEC_MML_BAR = ffi.dlsym h "kog_dec_mml_bar_html"
+    G_KDEC_MML_TEXT = ffi.dlsym h "kog_dec_mml_export_text"
     if G_KDEC_PLAY == 0 or G_KDEC_STOP == 0 or G_KDEC_CAN_HANDLE == 0
       return false
     if fn_init != 0
@@ -448,7 +467,7 @@ def kog_dec_get_levels_6 -> Array[f64]
     l5 = ffi.read_f64 G_KDEC_LVL_BUF 40
     return [l0, l1, l2, l3, l4, l5]
 
-## Real-time compact JSON visualizer frame: {"wave":[...128...],"spectrum":[...40...]}.
+## Real-time compact JSON visualizer frame: {"wave":[...256...],"spectrum":[...40...]}.
 ## Returns {"wave":[],"spectrum":[]} when idle/unavailable.
 def kog_dec_visualizer_json -> String
   if not G_KDEC_OK or G_KDEC_VIS_JSON == 0
@@ -458,6 +477,157 @@ def kog_dec_visualizer_json -> String
     if p == 0
       return "{\"wave\":[],\"spectrum\":[]}"
     ffi.read_cstr p
+
+## ── Live Channel Inspector Bindings (Keyboards, Tracker, Piano Roll, MML Score) ──
+
+def kog_dec_set_inspection_enabled enabled:bool -> ()
+  if not (_kog_dec_ensure_open ()) or G_KDEC_SET_INSP_EN == 0
+    return ()
+  v: i64 = if enabled then 1 else 0
+  unsafe
+    _ = ffi.call1 G_KDEC_SET_INSP_EN v
+
+def kog_dec_channel_snapshot_json include_tracker:bool -> String
+  if not (_kog_dec_ensure_open ()) or G_KDEC_CH_SNAP == 0
+    return "{\"version\":1,\"description\":{\"backend\":\"\",\"kind\":\"unavailable\",\"detail\":\"Play a track to inspect its channels.\"},\"position\":0,\"playing\":false,\"seeking\":false,\"channels\":[],\"rows\":[],\"current_row\":null,\"global\":[],\"dropped_frames\":0}"
+  inc: i64 = if include_tracker then 1 else 0
+  unsafe
+    p = ffi.call1 G_KDEC_CH_SNAP inc
+    if p == 0
+      return "{\"version\":1,\"description\":{\"backend\":\"\",\"kind\":\"unavailable\",\"detail\":\"Play a track to inspect its channels.\"},\"position\":0,\"playing\":false,\"seeking\":false,\"channels\":[],\"rows\":[],\"current_row\":null,\"global\":[],\"dropped_frames\":0}"
+    ffi.read_cstr p
+
+def kog_dec_piano_roll_json -> String
+  if not (_kog_dec_ensure_open ()) or G_KDEC_PIANO_ROLL == 0
+    return "{\"position\":0,\"lanes\":[],\"bars\":[]}"
+  unsafe
+    p = ffi.call0 G_KDEC_PIANO_ROLL
+    if p == 0
+      return "{\"position\":0,\"lanes\":[],\"bars\":[]}"
+    ffi.read_cstr p
+
+def kog_dec_mml_state_json bars_per_line:i64 -> String
+  if not (_kog_dec_ensure_open ()) or G_KDEC_MML_STATE == 0
+    return "{\"revision\":0,\"message\":\"Play a song to see its MML score.\",\"bars\":0,\"current\":-1,\"header\":\"\",\"currentHtml\":\"\"}"
+  unsafe
+    p = ffi.call1 G_KDEC_MML_STATE bars_per_line
+    if p == 0
+      return "{\"revision\":0,\"message\":\"Play a song to see its MML score.\",\"bars\":0,\"current\":-1,\"header\":\"\",\"currentHtml\":\"\"}"
+    ffi.read_cstr p
+
+def kog_dec_mml_bar_html index:i64 bars_per_line:i64 -> String
+  if not (_kog_dec_ensure_open ()) or G_KDEC_MML_BAR == 0
+    return ""
+  unsafe
+    p = ffi.call2 G_KDEC_MML_BAR index bars_per_line
+    if p == 0
+      return ""
+    ffi.read_cstr p
+
+def kog_dec_mml_export_text -> String
+  if not (_kog_dec_ensure_open ()) or G_KDEC_MML_TEXT == 0
+    return ""
+  unsafe
+    p = ffi.call0 G_KDEC_MML_TEXT
+    if p == 0
+      return ""
+    ffi.read_cstr p
+
+## Exact Rust-parity waveform frame_len(sample_rate) (1024 at 44100/48000 Hz).
+def kog_dec_waveform_frame_len sample_rate:i64 -> i64
+  if not (_kog_dec_ensure_open ()) or G_KDEC_WF_FRAME_LEN == 0
+    return 0
+  unsafe
+    ffi.call1 G_KDEC_WF_FRAME_LEN sample_rate
+
+## Exact Rust-parity waveform levels(samples, sample_rate) -> 6 bar heights in 0.0..1.0.
+def kog_dec_waveform_levels samples:Array[f64] sample_rate:i64 -> Array[f64]
+  if not (_kog_dec_ensure_open ()) or G_KDEC_WF_LEVELS == 0
+    return [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+  n = samples.length
+  unsafe
+    in_buf = if n > 0 then (ffi.alloc (n * 4)) else 0
+    out_buf = ffi.alloc 48
+    if out_buf == 0 or (n > 0 and in_buf == 0)
+      if in_buf != 0
+        ffi.free in_buf
+      if out_buf != 0
+        ffi.free out_buf
+      return [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    mut i: i64 = 0
+    while i < n
+      ffi.write_f32 in_buf (i * 4) samples[i]
+      i += 1
+    _ = ffi.call4 G_KDEC_WF_LEVELS in_buf n sample_rate out_buf
+    l0 = ffi.read_f64 out_buf 0
+    l1 = ffi.read_f64 out_buf 8
+    l2 = ffi.read_f64 out_buf 16
+    l3 = ffi.read_f64 out_buf 24
+    l4 = ffi.read_f64 out_buf 32
+    l5 = ffi.read_f64 out_buf 40
+    if in_buf != 0
+      ffi.free in_buf
+    ffi.free out_buf
+    return [l0, l1, l2, l3, l4, l5]
+
+## Convenience test helper: evaluate kog_dec_waveform_levels on a 1024-sample (or frame_len) sine wave.
+def kog_dec_waveform_levels_sine freq_hz:f64 amp:f64 sample_rate:i64 -> Array[f64]
+  flen = kog_dec_waveform_frame_len sample_rate
+  n = if flen > 0 then flen else 1024
+  tau = 6.28318530717958647692
+  sr_f = sample_rate as f64
+  mut samples: Array[f64] = []
+  mut i: i64 = 0
+  while i < n
+    if freq_hz <= 0.0 or amp == 0.0
+      samples.push 0.0
+    else
+      samples.push (amp * (math.sin (tau * freq_hz * (i as f64) / sr_f)))
+    i += 1
+  kog_dec_waveform_levels samples sample_rate
+
+## Exact Rust-parity 2048-sample 40-band visualizer spectrum(samples, sample_rate).
+def kog_dec_visualizer_spectrum samples:Array[f64] sample_rate:i64 -> Array[f64]
+  mut out: Array[f64] = []
+  if not (_kog_dec_ensure_open ()) or G_KDEC_VIS_SPEC == 0
+    return out
+  unsafe
+    in_buf = ffi.alloc (2048 * 4)
+    out_buf = ffi.alloc (40 * 4)
+    if in_buf == 0 or out_buf == 0
+      if in_buf != 0
+        ffi.free in_buf
+      if out_buf != 0
+        ffi.free out_buf
+      return out
+    ffi.memset in_buf 0 (2048 * 4)
+    mut i: i64 = 0
+    lim = if samples.length < 2048 then samples.length else 2048
+    while i < lim
+      ffi.write_f32 in_buf (i * 4) samples[i]
+      i += 1
+    _ = ffi.call3 G_KDEC_VIS_SPEC in_buf sample_rate out_buf
+    mut b: i64 = 0
+    while b < 40
+      out.push (ffi.read_f32 out_buf (b * 4))
+      b += 1
+    ffi.free in_buf
+    ffi.free out_buf
+  out
+
+## Convenience test helper: evaluate kog_dec_visualizer_spectrum on a 2048-sample sine wave.
+def kog_dec_visualizer_spectrum_sine freq_hz:f64 amp:f64 sample_rate:i64 -> Array[f64]
+  tau = 6.28318530717958647692
+  sr_f = sample_rate as f64
+  mut samples: Array[f64] = []
+  mut i: i64 = 0
+  while i < 2048
+    if freq_hz <= 0.0 or amp == 0.0
+      samples.push 0.0
+    else
+      samples.push (amp * (math.sin (tau * freq_hz * (i as f64) / sr_f)))
+    i += 1
+  kog_dec_visualizer_spectrum samples sample_rate
 
 def probe_kog_dec_track file_path:String policy:LoopPolicy -> ProbedMeta
   mut out = empty_probed_meta
