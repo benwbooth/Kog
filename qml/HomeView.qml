@@ -172,24 +172,13 @@ Item {
                     font.bold: true
                     color: home.theme.text
                 }
-                ToolButton {
+                HomeCircleButton {
                     id: refreshButton
                     anchors.right: parent.right
                     anchors.verticalCenter: titleLabel.verticalCenter
                     visible: home.sections.length > 0
-                    // Turns while new mixes are made, finishing its turn
-                    // when they arrive.
-                    RotationAnimator on rotation {
-                        running: home.refreshing
-                        from: 0
-                        to: 360
-                        duration: 900
-                        loops: Animation.Infinite
-                        alwaysRunToEnd: true
-                    }
+                    spinning: home.refreshing
                     icon.name: "view-refresh"
-                    display: AbstractButton.IconOnly
-                    flat: true
                     Accessible.name: qsTr("Make new mixes")
                     ToolTip.visible: hovered
                     ToolTip.delay: 600
@@ -246,21 +235,24 @@ Item {
                         Row {
                             anchors.right: parent.right
                             anchors.verticalCenter: sectionTitle.verticalCenter
+                            spacing: 8
                             visible: row.contentWidth > row.width + 1
-                            ToolButton {
+                            HomeCircleButton {
                                 icon.name: "go-previous"
-                                display: AbstractButton.IconOnly
-                                flat: true
                                 enabled: row.contentX > 0.5
                                 Accessible.name: qsTr("Scroll %1 back").arg(section.modelData.title)
+                                ToolTip.visible: hovered && enabled
+                                ToolTip.delay: 600
+                                ToolTip.text: Accessible.name
                                 onClicked: row.page(-1)
                             }
-                            ToolButton {
+                            HomeCircleButton {
                                 icon.name: "go-next"
-                                display: AbstractButton.IconOnly
-                                flat: true
                                 enabled: row.contentX < row.contentWidth - row.width - 0.5
                                 Accessible.name: qsTr("Scroll %1 on").arg(section.modelData.title)
+                                ToolTip.visible: hovered && enabled
+                                ToolTip.delay: 600
+                                ToolTip.text: Accessible.name
                                 onClicked: row.page(1)
                             }
                         }
@@ -300,6 +292,60 @@ Item {
                             mix: modelData
                         }
                     }
+                }
+            }
+        }
+    }
+
+    component HomeCircleButton: ToolButton {
+        id: btn
+        property bool spinning: false
+        implicitWidth: 32
+        implicitHeight: 32
+        padding: 0
+        display: AbstractButton.IconOnly
+        flat: true
+        hoverEnabled: true
+        icon.width: 16
+        icon.height: 16
+        icon.color: btn.enabled
+            ? Qt.rgba(home.theme.text.r, home.theme.text.g, home.theme.text.b,
+                btn.hovered ? 0.98 : 0.80)
+            : Qt.rgba(home.theme.text.r, home.theme.text.g, home.theme.text.b, 0.28)
+        readonly property color tint: home.dark ? "#ffffff" : "#000000"
+        background: Rectangle {
+            implicitWidth: 32
+            implicitHeight: 32
+            radius: 16
+            color: !btn.enabled
+                ? Qt.rgba(btn.tint.r, btn.tint.g, btn.tint.b, 0.025)
+                : (btn.down
+                    ? Qt.rgba(btn.tint.r, btn.tint.g, btn.tint.b, 0.20)
+                    : (btn.hovered
+                        ? Qt.rgba(btn.tint.r, btn.tint.g, btn.tint.b, 0.13)
+                        : Qt.rgba(btn.tint.r, btn.tint.g, btn.tint.b, 0.06)))
+            border.width: 1
+            border.color: !btn.enabled
+                ? Qt.rgba(btn.tint.r, btn.tint.g, btn.tint.b, 0.05)
+                : (btn.hovered
+                    ? Qt.rgba(btn.tint.r, btn.tint.g, btn.tint.b, 0.24)
+                    : Qt.rgba(btn.tint.r, btn.tint.g, btn.tint.b, 0.11))
+            Behavior on color { ColorAnimation { duration: 120 } }
+            Behavior on border.color { ColorAnimation { duration: 120 } }
+        }
+        contentItem: Item {
+            ControlsImpl.IconLabel {
+                anchors.centerIn: parent
+                display: AbstractButton.IconOnly
+                icon: btn.icon
+                defaultIconColor: btn.icon.color
+                RotationAnimator on rotation {
+                    running: btn.spinning
+                    from: 0
+                    to: 360
+                    duration: 900
+                    loops: Animation.Infinite
+                    alwaysRunToEnd: true
                 }
             }
         }

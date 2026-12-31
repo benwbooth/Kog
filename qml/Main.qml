@@ -112,6 +112,13 @@ ApplicationWindow {
     property int selectedRow: -1
     property int selectionAnchor: -1
     property var selectedRows: []
+    readonly property var selectedRowSet: {
+        const map = ({})
+        const rows = selectedRows || []
+        for (let i = 0; i < rows.length; ++i)
+            map[rows[i]] = true
+        return map
+    }
     // Re-read only when the workspace itself changed: the JSON carries every
     // open tab's entries, so re-parsing it on each queue update stalls frames.
     readonly property var playlistWorkspace: {
@@ -131,10 +138,15 @@ ApplicationWindow {
         appController.playback_state !== "stopped" ? 1 : 0)
     property string previousWorkspaceTab: ""
     // The open tabs' keys, changed in place so each tab's editor survives.
+    property string editorTabsSignature: ""
     property ListModel editorTabs: ListModel { Component.onCompleted: Qt.callLater(root.syncEditorTabs) }
     onPlaylistWorkspaceChanged: Qt.callLater(syncEditorTabs)
     function syncEditorTabs() {
         const keys = (playlistWorkspace.tabs || []).map(tab => tab.key).filter(key => key !== "home")
+        const sig = keys.join("\n")
+        if (sig === editorTabsSignature && editorTabs.count === keys.length)
+            return
+        editorTabsSignature = sig
         for (let i = editorTabs.count - 1; i >= 0; --i)
             if (keys.indexOf(editorTabs.get(i).key) < 0) editorTabs.remove(i)
         for (const key of keys) {
@@ -252,7 +264,7 @@ ApplicationWindow {
         }
         applicationQuitRequested = true
         try {
-            appController.flush_session(root.collectTreeExpanded())
+            appController.flush_session_sync(root.collectTreeExpanded())
         } catch (error) {
         }
         appController.shutdown_synth_helpers()
@@ -960,7 +972,7 @@ ApplicationWindow {
     }
 
     function isPlaylistRowSelected(row) {
-        return selectedRows.indexOf(row) !== -1
+        return !!selectedRowSet[row]
     }
 
     function syncQueueSelection() {
@@ -1494,6 +1506,8 @@ ApplicationWindow {
         running: true
         repeat: true
         onTriggered: {
+            if (playlistView.moving || playlistKineticWheel.activeScrolling || playlistHorizontalWheel.activeScrolling)
+                return
             try {
                 appController.flush_session(root.collectTreeExpanded())
             } catch (error) {
@@ -1551,6 +1565,36 @@ ApplicationWindow {
         sequence: "F5"
         enabled: root.sidebarVisible
         onActivated: fileTreeModel.refresh_tree()
+    }
+    Shortcut {
+        sequence: "Media Play"
+        context: Qt.ApplicationShortcut
+        onActivated: appController.play_pause()
+    }
+    Shortcut {
+        sequence: "Toggle Media Play/Pause"
+        context: Qt.ApplicationShortcut
+        onActivated: appController.play_pause()
+    }
+    Shortcut {
+        sequence: "Media Pause"
+        context: Qt.ApplicationShortcut
+        onActivated: appController.play_pause()
+    }
+    Shortcut {
+        sequence: "Media Next"
+        context: Qt.ApplicationShortcut
+        onActivated: appController.next()
+    }
+    Shortcut {
+        sequence: "Media Previous"
+        context: Qt.ApplicationShortcut
+        onActivated: appController.previous()
+    }
+    Shortcut {
+        sequence: "Media Stop"
+        context: Qt.ApplicationShortcut
+        onActivated: appController.stop()
     }
     SkinLibrary { id: skinLibrary }
     Timer { interval: 100; running: skinLibrary.busy; repeat: true; onTriggered: skinLibrary.poll() }
@@ -4806,6 +4850,17 @@ ApplicationWindow {
                         event.accepted = true
                     }
 
+                    TextMetrics {
+                        id: playlistTableAlbumMetrics
+                        font.family: "Ubuntu Nerd Font Propo"
+                        font.pixelSize: 12
+                    }
+                    TextMetrics {
+                        id: playlistCardAlbumMetrics
+                        font.family: "Ubuntu Nerd Font Propo"
+                        font.pixelSize: 11
+                    }
+
                     delegate: root.playlistViewMode === "rows" ? queueCardRow : queueTableRow
                     Component {
                         id: queueTableRow
@@ -4815,6 +4870,7 @@ ApplicationWindow {
                                 - playlistView.verticalScrollGutter)
                             app: appController
                             columns: playlistHeader
+                            albumMetrics: playlistTableAlbumMetrics
                             searchModel: fileTreeModel
                             searchQuery: root.playlistHighlightQuery
                             theme: root.themePalette
@@ -4838,6 +4894,7 @@ ApplicationWindow {
                             width: Math.max(0, playlistView.width
                                 - playlistView.verticalScrollGutter)
                             app: appController
+                            albumMetrics: playlistCardAlbumMetrics
                             searchModel: fileTreeModel
                             searchQuery: root.playlistHighlightQuery
                             theme: root.themePalette
