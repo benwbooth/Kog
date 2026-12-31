@@ -4731,6 +4731,7 @@ ApplicationWindow {
                     Layout.preferredHeight: playlistWorkspaceBar.implicitHeight
                     app: appController
                     workspaceState: root.playlistWorkspace
+                    palette: root.palette
                 }
                 // One editor per open tab, kept alive while hidden, so going
                 // back to a tab shows it exactly as it was left.

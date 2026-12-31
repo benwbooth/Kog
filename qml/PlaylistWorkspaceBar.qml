@@ -1,11 +1,14 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Templates as T
 
 Item {
     id: bar
     required property var app
     required property var workspaceState
+    KogPalette { id: defaultPalette }
+    property var palette: defaultPalette
     property string appendTarget: ""
     property string draggedKey: ""
     property bool dragCanceled: false
@@ -17,7 +20,7 @@ Item {
     readonly property var entries: workspaceState.tabs || []
     readonly property bool multipleTabs: entries.length > 1
     visible: multipleTabs
-    implicitHeight: multipleTabs ? Math.max(tabs.implicitHeight, 32) : 0
+    implicitHeight: multipleTabs ? Math.max(tabs.implicitHeight, 30) : 0
     function send(command) { app.workspace_command(JSON.stringify(command)) }
     function updateTabDrop(x, y) {
         dragX = x; dragY = y; dropX = -1; dropBefore = undefined
@@ -51,7 +54,7 @@ Item {
     }
     Rectangle {
         z: 10; x: bar.dropX; y: 2; width: 3; height: parent.height - 4
-        color: tabs.palette.highlight; visible: bar.draggedKey !== "" && bar.dropX >= 0
+        color: bar.palette.highlight; visible: bar.draggedKey !== "" && bar.dropX >= 0
     }
     function tabAtPoint(from, x, y) {
         const point = from.mapToItem(tabFlick, x, y)
@@ -123,6 +126,18 @@ Item {
         flat: true
         text: "▾"
         display: AbstractButton.TextOnly
+        background: Rectangle {
+            radius: 4
+            color: tabListButton.down ? bar.palette.mid
+                : (tabListButton.hovered ? bar.palette.alternateBase : "transparent")
+        }
+        contentItem: Text {
+            text: tabListButton.text
+            font: tabListButton.font
+            color: bar.palette.buttonText
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+        }
         Accessible.name: qsTr("All playlist tabs")
         onClicked: tabListMenu.popup(tabListButton, tabListButton.width - tabListMenu.width,
             tabListButton.height)
@@ -161,11 +176,13 @@ Item {
             objectName: "playlistTabBar"
             x: 0
             y: 0
+            padding: 0
+            spacing: 1
             width: Math.max(0, implicitWidth)
             height: tabFlick.height
             // No bar of its own: the playlist's blue glow shows through, as in
             // Earshot, and the tabs float on it.
-            background: Item {}
+            background: Item { implicitHeight: 30 }
             property bool revealQueued: false
             property bool revealing: false
             function queueRevealCurrent() {
@@ -210,7 +227,7 @@ Item {
     }
     Component {
         id: tabButton
-        TabButton {
+        T.TabButton {
             id: tab
             required property string tabKey
             required property string title
@@ -219,30 +236,38 @@ Item {
             readonly property bool nativePaintedLabel: true
             text: title + (dirty ? " •" : "")
             implicitWidth: Math.max(56, Math.ceil(tabLabel.implicitWidth) + leftPadding + rightPadding)
+            implicitHeight: Math.max(34, Math.ceil(tabLabel.implicitHeight) + topPadding + bottomPadding)
+            topPadding: 8
+            bottomPadding: 8
             leftPadding: 12
             readonly property bool pinned: tabKey === "queue" || tabKey === "home"
-            rightPadding: !pinned ? closeButton.width + 14 : leftPadding
-            // Translucent accent-tinted glass pill for the active tab, subtle
-            // lift on hover, blending cleanly over the dark glow.
+            rightPadding: !pinned ? closeButton.width + 12 : leftPadding
+            // Flat, softly rounded tabs over the glow, as in Earshot: the
+            // open tab is a raised pill with an accent underline, others
+            // light up on hover.
             background: Item {
-                implicitHeight: 32
+                implicitHeight: 34
                 Rectangle {
                     id: tabBg
                     anchors.fill: parent
                     anchors.topMargin: 3
-                    anchors.bottomMargin: 3
+                    anchors.bottomMargin: 2
                     anchors.leftMargin: 2
                     anchors.rightMargin: 2
-                    radius: 7
-                    color: tab.checked
-                        ? Qt.rgba(tab.palette.accent.r, tab.palette.accent.g, tab.palette.accent.b, 0.18)
-                        : (tab.hovered ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
-                    border.width: 1
-                    border.color: tab.checked
-                        ? Qt.rgba(tab.palette.accent.r, tab.palette.accent.g, tab.palette.accent.b, 0.42)
-                        : (tab.hovered ? Qt.rgba(1, 1, 1, 0.10) : "transparent")
+                    radius: 6
+                    border.width: 0
+                    color: tab.checked ? bar.palette.button
+                        : (tab.hovered ? bar.palette.alternateBase : "transparent")
                     Behavior on color { ColorAnimation { duration: 120 } }
-                    Behavior on border.color { ColorAnimation { duration: 120 } }
+                }
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    width: Math.max(0, parent.width - 20)
+                    height: 2
+                    radius: 1
+                    color: bar.palette.accent
+                    visible: tab.checked
                 }
             }
             contentItem: tabLabel
@@ -251,11 +276,11 @@ Item {
                 objectName: "playlistTabLabel"
                 text: tab.text
                 font.family: "Ubuntu Nerd Font Propo"
-                font.pixelSize: 13
-                font.weight: tab.checked ? Font.DemiBold : Font.Normal
-                color: tab.checked ? tab.palette.buttonText
-                    : Qt.rgba(tab.palette.buttonText.r, tab.palette.buttonText.g,
-                        tab.palette.buttonText.b, tab.hovered ? 0.85 : 0.64)
+                font.pixelSize: 16
+                font.weight: Font.Normal
+                color: tab.checked ? bar.palette.buttonText
+                    : Qt.rgba(bar.palette.buttonText.r, bar.palette.buttonText.g,
+                        bar.palette.buttonText.b, 0.66)
                 horizontalAlignment: Text.AlignLeft
                 verticalAlignment: Text.AlignVCenter
                 elide: Text.ElideRight
@@ -272,7 +297,7 @@ Item {
             opacity: bar.draggedKey === tab.tabKey ? 0.55 : 1
             MouseArea {
                 anchors.fill: parent
-                anchors.rightMargin: closeButton.visible ? closeButton.width + 8 : 0
+                anchors.rightMargin: closeButton.visible ? closeButton.width + 6 : 0
                 enabled: !bar.workspaceState.pending_close
                 preventStealing: true
                 property real startX: 0
@@ -304,7 +329,7 @@ Item {
                 anchors.fill: parent
                 color: "transparent"
                 border.width: 2
-                border.color: tab.palette.highlight
+                border.color: bar.palette.highlight
                 visible: bar.appendTarget === tab.tabKey
                 radius: 3
             }
@@ -317,24 +342,25 @@ Item {
                 objectName: "closePlaylistTab"
                 visible: !tab.pinned
                 anchors.right: parent.right
-                anchors.rightMargin: 7
+                anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
-                width: 18; height: 18
+                width: 24; height: 24
                 padding: 0
                 text: "×"
-                font.pixelSize: 13
+                font.family: "Ubuntu Nerd Font Propo"
+                font.pixelSize: 16
                 display: AbstractButton.TextOnly
                 flat: true
                 background: Rectangle {
-                    radius: 9
-                    color: closeButton.hovered ? Qt.rgba(1, 1, 1, 0.16) : "transparent"
+                    radius: 4
+                    color: closeButton.down ? bar.palette.mid
+                        : (closeButton.hovered ? (tab.checked ? bar.palette.alternateBase : bar.palette.button) : "transparent")
                     Behavior on color { ColorAnimation { duration: 120 } }
                 }
                 contentItem: Text {
                     text: closeButton.text
                     font: closeButton.font
-                    color: tab.palette.buttonText
-                    opacity: closeButton.hovered ? 1.0 : (tab.checked ? 0.65 : 0.35)
+                    color: bar.palette.buttonText
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                 }

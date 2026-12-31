@@ -693,46 +693,46 @@ def init_kog_system_palette o:i64 -> ()
   dark = (env.get "KOG_COLORS" ?? "dark") != "light" and (env.get "BENUI_DARK" ?? "1") != "0"
   if dark
     ui_core.write_raw o "window" (ui_js.color (ui_js.parse_color "#000000"))
-    ui_core.write_raw o "windowText" (ui_js.color (ui_js.parse_color "#f0f2f7"))
-    ui_core.write_raw o "base" (ui_js.color (ui_js.parse_color "#0a0c12"))
-    ui_core.write_raw o "alternateBase" (ui_js.color (ui_js.parse_color "#11141d"))
-    ui_core.write_raw o "text" (ui_js.color (ui_js.parse_color "#f0f2f7"))
-    ui_core.write_raw o "button" (ui_js.color (ui_js.parse_color "#181c26"))
-    ui_core.write_raw o "buttonText" (ui_js.color (ui_js.parse_color "#f0f2f7"))
+    ui_core.write_raw o "windowText" (ui_js.color (ui_js.parse_color "#f2f3f7"))
+    ui_core.write_raw o "base" (ui_js.color (ui_js.parse_color "#000000"))
+    ui_core.write_raw o "alternateBase" (ui_js.color (ui_js.parse_color "#0a0b0f"))
+    ui_core.write_raw o "text" (ui_js.color (ui_js.parse_color "#f2f3f7"))
+    ui_core.write_raw o "button" (ui_js.color (ui_js.parse_color "#14161d"))
+    ui_core.write_raw o "buttonText" (ui_js.color (ui_js.parse_color "#f2f3f7"))
     ui_core.write_raw o "brightText" (ui_js.color (ui_js.parse_color "#ffffff"))
-    ui_core.write_raw o "highlight" (ui_js.color (ui_js.parse_color "#2d8cff"))
+    ui_core.write_raw o "highlight" (ui_js.color (ui_js.parse_color "#2f7de1"))
     ui_core.write_raw o "highlightedText" (ui_js.color (ui_js.parse_color "#ffffff"))
-    ui_core.write_raw o "light" (ui_js.color (ui_js.parse_color "#2e3546"))
-    ui_core.write_raw o "midlight" (ui_js.color (ui_js.parse_color "#222736"))
-    ui_core.write_raw o "dark" (ui_js.color (ui_js.parse_color "#151923"))
-    ui_core.write_raw o "mid" (ui_js.color (ui_js.parse_color "#262c3a"))
+    ui_core.write_raw o "light" (ui_js.color (ui_js.parse_color "#23283a"))
+    ui_core.write_raw o "midlight" (ui_js.color (ui_js.parse_color "#171921"))
+    ui_core.write_raw o "dark" (ui_js.color (ui_js.parse_color "#000000"))
+    ui_core.write_raw o "mid" (ui_js.color (ui_js.parse_color "#1e2230"))
     ui_core.write_raw o "shadow" (ui_js.color (ui_js.parse_color "#000000"))
-    ui_core.write_raw o "placeholderText" (ui_js.color (ui_js.parse_color "#7d8699"))
-    ui_core.write_raw o "accent" (ui_js.color (ui_js.parse_color "#2d8cff"))
-    ui_core.write_raw o "toolTipBase" (ui_js.color (ui_js.parse_color "#151822"))
-    ui_core.write_raw o "toolTipText" (ui_js.color (ui_js.parse_color "#f0f2f7"))
-    ui_core.write_raw o "link" (ui_js.color (ui_js.parse_color "#4d9fff"))
+    ui_core.write_raw o "placeholderText" (ui_js.color (ui_js.parse_color "#636a80"))
+    ui_core.write_raw o "accent" (ui_js.color (ui_js.parse_color "#4d9fff"))
+    ui_core.write_raw o "toolTipBase" (ui_js.color (ui_js.parse_color "#14161d"))
+    ui_core.write_raw o "toolTipText" (ui_js.color (ui_js.parse_color "#f2f3f7"))
+    ui_core.write_raw o "link" (ui_js.color (ui_js.parse_color "#6db1ff"))
   else
-    ui_core.write_raw o "window" (ui_js.color (ui_js.parse_color "#f4f5f7"))
-    ui_core.write_raw o "windowText" (ui_js.color (ui_js.parse_color "#14161a"))
-    ui_core.write_raw o "base" (ui_js.color (ui_js.parse_color "#ffffff"))
-    ui_core.write_raw o "alternateBase" (ui_js.color (ui_js.parse_color "#f0f2f6"))
-    ui_core.write_raw o "text" (ui_js.color (ui_js.parse_color "#14161a"))
-    ui_core.write_raw o "button" (ui_js.color (ui_js.parse_color "#e6e8ee"))
-    ui_core.write_raw o "buttonText" (ui_js.color (ui_js.parse_color "#14161a"))
+    ui_core.write_raw o "window" (ui_js.color (ui_js.parse_color "#f1f1f7"))
+    ui_core.write_raw o "windowText" (ui_js.color (ui_js.parse_color "#161822"))
+    ui_core.write_raw o "base" (ui_js.color (ui_js.parse_color "#fbfbfe"))
+    ui_core.write_raw o "alternateBase" (ui_js.color (ui_js.parse_color "#f2f2f8"))
+    ui_core.write_raw o "text" (ui_js.color (ui_js.parse_color "#161822"))
+    ui_core.write_raw o "button" (ui_js.color (ui_js.parse_color "#e8e8f1"))
+    ui_core.write_raw o "buttonText" (ui_js.color (ui_js.parse_color "#161822"))
     ui_core.write_raw o "brightText" (ui_js.color (ui_js.parse_color "#ffffff"))
-    ui_core.write_raw o "highlight" (ui_js.color (ui_js.parse_color "#2d8cff"))
+    ui_core.write_raw o "highlight" (ui_js.color (ui_js.parse_color "#2a73d9"))
     ui_core.write_raw o "highlightedText" (ui_js.color (ui_js.parse_color "#ffffff"))
     ui_core.write_raw o "light" (ui_js.color (ui_js.parse_color "#ffffff"))
-    ui_core.write_raw o "midlight" (ui_js.color (ui_js.parse_color "#ebeef4"))
-    ui_core.write_raw o "dark" (ui_js.color (ui_js.parse_color "#c4c9d4"))
-    ui_core.write_raw o "mid" (ui_js.color (ui_js.parse_color "#d0d4de"))
-    ui_core.write_raw o "shadow" (ui_js.color (ui_js.parse_color "#9aa0ad"))
-    ui_core.write_raw o "placeholderText" (ui_js.color (ui_js.parse_color "#6b7280"))
-    ui_core.write_raw o "accent" (ui_js.color (ui_js.parse_color "#2d8cff"))
+    ui_core.write_raw o "midlight" (ui_js.color (ui_js.parse_color "#f2f2f8"))
+    ui_core.write_raw o "dark" (ui_js.color (ui_js.parse_color "#b4b8c8"))
+    ui_core.write_raw o "mid" (ui_js.color (ui_js.parse_color "#d6d8e4"))
+    ui_core.write_raw o "shadow" (ui_js.color (ui_js.parse_color "#000000"))
+    ui_core.write_raw o "placeholderText" (ui_js.color (ui_js.parse_color "#8a90a3"))
+    ui_core.write_raw o "accent" (ui_js.color (ui_js.parse_color "#2f7de1"))
     ui_core.write_raw o "toolTipBase" (ui_js.color (ui_js.parse_color "#ffffff"))
-    ui_core.write_raw o "toolTipText" (ui_js.color (ui_js.parse_color "#14161a"))
-    ui_core.write_raw o "link" (ui_js.color (ui_js.parse_color "#2d8cff"))
+    ui_core.write_raw o "toolTipText" (ui_js.color (ui_js.parse_color "#161822"))
+    ui_core.write_raw o "link" (ui_js.color (ui_js.parse_color "#1f66c8"))
 
 ## ── AppController native methods ──
 def ac_init obj:i64 -> ()
@@ -5998,8 +5998,8 @@ def init_kog_palette o:i64 -> ()
   init_kog_system_palette o
   dis = ui_js.new_obj
   dark = (env.get "KOG_COLORS" ?? "dark") != "light" and (env.get "BENUI_DARK" ?? "1") != "0"
-  c_txt = if dark then "#6b7280" else "#9ca3af"
-  c_hi = if dark then "#374151" else "#d1d5db"
+  c_txt = if dark then "#636a80" else "#8a90a3"
+  c_hi = if dark then "#1e2230" else "#d6d8e4"
   ui_js.obj_put dis "windowText" (ui_js.color (ui_js.parse_color c_txt))
   ui_js.obj_put dis "text" (ui_js.color (ui_js.parse_color c_txt))
   ui_js.obj_put dis "buttonText" (ui_js.color (ui_js.parse_color c_txt))
@@ -6021,25 +6021,25 @@ pub def register_kog -> ()
   ui_core.type_init "SystemPalette" init_kog_system_palette
   ui_core.register_type "Palette" "QtObject" false [
     ui_core.prop "window" "color" (ui_js.color (ui_js.parse_color "#000000")),
-    ui_core.prop "windowText" "color" (ui_js.color (ui_js.parse_color "#f0f2f7")),
-    ui_core.prop "base" "color" (ui_js.color (ui_js.parse_color "#0a0c12")),
-    ui_core.prop "alternateBase" "color" (ui_js.color (ui_js.parse_color "#11141d")),
-    ui_core.prop "text" "color" (ui_js.color (ui_js.parse_color "#f0f2f7")),
-    ui_core.prop "button" "color" (ui_js.color (ui_js.parse_color "#181c26")),
-    ui_core.prop "buttonText" "color" (ui_js.color (ui_js.parse_color "#f0f2f7")),
+    ui_core.prop "windowText" "color" (ui_js.color (ui_js.parse_color "#f2f3f7")),
+    ui_core.prop "base" "color" (ui_js.color (ui_js.parse_color "#000000")),
+    ui_core.prop "alternateBase" "color" (ui_js.color (ui_js.parse_color "#0a0b0f")),
+    ui_core.prop "text" "color" (ui_js.color (ui_js.parse_color "#f2f3f7")),
+    ui_core.prop "button" "color" (ui_js.color (ui_js.parse_color "#14161d")),
+    ui_core.prop "buttonText" "color" (ui_js.color (ui_js.parse_color "#f2f3f7")),
     ui_core.prop "brightText" "color" (ui_js.color (ui_js.parse_color "#ffffff")),
-    ui_core.prop "light" "color" (ui_js.color (ui_js.parse_color "#2e3546")),
-    ui_core.prop "midlight" "color" (ui_js.color (ui_js.parse_color "#222736")),
-    ui_core.prop "mid" "color" (ui_js.color (ui_js.parse_color "#262c3a")),
-    ui_core.prop "dark" "color" (ui_js.color (ui_js.parse_color "#151923")),
+    ui_core.prop "light" "color" (ui_js.color (ui_js.parse_color "#23283a")),
+    ui_core.prop "midlight" "color" (ui_js.color (ui_js.parse_color "#171921")),
+    ui_core.prop "mid" "color" (ui_js.color (ui_js.parse_color "#1e2230")),
+    ui_core.prop "dark" "color" (ui_js.color (ui_js.parse_color "#000000")),
     ui_core.prop "shadow" "color" (ui_js.color (ui_js.parse_color "#000000")),
-    ui_core.prop "highlight" "color" (ui_js.color (ui_js.parse_color "#2d8cff")),
+    ui_core.prop "highlight" "color" (ui_js.color (ui_js.parse_color "#2f7de1")),
     ui_core.prop "highlightedText" "color" (ui_js.color (ui_js.parse_color "#ffffff")),
-    ui_core.prop "accent" "color" (ui_js.color (ui_js.parse_color "#2d8cff")),
-    ui_core.prop "link" "color" (ui_js.color (ui_js.parse_color "#4d9fff")),
-    ui_core.prop "toolTipBase" "color" (ui_js.color (ui_js.parse_color "#151822")),
-    ui_core.prop "toolTipText" "color" (ui_js.color (ui_js.parse_color "#f0f2f7")),
-    ui_core.prop "placeholderText" "color" (ui_js.color (ui_js.parse_color "#7d8699")),
+    ui_core.prop "accent" "color" (ui_js.color (ui_js.parse_color "#4d9fff")),
+    ui_core.prop "link" "color" (ui_js.color (ui_js.parse_color "#6db1ff")),
+    ui_core.prop "toolTipBase" "color" (ui_js.color (ui_js.parse_color "#14161d")),
+    ui_core.prop "toolTipText" "color" (ui_js.color (ui_js.parse_color "#f2f3f7")),
+    ui_core.prop "placeholderText" "color" (ui_js.color (ui_js.parse_color "#636a80")),
     ui_core.prop "disabled" "var" ui_js.Val.Null
   ]
   ui_core.type_init "Palette" init_kog_palette
