@@ -363,27 +363,86 @@ ApplicationWindow {
         property alias text: marqueeText.text
         property alias font: marqueeText.font
         property alias color: marqueeText.color
+        property color fadeColor: root.toolbarSurface
         implicitHeight: marqueeText.implicitHeight
         clip: true
-        readonly property real overflow: Math.max(0, marqueeMetrics.advanceWidth - width)
+        readonly property real overflow: Math.max(0, marqueeText.implicitWidth - width)
+        readonly property bool overflowing: overflow > 0.5
 
-        TextMetrics {
-            id: marqueeMetrics
-            text: marqueeText.text
-            font: marqueeText.font
+        onOverflowingChanged: {
+            if (!overflowing) marqueeText.x = 0
+        }
+        onWidthChanged: {
+            if (!overflowing) marqueeText.x = 0
+            else if (marqueeText.x < -overflow) marqueeText.x = -overflow
         }
 
         Label {
             id: marqueeText
-            width: parent.width
             anchors.verticalCenter: parent.verticalCenter
-            elide: Text.ElideRight
+            wrapMode: Text.NoWrap
+            elide: Text.ElideNone
+            textFormat: Text.PlainText
             maximumLineCount: 1
+            onTextChanged: {
+                x = 0
+                if (glide.running) glide.restart()
+            }
+        }
+
+        SequentialAnimation {
+            id: glide
+            running: marquee.overflowing && marquee.visible
+            loops: Animation.Infinite
+            onRunningChanged: if (!running) marqueeText.x = 0
+            PauseAnimation { duration: 1800 }
+            NumberAnimation {
+                target: marqueeText
+                property: "x"
+                to: -marquee.overflow
+                duration: Math.max(1500, marquee.overflow * 30)
+                easing.type: Easing.InOutSine
+            }
+            PauseAnimation { duration: 1800 }
+            NumberAnimation {
+                target: marqueeText
+                property: "x"
+                to: 0
+                duration: Math.max(700, marquee.overflow * 12)
+                easing.type: Easing.InOutSine
+            }
+        }
+
+        Rectangle {
+            z: 1
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: 16
+            visible: marqueeText.x < -1
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: marquee.fadeColor }
+                GradientStop { position: 1.0; color: Qt.alpha(marquee.fadeColor, 0) }
+            }
+        }
+
+        Rectangle {
+            z: 1
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: 24
+            visible: marquee.overflowing && marqueeText.x > -marquee.overflow + 1
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: Qt.alpha(marquee.fadeColor, 0) }
+                GradientStop { position: 1.0; color: marquee.fadeColor }
+            }
         }
 
         HoverHandler { id: marqueeHover }
-        ToolTip.visible: marqueeHover.hovered && marqueeText.text.length > 0
-            && (marqueeText.truncated || marquee.overflow > 0.5)
+        ToolTip.visible: marqueeHover.hovered && marqueeText.text.length > 0 && marquee.overflowing
         ToolTip.delay: 500
         ToolTip.text: marqueeText.text
     }
@@ -3300,7 +3359,7 @@ ApplicationWindow {
                     }
                     MarqueeLabel {
                         Layout.fillWidth: true
-                        visible: !root.compactToolbar
+                        visible: root.footer.trackSubtitle.length > 0
                         text: root.footer.trackSubtitle
                         font.pixelSize: 12
                         font.underline: subtitlePointer.containsMouse && appController.current_album.length > 0
@@ -3946,6 +4005,8 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             leftPadding: 2
                             text: parentDirectoryRow.text
+                            font.family: "Ubuntu Nerd Font Propo"
+                            font.pixelSize: 12
                             color: root.palette.text
                             elide: Text.ElideRight
                         }
@@ -4203,6 +4264,8 @@ ApplicationWindow {
                             SearchHighlightLabel {
                                 id: treeNameLabel
                                 Layout.fillWidth: true
+                                font.family: "Ubuntu Nerd Font Propo"
+                                font.pixelSize: 12
                                 sourceText: treeDelegate.fileName
                                 clipText: false
                                 query: fileTreeModel.searchText

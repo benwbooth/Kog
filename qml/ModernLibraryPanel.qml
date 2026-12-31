@@ -11,6 +11,7 @@ Pane {
     property string selectedPath: ""
     required property var skinStyle
     padding: 2
+    font.family: "Ubuntu Nerd Font Propo"
     font.pixelSize: 12
     palette.text: skinStyle.text
     palette.windowText: skinStyle.text
@@ -101,6 +102,8 @@ Pane {
                         + 0.0722 * iconTextColor.b > 0.5
                 implicitWidth: tree.width
                 implicitHeight: 20
+                font.family: "Ubuntu Nerd Font Propo"
+                font.pixelSize: 12
                 text: fileName
                 icon.name: svgIcon ? "" : fileIcon
                 icon.source: svgIcon

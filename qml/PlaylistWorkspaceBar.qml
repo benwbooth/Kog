@@ -17,7 +17,7 @@ Item {
     readonly property var entries: workspaceState.tabs || []
     readonly property bool multipleTabs: entries.length > 1
     visible: multipleTabs
-    implicitHeight: multipleTabs ? Math.max(tabs.implicitHeight, 30) : 0
+    implicitHeight: multipleTabs ? Math.max(tabs.implicitHeight, 32) : 0
     function send(command) { app.workspace_command(JSON.stringify(command)) }
     function updateTabDrop(x, y) {
         dragX = x; dragY = y; dropX = -1; dropBefore = undefined
@@ -221,31 +221,28 @@ Item {
             implicitWidth: Math.max(56, Math.ceil(tabLabel.implicitWidth) + leftPadding + rightPadding)
             leftPadding: 12
             readonly property bool pinned: tabKey === "queue" || tabKey === "home"
-            rightPadding: !pinned ? closeButton.width + 12 : leftPadding
-            // Flat, softly rounded tabs over the glow, as in Earshot: the
-            // open tab is a raised pill with an accent underline, others
-            // light up on hover.
+            rightPadding: !pinned ? closeButton.width + 14 : leftPadding
+            // Translucent accent-tinted glass pill for the active tab, subtle
+            // lift on hover, blending cleanly over the dark glow.
             background: Item {
-                implicitHeight: 30
+                implicitHeight: 32
                 Rectangle {
+                    id: tabBg
                     anchors.fill: parent
                     anchors.topMargin: 3
-                    anchors.bottomMargin: 2
+                    anchors.bottomMargin: 3
                     anchors.leftMargin: 2
                     anchors.rightMargin: 2
-                    radius: 6
-                    color: tab.checked ? tab.palette.button
-                        : (tab.hovered ? tab.palette.alternateBase : "transparent")
+                    radius: 7
+                    color: tab.checked
+                        ? Qt.rgba(tab.palette.accent.r, tab.palette.accent.g, tab.palette.accent.b, 0.18)
+                        : (tab.hovered ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                    border.width: 1
+                    border.color: tab.checked
+                        ? Qt.rgba(tab.palette.accent.r, tab.palette.accent.g, tab.palette.accent.b, 0.42)
+                        : (tab.hovered ? Qt.rgba(1, 1, 1, 0.10) : "transparent")
                     Behavior on color { ColorAnimation { duration: 120 } }
-                }
-                Rectangle {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.bottom
-                    width: parent.width - 20
-                    height: 2
-                    radius: 1
-                    color: tab.palette.accent
-                    visible: tab.checked
+                    Behavior on border.color { ColorAnimation { duration: 120 } }
                 }
             }
             contentItem: tabLabel
@@ -255,9 +252,10 @@ Item {
                 text: tab.text
                 font.family: "Ubuntu Nerd Font Propo"
                 font.pixelSize: 13
+                font.weight: tab.checked ? Font.DemiBold : Font.Normal
                 color: tab.checked ? tab.palette.buttonText
                     : Qt.rgba(tab.palette.buttonText.r, tab.palette.buttonText.g,
-                        tab.palette.buttonText.b, 0.66)
+                        tab.palette.buttonText.b, tab.hovered ? 0.85 : 0.64)
                 horizontalAlignment: Text.AlignLeft
                 verticalAlignment: Text.AlignVCenter
                 elide: Text.ElideRight
@@ -274,7 +272,7 @@ Item {
             opacity: bar.draggedKey === tab.tabKey ? 0.55 : 1
             MouseArea {
                 anchors.fill: parent
-                anchors.rightMargin: closeButton.visible ? closeButton.width + 6 : 0
+                anchors.rightMargin: closeButton.visible ? closeButton.width + 8 : 0
                 enabled: !bar.workspaceState.pending_close
                 preventStealing: true
                 property real startX: 0
@@ -319,13 +317,27 @@ Item {
                 objectName: "closePlaylistTab"
                 visible: !tab.pinned
                 anchors.right: parent.right
-                anchors.rightMargin: 6
+                anchors.rightMargin: 7
                 anchors.verticalCenter: parent.verticalCenter
-                width: 24; height: 24
+                width: 18; height: 18
+                padding: 0
                 text: "×"
-                font.pixelSize: 16
+                font.pixelSize: 13
                 display: AbstractButton.TextOnly
                 flat: true
+                background: Rectangle {
+                    radius: 9
+                    color: closeButton.hovered ? Qt.rgba(1, 1, 1, 0.16) : "transparent"
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                }
+                contentItem: Text {
+                    text: closeButton.text
+                    font: closeButton.font
+                    color: tab.palette.buttonText
+                    opacity: closeButton.hovered ? 1.0 : (tab.checked ? 0.65 : 0.35)
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
                 Accessible.name: qsTr("Close %1").arg(tab.title)
                 ToolTip.visible: hovered
                 ToolTip.delay: 700
