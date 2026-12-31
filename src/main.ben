@@ -564,43 +564,51 @@ def main_run -> i64
     listen_env = env.get "KOG_LISTEN" ?? ""
     return server.run_server listen_env
 
-  if want_bg
-    store = library.open_library
-    return _run_background_tray store
-
   if not shot_arg.is_empty
     env.set_env "BENUI_SCREENSHOT" shot_arg
 
-  ui_controls_basic.init ()
-  bridge.register_kog ()
-  ui.qml_registry.register_all ()
-
-  win = ui_core.create "Main" (ui_core.root_ctx ()) -1
   is_probe = not (env.get "UIPROBE_SCRIPT" ?? "").is_empty
   is_shot = not (env.get "BENUI_SCREENSHOT" ?? "").is_empty
+  if want_bg and (not is_probe) and (not is_shot) and (env.get "DBUS_SESSION_BUS_ADDRESS" ?? "").is_empty
+    store = library.open_library
+    return _run_background_tray store
+
+  ui_controls_basic.init
+  bridge.register_kog
+  ui.qml_registry.register_all
+
+  win = ui_core.create "Main" ui_core.root_ctx -1
   if is_probe
     ui_core.write_raw win "width" (ui_js.num 800.0)
     ui_core.write_raw win "height" (ui_js.num 540.0)
   elif is_shot
     ui_core.write_raw win "width" (ui_js.num 1120.0)
     ui_core.write_raw win "height" (ui_js.num 700.0)
-  ui_core.write_raw win "visible" (ui_js.bool true)
+  if want_bg and (not is_probe) and (not is_shot)
+    env.set_env "KOG_START_HIDDEN" "1"
+    ui_core.write_raw win "startedHidden" (ui_js.bool true)
+    ui_core.write_raw win "visible" (ui_js.bool false)
+  else
+    ui_core.write_raw win "visible" (ui_js.bool true)
+  bridge.set_main_window win
   bridge.layout_window win
+  bridge.start_mpris
+  ui_scene.add_wake_hook (fn () -> () = bridge.drain_mpris)
   if not file_args.is_empty
     bridge.open_cli_files file_args
-  bridge.pump ()
+  bridge.pump
 
-  pump_timer = ui_core.create "Timer" (ui_core.root_ctx ()) win
+  pump_timer = ui_core.create "Timer" ui_core.root_ctx win
   ui_core.write_raw pump_timer "interval" (ui_js.num 250.0)
   ui_core.write_raw pump_timer "repeat" (ui_js.bool true)
   ui_core.write_raw pump_timer "running" (ui_js.bool true)
   _ = ui_core.connect pump_timer "triggered" (fn (_a:Array[ui_js.Val]) -> ui_js.Val
-    bridge.pump ()
+    bridge.pump
     ui_js.Val.Undef
   ) false
 
   code = ui_scene.run win
-  bridge.shutdown ()
+  bridge.shutdown
   code as i64
 
 exit main_run

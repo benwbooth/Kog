@@ -4,10 +4,10 @@ import ui_items
 import ui_js
 
 def _q_env_root -> Arc[ui_js.JsObj]
-  ui_js.new_obj ()
+  ui_js.new_obj
 
 def _q_env_new _q_p:Arc[ui_js.JsObj] -> Arc[ui_js.JsObj]
-  _q_e = ui_js.new_obj ()
+  _q_e = ui_js.new_obj
   ui_js.obj_put _q_e "@p" (ui_js.Val.Obj _q_p)
   _q_e
 
@@ -46,27 +46,27 @@ def _q_env_call _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_a
   ui_core.lookup_call _q_ctx _q_scope _q_k _q_args
 
 def _q_bind_1 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "name")
 
 def _q_hdl_2 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   _ = (_q_env_call _q_ctx _q_scope _q_env "forceActiveFocus" [])
   _ = (_q_env_call _q_ctx _q_scope _q_env "selectAll" [])
   ui_js.Val.Undef
 
 def _q_hdl_3 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "row") "renameAccepted" [(_q_env_get _q_ctx _q_scope _q_env "text")])
   ui_js.Val.Undef
 
 def _q_hdl_4 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "row") "renameCancelled" [])
   ui_js.Val.Undef
 
 def _q_hdl_5 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   mut _q_t1 = (ui_js.lnot (_q_env_get _q_ctx _q_scope _q_env "activeFocus"))
   if ui_js.truthy _q_t1
     _q_t1 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "renaming")
@@ -79,7 +79,7 @@ def _q_comp_0 _q_req:ui_core.BuildReq -> i64
   _q_o8 = ui_core.create "TextField" _q_ctx _q_req.parent
   ui_core.set_ctx_root _q_ctx _q_o8
   _q_o9 = ui_core.child "Item" _q_ctx _q_o8
-  ui_core.defer_bindings_begin ()
+  ui_core.defer_bindings_begin
   ui_core.bind _q_o8 "text" (fn () -> ui_js.Val = _q_bind_1 _q_ctx _q_o8)
   ui_core.set_sub _q_o8 "font" "pixelSize" (ui_js.num 12.0)
   ui_core.set_value _q_o8 "selectByMouse" (ui_js.bool true)
@@ -90,30 +90,30 @@ def _q_comp_0 _q_req:ui_core.BuildReq -> i64
   _q_t0 = ui_core.attached _q_o8 "Keys"
   ui_core.on _q_t0 "escapePressed" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_4 _q_ctx _q_o8 _q_args)
   ui_core.on _q_o8 "activeFocusChanged" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_5 _q_ctx _q_o8 _q_args)
-  ui_core.defer_bindings_end ()
+  ui_core.defer_bindings_end
   _q_o8
 
 def _q_bind_7 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   mut _q_t2 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "canAppend")
   if ui_js.truthy _q_t2
     _q_t2 = (ui_js.gt (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "entryCount") (ui_js.num 0.0))
   _q_t2
 
 def _q_bind_8 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "AbstractButton") "TextOnly")
 
 def _q_bind_9 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.call_method (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "Append to “%1”")]) "arg" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "destinationName")])
 
 def _q_bind_10 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (_q_env_get _q_ctx _q_scope _q_env "hovered")
 
 def _q_bind_11 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   mut _q_t7 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "entryCount") (ui_js.num 0.0))
     _q_t7 = (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "This playlist is empty")])
@@ -127,7 +127,7 @@ def _q_bind_11 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_t7
 
 def _q_hdl_12 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "row") "appendRequested" [])
   ui_js.Val.Undef
 
@@ -136,7 +136,7 @@ def _q_comp_6 _q_req:ui_core.BuildReq -> i64
   _q_o15 = ui_core.create "ToolButton" _q_ctx _q_req.parent
   ui_core.set_ctx_root _q_ctx _q_o15
   ui_core.set_id _q_ctx "appendButton" _q_o15
-  ui_core.defer_bindings_begin ()
+  ui_core.defer_bindings_begin
   ui_core.set_value _q_o15 "objectName" (ui_js.str "appendPlaylistButton")
   ui_core.set_value _q_o15 "padding" (ui_js.num 0.0)
   ui_core.bind _q_o15 "enabled" (fn () -> ui_js.Val = _q_bind_7 _q_ctx _q_o15)
@@ -153,67 +153,67 @@ def _q_comp_6 _q_req:ui_core.BuildReq -> i64
   _q_t6 = ui_core.attached _q_o15 "ToolTip"
   ui_core.bind _q_t6 "text" (fn () -> ui_js.Val = _q_bind_11 _q_ctx _q_o15)
   ui_core.on _q_o15 "clicked" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_12 _q_ctx _q_o15 _q_args)
-  ui_core.defer_bindings_end ()
+  ui_core.defer_bindings_end
   _q_o15
 
 def _q_bind_13 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "Play Queue")])
 
 def _q_bind_14 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "pid") (ui_js.num 0.0))
 
 def _q_bind_15 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "pid") (ui_js.neg (ui_js.num 9000.0)))
 
 def _q_bind_16 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.lt (ui_js.add (ui_js.add (ui_js.mul (ui_js.num 0.2126) (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "theme") "base") "r")) (ui_js.mul (ui_js.num 0.7152) (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "theme") "base") "g"))) (ui_js.mul (ui_js.num 0.0722) (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "theme") "base") "b"))) (ui_js.num 0.5))
 
 def _q_bind_17 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "pointer") "dragging")
 
 def _q_bind_18 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Accessible") "ListItem")
 
 def _q_bind_19 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (_q_env_get _q_ctx _q_scope _q_env "name")
 
 def _q_bind_20 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (_q_env_get _q_ctx _q_scope _q_env "selected")
 
 def _q_hdl_21 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   _ = (_q_env_call _q_ctx _q_scope _q_env "opened" [])
   ui_js.Val.Undef
 
 def _q_hdl_22 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   _ = (_q_env_call _q_ctx _q_scope _q_env "opened" [])
   ui_js.Val.Undef
 
 def _q_hdl_23 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "event" (ui_js.arg _q_args 0)
   _ = (_q_env_call _q_ctx _q_scope _q_env "navigationRequested" [(ui_js.neg (ui_js.num 1.0)), (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "modifiers")])
   _ = (ui_js.set (_q_env_get _q_ctx _q_scope _q_env "event") "accepted" (ui_js.bool true))
   ui_js.Val.Undef
 
 def _q_hdl_24 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "event" (ui_js.arg _q_args 0)
   _ = (_q_env_call _q_ctx _q_scope _q_env "navigationRequested" [(ui_js.num 1.0), (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "modifiers")])
   _ = (ui_js.set (_q_env_get _q_ctx _q_scope _q_env "event") "accepted" (ui_js.bool true))
   ui_js.Val.Undef
 
 def _q_hdl_25 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "event" (ui_js.arg _q_args 0)
   mut _q_t16 = (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "key") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "Key_Menu"))
   if not (ui_js.truthy _q_t16)
@@ -227,11 +227,11 @@ def _q_hdl_25 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_bind_26 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (_q_env_get _q_ctx _q_scope _q_env "parent")
 
 def _q_bind_27 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   mut _q_t20 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "selected")
   if not (ui_js.truthy _q_t20)
     _q_t20 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "hover") "hovered")
@@ -241,7 +241,7 @@ def _q_bind_27 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_t19
 
 def _q_bind_28 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   mut _q_t21 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "selected")
     _q_t21 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "theme") "highlight")
@@ -250,7 +250,7 @@ def _q_bind_28 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_t21
 
 def _q_bind_29 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   mut _q_t22 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "activeFocus")
     _q_t22 = (ui_js.num 1.0)
@@ -259,39 +259,39 @@ def _q_bind_29 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_t22
 
 def _q_bind_30 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "theme") "highlight")
 
 def _q_bind_31 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (_q_env_get _q_ctx _q_scope _q_env "parent")
 
 def _q_bind_32 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (_q_env_get _q_ctx _q_scope _q_env "parent")
 
 def _q_bind_33 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "coverUrl")
 
 def _q_bind_34 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "status") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Image") "Ready"))
 
 def _q_bind_35 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Image") "PreserveAspectFit")
 
 def _q_bind_36 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.lnot (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "coverImage") "visible"))
 
 def _q_bind_37 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (_q_env_get _q_ctx _q_scope _q_env "parent")
 
 def _q_bind_38 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   mut _q_t25 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "favorite")
     _q_t25 = (ui_js.num 14.0)
@@ -300,11 +300,11 @@ def _q_bind_38 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_t25
 
 def _q_bind_39 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (_q_env_get _q_ctx _q_scope _q_env "width")
 
 def _q_bind_40 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   mut _q_t26 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "favorite")
     _q_t26 = (ui_js.str "icons/star-filled.svg")
@@ -326,27 +326,27 @@ def _q_bind_40 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Qt") "resolvedUrl" [_q_t26])
 
 def _q_bind_41 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "width") (ui_js.num 2.0))
 
 def _q_bind_42 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "height") (ui_js.num 2.0))
 
 def _q_bind_43 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Image") "PreserveAspectFit")
 
 def _q_bind_44 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.lnot (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "renaming"))
 
 def _q_bind_45 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "name")
 
 def _q_bind_46 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   mut _q_t31 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "selected")
     _q_t31 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "theme") "highlightedText")
@@ -355,11 +355,11 @@ def _q_bind_46 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_t31
 
 def _q_bind_47 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Text") "ElideRight")
 
 def _q_bind_48 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   mut _q_t34 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "hover") "hovered")
   if ui_js.truthy _q_t34
     _q_t34 = (_q_env_get _q_ctx _q_scope _q_env "truncated")
@@ -369,27 +369,27 @@ def _q_bind_48 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_t33
 
 def _q_bind_49 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "name")
 
 def _q_bind_50 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "renaming")
 
 def _q_bind_51 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (_q_env_get _q_ctx _q_scope _q_env "active")
 
 def _q_bind_52 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.lnot (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "renaming"))
 
 def _q_bind_53 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (_q_env_call _q_ctx _q_scope _q_env "String" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "entryCount")])
 
 def _q_bind_54 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   mut _q_t38 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "selected")
     _q_t38 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "theme") "highlightedText")
@@ -398,23 +398,23 @@ def _q_bind_54 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_t38
 
 def _q_bind_55 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (_q_env_get _q_ctx _q_scope _q_env "parent")
 
 def _q_bind_56 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.lnot (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "renaming"))
 
 def _q_bind_57 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.bor (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "LeftButton") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "RightButton"))
 
 def _q_bind_58 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (_q_env_get _q_ctx _q_scope _q_env "dragging")
 
 def _q_hdl_59 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "mouse" (ui_js.arg _q_args 0)
   _ = (_q_env_set _q_ctx _q_scope _q_env "pressX" (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "mouse") "x"))
   _ = (_q_env_set _q_ctx _q_scope _q_env "pressY" (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "mouse") "y"))
@@ -426,7 +426,7 @@ def _q_hdl_59 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_60 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "mouse" (ui_js.arg _q_args 0)
   if ui_js.truthy (ui_js.lnot (ui_js.band (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "mouse") "buttons") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "LeftButton")))
     return ui_js.Val.Undef
@@ -445,7 +445,7 @@ def _q_hdl_60 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_61 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "mouse" (ui_js.arg _q_args 0)
   mut _q_t41 = (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "mouse") "button") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "LeftButton"))
   if ui_js.truthy _q_t41
@@ -455,7 +455,7 @@ def _q_hdl_61 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_62 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "mouse" (ui_js.arg _q_args 0)
   mut _q_t42 = (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "mouse") "button") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "LeftButton"))
   if ui_js.truthy _q_t42
@@ -465,7 +465,7 @@ def _q_hdl_62 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_63 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "mouse" (ui_js.arg _q_args 0)
   if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "dragging")
     _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "row") "dragFinished" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "mouse") "x"), (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "mouse") "y")])
@@ -473,22 +473,22 @@ def _q_hdl_63 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_64 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   _ = (_q_env_set _q_ctx _q_scope _q_env "dragging" (ui_js.bool false))
   _ = (_q_env_set _q_ctx _q_scope _q_env "dragged" (ui_js.bool false))
   _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "row") "dragCancelled" [])
   ui_js.Val.Undef
 
 def _q_bind_65 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "right")
 
 def _q_bind_66 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "verticalCenter")
 
 def _q_bind_67 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   mut _q_t43 = (ui_js.lnot (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "row") "renaming"))
   if ui_js.truthy _q_t43
     mut _q_t45 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "hover") "hovered")
@@ -551,7 +551,7 @@ def build_PlaylistSidebarRow _q_req:ui_core.BuildReq -> i64
   _q_o14 = ui_core.child "Loader" _q_ctx _q_o0
   _q_o16 = ui_js.raw_ref (ui_core.component "ToolButton" _q_ctx _q_comp_6)
   ui_core.set_id _q_ctx "appendButton" _q_o16
-  ui_core.defer_bindings_begin ()
+  ui_core.defer_bindings_begin
   ui_core.set_value _q_o0 "selected" (ui_js.bool false)
   ui_core.set_value _q_o0 "renaming" (ui_js.bool false)
   ui_core.set_value _q_o0 "canAppend" (ui_js.bool true)
@@ -658,9 +658,9 @@ def build_PlaylistSidebarRow _q_req:ui_core.BuildReq -> i64
   ui_core.set_value _q_o14 "height" (ui_js.num 20.0)
   ui_core.bind _q_o14 "active" (fn () -> ui_js.Val = _q_bind_67 _q_ctx _q_o14)
   ui_core.set_value _q_o14 "sourceComponent" (ui_js.ref _q_o16)
-  ui_core.defer_bindings_end ()
+  ui_core.defer_bindings_end
   _q_o0
 
 pub def register -> ()
-  ui_items.init ()
+  ui_items.init
   ui_core.register_component "PlaylistSidebarRow" "FocusScope" build_PlaylistSidebarRow

@@ -28,9 +28,9 @@ def _setup_controller db_dir:String -> i64
   env.set_env "BENUI_SCREENSHOT" ""
   _ = fs.remove_tree db_dir
   _ = fs.mkdir_p db_dir
-  ui_controls_basic.init ()
-  bridge.register_kog ()
-  ac = ui_core.create "AppController" (ui_core.root_ctx ()) -1
+  ui_controls_basic.init
+  bridge.register_kog
+  ac = ui_core.create "AppController" ui_core.root_ctx -1
   ## Populate deterministic tracks via play_entries
   entries = json.stringify (json.from_array [
     json.from_entries [("path", json.from_str "/tmp/kog_t1.vgm"), ("title", json.from_str "Moon Beach"), ("artist", json.from_str "Yuzo Koshiro"), ("album", json.from_str "Streets of Rage"), ("codec", json.from_str "VGM"), ("durationMs", json.from_i64 150000)],
@@ -240,7 +240,7 @@ test "preferences, effects, EQ preamp/skin_state, blacklist, server token, and /
   assert ((addrs.arr "addresses").length >= 1)
 
   ## SkinLibrary QObject initializes cleanly
-  sl = ui_core.create "SkinLibrary" (ui_core.root_ctx ()) -1
+  sl = ui_core.create "SkinLibrary" ui_core.root_ctx -1
   assert_eq (ui_core.peek_str sl "catalog_json") "[]"
   assert (not (ui_core.peek_str sl "status").is_empty)
 
@@ -270,8 +270,8 @@ test "preferences, effects, EQ preamp/skin_state, blacklist, server token, and /
   _ = fs.remove_tree "/tmp/kog_bridge_test_prefs"
 
 test "TextMetrics computes advanceWidth, height, and elidedText synchronously"
-  ui_controls_basic.init ()
-  tm = ui_core.create "TextMetrics" (ui_core.root_ctx ()) -1
+  ui_controls_basic.init
+  tm = ui_core.create "TextMetrics" ui_core.root_ctx -1
   ui_core.set_sub tm "font" "family" (ui_js.str "Ubuntu Nerd Font Propo")
   ui_core.set_sub tm "font" "pixelSize" (ui_js.num 12.0)
 

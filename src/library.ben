@@ -539,13 +539,13 @@ def _probe_track_meta path:String codec:String def_title:String def_artist:Strin
 static mut G_SONG_INFO_OPENED: bool = false
 static mut G_SONG_INFO_DB_ARR: Array[Db] = []
 static mut G_PLAYS_CACHE_DB: String = ""
-static mut G_PLAYS_BY_PATH: Dict[String, Track] = Dict.new ()
+static mut G_PLAYS_BY_PATH: Dict[String, Track] = Dict.new
 
 def _ensure_plays_cache store:LibraryStore -> ()
   if G_PLAYS_CACHE_DB == store.db_path
     return ()
   G_PLAYS_CACHE_DB = store.db_path
-  G_PLAYS_BY_PATH = Dict.new ()
+  G_PLAYS_BY_PATH = Dict.new
   if not (sqlite.is_open store.db)
     return ()
   rows = sqlite.query store.db "SELECT path, COALESCE(entry, ''), COALESCE(fragment, ''), title, artist, album, codec, length_ms FROM plays ORDER BY played_at ASC;"
@@ -616,7 +616,7 @@ def _track_from_path store:LibraryStore path:String starred:bool fast_bulk:bool=
 
   ## 1. Fast O(1) indexed lookup in ~/.cache/kog/song-info.db (zero disk decoding!)
   disk_p = _disk_path_of path
-  if let Some(sidb) = _song_info_db ()
+  if let Some(sidb) = _song_info_db
     esc_full = _sql_escape path
     mut srows = sqlite.query sidb "SELECT track FROM songs WHERE key = '$esc_full' LIMIT 1;"
     if srows.is_empty and disk_p != path
@@ -871,7 +871,7 @@ def find_album_tracks_in_plays store:LibraryStore album_name:String artist_name:
   esc_alb = _sql_escape album_name.trim
   want_art = artist_name.trim.to_ascii_lower
   rows = sqlite.query store.db "SELECT path, COALESCE(entry, ''), COALESCE(fragment, ''), title, artist, album, codec, length_ms FROM plays WHERE LOWER(album) = LOWER('$esc_alb') ORDER BY id ASC LIMIT 250;"
-  mut seen: Dict[String, bool] = Dict.new ()
+  mut seen: Dict[String, bool] = Dict.new
   mut art_matched: Array[Track] = []
   for r in rows
     if r.length >= 8 and not r[0].is_empty
@@ -902,7 +902,7 @@ def find_album_tracks_in_song_info album_name:String artist_name:String -> Array
     return out
   want_alb = album_name.trim.to_ascii_lower
   want_art = artist_name.trim.to_ascii_lower
-  if let Some(sidb) = _song_info_db ()
+  if let Some(sidb) = _song_info_db
     ## Prefilter with SQLite LIKE (ASCII case-insensitive), then exact-match parsed JSON fields.
     esc_q = _sql_escape (album_name.trim.replace "\"" "\\\"")
     rows = sqlite.query sidb "SELECT key, track FROM songs WHERE track LIKE '%\"album\":\"$esc_q\"%' ORDER BY key ASC LIMIT 250;"
@@ -1094,6 +1094,6 @@ def scan_dir dir:String filter_q:String expanded_dirs:Array[String] -> Array[Dir
   if not (fs.path_exists dir)
     return out
   q = filter_q.trim.to_ascii_lower
-  mut visited: Dict[String, bool] = Dict.new ()
+  mut visited: Dict[String, bool] = Dict.new
   _scan_dir_rec dir q expanded_dirs 0 visited out
   out

@@ -150,7 +150,7 @@ def _default_effects_settings_json -> json.Json
   ]
 
 pub def effects_state_json store:LibraryStore -> String
-  mut settings_j = _default_effects_settings_json ()
+  mut settings_j = _default_effects_settings_json
   if let Some(raw) = load_pref store "preferences" "effects-settings"
     parsed = json.parse raw
     if parsed.is_object and (parsed.has "chain")
@@ -548,7 +548,7 @@ def _hash_password pw:String -> String
   "v1:${h1}:${h2}"
 
 pub def load_server_config store:LibraryStore -> ServerConfig
-  mut cfg = default_server_config ()
+  mut cfg = default_server_config
   if let Some(raw) = load_pref store "server" "config"
     j = json.parse raw
     if j.is_object
@@ -744,7 +744,7 @@ def _is_ipv4_addr s:String -> bool
 
 pub def local_ipv4_addresses -> Array[String]
   mut ips: Array[String] = []
-  mut seen: Dict[String, bool] = Dict.new ()
+  mut seen: Dict[String, bool] = Dict.new
   ## 1. Parse `ip -4 -o addr show scope global` if available
   match process.run_cmd "ip" ["-4", "-o", "addr", "show", "scope", "global"]
     Ok(txt) ->
@@ -788,7 +788,7 @@ pub def server_addresses_json store:LibraryStore -> String
   if is_loop
     addrs.push (json.from_str "${scheme}://127.0.0.1:${cfg.port}")
   elif is_any
-    for ip in (local_ipv4_addresses ())
+    for ip in local_ipv4_addresses
       addrs.push (json.from_str "${scheme}://${ip}:${cfg.port}")
   else
     addrs.push (json.from_str "${scheme}://${cfg.address}:${cfg.port}")

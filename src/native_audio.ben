@@ -67,7 +67,7 @@ def _write_u32_le ptr:i64 off:i64 v:i64 -> ()
     ffi.write_u8 ptr (off + 2) ((v / 65536) % 256)
     ffi.write_u8 ptr (off + 3) ((v / 16777216) % 256)
 
-static mut G_LIB_CACHE: Dict[String, i64] = Dict.new ()
+static mut G_LIB_CACHE: Dict[String, i64] = Dict.new
 static mut G_BEN_SCANNED: bool = false
 static mut G_BEN_ENTRIES: Array[String] = []
 static mut G_NIX_SCANNED: bool = false
@@ -314,10 +314,10 @@ def _eq_bands_csv eq_bands:Array[i64] -> String
   parts.join ","
 
 def kog_dec_available -> bool
-  _kog_dec_ensure_open ()
+  _kog_dec_ensure_open
 
 def kog_dec_list_decoders -> String
-  if not (_kog_dec_ensure_open ()) or G_KDEC_LIST == 0
+  if not _kog_dec_ensure_open or G_KDEC_LIST == 0
     return ""
   unsafe
     p = ffi.call0 G_KDEC_LIST
@@ -326,14 +326,14 @@ def kog_dec_list_decoders -> String
     ffi.read_cstr p
 
 def kog_dec_can_handle path:String -> bool
-  if not (_kog_dec_ensure_open ()) or G_KDEC_CAN_HANDLE == 0
+  if not _kog_dec_ensure_open or G_KDEC_CAN_HANDLE == 0
     return false
   unsafe
     rc = (ffi.call1 G_KDEC_CAN_HANDLE (ffi.cstr path)) & 4294967295
     rc != 0
 
 def kog_dec_set_eq eq_enabled:bool eq_bands:Array[i64] -> ()
-  if not (_kog_dec_ensure_open ()) or G_KDEC_SET_EQ_STR == 0
+  if not _kog_dec_ensure_open or G_KDEC_SET_EQ_STR == 0
     return ()
   en: i64 = if eq_enabled then 1 else 0
   csv = _eq_bands_csv eq_bands
@@ -341,20 +341,20 @@ def kog_dec_set_eq eq_enabled:bool eq_bands:Array[i64] -> ()
     _ = ffi.call2 G_KDEC_SET_EQ_STR en (ffi.cstr csv)
 
 def kog_dec_set_volume vol_pct:i64 muted:bool -> ()
-  if not (_kog_dec_ensure_open ()) or G_KDEC_SET_VOL == 0
+  if not _kog_dec_ensure_open or G_KDEC_SET_VOL == 0
     return ()
   m: i64 = if muted then 1 else 0
   unsafe
     _ = ffi.call2 G_KDEC_SET_VOL vol_pct m
 
 def kog_dec_set_mute_mask mute_mask:i64 -> ()
-  if not (_kog_dec_ensure_open ()) or G_KDEC_SET_MUTE == 0
+  if not _kog_dec_ensure_open or G_KDEC_SET_MUTE == 0
     return ()
   unsafe
     _ = ffi.call1 G_KDEC_SET_MUTE mute_mask
 
 def kog_dec_play path:String start_ms:i64 vol_pct:i64 muted:bool eq_enabled:bool eq_bands:Array[i64] mute_mask:i64 loop_count:i64 untimed_secs:i64 -> bool
-  if not (_kog_dec_ensure_open ()) or G_KDEC_PLAY == 0
+  if not _kog_dec_ensure_open or G_KDEC_PLAY == 0
     return false
   kog_dec_set_eq eq_enabled eq_bands
   m: i64 = if muted then 1 else 0
@@ -481,14 +481,14 @@ def kog_dec_visualizer_json -> String
 ## ── Live Channel Inspector Bindings (Keyboards, Tracker, Piano Roll, MML Score) ──
 
 def kog_dec_set_inspection_enabled enabled:bool -> ()
-  if not (_kog_dec_ensure_open ()) or G_KDEC_SET_INSP_EN == 0
+  if not _kog_dec_ensure_open or G_KDEC_SET_INSP_EN == 0
     return ()
   v: i64 = if enabled then 1 else 0
   unsafe
     _ = ffi.call1 G_KDEC_SET_INSP_EN v
 
 def kog_dec_channel_snapshot_json include_tracker:bool -> String
-  if not (_kog_dec_ensure_open ()) or G_KDEC_CH_SNAP == 0
+  if not _kog_dec_ensure_open or G_KDEC_CH_SNAP == 0
     return "{\"version\":1,\"description\":{\"backend\":\"\",\"kind\":\"unavailable\",\"detail\":\"Play a track to inspect its channels.\"},\"position\":0,\"playing\":false,\"seeking\":false,\"channels\":[],\"rows\":[],\"current_row\":null,\"global\":[],\"dropped_frames\":0}"
   inc: i64 = if include_tracker then 1 else 0
   unsafe
@@ -498,7 +498,7 @@ def kog_dec_channel_snapshot_json include_tracker:bool -> String
     ffi.read_cstr p
 
 def kog_dec_piano_roll_json -> String
-  if not (_kog_dec_ensure_open ()) or G_KDEC_PIANO_ROLL == 0
+  if not _kog_dec_ensure_open or G_KDEC_PIANO_ROLL == 0
     return "{\"position\":0,\"lanes\":[],\"bars\":[]}"
   unsafe
     p = ffi.call0 G_KDEC_PIANO_ROLL
@@ -507,7 +507,7 @@ def kog_dec_piano_roll_json -> String
     ffi.read_cstr p
 
 def kog_dec_mml_state_json bars_per_line:i64 -> String
-  if not (_kog_dec_ensure_open ()) or G_KDEC_MML_STATE == 0
+  if not _kog_dec_ensure_open or G_KDEC_MML_STATE == 0
     return "{\"revision\":0,\"message\":\"Play a song to see its MML score.\",\"bars\":0,\"current\":-1,\"header\":\"\",\"currentHtml\":\"\"}"
   unsafe
     p = ffi.call1 G_KDEC_MML_STATE bars_per_line
@@ -516,7 +516,7 @@ def kog_dec_mml_state_json bars_per_line:i64 -> String
     ffi.read_cstr p
 
 def kog_dec_mml_bar_html index:i64 bars_per_line:i64 -> String
-  if not (_kog_dec_ensure_open ()) or G_KDEC_MML_BAR == 0
+  if not _kog_dec_ensure_open or G_KDEC_MML_BAR == 0
     return ""
   unsafe
     p = ffi.call2 G_KDEC_MML_BAR index bars_per_line
@@ -525,7 +525,7 @@ def kog_dec_mml_bar_html index:i64 bars_per_line:i64 -> String
     ffi.read_cstr p
 
 def kog_dec_mml_export_text -> String
-  if not (_kog_dec_ensure_open ()) or G_KDEC_MML_TEXT == 0
+  if not _kog_dec_ensure_open or G_KDEC_MML_TEXT == 0
     return ""
   unsafe
     p = ffi.call0 G_KDEC_MML_TEXT
@@ -535,14 +535,14 @@ def kog_dec_mml_export_text -> String
 
 ## Exact Rust-parity waveform frame_len(sample_rate) (1024 at 44100/48000 Hz).
 def kog_dec_waveform_frame_len sample_rate:i64 -> i64
-  if not (_kog_dec_ensure_open ()) or G_KDEC_WF_FRAME_LEN == 0
+  if not _kog_dec_ensure_open or G_KDEC_WF_FRAME_LEN == 0
     return 0
   unsafe
     ffi.call1 G_KDEC_WF_FRAME_LEN sample_rate
 
 ## Exact Rust-parity waveform levels(samples, sample_rate) -> 6 bar heights in 0.0..1.0.
 def kog_dec_waveform_levels samples:Array[f64] sample_rate:i64 -> Array[f64]
-  if not (_kog_dec_ensure_open ()) or G_KDEC_WF_LEVELS == 0
+  if not _kog_dec_ensure_open or G_KDEC_WF_LEVELS == 0
     return [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
   n = samples.length
   unsafe
@@ -589,7 +589,7 @@ def kog_dec_waveform_levels_sine freq_hz:f64 amp:f64 sample_rate:i64 -> Array[f6
 ## Exact Rust-parity 2048-sample 40-band visualizer spectrum(samples, sample_rate).
 def kog_dec_visualizer_spectrum samples:Array[f64] sample_rate:i64 -> Array[f64]
   mut out: Array[f64] = []
-  if not (_kog_dec_ensure_open ()) or G_KDEC_VIS_SPEC == 0
+  if not _kog_dec_ensure_open or G_KDEC_VIS_SPEC == 0
     return out
   unsafe
     in_buf = ffi.alloc (2048 * 4)
@@ -631,7 +631,7 @@ def kog_dec_visualizer_spectrum_sine freq_hz:f64 amp:f64 sample_rate:i64 -> Arra
 
 def probe_kog_dec_track file_path:String policy:LoopPolicy -> ProbedMeta
   mut out = empty_probed_meta
-  if not (_kog_dec_ensure_open ()) or G_KDEC_PROBE_FILE == 0
+  if not _kog_dec_ensure_open or G_KDEC_PROBE_FILE == 0
     return out
   lc = looping.loop_policy_loops policy 0 60
   us = looping.loop_policy_untimed_secs policy
@@ -696,9 +696,9 @@ def probe_audio_backend -> String
 ## Probes all installed native FFI audio decoders and verifies symbol resolution.
 def probe_decoders -> Array[String]
   mut out: Array[String] = []
-  if kog_dec_available ()
+  if kog_dec_available
     out.push "libkog_decoders"
-    klist = kog_dec_list_decoders ()
+    klist = kog_dec_list_decoders
     if not klist.is_empty
       for item in (klist.split ",")
         t = item.trim
@@ -1556,7 +1556,7 @@ def _mpv_ensure_open -> bool
 def mpv_load_file file_path:String pos_sec:i64 vol_pct:i64 muted:bool eq_enabled:bool eq_bands:Array[i64] -> bool
   if not (fs.path_exists file_path)
     return false
-  if not (_mpv_ensure_open ())
+  if not _mpv_ensure_open
     return false
   unsafe
     if G_MPV_AO_RELEASED
@@ -1577,7 +1577,7 @@ def mpv_load_file file_path:String pos_sec:i64 vol_pct:i64 muted:bool eq_enabled
     rc = (ffi.call2 G_MPV_CMD G_MPV_CTX (ffi.cstr cmd)) & 4294967295
     if rc == 0
       G_MPV_STARTED_PLAY = false
-      G_MPV_LOAD_MS = os_monotonic_ms ()
+      G_MPV_LOAD_MS = os_monotonic_ms
       return true
   false
 
@@ -1689,7 +1689,7 @@ def mpv_has_error -> bool
     G_MPV_STARTED_PLAY = true
     return false
   if not G_MPV_STARTED_PLAY and idle == "yes"
-    elapsed = (os_monotonic_ms ()) - G_MPV_LOAD_MS
+    elapsed = os_monotonic_ms - G_MPV_LOAD_MS
     if G_MPV_LOAD_MS > 0 and elapsed > 2500
       return true
   false

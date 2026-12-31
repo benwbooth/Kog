@@ -17,7 +17,7 @@ def _sleep_ms ms:i64 -> ()
 
 def _test_mml_guide -> i64
   mut fails: i64 = 0
-  raw = inspection.mml_guide_json ()
+  raw = inspection.mml_guide_json
   parsed = json.parse raw
   if not parsed.is_array
     print "FAIL: mml_guide_json did not parse as JSON array"
@@ -55,7 +55,7 @@ def _test_track label:String path:String disk_check:String expected_backend:Stri
   eq0: Array[i64] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
   ok = native_audio.kog_dec_play path 0 0 true false eq0 0 2 180
   if not ok
-    err = native_audio.kog_dec_last_error ()
+    err = native_audio.kog_dec_last_error
     print "FAIL: ${label} kog_dec_play failed: ${err}"
     return 1
 
@@ -140,7 +140,7 @@ def _test_track label:String path:String disk_check:String expected_backend:Stri
       fails += 1
 
   ## 3. Validate piano_roll_json()
-  roll_raw = inspection.piano_roll_json ()
+  roll_raw = inspection.piano_roll_json
   ro = json.parse roll_raw
   if not ro.is_object
     print "FAIL: ${label} piano_roll_json invalid JSON"
@@ -173,7 +173,7 @@ def _test_track label:String path:String disk_check:String expected_backend:Stri
 
   ## 4. Validate mml_state_json() & mml_bar_html(0)
   inspection.set_mml_bars_per_line 4
-  mml_raw = inspection.mml_state_json ()
+  mml_raw = inspection.mml_state_json
   mo = json.parse mml_raw
   if not mo.is_object
     print "FAIL: ${label} mml_state_json invalid JSON"
@@ -203,8 +203,8 @@ def _test_track label:String path:String disk_check:String expected_backend:Stri
   ## 5. Export & seek verification on primary track
   if do_export
     inspection.set_mml_bars_per_line 1
-    _ = inspection.mml_state_json ()
-    txt = inspection.mml_text ()
+    _ = inspection.mml_state_json
+    txt = inspection.mml_text
     if not (txt.starts_with "#KOG-MML 1\n")
       print "FAIL: ${label} mml_text does not start with '#KOG-MML 1\\n'"
       fails += 1
@@ -239,7 +239,7 @@ def _test_track label:String path:String disk_check:String expected_backend:Stri
         fails += 1
 
   ## 6. Clean stop
-  native_audio.kog_dec_stop ()
+  native_audio.kog_dec_stop
   _sleep_ms 40
   stopped_raw = inspection.channel_snapshot_json false
   so4 = json.parse stopped_raw
@@ -259,7 +259,7 @@ def _run_all -> i64
   print "=== Kog Channel Inspector End-to-End Test ==="
   mut failures: i64 = 0
 
-  failures += _test_mml_guide ()
+  failures += _test_mml_guide
 
   ## 1. libvgm (.vgz) — Street Fighter II CPS-1 (YM2151 + OKIM6295)
   sf2_vgz = "/mnt/stuff/Music/Chiptune/VGM-2022/Arcade/Street_Fighter_II_-_The_World_Warrior_(CP_System)/01 Title.vgz"
@@ -282,7 +282,7 @@ def _run_all -> i64
   sid_disk = "/mnt/stuff/Music/Chiptune/HVSC-85/C64Music/GAMES/0-9/007_Car_Chase.sid"
   failures += _test_track "007_Car_Chase.sid#0 (libsidplayfp)" "${sid_disk}#0" sid_disk "libsidplayfp" 650 false
 
-  native_audio.kog_dec_shutdown ()
+  native_audio.kog_dec_shutdown
 
   if failures == 0
     print "PASS: ALL Kog Channel Inspector E2E tests passed!"
@@ -291,8 +291,8 @@ def _run_all -> i64
   1
 
 test "channel inspection end-to-end"
-  rc = _run_all ()
+  rc = _run_all
   assert_eq rc 0
 
 def main -> i64
-  _run_all ()
+  _run_all

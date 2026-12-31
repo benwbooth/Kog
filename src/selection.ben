@@ -212,7 +212,7 @@ def _parse_gesture s:String -> Gesture
 ## Applies a JSON selection command to a JSON selection state and returns the updated JSON
 ## `{"indices":[...],"anchor":<int|null>,"primary":<int>}` matching Main.qml & ClassicPlaylist.qml.
 pub def apply_selection_json state_raw:String cmd_raw:String count:i64 visible_raw:String="" -> String
-  mut sel = Selection.default ()
+  mut sel = Selection.default
   if not state_raw.trim.is_empty
     sj = json.parse state_raw
     if sj.is_object

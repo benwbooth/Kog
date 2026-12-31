@@ -11,7 +11,7 @@ def _sample_png tag:i64 -> Array[u8]
   [137 as u8, 80 as u8, 78 as u8, 71 as u8, 13 as u8, 10 as u8, 26 as u8, 10 as u8, tag as u8]
 
 test "cover_art sniff, hash, reject, unreject, and store_cache"
-  tmp_root = "/tmp/kog_cover_art_unit_test_${os_monotonic_ms ()}"
+  tmp_root = "/tmp/kog_cover_art_unit_test_${os_monotonic_ms}"
   covers_dir = "${tmp_root}/covers"
   _ = fs.mkdir_p covers_dir
   jpg1 = _sample_jpeg 1
@@ -49,7 +49,7 @@ test "cover_art sniff, hash, reject, unreject, and store_cache"
   _ = fs.remove_dir_all tmp_root
 
 test "reject_cached_cover never deletes user folder art outside cache dir"
-  tmp_root = "/tmp/kog_cover_art_sibling_test_${os_monotonic_ms ()}"
+  tmp_root = "/tmp/kog_cover_art_sibling_test_${os_monotonic_ms}"
   covers_dir = "${tmp_root}/cache/kog/covers"
   album_dir = "${tmp_root}/music/My Album"
   _ = fs.mkdir_p covers_dir
@@ -62,7 +62,7 @@ test "reject_cached_cover never deletes user folder art outside cache dir"
 
   env.set_env "XDG_CACHE_HOME" "${tmp_root}/cache"
   env.set_env "KOG_DATA_DIR" "${tmp_root}/data"
-  cover_art.reset_caches ()
+  cover_art.reset_caches
 
   resolved1 = cover_art.resolve_cover_path track_file "Artist" "My Album" false
   assert_eq resolved1 sib_cover
@@ -70,7 +70,7 @@ test "reject_cached_cover never deletes user folder art outside cache dir"
   ## Reject the sibling cover: must keep the user's file on disk, but stop returning it
   assert (cover_art.reject_cached_cover covers_dir sib_cover)
   assert (fs.path_exists sib_cover)
-  cover_art.invalidate_mem_caches ()
+  cover_art.invalidate_mem_caches
   resolved2 = cover_art.resolve_cover_path track_file "Artist" "My Album" false
   assert_eq resolved2 ""
 

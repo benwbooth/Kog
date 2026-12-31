@@ -132,9 +132,9 @@ def probe_decoders -> Array[String]
 
 def stop_audio_proc inout ps:PlayerState -> ()
   if ps.active_decoder == "kog-native"
-    native_audio.kog_dec_stop ()
+    native_audio.kog_dec_stop
   elif ps.active_decoder == "libmpv"
-    native_audio.mpv_stop ()
+    native_audio.mpv_stop
   ps.playback_pid = 0
   ps.active_decoder = "idle"
 
@@ -195,7 +195,7 @@ def start_track_audio inout ps:PlayerState t:Track reset_pos:bool=true -> ()
     ps.position_sec = 0
     ps.position_ms = 0
   ps.play_base_ms = ps.position_ms
-  ps.play_started_ms = os_monotonic_ms ()
+  ps.play_started_ms = os_monotonic_ms
   if _spawn_native_audio ps t.path
     ps.playing = true
   else
@@ -215,16 +215,16 @@ def pause_audio inout ps:PlayerState -> ()
 def resume_audio inout ps:PlayerState t:Track -> ()
   if ps.playing
     return ()
-  if ps.active_decoder == "kog-native" and (native_audio.kog_dec_is_playing ())
+  if ps.active_decoder == "kog-native" and native_audio.kog_dec_is_playing
     ps.playing = true
     ps.play_base_ms = ps.position_ms
-    ps.play_started_ms = os_monotonic_ms ()
+    ps.play_started_ms = os_monotonic_ms
     if native_audio.kog_dec_set_pause false
       return ()
   if ps.active_decoder == "libmpv"
     ps.playing = true
     ps.play_base_ms = ps.position_ms
-    ps.play_started_ms = os_monotonic_ms ()
+    ps.play_started_ms = os_monotonic_ms
     if native_audio.mpv_set_pause false
       return ()
   start_track_audio ps t false
@@ -234,8 +234,8 @@ def seek_audio inout ps:PlayerState t:Track secs:i64 -> ()
   ps.position_sec = s
   ps.position_ms = s * 1000
   ps.play_base_ms = ps.position_ms
-  ps.play_started_ms = os_monotonic_ms ()
-  if ps.active_decoder == "kog-native" and (native_audio.kog_dec_is_playing ())
+  ps.play_started_ms = os_monotonic_ms
+  if ps.active_decoder == "kog-native" and native_audio.kog_dec_is_playing
     _ = native_audio.kog_dec_seek_ms (s * 1000)
   elif ps.active_decoder == "libmpv"
     _ = native_audio.mpv_seek_abs s
@@ -260,32 +260,32 @@ def poll_playback_progress inout ps:PlayerState -> bool
   if not ps.playing
     return false
   if ps.active_decoder == "kog-native"
-    pms = native_audio.kog_dec_position_ms ()
+    pms = native_audio.kog_dec_position_ms
     if pms >= 0
       ps.position_ms = pms
       ps.position_sec = pms / 1000
-    if native_audio.kog_dec_is_eof ()
+    if native_audio.kog_dec_is_eof
       return true
-    if (native_audio.kog_dec_has_error ()) or (not (native_audio.kog_dec_is_playing ()))
+    if native_audio.kog_dec_has_error or (not native_audio.kog_dec_is_playing)
       ps.playing = false
       ps.active_decoder = "idle"
       return false
     return false
   if ps.active_decoder == "libmpv"
-    tp = native_audio.mpv_time_pos ()
+    tp = native_audio.mpv_time_pos
     if tp >= 0.0
       ps.position_ms = (tp * 1000.0) as i64
       ps.position_sec = tp as i64
       return false
-    if native_audio.mpv_has_finished ()
+    if native_audio.mpv_has_finished
       return true
-    if native_audio.mpv_has_error ()
+    if native_audio.mpv_has_error
       ps.playing = false
       ps.active_decoder = "idle"
       return false
     return false
   if ps.active_decoder == "headless"
-    now = os_monotonic_ms ()
+    now = os_monotonic_ms
     if ps.play_started_ms <= 0
       ps.play_started_ms = now
     elapsed = now - ps.play_started_ms
@@ -298,7 +298,7 @@ def poll_playback_progress inout ps:PlayerState -> bool
 
 def restart_audio_if_playing inout ps:PlayerState t:Track has_track:bool -> ()
   if ps.playing and has_track
-    if ps.active_decoder == "kog-native" and (native_audio.kog_dec_is_playing ())
+    if ps.active_decoder == "kog-native" and native_audio.kog_dec_is_playing
       native_audio.kog_dec_set_volume ps.volume_pct ps.muted
       native_audio.kog_dec_set_eq ps.eq_enabled ps.eq_bands
       native_audio.kog_dec_set_mute_mask (_gme_mute_mask ps)
@@ -319,8 +319,8 @@ def toggle_play inout ps:PlayerState t:Track has_track:bool -> ()
 
 def shutdown_audio inout ps:PlayerState -> ()
   stop_audio_proc ps
-  native_audio.kog_dec_shutdown ()
-  native_audio.mpv_shutdown ()
+  native_audio.kog_dec_shutdown
+  native_audio.mpv_shutdown
 
 def cycle_shuffle inout ps:PlayerState -> ()
   cur = ps.shuffle_mode.trim.to_ascii_lower

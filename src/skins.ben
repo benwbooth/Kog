@@ -19,9 +19,9 @@ struct SkinWorkerMsg
   total: i64
   status: String
 
-static mut G_SKIN_CH: Dict[i64, Channel[SkinWorkerMsg]] = Dict.new ()
-static mut G_SKIN_INSTALLED: Dict[i64, Array[json.Json]] = Dict.new ()
-static mut G_SKIN_BUSY: Dict[i64, bool] = Dict.new ()
+static mut G_SKIN_CH: Dict[i64, Channel[SkinWorkerMsg]] = Dict.new
+static mut G_SKIN_INSTALLED: Dict[i64, Array[json.Json]] = Dict.new
+static mut G_SKIN_BUSY: Dict[i64, bool] = Dict.new
 
 pub def skins_data_dir -> String
   custom = env.get "KOG_DATA_DIR" ?? ""
@@ -76,7 +76,7 @@ def _sanitize_slug raw:String -> String
 
 pub def scan_installed_skins -> Array[json.Json]
   mut out: Array[json.Json] = []
-  dir = skins_data_dir ()
+  dir = skins_data_dir
   if not (fs.path_exists dir)
     return out
   names = fs.list_dir dir
@@ -139,7 +139,7 @@ def _parse_pledit_txt path:String -> json.Json
 pub def install_skin_archive archive_path:String title:String source_url:String -> Result[json.Json, String]
   if archive_path.is_empty or not (fs.path_exists archive_path)
     return Err "Skin archive file not found"
-  base_dir = skins_data_dir ()
+  base_dir = skins_data_dir
   _ = fs.mkdir_p base_dir
   base_nm = fs.basename archive_path
   mut disp_title = title.trim
@@ -287,7 +287,7 @@ def _install_archive_org id:String -> SkinWorkerMsg
   _ = fs.remove_file tmp_p
   match inst
     Ok(skin_j) ->
-      all = scan_installed_skins ()
+      all = scan_installed_skins
       SkinWorkerMsg {
         kind: "installed",
         catalog_json: "",
@@ -302,7 +302,7 @@ def _install_archive_org id:String -> SkinWorkerMsg
 ## ── QML SkinLibrary native hooks ──
 
 pub def skin_init obj:i64 -> ()
-  installed = scan_installed_skins ()
+  installed = scan_installed_skins
   G_SKIN_INSTALLED[obj] = installed
   G_SKIN_BUSY[obj] = false
   ui_core.write_raw obj "installed_json" (ui_js.str (json.stringify (json.from_array installed)))
@@ -318,7 +318,7 @@ pub def skin_search r:ui_js.HostReq -> ui_js.Val
   query = ui_js.to_str (ui_js.arg r.args 0)
   page = (ui_js.to_num (ui_js.arg r.args 1)) as i64
   modern = ui_core.peek_bool r.h "modern"
-  http_client.init_curl ()
+  http_client.init_curl
   ch = make_chan[SkinWorkerMsg] 4
   G_SKIN_CH[r.h] = ch
   G_SKIN_BUSY[r.h] = true
@@ -327,7 +327,7 @@ pub def skin_search r:ui_js.HostReq -> ui_js.Val
   _ = spawn fn () -> ()
     msg = _search_archive_org query page modern
     _ = ch.try_send msg
-    ui_anim.wake_ui ()
+    ui_anim.wake_ui
   ui_js.Val.Undef
 
 pub def skin_install r:ui_js.HostReq -> ui_js.Val
@@ -336,7 +336,7 @@ pub def skin_install r:ui_js.HostReq -> ui_js.Val
   id = (ui_js.to_str (ui_js.arg r.args 0)).trim
   if id.is_empty
     return ui_js.Val.Undef
-  http_client.init_curl ()
+  http_client.init_curl
   ch = make_chan[SkinWorkerMsg] 4
   G_SKIN_CH[r.h] = ch
   G_SKIN_BUSY[r.h] = true
@@ -345,7 +345,7 @@ pub def skin_install r:ui_js.HostReq -> ui_js.Val
   _ = spawn fn () -> ()
     msg = _install_archive_org id
     _ = ch.try_send msg
-    ui_anim.wake_ui ()
+    ui_anim.wake_ui
   ui_js.Val.Undef
 
 pub def skin_import_file r:ui_js.HostReq -> ui_js.Val
@@ -363,7 +363,7 @@ pub def skin_import_file r:ui_js.HostReq -> ui_js.Val
     else
       match install_skin_archive picked "" ""
         Ok(skin_j) ->
-          all = scan_installed_skins ()
+          all = scan_installed_skins
           _ = ch.try_send (SkinWorkerMsg {
             kind: "installed",
             catalog_json: "",
@@ -374,13 +374,13 @@ pub def skin_import_file r:ui_js.HostReq -> ui_js.Val
           })
         Err(e) ->
           _ = ch.try_send (SkinWorkerMsg { kind: "error", catalog_json: "", installed_json: "", active_json: "", total: 0, status: e })
-    ui_anim.wake_ui ()
+    ui_anim.wake_ui
   ui_js.Val.Undef
 
 pub def skin_apply r:ui_js.HostReq -> ui_js.Val
   idx = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   if not (G_SKIN_INSTALLED.contains r.h)
-    G_SKIN_INSTALLED[r.h] = scan_installed_skins ()
+    G_SKIN_INSTALLED[r.h] = scan_installed_skins
   inst = G_SKIN_INSTALLED[r.h]
   if idx >= 0 and idx < inst.length
     skin_j = inst[idx]
@@ -391,7 +391,7 @@ pub def skin_apply r:ui_js.HostReq -> ui_js.Val
 pub def skin_poll r:ui_js.HostReq -> ui_js.Val
   if not (G_SKIN_CH.contains r.h)
     return ui_js.Val.Undef
-  got = G_SKIN_CH[r.h].try_recv ()
+  got = G_SKIN_CH[r.h].try_recv
   if got.is_none
     return ui_js.Val.Undef
   msg = got.unwrap
@@ -402,7 +402,7 @@ pub def skin_poll r:ui_js.HostReq -> ui_js.Val
     ui_core.write_raw r.h "catalog_json" (ui_js.str msg.catalog_json)
     ui_core.write_raw r.h "total" (ui_js.num (msg.total as f64))
   elif msg.kind == "installed"
-    all = scan_installed_skins ()
+    all = scan_installed_skins
     G_SKIN_INSTALLED[r.h] = all
     ui_core.write_raw r.h "installed_json" (ui_js.str msg.installed_json)
     ui_core.write_raw r.h "active_json" (ui_js.str msg.active_json)

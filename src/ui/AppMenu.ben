@@ -4,10 +4,10 @@ import ui_items
 import ui_js
 
 def _q_env_root -> Arc[ui_js.JsObj]
-  ui_js.new_obj ()
+  ui_js.new_obj
 
 def _q_env_new _q_p:Arc[ui_js.JsObj] -> Arc[ui_js.JsObj]
-  _q_e = ui_js.new_obj ()
+  _q_e = ui_js.new_obj
   ui_js.obj_put _q_e "@p" (ui_js.Val.Obj _q_p)
   _q_e
 
@@ -62,7 +62,7 @@ def _q_fn_4 _q_ctx:i64 _q_scope:i64 _q_penv:Arc[ui_js.JsObj] _q_args:Array[ui_js
   (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "monoIcon")
 
 def _q_hdl_0 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "sub" (ui_js.arg _q_args 0)
   if ui_js.truthy (ui_js.sne (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sub") "dark") ui_js.Val.Undef)
     _ = (ui_js.set (_q_env_get _q_ctx _q_scope _q_env "sub") "dark" (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Qt") "binding" [(ui_js.fun "" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_fn_1 _q_ctx _q_scope _q_env _q_call.args))]))
@@ -75,14 +75,14 @@ def _q_hdl_0 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_5 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "item" (ui_js.arg _q_args 0)
   _ = (_q_env_call _q_ctx _q_scope _q_env "refresh" [])
   _ = (_q_env_call _q_ctx _q_scope _q_env "popup" [(_q_env_get _q_ctx _q_scope _q_env "item"), (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "item") "width") (_q_env_get _q_ctx _q_scope _q_env "implicitWidth"))]), (ui_js.add (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "item") "height") (ui_js.num 4.0))])
   ui_js.Val.Undef
 
 def _q_hdl_6 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "item" (ui_js.arg _q_args 0)
   ui_js.obj_put _q_env "x" (ui_js.arg _q_args 1)
   ui_js.obj_put _q_env "y" (ui_js.arg _q_args 2)
@@ -91,7 +91,7 @@ def _q_hdl_6 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_7 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "shape" (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "JSON") "stringify" [(_q_env_call _q_ctx _q_scope _q_env "walk" [ui_js.Val.Null])])
   mut _q_t0 = (ui_js.sne (_q_env_get _q_ctx _q_scope _q_env "shape") (_q_env_get _q_ctx _q_scope _q_env "_shape"))
   if not (ui_js.truthy _q_t0)
@@ -186,7 +186,7 @@ def _q_fn_13 _q_ctx:i64 _q_scope:i64 _q_penv:Arc[ui_js.JsObj] _q_args:Array[ui_j
   ui_js.Val.Undef
 
 def _q_hdl_8 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   defer
     ui_js.obj_clear _q_env
   ui_js.obj_put _q_env "visit" (ui_js.arg _q_args 0)
@@ -233,7 +233,7 @@ def _q_hdl_8 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
       _ = (_q_env_set _q_ctx _q_scope _q_env "sepNext" (ui_js.bool false))
     _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "out") "push" [(ui_js.add (ui_js.str "<") (ui_js.get (ui_js.get_idx (_q_env_get _q_ctx _q_scope _q_env "menus") (_q_env_get _q_ctx _q_scope _q_env "m")) "title"))])
     if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "visit")
-      _q_t16 = ui_js.new_obj ()
+      _q_t16 = ui_js.new_obj
       ui_js.obj_put _q_t16 "text" (ui_js.get (ui_js.get_idx (_q_env_get _q_ctx _q_scope _q_env "menus") (_q_env_get _q_ctx _q_scope _q_env "m")) "title")
       ui_js.obj_put _q_t16 "icon" (ui_js.get (ui_js.get_idx (_q_env_get _q_ctx _q_scope _q_env "menus") (_q_env_get _q_ctx _q_scope _q_env "m")) "icon")
       _ = (_q_env_call _q_ctx _q_scope _q_env "visit" [(ui_js.str "sub"), (ui_js.Val.Obj _q_t16), (ui_js.num 0.0)])
@@ -254,7 +254,7 @@ def _q_hdl_8 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_14 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "menu" (ui_js.arg _q_args 0)
   ui_js.obj_put _q_env "delegate" (ui_js.arg _q_args 1)
   mut _q_t20 = (_q_env_get _q_ctx _q_scope _q_env "menu")
@@ -268,11 +268,11 @@ def _q_hdl_14 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
     _q_t19 = _q_t21
   mut _q_t22 = ui_js.Val.Undef
   if ui_js.truthy _q_t19
-    _q_t23 = ui_js.new_obj ()
+    _q_t23 = ui_js.new_obj
     ui_js.obj_put _q_t23 "styleHint" (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "macStyle")
     _q_t22 = (ui_js.Val.Obj _q_t23)
   else
-    _q_t24 = ui_js.new_obj ()
+    _q_t24 = ui_js.new_obj
     _q_t22 = (ui_js.Val.Obj _q_t24)
   return _q_t22
   ui_js.Val.Undef
@@ -294,7 +294,7 @@ def _q_fn_16 _q_ctx:i64 _q_scope:i64 _q_penv:Arc[ui_js.JsObj] _q_args:Array[ui_j
     _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "menu") "addItem" [(_q_env_get _q_ctx _q_scope _q_env "obj")])
   else
     if ui_js.truthy (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "kind") (ui_js.str "sub"))
-      _q_t28 = ui_js.new_obj ()
+      _q_t28 = ui_js.new_obj
       ui_js.obj_put _q_t28 "title" (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "it") "text")
       ui_js.obj_put _q_t28 "enabled" (ui_js.sne (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "it") "enabled") (ui_js.bool false))
       _ = (_q_env_set _q_ctx _q_scope _q_env "obj" (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "submenuDelegate") "createObject" [ui_js.Val.Null, (ui_js.Val.Obj _q_t28)]))
@@ -315,7 +315,7 @@ def _q_fn_16 _q_ctx:i64 _q_scope:i64 _q_penv:Arc[ui_js.JsObj] _q_args:Array[ui_j
         _ = (ui_js.call_method (ui_js.get_idx (_q_env_get _q_ctx _q_scope _q_env "stack") (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "stack") "length") (ui_js.num 1.0))) "addMenu" [(_q_env_get _q_ctx _q_scope _q_env "sub")])
         return ui_js.Val.Undef
       else
-        _q_t30 = ui_js.new_obj ()
+        _q_t30 = ui_js.new_obj
         ui_js.obj_put _q_t30 "text" (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "it") "text")
         mut _q_t31 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "it") "shortcut")
         if not (ui_js.truthy _q_t31)
@@ -343,7 +343,7 @@ def _q_fn_16 _q_ctx:i64 _q_scope:i64 _q_penv:Arc[ui_js.JsObj] _q_args:Array[ui_j
   ui_js.Val.Undef
 
 def _q_hdl_15 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   while true
     if not (ui_js.truthy (ui_js.gt (_q_env_get _q_ctx _q_scope _q_env "count") (ui_js.num 0.0)))
       break
@@ -411,7 +411,7 @@ def _q_fn_19 _q_ctx:i64 _q_scope:i64 _q_penv:Arc[ui_js.JsObj] _q_args:Array[ui_j
   ui_js.Val.Undef
 
 def _q_hdl_18 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "i" (ui_js.num 0.0)
   ui_js.obj_put _q_env "touched" (ui_js.arr [(_q_env_get _q_ctx _q_scope _q_env "root")])
   _ = (_q_env_call _q_ctx _q_scope _q_env "walk" [(ui_js.fun "" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_fn_19 _q_ctx _q_scope _q_env _q_call.args))])
@@ -435,7 +435,7 @@ def _q_try_21 _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_20 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "obj" (ui_js.arg _q_args 0)
   ui_js.obj_put _q_env "name" (ui_js.arg _q_args 1)
   mut _q_t44 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "obj") "icon")
@@ -450,8 +450,8 @@ def _q_hdl_20 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
     ui_js.obj_put _q_env "@try_ft" (ui_js.bool false)
     _q_t46 = _q_try_21 _q_ctx _q_scope _q_env
     mut _q_t47 = false
-    if ui_js.throwing ()
-      _q_t48 = ui_js.catch_value ()
+    if ui_js.throwing
+      _q_t48 = ui_js.catch_value
       ui_js.obj_put _q_env "e" _q_t48
     elif not (ui_js.truthy (ui_js.obj_get _q_env "@try_ft"))
       _q_t47 = true
@@ -460,7 +460,7 @@ def _q_hdl_20 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_22 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "menu" (ui_js.arg _q_args 0)
   if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "macStyle")
     return ui_js.Val.Undef
@@ -486,62 +486,62 @@ def _q_comp_23 _q_req:ui_core.BuildReq -> i64
   _q_ctx = ui_core.ctx_new _q_req.ctx
   _q_o1 = ui_core.create "MacMenuItem" _q_ctx _q_req.parent
   ui_core.set_ctx_root _q_ctx _q_o1
-  ui_core.defer_bindings_begin ()
-  ui_core.defer_bindings_end ()
+  ui_core.defer_bindings_begin
+  ui_core.defer_bindings_end
   _q_o1
 
 def _q_comp_24 _q_req:ui_core.BuildReq -> i64
   _q_ctx = ui_core.ctx_new _q_req.ctx
   _q_o3 = ui_core.create "MacMenuSeparator" _q_ctx _q_req.parent
   ui_core.set_ctx_root _q_ctx _q_o3
-  ui_core.defer_bindings_begin ()
-  ui_core.defer_bindings_end ()
+  ui_core.defer_bindings_begin
+  ui_core.defer_bindings_end
   _q_o3
 
 def _q_comp_25 _q_req:ui_core.BuildReq -> i64
   _q_ctx = ui_core.ctx_new _q_req.ctx
   _q_o5 = ui_core.create "MacMenu" _q_ctx _q_req.parent
   ui_core.set_ctx_root _q_ctx _q_o5
-  ui_core.defer_bindings_begin ()
-  ui_core.defer_bindings_end ()
+  ui_core.defer_bindings_begin
+  ui_core.defer_bindings_end
   _q_o5
 
 def _q_bind_26 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.arr [])
 
 def _q_bind_27 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (_q_env_get _q_ctx _q_scope _q_env "macItem")
 
 def _q_bind_28 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (_q_env_get _q_ctx _q_scope _q_env "macSubmenu")
 
 def _q_bind_29 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (_q_env_get _q_ctx _q_scope _q_env "macSeparator")
 
 def _q_bind_30 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.arr [])
 
 def _q_bind_31 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.arr [])
 
 def _q_hdl_32 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "prepare") "restart" [])
   ui_js.Val.Undef
 
 def _q_hdl_33 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "prepare") "restart" [])
   ui_js.Val.Undef
 
 def _q_hdl_34 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   if ui_js.truthy (ui_js.lnot (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "visible"))
     _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "root") "refresh" [])
   else
@@ -582,7 +582,7 @@ def build_AppMenu _q_req:ui_core.BuildReq -> i64
   ui_core.set_id _q_ctx "macSubmenu" _q_o6
   _q_o7 = ui_core.child "Timer" _q_ctx _q_o0
   ui_core.set_id _q_ctx "prepare" _q_o7
-  ui_core.defer_bindings_begin ()
+  ui_core.defer_bindings_begin
   ui_core.bind _q_o0 "model" (fn () -> ui_js.Val = _q_bind_26 _q_ctx _q_o0)
   ui_core.bind _q_o0 "itemDelegate" (fn () -> ui_js.Val = _q_bind_27 _q_ctx _q_o0)
   ui_core.bind _q_o0 "submenuDelegate" (fn () -> ui_js.Val = _q_bind_28 _q_ctx _q_o0)
@@ -596,9 +596,9 @@ def build_AppMenu _q_req:ui_core.BuildReq -> i64
   ui_core.on _q_o0 "completed" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_33 _q_ctx _q_o0 _q_args)
   ui_core.set_value _q_o7 "interval" (ui_js.num 250.0)
   ui_core.on _q_o7 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_34 _q_ctx _q_o7 _q_args)
-  ui_core.defer_bindings_end ()
+  ui_core.defer_bindings_end
   _q_o0
 
 pub def register -> ()
-  ui_items.init ()
+  ui_items.init
   ui_core.register_component "AppMenu" "MacMenu" build_AppMenu

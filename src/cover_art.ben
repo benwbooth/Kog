@@ -22,15 +22,15 @@ struct DecodedCover
   pixels: i64
 
 ## In-memory caches (O(1) fast path on UI thread — UI thread ONLY, never mutated from worker threads)
-static mut G_ALBUM_ART_CACHE: Dict[String, String] = Dict.new ()
-static mut G_DIR_COVER_CACHE: Dict[String, String] = Dict.new ()
+static mut G_ALBUM_ART_CACHE: Dict[String, String] = Dict.new
+static mut G_DIR_COVER_CACHE: Dict[String, String] = Dict.new
 static mut G_REJECTED_DIR: String = ""
 static mut G_REJECTED_SIG: String = ""
-static mut G_REJECTED_HASHES: Dict[String, bool] = Dict.new ()
+static mut G_REJECTED_HASHES: Dict[String, bool] = Dict.new
 static mut G_REJECTED_EMPTY: bool = true
-static mut G_REJECTED_FILE_CACHE: Dict[String, bool] = Dict.new ()
-static mut G_COVER_INDEX_DIRS: Dict[String, Dict[String, bool]] = Dict.new ()
-static mut G_PLAYLIST_ICONS: Dict[i64, String] = Dict.new ()
+static mut G_REJECTED_FILE_CACHE: Dict[String, bool] = Dict.new
+static mut G_COVER_INDEX_DIRS: Dict[String, Dict[String, bool]] = Dict.new
+static mut G_PLAYLIST_ICONS: Dict[i64, String] = Dict.new
 static mut G_PLAYLIST_ICONS_LOADED: bool = false
 static mut G_PLAYLIST_TILES_BASE: String = ""
 
@@ -54,7 +54,7 @@ def _list_dir_bounded dir:String max_entries:i64 -> Array[String]
           ent = ffi.call1 fn_read dp
           if ent == 0
             break
-          dname_off = if (ben_rt_target_is_darwin ()) != 0 then 21 else 19
+          dname_off = if ben_rt_target_is_darwin != 0 then 21 else 19
           nm = ffi.read_cstr (ent + dname_off)
           if nm != "." and nm != ".." and not nm.is_empty
             items.push nm
@@ -302,7 +302,7 @@ def _sanitize_component value:String -> String
 def _cache_key_parts artist:String album_a:String album_b:String has_mid_nul:bool -> String
   at = artist.trim
   ## For hash: at + '\0' + album_trimmed + '\0'
-  mut h = _fnv1a64_init ()
+  mut h = _fnv1a64_init
   h = _fnv1a64_str h at
   h = _fnv1a64_byte h 0
   if has_mid_nul
@@ -804,10 +804,10 @@ def resolve_cover_offthread track_path:String artist:String album:String covers_
 ## ── Fast In-Memory SSD Cover Cache Index (UI thread only: ZERO HDD I/O, ZERO byte hashing) ──
 
 def primary_covers_dir -> String
-  "${cover_cache_base ()}/covers"
+  "${cover_cache_base}/covers"
 
 def get_cover_cache_dirs -> Array[String]
-  covers_dir = primary_covers_dir ()
+  covers_dir = primary_covers_dir
   mut cache_dirs: Array[String] = []
   if fs.path_exists covers_dir
     cache_dirs.push covers_dir
@@ -836,7 +836,7 @@ def scan_cover_index_offthread cdir:String -> Array[String]
 def install_cover_index cdir:String files:Array[String] -> ()
   if cdir.is_empty or G_COVER_INDEX_DIRS.contains cdir
     return ()
-  mut idx: Dict[String, bool] = Dict.new ()
+  mut idx: Dict[String, bool] = Dict.new
   for nm in files
     idx[nm] = true
   G_COVER_INDEX_DIRS[cdir] = idx
@@ -863,14 +863,14 @@ def install_rejected_cache covers_dir:String sig:String hashes:Array[String] -> 
     return ()
   if G_REJECTED_DIR == covers_dir and G_REJECTED_SIG == sig
     return ()
-  mut hs: Dict[String, bool] = Dict.new ()
+  mut hs: Dict[String, bool] = Dict.new
   for h in hashes
     hs[h] = true
   G_REJECTED_DIR = covers_dir
   G_REJECTED_SIG = sig
   G_REJECTED_HASHES = hs
   G_REJECTED_EMPTY = hashes.is_empty
-  G_REJECTED_FILE_CACHE = Dict.new ()
+  G_REJECTED_FILE_CACHE = Dict.new
 
 def _index_contains_key idx:Dict[String, bool] key:String -> bool
   if key.is_empty
@@ -924,7 +924,7 @@ def has_cached_cover_in_index cache_dirs:Array[String] indices:Dict[String, Dict
 def _ensure_cover_index cdir:String -> ()
   if cdir.is_empty or G_COVER_INDEX_DIRS.contains cdir
     return ()
-  mut idx: Dict[String, bool] = Dict.new ()
+  mut idx: Dict[String, bool] = Dict.new
   if fs.path_exists cdir
     for nm in fs.list_dir cdir
       if nm.starts_with "." or _is_cache_list_name nm or nm.ends_with ".miss"
@@ -976,7 +976,7 @@ def record_rejected_file_status covers_dir:String path:String rejected:bool -> (
 def resolve_cached_cover_fast track_path:String artist:String album:String -> (String, bool)
   if track_path.is_empty
     return ("", false)
-  base = cover_cache_base ()
+  base = cover_cache_base
   covers_dir = "${base}/covers"
   dp = _disk_path track_path
   dir = _parent_dir dp
@@ -1057,7 +1057,7 @@ def resolve_cover_path track_path:String artist:String album:String allow_embedd
       return ""
     return file_url_to_path cached_url
 
-  base = cover_cache_base ()
+  base = cover_cache_base
   covers_dir = "${base}/covers"
   dp = _disk_path track_path
   dir = _parent_dir dp
@@ -1165,12 +1165,12 @@ def _parse_u64_digits s:String -> i64
   acc
 
 def _ensure_playlist_icons_loaded -> ()
-  base = cover_cache_base ()
+  base = cover_cache_base
   if G_PLAYLIST_ICONS_LOADED and G_PLAYLIST_TILES_BASE == base
     return ()
   G_PLAYLIST_ICONS_LOADED = true
   G_PLAYLIST_TILES_BASE = base
-  G_PLAYLIST_ICONS = Dict.new ()
+  G_PLAYLIST_ICONS = Dict.new
   tiles_dir = "${base}/playlist-tiles"
   thumbs_dir = "${base}/cover-thumbs"
   tj_path = "${tiles_dir}/tiles.json"
@@ -1261,24 +1261,24 @@ def _ensure_playlist_icons_loaded -> ()
     pos = scan
 
 def playlist_icon_url pid:i64 -> String
-  _ensure_playlist_icons_loaded ()
+  _ensure_playlist_icons_loaded
   if G_PLAYLIST_ICONS.contains pid
     return G_PLAYLIST_ICONS[pid]
   ""
 
 def invalidate_mem_caches -> ()
-  G_ALBUM_ART_CACHE = Dict.new ()
-  G_DIR_COVER_CACHE = Dict.new ()
+  G_ALBUM_ART_CACHE = Dict.new
+  G_DIR_COVER_CACHE = Dict.new
   G_REJECTED_DIR = ""
   G_REJECTED_SIG = ""
-  G_REJECTED_HASHES = Dict.new ()
+  G_REJECTED_HASHES = Dict.new
   G_REJECTED_EMPTY = true
-  G_REJECTED_FILE_CACHE = Dict.new ()
-  G_COVER_INDEX_DIRS = Dict.new ()
+  G_REJECTED_FILE_CACHE = Dict.new
+  G_COVER_INDEX_DIRS = Dict.new
 
 def reset_caches -> ()
-  invalidate_mem_caches ()
-  G_PLAYLIST_ICONS = Dict.new ()
+  invalidate_mem_caches
+  G_PLAYLIST_ICONS = Dict.new
   G_PLAYLIST_ICONS_LOADED = false
 
 ## ── Native FFI Image Decoding & Canvas Blit (used by icons.ben / legacy canvas mode) ──
@@ -1489,7 +1489,7 @@ struct CoverCandidate
   url: String
 
 def fnv1a64_u8 bs:Array[u8] -> i64
-  mut h = _fnv1a64_init ()
+  mut h = _fnv1a64_init
   mut i: i64 = 0
   n = bs.length
   while i < n
@@ -1549,13 +1549,13 @@ def _ensure_rejected_loaded covers_dir:String -> bool
     if G_REJECTED_DIR != covers_dir or not G_REJECTED_EMPTY
       G_REJECTED_DIR = covers_dir
       G_REJECTED_SIG = ""
-      G_REJECTED_HASHES = Dict.new ()
+      G_REJECTED_HASHES = Dict.new
       G_REJECTED_EMPTY = true
-      G_REJECTED_FILE_CACHE = Dict.new ()
+      G_REJECTED_FILE_CACHE = Dict.new
     return false
   if G_REJECTED_DIR == covers_dir and G_REJECTED_SIG == sig
     return not G_REJECTED_EMPTY
-  mut hs: Dict[String, bool] = Dict.new ()
+  mut hs: Dict[String, bool] = Dict.new
   raw = (fs.read_text rp) ?? ""
   mut cnt: i64 = 0
   for ln in str_split raw "\n"
@@ -1567,7 +1567,7 @@ def _ensure_rejected_loaded covers_dir:String -> bool
   G_REJECTED_SIG = sig
   G_REJECTED_HASHES = hs
   G_REJECTED_EMPTY = (cnt == 0)
-  G_REJECTED_FILE_CACHE = Dict.new ()
+  G_REJECTED_FILE_CACHE = Dict.new
   cnt > 0
 
 ## Thread-safe off-UI-thread rejection checks (zero global cache access).
@@ -1780,7 +1780,7 @@ def store_cache covers_dir:String key:String bs:Array[u8] -> String
   other_p = "${covers_dir}/${key}.${other_ext}"
   if fs.path_exists other_p
     _ = fs.remove_file other_p
-  tmp = "${covers_dir}/.${key}.${os_monotonic_ms ()}.tmp"
+  tmp = "${covers_dir}/.${key}.${os_monotonic_ms}.tmp"
   match fs.write_bytes tmp bs
     Ok _ ->
       match fs.rename tmp dst
@@ -2548,7 +2548,7 @@ def find_cover_candidates_json track_path:String artist:String album:String -> S
   lookup_alb = fallback_album track_path album
   lkp = album_lookup_name lookup_alb
   mut cands: Array[CoverCandidate] = []
-  mut seen: Dict[String, bool] = Dict.new ()
+  mut seen: Dict[String, bool] = Dict.new
 
   ## Game candidates: Libretro box art + DDG game box art
   mut game_box_count: i64 = 0

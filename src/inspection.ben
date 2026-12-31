@@ -23,7 +23,7 @@ pub def channel_snapshot_json include_tracker:bool -> String
 
 ## Live Piano Roll JSON (position, lanes with id/name/hue/low/high, and 30s note bars).
 pub def piano_roll_json -> String
-  native_audio.kog_dec_piano_roll_json ()
+  native_audio.kog_dec_piano_roll_json
 
 ## Live MML Score state JSON (revision, message, bars, current, header, currentHtml).
 pub def mml_state_json -> String
@@ -44,7 +44,7 @@ pub def set_mml_bars_per_line bars:i64 -> ()
 
 ## Full plain-text Kog MML score (#KOG-MML 1 ...) for Copy and Export.
 pub def mml_text -> String
-  native_audio.kog_dec_mml_export_text ()
+  native_audio.kog_dec_mml_export_text
 
 def _hex_digit b:i64 -> i64
   if b >= 48 and b <= 57
@@ -84,7 +84,7 @@ pub def export_mml_to_path path:String -> bool
   dest = _decode_file_url path
   if dest.is_empty
     return false
-  txt = mml_text ()
+  txt = mml_text
   if txt.is_empty
     return false
   match fs.write_text dest txt
@@ -96,7 +96,7 @@ pub def export_mml_error path:String -> String
   dest = _decode_file_url path
   if dest.is_empty
     return "No export path specified."
-  txt = mml_text ()
+  txt = mml_text
   if txt.is_empty
     return "There is no MML score to export yet."
   match fs.write_text dest txt
@@ -324,13 +324,13 @@ def _guide_rich_text markdown:String -> String
   body = body.replace "</pre>" "</pre></td></tr></table>"
   body = body.replace "<th>" "<th bgcolor=\"#152229\">"
   body = body.replace "<table>" "<table cellspacing=\"0\" cellpadding=\"7\" border=\"1\" style=\"margin-top: 6px; margin-bottom: 18px; border-color: #253944; border-style: solid; border-collapse: collapse;\">"
-  "<html><head><style>" + (_guide_qt_style ()) + "</style></head><body>" + body + "</body></html>"
+  "<html><head><style>" + _guide_qt_style + "</style></head><body>" + body + "</body></html>"
 
 ## All 17 Kog MML Guide chapters as JSON array: [{"title":"1. Introduction","html":"<html>..."}, ...]
 pub def mml_guide_json -> String
   if not G_MML_GUIDE_JSON_CACHE.is_empty
     return G_MML_GUIDE_JSON_CACHE
-  chs = _mml_guide_chapters ()
+  chs = _mml_guide_chapters
   mut arr: Array[json.Json] = []
   for ch in chs
     arr.push (json.from_entries [

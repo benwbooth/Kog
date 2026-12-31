@@ -113,16 +113,16 @@ def _build_home_blob mock_dir:String cached_dir:String -> String
 def _test_channel_inspector_wiring -> i64
   print "--- [1] Channel Inspector AppController Wiring ---"
   mut fails: i64 = 0
-  tmp_db = "/tmp/kog_perf_insp_db_${os_monotonic_ms ()}"
+  tmp_db = "/tmp/kog_perf_insp_db_${os_monotonic_ms}"
   _ = fs.remove_tree tmp_db
   _ = fs.mkdir_p tmp_db
   env.set_env "KOG_NO_AUDIO" ""
   env.set_env "KOG_DATA_DIR" tmp_db
   env.set_env "UIPROBE_SCRIPT" ""
   env.set_env "BENUI_SCREENSHOT" ""
-  ui_controls_basic.init ()
-  bridge.register_kog ()
-  ac = ui_core.create "AppController" (ui_core.root_ctx ()) -1
+  ui_controls_basic.init
+  bridge.register_kog
+  ac = ui_core.create "AppController" ui_core.root_ctx -1
 
   ## Mute output before playing so native audio runs silently
   _ = _call ac "set_volume" [ui_js.num 0.0]
@@ -248,7 +248,7 @@ def _test_channel_inspector_wiring -> i64
     else
       print "PASS: mml_text() returned ${mtxt.length} bytes"
 
-    exp_path = "/tmp/kog_perf_insp_export_${os_monotonic_ms ()}.mml"
+    exp_path = "/tmp/kog_perf_insp_export_${os_monotonic_ms}.mml"
     exp_err = ui_js.to_str (_call ac "export_mml" [ui_js.str exp_path])
     if not exp_err.is_empty or not (fs.path_exists exp_path)
       print "FAIL: export_mml failed (err='${exp_err}' exists=${fs.path_exists exp_path})"
@@ -263,7 +263,7 @@ def _test_channel_inspector_wiring -> i64
       _ = fs.remove_file exp_path
 
     _ = _call ac "stop" []
-    native_audio.kog_dec_stop ()
+    native_audio.kog_dec_stop
     _sleep_ms 40
 
   _ = fs.remove_tree tmp_db
@@ -272,7 +272,7 @@ def _test_channel_inspector_wiring -> i64
 def _test_home_cover_and_workspace_perf -> i64
   print "--- [2 & 3] Home/Discover, Cover Art, and Workspace JSON Performance ---"
   mut fails: i64 = 0
-  ts = os_monotonic_ms ()
+  ts = os_monotonic_ms
   tmp_root = "/tmp/kog_perf_test_${ts}"
   tmp_db = "${tmp_root}/data"
   tmp_cache = "${tmp_root}/cache"
@@ -285,9 +285,9 @@ def _test_home_cover_and_workspace_perf -> i64
   _ = fs.mkdir_p cached_dir
 
   ## Create 3,000 files in mock_dir (simulating giant flat catch-all folder)
-  t_mk0 = os_monotonic_ms ()
+  t_mk0 = os_monotonic_ms
   _create_many_files mock_dir 3000
-  print "  setup: created 3,000 mock files in ${os_monotonic_ms () - t_mk0} ms"
+  print "  setup: created 3,000 mock files in ${os_monotonic_ms - t_mk0} ms"
 
   ## Create rejected-covers.txt (non-empty) + 20 large (300 KB) cached covers
   _ = fs.write_text "${covers_dir}/rejected-covers.txt" "deadbeef01234567\n"
@@ -310,7 +310,7 @@ def _test_home_cover_and_workspace_perf -> i64
   env.set_env "XDG_CACHE_HOME" tmp_cache
   env.set_env "UIPROBE_SCRIPT" ""
   env.set_env "BENUI_SCREENSHOT" ""
-  cover_art.reset_caches ()
+  cover_art.reset_caches
 
   blob = _build_home_blob mock_dir cached_dir
   print "  setup: seeded discover/home blob (${blob.length} bytes)"
@@ -327,25 +327,25 @@ def _test_home_cover_and_workspace_perf -> i64
     pi += 1
   _ = sqlite.exec store.db "COMMIT;"
 
-  ui_controls_basic.init ()
-  bridge.register_kog ()
-  ac = ui_core.create "AppController" (ui_core.root_ctx ()) -1
+  ui_controls_basic.init
+  bridge.register_kog
+  ac = ui_core.create "AppController" ui_core.root_ctx -1
   ## 2.0 Background pre-warm test: prewarm_synths() warms cover index + discover/home off-thread
-  cover_art.invalidate_mem_caches ()
+  cover_art.invalidate_mem_caches
   _ = _call ac "discover_refresh" []
   _ = _call ac "prewarm_synths" []
   mut pw_wait: i64 = 0
-  while pw_wait < 3000 and not (bridge.discover_cache_warm ())
+  while pw_wait < 3000 and not bridge.discover_cache_warm
     _sleep_ms 10
     pw_wait += 10
-    bridge.pump ()
-  if not (bridge.discover_cache_warm ())
+    bridge.pump
+  if not bridge.discover_cache_warm
     print "FAIL: background discover prewarm did not complete within ${pw_wait}ms"
     fails += 1
   else
-    t_pw0 = os_monotonic_ms ()
+    t_pw0 = os_monotonic_ms
     dj_pw = ui_js.to_str (_call ac "discover_json" [])
-    t_pw1 = os_monotonic_ms ()
+    t_pw1 = os_monotonic_ms
     pw_ms = t_pw1 - t_pw0
     print "  background prewarm completed in ${pw_wait}ms; cold 1st discover_json() took ${pw_ms}ms (${dj_pw.length}B)"
     if pw_ms >= 15 or dj_pw.length >= 65536 or dj_pw.length < 100
@@ -358,12 +358,12 @@ def _test_home_cover_and_workspace_perf -> i64
   _ = _call ac "discover_refresh" []
 
   ## 2a. discover_json() size & structure
-  t_d0 = os_monotonic_ms ()
+  t_d0 = os_monotonic_ms
   dj_raw = ui_js.to_str (_call ac "discover_json" [])
-  t_d1 = os_monotonic_ms ()
-  t_d2 = os_monotonic_ms ()
+  t_d1 = os_monotonic_ms
+  t_d2 = os_monotonic_ms
   dj_raw2 = ui_js.to_str (_call ac "discover_json" [])
-  t_d3 = os_monotonic_ms ()
+  t_d3 = os_monotonic_ms
   print "  discover_json(): len=${dj_raw.length} bytes (first=${t_d1 - t_d0}ms, cached=${t_d3 - t_d2}ms)"
   if dj_raw.length >= 65536
     print "FAIL: discover_json() too large: ${dj_raw.length} bytes (must be < 65536)"
@@ -421,8 +421,8 @@ def _test_home_cover_and_workspace_perf -> i64
     print "PASS: request_album('Album 0') returned all 25 tracks from G_MIX_TRACKS"
 
   ## 2c. mix_cover across 50 tracks (20 large 300KB cached covers + 30 missing covers in 3,000-file dir)
-  cover_art.invalidate_mem_caches ()
-  t_c0 = os_monotonic_ms ()
+  cover_art.invalidate_mem_caches
+  t_c0 = os_monotonic_ms
   mut cached_hits: i64 = 0
   mut ci: i64 = 0
   while ci < 20
@@ -434,7 +434,7 @@ def _test_home_cover_and_workspace_perf -> i64
   while mi2 < 30
     _ = _call ac "mix_cover" [ui_js.str "local", ui_js.str "${mock_dir}/track_${mi2}.vgm", ui_js.str "", ui_js.str "MissingAlb_${mi2}", ui_js.str "MissingArt_${mi2}"]
     mi2 += 1
-  t_c1 = os_monotonic_ms ()
+  t_c1 = os_monotonic_ms
   cov_ms = t_c1 - t_c0
   print "  mix_cover x50 (20 cached 300KB + 30 missing in 3000-file dir): ${cov_ms} ms (cached_hits=${cached_hits}/20)"
   if cov_ms >= 50
@@ -457,9 +457,9 @@ def _test_home_cover_and_workspace_perf -> i64
   _ = sqlite.exec store.db "INSERT INTO app_state(namespace, key, value, revision, updated_at) VALUES('discover', 'home', '${esc_big}', 2, 0) ON CONFLICT(namespace, key) DO UPDATE SET value = excluded.value, revision = revision + 1;"
   _ = _call ac "discover_refresh" []
   _ = _call ac "open_mix" [ui_js.str "big-3000", ui_js.str "Big 3000"]
-  t_w0 = os_monotonic_ms ()
+  t_w0 = os_monotonic_ms
   ws_raw = ui_js.to_str (_call ac "workspace_json_for_selection" [ui_js.num 0.0])
-  t_w1 = os_monotonic_ms ()
+  t_w1 = os_monotonic_ms
   ws_ms = t_w1 - t_w0
   ws_j = json.parse ws_raw
   ws_active = ws_j.s "active"
@@ -488,7 +488,7 @@ def _test_home_cover_and_workspace_perf -> i64
   else
     print "PASS: redundant focus did not increment workspace_revision (${rev_before})"
 
-  bridge.shutdown ()
+  bridge.shutdown
   _ = fs.remove_tree tmp_root
   fails
 
@@ -533,11 +533,11 @@ def _count_kog_sink_inputs pactl_bin:String pid:i64 -> i64
 def _test_pause_releases_audio_output -> i64
   print "--- [4] Native Decoder Pause Releases PipeWire/PulseAudio Sink-Input ---"
   mut fails: i64 = 0
-  pactl_bin = _find_pactl ()
+  pactl_bin = _find_pactl
   if pactl_bin.is_empty
     print "FAIL: pactl binary not found in PATH or /nix/store"
     return 1
-  pid = _get_pid ()
+  pid = _get_pid
   sf2_vgz = "/mnt/stuff/Music/Chiptune/VGM-2022/Arcade/Street_Fighter_II_-_The_World_Warrior_(CP_System)/01 Title.vgz"
   if not (fs.path_exists sf2_vgz)
     print "FAIL: test fixture missing: ${sf2_vgz}"
@@ -546,11 +546,11 @@ def _test_pause_releases_audio_output -> i64
   eq0: Array[i64] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
   ok = native_audio.kog_dec_play sf2_vgz 0 0 true false eq0 0 2 180
   if not ok
-    print "FAIL: kog_dec_play failed: ${native_audio.kog_dec_last_error ()}"
+    print "FAIL: kog_dec_play failed: ${native_audio.kog_dec_last_error}"
     return 1
 
   _sleep_ms 200
-  pos_play = native_audio.kog_dec_position_ms ()
+  pos_play = native_audio.kog_dec_position_ms
   s_play = _count_kog_sink_inputs pactl_bin pid
   print "  playing: pos=${pos_play}ms kog_sink_inputs=${s_play} (pid=${pid}, pactl=${pactl_bin})"
   if pos_play <= 50 or s_play < 1
@@ -561,7 +561,7 @@ def _test_pause_releases_audio_output -> i64
   _ = native_audio.kog_dec_set_pause true
   _sleep_ms 150
   s_paused = _count_kog_sink_inputs pactl_bin pid
-  pos_paused = native_audio.kog_dec_position_ms ()
+  pos_paused = native_audio.kog_dec_position_ms
   print "  paused:  pos=${pos_paused}ms kog_sink_inputs=${s_paused}"
   if s_paused != 0
     print "FAIL: expected 0 Kog sink-inputs while paused, got ${s_paused}"
@@ -571,9 +571,9 @@ def _test_pause_releases_audio_output -> i64
   _ = native_audio.kog_dec_seek_ms 4000
   _sleep_ms 150
   s_seek_paused = _count_kog_sink_inputs pactl_bin pid
-  pos_seek_paused = native_audio.kog_dec_position_ms ()
+  pos_seek_paused = native_audio.kog_dec_position_ms
   print "  seek-while-paused(4000ms): pos=${pos_seek_paused}ms kog_sink_inputs=${s_seek_paused}"
-  if s_seek_paused != 0 or pos_seek_paused < 3900 or not (native_audio.kog_dec_is_paused ())
+  if s_seek_paused != 0 or pos_seek_paused < 3900 or not native_audio.kog_dec_is_paused
     print "FAIL: seek while paused reopened audio sink or bad pos (sinks=${s_seek_paused} pos=${pos_seek_paused}ms)"
     fails += 1
 
@@ -581,14 +581,14 @@ def _test_pause_releases_audio_output -> i64
   _ = native_audio.kog_dec_set_pause false
   _sleep_ms 250
   s_resumed = _count_kog_sink_inputs pactl_bin pid
-  pos_resumed = native_audio.kog_dec_position_ms ()
+  pos_resumed = native_audio.kog_dec_position_ms
   print "  resumed: pos=${pos_resumed}ms kog_sink_inputs=${s_resumed}"
-  if s_resumed < 1 or pos_resumed <= 4050 or (native_audio.kog_dec_has_error ())
-    print "FAIL: resume failed (sinks=${s_resumed} pos=${pos_resumed}ms err='${native_audio.kog_dec_last_error ()}')"
+  if s_resumed < 1 or pos_resumed <= 4050 or native_audio.kog_dec_has_error
+    print "FAIL: resume failed (sinks=${s_resumed} pos=${pos_resumed}ms err='${native_audio.kog_dec_last_error}')"
     fails += 1
 
   ## Stop -> must leave 0 Kog sink-inputs
-  native_audio.kog_dec_stop ()
+  native_audio.kog_dec_stop
   _sleep_ms 120
   s_stopped = _count_kog_sink_inputs pactl_bin pid
   print "  stopped: kog_sink_inputs=${s_stopped}"
@@ -603,9 +603,9 @@ def _test_pause_releases_audio_output -> i64
 def _run_all -> i64
   print "=== Kog Performance & Channel Inspector Regression Test ==="
   mut failures: i64 = 0
-  failures += _test_channel_inspector_wiring ()
-  failures += _test_home_cover_and_workspace_perf ()
-  failures += _test_pause_releases_audio_output ()
+  failures += _test_channel_inspector_wiring
+  failures += _test_home_cover_and_workspace_perf
+  failures += _test_pause_releases_audio_output
   if failures == 0
     print "PASS: ALL Kog perf & inspector tests passed!"
     return 0
@@ -613,8 +613,8 @@ def _run_all -> i64
   1
 
 test "perf and inspector end-to-end"
-  rc = _run_all ()
+  rc = _run_all
   assert_eq rc 0
 
 def main -> i64
-  _run_all ()
+  _run_all

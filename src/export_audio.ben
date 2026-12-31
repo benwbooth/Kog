@@ -195,7 +195,7 @@ pub def start_export tracks:Array[Track] options_raw:String eq_enabled:bool eq_b
       prefix = if trs_copy.length > 1 then "${if idx + 1 < 10 then "0" else ""}${idx + 1} - " else ""
       dst = "${folder_ro}/${prefix}${stem}.${ext}"
       _ = ch.try_send (ExportMsg { done: false, done_ms: done_ms, total_ms: total_ms_ro, message: "Exporting ${idx + 1} of ${trs_copy.length}: ${t.title}" })
-      ui_anim.wake_ui ()
+      ui_anim.wake_ui
       match _export_one_track t.path dst fmt bitrate (apply_fx and eq_enabled) bands_copy t
         Ok(_) ->
           mut wt = t
@@ -214,14 +214,14 @@ pub def start_export tracks:Array[Track] options_raw:String eq_enabled:bool eq_b
     if not first_err.is_empty
       msg += " · ${first_err}"
     _ = ch.try_send (ExportMsg { done: true, done_ms: done_ms, total_ms: total_ms_ro, message: msg })
-    ui_anim.wake_ui ()
+    ui_anim.wake_ui
   ""
 
 pub def drain_export -> ()
   if G_EXPORT_CH.is_empty
     return ()
   while true
-    got = G_EXPORT_CH[0].try_recv ()
+    got = G_EXPORT_CH[0].try_recv
     if got.is_none
       break
     m = got.unwrap
@@ -234,7 +234,7 @@ pub def drain_export -> ()
       break
 
 pub def export_state_json -> String
-  drain_export ()
+  drain_export
   json.stringify (json.from_entries [
     ("running", json.from_bool G_EXPORT_RUNNING),
     ("doneMs", json.from_i64 G_EXPORT_DONE_MS),
@@ -275,7 +275,7 @@ pub def offline_file_path url:String -> String
   mut uh = h
   if uh < 0
     uh = 0 - uh
-  "${offline_cache_dir ()}/${uh}.audio"
+  "${offline_cache_dir}/${uh}.audio"
 
 pub def offline_rows_json urls:Array[String] -> String
   mut remote_n: i64 = 0
@@ -299,9 +299,9 @@ pub def start_offline_download urls:Array[String] -> String
       remote_urls.push u
   if remote_urls.is_empty
     return "Select tracks from a Kog server to download"
-  dir = offline_cache_dir ()
+  dir = offline_cache_dir
   _ = fs.mkdir_p dir
-  http_client.init_curl ()
+  http_client.init_curl
   G_OFFLINE_RUNNING = true
   G_OFFLINE_STATUS = "Downloading ${remote_urls.length} tracks for offline play…"
   ch = make_chan[OfflineMsg] 32
@@ -323,9 +323,9 @@ pub def start_offline_download urls:Array[String] -> String
           first_err = "HTTP ${rc} for ${u}"
       done += 1
       _ = ch.try_send (OfflineMsg { done: false, completed: done, total: total, saved: saved, error: first_err })
-      ui_anim.wake_ui ()
+      ui_anim.wake_ui
     _ = ch.try_send (OfflineMsg { done: true, completed: done, total: total, saved: saved, error: first_err })
-    ui_anim.wake_ui ()
+    ui_anim.wake_ui
   G_OFFLINE_STATUS
 
 pub def remove_offline_urls urls:Array[String] -> i64
@@ -344,14 +344,14 @@ pub def poll_offline_download -> (bool, String)
     return (false, "")
   if not G_OFFLINE_CH.is_empty
     while true
-      got = G_OFFLINE_CH[0].try_recv ()
+      got = G_OFFLINE_CH[0].try_recv
       if got.is_none
         break
       m = got.unwrap
       if m.done
         G_OFFLINE_RUNNING = false
         G_OFFLINE_CH = []
-        mut msg = "Saved ${m.saved} of ${m.total} tracks for offline play in ${offline_cache_dir ()}"
+        mut msg = "Saved ${m.saved} of ${m.total} tracks for offline play in ${offline_cache_dir}"
         if not m.error.is_empty
           msg += " · ${m.error}"
         G_OFFLINE_STATUS = msg
@@ -428,7 +428,7 @@ pub def start_tree_delete paths:Array[String] permanent:bool -> bool
       if G_DEL_CANCEL
         break
       _ = ch.try_send (TreeDeleteMsg { done_all: false, done_count: done, total_count: total, current_path: p, error: first_err, deleted_paths: [], cancelled: false })
-      ui_anim.wake_ui ()
+      ui_anim.wake_ui
       if fs.path_exists p
         res = if permanent then (_delete_permanent p) else (_move_to_trash p)
         match res
@@ -438,7 +438,7 @@ pub def start_tree_delete paths:Array[String] permanent:bool -> bool
               first_err = e
       done += 1
     _ = ch.try_send (TreeDeleteMsg { done_all: true, done_count: done, total_count: total, current_path: "", error: first_err, deleted_paths: deleted, cancelled: G_DEL_CANCEL })
-    ui_anim.wake_ui ()
+    ui_anim.wake_ui
   true
 
 pub def cancel_tree_delete -> ()
@@ -450,7 +450,7 @@ pub def poll_tree_delete -> Option[TreeDeleteMsg]
     return None
   mut latest: Option[TreeDeleteMsg] = None
   while true
-    got = G_DEL_CH[0].try_recv ()
+    got = G_DEL_CH[0].try_recv
     if got.is_none
       break
     m = got.unwrap

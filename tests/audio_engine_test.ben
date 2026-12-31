@@ -95,8 +95,8 @@ def _max_abs arr:Array[f64] -> f64
   m
 
 def _check_vis_active label:String -> i64
-  lv = native_audio.kog_dec_get_levels_6 ()
-  vj = native_audio.kog_dec_visualizer_json ()
+  lv = native_audio.kog_dec_get_levels_6
+  vj = native_audio.kog_dec_visualizer_json
   wave = _extract_json_array vj "\"wave\":["
   spec = _extract_json_array vj "\"spectrum\":["
   ml = _max_level lv
@@ -115,8 +115,8 @@ def _check_vis_active label:String -> i64
   0
 
 def _check_vis_zeroed label:String -> i64
-  lv = native_audio.kog_dec_get_levels_6 ()
-  vj = native_audio.kog_dec_visualizer_json ()
+  lv = native_audio.kog_dec_get_levels_6
+  vj = native_audio.kog_dec_visualizer_json
   wave = _extract_json_array vj "\"wave\":["
   spec = _extract_json_array vj "\"spectrum\":["
   ml = _max_level lv
@@ -331,7 +331,7 @@ def main -> i64
     _sleep_ms 350
     _ = player.poll_playback_progress ps
     ap1 = ps.position_ms
-    print "MP3 (Icct Hedral) live play: playing=${ps.playing} dec=${ps.active_decoder} inner=${native_audio.kog_dec_active_decoder ()} pos=${ap1}ms sec=${ps.position_sec}s"
+    print "MP3 (Icct Hedral) live play: playing=${ps.playing} dec=${ps.active_decoder} inner=${native_audio.kog_dec_active_decoder} pos=${ap1}ms sec=${ps.position_sec}s"
     if not ps.playing or ps.active_decoder != "kog-native" or ap1 < 15080 or ps.position_sec < 15
       print "FAIL: MP3 (Icct Hedral) live playback/seek failed (playing=${ps.playing} dec=${ps.active_decoder} pos=${ap1}ms)"
       failures += 1
@@ -369,7 +369,7 @@ def main -> i64
     _sleep_ms 350
     _ = player.poll_playback_progress ps
     wp1 = ps.position_ms
-    print "WAV (tranx.wav) live play: playing=${ps.playing} dec=${ps.active_decoder} inner=${native_audio.kog_dec_active_decoder ()} pos=${wp1}ms sec=${ps.position_sec}s"
+    print "WAV (tranx.wav) live play: playing=${ps.playing} dec=${ps.active_decoder} inner=${native_audio.kog_dec_active_decoder} pos=${wp1}ms sec=${ps.position_sec}s"
     if not ps.playing or ps.active_decoder != "kog-native" or wp1 <= 80
       print "FAIL: WAV (tranx.wav) live playback failed (playing=${ps.playing} dec=${ps.active_decoder} pos=${wp1}ms)"
       failures += 1
@@ -406,7 +406,7 @@ def main -> i64
     player.start_track_audio ps t_mp3 true
     _sleep_ms 300
     _ = player.poll_playback_progress ps
-    print "MP3 (Mario) live test: playing=${ps.playing} dec=${ps.active_decoder} inner=${native_audio.kog_dec_active_decoder ()} pos=${ps.position_ms}ms"
+    print "MP3 (Mario) live test: playing=${ps.playing} dec=${ps.active_decoder} inner=${native_audio.kog_dec_active_decoder} pos=${ps.position_ms}ms"
     if not ps.playing or ps.active_decoder != "kog-native" or ps.position_ms <= 80
       print "FAIL: MP3 (Mario) did not play cleanly via kog-native/ffmpeg"
       failures += 1

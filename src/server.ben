@@ -270,7 +270,7 @@ def _query_param query:String key:String -> String
   ""
 
 def _next_radio_seed prev:i64 -> i64
-  now = prefs_store.wall_time_ms ()
+  now = prefs_store.wall_time_ms
   mut s = (prev * 6364136223846793005 + 1442695040888963407) ^ now
   if s == 0 or s == prev
     s = prev + 2654435761
@@ -486,7 +486,7 @@ def _handle_conn inout sess:ServerSession cfd:i64 require_token:String -> ()
   ua = _header_value raw "user-agent"
   dev_id = if not ua.is_empty then "dev:${prefs_store.fnv1a64 ua}" else "dev:unknown"
   if path.starts_with "/api/" and path != "/api/health"
-    blocked = prefs_store.record_device_hit dev_id ua "local" (prefs_store.wall_time_ms ())
+    blocked = prefs_store.record_device_hit dev_id ua "local" prefs_store.wall_time_ms
     if blocked
       _ = net.net_write cfd (http.http_format_response (http.http_json 403 (json.obj [json.kv "error" "device_blocked"])))
       net.net_close cfd

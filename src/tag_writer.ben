@@ -33,7 +33,7 @@ def _song_info_db_path -> String
 
 def _parse_indices raw:String max_n:i64 -> Array[i64]
   mut out: Array[i64] = []
-  mut seen: Dict[i64, bool] = Dict.new ()
+  mut seen: Dict[i64, bool] = Dict.new
   for tok in (raw.split ",")
     tr = tok.trim
     if not tr.is_empty
@@ -224,7 +224,7 @@ pub def choose_tag_artwork_json initial_dir:String -> String
   ])
 
 def _update_song_info_db path:String et:ExtendedTags codec:String dur_sec:i64 -> ()
-  sip = _song_info_db_path ()
+  sip = _song_info_db_path
   if not (fs.path_exists sip)
     return ()
   mut sidb = sqlite.open sip
@@ -277,7 +277,7 @@ pub def save_tags_json store:LibraryStore inout tracks:Array[Track] visible_indi
   art_j = req.g "artwork"
   art_act = if has_art then (art_j.s "action") else "keep"
   art_src = if has_art then (art_j.s "path") else ""
-  covers_dir = "${cover_art.cover_cache_base ()}/covers"
+  covers_dir = "${cover_art.cover_cache_base}/covers"
   mut art_changed = false
   mut updated: i64 = 0
 
@@ -369,7 +369,7 @@ pub def save_tags_json store:LibraryStore inout tracks:Array[Track] visible_indi
     updated += 1
 
   if art_changed
-    cover_art.invalidate_mem_caches ()
+    cover_art.invalidate_mem_caches
   res_json = json.stringify (json.from_entries [
     ("ok", json.from_bool true),
     ("updated", json.from_i64 updated)

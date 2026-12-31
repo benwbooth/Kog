@@ -4,10 +4,10 @@ import ui_items
 import ui_js
 
 def _q_env_root -> Arc[ui_js.JsObj]
-  ui_js.new_obj ()
+  ui_js.new_obj
 
 def _q_env_new _q_p:Arc[ui_js.JsObj] -> Arc[ui_js.JsObj]
-  _q_e = ui_js.new_obj ()
+  _q_e = ui_js.new_obj
   ui_js.obj_put _q_e "@p" (ui_js.Val.Obj _q_p)
   _q_e
 
@@ -49,10 +49,10 @@ def build_KogMenuSeparator _q_req:ui_core.BuildReq -> i64
   _q_ctx = ui_core.ctx_new _q_req.ctx
   _q_o0 = ui_core.begin_root "KogMenuSeparator" "MacMenuSeparator" _q_req
   ui_core.set_ctx_root _q_ctx _q_o0
-  ui_core.defer_bindings_begin ()
-  ui_core.defer_bindings_end ()
+  ui_core.defer_bindings_begin
+  ui_core.defer_bindings_end
   _q_o0
 
 pub def register -> ()
-  ui_items.init ()
+  ui_items.init
   ui_core.register_component "KogMenuSeparator" "MacMenuSeparator" build_KogMenuSeparator

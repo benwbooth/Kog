@@ -5,9 +5,12 @@ import crossterm
 from crossterm import Event, KeyCode
 import env
 import ffi
+import math
+import mpris
 import string
 import ui
 import actions
+import cover_art
 import library
 import player
 import app_state
@@ -79,6 +82,101 @@ def _dump_headless_frames inout st:AppState store:LibraryStore -> ()
   print "=== TUI MENU (bytes=${mframe.length}) ==="
   print mframe
 
+def _tui_mpris_config -> mpris.MprisConfig
+  mpris.MprisConfig
+    bus_name_suffix: "kog"
+    identity: "Kog"
+    desktop_entry: "org.kog.player"
+    supported_uri_schemes: ["file"]
+    supported_mime_types: [
+      "audio/flac",
+      "audio/mpeg",
+      "audio/ogg",
+      "audio/opus",
+      "audio/mp4",
+      "audio/aac",
+      "audio/wav",
+      "audio/x-wav",
+      "audio/x-aiff",
+      "audio/x-ape",
+      "audio/x-wavpack",
+      "audio/x-musepack",
+      "audio/x-dsf"
+    ]
+    can_raise: false
+    can_quit: true
+    can_open_uri: false
+    wake_ui: false
+
+def _tui_mpris_snapshot st:AppState -> mpris.MprisSnapshot
+  has_cur = st.has_current
+  pb_status = if st.ps.playing then "Playing" else (if has_cur and (st.ps.active_decoder != "idle" or st.ps.position_ms > 0) then "Paused" else "Stopped")
+  rep_low = st.ps.repeat_mode.trim.to_ascii_lower
+  loop_status = if rep_low == "one" or rep_low == "track" then "Track" else (if rep_low == "all" or rep_low == "album" or rep_low == "playlist" then "Playlist" else "None")
+  shuf_low = st.ps.shuffle_mode.trim.to_ascii_lower
+  is_shuffle = (not shuf_low.is_empty) and shuf_low != "off"
+  vol = if st.ps.muted then 0.0 else ((st.ps.volume_pct as f64) / 100.0)
+  mut pos_us: i64 = if st.ps.position_ms > 0 then (st.ps.position_ms * 1000) else (st.ps.position_sec * 1000000)
+  if pos_us < 0
+    pos_us = 0
+  mut len_us: i64 = 0
+  mut track_id = "/org/mpris/MediaPlayer2/TrackList/NoTrack"
+  mut title = ""
+  mut artists: Array[String] = []
+  mut album = ""
+  mut composers: Array[String] = []
+  mut url = ""
+  mut track_num: i64 = 0
+  mut can_seek = false
+  if has_cur
+    cur = st.current_track
+    if cur.duration > 0
+      len_us = cur.duration * 1000000
+      can_seek = true
+    raw_key = if not cur.id.is_empty then cur.id else cur.path
+    track_id = mpris.sanitize_track_id "kog" raw_key
+    title = cur.title
+    if not cur.artist.trim.is_empty
+      artists = [cur.artist]
+    album = cur.album
+    if not cur.composer.trim.is_empty
+      composers = [cur.composer]
+    if not cur.path.is_empty
+      url = if cur.path.starts_with "file://" then cur.path else (cover_art.path_to_file_url cur.path)
+    track_num = st.selected_track_idx + 1
+  has_tracks = not st.tracks.is_empty
+  can_nav = has_tracks and (st.tracks.length > 1 or loop_status != "None")
+  mpris.MprisSnapshot
+    playback_status: pb_status
+    loop_status: loop_status
+    shuffle: is_shuffle
+    volume: vol
+    rate: 1.0
+    position_us: pos_us
+    length_us: len_us
+    track_id: track_id
+    title: title
+    artists: artists
+    album: album
+    album_artists: []
+    genres: []
+    composers: composers
+    art_url: ""
+    url: url
+    track_number: track_num
+    disc_number: 0
+    content_created: ""
+    can_go_next: can_nav
+    can_go_previous: can_nav
+    can_play: has_tracks
+    can_pause: has_cur
+    can_seek: can_seek
+    can_control: true
+
+def _tui_mpris_key st:AppState -> String
+  cur_id = if st.has_current then st.current_track.id else ""
+  "${st.ps.playing}|${st.ps.active_decoder}|${st.ps.repeat_mode}|${st.ps.shuffle_mode}|${st.ps.volume_pct}|${st.ps.muted}|${cur_id}|${st.tracks.length}"
+
 def run_tui -> i64
   dump_mode = not (env.get "KOG_TUI_DUMP" ?? "").is_empty
   if not dump_mode and not is_tty
@@ -96,10 +194,107 @@ def run_tui -> i64
     _dump_headless_frames st store
     return 0
 
+  mpris_svc = mpris.start _tui_mpris_config
+  mut last_mpris_snap = _tui_mpris_snapshot st
+  mpris.publish mpris_svc last_mpris_snap
+  mut last_mpris_key = _tui_mpris_key st
+
   _ = crossterm.enable_raw_mode
   mut running = true
   mut last_frame = ""
   while running
+    if st.ps.playing
+      if player.poll_playback_progress st.ps
+        actions.step_track st 1 true
+    mk_pre = _tui_mpris_key st
+    if mk_pre != last_mpris_key
+      last_mpris_key = mk_pre
+      last_mpris_snap = _tui_mpris_snapshot st
+      mpris.publish mpris_svc last_mpris_snap
+    while true
+      match mpris.try_recv mpris_svc
+        None -> break
+        Some(cmd) ->
+          match cmd
+            mpris.MprisCommand.Play ->
+              if not st.ps.playing
+                if not st.has_current and st.tracks.length > 0
+                  st.current_track = st.tracks[0]
+                  st.has_current = true
+                if st.has_current
+                  player.resume_audio st.ps st.current_track
+            mpris.MprisCommand.Pause ->
+              if st.ps.playing
+                player.pause_audio st.ps
+            mpris.MprisCommand.PlayPause ->
+              if not st.has_current and st.tracks.length > 0
+                st.current_track = st.tracks[0]
+                st.has_current = true
+              player.toggle_play st.ps st.current_track st.has_current
+            mpris.MprisCommand.Stop ->
+              player.stop_audio_proc st.ps
+              st.ps.playing = false
+              st.ps.position_sec = 0
+              st.ps.position_ms = 0
+              st.ps.play_base_ms = 0
+            mpris.MprisCommand.Next ->
+              actions.step_track st 1 false
+            mpris.MprisCommand.Previous ->
+              actions.step_track st -1 false
+            mpris.MprisCommand.Seek(offset_us) ->
+              if st.has_current
+                cur_dur = st.current_track.duration
+                mut target_us = (st.ps.position_ms * 1000) + offset_us
+                if target_us < 0
+                  target_us = 0
+                if cur_dur > 0 and target_us > (cur_dur * 1000000)
+                  target_us = cur_dur * 1000000
+                mut target_sec = ((target_us as f64) / 1000000.0 + 0.5) as i64
+                if target_sec < 0
+                  target_sec = 0
+                if cur_dur > 0 and target_sec > cur_dur
+                  target_sec = cur_dur
+                player.seek_audio st.ps st.current_track target_sec
+                mpris.emit_seeked mpris_svc (st.ps.position_ms * 1000)
+            mpris.MprisCommand.SetPosition(tid, pos_us) ->
+              if st.has_current and tid == last_mpris_snap.track_id
+                cur_dur = st.current_track.duration
+                mut clamped_us = pos_us
+                if clamped_us < 0
+                  clamped_us = 0
+                if cur_dur > 0 and clamped_us > (cur_dur * 1000000)
+                  clamped_us = cur_dur * 1000000
+                mut target_sec = ((clamped_us as f64) / 1000000.0 + 0.5) as i64
+                if target_sec < 0
+                  target_sec = 0
+                if cur_dur > 0 and target_sec > cur_dur
+                  target_sec = cur_dur
+                player.seek_audio st.ps st.current_track target_sec
+                mpris.emit_seeked mpris_svc (st.ps.position_ms * 1000)
+            mpris.MprisCommand.SetLoopStatus(ls) ->
+              st.ps.repeat_mode = if ls == "Track" then "One" else (if ls == "Playlist" then "All" else "Off")
+            mpris.MprisCommand.SetShuffle(shuf) ->
+              st.ps.shuffle_mode = if shuf then "All" else "Off"
+            mpris.MprisCommand.SetVolume(vol) ->
+              mut v = vol
+              if (math.is_nan v) or (math.is_infinite v) or v < 0.0
+                v = 0.0
+              elif v > 1.0
+                v = 1.0
+              pct = math.max_i64 0 (math.min_i64 100 ((v * 100.0 + 0.5) as i64))
+              st.ps.volume_pct = pct
+              st.ps.muted = (pct == 0)
+              player.apply_live_volume st.ps
+            mpris.MprisCommand.Quit ->
+              running = false
+            _ -> ()
+    mk = _tui_mpris_key st
+    if mk != last_mpris_key
+      last_mpris_key = mk
+      last_mpris_snap = _tui_mpris_snapshot st
+      mpris.publish mpris_svc last_mpris_snap
+    if not running
+      break
     sz = _term_size
     st.tui_cols = sz[0]
     st.tui_rows = sz[1]
@@ -188,6 +383,12 @@ def run_tui -> i64
                 running = false
             _ -> ()
         _ -> ()
+      mk_post = _tui_mpris_key st
+      if mk_post != last_mpris_key
+        last_mpris_key = mk_post
+        last_mpris_snap = _tui_mpris_snapshot st
+        mpris.publish mpris_svc last_mpris_snap
+  mpris.stop mpris_svc
   player.stop_audio_proc st.ps
   _ = crossterm.disable_raw_mode
   e_end = ansi.esc
