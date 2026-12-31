@@ -235,18 +235,18 @@ Item {
             // Kog draws the tab itself (below), so the label is always ours.
             readonly property bool nativePaintedLabel: true
             text: title + (dirty ? " •" : "")
-            implicitWidth: Math.max(56, Math.ceil(tabLabel.implicitWidth) + leftPadding + rightPadding)
-            implicitHeight: Math.max(34, Math.ceil(tabLabel.implicitHeight) + topPadding + bottomPadding)
-            topPadding: 8
-            bottomPadding: 8
-            leftPadding: 12
+            implicitWidth: Math.max(52, Math.ceil(tabLabel.implicitWidth) + leftPadding + rightPadding)
+            implicitHeight: Math.max(30, Math.ceil(tabLabel.implicitHeight) + topPadding + bottomPadding)
+            topPadding: 5
+            bottomPadding: 5
+            leftPadding: 11
             readonly property bool pinned: tabKey === "queue" || tabKey === "home"
-            rightPadding: !pinned ? closeButton.width + 12 : leftPadding
+            rightPadding: !pinned ? closeButton.width + 10 : leftPadding
             // Flat, softly rounded tabs over the glow, as in Earshot: the
             // open tab is a raised pill with an accent underline, others
             // light up on hover.
             background: Item {
-                implicitHeight: 34
+                implicitHeight: 30
                 Rectangle {
                     id: tabBg
                     anchors.fill: parent
@@ -276,7 +276,7 @@ Item {
                 objectName: "playlistTabLabel"
                 text: tab.text
                 font.family: "Ubuntu Nerd Font Propo"
-                font.pixelSize: 16
+                font.pixelSize: 13
                 font.weight: Font.Normal
                 color: tab.checked ? bar.palette.buttonText
                     : Qt.rgba(bar.palette.buttonText.r, bar.palette.buttonText.g,
@@ -342,13 +342,13 @@ Item {
                 objectName: "closePlaylistTab"
                 visible: !tab.pinned
                 anchors.right: parent.right
-                anchors.rightMargin: 6
+                anchors.rightMargin: 5
                 anchors.verticalCenter: parent.verticalCenter
-                width: 24; height: 24
+                width: 20; height: 20
                 padding: 0
                 text: "×"
                 font.family: "Ubuntu Nerd Font Propo"
-                font.pixelSize: 16
+                font.pixelSize: 14
                 display: AbstractButton.TextOnly
                 flat: true
                 background: Rectangle {

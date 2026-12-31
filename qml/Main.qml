@@ -3138,12 +3138,12 @@ ApplicationWindow {
                         spacing: 6
 
                         Image {
-                            Layout.preferredWidth: 16
-                            Layout.preferredHeight: 16
+                            Layout.preferredWidth: 14
+                            Layout.preferredHeight: 14
                             Layout.alignment: Qt.AlignVCenter
                             source: Qt.resolvedUrl("icons/edit-find" + (root.baseLuminance < 0.5 ? "-light" : "") + ".svg")
-                            sourceSize.width: 32
-                            sourceSize.height: 32
+                            sourceSize.width: 28
+                            sourceSize.height: 28
                             fillMode: Image.PreserveAspectFit
                             mipmap: true
                         }
@@ -3152,6 +3152,7 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             verticalAlignment: TextInput.AlignVCenter
+                            font.pixelSize: 13
                             placeholderText: qsTr("Search playlist")
                             selectByMouse: true
                             background: Item {}
@@ -3733,7 +3734,9 @@ ApplicationWindow {
                         colors: root.palette
                     }
                     Label {
+                        id: footerStatusLabel
                         Layout.alignment: Qt.AlignVCenter
+                        Layout.maximumWidth: Math.max(80, parent.width - 22)
                         Layout.preferredHeight: 16
                         verticalAlignment: Text.AlignVCenter
                         visible: root.footer.transientStatus && (appController.status || "").length > 0
@@ -3741,6 +3744,11 @@ ApplicationWindow {
                         font.pixelSize: 10
                         color: root.palette.placeholderText
                         elide: Text.ElideRight
+
+                        HoverHandler { id: footerStatusHover }
+                        ToolTip.visible: footerStatusHover.hovered && footerStatusLabel.truncated
+                        ToolTip.delay: 400
+                        ToolTip.text: footerStatusLabel.text
                     }
                 }
             }
@@ -3861,12 +3869,12 @@ ApplicationWindow {
                         spacing: 6
 
                         Image {
-                            Layout.preferredWidth: 16
-                            Layout.preferredHeight: 16
+                            Layout.preferredWidth: 14
+                            Layout.preferredHeight: 14
                             Layout.alignment: Qt.AlignVCenter
                             source: Qt.resolvedUrl("icons/edit-find" + (root.baseLuminance < 0.5 ? "-light" : "") + ".svg")
-                            sourceSize.width: 32
-                            sourceSize.height: 32
+                            sourceSize.width: 28
+                            sourceSize.height: 28
                             fillMode: Image.PreserveAspectFit
                             mipmap: true
                         }
@@ -3876,6 +3884,7 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             verticalAlignment: TextInput.AlignVCenter
+                            font.pixelSize: 13
                             placeholderText: qsTr("Search files and folders…")
                             Accessible.name: qsTr("Search music folder, subfolders, and archive contents")
                             selectByMouse: true

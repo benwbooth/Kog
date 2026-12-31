@@ -103,11 +103,46 @@ static mut G_TREE_WORKER_STARTED: bool = false
 static mut G_LAST_DUR_REV: i64 = -1
 static mut G_LAST_DUR_CNT: i64 = -1
 static mut G_LAST_DUR_STR: String = "0:00"
+struct CoverDiskReq
+  key: String
+  op: String
+  path: String
+  artist: String
+  album: String
+  fs_path: String
+  covers_dir: String
+  allow_fb: bool
+
+struct CoverOnlineReq
+  album_key: String
+  path: String
+  artist: String
+  album: String
+  covers_dir: String
+  gen: i64
+
+const COVER_DISK_QUEUE_CAP: i64 = 64
+const COVER_ONLINE_QUEUE_CAP: i64 = 64
+const COVER_ONLINE_SEARCHERS: i64 = 2
+
 static mut G_PENDING_COVER_KEYS: Dict[String, bool] = Dict.new
-static mut G_COVER_REQ_CH: Array[Channel[String]] = []
+static mut G_DISK_Q_MTX: Array[Mutex[i64]] = []
+static mut G_DISK_Q_CV: Array[Condvar] = []
+static mut G_DISK_Q_ITEMS: Array[CoverDiskReq] = []
+static mut G_DISK_WORKER_EPOCH: i64 = 0
 static mut G_COVER_RES_CH: Array[Channel[String]] = []
 static mut G_COVER_WORKER_STARTED: bool = false
 static mut G_COVER_INFLIGHT: i64 = 0
+static mut G_ONLINE_Q_MTX: Array[Mutex[i64]] = []
+static mut G_ONLINE_Q_CV: Array[Condvar] = []
+static mut G_ONLINE_Q_ITEMS: Array[CoverOnlineReq] = []
+static mut G_ONLINE_WORKER_EPOCH: i64 = 0
+static mut G_ONLINE_RES_CH: Array[Channel[String]] = []
+static mut G_ONLINE_WORKERS_STARTED: bool = false
+static mut G_ONLINE_SEARCH_GEN: i64 = 1
+static mut G_ONLINE_SEARCHING_ALBUMS: Dict[String, bool] = Dict.new
+static mut G_PROVISIONAL_COVER_KEYS: Dict[String, bool] = Dict.new
+static mut G_NOW_PLAYING_ONLINE_TRIED: String = ""
 static mut G_ART_REV_DIRTY: bool = false
 static mut G_ART_REV_LAST_BUMP_MS: i64 = 0
 static mut G_SESS_UI_FLUSHED: bool = false
@@ -427,6 +462,89 @@ def _zero_audio_levels obj:i64 -> ()
     G_LAST_LV[5] = 0.0
     ui_core.write_raw obj "audio_level_air" (ui_js.num 0.0)
 
+def _backend_display_pair raw_dec:String -> (String, String)
+  d = raw_dec.trim.to_ascii_lower
+  if d == "libvgm"
+    return ("libvgm", "libvgm")
+  if d == "libgme" or d == "game-music-emu"
+    return ("Game Music Emu", "game-music-emu")
+  if d == "libopenmpt"
+    return ("libopenmpt", "libopenmpt")
+  if d == "libsidplayfp" or d == "libsidplayfp-residfp"
+    return ("libsidplayfp / reSIDfp", "libsidplayfp")
+  if d == "vgmstream"
+    return ("vgmstream", "vgmstream")
+  if d == "libupse" or d == "psf-family" or d == "psf"
+    return ("libupse / PSF", "libupse")
+  if d == "nuked-sc55" or d == "sc55"
+    return ("Nuked SC-55", "nuked-sc55")
+  if d == "libadlmidi" or d == "adlmidi"
+    return ("libADLMIDI (Nuked OPL3)", "adlmidi")
+  if d == "adplug"
+    return ("AdPlug + Nuked OPL3", "adplug")
+  if d == "munt" or d == "mt32" or d == "mt32emu"
+    return ("Munt MT-32/CM-32L", "mt32emu")
+  if d == "fluidsynth"
+    return ("FluidSynth", "fluidsynth")
+  if d == "rustysynth" or d == "midi-rustysynth-sf2"
+    return ("RustySynth SoundFont", "rustysynth")
+  if d == "furnace"
+    return ("Furnace", "furnace")
+  if d == "hivelytracker" or d == "hively"
+    return ("HivelyTracker", "hivelytracker")
+  if d == "libkss" or d == "kss"
+    return ("libkss", "libkss")
+  if d == "mgba-gsf" or d == "gsf"
+    return ("mGBA / GSF", "mgba-gsf")
+  if d == "sseqplayer-ncsf" or d == "ncsf"
+    return ("SSEQPlayer / NCSF", "sseqplayer-ncsf")
+  if d == "highly-quixotic-qsf" or d == "qsf"
+    return ("Highly Quixotic / QSF", "highly-quixotic-qsf")
+  if d == "highly-theoretical-sdsf" or d == "sdsf"
+    return ("Highly Theoretical / SSF+DSF", "highly-theoretical-sdsf")
+  if d == "orgorg" or d == "organya"
+    return ("orgorg", "orgorg")
+  if d == "ym-ayumi" or d == "ayumi"
+    return ("YM / ayumi", "ym-ayumi")
+  if d == "sc68"
+    return ("sc68", "sc68")
+  if d == "sndh"
+    return ("SNDH", "sndh")
+  if d == "ffmpeg"
+    return ("FFmpeg", "ffmpeg")
+  if d == "libmpv"
+    return ("libmpv", "libmpv")
+  if d == "headless"
+    return ("Headless", "headless")
+  if not raw_dec.trim.is_empty
+    return (raw_dec.trim, raw_dec.trim)
+  ("", "")
+
+def _active_backend_label st:KogBridgeState -> String
+  if st.ps.active_decoder == "kog-native"
+    nd = native_audio.kog_dec_active_decoder
+    if not nd.trim.is_empty
+      return nd.trim
+    return "kog-native"
+  if st.ps.active_decoder != "idle" and not st.ps.active_decoder.is_empty
+    return st.ps.active_decoder
+  ""
+
+def _playing_status_label st:KogBridgeState -> String
+  raw = _active_backend_label st
+  (dname, did) = _backend_display_pair raw
+  if st.ps.playing
+    if not dname.is_empty
+      if dname.to_ascii_lower == did.to_ascii_lower
+        return "Playing with ${dname}"
+      return "Playing with ${dname} (${did})"
+    return "Playing"
+  if st.ps.active_decoder != "idle" or st.ps.position_ms > 0
+    if not dname.is_empty
+      return "Paused · ${dname}"
+    return "Paused"
+  "Ready"
+
 def _sync_controller obj:i64 -> ()
   if G_STATE.is_empty or not (ui_core.alive obj)
     return ()
@@ -444,7 +562,7 @@ def _sync_controller obj:i64 -> ()
   ui_core.write_raw obj "current_index" (ui_js.num (st.current_index as f64))
   pstate = if st.ps.playing then "playing" else (if st.ps.active_decoder != "idle" or st.ps.position_ms > 0 then "paused" else "stopped")
   ui_core.write_raw obj "playback_state" (ui_js.str pstate)
-  ui_core.write_raw obj "status" (ui_js.str (if st.ps.playing then "Playing" else "Ready"))
+  ui_core.write_raw obj "status" (ui_js.str (_playing_status_label st))
   if st.current_index >= 0 and st.current_index < st.tracks.length
     cur = st.tracks[st.current_index]
     ui_core.write_raw obj "now_title" (ui_js.str cur.title)
@@ -462,6 +580,7 @@ def _sync_controller obj:i64 -> ()
     clean_cp = library.strip_fragment cur.path
     if clean_cp != G_LAST_COVER_TRACK
       G_LAST_COVER_TRACK = clean_cp
+      G_NOW_PLAYING_ONLINE_TRIED = ""
       if not G_COVER_DL_CH.is_empty
         G_COVER_JOB_GEN += 1
         G_COVER_DL_CH = []
@@ -470,6 +589,12 @@ def _sync_controller obj:i64 -> ()
     art_uri = _cover_url_for_track cur false
     art_clean = if art_uri.starts_with "file://" then (cover_art.file_url_to_path art_uri) else art_uri
     ui_core.write_raw obj "current_artwork_path" (ui_js.str art_clean)
+    ## Automatically trigger Now Playing online cover search when no cover (or only a legacy pre-v2 game cover) exists
+    rkey_np = "r|${clean_cp}|${cur.artist}|${cur.album}"
+    if G_DOWNLOAD_COVER_ART and (not clean_cp.is_empty) and G_NOW_PLAYING_ONLINE_TRIED != clean_cp and (not (G_PENDING_COVER_KEYS.contains rkey_np))
+      if art_uri.is_empty or (G_PROVISIONAL_COVER_KEYS.contains clean_cp)
+        G_NOW_PLAYING_ONLINE_TRIED = clean_cp
+        _start_online_cover_search obj clean_cp cur.artist cur.album false
   else
     ui_core.write_raw obj "now_title" (ui_js.str "")
     ui_core.write_raw obj "now_artist" (ui_js.str "")
@@ -621,6 +746,9 @@ def _init_state obj:i64 -> ()
   G_SESS_INFLIGHT = false
   G_SESS_PENDING_DIRTY = false
   G_SESS_PENDING_EXP = ""
+  cover_art.init_thread_caches
+  G_PROVISIONAL_COVER_KEYS = Dict.new
+  G_NOW_PLAYING_ONLINE_TRIED = ""
   G_ART_REV_DIRTY = false
   G_ART_REV_LAST_BUMP_MS = 0
   G_DISCOVER_JSON_GEN = -1
@@ -1324,52 +1452,183 @@ def _ensure_cover_worker -> ()
   if G_COVER_WORKER_STARTED
     return ()
   G_COVER_WORKER_STARTED = true
-  req_ch = make_chan[String] 1024
-  res_ch = make_chan[String] 1024
-  G_COVER_REQ_CH.push req_ch
-  G_COVER_RES_CH.push res_ch
-  _ = spawn fn () -> ()
-    while true
-      item_opt = req_ch.recv
-      if item_opt.is_none
-        break
-      raw = item_opt.unwrap
-      if raw == "__STOP__"
-        break
-      j = json.parse raw
-      op = j.s "op"
-      p = j.s "p"
-      a = j.s "a"
-      l = j.s "l"
-      cd = j.s "cd"
-      if op == "verify"
-        fp = j.s "fp"
-        rej = cover_art.check_rejected_file_offthread cd fp
+  cover_art.init_thread_caches
+  http_client.init_curl
+  if G_DISK_Q_MTX.is_empty
+    G_DISK_Q_MTX.push (Mutex.new 0)
+  if G_DISK_Q_CV.is_empty
+    G_DISK_Q_CV.push (Condvar.new)
+  _ = G_DISK_Q_MTX[0].lock
+  G_DISK_WORKER_EPOCH += 1
+  my_epoch = G_DISK_WORKER_EPOCH
+  G_DISK_Q_CV[0].notify_all
+  G_DISK_Q_MTX[0].unlock
+  res_ch = make_chan[String] 2048
+  G_COVER_RES_CH = [res_ch]
+  mtx = G_DISK_Q_MTX[0]
+  cv = G_DISK_Q_CV[0]
+  mut wi: i64 = 0
+  while wi < 2
+    _ = spawn fn () -> ()
+      while true
+        mut has_req = false
+        mut req = CoverDiskReq { key: "", op: "", path: "", artist: "", album: "", fs_path: "", covers_dir: "", allow_fb: false }
+        _ = mtx.lock
+        while G_DISK_Q_ITEMS.is_empty and G_DISK_WORKER_EPOCH == my_epoch
+          cv.wait mtx
+        if G_DISK_WORKER_EPOCH != my_epoch
+          mtx.unlock
+          break
+        if not G_DISK_Q_ITEMS.is_empty
+          ## LIFO pop: newest visible rows resolved first!
+          req = G_DISK_Q_ITEMS.pop
+          has_req = true
+        mtx.unlock
+        if not has_req
+          continue
+        if req.op == "verify"
+          rej = cover_art.check_rejected_file_offthread req.covers_dir req.fs_path
+          if G_DISK_WORKER_EPOCH != my_epoch
+            break
+          res = json.stringify (json.from_entries [
+            ("op", json.from_str "verify"),
+            ("p", json.from_str req.path),
+            ("a", json.from_str req.artist),
+            ("l", json.from_str req.album),
+            ("fp", json.from_str req.fs_path),
+            ("cd", json.from_str req.covers_dir),
+            ("rej", json.from_bool rej)
+          ])
+          _ = res_ch.try_send res
+          if rej
+            ui_anim.wake_ui
+        else
+          (url, prov, saved) = cover_art.resolve_cover_offthread_ex req.path req.artist req.album req.covers_dir req.allow_fb
+          if G_DISK_WORKER_EPOCH != my_epoch
+            break
+          mut s_arr: Array[json.Json] = []
+          for sp in saved
+            s_arr.push (json.from_str sp)
+          res = json.stringify (json.from_entries [
+            ("op", json.from_str "resolve"),
+            ("p", json.from_str req.path),
+            ("a", json.from_str req.artist),
+            ("l", json.from_str req.album),
+            ("u", json.from_str url),
+            ("prov", json.from_bool prov),
+            ("saved", json.from_array s_arr)
+          ])
+          _ = res_ch.try_send res
+          if (not url.is_empty) or G_DOWNLOAD_COVER_ART
+            ui_anim.wake_ui
+    wi += 1
+
+def _ensure_online_cover_workers -> ()
+  if G_ONLINE_WORKERS_STARTED
+    return ()
+  G_ONLINE_WORKERS_STARTED = true
+  cover_art.init_thread_caches
+  http_client.init_curl
+  if G_ONLINE_Q_MTX.is_empty
+    G_ONLINE_Q_MTX.push (Mutex.new 0)
+  if G_ONLINE_Q_CV.is_empty
+    G_ONLINE_Q_CV.push (Condvar.new)
+  _ = G_ONLINE_Q_MTX[0].lock
+  G_ONLINE_WORKER_EPOCH += 1
+  my_epoch = G_ONLINE_WORKER_EPOCH
+  G_ONLINE_Q_CV[0].notify_all
+  G_ONLINE_Q_MTX[0].unlock
+  res_ch = make_chan[String] 512
+  G_ONLINE_RES_CH = [res_ch]
+  mtx = G_ONLINE_Q_MTX[0]
+  cv = G_ONLINE_Q_CV[0]
+  mut wi: i64 = 0
+  while wi < COVER_ONLINE_SEARCHERS
+    _ = spawn fn () -> ()
+      while true
+        mut has_req = false
+        mut req = CoverOnlineReq { album_key: "", path: "", artist: "", album: "", covers_dir: "", gen: 0 }
+        _ = mtx.lock
+        while G_ONLINE_Q_ITEMS.is_empty and G_ONLINE_WORKER_EPOCH == my_epoch
+          cv.wait mtx
+        if G_ONLINE_WORKER_EPOCH != my_epoch
+          mtx.unlock
+          break
+        if not G_ONLINE_Q_ITEMS.is_empty
+          ## LIFO pop: prioritize currently visible albums while scrolling!
+          req = G_ONLINE_Q_ITEMS.pop
+          has_req = true
+        mtx.unlock
+        if not has_req
+          continue
+        mut found_p = ""
+        mut saved_ps: Array[String] = []
+        req_gen = req.gen
+        cfn = fn () -> bool
+          G_ONLINE_WORKER_EPOCH != my_epoch or req_gen != G_ONLINE_SEARCH_GEN or (not G_DOWNLOAD_COVER_ART)
+        if not (cfn ())
+          (fp, sps) = cover_art.download_cover_for_track_c req.path req.artist req.album req.covers_dir cfn
+          found_p = fp
+          saved_ps = sps
+        if G_ONLINE_WORKER_EPOCH != my_epoch
+          break
+        mut s_arr: Array[json.Json] = []
+        for sp in saved_ps
+          s_arr.push (json.from_str sp)
         res = json.stringify (json.from_entries [
-          ("op", json.from_str "verify"),
-          ("p", json.from_str p),
-          ("a", json.from_str a),
-          ("l", json.from_str l),
-          ("fp", json.from_str fp),
-          ("cd", json.from_str cd),
-          ("rej", json.from_bool rej)
+          ("gen", json.from_i64 req.gen),
+          ("ak", json.from_str req.album_key),
+          ("p", json.from_str req.path),
+          ("a", json.from_str req.artist),
+          ("l", json.from_str req.album),
+          ("path", json.from_str found_p),
+          ("saved", json.from_array s_arr)
         ])
         _ = res_ch.try_send res
-        if rej
+        if not found_p.is_empty
           ui_anim.wake_ui
-      else
-        fb = (j.get "fb").is_truthy
-        url = cover_art.resolve_cover_offthread p a l cd fb
-        res = json.stringify (json.from_entries [
-          ("op", json.from_str "resolve"),
-          ("p", json.from_str p),
-          ("a", json.from_str a),
-          ("l", json.from_str l),
-          ("u", json.from_str url)
-        ])
-        _ = res_ch.try_send res
-        if not url.is_empty
-          ui_anim.wake_ui
+    wi += 1
+
+def _clear_disk_cover_queue -> ()
+  if not G_DISK_Q_MTX.is_empty
+    _ = G_DISK_Q_MTX[0].lock
+    G_DISK_Q_ITEMS = []
+    G_DISK_Q_MTX[0].unlock
+
+def _clear_online_cover_queue -> ()
+  G_ONLINE_SEARCH_GEN += 1
+  if not G_ONLINE_Q_MTX.is_empty
+    _ = G_ONLINE_Q_MTX[0].lock
+    G_ONLINE_Q_ITEMS = []
+    G_ONLINE_Q_MTX[0].unlock
+  G_ONLINE_SEARCHING_ALBUMS = Dict.new
+
+def _push_disk_req req:CoverDiskReq -> ()
+  _ensure_cover_worker
+  if G_DISK_Q_MTX.is_empty
+    return ()
+  mut evicted: Array[CoverDiskReq] = []
+  _ = G_DISK_Q_MTX[0].lock
+  G_DISK_Q_ITEMS.push req
+  while G_DISK_Q_ITEMS.length > COVER_DISK_QUEUE_CAP
+    evicted.push G_DISK_Q_ITEMS[0]
+    mut shifted: Array[CoverDiskReq] = []
+    mut i: i64 = 1
+    while i < G_DISK_Q_ITEMS.length
+      shifted.push G_DISK_Q_ITEMS[i]
+      i += 1
+    G_DISK_Q_ITEMS = shifted
+  G_DISK_Q_CV[0].notify_one
+  G_DISK_Q_MTX[0].unlock
+  G_PENDING_COVER_KEYS[req.key] = true
+  G_COVER_INFLIGHT += 1
+  for ev in evicted
+    if G_PENDING_COVER_KEYS.contains ev.key
+      G_PENDING_COVER_KEYS.delete ev.key
+    if ev.op == "resolve"
+      cover_art.forget_empty_cover_url ev.path ev.artist ev.album
+    if G_COVER_INFLIGHT > 0
+      G_COVER_INFLIGHT -= 1
 
 def _enqueue_cover_resolve path:String artist:String album:String -> ()
   if path.is_empty
@@ -1377,22 +1636,18 @@ def _enqueue_cover_resolve path:String artist:String album:String -> ()
   key = "r|${path}|${artist}|${album}"
   if G_PENDING_COVER_KEYS.contains key
     return ()
-  G_PENDING_COVER_KEYS[key] = true
-  _ensure_cover_worker
-  if G_COVER_REQ_CH.is_empty
-    return ()
   covers_dir = "${cover_art.cover_cache_base}/covers"
   allow_fb = (env.get "KOG_DATA_DIR" ?? "").is_empty and (env.get "XDG_DATA_HOME" ?? "").is_empty
-  req = json.stringify (json.from_entries [
-    ("op", json.from_str "resolve"),
-    ("p", json.from_str path),
-    ("a", json.from_str artist),
-    ("l", json.from_str album),
-    ("cd", json.from_str covers_dir),
-    ("fb", json.from_bool allow_fb)
-  ])
-  if (G_COVER_REQ_CH[0].try_send req) == 0
-    G_COVER_INFLIGHT += 1
+  _push_disk_req (CoverDiskReq {
+    key: key,
+    op: "resolve",
+    path: path,
+    artist: artist,
+    album: album,
+    fs_path: "",
+    covers_dir: covers_dir,
+    allow_fb: allow_fb
+  })
 
 def _enqueue_cover_verify path:String artist:String album:String fs_path:String -> ()
   if fs_path.is_empty
@@ -1400,84 +1655,195 @@ def _enqueue_cover_verify path:String artist:String album:String fs_path:String 
   key = "v|${fs_path}"
   if G_PENDING_COVER_KEYS.contains key
     return ()
-  G_PENDING_COVER_KEYS[key] = true
-  _ensure_cover_worker
-  if G_COVER_REQ_CH.is_empty
+  covers_dir = "${cover_art.cover_cache_base}/covers"
+  _push_disk_req (CoverDiskReq {
+    key: key,
+    op: "verify",
+    path: path,
+    artist: artist,
+    album: album,
+    fs_path: fs_path,
+    covers_dir: covers_dir,
+    allow_fb: false
+  })
+
+def _enqueue_online_cover_search path:String artist:String album:String -> ()
+  if (not G_DOWNLOAD_COVER_ART) or path.is_empty
+    return ()
+  (_, may_dl) = cover_art.may_download_for_track path artist album
+  if not may_dl
+    return ()
+  akey = cover_art.album_cache_key path album
+  if akey.is_empty or (G_ONLINE_SEARCHING_ALBUMS.contains akey)
+    return ()
+  _ensure_online_cover_workers
+  if G_ONLINE_Q_MTX.is_empty
     return ()
   covers_dir = "${cover_art.cover_cache_base}/covers"
-  req = json.stringify (json.from_entries [
-    ("op", json.from_str "verify"),
-    ("p", json.from_str path),
-    ("a", json.from_str artist),
-    ("l", json.from_str album),
-    ("fp", json.from_str fs_path),
-    ("cd", json.from_str covers_dir)
-  ])
-  if (G_COVER_REQ_CH[0].try_send req) == 0
-    G_COVER_INFLIGHT += 1
+  req = CoverOnlineReq {
+    album_key: akey,
+    path: path,
+    artist: artist,
+    album: album,
+    covers_dir: covers_dir,
+    gen: G_ONLINE_SEARCH_GEN
+  }
+  mut evicted: Array[CoverOnlineReq] = []
+  _ = G_ONLINE_Q_MTX[0].lock
+  G_ONLINE_Q_ITEMS.push req
+  while G_ONLINE_Q_ITEMS.length > COVER_ONLINE_QUEUE_CAP
+    evicted.push G_ONLINE_Q_ITEMS[0]
+    mut shifted: Array[CoverOnlineReq] = []
+    mut i: i64 = 1
+    while i < G_ONLINE_Q_ITEMS.length
+      shifted.push G_ONLINE_Q_ITEMS[i]
+      i += 1
+    G_ONLINE_Q_ITEMS = shifted
+  G_ONLINE_Q_CV[0].notify_one
+  G_ONLINE_Q_MTX[0].unlock
+  G_ONLINE_SEARCHING_ALBUMS[akey] = true
+  for ev in evicted
+    if G_ONLINE_SEARCHING_ALBUMS.contains ev.album_key
+      G_ONLINE_SEARCHING_ALBUMS.delete ev.album_key
+    cover_art.forget_empty_cover_url ev.path ev.artist ev.album
 
 def _drain_pending_covers budget:i64 -> bool
-  if G_COVER_RES_CH.is_empty
-    return false
   mut any_changed = false
-  mut done: i64 = 0
-  lim = if budget > 0 then budget else 32
-  while done < lim
-    got = G_COVER_RES_CH[0].try_recv
-    if got.is_none
-      break
-    if G_COVER_INFLIGHT > 0
-      G_COVER_INFLIGHT -= 1
-    raw = got.unwrap
-    j = json.parse raw
-    op = j.s "op"
-    p = j.s "p"
-    a = j.s "a"
-    l = j.s "l"
-    if op == "verify"
-      fp = j.s "fp"
-      cd = j.s "cd"
-      rej = (j.get "rej").is_truthy
-      vkey = "v|${fp}"
-      if G_PENDING_COVER_KEYS.contains vkey
-        G_PENDING_COVER_KEYS.delete vkey
-      cover_art.record_rejected_file_status cd fp rej
-      if rej
-        cover_art.record_cover_url p a l ""
+  mut cur_clean_p = ""
+  mut cur_obj: i64 = -1
+  if not G_STATE.is_empty
+    cur_obj = G_STATE[0].obj
+    if G_STATE[0].current_index >= 0 and G_STATE[0].current_index < G_STATE[0].tracks.length
+      cur_clean_p = library.strip_fragment G_STATE[0].tracks[G_STATE[0].current_index].path
+
+  ## 1. Drain disk / embedded / sibling cover worker results
+  if not G_COVER_RES_CH.is_empty
+    mut done: i64 = 0
+    lim = if budget > 0 then budget else 32
+    while done < lim
+      got = G_COVER_RES_CH[0].try_recv
+      if got.is_none
+        break
+      if G_COVER_INFLIGHT > 0
+        G_COVER_INFLIGHT -= 1
+      raw = got.unwrap
+      j = json.parse raw
+      op = j.s "op"
+      p = j.s "p"
+      a = j.s "a"
+      l = j.s "l"
+      if op == "verify"
+        fp = j.s "fp"
+        cd = j.s "cd"
+        rej = (j.get "rej").is_truthy
+        vkey = "v|${fp}"
+        if G_PENDING_COVER_KEYS.contains vkey
+          G_PENDING_COVER_KEYS.delete vkey
+        cover_art.record_rejected_file_status cd fp rej
+        if rej
+          cover_art.record_cover_url p a l ""
+          rkey = "r|${p}|${a}|${l}"
+          if G_PENDING_COVER_KEYS.contains rkey
+            G_PENDING_COVER_KEYS.delete rkey
+          _enqueue_cover_resolve p a l
+          any_changed = true
+      else
+        u = j.s "u"
+        prov = (j.get "prov").is_truthy
+        for sv in j.arr "saved"
+          cover_art.index_register_file (sv.str_or "")
         rkey = "r|${p}|${a}|${l}"
         if G_PENDING_COVER_KEYS.contains rkey
           G_PENDING_COVER_KEYS.delete rkey
-        _enqueue_cover_resolve p a l
-        any_changed = true
-    else
-      u = j.s "u"
-      rkey = "r|${p}|${a}|${l}"
-      if G_PENDING_COVER_KEYS.contains rkey
-        G_PENDING_COVER_KEYS.delete rkey
-      prev = (cover_art.lookup_known_cover_url p a l) ?? ""
-      cover_art.record_cover_url p a l u
-      if u != prev
-        any_changed = true
-    done += 1
+        prev = (cover_art.lookup_known_cover_url p a l) ?? ""
+        if (not u.is_empty) and (not prov)
+          if G_PROVISIONAL_COVER_KEYS.contains p
+            G_PROVISIONAL_COVER_KEYS.delete p
+          cover_art.record_cover_url p a l u
+          if u != prev
+            any_changed = true
+        else
+          if prov and not u.is_empty
+            G_PROVISIONAL_COVER_KEYS[p] = true
+            cover_art.record_cover_url p a l u
+            if u != prev
+              any_changed = true
+          (_, may_dl) = cover_art.may_download_for_track p a l
+          if G_DOWNLOAD_COVER_ART and may_dl
+            ## Do NOT permanently cache "" while online search is pending!
+            if u.is_empty
+              cover_art.forget_empty_cover_url p a l
+            if (not cur_clean_p.is_empty) and p == cur_clean_p and cur_obj >= 0 and (ui_core.alive cur_obj) and G_NOW_PLAYING_ONLINE_TRIED != p
+              G_NOW_PLAYING_ONLINE_TRIED = p
+              _start_online_cover_search cur_obj p a l false
+            else
+              _enqueue_online_cover_search p a l
+          elif u.is_empty
+            cover_art.record_cover_url p a l ""
+      done += 1
+
+  ## 2. Drain background online cover search worker pool results
+  if not G_ONLINE_RES_CH.is_empty
+    mut odone: i64 = 0
+    while odone < 16
+      got = G_ONLINE_RES_CH[0].try_recv
+      if got.is_none
+        break
+      j = json.parse got.unwrap
+      ak = j.s "ak"
+      if G_ONLINE_SEARCHING_ALBUMS.contains ak
+        G_ONLINE_SEARCHING_ALBUMS.delete ak
+      for sv in j.arr "saved"
+        cover_art.index_register_file (sv.str_or "")
+      if (j.i "gen") == G_ONLINE_SEARCH_GEN
+        p = j.s "p"
+        a = j.s "a"
+        l = j.s "l"
+        found_p = j.s "path"
+        if not found_p.is_empty
+          u = cover_art.path_to_file_url found_p
+          if G_PROVISIONAL_COVER_KEYS.contains p
+            G_PROVISIONAL_COVER_KEYS.delete p
+          cover_art.record_cover_url p a l u
+          any_changed = true
+        elif not (G_PROVISIONAL_COVER_KEYS.contains p)
+          cover_art.record_cover_url p a l ""
+      odone += 1
+
   any_changed
 
 def _cover_url_for_track t:Track check_known_only:bool -> String
   if t.path.is_empty
     return ""
   clean_p = library.strip_fragment t.path
+  rkey = "r|${clean_p}|${t.artist}|${t.album}"
   if let Some(known) = cover_art.lookup_known_cover_url clean_p t.artist t.album
-    if check_known_only and known.is_empty and (G_PENDING_COVER_KEYS.contains "r|${clean_p}|${t.artist}|${t.album}")
-      return "?"
+    if check_known_only and known.is_empty
+      if G_PENDING_COVER_KEYS.contains rkey
+        return "?"
+      akey_k = cover_art.album_cache_key clean_p t.album
+      if not akey_k.is_empty and (G_ONLINE_SEARCHING_ALBUMS.contains akey_k)
+        return "?"
     return known
+  ## If online cover search is already in flight for this album, avoid re-running disk scan!
+  akey0 = cover_art.album_cache_key clean_p t.album
+  if not akey0.is_empty and (G_ONLINE_SEARCHING_ALBUMS.contains akey0)
+    if check_known_only
+      return "?"
+    return ""
   ## Fast O(1) SSD cache index lookup: ZERO HDD I/O, ZERO music dir scan, ZERO file byte hashing on UI thread!
-  (fast_path, needs_verify) = cover_art.resolve_cached_cover_fast clean_p t.artist t.album
+  (fast_path, needs_verify, is_prov) = cover_art.resolve_cached_cover_fast_ex clean_p t.artist t.album
   if not fast_path.is_empty
     u = cover_art.path_to_file_url fast_path
     cover_art.record_cover_url clean_p t.artist t.album u
     if needs_verify
       _enqueue_cover_verify clean_p t.artist t.album fast_path
+    if is_prov
+      G_PROVISIONAL_COVER_KEYS[clean_p] = true
+      if G_DOWNLOAD_COVER_ART and (cover_art.may_download_for_track clean_p t.artist t.album).1
+        _enqueue_online_cover_search clean_p t.artist t.album
     return u
-  ## SSD cache miss: record "" and resolve HDD sibling / embedded art off-thread
+  ## SSD cache miss: record transient "" while disk worker is pending, and resolve embedded/sibling off-thread
   cover_art.record_cover_url clean_p t.artist t.album ""
   _enqueue_cover_resolve clean_p t.artist t.album
   if check_known_only
@@ -4817,26 +5183,43 @@ def _set_current_artwork_path obj:i64 fs_path:String force_reload:bool -> ()
     ui_core.write_raw obj "current_artwork_path" (ui_js.str art_clean)
   _publish_mpris_snapshot
 
-def _start_online_cover_search obj:i64 track_path:String artist:String tagged_album:String -> ()
+def _start_online_cover_search obj:i64 track_path:String artist:String tagged_album:String is_manual:bool=true -> ()
   if not G_DOWNLOAD_COVER_ART or track_path.is_empty
     return ()
   clean_p = library.strip_fragment track_path
   lookup_alb = cover_art.fallback_album clean_p tagged_album
   if lookup_alb.is_empty
     return ()
-  (_, may_dl) = cover_art.track_cache_key artist tagged_album lookup_alb clean_p
+  (tkey, may_dl) = cover_art.track_cache_key artist tagged_album lookup_alb clean_p
   if not may_dl
     return ()
+  cover_art.init_thread_caches
   http_client.init_curl
   covers_dir = "${cover_art.cover_cache_base}/covers"
   G_COVER_JOB_GEN += 1
   my_gen = G_COVER_JOB_GEN
   ch = make_chan[String] 32
   G_COVER_DL_CH = [ch]
-  ui_core.write_raw obj "cover_art_source" (ui_js.str "the web")
-  ui_core.write_raw obj "cover_art_progress" (ui_js.num 0.05)
+  if is_manual
+    ui_core.write_raw obj "cover_art_source" (ui_js.str "the web")
+    ui_core.write_raw obj "cover_art_progress" (ui_js.num 0.05)
   _ = spawn fn () -> ()
+    if (not is_manual) and (cover_art.has_recent_miss covers_dir tkey)
+      done_miss = json.stringify (json.from_entries [
+        ("kind", json.from_str "done"),
+        ("gen", json.from_i64 my_gen),
+        ("manual", json.from_bool false),
+        ("p", json.from_str clean_p),
+        ("a", json.from_str artist),
+        ("l", json.from_str tagged_album),
+        ("path", json.from_str ""),
+        ("saved", json.from_array [])
+      ])
+      _ = ch.try_send done_miss
+      return ()
     pfn = fn (src:String, frac:f64) -> ()
+      if G_COVER_JOB_GEN != my_gen
+        return ()
       msg = json.stringify (json.from_entries [
         ("kind", json.from_str "progress"),
         ("gen", json.from_i64 my_gen),
@@ -4845,11 +5228,21 @@ def _start_online_cover_search obj:i64 track_path:String artist:String tagged_al
       ])
       _ = ch.try_send msg
       ui_anim.wake_ui
-    found = cover_art.download_cover_online clean_p artist tagged_album covers_dir pfn
+    cfn = fn () -> bool
+      G_COVER_JOB_GEN != my_gen or (not G_DOWNLOAD_COVER_ART)
+    (found, saved) = cover_art.download_cover_online_c clean_p artist tagged_album covers_dir pfn cfn
+    mut s_arr: Array[json.Json] = []
+    for sp in saved
+      s_arr.push (json.from_str sp)
     done_msg = json.stringify (json.from_entries [
       ("kind", json.from_str "done"),
       ("gen", json.from_i64 my_gen),
-      ("path", json.from_str found)
+      ("manual", json.from_bool is_manual),
+      ("p", json.from_str clean_p),
+      ("a", json.from_str artist),
+      ("l", json.from_str tagged_album),
+      ("path", json.from_str found),
+      ("saved", json.from_array s_arr)
     ])
     _ = ch.try_send done_msg
     ui_anim.wake_ui
@@ -4889,21 +5282,25 @@ def ac_reject_current_cover r:ui_js.HostReq -> ui_js.Val
       _evict_canvas_cover_path "${covers_dir}/${k}.jpg"
       _evict_canvas_cover_path "${covers_dir}/${k}.png"
   cover_art.invalidate_mem_caches
+  _clear_disk_cover_queue
+  _clear_online_cover_queue
   G_PENDING_COVER_KEYS = Dict.new
+  G_PROVISIONAL_COVER_KEYS = Dict.new
   G_STATE[0].desktop_art_revision += 1
   ui_core.write_raw r.h "desktop_art_revision" (ui_js.num (G_STATE[0].desktop_art_revision as f64))
   _set_current_artwork_path r.h "" true
   if idx < 0 or idx >= G_STATE[0].tracks.length
     return ui_js.Val.Undef
   cover_art.clear_miss covers_dir key
-  ## Check if another non-rejected local/cached cover exists first; otherwise search online off-thread
-  alt_local = cover_art.resolve_cover_path clean_p artist tagged_alb false
+  ## Check if another non-rejected local/cached/embedded cover exists first; otherwise search online off-thread
+  alt_local = cover_art.resolve_cover_path clean_p artist tagged_alb true
   if not alt_local.is_empty
     _set_current_artwork_path r.h alt_local true
     ui_core.write_raw r.h "status" (ui_js.str "Cover changed")
     return ui_js.Val.Undef
   ui_core.write_raw r.h "status" (ui_js.str "Looking for a different cover")
-  _start_online_cover_search r.h clean_p artist tagged_alb
+  G_NOW_PLAYING_ONLINE_TRIED = clean_p
+  _start_online_cover_search r.h clean_p artist tagged_alb true
   ui_js.Val.Undef
 
 def ac_find_cover_candidates r:ui_js.HostReq -> ui_js.Val
@@ -4998,10 +5395,15 @@ def _drain_cover_art_jobs obj:i64 -> ()
         G_COVER_CHOOSE_CH = []
         if (j.get "ok").is_truthy
           for ev in j.arr "evict"
-            _evict_canvas_cover_path (ev.str_or "")
+            ep = ev.str_or ""
+            _evict_canvas_cover_path ep
+            cover_art.index_register_file ep
           new_p = j.s "path"
+          cover_art.index_register_file new_p
           cover_art.invalidate_mem_caches
           G_PENDING_COVER_KEYS = Dict.new
+          G_PROVISIONAL_COVER_KEYS = Dict.new
+          _clear_online_cover_queue
           G_STATE[0].desktop_art_revision += 1
           ui_core.write_raw obj "desktop_art_revision" (ui_js.num (G_STATE[0].desktop_art_revision as f64))
           _set_current_artwork_path obj new_p true
@@ -5029,15 +5431,31 @@ def _drain_cover_art_jobs obj:i64 -> ()
         ui_core.write_raw obj "cover_art_source" (ui_js.str "")
         ui_core.write_raw obj "cover_art_progress" (ui_js.num 0.0)
         new_p = j.s "path"
+        is_manual = if j.has "manual" then (j.get "manual").is_truthy else true
+        dp = j.s "p"
+        da = j.s "a"
+        dl = j.s "l"
+        for sv in j.arr "saved"
+          cover_art.index_register_file (sv.str_or "")
         if not new_p.is_empty
-          cover_art.invalidate_mem_caches
-          G_PENDING_COVER_KEYS = Dict.new
+          cover_art.index_register_file new_p
+          if G_PROVISIONAL_COVER_KEYS.contains dp
+            G_PROVISIONAL_COVER_KEYS.delete dp
+          cover_art.clear_empty_cover_urls
+          if not dp.is_empty
+            cover_art.record_cover_url dp da dl (cover_art.path_to_file_url new_p)
+            drkey = "r|${dp}|${da}|${dl}"
+            if G_PENDING_COVER_KEYS.contains drkey
+              G_PENDING_COVER_KEYS.delete drkey
           G_STATE[0].desktop_art_revision += 1
           ui_core.write_raw obj "desktop_art_revision" (ui_js.num (G_STATE[0].desktop_art_revision as f64))
           _set_current_artwork_path obj new_p true
-          ui_core.write_raw obj "status" (ui_js.str (if G_STATE[0].ps.playing then "Playing" else "Cover updated"))
-        else
+          if is_manual
+            ui_core.write_raw obj "status" (ui_js.str (if G_STATE[0].ps.playing then (_playing_status_label G_STATE[0]) else "Cover updated"))
+        elif is_manual
           ui_core.write_raw obj "status" (ui_js.str "No other cover found")
+        elif (not dp.is_empty) and (not (G_PROVISIONAL_COVER_KEYS.contains dp))
+          cover_art.record_cover_url dp da dl ""
         break
 
 def ac_poll_cover_art r:ui_js.HostReq -> ui_js.Val
@@ -5053,10 +5471,29 @@ def ac_update_download_cover_art r:ui_js.HostReq -> ui_js.Val
   if not en
     G_COVER_JOB_GEN += 1
     G_COVER_DL_CH = []
+    _clear_online_cover_queue
     ui_core.write_raw r.h "cover_art_source" (ui_js.str "")
     ui_core.write_raw r.h "cover_art_progress" (ui_js.num 0.0)
     ui_core.write_raw r.h "status" (ui_js.str "Cover art downloads disabled")
   else
+    ## Clear in-memory negative ("") misses, reset pending keys, bump desktop_art_revision so visible rows re-request,
+    ## and trigger online cover search for the currently loaded/playing track if it has no cover (or only a provisional legacy cover).
+    cover_art.clear_empty_cover_urls
+    _clear_disk_cover_queue
+    _clear_online_cover_queue
+    G_PENDING_COVER_KEYS = Dict.new
+    G_NOW_PLAYING_ONLINE_TRIED = ""
+    if not G_STATE.is_empty
+      G_STATE[0].desktop_art_revision += 1
+      ui_core.write_raw r.h "desktop_art_revision" (ui_js.num (G_STATE[0].desktop_art_revision as f64))
+      idx = G_STATE[0].current_index
+      if idx >= 0 and idx < G_STATE[0].tracks.length
+        cur = G_STATE[0].tracks[idx]
+        clean_cp = library.strip_fragment cur.path
+        shown = ui_core.peek_str r.h "current_artwork_path"
+        if (not clean_cp.is_empty) and (shown.is_empty or (G_PROVISIONAL_COVER_KEYS.contains clean_cp))
+          G_NOW_PLAYING_ONLINE_TRIED = clean_cp
+          _start_online_cover_search r.h clean_cp cur.artist cur.album false
     ui_core.write_raw r.h "status" (ui_js.str "Cover art downloads enabled")
   ui_js.Val.Undef
 
@@ -5973,13 +6410,31 @@ pub def shutdown -> ()
   export_audio.cancel_export
   export_audio.cancel_tree_delete
   _ = server.stop_embedded_server
-  if not G_COVER_REQ_CH.is_empty
-    _ = G_COVER_REQ_CH[0].try_send "__STOP__"
-    G_COVER_REQ_CH[0].close ()
-  G_COVER_REQ_CH = []
+  G_COVER_JOB_GEN += 1
+  G_COVER_DL_CH = []
+  if not G_DISK_Q_MTX.is_empty
+    _ = G_DISK_Q_MTX[0].lock
+    G_DISK_WORKER_EPOCH += 1
+    G_DISK_Q_ITEMS = []
+    if not G_DISK_Q_CV.is_empty
+      G_DISK_Q_CV[0].notify_all
+    G_DISK_Q_MTX[0].unlock
   G_COVER_RES_CH = []
   G_COVER_WORKER_STARTED = false
   G_COVER_INFLIGHT = 0
+  if not G_ONLINE_Q_MTX.is_empty
+    _ = G_ONLINE_Q_MTX[0].lock
+    G_ONLINE_WORKER_EPOCH += 1
+    G_ONLINE_Q_ITEMS = []
+    if not G_ONLINE_Q_CV.is_empty
+      G_ONLINE_Q_CV[0].notify_all
+    G_ONLINE_Q_MTX[0].unlock
+  G_ONLINE_RES_CH = []
+  G_ONLINE_WORKERS_STARTED = false
+  G_ONLINE_SEARCH_GEN += 1
+  G_ONLINE_SEARCHING_ALBUMS = Dict.new
+  G_PROVISIONAL_COVER_KEYS = Dict.new
+  G_NOW_PLAYING_ONLINE_TRIED = ""
   G_ART_REV_DIRTY = false
   G_ART_REV_LAST_BUMP_MS = 0
   G_PENDING_COVER_KEYS = Dict.new

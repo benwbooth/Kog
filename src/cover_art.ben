@@ -34,6 +34,23 @@ static mut G_PLAYLIST_ICONS: Dict[i64, String] = Dict.new
 static mut G_PLAYLIST_ICONS_LOADED: bool = false
 static mut G_PLAYLIST_TILES_BASE: String = ""
 
+## Thread-safe off-UI-thread caches & throttles (protected by dedicated Mutexes)
+static mut G_VGM_PLAT_MTX: Array[Mutex[i64]] = []
+static mut G_VGM_PLAT_CACHE: Dict[String, Array[String]] = Dict.new
+static mut G_LIBRETRO_IDX_MTX: Array[Mutex[i64]] = []
+static mut G_LIBRETRO_INDEX_CACHE: Dict[String, Array[String]] = Dict.new
+static mut G_MB_THROTTLE_MTX: Array[Mutex[i64]] = []
+static mut G_LAST_MB_MS: i64 = 0
+
+## Initializes thread-safe mutexes eagerly on the main thread before spawning worker threads.
+pub def init_thread_caches -> ()
+  if G_VGM_PLAT_MTX.is_empty
+    G_VGM_PLAT_MTX.push (Mutex.new 0)
+  if G_LIBRETRO_IDX_MTX.is_empty
+    G_LIBRETRO_IDX_MTX.push (Mutex.new 0)
+  if G_MB_THROTTLE_MTX.is_empty
+    G_MB_THROTTLE_MTX.push (Mutex.new 0)
+
 ## Bounded POSIX directory enumeration (never enumerates 100k+ entry flat folders)
 def _list_dir_bounded dir:String max_entries:i64 -> Array[String]
   mut items: Array[String] = []
@@ -84,6 +101,26 @@ def _file_stat_sig path:String -> String
           sig = "${sz}|${ms}|${mns}"
         ffi.free buf
   sig
+
+## Fast stat() mtime in Unix seconds; -1 if absent.
+def _file_mtime_sec path:String -> i64
+  if path.is_empty
+    return -1
+  mut mtime: i64 = -1
+  unsafe
+    h = ffi.dlopen ""
+    fn_stat = ffi.dlsym h "stat"
+    if fn_stat != 0
+      buf = ffi.alloc 160
+      if buf != 0
+        ffi.memset buf 0 160
+        cp = ffi.cstr path
+        rc = (ffi.call2 fn_stat cp buf) & 4294967295
+        ffi.free cp
+        if rc == 0
+          mtime = ffi.read_i64 buf 88
+        ffi.free buf
+  mtime
 
 ## ── Native FFI Decoders (kept for TUI/canvas/dispatch self-tests) ──
 
@@ -384,6 +421,143 @@ def _is_image_ext_name name:String -> bool
   low = name.to_ascii_lower
   low.ends_with ".jpg" or low.ends_with ".jpeg" or low.ends_with ".png"
 
+## Deterministic lexicographical sort (in-place insertion sort; bounded directory listings <= 512).
+def _sort_strings inout arr:Array[String] -> ()
+  mut i: i64 = 1
+  while i < arr.length
+    key = arr[i]
+    mut j = i - 1
+    while j >= 0 and arr[j] > key
+      arr[j + 1] = arr[j]
+      j -= 1
+    arr[j + 1] = key
+    i += 1
+
+## Validates that `path` is a non-empty (0 < size <= 8 MB) file with JPEG or PNG magic bytes.
+def _is_valid_art_file path:String -> bool
+  if path.is_empty
+    return false
+  sz = fs.file_size path
+  if sz <= 0 or sz > MAX_COVER_BYTES
+    return false
+  mut ok = false
+  unsafe
+    libc = ffi.dlopen ""
+    fn_fopen = ffi.dlsym libc "fopen"
+    fn_fread = ffi.dlsym libc "fread"
+    fn_fclose = ffi.dlsym libc "fclose"
+    if fn_fopen != 0 and fn_fread != 0 and fn_fclose != 0
+      cp = ffi.cstr path
+      cm = ffi.cstr "rb"
+      fp = ffi.call2 fn_fopen cp cm
+      ffi.free cp
+      ffi.free cm
+      if fp != 0
+        hdr = ffi.alloc 8
+        if hdr != 0
+          ffi.memset hdr 0 8
+          got = ffi.call4 fn_fread hdr 1 8 fp
+          if got >= 3
+            b0 = ffi.read_u8 hdr 0
+            b1 = ffi.read_u8 hdr 1
+            b2 = ffi.read_u8 hdr 2
+            if b0 == 255 and b1 == 216 and b2 == 255
+              ok = true
+            elif got >= 8 and b0 == 137 and b1 == 80 and b2 == 78 and (ffi.read_u8 hdr 3) == 71 and (ffi.read_u8 hdr 4) == 13 and (ffi.read_u8 hdr 5) == 10 and (ffi.read_u8 hdr 6) == 26 and (ffi.read_u8 hdr 7) == 10
+              ok = true
+          ffi.free hdr
+        _ = ffi.call1 fn_fclose fp
+  ok
+
+def _is_valid_and_unrejected_art path:String covers_dir:String offthread:bool -> bool
+  if not (_is_valid_art_file path)
+    return false
+  if covers_dir.is_empty
+    return true
+  if offthread
+    return not (check_rejected_file_offthread covers_dir path)
+  not (is_rejected_file covers_dir path)
+
+## Deterministic, magic-validated sibling folder search matching Rust Kog:
+## 1. Exact preferred stems in track dir, then art subdirs (sorted deterministically)
+## 2. Any valid non-rejected image in art subdirs (`covers`, `cover`, `artwork`, `scans`, `scan`)
+## 3. Fallback to a single valid non-rejected image in `dir` ONLY if `dir` has no rejected-stem image.
+def _find_sibling_cover_impl track_path:String covers_dir:String offthread:bool -> String
+  if track_path.is_empty
+    return ""
+  dir = _parent_dir track_path
+  if dir.is_empty or not (fs.path_exists dir)
+    return ""
+  mut search_dirs: Array[String] = [dir]
+  for sub in ["covers", "cover", "artwork", "scans", "scan", "Covers", "Artwork"]
+    sp = "${dir}/${sub}"
+    if (fs.path_exists sp) and (fs_is_dir sp)
+      search_dirs.push sp
+
+  pref_stems = ["front", "frontcover", "cover", "folder", "album", "coverart"]
+  mut dir_names: Array[String] = []
+  mut sub_names_list: Array[Array[String]] = []
+
+  ## Tiers 1 + 2: preferred stems in track dir first, then art subdirs (deterministic sorted order)
+  mut sdi: i64 = 0
+  while sdi < search_dirs.length
+    sd = search_dirs[sdi]
+    mut names = _list_dir_bounded sd 512
+    _sort_strings names
+    if sdi == 0
+      dir_names = names
+    else
+      sub_names_list.push names
+    mut r: i64 = 0
+    while r < pref_stems.length
+      want = pref_stems[r]
+      for nm in names
+        if nm.starts_with "." or not (_is_image_ext_name nm)
+          continue
+        full = "${sd}/${nm}"
+        if fs_is_dir full
+          continue
+        if (_file_stem_lower nm) == want
+          if _is_valid_and_unrejected_art full covers_dir offthread
+            return full
+      r += 1
+    sdi += 1
+
+  ## Tier 3: loose non-rejected valid image in art subdirectories only
+  mut si: i64 = 0
+  while si < sub_names_list.length
+    sd = search_dirs[si + 1]
+    for nm in sub_names_list[si]
+      if nm.starts_with "." or not (_is_image_ext_name nm)
+        continue
+      full = "${sd}/${nm}"
+      if fs_is_dir full
+        continue
+      st = _file_stem_lower nm
+      if _is_rejected_art_stem st
+        continue
+      if _is_valid_and_unrejected_art full covers_dir offthread
+        return full
+    si += 1
+
+  ## Tier 4: fallback to a single non-rejected valid image in `dir` ONLY if `dir` has no rejected-stem image
+  mut single_cands: Array[String] = []
+  mut dir_has_rejected = false
+  for nm in dir_names
+    if nm.starts_with "." or not (_is_image_ext_name nm)
+      continue
+    full = "${dir}/${nm}"
+    if fs_is_dir full
+      continue
+    st = _file_stem_lower nm
+    if _is_rejected_art_stem st
+      dir_has_rejected = true
+    elif _is_valid_and_unrejected_art full covers_dir offthread
+      single_cands.push full
+  if (not dir_has_rejected) and single_cands.length == 1
+    return single_cands[0]
+  ""
+
 ## Locates a real cover image file in the track's directory (or covers/artwork/scans subdir),
 ## cached per directory so scanning a multi-track album hits the filesystem only once.
 def find_cover_image_for_track track_path:String -> String
@@ -394,112 +568,35 @@ def find_cover_image_for_track track_path:String -> String
     return ""
   if G_DIR_COVER_CACHE.contains dir
     return G_DIR_COVER_CACHE[dir]
-  if not (fs.path_exists dir)
-    G_DIR_COVER_CACHE[dir] = ""
-    return ""
-
-  ## Tier 1: exact fast candidates in album folder
-  fast_cands = ["front.jpg", "front.png", "cover.jpg", "cover.jpeg", "cover.png", "folder.jpg", "folder.jpeg", "folder.png", "album.jpg", "album.png", "Cover.jpg", "Cover.png", "Folder.jpg", "Front.jpg"]
-  for nm in fast_cands
-    full = "${dir}/${nm}"
-    if fs.path_exists full
-      G_DIR_COVER_CACHE[dir] = full
-      return full
-
-  ## Tier 2: preferred stems + any non-back image in track dir and art subdirs
-  mut search_dirs: Array[String] = [dir]
-  for sub in ["covers", "cover", "artwork", "scans", "scan", "Covers", "Artwork"]
-    sp = "${dir}/${sub}"
-    if (fs.path_exists sp) and (fs_is_dir sp)
-      search_dirs.push sp
-
-  pref_stems = ["front", "frontcover", "cover", "folder", "album", "coverart"]
-  mut fallback_img = ""
-  for sd in search_dirs
-    names = _list_dir_bounded sd 512
-    mut best_rank: i64 = 999
-    mut best_path = ""
-    for nm in names
-      if nm.starts_with "." or not (_is_image_ext_name nm)
-        continue
-      full = "${sd}/${nm}"
-      if fs_is_dir full
-        continue
-      st = _file_stem_lower nm
-      mut r: i64 = 0
-      while r < pref_stems.length
-        if st == pref_stems[r] and r < best_rank
-          best_rank = r
-          best_path = full
-          break
-        r += 1
-      if fallback_img.is_empty and not (_is_rejected_art_stem st)
-        fallback_img = full
-    if not best_path.is_empty
-      G_DIR_COVER_CACHE[dir] = best_path
-      return best_path
-
-  G_DIR_COVER_CACHE[dir] = fallback_img
-  fallback_img
+  found = _find_sibling_cover_impl track_path "" false
+  G_DIR_COVER_CACHE[dir] = found
+  found
 
 ## Thread-safe off-UI-thread sibling folder cover scan (no global cache mutation, bounded at 512 entries).
-def _find_cover_image_offthread track_path:String -> String
-  if track_path.is_empty
-    return ""
-  dir = _parent_dir track_path
-  if dir.is_empty or not (fs.path_exists dir)
-    return ""
-  fast_cands = ["front.jpg", "front.png", "cover.jpg", "cover.jpeg", "cover.png", "folder.jpg", "folder.jpeg", "folder.png", "album.jpg", "album.png", "Cover.jpg", "Cover.png", "Folder.jpg", "Front.jpg"]
-  for nm in fast_cands
-    full = "${dir}/${nm}"
-    if fs.path_exists full
-      return full
-  mut search_dirs: Array[String] = [dir]
-  for sub in ["covers", "cover", "artwork", "scans", "scan", "Covers", "Artwork"]
-    sp = "${dir}/${sub}"
-    if (fs.path_exists sp) and (fs_is_dir sp)
-      search_dirs.push sp
-  pref_stems = ["front", "frontcover", "cover", "folder", "album", "coverart"]
-  mut fallback_img = ""
-  for sd in search_dirs
-    names = _list_dir_bounded sd 512
-    mut best_rank: i64 = 999
-    mut best_path = ""
-    for nm in names
-      if nm.starts_with "." or not (_is_image_ext_name nm)
-        continue
-      full = "${sd}/${nm}"
-      if fs_is_dir full
-        continue
-      st = _file_stem_lower nm
-      mut r: i64 = 0
-      while r < pref_stems.length
-        if st == pref_stems[r] and r < best_rank
-          best_rank = r
-          best_path = full
-          break
-        r += 1
-      if fallback_img.is_empty and not (_is_rejected_art_stem st)
-        fallback_img = full
-    if not best_path.is_empty
-      return best_path
-  fallback_img
+def _find_cover_image_offthread track_path:String covers_dir:String="" -> String
+  _find_sibling_cover_impl track_path covers_dir true
 
-## ── Native Embedded Album Art Extraction (MP3 ID3v2 APIC, FLAC PICTURE, M4A covr) ──
+## ── Native Embedded Album Art Extraction (MP3 ID3v2.2/2.3/2.4, FLAC, MP4/M4A, Ogg/Opus, WAV/AIFF) ──
 
 def _sniff_img_ext ptr:i64 len:i64 -> String
-  if ptr == 0 or len < 8
+  if ptr == 0 or len < 3
     return ""
   unsafe
     b0 = ffi.read_u8 ptr 0
     b1 = ffi.read_u8 ptr 1
     b2 = ffi.read_u8 ptr 2
-    b3 = ffi.read_u8 ptr 3
     if b0 == 255 and b1 == 216 and b2 == 255
       return "jpg"
-    if b0 == 137 and b1 == 80 and b2 == 78 and b3 == 71
+    if len >= 8 and b0 == 137 and b1 == 80 and b2 == 78 and (ffi.read_u8 ptr 3) == 71 and (ffi.read_u8 ptr 4) == 13 and (ffi.read_u8 ptr 5) == 10 and (ffi.read_u8 ptr 6) == 26 and (ffi.read_u8 ptr 7) == 10
       return "png"
   ""
+
+def _read_u24_be ptr:i64 off:i64 -> i64
+  unsafe
+    b0 = ffi.read_u8 ptr off
+    b1 = ffi.read_u8 ptr (off + 1)
+    b2 = ffi.read_u8 ptr (off + 2)
+    b0 * 65536 + b1 * 256 + b2
 
 def _read_u32_be ptr:i64 off:i64 -> i64
   unsafe
@@ -508,6 +605,19 @@ def _read_u32_be ptr:i64 off:i64 -> i64
     b2 = ffi.read_u8 ptr (off + 2)
     b3 = ffi.read_u8 ptr (off + 3)
     b0 * 16777216 + b1 * 65536 + b2 * 256 + b3
+
+def _read_u32_le_ptr ptr:i64 off:i64 -> i64
+  unsafe
+    b0 = ffi.read_u8 ptr off
+    b1 = ffi.read_u8 ptr (off + 1)
+    b2 = ffi.read_u8 ptr (off + 2)
+    b3 = ffi.read_u8 ptr (off + 3)
+    b0 + b1 * 256 + b2 * 65536 + b3 * 16777216
+
+def _read_u64_be ptr:i64 off:i64 -> i64
+  hi = _read_u32_be ptr off
+  lo = _read_u32_be ptr (off + 4)
+  hi * 4294967296 + lo
 
 def _read_syncsafe_u32 ptr:i64 off:i64 -> i64
   unsafe
@@ -518,7 +628,7 @@ def _read_syncsafe_u32 ptr:i64 off:i64 -> i64
     ((b0 & 127) * 2097152) + ((b1 & 127) * 16384) + ((b2 & 127) * 128) + (b3 & 127)
 
 def _write_ptr_to_file path:String ptr:i64 len:i64 -> bool
-  if ptr == 0 or len < 16
+  if ptr == 0 or len < 8
     return false
   mut ok = false
   unsafe
@@ -527,7 +637,11 @@ def _write_ptr_to_file path:String ptr:i64 len:i64 -> bool
     fn_fwrite = ffi.dlsym libc "fwrite"
     fn_fclose = ffi.dlsym libc "fclose"
     if fn_fopen != 0 and fn_fwrite != 0 and fn_fclose != 0
-      fp = ffi.call2 fn_fopen (ffi.cstr path) (ffi.cstr "wb")
+      cp = ffi.cstr path
+      cm = ffi.cstr "wb"
+      fp = ffi.call2 fn_fopen cp cm
+      ffi.free cp
+      ffi.free cm
       if fp != 0
         wrote = ffi.call4 fn_fwrite ptr 1 len fp
         _ = ffi.call1 fn_fclose fp
@@ -537,21 +651,575 @@ def _write_ptr_to_file path:String ptr:i64 len:i64 -> bool
 def _find_img_magic ptr:i64 start_off:i64 end_off:i64 -> (i64, String)
   mut i = start_off
   unsafe
-    while i + 8 <= end_off
+    while i + 3 <= end_off
       b0 = ffi.read_u8 ptr i
       if b0 == 255 and (ffi.read_u8 ptr (i + 1)) == 216 and (ffi.read_u8 ptr (i + 2)) == 255
         return (i, "jpg")
-      if b0 == 137 and (ffi.read_u8 ptr (i + 1)) == 80 and (ffi.read_u8 ptr (i + 2)) == 78 and (ffi.read_u8 ptr (i + 3)) == 71 and (ffi.read_u8 ptr (i + 4)) == 13 and (ffi.read_u8 ptr (i + 5)) == 10 and (ffi.read_u8 ptr (i + 6)) == 26 and (ffi.read_u8 ptr (i + 7)) == 10
+      if i + 8 <= end_off and b0 == 137 and (ffi.read_u8 ptr (i + 1)) == 80 and (ffi.read_u8 ptr (i + 2)) == 78 and (ffi.read_u8 ptr (i + 3)) == 71 and (ffi.read_u8 ptr (i + 4)) == 13 and (ffi.read_u8 ptr (i + 5)) == 10 and (ffi.read_u8 ptr (i + 6)) == 26 and (ffi.read_u8 ptr (i + 7)) == 10
         return (i, "png")
       i += 1
   (-1, "")
 
-## Extracts embedded JPEG/PNG artwork from MP3 (ID3v2 APIC), FLAC (PICTURE), or M4A (covr)
+## Parses an ID3v2.2 (`PIC`), ID3v2.3 (`APIC`), or ID3v2.4 (`APIC`) tag buffer (including extended header skipping).
+## Prefers `CoverFront` (picture type 3) across all picture frames before falling back to the first valid image.
+## Returns `(img_off, img_len, img_ext)`.
+def _extract_id3v2_from_buf buf:i64 got:i64 -> (i64, i64, String)
+  if buf == 0 or got < 16
+    return (-1, 0, "")
+  unsafe
+    if (ffi.read_u8 buf 0) != 73 or (ffi.read_u8 buf 1) != 68 or (ffi.read_u8 buf 2) != 51
+      return (-1, 0, "")
+    ver = ffi.read_u8 buf 3
+    flags = ffi.read_u8 buf 5
+    tag_sz = _read_syncsafe_u32 buf 6
+    mut limit = 10 + tag_sz
+    if limit > got
+      limit = got
+    mut pos: i64 = 10
+    ## Skip ID3v2 extended header (flag bit 0x40 = 64)
+    if (flags & 64) != 0 and pos + 4 <= limit
+      if ver == 3
+        ext_sz = _read_u32_be buf pos
+        if ext_sz >= 0 and pos + 4 + ext_sz <= limit
+          pos += 4 + ext_sz
+      elif ver == 4
+        ext_sz = _read_syncsafe_u32 buf pos
+        if ext_sz >= 6 and pos + ext_sz <= limit
+          pos += ext_sz
+
+    mut best_off: i64 = -1
+    mut best_len: i64 = 0
+    mut best_ext = ""
+
+    if ver == 2
+      ## ID3v2.2: 3-byte frame ID + 3-byte big-endian size; picture frame is "PIC"
+      while pos + 6 <= limit
+        f0 = ffi.read_u8 buf pos
+        f1 = ffi.read_u8 buf (pos + 1)
+        f2 = ffi.read_u8 buf (pos + 2)
+        if f0 == 0
+          break
+        fsz_i = _read_u24_be buf (pos + 3)
+        if fsz_i <= 0 or pos + 6 + fsz_i > limit
+          break
+        ## "PIC" = 80, 73, 67
+        if f0 == 80 and f1 == 73 and f2 == 67 and fsz_i > 6
+          body_start = pos + 6
+          body_end = body_start + fsz_i
+          enc = ffi.read_u8 buf body_start
+          pic_type = ffi.read_u8 buf (body_start + 4)
+          mut p = body_start + 5
+          if enc == 1 or enc == 2
+            while p + 1 < body_end and not ((ffi.read_u8 buf p) == 0 and (ffi.read_u8 buf (p + 1)) == 0)
+              p += 2
+            p += 2
+          else
+            while p < body_end and (ffi.read_u8 buf p) != 0
+              p += 1
+            p += 1
+          mut scan_start = if p < body_end then p else (body_start + 5)
+          mut scan_end = scan_start + 64
+          if scan_end > body_end
+            scan_end = body_end
+          (img_off, img_ext) = _find_img_magic buf scan_start scan_end
+          if img_off < 0
+            mut fb_end = body_start + 256
+            if fb_end > body_end
+              fb_end = body_end
+            (fb_off, fb_ext) = _find_img_magic buf (body_start + 5) fb_end
+            if fb_off >= 0 and not fb_ext.is_empty
+              img_len = body_end - fb_off
+              if img_len >= 8
+                if pic_type == 3
+                  return (fb_off, img_len, fb_ext)
+                if best_off < 0
+                  best_off = fb_off
+                  best_len = img_len
+                  best_ext = fb_ext
+          elif not img_ext.is_empty
+            img_len = body_end - img_off
+            if img_len >= 8
+              if pic_type == 3
+                return (img_off, img_len, img_ext)
+              if best_off < 0
+                best_off = img_off
+                best_len = img_len
+                best_ext = img_ext
+        pos += 6 + fsz_i
+    else
+      ## ID3v2.3 / ID3v2.4: 4-byte frame ID + 4-byte size + 2-byte flags; picture frame is "APIC"
+      while pos + 10 <= limit
+        f0 = ffi.read_u8 buf pos
+        f1 = ffi.read_u8 buf (pos + 1)
+        f2 = ffi.read_u8 buf (pos + 2)
+        f3 = ffi.read_u8 buf (pos + 3)
+        if f0 == 0
+          break
+        mut fsz_i: i64 = if ver == 4 then (_read_syncsafe_u32 buf (pos + 4)) else (_read_u32_be buf (pos + 4))
+        if fsz_i <= 0 or pos + 10 + fsz_i > limit
+          break
+        ## "APIC" = 65, 80, 73, 67
+        if f0 == 65 and f1 == 80 and f2 == 73 and f3 == 67 and fsz_i > 4
+          body_start = pos + 10
+          body_end = body_start + fsz_i
+          enc = ffi.read_u8 buf body_start
+          mut p = body_start + 1
+          ## Skip NUL-terminated MIME string
+          while p < body_end and (ffi.read_u8 buf p) != 0
+            p += 1
+          p += 1
+          pic_type = if p < body_end then (ffi.read_u8 buf p) else -1
+          p += 1
+          ## Skip NUL-terminated description
+          if enc == 1 or enc == 2
+            while p + 1 < body_end and not ((ffi.read_u8 buf p) == 0 and (ffi.read_u8 buf (p + 1)) == 0)
+              p += 2
+            p += 2
+          else
+            while p < body_end and (ffi.read_u8 buf p) != 0
+              p += 1
+            p += 1
+          mut scan_start = if p < body_end then p else body_start
+          mut scan_end = scan_start + 64
+          if scan_end > body_end
+            scan_end = body_end
+          (img_off, img_ext) = _find_img_magic buf scan_start scan_end
+          if img_off < 0
+            mut fb_end = body_start + 256
+            if fb_end > body_end
+              fb_end = body_end
+            (fb_off, fb_ext) = _find_img_magic buf body_start fb_end
+            if fb_off >= 0 and not fb_ext.is_empty
+              img_len = body_end - fb_off
+              if img_len >= 8
+                if pic_type == 3
+                  return (fb_off, img_len, fb_ext)
+                if best_off < 0
+                  best_off = fb_off
+                  best_len = img_len
+                  best_ext = fb_ext
+          elif not img_ext.is_empty
+            img_len = body_end - img_off
+            if img_len >= 8
+              if pic_type == 3
+                return (img_off, img_len, img_ext)
+              if best_off < 0
+                best_off = img_off
+                best_len = img_len
+                best_ext = img_ext
+        pos += 10 + fsz_i
+    return (best_off, best_len, best_ext)
+  (-1, 0, "")
+
+## Parses a FLAC METADATA_BLOCK_PICTURE payload (used by both FLAC and Ogg/Opus comments).
+## Returns `(pic_type, img_off, img_len, img_ext)`.
+def _parse_flac_picture_block ptr:i64 blen:i64 -> (i64, i64, i64, String)
+  if ptr == 0 or blen < 32
+    return (-1, -1, 0, "")
+  pic_type = _read_u32_be ptr 0
+  mime_len = _read_u32_be ptr 4
+  if mime_len < 0 or 8 + mime_len + 4 > blen
+    return (-1, -1, 0, "")
+  mut p = 8 + mime_len
+  desc_len = _read_u32_be ptr p
+  if desc_len < 0 or p + 4 + desc_len + 20 > blen
+    return (-1, -1, 0, "")
+  p += 4 + desc_len + 16
+  data_len = _read_u32_be ptr p
+  p += 4
+  if data_len < 8 or p + data_len > blen
+    return (-1, -1, 0, "")
+  mut scan_end = p + 16
+  if scan_end > p + data_len
+    scan_end = p + data_len
+  (img_off, img_ext) = _find_img_magic ptr p scan_end
+  if img_off < 0 or img_ext.is_empty
+    return (-1, -1, 0, "")
+  (pic_type, img_off, data_len - (img_off - p), img_ext)
+
+## Fast native pointer-to-pointer RFC 4648 base64 decoder (zero String copies).
+## Caller must call `ffi.free dst_ptr` when `dst_ptr != 0`.
+def _base64_decode_ptr src:i64 src_len:i64 -> (i64, i64)
+  if src == 0 or src_len <= 0
+    return (0, 0)
+  cap = (src_len * 3) / 4 + 4
+  mut dst: i64 = 0
+  mut out_len: i64 = 0
+  unsafe
+    dst = ffi.alloc cap
+    if dst == 0
+      return (0, 0)
+    mut acc: i64 = 0
+    mut bits: i64 = 0
+    mut i: i64 = 0
+    while i < src_len
+      c = ffi.read_u8 src i
+      if c == 61
+        break
+      if c == 10 or c == 13 or c == 32 or c == 9
+        i += 1
+        continue
+      mut v: i64 = -1
+      if c >= 65 and c <= 90
+        v = c - 65
+      elif c >= 97 and c <= 122
+        v = c - 97 + 26
+      elif c >= 48 and c <= 57
+        v = c - 48 + 52
+      elif c == 43 or c == 45
+        v = 62
+      elif c == 47 or c == 95
+        v = 63
+      if v < 0
+        ffi.free dst
+        return (0, 0)
+      acc = (acc << 6) | v
+      bits += 6
+      if bits >= 8
+        bits -= 8
+        ffi.write_u8 dst out_len ((acc >> bits) & 255)
+        out_len += 1
+      i += 1
+  (dst, out_len)
+
+def _extract_flac_stream fp:i64 fsz:i64 fn_fseek:i64 fn_fread:i64 covers_dir:String key:String -> String
+  mut out_path = ""
+  unsafe
+    hdr = ffi.alloc 4
+    if hdr == 0
+      return ""
+    _ = ffi.call3 fn_fseek fp 4 0
+    mut pos: i64 = 4
+    mut fb_ptr: i64 = 0
+    mut fb_len: i64 = 0
+    mut fb_ext = ""
+    while pos + 4 <= fsz
+      got_h = ffi.call4 fn_fread hdr 1 4 fp
+      if got_h < 4
+        break
+      hdr_b = ffi.read_u8 hdr 0
+      is_last = (hdr_b & 128) != 0
+      btype = hdr_b & 127
+      blen = ((ffi.read_u8 hdr 1) * 65536) + ((ffi.read_u8 hdr 2) * 256) + (ffi.read_u8 hdr 3)
+      pos += 4
+      if blen < 0 or pos + blen > fsz
+        break
+      if btype == 6 and blen >= 32 and blen <= MAX_COVER_BYTES + 65536
+        bbuf = ffi.alloc blen
+        if bbuf != 0
+          got_b = ffi.call4 fn_fread bbuf 1 blen fp
+          if got_b == blen
+            (ptype, img_off, img_len, img_ext) = _parse_flac_picture_block bbuf blen
+            if img_off >= 0 and img_len >= 8 and not img_ext.is_empty
+              if ptype == 3
+                _ = fs.mkdir_p covers_dir
+                cand = "${covers_dir}/${key}.${img_ext}"
+                if _write_ptr_to_file cand (bbuf + img_off) img_len
+                  out_path = cand
+                ffi.free bbuf
+                break
+              elif fb_ptr == 0
+                cp = ffi.alloc img_len
+                if cp != 0
+                  ffi.memcpy cp (bbuf + img_off) img_len
+                  fb_ptr = cp
+                  fb_len = img_len
+                  fb_ext = img_ext
+          ffi.free bbuf
+        else
+          _ = ffi.call3 fn_fseek fp (pos + blen) 0
+      else
+        _ = ffi.call3 fn_fseek fp (pos + blen) 0
+      pos += blen
+      if is_last
+        break
+    if out_path.is_empty and fb_ptr != 0 and fb_len >= 8 and not fb_ext.is_empty
+      _ = fs.mkdir_p covers_dir
+      cand = "${covers_dir}/${key}.${fb_ext}"
+      if _write_ptr_to_file cand fb_ptr fb_len
+        out_path = cand
+    if fb_ptr != 0
+      ffi.free fb_ptr
+    ffi.free hdr
+  out_path
+
+## Streams top-level MP4/M4A boxes via fseek (skipping `mdat` of any size in O(1)) to locate `moov`/`covr`.
+def _extract_mp4_stream fp:i64 fsz:i64 fn_fseek:i64 fn_fread:i64 covers_dir:String key:String -> String
+  mut out_path = ""
+  unsafe
+    hdr = ffi.alloc 16
+    if hdr == 0
+      return ""
+    mut box_pos: i64 = 0
+    while box_pos + 8 <= fsz
+      _ = ffi.call3 fn_fseek fp box_pos 0
+      got_h = ffi.call4 fn_fread hdr 1 8 fp
+      if got_h < 8
+        break
+      raw_sz = _read_u32_be hdr 0
+      t0 = ffi.read_u8 hdr 4
+      t1 = ffi.read_u8 hdr 5
+      t2 = ffi.read_u8 hdr 6
+      t3 = ffi.read_u8 hdr 7
+      mut box_sz: i64 = raw_sz
+      mut hdr_len: i64 = 8
+      if raw_sz == 1
+        if box_pos + 16 > fsz
+          break
+        got_ext = ffi.call4 fn_fread (hdr + 8) 1 8 fp
+        if got_ext < 8
+          break
+        box_sz = _read_u64_be hdr 8
+        hdr_len = 16
+      elif raw_sz == 0
+        box_sz = fsz - box_pos
+      if box_sz < hdr_len or box_pos + box_sz > fsz
+        break
+      ## "moov" = 109, 111, 111, 118
+      if t0 == 109 and t1 == 111 and t2 == 111 and t3 == 118
+        payload_sz = box_sz - hdr_len
+        if payload_sz >= 24 and payload_sz <= 16777216
+          mbuf = ffi.alloc payload_sz
+          if mbuf != 0
+            got_m = ffi.call4 fn_fread mbuf 1 payload_sz fp
+            mut pos: i64 = 0
+            while pos + 24 <= got_m
+              if (ffi.read_u8 mbuf pos) == 99 and (ffi.read_u8 mbuf (pos + 1)) == 111 and (ffi.read_u8 mbuf (pos + 2)) == 118 and (ffi.read_u8 mbuf (pos + 3)) == 114
+                ## Look for "data" atom inside "covr"
+                mut dpos = pos + 4
+                while dpos + 16 <= got_m and dpos < pos + 32
+                  if (ffi.read_u8 mbuf (dpos + 4)) == 100 and (ffi.read_u8 mbuf (dpos + 5)) == 97 and (ffi.read_u8 mbuf (dpos + 6)) == 116 and (ffi.read_u8 mbuf (dpos + 7)) == 97
+                    dsz = _read_u32_be mbuf dpos
+                    if dsz >= 24 and dpos + dsz <= got_m
+                      img_start = dpos + 16
+                      img_len = dsz - 16
+                      mut scan_end = img_start + 16
+                      if scan_end > img_start + img_len
+                        scan_end = img_start + img_len
+                      (img_off, img_ext) = _find_img_magic mbuf img_start scan_end
+                      if img_off >= 0 and not img_ext.is_empty
+                        _ = fs.mkdir_p covers_dir
+                        cand = "${covers_dir}/${key}.${img_ext}"
+                        if _write_ptr_to_file cand (mbuf + img_off) (img_len - (img_off - img_start))
+                          out_path = cand
+                          break
+                  dpos += 1
+                if not out_path.is_empty
+                  break
+              pos += 1
+            ffi.free mbuf
+        if not out_path.is_empty
+          break
+      box_pos += box_sz
+    ffi.free hdr
+  out_path
+
+def _prefix_eq_ci ptr:i64 len:i64 needle:String -> bool
+  if len < needle.length
+    return false
+  unsafe
+    mut i: i64 = 0
+    while i < needle.length
+      mut b = ffi.read_u8 ptr i
+      if b >= 97 and b <= 122
+        b -= 32
+      mut nb = str_byte_at needle i
+      if nb >= 97 and nb <= 122
+        nb -= 32
+      if b != nb
+        return false
+      i += 1
+  true
+
+## Extracts METADATA_BLOCK_PICTURE base64 cover art from Ogg Vorbis / Opus comment packet.
+def _extract_ogg_stream fp:i64 fsz:i64 fn_fseek:i64 fn_fread:i64 covers_dir:String key:String -> String
+  mut out_path = ""
+  unsafe
+    _ = ffi.call3 fn_fseek fp 0 0
+    phdr = ffi.alloc 282
+    if phdr == 0
+      return ""
+    mut pkt_idx: i64 = 0
+    mut pkt_cap: i64 = 65536
+    mut pkt_buf: i64 = ffi.alloc pkt_cap
+    mut pkt_len: i64 = 0
+    mut pkt_done = false
+    mut pages: i64 = 0
+    mut file_pos: i64 = 0
+    while pages < 512 and file_pos + 27 <= fsz and not pkt_done and pkt_buf != 0
+      got_h = ffi.call4 fn_fread phdr 1 27 fp
+      if got_h < 27
+        break
+      ## "OggS" = 79, 103, 103, 83
+      if (ffi.read_u8 phdr 0) != 79 or (ffi.read_u8 phdr 1) != 103 or (ffi.read_u8 phdr 2) != 103 or (ffi.read_u8 phdr 3) != 83
+        break
+      nseg = ffi.read_u8 phdr 26
+      file_pos += 27
+      if file_pos + nseg > fsz
+        break
+      if nseg > 0
+        got_s = ffi.call4 fn_fread (phdr + 27) 1 nseg fp
+        if got_s < nseg
+          break
+        file_pos += nseg
+      mut si: i64 = 0
+      while si < nseg
+        seg_len = ffi.read_u8 phdr (27 + si)
+        if file_pos + seg_len > fsz
+          pkt_done = true
+          break
+        if pkt_idx == 1
+          if pkt_len + seg_len > MAX_COVER_BYTES * 2
+            pkt_done = true
+            break
+          if pkt_len + seg_len > pkt_cap
+            mut ncap = pkt_cap * 2
+            while ncap < pkt_len + seg_len
+              ncap *= 2
+            nbuf = ffi.alloc ncap
+            if nbuf == 0
+              pkt_done = true
+              break
+            if pkt_len > 0
+              ffi.memcpy nbuf pkt_buf pkt_len
+            ffi.free pkt_buf
+            pkt_buf = nbuf
+            pkt_cap = ncap
+          if seg_len > 0
+            got_d = ffi.call4 fn_fread (pkt_buf + pkt_len) 1 seg_len fp
+            if got_d < seg_len
+              pkt_done = true
+              break
+            pkt_len += seg_len
+        else
+          if seg_len > 0
+            _ = ffi.call3 fn_fseek fp (file_pos + seg_len) 0
+        file_pos += seg_len
+        if seg_len < 255
+          if pkt_idx == 1
+            pkt_done = true
+            break
+          pkt_idx += 1
+        si += 1
+      pages += 1
+
+    if pkt_buf != 0 and pkt_len >= 16
+      mut off: i64 = -1
+      ## Vorbis comment header: 0x03 "vorbis"
+      if (ffi.read_u8 pkt_buf 0) == 3 and (ffi.read_u8 pkt_buf 1) == 118 and (ffi.read_u8 pkt_buf 2) == 111 and (ffi.read_u8 pkt_buf 3) == 114 and (ffi.read_u8 pkt_buf 4) == 98 and (ffi.read_u8 pkt_buf 5) == 105 and (ffi.read_u8 pkt_buf 6) == 115
+        off = 7
+      ## OpusTags: "OpusTags"
+      elif (ffi.read_u8 pkt_buf 0) == 79 and (ffi.read_u8 pkt_buf 1) == 112 and (ffi.read_u8 pkt_buf 2) == 117 and (ffi.read_u8 pkt_buf 3) == 115 and (ffi.read_u8 pkt_buf 4) == 84 and (ffi.read_u8 pkt_buf 5) == 97 and (ffi.read_u8 pkt_buf 6) == 103 and (ffi.read_u8 pkt_buf 7) == 115
+        off = 8
+      if off > 0 and off + 4 <= pkt_len
+        vlen = _read_u32_le_ptr pkt_buf off
+        off += 4 + vlen
+        if vlen >= 0 and off + 4 <= pkt_len
+          ccnt = _read_u32_le_ptr pkt_buf off
+          off += 4
+          mut fb_ptr: i64 = 0
+          mut fb_len: i64 = 0
+          mut fb_ext = ""
+          mut ci: i64 = 0
+          while ci < ccnt and off + 4 <= pkt_len
+            clen = _read_u32_le_ptr pkt_buf off
+            off += 4
+            if clen < 0 or off + clen > pkt_len
+              break
+            if clen > 23 and (_prefix_eq_ci (pkt_buf + off) clen "METADATA_BLOCK_PICTURE=")
+              (dec_ptr, dec_len) = _base64_decode_ptr (pkt_buf + off + 23) (clen - 23)
+              if dec_ptr != 0
+                (ptype, img_off, img_len, img_ext) = _parse_flac_picture_block dec_ptr dec_len
+                if img_off >= 0 and img_len >= 8 and not img_ext.is_empty
+                  if ptype == 3
+                    _ = fs.mkdir_p covers_dir
+                    cand = "${covers_dir}/${key}.${img_ext}"
+                    if _write_ptr_to_file cand (dec_ptr + img_off) img_len
+                      out_path = cand
+                    ffi.free dec_ptr
+                    break
+                  elif fb_ptr == 0
+                    cp = ffi.alloc img_len
+                    if cp != 0
+                      ffi.memcpy cp (dec_ptr + img_off) img_len
+                      fb_ptr = cp
+                      fb_len = img_len
+                      fb_ext = img_ext
+                ffi.free dec_ptr
+            off += clen
+            ci += 1
+          if out_path.is_empty and fb_ptr != 0 and fb_len >= 8 and not fb_ext.is_empty
+            _ = fs.mkdir_p covers_dir
+            cand = "${covers_dir}/${key}.${fb_ext}"
+            if _write_ptr_to_file cand fb_ptr fb_len
+              out_path = cand
+          if fb_ptr != 0
+            ffi.free fb_ptr
+    if pkt_buf != 0
+      ffi.free pkt_buf
+    ffi.free phdr
+  out_path
+
+## Scans RIFF (WAV) or FORM (AIFF) chunks via fseek for an `ID3 ` / `id3 ` chunk and reuses ID3v2 parser.
+def _extract_riff_aiff_stream fp:i64 fsz:i64 fn_fseek:i64 fn_fread:i64 covers_dir:String key:String -> String
+  mut out_path = ""
+  unsafe
+    hdr = ffi.alloc 12
+    if hdr == 0
+      return ""
+    _ = ffi.call3 fn_fseek fp 0 0
+    got_h = ffi.call4 fn_fread hdr 1 12 fp
+    if got_h >= 12
+      b0 = ffi.read_u8 hdr 0
+      b1 = ffi.read_u8 hdr 1
+      b2 = ffi.read_u8 hdr 2
+      b3 = ffi.read_u8 hdr 3
+      f0 = ffi.read_u8 hdr 8
+      f1 = ffi.read_u8 hdr 9
+      f2 = ffi.read_u8 hdr 10
+      f3 = ffi.read_u8 hdr 11
+      is_wav = b0 == 82 and b1 == 73 and b2 == 70 and b3 == 70 and f0 == 87 and f1 == 65 and f2 == 86 and f3 == 69
+      is_aiff = b0 == 70 and b1 == 79 and b2 == 82 and b3 == 77 and f0 == 65 and f1 == 73 and f2 == 70 and (f3 == 70 or f3 == 67)
+      if is_wav or is_aiff
+        mut pos: i64 = 12
+        while pos + 8 <= fsz
+          _ = ffi.call3 fn_fseek fp pos 0
+          got_c = ffi.call4 fn_fread hdr 1 8 fp
+          if got_c < 8
+            break
+          c0 = ffi.read_u8 hdr 0
+          c1 = ffi.read_u8 hdr 1
+          c2 = ffi.read_u8 hdr 2
+          c3 = ffi.read_u8 hdr 3
+          csz = if is_aiff then (_read_u32_be hdr 4) else (_read_u32_le_ptr hdr 4)
+          if csz < 0 or pos + 8 + csz > fsz
+            break
+          ## "ID3 " (73,68,51,32) or "id3 " (105,100,51,32)
+          is_id3_chunk = ((c0 == 73 and c1 == 68) or (c0 == 105 and c1 == 100)) and c2 == 51 and c3 == 32
+          if is_id3_chunk and csz >= 20 and csz <= MAX_COVER_BYTES + 65536
+            ibuf = ffi.alloc csz
+            if ibuf != 0
+              got_i = ffi.call4 fn_fread ibuf 1 csz fp
+              (img_off, img_len, img_ext) = _extract_id3v2_from_buf ibuf got_i
+              if img_off >= 0 and img_len >= 8 and not img_ext.is_empty
+                _ = fs.mkdir_p covers_dir
+                cand = "${covers_dir}/${key}.${img_ext}"
+                if _write_ptr_to_file cand (ibuf + img_off) img_len
+                  out_path = cand
+              ffi.free ibuf
+            if not out_path.is_empty
+              break
+          pos += 8 + csz + (csz & 1)
+    ffi.free hdr
+  out_path
+
+## Extracts embedded JPEG/PNG artwork from MP3 (ID3v2.2/2.3/2.4), FLAC, M4A/MP4 (streaming box walk),
+## Ogg Vorbis/Opus (METADATA_BLOCK_PICTURE), or WAV/AIFF (RIFF/FORM ID3 chunk),
 ## and writes it to `covers_dir/<key>.<ext>`. Returns cached path or "".
 def extract_embedded_cover track_path:String covers_dir:String key:String -> String
   dp = _disk_path track_path
   ext = _file_ext_lower dp
-  if ext != "mp3" and ext != "flac" and ext != "m4a" and ext != "mp4" and ext != "aac"
+  if ext != "mp3" and ext != "flac" and ext != "m4a" and ext != "mp4" and ext != "aac" and ext != "ogg" and ext != "oga" and ext != "opus" and ext != "wav" and ext != "aif" and ext != "aiff" and ext != "aifc"
     return ""
   if not (fs.path_exists dp)
     return ""
@@ -565,137 +1233,138 @@ def extract_embedded_cover track_path:String covers_dir:String key:String -> Str
     fn_fclose = ffi.dlsym libc "fclose"
     if fn_fopen == 0
       return ""
-    fp = ffi.call2 fn_fopen (ffi.cstr dp) (ffi.cstr "rb")
+    cp = ffi.cstr dp
+    cm = ffi.cstr "rb"
+    fp = ffi.call2 fn_fopen cp cm
+    ffi.free cp
+    ffi.free cm
     if fp == 0
       return ""
     _ = ffi.call3 fn_fseek fp 0 2
     fsz = ffi.call1 fn_ftell fp
     _ = ffi.call3 fn_fseek fp 0 0
-    ## Read up to 2MB header (covers almost all embedded cover art without reading giant files)
-    mut cap = fsz
-    if cap > 2097152
-      cap = 2097152
-    if cap >= 32
-      buf = ffi.alloc cap
-      if buf != 0
-        got = ffi.call4 fn_fread buf 1 cap fp
-        if got >= 32
-          b0 = ffi.read_u8 buf 0
-          b1 = ffi.read_u8 buf 1
-          b2 = ffi.read_u8 buf 2
-          b3 = ffi.read_u8 buf 3
-          ## 1. MP3 / ID3v2 ("ID3")
-          if b0 == 73 and b1 == 68 and b2 == 51 and got >= 20
-            ver = ffi.read_u8 buf 3
-            tag_sz = _read_syncsafe_u32 buf 6
-            mut limit = 10 + tag_sz
-            if limit > got
-              limit = got
-            mut pos: i64 = 10
-            while pos + 10 <= limit
-              f0 = ffi.read_u8 buf pos
-              f1 = ffi.read_u8 buf (pos + 1)
-              f2 = ffi.read_u8 buf (pos + 2)
-              f3 = ffi.read_u8 buf (pos + 3)
-              if f0 == 0
-                break
-              mut fsz_i: i64 = 0
-              if ver == 4
-                fsz_i = _read_syncsafe_u32 buf (pos + 4)
-              else
-                fsz_i = _read_u32_be buf (pos + 4)
-              if fsz_i <= 0 or pos + 10 + fsz_i > limit
-                break
-              ## "APIC" = 65, 80, 73, 67
-              if f0 == 65 and f1 == 80 and f2 == 73 and f3 == 67
-                body_start = pos + 10
-                body_end = body_start + fsz_i
-                mut scan_end = body_start + 256
-                if scan_end > body_end
-                  scan_end = body_end
-                (img_off, img_ext) = _find_img_magic buf body_start scan_end
-                if img_off >= 0 and not img_ext.is_empty
-                  img_len = body_end - img_off
-                  if img_len >= 64
-                    _ = fs.mkdir_p covers_dir
-                    cand = "${covers_dir}/${key}.${img_ext}"
-                    if _write_ptr_to_file cand (buf + img_off) img_len
-                      out_path = cand
-                      break
-              pos += 10 + fsz_i
-          ## 2. FLAC ("fLaC")
-          elif b0 == 102 and b1 == 76 and b2 == 97 and b3 == 67 and got >= 16
-            mut pos: i64 = 4
-            while pos + 4 <= got
-              hdr_b = ffi.read_u8 buf pos
-              is_last = (hdr_b & 128) != 0
-              btype = hdr_b & 127
-              blen = ((ffi.read_u8 buf (pos + 1)) * 65536) + ((ffi.read_u8 buf (pos + 2)) * 256) + (ffi.read_u8 buf (pos + 3))
-              pos += 4
-              if blen <= 0 or pos + blen > got
-                break
-              ## METADATA_BLOCK_PICTURE = 6
-              if btype == 6 and blen > 32
-                mut p = pos + 4
-                mime_len = _read_u32_be buf p
-                p += 4 + mime_len
-                if p + 4 <= pos + blen
-                  desc_len = _read_u32_be buf p
-                  p += 4 + desc_len + 16
-                  if p + 4 <= pos + blen
-                    data_len = _read_u32_be buf p
-                    p += 4
-                    if data_len >= 64 and p + data_len <= pos + blen
-                      (img_off, img_ext) = _find_img_magic buf p (p + 16)
-                      if img_off >= 0 and not img_ext.is_empty
-                        _ = fs.mkdir_p covers_dir
-                        cand = "${covers_dir}/${key}.${img_ext}"
-                        if _write_ptr_to_file cand (buf + img_off) (data_len - (img_off - p))
-                          out_path = cand
-                          break
-              pos += blen
-              if is_last
-                break
-          ## 3. M4A / MP4 (scan for "covr" atom + "data" sub-atom)
-          elif ext == "m4a" or ext == "mp4" or ext == "aac"
-            mut pos: i64 = 0
-            while pos + 24 <= got
-              if (ffi.read_u8 buf pos) == 99 and (ffi.read_u8 buf (pos + 1)) == 111 and (ffi.read_u8 buf (pos + 2)) == 118 and (ffi.read_u8 buf (pos + 3)) == 114
-                ## Look for "data" box within next 16 bytes
-                mut dpos = pos + 4
-                while dpos + 16 <= got and dpos < pos + 24
-                  if (ffi.read_u8 buf (dpos + 4)) == 100 and (ffi.read_u8 buf (dpos + 5)) == 97 and (ffi.read_u8 buf (dpos + 6)) == 116 and (ffi.read_u8 buf (dpos + 7)) == 97
-                    dsz = _read_u32_be buf dpos
-                    if dsz > 24 and dpos + dsz <= got
-                      img_start = dpos + 16
-                      img_len = dsz - 16
-                      (img_off, img_ext) = _find_img_magic buf img_start (img_start + 16)
-                      if img_off >= 0 and not img_ext.is_empty
-                        _ = fs.mkdir_p covers_dir
-                        cand = "${covers_dir}/${key}.${img_ext}"
-                        if _write_ptr_to_file cand (buf + img_off) (img_len - (img_off - img_start))
-                          out_path = cand
-                          break
-                  dpos += 1
-                if not out_path.is_empty
-                  break
-              pos += 1
-        ffi.free buf
+    if fsz >= 16
+      ## Peek first 10 bytes to dispatch format cleanly
+      peek = ffi.alloc 10
+      if peek != 0
+        ffi.memset peek 0 10
+        got_p = ffi.call4 fn_fread peek 1 10 fp
+        b0 = ffi.read_u8 peek 0
+        b1 = ffi.read_u8 peek 1
+        b2 = ffi.read_u8 peek 2
+        b3 = ffi.read_u8 peek 3
+        ## 1. ID3v2 ("ID3") — MP3 / AAC / ID3-prefixed files
+        if got_p >= 10 and b0 == 73 and b1 == 68 and b2 == 51
+          tag_sz = _read_syncsafe_u32 peek 6
+          mut cap = 10 + tag_sz
+          if cap > fsz
+            cap = fsz
+          if cap > MAX_COVER_BYTES + 65536
+            cap = MAX_COVER_BYTES + 65536
+          if cap >= 20
+            _ = ffi.call3 fn_fseek fp 0 0
+            buf = ffi.alloc cap
+            if buf != 0
+              got = ffi.call4 fn_fread buf 1 cap fp
+              (img_off, img_len, img_ext) = _extract_id3v2_from_buf buf got
+              if img_off >= 0 and img_len >= 8 and not img_ext.is_empty
+                _ = fs.mkdir_p covers_dir
+                cand = "${covers_dir}/${key}.${img_ext}"
+                if _write_ptr_to_file cand (buf + img_off) img_len
+                  out_path = cand
+              ffi.free buf
+        ## 2. FLAC ("fLaC") — streaming metadata blocks
+        elif got_p >= 4 and b0 == 102 and b1 == 76 and b2 == 97 and b3 == 67
+          out_path = _extract_flac_stream fp fsz fn_fseek fn_fread covers_dir key
+        ## 3. Ogg Vorbis / Opus ("OggS")
+        elif (got_p >= 4 and b0 == 79 and b1 == 103 and b2 == 103 and b3 == 83) or ext == "ogg" or ext == "oga" or ext == "opus"
+          out_path = _extract_ogg_stream fp fsz fn_fseek fn_fread covers_dir key
+        ## 4. WAV / AIFF ("RIFF" / "FORM")
+        elif (got_p >= 4 and ((b0 == 82 and b1 == 73 and b2 == 70 and b3 == 70) or (b0 == 70 and b1 == 79 and b2 == 82 and b3 == 77))) or ext == "wav" or ext == "aif" or ext == "aiff" or ext == "aifc"
+          out_path = _extract_riff_aiff_stream fp fsz fn_fseek fn_fread covers_dir key
+        ## 5. MP4 / M4A / AAC — streaming top-level box walk (handles trailing moov after huge mdat!)
+        elif ext == "m4a" or ext == "mp4" or ext == "aac"
+          out_path = _extract_mp4_stream fp fsz fn_fseek fn_fread covers_dir key
+        ffi.free peek
     _ = ffi.call1 fn_fclose fp
   out_path
 
-## ── Fast Cached Track/Album Cover Resolution (matches Rust Kog cache + sibling + embedded) ──
+## ── Fast Cached Track/Album Cover Resolution (matches Rust Kog cache + embedded + sibling) ──
 
 def _album_cache_mem_key track_path:String artist:String album:String -> String
   dir = _parent_dir track_path
   "${dir}|${artist.trim}|${album.trim}"
 
-## Records an off-thread extracted cover URL into the UI-thread in-memory cache.
+def _album_only_mem_key track_path:String album:String -> String
+  alb = album.trim
+  dir = _parent_dir track_path
+  if alb.is_empty or dir.is_empty
+    return ""
+  "__alb__|${dir}|${alb}"
+
+## Records an off-thread extracted/downloaded cover URL into the UI-thread in-memory cache.
+## Keys BOTH the track key AND secondary `(dir, album)` key so multi-artist / multi-composer OST
+## albums share resolved covers immediately across all tracks in the album.
 def record_cover_url track_path:String artist:String album:String url:String -> ()
   if track_path.is_empty
     return ()
   mk = _album_cache_mem_key track_path artist album
   G_ALBUM_ART_CACHE[mk] = url
+  if not url.is_empty
+    ak = _album_only_mem_key track_path album
+    if not ak.is_empty
+      G_ALBUM_ART_CACHE[ak] = url
+
+## Removes an empty ("") negative entry for a single track (used when evicted from bounded LIFO queue
+## or handing off to background online search so the row retries when scrolled back).
+def forget_empty_cover_url track_path:String artist:String album:String -> ()
+  if track_path.is_empty
+    return ()
+  mk = _album_cache_mem_key track_path artist album
+  if G_ALBUM_ART_CACHE.contains mk and G_ALBUM_ART_CACHE[mk].is_empty
+    G_ALBUM_ART_CACHE.delete mk
+
+## Clears all empty ("") negative entries from G_ALBUM_ART_CACHE while preserving found covers.
+def clear_empty_cover_urls -> ()
+  mut keep: Dict[String, String] = Dict.new
+  for k in G_ALBUM_ART_CACHE.keys
+    v = G_ALBUM_ART_CACHE[k]
+    if not v.is_empty
+      keep[k] = v
+  G_ALBUM_ART_CACHE = keep
+
+## Registers a newly written cover file in the UI-thread in-memory SSD index so `resolve_cached_cover_fast`
+## hits immediately without re-scanning `covers_dir`.
+def index_register_file path:String -> ()
+  if path.is_empty
+    return ()
+  fs_p = file_url_to_path path
+  if fs_p.is_empty
+    return ()
+  pdir = _parent_dir fs_p
+  bn = fs.basename fs_p
+  if pdir.is_empty or bn.is_empty or not (_is_image_ext_name bn)
+    return ()
+  if G_COVER_INDEX_DIRS.contains pdir
+    G_COVER_INDEX_DIRS[pdir][bn] = true
+    ## Remove opposite extension entry (.jpg <-> .png) for the same key stem if present
+    low = bn.to_ascii_lower
+    if low.ends_with ".jpg"
+      other = "${bn[0:(bn.length - 4)]}.png"
+      if G_COVER_INDEX_DIRS[pdir].contains other
+        G_COVER_INDEX_DIRS[pdir].delete other
+    elif low.ends_with ".png"
+      other = "${bn[0:(bn.length - 4)]}.jpg"
+      if G_COVER_INDEX_DIRS[pdir].contains other
+        G_COVER_INDEX_DIRS[pdir].delete other
+  ## Also clear any stale rejected-file cache entry for this path
+  rkey = "${pdir}|${fs_p}"
+  if G_REJECTED_FILE_CACHE.contains rkey
+    G_REJECTED_FILE_CACHE.delete rkey
+
+def index_register_paths paths:Array[String] -> ()
+  for p in paths
+    index_register_file p
 
 ## Thread-safe off-UI-thread embedded cover extraction (zero global cache access).
 ## Returns file:// URL if found/extracted, or "".
@@ -721,11 +1390,13 @@ def extract_cover_offthread track_path:String artist:String album:String covers_
     return ""
   path_to_file_url found
 
-## Thread-safe off-UI-thread full cover resolution (cache + bounded HDD sibling scan + embedded extraction).
-## Returns file:// URL if found, or "". Zero global cache access.
-def resolve_cover_offthread track_path:String artist:String album:String covers_dir:String allow_fallback_home:bool -> String
+## Thread-safe off-UI-thread full cover resolution (cache + embedded + bounded sibling scan).
+## Precedence matches Rust Kog: primary cache -> embedded art -> sibling folder art -> legacy pre-v2 game cache.
+## Returns `(file_url, is_provisional_legacy_game_cover, newly_saved_cache_paths)`. Zero global cache mutation.
+def resolve_cover_offthread_ex track_path:String artist:String album:String covers_dir:String allow_fallback_home:bool -> (String, bool, Array[String])
+  mut saved: Array[String] = []
   if track_path.is_empty
-    return ""
+    return ("", false, saved)
   dp = _disk_path track_path
   dir = _parent_dir dp
   is_game = is_game_audio_path track_path
@@ -743,6 +1414,7 @@ def resolve_cover_offthread track_path:String artist:String album:String covers_
       cache_dirs.push real_covers
 
   mut found = ""
+  ## 1. Primary (non-provisional) cache keys (including empty-album untagged parity keys!)
   for cdir in cache_dirs
     if not found.is_empty
       break
@@ -751,43 +1423,44 @@ def resolve_cover_offthread track_path:String artist:String album:String covers_
       cand = _cache_lookup cdir k_gv2
       if not cand.is_empty and not (check_rejected_file_offthread covers_dir cand)
         found = cand
-    if found.is_empty
+      if found.is_empty and not alb_t.is_empty
+        k_gv2_empty = _cache_key_parts "album-game-v2" dir "" true
+        cand_e = _cache_lookup cdir k_gv2_empty
+        if not cand_e.is_empty and not (check_rejected_file_offthread covers_dir cand_e)
+          found = cand_e
+    else
       k_alb = _cache_key_parts "album" dir alb_t true
       cand = _cache_lookup cdir k_alb
       if not cand.is_empty and not (check_rejected_file_offthread covers_dir cand)
         found = cand
+      if found.is_empty and not alb_t.is_empty
+        k_alb_empty = _cache_key_parts "album" dir "" true
+        cand_e = _cache_lookup cdir k_alb_empty
+        if not cand_e.is_empty and not (check_rejected_file_offthread covers_dir cand_e)
+          found = cand_e
     if found.is_empty and not lookup_alb.is_empty
       if is_game
         k_tg2 = _cache_key_parts "" "game-v2 " " ${lookup_alb}" true
         cand2 = _cache_lookup cdir k_tg2
         if not cand2.is_empty and not (check_rejected_file_offthread covers_dir cand2)
           found = cand2
-        if found.is_empty
-          k_tg1 = _cache_key_parts "" "game " " ${lookup_alb}" true
-          cand1 = _cache_lookup cdir k_tg1
-          if not cand1.is_empty and not (check_rejected_file_offthread covers_dir cand1)
-            found = cand1
-      if found.is_empty
+      else
         k_ta = cache_key art_t lookup_alb
         cand_ta = _cache_lookup cdir k_ta
         if not cand_ta.is_empty and not (check_rejected_file_offthread covers_dir cand_ta)
           found = cand_ta
-      if found.is_empty and not art_t.is_empty
-        k_a0 = cache_key "" lookup_alb
-        cand_a0 = _cache_lookup cdir k_a0
-        if not cand_a0.is_empty and not (check_rejected_file_offthread covers_dir cand_a0)
-          found = cand_a0
+        if found.is_empty and not art_t.is_empty
+          k_a0 = cache_key "" lookup_alb
+          cand_a0 = _cache_lookup cdir k_a0
+          if not cand_a0.is_empty and not (check_rejected_file_offthread covers_dir cand_a0)
+            found = cand_a0
     if found.is_empty and not dir.is_empty
       k_fld = cache_key "folder" dir
       cand_f = _cache_lookup cdir k_fld
       if not cand_f.is_empty and not (check_rejected_file_offthread covers_dir cand_f)
         found = cand_f
 
-  if found.is_empty
-    sib = _find_cover_image_offthread dp
-    if not sib.is_empty and not (check_rejected_file_offthread covers_dir sib)
-      found = sib
-
+  ## 2. Embedded cover art BEFORE sibling folder art (matches Rust Kog!)
   if found.is_empty and not covers_dir.is_empty
     ekey = _cache_key_parts (if is_game then "album-game-v2" else "album") dir alb_t true
     emb = extract_embedded_cover dp covers_dir ekey
@@ -796,10 +1469,51 @@ def resolve_cover_offthread track_path:String artist:String album:String covers_
         _ = fs.remove_file emb
       else
         found = emb
+        saved.push emb
 
+  ## 3. Sibling cover file in album directory or covers/artwork/scans subdir
   if found.is_empty
-    return ""
-  path_to_file_url found
+    sib = _find_cover_image_offthread dp covers_dir
+    if not sib.is_empty
+      ## Cache sibling bytes in covers_dir under album_key so subsequent launches hit SSD index immediately!
+      if not covers_dir.is_empty
+        sib_bs = _read_bytes_or_empty sib
+        if not sib_bs.is_empty
+          ekey = _cache_key_parts (if is_game then "album-game-v2" else "album") dir alb_t true
+          cached_sib = store_cache covers_dir ekey sib_bs
+          if not cached_sib.is_empty
+            saved.push cached_sib
+            found = cached_sib
+      if found.is_empty
+        found = sib
+
+  if not found.is_empty
+    return (path_to_file_url found, false, saved)
+
+  ## 4. Provisional legacy pre-v2 game covers (stand-in while online box-art lookup runs!)
+  if is_game
+    for cdir in cache_dirs
+      k_alb = _cache_key_parts "album" dir alb_t true
+      cand = _cache_lookup cdir k_alb
+      if not cand.is_empty and not (check_rejected_file_offthread covers_dir cand)
+        return (path_to_file_url cand, true, saved)
+      if not alb_t.is_empty
+        k_alb_e = _cache_key_parts "album" dir "" true
+        cand_e = _cache_lookup cdir k_alb_e
+        if not cand_e.is_empty and not (check_rejected_file_offthread covers_dir cand_e)
+          return (path_to_file_url cand_e, true, saved)
+      if not lookup_alb.is_empty
+        k_tg1 = _cache_key_parts "" "game " " ${lookup_alb}" true
+        cand1 = _cache_lookup cdir k_tg1
+        if not cand1.is_empty and not (check_rejected_file_offthread covers_dir cand1)
+          return (path_to_file_url cand1, true, saved)
+
+  ("", false, saved)
+
+## Thread-safe off-UI-thread full cover resolution (compat wrapper returning URL only).
+def resolve_cover_offthread track_path:String artist:String album:String covers_dir:String allow_fallback_home:bool -> String
+  (url, _, _) = resolve_cover_offthread_ex track_path artist album covers_dir allow_fallback_home
+  url
 
 ## ── Fast In-Memory SSD Cover Cache Index (UI thread only: ZERO HDD I/O, ZERO byte hashing) ──
 
@@ -897,9 +1611,17 @@ def has_cached_cover_in_index cache_dirs:Array[String] indices:Dict[String, Dict
       k_gv2 = _cache_key_parts "album-game-v2" dir alb_t true
       if _index_contains_key idx k_gv2
         return true
+      if not alb_t.is_empty
+        k_gv2_e = _cache_key_parts "album-game-v2" dir "" true
+        if _index_contains_key idx k_gv2_e
+          return true
     k_alb = _cache_key_parts "album" dir alb_t true
     if _index_contains_key idx k_alb
       return true
+    if not alb_t.is_empty
+      k_alb_e = _cache_key_parts "album" dir "" true
+      if _index_contains_key idx k_alb_e
+        return true
     if not lookup_alb.is_empty
       if is_game
         k_tg2 = _cache_key_parts "" "game-v2 " " ${lookup_alb}" true
@@ -972,10 +1694,11 @@ def record_rejected_file_status covers_dir:String path:String rejected:bool -> (
       G_COVER_INDEX_DIRS[pdir].delete bn
 
 ## UI-thread-only O(1) SSD cache lookup: ZERO HDD I/O, ZERO music dir scan, ZERO file reading/hashing.
-## Returns `(found_fs_path, needs_async_reject_verify)`.
-def resolve_cached_cover_fast track_path:String artist:String album:String -> (String, bool)
+## Probes BOTH tagged keys AND empty-album keys (for Rust untagged-track cache parity).
+## Returns `(found_fs_path, needs_async_reject_verify, is_provisional_legacy_game_cover)`.
+def resolve_cached_cover_fast_ex track_path:String artist:String album:String -> (String, bool, bool)
   if track_path.is_empty
-    return ("", false)
+    return ("", false, false)
   base = cover_cache_base
   covers_dir = "${base}/covers"
   dp = _disk_path track_path
@@ -997,62 +1720,102 @@ def resolve_cached_cover_fast track_path:String artist:String album:String -> (S
       cache_dirs.push real_covers
 
   if cache_dirs.is_empty
-    return ("", false)
+    return ("", false, false)
   has_rej = _ensure_rejected_loaded covers_dir
 
+  ## Pass 1: Primary (non-provisional) cache keys
   for cdir in cache_dirs
     if is_game
       k_gv2 = _cache_key_parts "album-game-v2" dir alb_t true
       (p0, v0) = _check_indexed_cand covers_dir (_cache_lookup_indexed cdir k_gv2) has_rej
       if not p0.is_empty
-        return (p0, v0)
-    k_alb = _cache_key_parts "album" dir alb_t true
-    (p1, v1) = _check_indexed_cand covers_dir (_cache_lookup_indexed cdir k_alb) has_rej
-    if not p1.is_empty
-      return (p1, v1)
+        return (p0, v0, false)
+      if not alb_t.is_empty
+        k_gv2_e = _cache_key_parts "album-game-v2" dir "" true
+        (p0e, v0e) = _check_indexed_cand covers_dir (_cache_lookup_indexed cdir k_gv2_e) has_rej
+        if not p0e.is_empty
+          return (p0e, v0e, false)
+    else
+      k_alb = _cache_key_parts "album" dir alb_t true
+      (p1, v1) = _check_indexed_cand covers_dir (_cache_lookup_indexed cdir k_alb) has_rej
+      if not p1.is_empty
+        return (p1, v1, false)
+      if not alb_t.is_empty
+        k_alb_e = _cache_key_parts "album" dir "" true
+        (p1e, v1e) = _check_indexed_cand covers_dir (_cache_lookup_indexed cdir k_alb_e) has_rej
+        if not p1e.is_empty
+          return (p1e, v1e, false)
     if not lookup_alb.is_empty
       if is_game
         k_tg2 = _cache_key_parts "" "game-v2 " " ${lookup_alb}" true
         (p2, v2) = _check_indexed_cand covers_dir (_cache_lookup_indexed cdir k_tg2) has_rej
         if not p2.is_empty
-          return (p2, v2)
-        k_tg1 = _cache_key_parts "" "game " " ${lookup_alb}" true
-        (p3, v3) = _check_indexed_cand covers_dir (_cache_lookup_indexed cdir k_tg1) has_rej
-        if not p3.is_empty
-          return (p3, v3)
-      k_ta = cache_key art_t lookup_alb
-      (p4, v4) = _check_indexed_cand covers_dir (_cache_lookup_indexed cdir k_ta) has_rej
-      if not p4.is_empty
-        return (p4, v4)
-      if not art_t.is_empty
-        k_a0 = cache_key "" lookup_alb
-        (p5, v5) = _check_indexed_cand covers_dir (_cache_lookup_indexed cdir k_a0) has_rej
-        if not p5.is_empty
-          return (p5, v5)
+          return (p2, v2, false)
+      else
+        k_ta = cache_key art_t lookup_alb
+        (p4, v4) = _check_indexed_cand covers_dir (_cache_lookup_indexed cdir k_ta) has_rej
+        if not p4.is_empty
+          return (p4, v4, false)
+        if not art_t.is_empty
+          k_a0 = cache_key "" lookup_alb
+          (p5, v5) = _check_indexed_cand covers_dir (_cache_lookup_indexed cdir k_a0) has_rej
+          if not p5.is_empty
+            return (p5, v5, false)
     if not dir.is_empty
       k_fld = cache_key "folder" dir
       (p6, v6) = _check_indexed_cand covers_dir (_cache_lookup_indexed cdir k_fld) has_rej
       if not p6.is_empty
-        return (p6, v6)
-  ("", false)
+        return (p6, v6, false)
 
-## Checks only in-memory cache first; returns Some(file_url_or_empty) if known, None if not yet resolved.
+  ## Pass 2: Provisional legacy pre-v2 game covers (stand-in while online box-art lookup runs)
+  if is_game
+    for cdir in cache_dirs
+      k_alb = _cache_key_parts "album" dir alb_t true
+      (pl1, vl1) = _check_indexed_cand covers_dir (_cache_lookup_indexed cdir k_alb) has_rej
+      if not pl1.is_empty
+        return (pl1, vl1, true)
+      if not alb_t.is_empty
+        k_alb_e = _cache_key_parts "album" dir "" true
+        (pl1e, vl1e) = _check_indexed_cand covers_dir (_cache_lookup_indexed cdir k_alb_e) has_rej
+        if not pl1e.is_empty
+          return (pl1e, vl1e, true)
+      if not lookup_alb.is_empty
+        k_tg1 = _cache_key_parts "" "game " " ${lookup_alb}" true
+        (pl2, vl2) = _check_indexed_cand covers_dir (_cache_lookup_indexed cdir k_tg1) has_rej
+        if not pl2.is_empty
+          return (pl2, vl2, true)
+  ("", false, false)
+
+## UI-thread-only O(1) SSD cache lookup (compat wrapper returning `(path, needs_verify)`).
+def resolve_cached_cover_fast track_path:String artist:String album:String -> (String, bool)
+  (p, v, _) = resolve_cached_cover_fast_ex track_path artist album
+  (p, v)
+
+## Checks only in-memory cache first (track key, then secondary `(dir, album)` OST key).
+## Returns Some(file_url_or_empty) if known, None if not yet resolved.
 def lookup_known_cover_url track_path:String artist:String album:String -> Option[String]
   if track_path.is_empty
     return Some ""
   mk = _album_cache_mem_key track_path artist album
   if G_ALBUM_ART_CACHE.contains mk
+    v = G_ALBUM_ART_CACHE[mk]
+    if not v.is_empty
+      return Some v
+  ak = _album_only_mem_key track_path album
+  if not ak.is_empty and (G_ALBUM_ART_CACHE.contains ak)
+    av = G_ALBUM_ART_CACHE[ak]
+    if not av.is_empty
+      return Some av
+  if G_ALBUM_ART_CACHE.contains mk
     return Some G_ALBUM_ART_CACHE[mk]
   None
 
 ## Resolves a track's cover filesystem path (checking Kog's ~/.cache/kog/covers cache keys,
-## sibling folder art, and optionally embedded ID3v2/FLAC/M4A art) and caches the result.
+## embedded ID3v2/FLAC/M4A/Ogg/WAV/AIFF art, and sibling folder art) and caches the result.
 def resolve_cover_path track_path:String artist:String album:String allow_embedded:bool=true -> String
   if track_path.is_empty
     return ""
-  mk = _album_cache_mem_key track_path artist album
-  if G_ALBUM_ART_CACHE.contains mk
-    cached_url = G_ALBUM_ART_CACHE[mk]
+  if let Some(cached_url) = lookup_known_cover_url track_path artist album
     if cached_url.is_empty
       return ""
     return file_url_to_path cached_url
@@ -1080,7 +1843,7 @@ def resolve_cover_path track_path:String artist:String album:String allow_embedd
     if real_covers != covers_dir and (fs.path_exists real_covers)
       cache_dirs.push real_covers
 
-  ## 1-3. Rust Kog cache keys (album-game-v2, album, track game-v2/game/artist-album, folder)
+  ## 1. Primary Rust Kog cache keys (including empty-album untagged parity keys)
   for cdir in cache_dirs
     if not found.is_empty
       break
@@ -1089,45 +1852,44 @@ def resolve_cover_path track_path:String artist:String album:String allow_embedd
       cand = _cache_lookup cdir k_gv2
       if not cand.is_empty and not (is_rejected_file covers_dir cand)
         found = cand
-    if found.is_empty
+      if found.is_empty and not alb_t.is_empty
+        k_gv2_e = _cache_key_parts "album-game-v2" dir "" true
+        cand_e = _cache_lookup cdir k_gv2_e
+        if not cand_e.is_empty and not (is_rejected_file covers_dir cand_e)
+          found = cand_e
+    else
       k_alb = _cache_key_parts "album" dir alb_t true
       cand = _cache_lookup cdir k_alb
       if not cand.is_empty and not (is_rejected_file covers_dir cand)
         found = cand
+      if found.is_empty and not alb_t.is_empty
+        k_alb_e = _cache_key_parts "album" dir "" true
+        cand_e = _cache_lookup cdir k_alb_e
+        if not cand_e.is_empty and not (is_rejected_file covers_dir cand_e)
+          found = cand_e
     if found.is_empty and not lookup_alb.is_empty
       if is_game
         k_tg2 = _cache_key_parts "" "game-v2 " " ${lookup_alb}" true
         cand2 = _cache_lookup cdir k_tg2
         if not cand2.is_empty and not (is_rejected_file covers_dir cand2)
           found = cand2
-        if found.is_empty
-          k_tg1 = _cache_key_parts "" "game " " ${lookup_alb}" true
-          cand1 = _cache_lookup cdir k_tg1
-          if not cand1.is_empty and not (is_rejected_file covers_dir cand1)
-            found = cand1
-      if found.is_empty
+      else
         k_ta = cache_key art_t lookup_alb
         cand_ta = _cache_lookup cdir k_ta
         if not cand_ta.is_empty and not (is_rejected_file covers_dir cand_ta)
           found = cand_ta
-      if found.is_empty and not art_t.is_empty
-        k_a0 = cache_key "" lookup_alb
-        cand_a0 = _cache_lookup cdir k_a0
-        if not cand_a0.is_empty and not (is_rejected_file covers_dir cand_a0)
-          found = cand_a0
+        if found.is_empty and not art_t.is_empty
+          k_a0 = cache_key "" lookup_alb
+          cand_a0 = _cache_lookup cdir k_a0
+          if not cand_a0.is_empty and not (is_rejected_file covers_dir cand_a0)
+            found = cand_a0
     if found.is_empty and not dir.is_empty
       k_fld = cache_key "folder" dir
       cand_f = _cache_lookup cdir k_fld
       if not cand_f.is_empty and not (is_rejected_file covers_dir cand_f)
         found = cand_f
 
-  ## 4. Sibling cover file in album directory or covers/artwork/scans subdir
-  if found.is_empty
-    sib = find_cover_image_for_track dp
-    if not sib.is_empty and not (is_rejected_file covers_dir sib)
-      found = sib
-
-  ## 5. Embedded cover art inside MP3 / FLAC / M4A
+  ## 2. Embedded cover art BEFORE sibling folder art (matches Rust Kog!)
   if found.is_empty and allow_embedded
     ekey = _cache_key_parts (if is_game then "album-game-v2" else "album") dir alb_t true
     emb = extract_embedded_cover dp covers_dir ekey
@@ -1136,9 +1898,36 @@ def resolve_cover_path track_path:String artist:String album:String allow_embedd
         _ = fs.remove_file emb
       else
         found = emb
+        index_register_file emb
+
+  ## 3. Sibling cover file in album directory or covers/artwork/scans subdir
+  if found.is_empty
+    sib = _find_sibling_cover_impl dp covers_dir false
+    if not sib.is_empty
+      found = sib
+
+  ## 4. Legacy pre-v2 game cache fallback
+  if found.is_empty and is_game
+    for cdir in cache_dirs
+      if not found.is_empty
+        break
+      k_alb = _cache_key_parts "album" dir alb_t true
+      cand = _cache_lookup cdir k_alb
+      if not cand.is_empty and not (is_rejected_file covers_dir cand)
+        found = cand
+      if found.is_empty and not alb_t.is_empty
+        k_alb_e = _cache_key_parts "album" dir "" true
+        cand_e = _cache_lookup cdir k_alb_e
+        if not cand_e.is_empty and not (is_rejected_file covers_dir cand_e)
+          found = cand_e
+      if found.is_empty and not lookup_alb.is_empty
+        k_tg1 = _cache_key_parts "" "game " " ${lookup_alb}" true
+        cand1 = _cache_lookup cdir k_tg1
+        if not cand1.is_empty and not (is_rejected_file covers_dir cand1)
+          found = cand1
 
   url = if found.is_empty then "" else (path_to_file_url found)
-  G_ALBUM_ART_CACHE[mk] = url
+  record_cover_url track_path artist album url
   found
 
 def resolve_cover_url track_path:String artist:String album:String allow_embedded:bool=true -> String
@@ -1301,7 +2090,11 @@ def _decode_jpeg_file path:String -> DecodedCover
     fn_fclose = ffi.dlsym libc "fclose"
     if fn_init == 0 or fn_hdr == 0 or fn_dec == 0 or fn_dest == 0 or fn_fopen == 0
       return out
-    fp = ffi.call2 fn_fopen (ffi.cstr path) (ffi.cstr "rb")
+    cp = ffi.cstr path
+    cm = ffi.cstr "rb"
+    fp = ffi.call2 fn_fopen cp cm
+    ffi.free cp
+    ffi.free cm
     if fp != 0
       _ = ffi.call3 fn_fseek fp 0 2
       sz = ffi.call1 fn_ftell fp
@@ -1351,7 +2144,9 @@ def _decode_png_file path:String -> DecodedCover
     fn_dest = ffi.dlsym hc "cairo_surface_destroy"
     if fn_create == 0 or fn_w == 0 or fn_h == 0 or fn_stride == 0 or fn_data == 0 or fn_dest == 0
       return out
-    surf = ffi.call1 fn_create (ffi.cstr path)
+    cp = ffi.cstr path
+    surf = ffi.call1 fn_create cp
+    ffi.free cp
     if surf != 0
       mut st: i64 = 0
       if fn_status != 0
@@ -1744,6 +2539,9 @@ def unreject_cover covers_dir:String bs:Array[u8] -> ()
     out += "${k}\n"
   _ = fs.write_text rp out
 
+const MISS_RETRY_SECS: i64 = 604800
+const BOX_ART_BATCH: i64 = 8
+
 def _miss_path covers_dir:String key:String -> String
   "${covers_dir}/${key}.miss"
 
@@ -1760,10 +2558,30 @@ def clear_miss covers_dir:String key:String -> ()
   if fs.path_exists mp
     _ = fs.remove_file mp
 
-def has_miss covers_dir:String key:String -> bool
+## True iff a `.miss` marker exists and is younger than 7 days (`MISS_RETRY_SECS`).
+## Expired `.miss` markers (>= 7 days old) return false so searches retry automatically.
+def has_recent_miss covers_dir:String key:String -> bool
   if covers_dir.is_empty or key.is_empty
     return false
-  fs.path_exists (_miss_path covers_dir key)
+  mp = _miss_path covers_dir key
+  mtime = _file_mtime_sec mp
+  if mtime <= 0
+    return false
+  now_s = time_unix_secs
+  age = now_s - mtime
+  age >= 0 and age < MISS_RETRY_SECS
+
+def has_miss covers_dir:String key:String -> bool
+  has_recent_miss covers_dir key
+
+## Pure string check: returns `(track_cache_key, may_download)` without touching disk.
+def may_download_for_track track_path:String artist:String tagged_album:String -> (String, bool)
+  if track_path.is_empty
+    return ("", false)
+  lookup_alb = _fallback_album track_path tagged_album
+  if lookup_alb.is_empty
+    return ("", false)
+  track_cache_key artist tagged_album lookup_alb track_path
 
 def store_cache covers_dir:String key:String bs:Array[u8] -> String
   if covers_dir.is_empty or key.is_empty or bs.is_empty
@@ -1918,6 +2736,94 @@ def _vgm_header_platforms bs:Array[u8] -> Array[String]
     return ["Microsoft - MSX", "Microsoft - MSX2"]
   ["MAME"]
 
+## Reads only the first 256 bytes of a VGM header (inflating gzipped `.vgz` via `libz.so.1` `gzopen`/`gzread`).
+def _read_vgm_header dp:String -> Array[u8]
+  mut out: Array[u8] = []
+  if dp.is_empty or not (fs.path_exists dp)
+    return out
+  mut is_gz = false
+  unsafe
+    libc = ffi.dlopen ""
+    fn_fopen = ffi.dlsym libc "fopen"
+    fn_fread = ffi.dlsym libc "fread"
+    fn_fclose = ffi.dlsym libc "fclose"
+    if fn_fopen == 0 or fn_fread == 0 or fn_fclose == 0
+      return out
+    cp = ffi.cstr dp
+    cm = ffi.cstr "rb"
+    fp = ffi.call2 fn_fopen cp cm
+    ffi.free cp
+    ffi.free cm
+    if fp == 0
+      return out
+    buf = ffi.alloc 256
+    if buf == 0
+      _ = ffi.call1 fn_fclose fp
+      return out
+    ffi.memset buf 0 256
+    got = ffi.call4 fn_fread buf 1 256 fp
+    _ = ffi.call1 fn_fclose fp
+    if got >= 2 and (ffi.read_u8 buf 0) == 31 and (ffi.read_u8 buf 1) == 139
+      is_gz = true
+    else
+      mut i: i64 = 0
+      while i < got
+        out.push ((ffi.read_u8 buf i) as u8)
+        i += 1
+    if is_gz
+      mut zlib = ffi.dlopen "libz.so.1"
+      if zlib == 0
+        zlib = ffi.dlopen "libz.so"
+      if zlib != 0
+        fn_gzo = ffi.dlsym zlib "gzopen"
+        fn_gzr = ffi.dlsym zlib "gzread"
+        fn_gzc = ffi.dlsym zlib "gzclose"
+        if fn_gzo != 0 and fn_gzr != 0 and fn_gzc != 0
+          cgp = ffi.cstr dp
+          cgm = ffi.cstr "rb"
+          gz = ffi.call2 fn_gzo cgp cgm
+          ffi.free cgp
+          ffi.free cgm
+          if gz != 0
+            ffi.memset buf 0 256
+            raw_n = (ffi.call3 fn_gzr gz buf 256) & 4294967295
+            _ = ffi.call1 fn_gzc gz
+            if raw_n > 0 and raw_n <= 256
+              mut i: i64 = 0
+              while i < raw_n
+                out.push ((ffi.read_u8 buf i) as u8)
+                i += 1
+    ffi.free buf
+  out
+
+def _vgm_platforms_cached dp:String ext:String -> Array[String]
+  init_thread_caches
+  has_mtx = not G_VGM_PLAT_MTX.is_empty
+  if has_mtx
+    _ = G_VGM_PLAT_MTX[0].lock
+    if G_VGM_PLAT_CACHE.contains dp
+      cached = G_VGM_PLAT_CACHE[dp]
+      G_VGM_PLAT_MTX[0].unlock
+      return cached
+    G_VGM_PLAT_MTX[0].unlock
+
+  mut plats: Array[String] = []
+  if (ext == "vgm" or ext == "vgz") and (fs.path_exists dp)
+    hdr = _read_vgm_header dp
+    vp = _vgm_header_platforms hdr
+    if not vp.is_empty
+      plats = vp
+  if plats.is_empty
+    plats = ["Sega - Mega Drive - Genesis", "Sega - Master System - Mark III", "Sega - Game Gear"]
+
+  if has_mtx and not dp.is_empty
+    _ = G_VGM_PLAT_MTX[0].lock
+    if G_VGM_PLAT_CACHE.length > 4096
+      G_VGM_PLAT_CACHE = Dict.new
+    G_VGM_PLAT_CACHE[dp] = plats
+    G_VGM_PLAT_MTX[0].unlock
+  plats
+
 def game_platforms track_path:String -> Array[String]
   mut ext = _entry_ext_lower track_path
   if ext.is_empty
@@ -1950,12 +2856,7 @@ def game_platforms track_path:String -> Array[String]
     return ["Microsoft - MSX", "Microsoft - MSX2"]
   if ext == "vgm" or ext == "vgz" or ext == "gym"
     dp = _disk_path track_path
-    if ext == "vgm" and (fs.path_exists dp)
-      hdr = _read_bytes_or_empty dp
-      vp = _vgm_header_platforms hdr
-      if not vp.is_empty
-        return vp
-    return ["Sega - Mega Drive - Genesis", "Sega - Master System - Mark III", "Sega - Game Gear"]
+    return _vgm_platforms_cached dp ext
   mut empty: Array[String] = []
   empty
 
@@ -2029,6 +2930,16 @@ def _roman_to_num w:String -> String
     return "14"
   if w == "xv"
     return "15"
+  if w == "xvi"
+    return "16"
+  if w == "xvii"
+    return "17"
+  if w == "xviii"
+    return "18"
+  if w == "xix"
+    return "19"
+  if w == "xx"
+    return "20"
   w
 
 def game_title_words title:String -> String
@@ -2090,20 +3001,37 @@ def _significant_words s:String -> Array[String]
       out.push w
   out
 
-def _box_art_rank name:String -> i64
+def _box_art_rank name:String wanted_word_count:i64=0 -> i64
   low = name.to_ascii_lower
   mut score: i64 = 0
   if (low.contains "[b") or (low.contains "[h") or (low.contains "(beta") or (low.contains "(proto") or (low.contains "(hack") or (low.contains "bootleg")
-    score += 100000
+    score += 100000000
   if not ((low.contains "(usa") or (low.contains "(world"))
-    score += 10000
-  score + name.length
+    score += 10000000
+  ## Part tie-breaker ("Part 1" before "Part 2"), matching Rust Kog
+  mut part: i64 = 0
+  nwords = str_split (game_title_words name) " "
+  mut wi = wanted_word_count
+  while wi < nwords.length
+    w = nwords[wi]
+    if not w.is_empty
+      if let Some(pv) = string.try_parse_i64 w
+        if pv >= 0
+          part = if pv > 999 then 999 else pv
+          break
+    wi += 1
+  nlen = if name.length > 9999 then 9999 else name.length
+  score + part * 10000 + nlen
 
 def box_art_matches game:String names:Array[String] max_n:i64=8 -> Array[String]
   wanted = game_title_words (album_lookup_name game)
   if wanted.is_empty
     mut empty: Array[String] = []
     return empty
+  mut wanted_wc: i64 = 0
+  for ww in str_split wanted " "
+    if not ww.is_empty
+      wanted_wc += 1
   mut exact: Array[String] = []
   mut main_t: Array[String] = []
   mut close_names: Array[String] = []
@@ -2149,7 +3077,7 @@ def box_art_matches game:String names:Array[String] max_n:i64=8 -> Array[String]
     mut best = i
     mut j = i + 1
     while j < exact.length
-      if (_box_art_rank exact[j]) < (_box_art_rank exact[best])
+      if (_box_art_rank exact[j] wanted_wc) < (_box_art_rank exact[best] wanted_wc)
         best = j
       j += 1
     if best != i
@@ -2165,7 +3093,7 @@ def box_art_matches game:String names:Array[String] max_n:i64=8 -> Array[String]
     mut best = i
     mut j = i + 1
     while j < main_t.length
-      if (_box_art_rank main_t[j]) < (_box_art_rank main_t[best])
+      if (_box_art_rank main_t[j] wanted_wc) < (_box_art_rank main_t[best] wanted_wc)
         best = j
       j += 1
     if best != i
@@ -2181,7 +3109,7 @@ def box_art_matches game:String names:Array[String] max_n:i64=8 -> Array[String]
     mut best = i
     mut j = i + 1
     while j < close_names.length
-      if close_scores[j] > close_scores[best] or (close_scores[j] == close_scores[best] and (_box_art_rank close_names[j]) < (_box_art_rank close_names[best]))
+      if close_scores[j] > close_scores[best] or (close_scores[j] == close_scores[best] and (_box_art_rank close_names[j] wanted_wc) < (_box_art_rank close_names[best] wanted_wc))
         best = j
       j += 1
     if best != i
@@ -2224,6 +3152,28 @@ def titles_match query_artist:String query_album:String cand_title:String cand_a
 def album_title_exact query_album:String cand_title:String -> bool
   alb = _normalize_alnum query_album
   alb.length >= 8 and alb == (_normalize_alnum cand_title)
+
+## Exact-title MusicBrainz release variants are safe for empty-artist fallback iff
+## either there is a single exact-title match or ALL exact-title matches share the same album artist.
+pub def consistent_exact_releases releases:Array[(String, String, String)] album:String -> bool
+  mut exact_artists: Array[String] = []
+  for r in releases
+    if album_title_exact album r.0
+      exact_artists.push r.1.trim
+  if exact_artists.is_empty
+    return false
+  if exact_artists.length == 1
+    return true
+  first = exact_artists[0]
+  if first.is_empty
+    return false
+  norm_first = _normalize_alnum first
+  if norm_first.is_empty
+    return false
+  for a in exact_artists
+    if (_normalize_alnum a) != norm_first
+      return false
+  true
 
 def _query_text artist:String album:String -> String
   a = artist.trim
@@ -2326,7 +3276,10 @@ def parse_ddg_images raw_json:String -> Array[(String, String)]
       out.push (tit, prox)
   out
 
-## ── Native libcurl HTTP Fetch Helpers (Thread-Safe, Off UI Thread) ──
+## ── Native libcurl HTTP Fetch Helpers (Thread-Safe, Off UI Thread, 429/5xx Retry) ──
+
+def _is_retryable_http_status st:i64 -> bool
+  st == 429 or st == 500 or st == 502 or st == 503 or st == 504
 
 def fetch_url_bytes url:String max_bytes:i64=MAX_COVER_BYTES timeout_ms:i64=12000 -> Array[u8]
   mut empty: Array[u8] = []
@@ -2338,7 +3291,10 @@ def fetch_url_bytes url:String max_bytes:i64=MAX_COVER_BYTES timeout_ms:i64=1200
   opts.http_status_as_error = false
   mut empty_body: Array[u8] = []
   mut hdrs: Array[String] = ["Accept: application/json, image/*, */*;q=0.8"]
-  resp = http_client.request_bytes "GET" url empty_body hdrs opts
+  mut resp = http_client.request_bytes "GET" url empty_body hdrs opts
+  if _is_retryable_http_status resp.status
+    sync.sleep_ms 1200
+    resp = http_client.request_bytes "GET" url empty_body hdrs opts
   if resp.status < 200 or resp.status >= 300
     return empty
   if resp.body_bytes.is_empty or resp.body_bytes.length > max_bytes
@@ -2354,24 +3310,96 @@ def fetch_url_text url:String max_bytes:i64=MAX_SEARCH_BYTES timeout_ms:i64=1000
   opts.http_status_as_error = false
   mut empty_body: Array[u8] = []
   mut hdrs: Array[String] = ["Accept: application/json, text/html, */*;q=0.8"]
-  resp = http_client.request_bytes "GET" url empty_body hdrs opts
+  mut resp = http_client.request_bytes "GET" url empty_body hdrs opts
+  if _is_retryable_http_status resp.status
+    sync.sleep_ms 1200
+    resp = http_client.request_bytes "GET" url empty_body hdrs opts
   if resp.status < 200 or resp.status >= 300
     return ""
   if resp.body.is_empty or resp.body.length > max_bytes
     return ""
   resp.body
 
-def _try_fetch_and_store url:String covers_dir:String key:String album_key:String -> String
-  bs = fetch_url_bytes url MAX_COVER_BYTES 12000
-  if bs.is_empty
-    return ""
-  if (sniff_image_kind_u8 bs).is_empty
-    return ""
+## Shared MusicBrainz 1 req / 1.1s rate limiter (sleeps ONLY remaining portion before the next request, checking cancel).
+def _mb_rate_limit_c cancel_fn:(fn () -> bool) -> bool
+  init_thread_caches
+  has_mtx = not G_MB_THROTTLE_MTX.is_empty
+  if has_mtx
+    _ = G_MB_THROTTLE_MTX[0].lock
+  if cancel_fn ()
+    if has_mtx
+      G_MB_THROTTLE_MTX[0].unlock
+    return false
+  if G_LAST_MB_MS > 0
+    mut wait_ms = 1100 - (os_monotonic_ms - G_LAST_MB_MS)
+    while wait_ms > 0
+      if cancel_fn ()
+        if has_mtx
+          G_MB_THROTTLE_MTX[0].unlock
+        return false
+      sl = if wait_ms > 50 then 50 else wait_ms
+      sync.sleep_ms sl
+      wait_ms = 1100 - (os_monotonic_ms - G_LAST_MB_MS)
+  G_LAST_MB_MS = os_monotonic_ms
+  if has_mtx
+    G_MB_THROTTLE_MTX[0].unlock
+  true
+
+def _mb_rate_limit -> ()
+  never_cancel = fn () -> bool
+    false
+  _ = _mb_rate_limit_c never_cancel
+
+## In-process cached Libretro platform box-art index (`Named_Boxarts/?F=0` downloaded ONCE per platform per session).
+def _box_art_index_cached plat:String -> Array[String]
+  mut empty: Array[String] = []
+  if plat.is_empty
+    return empty
+  init_thread_caches
+  has_mtx = not G_LIBRETRO_IDX_MTX.is_empty
+  if has_mtx
+    _ = G_LIBRETRO_IDX_MTX[0].lock
+    if G_LIBRETRO_INDEX_CACHE.contains plat
+      cached = G_LIBRETRO_INDEX_CACHE[plat]
+      G_LIBRETRO_IDX_MTX[0].unlock
+      return cached
+    G_LIBRETRO_IDX_MTX[0].unlock
+  html = fetch_url_text (box_art_index_url plat) MAX_BOX_ART_INDEX_BYTES 12000
+  if html.is_empty
+    return empty
+  names = parse_box_art_index html
+  if names.is_empty
+    return empty
+  if has_mtx
+    _ = G_LIBRETRO_IDX_MTX[0].lock
+    G_LIBRETRO_INDEX_CACHE[plat] = names
+    G_LIBRETRO_IDX_MTX[0].unlock
+  names
+
+def _store_bytes_for_keys bs:Array[u8] covers_dir:String key:String album_key:String -> (String, Array[String])
+  mut saved: Array[String] = []
+  if bs.is_empty or (sniff_image_kind_u8 bs).is_empty
+    return ("", saved)
   if _is_rejected_uncached covers_dir bs
-    return ""
+    return ("", saved)
+  mut p_alb = ""
   if not album_key.is_empty and album_key != key
-    _ = store_cache covers_dir album_key bs
-  store_cache covers_dir key bs
+    p_alb = store_cache covers_dir album_key bs
+    if not p_alb.is_empty
+      saved.push p_alb
+  p_key = store_cache covers_dir key bs
+  if not p_key.is_empty
+    saved.push p_key
+  chosen = if not p_key.is_empty then p_key else p_alb
+  (chosen, saved)
+
+def _try_fetch_and_store_ex url:String covers_dir:String key:String album_key:String -> (String, Array[String])
+  bs = fetch_url_bytes url MAX_COVER_BYTES 12000
+  _store_bytes_for_keys bs covers_dir key album_key
+
+def _try_fetch_and_store url:String covers_dir:String key:String album_key:String -> String
+  (p, _) = _try_fetch_and_store_ex url covers_dir key album_key
+  p
 
 def _ddg_search_urls track_path:String artist:String album:String -> Array[String]
   mut urls: Array[String] = []
@@ -2404,92 +3432,177 @@ def _ddg_search_urls track_path:String artist:String album:String -> Array[Strin
     k += 1
   urls
 
-## Online cover art search with progress reporting (`progress_fn source frac`).
+## Probes a batch of Libretro guessed box-art URLs concurrently in parallel, returning the earliest
+## valid non-rejected hit (matching Rust Kog's `BOX_ART_BATCH` scoped thread probes).
+def _probe_libretro_batch urls:Array[String] start_i:i64 end_i:i64 covers_dir:String key:String alb_key:String -> (String, Array[String])
+  mut empty_saved: Array[String] = []
+  cnt = end_i - start_i
+  if cnt <= 0
+    return ("", empty_saved)
+  ch = make_chan[(i64, Array[u8])] (cnt + 2)
+  mut idx = start_i
+  while idx < end_i
+    my_i = idx
+    my_u = urls[idx]
+    _ = spawn fn () -> ()
+      bs = fetch_url_bytes my_u MAX_COVER_BYTES 8000
+      if not bs.is_empty and not (sniff_image_kind_u8 bs).is_empty
+        _ = ch.try_send (my_i, bs)
+      else
+        mut emp: Array[u8] = []
+        _ = ch.try_send (my_i, emp)
+    idx += 1
+  mut res_idx: Array[i64] = []
+  mut res_bs: Array[Array[u8]] = []
+  mut got_cnt: i64 = 0
+  while got_cnt < cnt
+    opt = ch.recv
+    if opt.is_none
+      break
+    pair = opt.unwrap
+    if not pair.1.is_empty
+      res_idx.push pair.0
+      res_bs.push pair.1
+    got_cnt += 1
+  ## Try valid results in ascending original URL index order (earliest region priority wins)
+  mut i: i64 = 0
+  while i < res_idx.length
+    mut best = i
+    mut j = i + 1
+    while j < res_idx.length
+      if res_idx[j] < res_idx[best]
+        best = j
+      j += 1
+    if best != i
+      ti = res_idx[i]
+      res_idx[i] = res_idx[best]
+      res_idx[best] = ti
+      tb = res_bs[i]
+      res_bs[i] = res_bs[best]
+      res_bs[best] = tb
+    (got_p, saved_ps) = _store_bytes_for_keys res_bs[i] covers_dir key alb_key
+    if not got_p.is_empty
+      return (got_p, saved_ps)
+    i += 1
+  ("", empty_saved)
+
+## Online cover art search with progress reporting (`progress_fn source frac`) and cancellation (`cancel_fn`).
 ## Automatically skips any previously rejected cover image hashes and tries the next provider/result.
-def download_cover_online track_path:String artist:String tagged_album:String covers_dir:String progress_fn:(fn (String, f64) -> ()) -> String
+## Returns `(stored_path, all_saved_cache_paths)`.
+def download_cover_online_c track_path:String artist:String tagged_album:String covers_dir:String progress_fn:(fn (String, f64) -> ()) cancel_fn:(fn () -> bool) -> (String, Array[String])
+  mut empty_saved: Array[String] = []
+  if cancel_fn ()
+    return ("", empty_saved)
   lookup_alb = fallback_album track_path tagged_album
   if lookup_alb.is_empty
-    return ""
+    return ("", empty_saved)
   (key, may_dl) = track_cache_key artist tagged_album lookup_alb track_path
   if not may_dl
-    return ""
-  alb_key = if tagged_album.trim.is_empty then "" else (album_cache_key track_path tagged_album)
+    return ("", empty_saved)
+  alb_key = album_cache_key track_path tagged_album
   plats = game_platforms track_path
   is_game = not plats.is_empty
   lkp_name = album_lookup_name lookup_alb
 
-  ## 1. Game music: Libretro thumbnails (direct guessed URLs, then platform directory listing, then DDG box art)
+  ## 1. Game music: Libretro thumbnails (ALL platforms, parallel batches of 8, then cached platform index, then DDG box art)
   if is_game
+    if cancel_fn ()
+      return ("", empty_saved)
     progress_fn "Libretro Box Art" 0.12
     gurls = game_box_art_urls lookup_alb plats
-    mut gi: i64 = 0
-    while gi < gurls.length and gi < 18
-      got = _try_fetch_and_store gurls[gi] covers_dir key alb_key
+    mut bstart: i64 = 0
+    while bstart < gurls.length
+      if cancel_fn ()
+        return ("", empty_saved)
+      bend = math.min_i64 (bstart + BOX_ART_BATCH) gurls.length
+      (got, saved) = _probe_libretro_batch gurls bstart bend covers_dir key alb_key
       if not got.is_empty
-        return got
-      gi += 1
+        return (got, saved)
+      bstart = bend
+    if cancel_fn ()
+      return ("", empty_saved)
     progress_fn "Libretro Box Art" 0.28
     for plat in plats
-      html = fetch_url_text (box_art_index_url plat) MAX_BOX_ART_INDEX_BYTES 12000
-      if not html.is_empty
-        names = parse_box_art_index html
+      if cancel_fn ()
+        return ("", empty_saved)
+      names = _box_art_index_cached plat
+      if not names.is_empty
         matches = box_art_matches lookup_alb names 4
         for nm in matches
-          got = _try_fetch_and_store (box_art_url plat nm) covers_dir key alb_key
+          if cancel_fn ()
+            return ("", empty_saved)
+          (got, saved) = _try_fetch_and_store_ex (box_art_url plat nm) covers_dir key alb_key
           if not got.is_empty
-            return got
+            return (got, saved)
+    if cancel_fn ()
+      return ("", empty_saved)
     progress_fn "Image search" 0.42
     for u in _ddg_search_urls track_path artist lookup_alb
-      got = _try_fetch_and_store u covers_dir key alb_key
+      if cancel_fn ()
+        return ("", empty_saved)
+      (got, saved) = _try_fetch_and_store_ex u covers_dir key alb_key
       if not got.is_empty
-        return got
+        return (got, saved)
 
   ## 2. Deezer album search (try all matching entries so a rejected cover falls through!)
+  if cancel_fn ()
+    return ("", empty_saved)
   progress_fn "Deezer" (if is_game then 0.55 else 0.22)
   dz_txt = fetch_url_text (deezer_search_url artist lkp_name) MAX_SEARCH_BYTES 9000
   if not dz_txt.is_empty
     dz = json.parse dz_txt
     for entry in dz.arr "data"
+      if cancel_fn ()
+        return ("", empty_saved)
       cov = entry.s "cover_xl"
       tit = entry.s "title"
       art_obj = entry.get "artist"
       m_art = art_obj.s "name"
       if not cov.is_empty and (titles_match artist lkp_name tit m_art)
-        got = _try_fetch_and_store cov covers_dir key alb_key
+        (got, saved) = _try_fetch_and_store_ex cov covers_dir key alb_key
         if not got.is_empty
-          return got
+          return (got, saved)
 
   ## 3. Apple Music / iTunes album search (try all matching entries!)
+  if cancel_fn ()
+    return ("", empty_saved)
   progress_fn "Apple Music" (if is_game then 0.70 else 0.45)
   it_txt = fetch_url_text (itunes_search_url artist lkp_name) MAX_SEARCH_BYTES 9000
   if not it_txt.is_empty
     it = json.parse it_txt
     for entry in it.arr "results"
+      if cancel_fn ()
+        return ("", empty_saved)
       raw_u = entry.s "artworkUrl100"
       cov = raw_u.replace "100x100bb" "600x600bb"
       tit = entry.s "collectionName"
       m_art = entry.s "artistName"
       if not cov.is_empty and (titles_match artist lkp_name tit m_art)
-        got = _try_fetch_and_store cov covers_dir key alb_key
+        (got, saved) = _try_fetch_and_store_ex cov covers_dir key alb_key
         if not got.is_empty
-          return got
+          return (got, saved)
 
-  ## 4. MusicBrainz + Cover Art Archive (release-group, then release)
+  ## 4. MusicBrainz + Cover Art Archive (release-group, then release with shared throttle & consistent_exact_releases guard)
+  if cancel_fn ()
+    return ("", empty_saved)
   progress_fn "MusicBrainz" (if is_game then 0.85 else 0.68)
+  if not (_mb_rate_limit_c cancel_fn)
+    return ("", empty_saved)
   mb_rg = fetch_url_text (mb_release_group_url artist lkp_name) MAX_SEARCH_BYTES 10000
   if not mb_rg.is_empty
     rg = json.parse mb_rg
     for entry in rg.arr "release-groups"
+      if cancel_fn ()
+        return ("", empty_saved)
       mbid = entry.s "id"
       tit = entry.s "title"
       ac = entry.arr "artist-credit"
       m_art = if ac.length > 0 then (ac[0].s "name") else ""
       if not mbid.is_empty and (titles_match artist lkp_name tit m_art)
-        got = _try_fetch_and_store (caa_front_url mbid) covers_dir key alb_key
+        (got, saved) = _try_fetch_and_store_ex (caa_front_url mbid) covers_dir key alb_key
         if not got.is_empty
-          return got
+          return (got, saved)
 
-  sync.sleep_ms 1100
   mut mb_artists: Array[String] = []
   if artist.trim.is_empty
     mb_artists.push ""
@@ -2497,31 +3610,78 @@ def download_cover_online track_path:String artist:String tagged_album:String co
     mb_artists.push artist
     mb_artists.push ""
   for qa in mb_artists
+    if not (_mb_rate_limit_c cancel_fn)
+      return ("", empty_saved)
     mb_rel = fetch_url_text (mb_release_url qa lkp_name) MAX_SEARCH_BYTES 10000
     if not mb_rel.is_empty
       rel = json.parse mb_rel
+      mut parsed_rels: Array[(String, String, String)] = []
       for entry in rel.arr "releases"
         mbid = entry.s "id"
         tit = entry.s "title"
         ac = entry.arr "artist-credit"
         m_art = if ac.length > 0 then (ac[0].s "name") else ""
+        parsed_rels.push (tit, m_art, mbid)
+      if qa.is_empty and not (consistent_exact_releases parsed_rels lkp_name)
+        continue
+      for pr in parsed_rels
+        if cancel_fn ()
+          return ("", empty_saved)
+        tit = pr.0
+        m_art = pr.1
+        mbid = pr.2
         ok_m = if qa.is_empty then (album_title_exact lkp_name tit) else (titles_match qa lkp_name tit m_art)
         if ok_m and not mbid.is_empty
-          got = _try_fetch_and_store (caa_release_front_url mbid) covers_dir key alb_key
+          (got, saved) = _try_fetch_and_store_ex (caa_release_front_url mbid) covers_dir key alb_key
           if not got.is_empty
-            return got
-    sync.sleep_ms 1100
+            return (got, saved)
 
   ## 5. Last resort for music albums: DuckDuckGo image search
   if not is_game
+    if cancel_fn ()
+      return ("", empty_saved)
     progress_fn "Image search" 0.88
     for u in _ddg_search_urls track_path artist lookup_alb
-      got = _try_fetch_and_store u covers_dir key alb_key
+      if cancel_fn ()
+        return ("", empty_saved)
+      (got, saved) = _try_fetch_and_store_ex u covers_dir key alb_key
       if not got.is_empty
-        return got
+        return (got, saved)
 
-  record_miss covers_dir key
-  ""
+  if not (cancel_fn ())
+    record_miss covers_dir key
+  ("", empty_saved)
+
+def download_cover_online_ex track_path:String artist:String tagged_album:String covers_dir:String progress_fn:(fn (String, f64) -> ()) -> (String, Array[String])
+  never_cancel = fn () -> bool
+    false
+  download_cover_online_c track_path artist tagged_album covers_dir progress_fn never_cancel
+
+def download_cover_online track_path:String artist:String tagged_album:String covers_dir:String progress_fn:(fn (String, f64) -> ()) -> String
+  (p, _) = download_cover_online_ex track_path artist tagged_album covers_dir progress_fn
+  p
+
+## Background-worker cover art download with cancellation: checks `may_download` and 7-day `.miss` TTL, runs all providers,
+## writes BOTH `album_key` and `track_cache_key` into `covers_dir`, and returns `(stored_path, saved_paths)`.
+def download_cover_for_track_c track_path:String artist:String tagged_album:String covers_dir:String cancel_fn:(fn () -> bool) -> (String, Array[String])
+  mut empty_saved: Array[String] = []
+  if cancel_fn ()
+    return ("", empty_saved)
+  (key, may_dl) = may_download_for_track track_path artist tagged_album
+  if (not may_dl) or (has_recent_miss covers_dir key)
+    return ("", empty_saved)
+  noop = fn (_src:String, _frac:f64) -> ()
+    ()
+  download_cover_online_c track_path artist tagged_album covers_dir noop cancel_fn
+
+def download_cover_for_track_ex track_path:String artist:String tagged_album:String covers_dir:String -> (String, Array[String])
+  never_cancel = fn () -> bool
+    false
+  download_cover_for_track_c track_path artist tagged_album covers_dir never_cancel
+
+def download_cover_for_track track_path:String artist:String tagged_album:String covers_dir:String -> String
+  (p, _) = download_cover_for_track_ex track_path artist tagged_album covers_dir
+  p
 
 def _ddg_candidates kind:String query:String -> Array[CoverCandidate]
   mut out: Array[CoverCandidate] = []
@@ -2550,12 +3710,11 @@ def find_cover_candidates_json track_path:String artist:String album:String -> S
   mut cands: Array[CoverCandidate] = []
   mut seen: Dict[String, bool] = Dict.new
 
-  ## Game candidates: Libretro box art + DDG game box art
+  ## Game candidates: cached Libretro box art index + DDG game box art
   mut game_box_count: i64 = 0
   for plat in plats
-    html = fetch_url_text (box_art_index_url plat) MAX_BOX_ART_INDEX_BYTES 12000
-    if not html.is_empty
-      names = parse_box_art_index html
+    names = _box_art_index_cached plat
+    if not names.is_empty
       matches = box_art_matches lookup_alb names 8
       for nm in matches
         u = box_art_url plat nm

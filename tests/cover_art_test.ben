@@ -1,14 +1,184 @@
-## Unit Tests for Kog Cover Art Rejection, Caching, Game Matching & URL/Candidate Parsing
+## Unit Tests for Kog Cover Art Rejection, Caching, Embedded Extraction, VGZ Detection & Providers
+import base64ct
 import env
+import ffi
 import fs
 import json
 import cover_art
 
 def _sample_jpeg tag:i64 -> Array[u8]
-  [255 as u8, 216 as u8, 255 as u8, 224 as u8, 0 as u8, 16 as u8, tag as u8]
+  [255 as u8, 216 as u8, 255 as u8, 224 as u8, 0 as u8, 16 as u8, 74 as u8, 70 as u8, 73 as u8, 70 as u8, 0 as u8, 1 as u8, tag as u8, 255 as u8, 217 as u8, 0 as u8]
 
 def _sample_png tag:i64 -> Array[u8]
-  [137 as u8, 80 as u8, 78 as u8, 71 as u8, 13 as u8, 10 as u8, 26 as u8, 10 as u8, tag as u8]
+  [137 as u8, 80 as u8, 78 as u8, 71 as u8, 13 as u8, 10 as u8, 26 as u8, 10 as u8, 0 as u8, 0 as u8, 0 as u8, 13 as u8, 73 as u8, 72 as u8, 68 as u8, tag as u8]
+
+def _push_u32_be inout bs:Array[u8] v:i64 -> ()
+  bs.push (((v >> 24) & 255) as u8)
+  bs.push (((v >> 16) & 255) as u8)
+  bs.push (((v >> 8) & 255) as u8)
+  bs.push ((v & 255) as u8)
+
+def _push_u24_be inout bs:Array[u8] v:i64 -> ()
+  bs.push (((v >> 16) & 255) as u8)
+  bs.push (((v >> 8) & 255) as u8)
+  bs.push ((v & 255) as u8)
+
+def _push_u32_le inout bs:Array[u8] v:i64 -> ()
+  bs.push ((v & 255) as u8)
+  bs.push (((v >> 8) & 255) as u8)
+  bs.push (((v >> 16) & 255) as u8)
+  bs.push (((v >> 24) & 255) as u8)
+
+def _push_syncsafe inout bs:Array[u8] v:i64 -> ()
+  bs.push (((v >> 21) & 127) as u8)
+  bs.push (((v >> 14) & 127) as u8)
+  bs.push (((v >> 7) & 127) as u8)
+  bs.push ((v & 127) as u8)
+
+def _push_str inout bs:Array[u8] s:String -> ()
+  mut i: i64 = 0
+  while i < s.length
+    bs.push ((str_byte_at s i) as u8)
+    i += 1
+
+def _push_bytes inout bs:Array[u8] src:Array[u8] -> ()
+  for b in src
+    bs.push b
+
+def _make_flac_picture_block pic_type:i64 mime:String img:Array[u8] -> Array[u8]
+  mut blk: Array[u8] = []
+  _push_u32_be blk pic_type
+  _push_u32_be blk mime.length
+  _push_str blk mime
+  _push_u32_be blk 0
+  _push_u32_be blk 100
+  _push_u32_be blk 100
+  _push_u32_be blk 24
+  _push_u32_be blk 0
+  _push_u32_be blk img.length
+  _push_bytes blk img
+  blk
+
+def _make_apic_frame pic_type:i64 mime:String img:Array[u8] -> Array[u8]
+  mut body: Array[u8] = []
+  body.push (0 as u8)
+  _push_str body mime
+  body.push (0 as u8)
+  body.push (pic_type as u8)
+  body.push (0 as u8)
+  _push_bytes body img
+  mut fr: Array[u8] = []
+  _push_str fr "APIC"
+  _push_u32_be fr body.length
+  fr.push (0 as u8)
+  fr.push (0 as u8)
+  _push_bytes fr body
+  fr
+
+def _make_pic22_frame pic_type:i64 fmt3:String img:Array[u8] -> Array[u8]
+  mut body: Array[u8] = []
+  body.push (0 as u8)
+  _push_str body fmt3
+  body.push (pic_type as u8)
+  body.push (0 as u8)
+  _push_bytes body img
+  mut fr: Array[u8] = []
+  _push_str fr "PIC"
+  _push_u24_be fr body.length
+  _push_bytes fr body
+  fr
+
+def _write_gzip_file path:String data:Array[u8] -> bool
+  mut ok = false
+  unsafe
+    mut zlib = ffi.dlopen "libz.so.1"
+    if zlib == 0
+      zlib = ffi.dlopen "libz.so"
+    if zlib != 0
+      fn_gzo = ffi.dlsym zlib "gzopen"
+      fn_gzw = ffi.dlsym zlib "gzwrite"
+      fn_gzc = ffi.dlsym zlib "gzclose"
+      if fn_gzo != 0 and fn_gzw != 0 and fn_gzc != 0
+        cp = ffi.cstr path
+        cm = ffi.cstr "wb"
+        gz = ffi.call2 fn_gzo cp cm
+        ffi.free cp
+        ffi.free cm
+        if gz != 0
+          buf = ffi.alloc data.length
+          if buf != 0
+            mut i: i64 = 0
+            while i < data.length
+              ffi.write_u8 buf i (data[i] as i64)
+              i += 1
+            w = (ffi.call3 fn_gzw gz buf data.length) & 4294967295
+            ffi.free buf
+            ok = (w == data.length)
+          _ = ffi.call1 fn_gzc gz
+  ok
+
+def _set_file_mtime_sec path:String mtime_sec:i64 -> bool
+  mut ok = false
+  unsafe
+    libc = ffi.dlopen ""
+    fn_utimes = ffi.dlsym libc "utimes"
+    if fn_utimes != 0
+      tv = ffi.alloc 32
+      if tv != 0
+        ffi.write_i64 tv 0 mtime_sec
+        ffi.write_i64 tv 8 0
+        ffi.write_i64 tv 16 mtime_sec
+        ffi.write_i64 tv 24 0
+        cp = ffi.cstr path
+        rc = (ffi.call2 fn_utimes cp tv) & 4294967295
+        ffi.free cp
+        ffi.free tv
+        ok = (rc == 0)
+  ok
+
+def _make_ogg_page payload:Array[u8] seq:i64 hdr_type:i64 -> Array[u8]
+  mut segs: Array[u8] = []
+  mut rem = payload.length
+  while rem >= 255
+    segs.push (255 as u8)
+    rem -= 255
+  segs.push (rem as u8)
+  mut pg: Array[u8] = []
+  _push_str pg "OggS"
+  pg.push (0 as u8)
+  pg.push (hdr_type as u8)
+  mut z: i64 = 0
+  while z < 8
+    pg.push (0 as u8)
+    z += 1
+  _push_u32_le pg 1
+  _push_u32_le pg seq
+  _push_u32_le pg 0
+  pg.push (segs.length as u8)
+  _push_bytes pg segs
+  _push_bytes pg payload
+  pg
+
+def _make_vgm_header clock_off:i64 clock_val:i64 -> Array[u8]
+  mut h: Array[u8] = []
+  mut i: i64 = 0
+  while i < 256
+    h.push (0 as u8)
+    i += 1
+  h[0] = 86 as u8
+  h[1] = 103 as u8
+  h[2] = 109 as u8
+  h[3] = 32 as u8
+  ## version 0x171 (369)
+  h[8] = 113 as u8
+  h[9] = 1 as u8
+  ## data offset at 0x34 = 0xcc (so data_start = 0x100 = 256)
+  h[52] = 204 as u8
+  h[clock_off] = (clock_val & 255) as u8
+  h[clock_off + 1] = ((clock_val >> 8) & 255) as u8
+  h[clock_off + 2] = ((clock_val >> 16) & 255) as u8
+  h[clock_off + 3] = ((clock_val >> 24) & 255) as u8
+  h
 
 test "cover_art sniff, hash, reject, unreject, and store_cache"
   tmp_root = "/tmp/kog_cover_art_unit_test_${os_monotonic_ms}"
@@ -106,3 +276,378 @@ test "url_encode, file_url_to_path, game platforms, and Libretro box art matchin
   ddg_imgs = cover_art.parse_ddg_images "{\"results\":[{\"title\":\"Box\",\"image\":\"https://media.example/a.jpg\"},{\"title\":\"bad\",\"image\":\"javascript:1\"}]}"
   assert_eq ddg_imgs.length 1
   assert (ddg_imgs[0].1.starts_with "https://external-content.duckduckgo.com/iu/?u=")
+
+test "trailing-moov m4a (>2MB mdat before moov/covr) embedded cover extraction"
+  tmp_root = "/tmp/kog_cover_art_m4a_test_${os_monotonic_ms}"
+  covers_dir = "${tmp_root}/covers"
+  _ = fs.mkdir_p covers_dir
+  m4a_path = "${tmp_root}/big_trailing_moov.m4a"
+  png_img = _sample_png 77
+
+  ## Build data -> covr -> ilst -> meta -> udta -> moov
+  mut data_atom: Array[u8] = []
+  _push_u32_be data_atom (16 + png_img.length)
+  _push_str data_atom "data"
+  _push_u32_be data_atom 14
+  _push_u32_be data_atom 0
+  _push_bytes data_atom png_img
+
+  mut covr_atom: Array[u8] = []
+  _push_u32_be covr_atom (8 + data_atom.length)
+  _push_str covr_atom "covr"
+  _push_bytes covr_atom data_atom
+
+  mut moov_box: Array[u8] = []
+  _push_u32_be moov_box (8 + covr_atom.length)
+  _push_str moov_box "moov"
+  _push_bytes moov_box covr_atom
+
+  ## Write ftyp (16B) + mdat (2.5 MB = 2621440B > 2MB cap!) + trailing moov via C stdio
+  mdat_payload: i64 = 2621440
+  mdat_total: i64 = 8 + mdat_payload
+  mut ok_w = false
+  unsafe
+    libc = ffi.dlopen ""
+    fn_fopen = ffi.dlsym libc "fopen"
+    fn_fwrite = ffi.dlsym libc "fwrite"
+    fn_fclose = ffi.dlsym libc "fclose"
+    cp = ffi.cstr m4a_path
+    cm = ffi.cstr "wb"
+    fp = ffi.call2 fn_fopen cp cm
+    ffi.free cp
+    ffi.free cm
+    if fp != 0
+      ## ftyp box (16 bytes)
+      mut ftyp: Array[u8] = []
+      _push_u32_be ftyp 16
+      _push_str ftyp "ftyp"
+      _push_str ftyp "M4A "
+      _push_u32_be ftyp 0
+      hbuf = ffi.alloc 24
+      mut i: i64 = 0
+      while i < 16
+        ffi.write_u8 hbuf i (ftyp[i] as i64)
+        i += 1
+      _ = ffi.call4 fn_fwrite hbuf 1 16 fp
+      ## mdat box header (8 bytes)
+      ffi.write_u8 hbuf 0 ((mdat_total >> 24) & 255)
+      ffi.write_u8 hbuf 1 ((mdat_total >> 16) & 255)
+      ffi.write_u8 hbuf 2 ((mdat_total >> 8) & 255)
+      ffi.write_u8 hbuf 3 (mdat_total & 255)
+      ffi.write_u8 hbuf 4 109
+      ffi.write_u8 hbuf 5 100
+      ffi.write_u8 hbuf 6 97
+      ffi.write_u8 hbuf 7 116
+      _ = ffi.call4 fn_fwrite hbuf 1 8 fp
+      ffi.free hbuf
+      ## 2.5 MB zeroed mdat payload in 64KB chunks
+      zbuf = ffi.alloc 65536
+      ffi.memset zbuf 0 65536
+      mut rem = mdat_payload
+      while rem > 0
+        chunk = if rem > 65536 then 65536 else rem
+        _ = ffi.call4 fn_fwrite zbuf 1 chunk fp
+        rem -= chunk
+      ffi.free zbuf
+      ## trailing moov box
+      mbuf = ffi.alloc moov_box.length
+      i = 0
+      while i < moov_box.length
+        ffi.write_u8 mbuf i (moov_box[i] as i64)
+        i += 1
+      _ = ffi.call4 fn_fwrite mbuf 1 moov_box.length fp
+      ffi.free mbuf
+      _ = ffi.call1 fn_fclose fp
+      ok_w = true
+  assert ok_w
+  assert ((fs.file_size m4a_path) > 2500000)
+
+  extracted = cover_art.extract_embedded_cover m4a_path covers_dir "m4a_trailing"
+  assert (not extracted.is_empty)
+  assert (extracted.ends_with ".png")
+  assert (fs.path_exists extracted)
+  match fs.read_bytes extracted
+    Ok got_bs ->
+      assert_eq got_bs.length png_img.length
+      assert_eq (got_bs[15] as i64) 77
+    Err _ ->
+      assert false
+
+  _ = fs.remove_dir_all tmp_root
+
+test "ogg/opus METADATA_BLOCK_PICTURE base64 embedded cover extraction"
+  tmp_root = "/tmp/kog_cover_art_ogg_test_${os_monotonic_ms}"
+  covers_dir = "${tmp_root}/covers"
+  _ = fs.mkdir_p covers_dir
+  opus_path = "${tmp_root}/track.opus"
+  back_jpg = _sample_jpeg 11
+  front_png = _sample_png 88
+
+  b64_back = base64ct.Base64.encode_string (_make_flac_picture_block 4 "image/jpeg" back_jpg)
+  b64_front = base64ct.Base64.encode_string (_make_flac_picture_block 3 "image/png" front_png)
+  c1 = "METADATA_BLOCK_PICTURE=${b64_back}"
+  c2 = "metadata_block_picture=${b64_front}"
+
+  ## Packet 0: OpusHead
+  mut head_pkt: Array[u8] = []
+  _push_str head_pkt "OpusHead"
+  head_pkt.push (1 as u8)
+  head_pkt.push (2 as u8)
+
+  ## Packet 1: OpusTags with Back cover first, Front cover second (must prefer CoverFront!)
+  mut tags_pkt: Array[u8] = []
+  _push_str tags_pkt "OpusTags"
+  _push_u32_le tags_pkt 3
+  _push_str tags_pkt "kog"
+  _push_u32_le tags_pkt 2
+  _push_u32_le tags_pkt c1.length
+  _push_str tags_pkt c1
+  _push_u32_le tags_pkt c2.length
+  _push_str tags_pkt c2
+
+  mut stream: Array[u8] = []
+  _push_bytes stream (_make_ogg_page head_pkt 0 2)
+  _push_bytes stream (_make_ogg_page tags_pkt 1 0)
+  _ = fs.write_bytes opus_path stream
+
+  extracted = cover_art.extract_embedded_cover opus_path covers_dir "opus_front"
+  assert (not extracted.is_empty)
+  assert (extracted.ends_with ".png")
+  match fs.read_bytes extracted
+    Ok got_bs ->
+      assert_eq (got_bs[15] as i64) 88
+    Err _ ->
+      assert false
+
+  _ = fs.remove_dir_all tmp_root
+
+test "ID3v2.3 CoverFront preferred over CoverBack, extended header, ID3v2.2 PIC, and WAV ID3 chunk"
+  tmp_root = "/tmp/kog_cover_art_id3_test_${os_monotonic_ms}"
+  covers_dir = "${tmp_root}/covers"
+  _ = fs.mkdir_p covers_dir
+
+  ## 1. ID3v2.3 with extended header (flags=0x40), CoverBack (type 4) BEFORE CoverFront (type 3)
+  back_jpg = _sample_jpeg 21
+  front_png = _sample_png 33
+  f_back = _make_apic_frame 4 "image/jpeg" back_jpg
+  f_front = _make_apic_frame 3 "image/png" front_png
+  mut ext_hdr: Array[u8] = []
+  _push_u32_be ext_hdr 6
+  mut zi: i64 = 0
+  while zi < 6
+    ext_hdr.push (0 as u8)
+    zi += 1
+  body_len = ext_hdr.length + f_back.length + f_front.length
+  mut mp3_v23: Array[u8] = []
+  _push_str mp3_v23 "ID3"
+  mp3_v23.push (3 as u8)
+  mp3_v23.push (0 as u8)
+  mp3_v23.push (64 as u8)
+  _push_syncsafe mp3_v23 body_len
+  _push_bytes mp3_v23 ext_hdr
+  _push_bytes mp3_v23 f_back
+  _push_bytes mp3_v23 f_front
+  p_v23 = "${tmp_root}/v23_ext.mp3"
+  _ = fs.write_bytes p_v23 mp3_v23
+
+  ex23 = cover_art.extract_embedded_cover p_v23 covers_dir "id3_v23_front"
+  assert (ex23.ends_with ".png")
+  match fs.read_bytes ex23
+    Ok bs ->
+      assert_eq (bs[15] as i64) 33
+    Err _ ->
+      assert false
+
+  ## 2. ID3v2.2 PIC (3-byte frame ID + 3-byte BE size)
+  pic_jpg = _sample_jpeg 55
+  f_pic = _make_pic22_frame 3 "JPG" pic_jpg
+  mut mp3_v22: Array[u8] = []
+  _push_str mp3_v22 "ID3"
+  mp3_v22.push (2 as u8)
+  mp3_v22.push (0 as u8)
+  mp3_v22.push (0 as u8)
+  _push_syncsafe mp3_v22 f_pic.length
+  _push_bytes mp3_v22 f_pic
+  p_v22 = "${tmp_root}/v22_pic.mp3"
+  _ = fs.write_bytes p_v22 mp3_v22
+
+  ex22 = cover_art.extract_embedded_cover p_v22 covers_dir "id3_v22_pic"
+  assert (ex22.ends_with ".jpg")
+  match fs.read_bytes ex22
+    Ok bs ->
+      assert_eq (bs[12] as i64) 55
+    Err _ ->
+      assert false
+
+  ## 3. WAV RIFF with trailing `id3 ` chunk
+  mut wav: Array[u8] = []
+  _push_str wav "RIFF"
+  _push_u32_le wav (4 + 8 + 16 + 8 + mp3_v23.length)
+  _push_str wav "WAVE"
+  _push_str wav "data"
+  _push_u32_le wav 16
+  zi = 0
+  while zi < 16
+    wav.push (0 as u8)
+    zi += 1
+  _push_str wav "id3 "
+  _push_u32_le wav mp3_v23.length
+  _push_bytes wav mp3_v23
+  p_wav = "${tmp_root}/tagged.wav"
+  _ = fs.write_bytes p_wav wav
+
+  ex_wav = cover_art.extract_embedded_cover p_wav covers_dir "wav_id3"
+  assert (ex_wav.ends_with ".png")
+  match fs.read_bytes ex_wav
+    Ok bs ->
+      assert_eq (bs[15] as i64) 33
+    Err _ ->
+      assert false
+
+  _ = fs.remove_dir_all tmp_root
+
+test "vgz gzipped VGM chip clock platform detection (NES APU, GB DMG, PC Engine)"
+  tmp_root = "/tmp/kog_cover_art_vgz_test_${os_monotonic_ms}"
+  _ = fs.mkdir_p tmp_root
+  nes_vgz = "${tmp_root}/nes_track.vgz"
+  gb_vgz = "${tmp_root}/gb_track.vgz"
+  pce_vgz = "${tmp_root}/pce_track.vgz"
+
+  assert (_write_gzip_file nes_vgz (_make_vgm_header 132 1789772))
+  assert (_write_gzip_file gb_vgz (_make_vgm_header 128 4194304))
+  assert (_write_gzip_file pce_vgz (_make_vgm_header 164 3579545))
+
+  p_nes = cover_art.game_platforms nes_vgz
+  assert (p_nes.length >= 1)
+  assert_eq p_nes[0] "Nintendo - Nintendo Entertainment System"
+
+  p_gb = cover_art.game_platforms gb_vgz
+  assert (p_gb.length >= 1)
+  assert_eq p_gb[0] "Nintendo - Game Boy"
+
+  p_pce = cover_art.game_platforms pce_vgz
+  assert (p_pce.length >= 1)
+  assert_eq p_pce[0] "NEC - PC Engine - TurboGrafx 16"
+
+  _ = fs.remove_dir_all tmp_root
+
+test "corrupt 0-byte front.jpg falls through to valid cover.png, and embedded art beats sibling art"
+  tmp_root = "/tmp/kog_cover_art_prec_test_${os_monotonic_ms}"
+  covers_dir = "${tmp_root}/cache/kog/covers"
+  alb1 = "${tmp_root}/music/FallbackTest"
+  alb2 = "${tmp_root}/music/EmbeddedWins"
+  _ = fs.mkdir_p covers_dir
+  _ = fs.mkdir_p alb1
+  _ = fs.mkdir_p alb2
+
+  env.set_env "XDG_CACHE_HOME" "${tmp_root}/cache"
+  env.set_env "KOG_DATA_DIR" "${tmp_root}/data"
+  cover_art.reset_caches
+
+  ## 1. Corrupt 0-byte front.jpg must fall through to valid cover.png
+  _ = fs.write_text "${alb1}/front.jpg" ""
+  valid_png = _sample_png 61
+  _ = fs.write_bytes "${alb1}/cover.png" valid_png
+  t1 = "${alb1}/01.flac"
+  _ = fs.write_text t1 ""
+  got1 = cover_art.resolve_cover_path t1 "Artist" "FallbackTest" true
+  assert_eq got1 "${alb1}/cover.png"
+
+  ## 2. Embedded art must take precedence over sibling folder art!
+  sib_jpg = _sample_jpeg 12
+  _ = fs.write_bytes "${alb2}/front.jpg" sib_jpg
+  emb_png = _sample_png 99
+  f_front = _make_apic_frame 3 "image/png" emb_png
+  mut mp3_emb: Array[u8] = []
+  _push_str mp3_emb "ID3"
+  mp3_emb.push (3 as u8)
+  mp3_emb.push (0 as u8)
+  mp3_emb.push (0 as u8)
+  _push_syncsafe mp3_emb f_front.length
+  _push_bytes mp3_emb f_front
+  t2 = "${alb2}/01.mp3"
+  _ = fs.write_bytes t2 mp3_emb
+
+  cover_art.invalidate_mem_caches
+  got2 = cover_art.resolve_cover_path t2 "Artist" "EmbeddedWins" true
+  assert (not got2.is_empty)
+  assert (got2.ends_with ".png")
+  assert (got2 != "${alb2}/front.jpg")
+  match fs.read_bytes got2
+    Ok bs ->
+      assert_eq (bs[15] as i64) 99
+    Err _ ->
+      assert false
+
+  _ = fs.remove_dir_all tmp_root
+
+test "7-day .miss TTL expires old misses while fresh misses block retry"
+  tmp_root = "/tmp/kog_cover_art_miss_ttl_${os_monotonic_ms}"
+  covers_dir = "${tmp_root}/covers"
+  _ = fs.mkdir_p covers_dir
+
+  cover_art.record_miss covers_dir "fresh-key"
+  assert (cover_art.has_recent_miss covers_dir "fresh-key")
+
+  cover_art.record_miss covers_dir "old-key"
+  old_miss_p = "${covers_dir}/old-key.miss"
+  eight_days_ago = time_unix_secs - (8 * 86400)
+  assert (_set_file_mtime_sec old_miss_p eight_days_ago)
+  assert (not (cover_art.has_recent_miss covers_dir "old-key"))
+
+  _ = fs.remove_dir_all tmp_root
+
+test "consistent_exact_releases guard, multi-artist OST sharing, untagged cache parity & Roman XX/part rank"
+  ## 1. consistent_exact_releases guard on MusicBrainz empty-artist fallback
+  same_artist = [
+    ("Chrono Trigger Original Sound Version", "Yasunori Mitsuda", "mbid-1"),
+    ("Chrono Trigger Original Sound Version", "Yasunori Mitsuda", "mbid-2")
+  ]
+  assert (cover_art.consistent_exact_releases same_artist "Chrono Trigger Original Sound Version")
+
+  ambiguous_artists = [
+    ("Greatest Hits Collection", "Artist Alpha", "mbid-1"),
+    ("Greatest Hits Collection", "Artist Beta", "mbid-2")
+  ]
+  assert (not (cover_art.consistent_exact_releases ambiguous_artists "Greatest Hits Collection"))
+
+  single_exact = [
+    ("Super Metroid Sound in Action", "Kenji Yamamoto", "mbid-1"),
+    ("Super Metroid Arranged", "Other Artist", "mbid-2")
+  ]
+  assert (cover_art.consistent_exact_releases single_exact "Super Metroid Sound in Action")
+
+  ## 2. Roman numerals up to XX (20) & part tie-breaker
+  assert_eq (cover_art.game_title_words "Final Fantasy XVI") "final fantasy 16"
+  assert_eq (cover_art.game_title_words "King of Fighters XX") "king of fighters 20"
+  part_matches = cover_art.box_art_matches "Shining Force" ["Shining Force Part 2 (USA)", "Shining Force Part 1 (USA)"] 4
+  assert_eq part_matches.length 2
+  assert_eq part_matches[0] "Shining Force Part 1 (USA)"
+
+  ## 3. Multi-artist OST secondary album_key sharing + untagged Rust cache-key parity
+  tmp_root = "/tmp/kog_cover_art_ost_parity_${os_monotonic_ms}"
+  covers_dir = "${tmp_root}/cache/kog/covers"
+  ost_dir = "${tmp_root}/music/Chrono Trigger"
+  _ = fs.mkdir_p covers_dir
+  _ = fs.mkdir_p ost_dir
+  env.set_env "XDG_CACHE_HOME" "${tmp_root}/cache"
+  env.set_env "KOG_DATA_DIR" "${tmp_root}/data"
+  cover_art.reset_caches
+
+  ## Store cover under Rust's untagged album key `album\0{dir}\0` (empty album tag)
+  untagged_key = cover_art.album_cache_key "${ost_dir}/01.flac" ""
+  stored = cover_art.store_cache covers_dir untagged_key (_sample_png 44)
+  assert (not stored.is_empty)
+  cover_art.index_register_file stored
+
+  ## Even if library.ben fabricated album="Chrono Trigger" & artist="Chrono Trigger", resolve_cached_cover_fast hits!
+  (fast_p, _) = cover_art.resolve_cached_cover_fast "${ost_dir}/01.flac" "Chrono Trigger" "Chrono Trigger"
+  assert_eq fast_p stored
+
+  ## Multi-artist OST sharing in G_ALBUM_ART_CACHE: Track 1 resolves -> Track 2 (different composer) hits immediately!
+  cover_art.record_cover_url "${ost_dir}/01.flac" "Yasunori Mitsuda" "Chrono Trigger" (cover_art.path_to_file_url stored)
+  t2_known = cover_art.lookup_known_cover_url "${ost_dir}/02.flac" "Nobuo Uematsu" "Chrono Trigger"
+  assert (t2_known.is_some)
+  assert_eq t2_known.unwrap (cover_art.path_to_file_url stored)
+
+  _ = fs.remove_dir_all tmp_root
