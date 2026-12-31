@@ -1507,6 +1507,7 @@ static mut G_MPV_FREE: i64 = 0
 static mut G_MPV_DESTROY: i64 = 0
 static mut G_MPV_STARTED_PLAY: bool = false
 static mut G_MPV_LOAD_MS: i64 = 0
+static mut G_MPV_AO_RELEASED: bool = false
 
 def _mpv_ensure_open -> bool
   if G_MPV_CTX != 0
@@ -1538,6 +1539,8 @@ def _mpv_ensure_open -> bool
       _ = ffi.call3 fn_set_opt ctx (ffi.cstr "keep-open") (ffi.cstr "no")
       _ = ffi.call3 fn_set_opt ctx (ffi.cstr "terminal") (ffi.cstr "no")
       _ = ffi.call3 fn_set_opt ctx (ffi.cstr "idle") (ffi.cstr "yes")
+      _ = ffi.call3 fn_set_opt ctx (ffi.cstr "audio-client-name") (ffi.cstr "Kog")
+      _ = ffi.call3 fn_set_opt ctx (ffi.cstr "ao") (ffi.cstr "pipewire,pulse,alsa")
     if (ffi.call1 fn_init ctx) != 0
       _ = ffi.call1 fn_destroy ctx
       return false
@@ -1556,6 +1559,10 @@ def mpv_load_file file_path:String pos_sec:i64 vol_pct:i64 muted:bool eq_enabled
   if not (_mpv_ensure_open ())
     return false
   unsafe
+    if G_MPV_AO_RELEASED
+      if G_MPV_SET_PROP != 0
+        _ = ffi.call3 G_MPV_SET_PROP G_MPV_CTX (ffi.cstr "ao") (ffi.cstr "pipewire,pulse,alsa")
+      G_MPV_AO_RELEASED = false
     if G_MPV_SET_PROP != 0
       _ = ffi.call3 G_MPV_SET_PROP G_MPV_CTX (ffi.cstr "volume") (ffi.cstr "${vol_pct}")
       _ = ffi.call3 G_MPV_SET_PROP G_MPV_CTX (ffi.cstr "mute") (ffi.cstr (if muted then "yes" else "no"))
@@ -1578,8 +1585,21 @@ def mpv_set_pause paused:bool -> bool
   if G_MPV_CTX == 0 or G_MPV_SET_PROP == 0
     return false
   unsafe
-    rc = (ffi.call3 G_MPV_SET_PROP G_MPV_CTX (ffi.cstr "pause") (ffi.cstr (if paused then "yes" else "no"))) & 4294967295
-    return rc == 0
+    if paused
+      rc = (ffi.call3 G_MPV_SET_PROP G_MPV_CTX (ffi.cstr "pause") (ffi.cstr "yes")) & 4294967295
+      _ = ffi.call3 G_MPV_SET_PROP G_MPV_CTX (ffi.cstr "ao") (ffi.cstr "null")
+      if G_MPV_CMD != 0
+        _ = ffi.call2 G_MPV_CMD G_MPV_CTX (ffi.cstr "ao-reload")
+      G_MPV_AO_RELEASED = true
+      return rc == 0
+    else
+      if G_MPV_AO_RELEASED
+        _ = ffi.call3 G_MPV_SET_PROP G_MPV_CTX (ffi.cstr "ao") (ffi.cstr "pipewire,pulse,alsa")
+        if G_MPV_CMD != 0
+          _ = ffi.call2 G_MPV_CMD G_MPV_CTX (ffi.cstr "ao-reload")
+        G_MPV_AO_RELEASED = false
+      rc = (ffi.call3 G_MPV_SET_PROP G_MPV_CTX (ffi.cstr "pause") (ffi.cstr "no")) & 4294967295
+      return rc == 0
 
 def mpv_seek_abs pos_sec:i64 -> bool
   if G_MPV_CTX == 0 or G_MPV_CMD == 0
@@ -1611,6 +1631,10 @@ def mpv_stop -> ()
   G_MPV_STARTED_PLAY = false
   unsafe
     _ = ffi.call2 G_MPV_CMD G_MPV_CTX (ffi.cstr "stop")
+    if G_MPV_AO_RELEASED
+      if G_MPV_SET_PROP != 0
+        _ = ffi.call3 G_MPV_SET_PROP G_MPV_CTX (ffi.cstr "ao") (ffi.cstr "pipewire,pulse,alsa")
+      G_MPV_AO_RELEASED = false
 
 def mpv_shutdown -> ()
   if G_MPV_CTX != 0 and G_MPV_DESTROY != 0
@@ -1618,6 +1642,7 @@ def mpv_shutdown -> ()
       _ = ffi.call1 G_MPV_DESTROY G_MPV_CTX
     G_MPV_CTX = 0
     G_MPV_STARTED_PLAY = false
+    G_MPV_AO_RELEASED = false
 
 def _mpv_get_str prop:String -> String
   if G_MPV_CTX == 0 or G_MPV_GET_PROP == 0

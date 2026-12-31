@@ -11,6 +11,7 @@ import fs
 import json
 import library
 import native_audio
+import process
 import sqlite
 import string
 import ui_controls_basic
@@ -491,11 +492,120 @@ def _test_home_cover_and_workspace_perf -> i64
   _ = fs.remove_tree tmp_root
   fails
 
+def _get_pid -> i64
+  mut pid: i64 = 0
+  unsafe
+    libc = ffi.dlopen ""
+    fn_getpid = ffi.dlsym libc "getpid"
+    if fn_getpid != 0
+      pid = (ffi.call0 fn_getpid) & 4294967295
+  pid
+
+def _find_pactl -> String
+  w = process.which "pactl"
+  if not w.is_empty
+    return w
+  entries = fs.list_dir "/nix/store"
+  for e in entries
+    if (e.index_of "-pulseaudio-") >= 0
+      cand = "/nix/store/${e}/bin/pactl"
+      if fs.path_exists cand
+        return cand
+  ""
+
+def _count_kog_sink_inputs pactl_bin:String pid:i64 -> i64
+  match process.run_cmd pactl_bin ["list", "sink-inputs"]
+    Ok(out) ->
+      if out.trim.is_empty
+        return 0
+      blocks = out.split "Sink Input #"
+      pid_needle = "application.process.id = \"${pid}\""
+      mut cnt: i64 = 0
+      mut bi: i64 = 1
+      while bi < blocks.length
+        blk = blocks[bi]
+        if (blk.index_of "application.name = \"Kog\"") >= 0 and (blk.index_of pid_needle) >= 0
+          cnt += 1
+        bi += 1
+      cnt
+    Err(_) -> -1
+
+def _test_pause_releases_audio_output -> i64
+  print "--- [4] Native Decoder Pause Releases PipeWire/PulseAudio Sink-Input ---"
+  mut fails: i64 = 0
+  pactl_bin = _find_pactl ()
+  if pactl_bin.is_empty
+    print "FAIL: pactl binary not found in PATH or /nix/store"
+    return 1
+  pid = _get_pid ()
+  sf2_vgz = "/mnt/stuff/Music/Chiptune/VGM-2022/Arcade/Street_Fighter_II_-_The_World_Warrior_(CP_System)/01 Title.vgz"
+  if not (fs.path_exists sf2_vgz)
+    print "FAIL: test fixture missing: ${sf2_vgz}"
+    return 1
+
+  eq0: Array[i64] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  ok = native_audio.kog_dec_play sf2_vgz 0 0 true false eq0 0 2 180
+  if not ok
+    print "FAIL: kog_dec_play failed: ${native_audio.kog_dec_last_error ()}"
+    return 1
+
+  _sleep_ms 200
+  pos_play = native_audio.kog_dec_position_ms ()
+  s_play = _count_kog_sink_inputs pactl_bin pid
+  print "  playing: pos=${pos_play}ms kog_sink_inputs=${s_play} (pid=${pid}, pactl=${pactl_bin})"
+  if pos_play <= 50 or s_play < 1
+    print "FAIL: expected active playback and >=1 Kog sink-input while playing (pos=${pos_play}ms sinks=${s_play})"
+    fails += 1
+
+  ## Pause -> must release PipeWire/PulseAudio sink-input completely (0 Kog sink-inputs)
+  _ = native_audio.kog_dec_set_pause true
+  _sleep_ms 150
+  s_paused = _count_kog_sink_inputs pactl_bin pid
+  pos_paused = native_audio.kog_dec_position_ms ()
+  print "  paused:  pos=${pos_paused}ms kog_sink_inputs=${s_paused}"
+  if s_paused != 0
+    print "FAIL: expected 0 Kog sink-inputs while paused, got ${s_paused}"
+    fails += 1
+
+  ## Seek while paused -> must update position WITHOUT reopening sink-input
+  _ = native_audio.kog_dec_seek_ms 4000
+  _sleep_ms 150
+  s_seek_paused = _count_kog_sink_inputs pactl_bin pid
+  pos_seek_paused = native_audio.kog_dec_position_ms ()
+  print "  seek-while-paused(4000ms): pos=${pos_seek_paused}ms kog_sink_inputs=${s_seek_paused}"
+  if s_seek_paused != 0 or pos_seek_paused < 3900 or not (native_audio.kog_dec_is_paused ())
+    print "FAIL: seek while paused reopened audio sink or bad pos (sinks=${s_seek_paused} pos=${pos_seek_paused}ms)"
+    fails += 1
+
+  ## Resume -> must reopen sink-input cleanly and advance from seeked position
+  _ = native_audio.kog_dec_set_pause false
+  _sleep_ms 250
+  s_resumed = _count_kog_sink_inputs pactl_bin pid
+  pos_resumed = native_audio.kog_dec_position_ms ()
+  print "  resumed: pos=${pos_resumed}ms kog_sink_inputs=${s_resumed}"
+  if s_resumed < 1 or pos_resumed <= 4050 or (native_audio.kog_dec_has_error ())
+    print "FAIL: resume failed (sinks=${s_resumed} pos=${pos_resumed}ms err='${native_audio.kog_dec_last_error ()}')"
+    fails += 1
+
+  ## Stop -> must leave 0 Kog sink-inputs
+  native_audio.kog_dec_stop ()
+  _sleep_ms 120
+  s_stopped = _count_kog_sink_inputs pactl_bin pid
+  print "  stopped: kog_sink_inputs=${s_stopped}"
+  if s_stopped != 0
+    print "FAIL: expected 0 Kog sink-inputs after stop, got ${s_stopped}"
+    fails += 1
+
+  if fails == 0
+    print "PASS: native decoder pause/seek-while-paused/resume/stop releases & reopens PipeWire sink-input cleanly"
+  fails
+
 def _run_all -> i64
   print "=== Kog Performance & Channel Inspector Regression Test ==="
   mut failures: i64 = 0
   failures += _test_channel_inspector_wiring ()
   failures += _test_home_cover_and_workspace_perf ()
+  failures += _test_pause_releases_audio_output ()
   if failures == 0
     print "PASS: ALL Kog perf & inspector tests passed!"
     return 0

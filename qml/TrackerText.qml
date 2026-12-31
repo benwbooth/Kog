@@ -1,9 +1,9 @@
 import QtQuick
 
-// Tracker text in the Spleen 6x12 pixel font, drawn at its native size with
-// no smoothing so every glyph stays sharp.
+// Tracker text in a fixed-width monospace font, drawn at its native size with
+// no smoothing so every glyph stays sharp and aligns cleanly to trackerChar.
 Text {
-    font.family: "Spleen 6x12"
+    font.family: "monospace"
     font.pixelSize: 12
     font.hintingPreference: Font.PreferNoHinting
     renderType: Text.NativeRendering

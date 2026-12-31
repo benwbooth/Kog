@@ -51,8 +51,31 @@ ApplicationWindow {
     // Only these change while a bar plays, so other bars are not re-laid out.
     property int mmlCurrent: -1
     property string mmlCurrentHtml: ""
+    property int lastRefreshMode: -1
+    property real lastRefreshPos: -1
+    property string lastRefreshState: ""
+    property string lastRefreshFile: ""
+    property int lastRefreshRev: 0
+    property int _fetchedRev: -1
     function refresh() {
         if (!visible || visibility === Window.Minimized) return
+        const pstate = app.playback_state || "stopped"
+        const isPlaying = pstate === "playing"
+        const curPos = Number(app.position_seconds || 0)
+        const curFile = String(app.current_file || "")
+        if (!isPlaying && !frame.seeking &&
+            lastRefreshState === pstate &&
+            lastRefreshMode === mode &&
+            lastRefreshPos === curPos &&
+            lastRefreshFile === curFile &&
+            _fetchedRev === lastRefreshRev) {
+            return
+        }
+        lastRefreshState = pstate
+        lastRefreshMode = mode
+        lastRefreshPos = curPos
+        lastRefreshFile = curFile
+        _fetchedRev = lastRefreshRev
         if (mode === 3) {
             try {
                 const next = JSON.parse(app.mml_state())
@@ -77,8 +100,9 @@ ApplicationWindow {
             return
         }
         try {
-            const next = JSON.parse(app.channel_snapshot(mode !== 0))
-            const nextRows = mode === 0 ? [] : (next.rows || [])
+            const wantTracker = (mode === 1 || mode === 2)
+            const next = JSON.parse(app.channel_snapshot(wantTracker))
+            const nextRows = wantTracker ? (next.rows || []) : []
             if (!sameRows(rows, nextRows)) rows = nextRows
             frame = next
         } catch (_) { }
@@ -119,6 +143,14 @@ ApplicationWindow {
     // Tracker cells as classic columns: note, instrument, volume, effects.
     // Effects named FX are the tracker's own effect columns; their values
     // stand alone.
+    function isFxField(name) {
+        if (!name || !name.startsWith("FX")) return false
+        for (let i = 2; i < name.length; ++i) {
+            const c = name.charCodeAt(i)
+            if (c < 48 || c > 57) return false
+        }
+        return true
+    }
     function cellParts(row, channel) {
         const cells = (row.cells || []).filter(c => c.channel === channel)
         const first = key => (cells.find(c => c[key]) || {})[key] || ""
@@ -126,7 +158,7 @@ ApplicationWindow {
             cells.map(c => c.notes).filter(v => v).join(" "),
             first("instrument"),
             first("volume"),
-            cells.reduce((all, c) => all.concat(c.effects || []), []).map(f => /^FX\d*$/.test(f.name) ? f.value : f.name + " " + f.value).join(" ")
+            cells.reduce((all, c) => all.concat(c.effects || []), []).map(f => isFxField(f.name) ? f.value : f.name + " " + f.value).join(" ")
         ]
     }
     // Column widths in characters, per channel: they grow to fit what has
@@ -183,7 +215,8 @@ ApplicationWindow {
             fitTracker()
         }
     }
-    onVisibleChanged: if (visible) refresh()
+    onModeChanged: { lastRefreshRev += 1; if (visible) refresh() }
+    onVisibleChanged: if (visible) { lastRefreshRev += 1; refresh() }
     Timer { interval: 33; repeat: true; running: root.visible && root.visibility !== Window.Minimized; onTriggered: root.refresh() }
     Shortcut { sequence: "Escape"; onActivated: root.hide() }
     header: ToolBar {
@@ -219,7 +252,7 @@ ApplicationWindow {
                 objectName: "mmlBarsPerLine"
                 visible: root.mode === 3
                 from: 1; to: 16; value: 4
-                onValueModified: root.app.set_mml_bars_per_line(value)
+                onValueModified: { root.app.set_mml_bars_per_line(value); root.lastRefreshRev += 1; root.refresh() }
             }
             Button {
                 objectName: "mmlCopyButton"
@@ -353,6 +386,20 @@ ApplicationWindow {
             property real clock: 0
             // One band per channel, or one for all, with its key range.
             property var bands: []
+            function sameBands(a, b) {
+                if (a.length !== b.length) return false
+                for (let i = 0; i < a.length; ++i) {
+                    const x = a[i], y = b[i]
+                    if (x.group !== y.group || x.low !== y.low || x.high !== y.high ||
+                        x.top !== y.top || x.height !== y.height || x.row !== y.row) return false
+                    const xn = x.names || [], yn = y.names || []
+                    if (xn.length !== yn.length) return false
+                    for (let j = 0; j < xn.length; ++j) {
+                        if (xn[j][0] !== yn[j][0] || xn[j][1] !== yn[j][1]) return false
+                    }
+                }
+                return true
+            }
             function layout() {
                 const lanes = root.roll.lanes || []
                 const groups = root.rollSeparate ? lanes.map((_, index) => index) : (lanes.length ? [-1] : [])
@@ -371,7 +418,7 @@ ApplicationWindow {
                     return { group: group, low: low, high: high, top: index * band, height: band,
                              row: band / (high - low + 1), names: (group < 0 ? lanes : [lanes[group]]).map(lane => [lane.name, lane.hue]) }
                 })
-                if (JSON.stringify(next) !== JSON.stringify(bands)) {
+                if (!sameBands(bands, next)) {
                     bands = next
                     rollGrid.requestPaint()
                 }
@@ -439,18 +486,31 @@ ApplicationWindow {
                         ctx.clearRect(0, 0, width, height)
                         const roll = root.roll
                         const lanes = roll.lanes || []
+                        const bars = roll.bars || []
+                        const bands = pianoRoll.bands || []
+                        if (!bands.length || !bars.length) return
                         const since = pianoRoll.paintedAt - root.rollSeconds
-                        const x = time => (time - since) * pianoRoll.pixelsPerSecond
-                        for (const band of pianoRoll.bands) {
-                            const y = key => band.top + band.height - (key - band.low + 1) * band.row
-                            for (const bar of roll.bars || []) {
-                                if (bar.end < since || (band.group >= 0 && bar.lane !== band.group)) continue
-                                const lane = lanes[bar.lane]
-                                const start = Math.max(0, x(bar.start))
-                                const end = bar.end >= roll.position - 0.000001 ? roll.position + pianoRoll.lead : bar.end
-                                ctx.fillStyle = Qt.hsla(lane.hue / 360, 0.75, 0.6, 0.45 + 0.55 * Math.min(1, bar.velocity))
-                                ctx.fillRect(start, y(bar.key) + 1, Math.max(2, x(end) - start), Math.max(2, band.row - 2))
-                            }
+                        const pps = pianoRoll.pixelsPerSecond
+                        let combinedBand = null
+                        const bandByLane = {}
+                        for (let bi = 0; bi < bands.length; ++bi) {
+                            const b = bands[bi]
+                            if (b.group < 0) combinedBand = b
+                            else bandByLane[b.group] = b
+                        }
+                        for (let i = 0; i < bars.length; ++i) {
+                            const bar = bars[i]
+                            if (bar.end < since) continue
+                            const band = combinedBand || bandByLane[bar.lane]
+                            if (!band) continue
+                            const lane = lanes[bar.lane]
+                            if (!lane) continue
+                            const start = Math.max(0, (bar.start - since) * pps)
+                            const end = bar.end >= roll.position - 0.000001 ? roll.position + pianoRoll.lead : bar.end
+                            const endX = (end - since) * pps
+                            const barY = band.top + band.height - (bar.key - band.low + 1) * band.row
+                            ctx.fillStyle = Qt.hsla(lane.hue / 360, 0.75, 0.6, 0.45 + 0.55 * Math.min(1, bar.velocity))
+                            ctx.fillRect(start, barY + 1, Math.max(2, endX - start), Math.max(2, band.row - 2))
                         }
                     }
                 }
@@ -694,13 +754,16 @@ ApplicationWindow {
                                                 }
                                                 HoverHandler { id: cellHover }
                                                 ToolTip.visible: cellHover.hovered && cell.parts.some(p => p.length > 0)
-                                                ToolTip.text: root.cellText(trackerRow.row, cell.channelId)
+                                                ToolTip.text: cellHover.hovered ? root.cellText(trackerRow.row, cell.channelId) : ""
                                             }
                                         }
                                     }
                                     TrackerText {
+                                        visible: !!(trackerRow.row.global && trackerRow.row.global.length)
                                         anchors.left: parent.left; anchors.leftMargin: trackerHorizontal.labelWidth + 6
                                         anchors.bottom: parent.bottom; anchors.bottomMargin: 1
+                                        width: Math.max(0, parent.width - trackerHorizontal.labelWidth - 12)
+                                        height: 13
                                         text: root.fields(trackerRow.row.global)
                                         color: "#83d4bb"
                                     }

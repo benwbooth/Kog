@@ -943,9 +943,13 @@ public:
             out += '}';
         }
         out += "],\"bars\":[";
+        double min_end = pos - 10.0;
+        double max_start = pos + 0.5;
+        size_t emitted = 0;
         for (size_t i = 0; i < roll_bars.size(); ++i) {
-            if (i) out += ',';
             const auto &b = roll_bars[i];
+            if (b.end < min_end || b.start > max_start) continue;
+            if (emitted++) out += ',';
             out += "{\"lane\":";
             out += std::to_string(b.lane);
             out += ",\"key\":";
@@ -5038,8 +5042,16 @@ int32_t kog_dec_play(const char *path,
 
     /* Transfer ownership of dec + pa to dedicated playback pthread */
     DecoderBase *raw_dec = dec.release();
-    g_eng.play_thread = std::thread([raw_dec, pa, sr, start_frame]() {
+    g_eng.play_thread = std::thread([raw_dec, pa_init = pa, ss, battr, sr, start_frame]() mutable {
         std::unique_ptr<DecoderBase> decoder(raw_dec);
+        void *pa = pa_init;
+        auto open_pa = [&ss, &battr](int *err_out) -> void * {
+            int err = 0;
+            void *s = g_pulse.simple_new(nullptr, "Kog", 1 /* PA_STREAM_PLAYBACK */, nullptr,
+                                         "Kog Audio", &ss, nullptr, &battr, &err);
+            if (err_out) *err_out = err;
+            return s;
+        };
         EqProcessor eq;
         WaveformAnalyzer wf_analyzer;
         wf_analyzer.init(sr);
@@ -5050,9 +5062,11 @@ int32_t kog_dec_play(const char *path,
         uint64_t played_frames = start_frame;
 
         constexpr size_t kChunkFrames = 512; /* ~11.6ms at 44.1kHz -> ultra-responsive volume/pause/seek */
+        constexpr size_t kResumeFadeFrames = 256; /* ~5.3-5.8ms linear ramp after reopening sink to avoid click/pop */
         std::vector<float> fbuf(kChunkFrames * 2);
         std::vector<int16_t> sbuf(kChunkFrames * 2);
         bool was_paused = false;
+        size_t fade_in_pos = kResumeFadeFrames;
 
         while (!g_eng.stop_req.load(std::memory_order_acquire)) {
             /* Handle live seek */
@@ -5065,7 +5079,7 @@ int32_t kog_dec_play(const char *path,
                     wf_analyzer.reset();
                     g_eng.clear_vis();
                     g_insp.on_seek(static_cast<double>(tf) / static_cast<double>(sr));
-                    if (g_pulse.simple_flush) {
+                    if (pa && g_pulse.simple_flush) {
                         int fe = 0;
                         g_pulse.simple_flush(pa, &fe);
                     }
@@ -5074,14 +5088,18 @@ int32_t kog_dec_play(const char *path,
                 }
             }
 
-            /* Handle live pause */
+            /* Handle live pause: fully disconnect PipeWire/PulseAudio stream so output device is released */
             if (g_eng.paused.load(std::memory_order_acquire)) {
                 if (!was_paused) {
                     wf_analyzer.reset();
                     g_eng.clear_vis();
-                    if (g_pulse.simple_flush) {
-                        int fe = 0;
-                        g_pulse.simple_flush(pa, &fe);
+                    if (pa) {
+                        if (g_pulse.simple_flush) {
+                            int fe = 0;
+                            g_pulse.simple_flush(pa, &fe);
+                        }
+                        g_pulse.simple_free(pa);
+                        pa = nullptr;
                     }
                     was_paused = true;
                 }
@@ -5089,6 +5107,17 @@ int32_t kog_dec_play(const char *path,
                 continue;
             }
             was_paused = false;
+
+            /* Reopen PipeWire/PulseAudio stream on resume (binds to current default output sink) */
+            if (!pa) {
+                int pa_err = 0;
+                pa = open_pa(&pa_err);
+                if (!pa) {
+                    g_eng.set_error("pa_simple_new failed on resume (code " + std::to_string(pa_err) + ")");
+                    break;
+                }
+                fade_in_pos = 0;
+            }
 
             /* Sync live EQ */
             uint32_t eg = g_eng.eq_gen.load(std::memory_order_acquire);
@@ -5117,7 +5146,7 @@ int32_t kog_dec_play(const char *path,
                 wf_analyzer.reset();
                 g_eng.clear_vis();
                 if (!g_eng.stop_req.load(std::memory_order_acquire)) {
-                    if (g_pulse.simple_drain) {
+                    if (pa && g_pulse.simple_drain) {
                         int de = 0;
                         g_pulse.simple_drain(pa, &de);
                     }
@@ -5147,11 +5176,20 @@ int32_t kog_dec_play(const char *path,
                 ? 0.0f
                 : (static_cast<float>(g_eng.vol_pct.load(std::memory_order_acquire)) / 100.0f);
 
-            for (size_t i = 0; i < nf * 2; ++i) {
-                float v = fbuf[i] * gain;
-                if (v > 1.0f) v = 1.0f;
-                else if (v < -1.0f) v = -1.0f;
-                sbuf[i] = static_cast<int16_t>(std::lrintf(v * 32767.0f));
+            for (size_t i = 0; i < nf; ++i) {
+                float frame_gain = gain;
+                if (fade_in_pos < kResumeFadeFrames) {
+                    frame_gain *= static_cast<float>(fade_in_pos) / static_cast<float>(kResumeFadeFrames);
+                    ++fade_in_pos;
+                }
+                float vl = fbuf[i * 2] * frame_gain;
+                float vr = fbuf[i * 2 + 1] * frame_gain;
+                if (vl > 1.0f) vl = 1.0f;
+                else if (vl < -1.0f) vl = -1.0f;
+                if (vr > 1.0f) vr = 1.0f;
+                else if (vr < -1.0f) vr = -1.0f;
+                sbuf[i * 2] = static_cast<int16_t>(std::lrintf(vl * 32767.0f));
+                sbuf[i * 2 + 1] = static_cast<int16_t>(std::lrintf(vr * 32767.0f));
             }
 
             int we = 0;
@@ -5180,11 +5218,14 @@ int32_t kog_dec_play(const char *path,
         g_insp_live_session.store(false, std::memory_order_release);
         g_insp.on_stop();
         g_eng.clear_vis();
-        if (g_eng.stop_req.load(std::memory_order_acquire) && g_pulse.simple_flush) {
-            int fe = 0;
-            g_pulse.simple_flush(pa, &fe);
+        if (pa) {
+            if (g_eng.stop_req.load(std::memory_order_acquire) && g_pulse.simple_flush) {
+                int fe = 0;
+                g_pulse.simple_flush(pa, &fe);
+            }
+            g_pulse.simple_free(pa);
+            pa = nullptr;
         }
-        g_pulse.simple_free(pa);
         g_eng.playing.store(false, std::memory_order_release);
     });
 
