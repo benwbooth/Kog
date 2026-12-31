@@ -133,6 +133,13 @@ FocusScope {
     readonly property var tab: (shownState.tabs || []).find(item => item.key === shownState.active) || ({})
     readonly property var actions: shownState.actions || ({})
     readonly property var selection: shownState.selected || []
+    readonly property var selectedRowSet: {
+        const map = ({})
+        const sel = selection || []
+        for (let i = 0; i < sel.length; ++i)
+            map[sel[i]] = true
+        return map
+    }
     // Replaced only when the shown rows really change: every row and cell
     // binds to it.
     property var rows: []
@@ -216,7 +223,7 @@ FocusScope {
         app.workspace_sort(column, !sortAscending)
     }
     function openContext(index, modifiers) {
-        if (index >= 0 && selection.indexOf(index) < 0) choose(index, modifiers)
+        if (index >= 0 && !selectedRowSet[index]) choose(index, modifiers)
         focusView.forceActiveFocus()
         contextMenu.popup()
     }
@@ -391,7 +398,7 @@ FocusScope {
             theme: editor.theme
             searchModel: editor.searchModel
             searchQuery: editor.searchQuery
-            selectionTest: row => editor.selection.indexOf(editor.rows[row]) >= 0
+            selectionTest: row => !!editor.selectedRowSet[editor.rows[row]]
             groupSource: () => editor.app.workspace_tab_album_groups(editor.activeKey,
                 JSON.stringify(editor.rows))
             groupScope: editor.activeKey
@@ -423,6 +430,16 @@ FocusScope {
             })
         }
     }
+    TextMetrics {
+        id: editorTableAlbumMetrics
+        font.family: "Ubuntu Nerd Font Propo"
+        font.pixelSize: 12
+    }
+    TextMetrics {
+        id: editorCardAlbumMetrics
+        font.family: "Ubuntu Nerd Font Propo"
+        font.pixelSize: 11
+    }
     Component {
         id: tableRow
         PlaylistRow {
@@ -430,11 +447,12 @@ FocusScope {
             width: Math.max(0, list.contentWidth - list.verticalScrollGutter)
             app: rowData
             columns: header
+            albumMetrics: editorTableAlbumMetrics
             searchModel: editor.searchModel
             searchQuery: editor.searchQuery
             theme: editor.theme
             rowIndex: index
-            selected: editor.selection.indexOf(editor.rows[index]) >= 0
+            selected: !!editor.selectedRowSet[editor.rows[index]]
             onOpenVisualizer: editor.openVisualizer()
             onPressed: (row, modifiers, button) => {
                 if (button === Qt.RightButton) editor.openContext(editor.rows[row], modifiers)
@@ -442,7 +460,7 @@ FocusScope {
             }
             onActivated: row => editor.activate(editor.rows[row])
             onDragStarted: row => {
-                if (editor.actions.append && editor.selection.indexOf(editor.rows[row]) < 0)
+                if (editor.actions.append && !editor.selectedRowSet[editor.rows[row]])
                     editor.choose(editor.rows[row], Qt.NoModifier)
             }
             onDragMoved: (viewX, viewY) => editor.dropTarget = editor.dropIndex(viewX, viewY)
@@ -461,12 +479,13 @@ FocusScope {
             required property int index
             width: Math.max(0, list.width - list.verticalScrollGutter)
             app: rowData
+            albumMetrics: editorCardAlbumMetrics
             searchModel: editor.searchModel
             searchQuery: editor.searchQuery
             theme: editor.theme
             rowIndex: index
             lines: editor.rowLines
-            selected: editor.selection.indexOf(editor.rows[index]) >= 0
+            selected: !!editor.selectedRowSet[editor.rows[index]]
             onOpenVisualizer: editor.openVisualizer()
             onPressed: (row, modifiers, button) => {
                 if (button === Qt.RightButton) editor.openContext(editor.rows[row], modifiers)
@@ -474,7 +493,7 @@ FocusScope {
             }
             onActivated: row => editor.activate(editor.rows[row])
             onDragStarted: row => {
-                if (editor.actions.append && editor.selection.indexOf(editor.rows[row]) < 0)
+                if (editor.actions.append && !editor.selectedRowSet[editor.rows[row]])
                     editor.choose(editor.rows[row], Qt.NoModifier)
             }
             onDragMoved: (viewX, viewY) => editor.dropTarget = editor.dropIndex(viewX, viewY)
@@ -500,7 +519,7 @@ FocusScope {
         id: classicRow
         Rectangle {
             required property int index
-            readonly property bool selected: editor.selection.indexOf(editor.rows[index]) >= 0
+            readonly property bool selected: !!editor.selectedRowSet[editor.rows[index]]
             readonly property int revision: rowData.playlist_revision
             width: list.width; height: 13
             color: selected ? editor.theme.highlight : editor.theme.base

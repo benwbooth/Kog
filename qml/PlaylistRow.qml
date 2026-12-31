@@ -70,16 +70,13 @@ Item {
         return null
     }
 
-    TextMetrics {
-        id: albumMetrics
-        font.family: "Ubuntu Nerd Font Propo"
-        font.pixelSize: 12
-    }
+    // Shared TextMetrics hoisted onto the parent view so rows don't each own one.
+    property var albumMetrics: null
 
     // True when x lands on the album text inside the "album" column (empty
     // trailing space in a wide column still selects the row).
     function albumHit(x) {
-        if (x < 0 || !ApplicationWindow.window || !ApplicationWindow.window.openLibraryAlbum)
+        if (x < 0 || !albumMetrics || !ApplicationWindow.window || !ApplicationWindow.window.openLibraryAlbum)
             return false
         let offset = 0
         const cols = columns.visibleColumns
@@ -258,6 +255,8 @@ Item {
                 id: coverImage
                 anchors.fill: parent
                 source: cell.coverUrl
+                sourceSize.width: 36
+                sourceSize.height: 36
                 visible: status === Image.Ready
                 asynchronous: true
                 cache: true
@@ -356,6 +355,7 @@ Item {
             width: 34
             height: 14
             active: cell.column.id === "status" && root.isActiveTrack
+            visible: active
 
             sourceComponent: Item {
                 id: playbackIndicator

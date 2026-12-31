@@ -368,10 +368,17 @@ FocusScope {
             }
         }
 
+        TextMetrics {
+            id: albumPageCardMetrics
+            font.family: "Ubuntu Nerd Font Propo"
+            font.pixelSize: 11
+        }
+
         delegate: PlaylistCardRow {
             required property int index
             width: songList.width - songList.verticalScrollGutter
             app: rows
+            albumMetrics: albumPageCardMetrics
             theme: page.theme
             searchModel: page.searchModel
             lines: page.rowLines

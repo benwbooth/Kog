@@ -38,9 +38,14 @@ ScrollBar {
     bottomPadding: isVert ? 0 : 1
     visible: size < 0.999
 
+    property double lastFlashMs: 0
     function flash() {
         if (size < 0.999) {
+            const now = Date.now()
+            if (scrolling && (now - lastFlashMs) < 150)
+                return
             scrolling = true
+            lastFlashMs = now
             idle.restart()
         }
     }

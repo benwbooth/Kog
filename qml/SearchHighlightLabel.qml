@@ -16,7 +16,7 @@ Label {
     // Only highlighted search results need pre-elision for rich text. Plain
     // browsing lets Text render and elide the filename in one pass.
     readonly property bool elided: wrap ? false
-        : (truncated || (width > 0 && metrics.advanceWidth > width - leftPadding - rightPadding + 0.5)
+        : (truncated || (width > 0 && implicitWidth > width + 0.5)
             || (highlighting && metrics.elidedText !== sourceText))
 
     text: highlighting ? searchModel.highlightedName(sourceText, query,
@@ -33,10 +33,10 @@ Label {
 
     TextMetrics {
         id: metrics
-        text: label.sourceText
+        text: label.highlighting && !label.clipText && !label.wrap ? label.sourceText : ""
         font: label.font
         elide: Text.ElideRight
-        elideWidth: label.highlighting && !label.clipText
+        elideWidth: label.highlighting && !label.clipText && !label.wrap
             ? Math.max(0, label.width - label.leftPadding - label.rightPadding)
             : 0
     }

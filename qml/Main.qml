@@ -52,6 +52,23 @@ ApplicationWindow {
     property alias playlistsSectionExpanded: mainWindowSettings.playlistsSectionExpanded
     property alias playlistsHeight: mainWindowSettings.playlistsHeight
     MainWindowSettings { id: mainWindowSettings; app: appController }
+    property bool sidebarAnimReady: false
+    property bool sidebarDragging: false
+    property real sidebarDragWidth: 0
+    readonly property int effectiveSidebarWidth: {
+        const raw = sidebarDragWidth > 0 ? sidebarDragWidth : sidebarWidth
+        const maxW = Math.max(170, Math.min(520, Math.round(root.width * 0.48)))
+        return Math.max(170, Math.min(maxW, Math.round(raw > 0 ? raw : 285)))
+    }
+    property real sidebarReveal: root.sidebarVisible ? 1.0 : 0.0
+    Behavior on sidebarReveal {
+        enabled: root.sidebarAnimReady && !root.sidebarDragging
+        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+    }
+    function toggleSidebar() {
+        root.sidebarAnimReady = true
+        root.sidebarVisible = !root.sidebarVisible
+    }
     property string playlistHighlightQuery: ""
     // How songs show: "list" (the column table), "rows" (two-line rows with
     // album art, like a mail list) or "grid" (cover tiles). Kept per window.
@@ -1406,6 +1423,7 @@ ApplicationWindow {
                 appController.start_api_server()
         } catch (error) {
         }
+        Qt.callLater(() => { root.sidebarAnimReady = true })
     }
 
     Timer {
@@ -1565,6 +1583,11 @@ ApplicationWindow {
         sequence: "F5"
         enabled: root.sidebarVisible
         onActivated: fileTreeModel.refresh_tree()
+    }
+    Shortcut {
+        sequence: "Ctrl+Alt+S"
+        context: Qt.ApplicationShortcut
+        onActivated: root.toggleSidebar()
     }
     Shortcut {
         sequence: "Media Play"
@@ -2694,11 +2717,11 @@ ApplicationWindow {
     Action {
         id: showFileTreeAction
         text: qsTr("Show File Tree")
-        icon.name: "view-list-tree"
+        icon.name: "sidebar-show-symbolic"
         shortcut: "Ctrl+D"
         checkable: true
         checked: root.sidebarVisible
-        onTriggered: root.sidebarVisible = checked
+        onTriggered: root.toggleSidebar()
     }
     Action { id: infoInspectorAction; text: qsTr("Show Info Inspector"); icon.name: "dialog-information"; shortcut: "Ctrl+I"; onTriggered: infoInspector.show() }
     Action { id: equalizerAction; text: qsTr("Show Equalizer"); icon.name: "view-media-equalizer"; shortcut: "Ctrl+E"; onTriggered: equalizerWindow.visible ? equalizerWindow.hide() : equalizerWindow.show() }
@@ -3074,14 +3097,18 @@ ApplicationWindow {
                 tip: qsTr("Kog menu")
             }
             ToolbarButton {
+                id: sidebarToggleButton
+                objectName: "sidebarToggleButton"
                 Layout.preferredWidth: 34
                 Layout.preferredHeight: 34
-                glyph: root.sidebarVisible ? "«" : "»"
-                iconName: "view-list-tree"
+                iconName: "sidebar-show-symbolic"
                 checkable: true
                 checked: root.sidebarVisible
-                toolTip: root.sidebarVisible ? qsTr("Hide File Tree") : qsTr("Show File Tree")
-                onToggled: root.sidebarVisible = checked
+                toolTip: root.sidebarVisible ? qsTr("Hide Sidebar") : qsTr("Show Sidebar")
+                onClicked: {
+                    root.toggleSidebar()
+                    checked = Qt.binding(() => root.sidebarVisible)
+                }
             }
             Item {
                 Layout.fillWidth: true
@@ -3141,7 +3168,9 @@ ApplicationWindow {
                             Layout.preferredWidth: 26
                             Layout.preferredHeight: 26
                             visible: searchField.text.length > 0
-                            glyph: "×"
+                            iconName: "window-close-symbolic"
+                            icon.width: 14
+                            icon.height: 14
                             toolTip: qsTr("Clear playlist search")
                             onClicked: searchField.clear()
                         }
@@ -3435,7 +3464,6 @@ ApplicationWindow {
                     ToolbarButton {
                         Layout.preferredWidth: 34
                         Layout.preferredHeight: 34
-                        glyph: "⇄"
                         iconName: "media-playlist-shuffle"
                         modeActive: appController.shuffle_mode !== "off"
                         badgeText: appController.shuffle_mode === "albums" ? "A"
@@ -3455,7 +3483,6 @@ ApplicationWindow {
                     ToolbarButton {
                         Layout.preferredWidth: 34
                         Layout.preferredHeight: 34
-                        glyph: "◀"
                         iconName: "media-skip-backward"
                         objectName: "previousTrackButton"
                         toolTip: qsTr("Previous")
@@ -3466,7 +3493,6 @@ ApplicationWindow {
                         id: transportPlayButton
                         Layout.preferredWidth: 40
                         Layout.preferredHeight: 40
-                        glyph: appController.playback_state === "playing" ? "Ⅱ" : "▶"
                         iconName: appController.playback_state === "playing"
                             ? "media-playback-pause"
                             : "media-playback-start"
@@ -3504,7 +3530,6 @@ ApplicationWindow {
                     ToolbarButton {
                         Layout.preferredWidth: 34
                         Layout.preferredHeight: 34
-                        glyph: "■"
                         iconName: "media-playback-stop"
                         toolTip: qsTr("Stop")
                         enabled: root.hasLoadedTrack
@@ -3513,7 +3538,6 @@ ApplicationWindow {
                     ToolbarButton {
                         Layout.preferredWidth: 34
                         Layout.preferredHeight: 34
-                        glyph: "▶"
                         iconName: "media-skip-forward"
                         objectName: "nextTrackButton"
                         toolTip: qsTr("Next")
@@ -3523,7 +3547,6 @@ ApplicationWindow {
                     ToolbarButton {
                         Layout.preferredWidth: 34
                         Layout.preferredHeight: 34
-                        glyph: "↻"
                         iconName: "media-playlist-repeat"
                         modeActive: appController.repeat_mode !== "off"
                         badgeText: appController.repeat_mode === "one" ? "1"
@@ -3543,7 +3566,6 @@ ApplicationWindow {
                     ToolbarButton {
                         Layout.preferredWidth: 34
                         Layout.preferredHeight: 34
-                        glyph: "⚄"
                         iconName: "media-playlist-random"
                         toolTip: qsTr("Random Radio")
                         checkable: true
@@ -3641,7 +3663,6 @@ ApplicationWindow {
                     ToolbarButton {
                         Layout.preferredWidth: 34
                         Layout.preferredHeight: 34
-                        glyph: "×"
                         iconName: "edit-clear-list"
                         toolTip: qsTr("Clear Playlist")
                         enabled: clearPlaylistAction.enabled
@@ -3650,7 +3671,6 @@ ApplicationWindow {
                     ToolbarButton {
                         Layout.preferredWidth: 34
                         Layout.preferredHeight: 34
-                        glyph: "♪"
                         iconName: "audio-volume-high"
                         toolTip: appController.volume <= 0 ? qsTr("Unmute") : qsTr("Mute")
                         onClicked: {
@@ -3708,6 +3728,7 @@ ApplicationWindow {
     }
 
     PaneSplitView {
+        id: mainSplit
         anchors.fill: parent
         // A thousandth of a pixel right and down: at a 130% display scale,
         // text that starts exactly on a half device pixel has each glyph
@@ -3718,29 +3739,20 @@ ApplicationWindow {
 
         Rectangle {
             id: sidebarPane
-            SplitView.preferredWidth: root.sidebarVisible ? root.sidebarWidth : 0
-            SplitView.minimumWidth: root.sidebarVisible ? 170 : 0
-            visible: root.sidebarVisible
+            objectName: "sidebarPane"
+            SplitView.preferredWidth: Math.round(root.effectiveSidebarWidth * root.sidebarReveal)
+            SplitView.minimumWidth: root.sidebarReveal > 0.99 ? 170 : 0
+            SplitView.maximumWidth: Math.max(170, Math.min(520, Math.round(root.width * 0.48)))
+            visible: root.sidebarReveal > 0.005
+            clip: true
             color: root.palette.window
-            onWidthChanged: {
-                // Debounced: SplitView drags fire per pixel, but only
-                // the settled width is worth persisting.
-                if (root.sidebarVisible && width >= 170)
-                    sidebarWidthSaver.restart()
-            }
-
-            Timer {
-                id: sidebarWidthSaver
-                interval: 800
-                repeat: false
-                onTriggered: {
-                    if (root.sidebarVisible && sidebarPane.width >= 170)
-                        root.sidebarWidth = sidebarPane.width
-                }
-            }
 
             ColumnLayout {
-                anchors.fill: parent
+                id: sidebarContent
+                x: Math.round(sidebarPane.width - root.effectiveSidebarWidth)
+                y: 0
+                width: root.effectiveSidebarWidth
+                height: sidebarPane.height
                 spacing: 0
 
 
@@ -3772,7 +3784,6 @@ ApplicationWindow {
                             CogButton {
                                 Layout.preferredWidth: 30
                                 Layout.preferredHeight: 30
-                                glyph: "▣"
                                 iconName: "folder-open"
                                 toolTip: qsTr("Choose music folder")
                                 onClicked: root.chooseMusicFolder()
@@ -3780,7 +3791,6 @@ ApplicationWindow {
                             CogButton {
                                 Layout.preferredWidth: 30
                                 Layout.preferredHeight: 30
-                                glyph: "↻"
                                 iconName: "view-refresh"
                                 toolTip: qsTr("Refresh file tree")
                                 onClicked: fileTreeModel.refresh_tree()
@@ -3868,7 +3878,9 @@ ApplicationWindow {
                             // Stays while the spinner runs: a slow walk must
                             // never take away the way to abandon the query.
                             visible: treeSearchField.text.length > 0
-                            glyph: "×"
+                            iconName: "window-close-symbolic"
+                            icon.width: 14
+                            icon.height: 14
                             toolTip: qsTr("Clear folder search")
                             onClicked: treeSearchField.clear()
                         }
@@ -5052,6 +5064,113 @@ ApplicationWindow {
                 }
             }
         }
+    }
+
+    // Crisp 1px sidebar divider (widens to 2px accent tint on hover or active drag)
+    Rectangle {
+        id: sidebarDivider
+        objectName: "sidebarDivider"
+        visible: root.sidebarReveal > 0.005
+        x: Math.max(0, sidebarPane.width - 1)
+        anchors.top: mainSplit.top
+        anchors.bottom: mainSplit.bottom
+        width: (sidebarResizeHandle.dragging || sidebarResizeHandle.containsMouse) ? 2 : 1
+        color: sidebarResizeHandle.dragging ? root.palette.accent
+             : sidebarResizeHandle.containsMouse ? Qt.rgba(root.palette.accent.r, root.palette.accent.g, root.palette.accent.b, 0.55)
+             : root.palette.mid
+        z: 999
+        Behavior on color { ColorAnimation { duration: 100 } }
+    }
+
+    // Drag-to-resize handle along the right edge of the sidebar (double-click resets to 285px)
+    MouseArea {
+        id: sidebarResizeHandle
+        objectName: "sidebarResizeHandle"
+        visible: root.sidebarVisible && root.sidebarReveal > 0.95
+        x: sidebarPane.width - 4
+        anchors.top: mainSplit.top
+        anchors.bottom: mainSplit.bottom
+        width: 9
+        z: 1000
+        hoverEnabled: true
+        preventStealing: true
+        acceptedButtons: Qt.LeftButton
+        cursorShape: Qt.SplitHCursor
+
+        property bool dragging: false
+        property bool justReset: false
+        property real startX: 0
+        property real startWidth: 285
+
+        onPressed: mouse => {
+            if (mouse.button !== Qt.LeftButton) return
+            const p = mapToItem(null, mouse.x, mouse.y)
+            if (p.x < 0 || p.y < 0) return
+            justReset = false
+            dragging = true
+            root.sidebarDragging = true
+            startX = p.x
+            startWidth = root.effectiveSidebarWidth
+            root.sidebarDragWidth = startWidth
+        }
+        onPositionChanged: mouse => {
+            if (!dragging || justReset) return
+            if (!(mouse.buttons & Qt.LeftButton)) {
+                const finalW = root.sidebarDragWidth
+                dragging = false
+                root.sidebarDragging = false
+                if (finalW >= 170) root.sidebarWidth = finalW
+                root.sidebarDragWidth = 0
+                mainWindowSettings.saveChanges()
+                return
+            }
+            const p = mapToItem(null, mouse.x, mouse.y)
+            if (p.x < 0 || p.y < 0) return
+            const maxW = Math.max(170, Math.min(520, Math.round(root.width * 0.48)))
+            root.sidebarDragWidth = Math.max(170, Math.min(maxW, Math.round(startWidth + (p.x - startX))))
+        }
+        onReleased: mouse => {
+            if (justReset) {
+                justReset = false
+                return
+            }
+            if (!dragging) return
+            const finalW = root.sidebarDragWidth
+            dragging = false
+            root.sidebarDragging = false
+            if (finalW >= 170) root.sidebarWidth = finalW
+            root.sidebarDragWidth = 0
+            mainWindowSettings.saveChanges()
+        }
+        onCanceled: {
+            dragging = false
+            justReset = false
+            root.sidebarDragging = false
+            root.sidebarDragWidth = 0
+        }
+        onPressedChanged: {
+            if (!pressed && dragging) {
+                const finalW = root.sidebarDragWidth
+                dragging = false
+                root.sidebarDragging = false
+                if (!justReset && finalW >= 170) root.sidebarWidth = finalW
+                root.sidebarDragWidth = 0
+                mainWindowSettings.saveChanges()
+            }
+        }
+        onDoubleClicked: mouse => {
+            if (mouse.button !== Qt.LeftButton) return
+            justReset = true
+            dragging = false
+            root.sidebarDragging = false
+            root.sidebarDragWidth = 0
+            root.sidebarWidth = 285
+            mainWindowSettings.saveChanges()
+        }
+
+        ToolTip.visible: containsMouse && !dragging
+        ToolTip.delay: 450
+        ToolTip.text: qsTr("Drag to resize · double-click to reset")
     }
 
     Rectangle {

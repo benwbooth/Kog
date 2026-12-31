@@ -127,8 +127,19 @@ Item {
         pointer.hoverX = -1
         pointer.hoverY = -1
         coverWanted = false
+        coverSettle.stop()
     }
-    ListView.onReused: if (trackPath.length > 0) coverSettle.restart()
+    ListView.onReused: {
+        coverWanted = false
+        coverKnown = false
+        resolvedCoverUrl = ""
+        resolvedCoverPath = ""
+        refreshCover(false)
+        if (trackPath.length > 0 && !coverKnown)
+            coverSettle.restart()
+        else
+            coverSettle.stop()
+    }
 
     Rectangle {
         anchors.fill: parent
@@ -155,39 +166,87 @@ Item {
         return name.startsWith("kog-format-") ? name : "kog-format-audio"
     }
     property bool coverWanted: false
+    property string resolvedCoverPath: ""
+    property string resolvedCoverUrl: ""
+    property bool coverKnown: false
+
+    function refreshCover(allowLookup) {
+        const path = trackPath
+        if (path.length === 0) {
+            resolvedCoverPath = ""
+            resolvedCoverUrl = ""
+            coverKnown = true
+            return
+        }
+        const known = app.track_known_image_at ? String(app.track_known_image_at(rowIndex, false)) : "?"
+        if (known !== "?") {
+            resolvedCoverPath = path
+            resolvedCoverUrl = known
+            coverKnown = true
+            return
+        }
+        if (allowLookup) {
+            const url = String(app.track_cover_at(rowIndex))
+            if (url.length > 0) {
+                resolvedCoverPath = path
+                resolvedCoverUrl = url
+                coverKnown = true
+                return
+            }
+        }
+        resolvedCoverPath = path
+        resolvedCoverUrl = ""
+        coverKnown = false
+    }
+
     onTrackPathChanged: {
         coverWanted = false
-        if (trackPath.length > 0)
+        coverKnown = false
+        resolvedCoverUrl = ""
+        resolvedCoverPath = ""
+        refreshCover(false)
+        if (trackPath.length > 0 && !coverKnown)
             coverSettle.restart()
         else
             coverSettle.stop()
     }
-    Component.onCompleted: if (trackPath.length > 0) coverSettle.restart()
+    onRevisionChanged: {
+        if (trackPath.length > 0) {
+            coverKnown = false
+            refreshCover(coverWanted)
+            if (!coverKnown && !coverWanted)
+                coverSettle.restart()
+        }
+    }
+    Component.onCompleted: {
+        refreshCover(false)
+        if (trackPath.length > 0 && !coverKnown)
+            coverSettle.restart()
+    }
     Timer {
         id: coverSettle
         interval: 150
-        onTriggered: root.coverWanted = true
+        onTriggered: {
+            root.coverWanted = true
+            if (!root.coverKnown || root.resolvedCoverPath !== root.trackPath)
+                root.refreshCover(true)
+        }
+    }
+    Connections {
+        target: root.app
+        enabled: !root.coverKnown && root.trackPath.length > 0
+        function onDesktop_art_revisionChanged() {
+            if (root.resolvedCoverPath === root.trackPath && root.coverKnown && root.resolvedCoverUrl.length > 0)
+                return
+            root.refreshCover(root.coverWanted)
+        }
     }
     // A cover already known shows on the row's first frame, with no wait;
     // only unknown ones wait to be looked up. An album's page hands its
     // rows the album's cover to show meanwhile.
     property string fallbackCover: ""
-    readonly property string knownCover: {
-        revision
-        app.desktop_art_revision
-        return app.track_known_image_at ? String(app.track_known_image_at(rowIndex, false)) : "?"
-    }
-    readonly property bool coverKnown: knownCover !== "?"
-    readonly property string coverUrl: {
-        if (coverKnown)
-            return knownCover.length > 0 ? knownCover : fallbackCover
-        if (!coverWanted)
-            return fallbackCover
-        revision
-        app.desktop_art_revision
-        const url = String(app.track_cover_at(rowIndex))
-        return url.length > 0 ? url : fallbackCover
-    }
+    readonly property string coverUrl: resolvedCoverPath === trackPath && resolvedCoverUrl.length > 0
+        ? resolvedCoverUrl : fallbackCover
 
     Item {
         id: art
@@ -225,10 +284,10 @@ Item {
             id: cover
             anchors.fill: parent
             source: root.coverUrl
+            sourceSize.width: 84
+            sourceSize.height: 84
             visible: status === Image.Ready
-            // A known cover loads at once, so the row never shows its
-            // stand-in first.
-            asynchronous: !root.coverKnown
+            asynchronous: true
             cache: true
             smooth: true
             mipmap: true
@@ -361,10 +420,8 @@ Item {
         }
     }
 
-    TextMetrics {
-        id: albumMetrics
-        font: detailLabel.font
-    }
+    // Shared TextMetrics hoisted onto the parent view so rows don't each own one.
+    property var albumMetrics: null
 
     // The full text of a line, only when the line cuts it off (lines wrap,
     // so only while a search highlight is laid out).
@@ -398,7 +455,8 @@ Item {
         // (every song of it in the library).
         function albumHit(x, y) {
             const album = root.shows("album") ? root.value("album") : ""
-            if (album.length === 0 || !detailLabel.visible || !ApplicationWindow.window
+            const m = root.albumMetrics
+            if (album.length === 0 || !m || !detailLabel.visible || !ApplicationWindow.window
                     || !ApplicationWindow.window.openLibraryAlbum)
                 return false
             const point = detailLabel.mapFromItem(root, x, y)
@@ -406,11 +464,11 @@ Item {
                 return false
             // The album leads the line: within its width on the first line,
             // or the whole first line when it wraps.
-            albumMetrics.text = album
-            const lineHeight = albumMetrics.height
-            if (albumMetrics.advanceWidth >= detailLabel.width)
-                return point.y < lineHeight * Math.ceil(albumMetrics.advanceWidth / detailLabel.width)
-            return point.y < lineHeight && point.x < albumMetrics.advanceWidth
+            m.text = album
+            const lineHeight = m.height
+            if (m.advanceWidth >= detailLabel.width)
+                return point.y < lineHeight * Math.ceil(m.advanceWidth / detailLabel.width)
+            return point.y < lineHeight && point.x < m.advanceWidth
         }
         readonly property bool overAlbum: hoverX >= 0 && albumHit(hoverX, hoverY)
         readonly property bool overStar: hoverX >= 0

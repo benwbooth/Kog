@@ -193,6 +193,8 @@ def default_music_dir -> String
 def _ensure_schema db:Db -> ()
   if not (sqlite.is_open db)
     return ()
+  _ = sqlite.exec db "PRAGMA busy_timeout=5000;"
+  _ = sqlite.exec db "PRAGMA journal_mode=WAL;"
   _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS playlists (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, position INTEGER NOT NULL);"
   _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS playlist_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, playlist_id INTEGER NOT NULL, position INTEGER NOT NULL, kind TEXT NOT NULL, path TEXT NOT NULL, entry TEXT NOT NULL DEFAULT '', fragment TEXT);"
   _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS stars (locator TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', entry TEXT NOT NULL DEFAULT '', fragment TEXT, starred_at INTEGER NOT NULL DEFAULT 0);"

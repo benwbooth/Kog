@@ -600,12 +600,166 @@ def _test_pause_releases_audio_output -> i64
     print "PASS: native decoder pause/seek-while-paused/resume/stop releases & reopens PipeWire sink-input cleanly"
   fails
 
+def _test_session_flush_perf -> i64
+  print "--- [5] Session Flush Dirty-Tracking, Off-Thread Persistence & Sync Shutdown ---"
+  mut fails: i64 = 0
+  ts = os_monotonic_ms
+  tmp_root = "/tmp/kog_sess_flush_test_${ts}"
+  tmp_db = "${tmp_root}/data"
+  _ = fs.remove_tree tmp_root
+  _ = fs.mkdir_p tmp_db
+
+  env.set_env "KOG_NO_AUDIO" "1"
+  env.set_env "KOG_DATA_DIR" tmp_db
+  env.set_env "UIPROBE_SCRIPT" ""
+  env.set_env "BENUI_SCREENSHOT" ""
+
+  ui_controls_basic.init
+  bridge.register_kog
+  ac = ui_core.create "AppController" ui_core.root_ctx -1
+
+  ## Seed 3,000 tracks into the Play Queue via play_entries
+  mut ents: Array[String] = []
+  mut i: i64 = 0
+  while i < 3000
+    ents.push "{\"path\":\"/tmp/mock_music/track_${i}.vgm\",\"title\":\"Queue Track ${i}\",\"artist\":\"Artist ${i % 40}\",\"album\":\"Album ${i % 80}\",\"codec\":\"VGM\",\"durationMs\":180000}"
+    i += 1
+  entries_json = "[${ents.string.join ","}]"
+  _ = _call ac "play_entries" [ui_js.str entries_json, ui_js.num 0.0]
+
+  ## 5a. Dirty flush of 3,000 tracks must NOT block UI thread (> 5 ms)
+  exp1 = "[\"/tmp/mock_music/a\",\"/tmp/mock_music/b\"]"
+  t_d0 = os_monotonic_ms
+  _ = _call ac "flush_session" [ui_js.str exp1]
+  t_d1 = os_monotonic_ms
+  dirty_ms = t_d1 - t_d0
+  print "  dirty flush_session (3,000 tracks): ${dirty_ms} ms"
+  if dirty_ms > 5
+    print "FAIL: dirty flush_session blocked UI thread for ${dirty_ms} ms (must be <= 5 ms)"
+    fails += 1
+  else
+    print "PASS: dirty flush_session returned in ${dirty_ms} ms (<= 5 ms)"
+
+  ## 5b. Repeated unchanged flush_session calls must take < 2 ms each
+  mut max_clean_ms: i64 = 0
+  t_c0 = os_monotonic_ms
+  mut ci: i64 = 0
+  while ci < 20
+    t0 = os_monotonic_ms
+    _ = _call ac "flush_session" [ui_js.str exp1]
+    dt = os_monotonic_ms - t0
+    if dt > max_clean_ms
+      max_clean_ms = dt
+    ci += 1
+  clean_total_ms = os_monotonic_ms - t_c0
+  print "  unchanged flush_session x20: total=${clean_total_ms} ms, max=${max_clean_ms} ms"
+  if max_clean_ms >= 2 or clean_total_ms >= 10
+    print "FAIL: unchanged flush_session too slow (max=${max_clean_ms}ms, total=${clean_total_ms}ms)"
+    fails += 1
+  else
+    print "PASS: unchanged flush_session x20 took total=${clean_total_ms}ms (max=${max_clean_ms}ms < 2ms)"
+
+  ## Wait for background flush worker to complete and verify SQLite persistence
+  mut waited: i64 = 0
+  while waited < 5000 and bridge.session_flush_inflight
+    _sleep_ms 10
+    waited += 10
+    bridge.pump
+  if bridge.session_flush_inflight
+    print "FAIL: async session flush did not finish within ${waited}ms"
+    fails += 1
+  else
+    mut vdb = sqlite.open "${tmp_db}/kog.db"
+    if not (sqlite.is_open vdb)
+      print "FAIL: could not open ${tmp_db}/kog.db for verification"
+      fails += 1
+    else
+      r_ui = sqlite.query vdb "SELECT value FROM app_state WHERE namespace='session-ui' AND key='qt:default' LIMIT 1;"
+      r_q = sqlite.query vdb "SELECT value FROM app_state WHERE namespace='sessions' AND key='qt:default' LIMIT 1;"
+      if r_ui.length < 1 or r_q.length < 1
+        print "FAIL: session rows missing in SQLite (ui=${r_ui.length}, q=${r_q.length})"
+        fails += 1
+      else
+        uj = json.parse r_ui[0][0]
+        qj = json.parse r_q[0][0]
+        u_exp = if uj.is_object and (uj.has "expanded") then (uj.arr "expanded") else []
+        q_arr = if qj.is_object and (qj.has "queue") then (qj.arr "queue") else []
+        m_arr = if qj.is_object and (qj.has "metadata") then (qj.arr "metadata") else []
+        q_cur = if qj.is_object and (qj.has "current") then (qj.i "current") else -99
+        if u_exp.length != 2 or q_arr.length != 3000 or m_arr.length != 3000 or q_cur != 0
+          print "FAIL: async persisted session mismatch (exp=${u_exp.length}, queue=${q_arr.length}, meta=${m_arr.length}, cur=${q_cur})"
+          fails += 1
+        else
+          print "PASS: async background flush persisted 3,000 tracks + UI expanded state in ${waited}ms"
+      sqlite.close vdb
+
+  ## 5c. Mutate state (star + current_index + expanded) and test coalescing + async persistence
+  _ = _call ac "toggle_stars" [ui_js.str "[0]"]
+  _ = _call ac "play_index" [ui_js.num 5.0]
+  _ = _call ac "flush_session" [ui_js.str "[\"/tmp/mock_music/c1\"]"]
+  _ = _call ac "play_index" [ui_js.num 7.0]
+  _ = _call ac "flush_session" [ui_js.str "[\"/tmp/mock_music/c2\"]"]
+  waited = 0
+  while waited < 5000 and bridge.session_flush_inflight
+    _sleep_ms 10
+    waited += 10
+    bridge.pump
+  mut vdb2 = sqlite.open "${tmp_db}/kog.db"
+  if sqlite.is_open vdb2
+    r_ui2 = sqlite.query vdb2 "SELECT value FROM app_state WHERE namespace='session-ui' AND key='qt:default' LIMIT 1;"
+    r_q2 = sqlite.query vdb2 "SELECT value FROM app_state WHERE namespace='sessions' AND key='qt:default' LIMIT 1;"
+    if r_ui2.length > 0 and r_q2.length > 0
+      uj2 = json.parse r_ui2[0][0]
+      qj2 = json.parse r_q2[0][0]
+      u_exp2 = if uj2.is_object and (uj2.has "expanded") then (uj2.arr "expanded") else []
+      m_arr2 = if qj2.is_object and (qj2.has "metadata") then (qj2.arr "metadata") else []
+      q_cur2 = if qj2.is_object and (qj2.has "current") then (qj2.i "current") else -99
+      star0 = if m_arr2.length > 0 then (m_arr2[0].get "star").is_truthy else false
+      exp0 = if u_exp2.length > 0 then u_exp2[0].to_str else ""
+      if q_cur2 != 7 or (not star0) or exp0 != "/tmp/mock_music/c2"
+        print "FAIL: coalesced async flush mismatch (cur=${q_cur2}, star0=${star0}, exp0='${exp0}')"
+        fails += 1
+      else
+        print "PASS: coalesced concurrent dirty flushes persisted latest state (cur=7, star0=true, exp='/tmp/mock_music/c2')"
+    else
+      print "FAIL: missing session rows after coalesced flush"
+      fails += 1
+    sqlite.close vdb2
+
+  ## 5d. Synchronous flush_session_sync persists immediately on shutdown
+  _ = _call ac "play_index" [ui_js.num 12.0]
+  _ = _call ac "flush_session_sync" [ui_js.str "[\"/tmp/mock_music/sync\"]"]
+  mut vdb3 = sqlite.open "${tmp_db}/kog.db"
+  if sqlite.is_open vdb3
+    r_ui3 = sqlite.query vdb3 "SELECT value FROM app_state WHERE namespace='session-ui' AND key='qt:default' LIMIT 1;"
+    r_q3 = sqlite.query vdb3 "SELECT value FROM app_state WHERE namespace='sessions' AND key='qt:default' LIMIT 1;"
+    if r_ui3.length > 0 and r_q3.length > 0
+      uj3 = json.parse r_ui3[0][0]
+      qj3 = json.parse r_q3[0][0]
+      u_exp3 = if uj3.is_object and (uj3.has "expanded") then (uj3.arr "expanded") else []
+      q_cur3 = if qj3.is_object and (qj3.has "current") then (qj3.i "current") else -99
+      exp3 = if u_exp3.length > 0 then u_exp3[0].to_str else ""
+      if q_cur3 != 12 or exp3 != "/tmp/mock_music/sync"
+        print "FAIL: flush_session_sync mismatch (cur=${q_cur3}, exp='${exp3}')"
+        fails += 1
+      else
+        print "PASS: flush_session_sync persisted immediately (cur=12, exp='/tmp/mock_music/sync')"
+    else
+      print "FAIL: missing session rows after flush_session_sync"
+      fails += 1
+    sqlite.close vdb3
+
+  bridge.shutdown
+  _ = fs.remove_tree tmp_root
+  fails
+
 def _run_all -> i64
   print "=== Kog Performance & Channel Inspector Regression Test ==="
   mut failures: i64 = 0
   failures += _test_channel_inspector_wiring
   failures += _test_home_cover_and_workspace_perf
   failures += _test_pause_releases_audio_output
+  failures += _test_session_flush_perf
   if failures == 0
     print "PASS: ALL Kog perf & inspector tests passed!"
     return 0

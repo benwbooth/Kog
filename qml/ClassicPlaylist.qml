@@ -7,6 +7,13 @@ Item {
     required property var skin
     signal closeRequested()
     property var selectedRows: []
+    readonly property var selectedRowSet: {
+        const map = ({})
+        const rows = selectedRows || []
+        for (let i = 0; i < rows.length; ++i)
+            map[rows[i]] = true
+        return map
+    }
     property int selectionAnchor: -1
     readonly property var workspaceState: {
         app.workspace_revision
@@ -125,7 +132,7 @@ Item {
             id: row
             required property int index
             width: list.width; height: 13
-            readonly property bool selected: root.selectedRows.includes(index)
+            readonly property bool selected: !!root.selectedRowSet[index]
             readonly property int revision: root.app.playlist_revision
             readonly property string number: { revision; return root.app.track_number_at(index) }
             readonly property string title: { revision; return root.app.track_value_at(index, "title") }

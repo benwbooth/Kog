@@ -48,7 +48,14 @@ def _q_env_call _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_a
 def _q_hdl_0 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root
   if ui_js.truthy (ui_js.lt (_q_env_get _q_ctx _q_scope _q_env "size") (ui_js.num 0.999))
+    ui_js.obj_put _q_env "now" (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Date") "now" [])
+    mut _q_t0 = (_q_env_get _q_ctx _q_scope _q_env "scrolling")
+    if ui_js.truthy _q_t0
+      _q_t0 = (ui_js.lt (ui_js.sub (_q_env_get _q_ctx _q_scope _q_env "now") (_q_env_get _q_ctx _q_scope _q_env "lastFlashMs")) (ui_js.num 150.0))
+    if ui_js.truthy _q_t0
+      return ui_js.Val.Undef
     _ = (_q_env_set _q_ctx _q_scope _q_env "scrolling" (ui_js.bool true))
+    _ = (_q_env_set _q_ctx _q_scope _q_env "lastFlashMs" (_q_env_get _q_ctx _q_scope _q_env "now"))
     _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "idle") "restart" [])
   ui_js.Val.Undef
 
@@ -58,179 +65,179 @@ def _q_bind_1 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
 
 def _q_bind_2 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t0 = (ui_js.lt (_q_env_get _q_ctx _q_scope _q_env "size") (ui_js.num 0.999))
-  if ui_js.truthy _q_t0
-    mut _q_t3 = (_q_env_get _q_ctx _q_scope _q_env "active")
+  mut _q_t1 = (ui_js.lt (_q_env_get _q_ctx _q_scope _q_env "size") (ui_js.num 0.999))
+  if ui_js.truthy _q_t1
+    mut _q_t4 = (_q_env_get _q_ctx _q_scope _q_env "active")
+    if not (ui_js.truthy _q_t4)
+      _q_t4 = (_q_env_get _q_ctx _q_scope _q_env "scrolling")
+    mut _q_t3 = _q_t4
     if not (ui_js.truthy _q_t3)
-      _q_t3 = (_q_env_get _q_ctx _q_scope _q_env "scrolling")
+      _q_t3 = (_q_env_get _q_ctx _q_scope _q_env "hovered")
     mut _q_t2 = _q_t3
     if not (ui_js.truthy _q_t2)
-      _q_t2 = (_q_env_get _q_ctx _q_scope _q_env "hovered")
-    mut _q_t1 = _q_t2
-    if not (ui_js.truthy _q_t1)
-      _q_t1 = (_q_env_get _q_ctx _q_scope _q_env "pressed")
-    _q_t0 = _q_t1
-  _q_t0
+      _q_t2 = (_q_env_get _q_ctx _q_scope _q_env "pressed")
+    _q_t1 = _q_t2
+  _q_t1
 
 def _q_bind_3 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t4 = (_q_env_get _q_ctx _q_scope _q_env "hovered")
-  if not (ui_js.truthy _q_t4)
-    _q_t4 = (_q_env_get _q_ctx _q_scope _q_env "pressed")
-  mut _q_t5 = ui_js.Val.Undef
-  if ui_js.truthy _q_t4
-    _q_t5 = (ui_js.num 7.0)
+  mut _q_t5 = (_q_env_get _q_ctx _q_scope _q_env "hovered")
+  if not (ui_js.truthy _q_t5)
+    _q_t5 = (_q_env_get _q_ctx _q_scope _q_env "pressed")
+  mut _q_t6 = ui_js.Val.Undef
+  if ui_js.truthy _q_t5
+    _q_t6 = (ui_js.num 7.0)
   else
-    _q_t5 = (ui_js.num 5.0)
-  _q_t5
+    _q_t6 = (ui_js.num 5.0)
+  _q_t6
 
 def _q_bind_4 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t6 = (_q_env_get _q_ctx _q_scope _q_env "hovered")
-  if not (ui_js.truthy _q_t6)
-    _q_t6 = (_q_env_get _q_ctx _q_scope _q_env "pressed")
-  mut _q_t7 = ui_js.Val.Undef
-  if ui_js.truthy _q_t6
-    _q_t7 = (ui_js.num 11.0)
+  mut _q_t7 = (_q_env_get _q_ctx _q_scope _q_env "hovered")
+  if not (ui_js.truthy _q_t7)
+    _q_t7 = (_q_env_get _q_ctx _q_scope _q_env "pressed")
+  mut _q_t8 = ui_js.Val.Undef
+  if ui_js.truthy _q_t7
+    _q_t8 = (ui_js.num 11.0)
   else
-    _q_t7 = (ui_js.num 8.0)
-  (ui_js.add _q_t7 (_q_env_get _q_ctx _q_scope _q_env "edgeInset"))
+    _q_t8 = (ui_js.num 8.0)
+  (ui_js.add _q_t8 (_q_env_get _q_ctx _q_scope _q_env "edgeInset"))
 
 def _q_bind_5 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t8 = (_q_env_get _q_ctx _q_scope _q_env "hovered")
-  if not (ui_js.truthy _q_t8)
-    _q_t8 = (_q_env_get _q_ctx _q_scope _q_env "pressed")
-  mut _q_t9 = ui_js.Val.Undef
-  if ui_js.truthy _q_t8
-    _q_t9 = (ui_js.num 11.0)
+  mut _q_t9 = (_q_env_get _q_ctx _q_scope _q_env "hovered")
+  if not (ui_js.truthy _q_t9)
+    _q_t9 = (_q_env_get _q_ctx _q_scope _q_env "pressed")
+  mut _q_t10 = ui_js.Val.Undef
+  if ui_js.truthy _q_t9
+    _q_t10 = (ui_js.num 11.0)
   else
-    _q_t9 = (ui_js.num 8.0)
-  _q_t9
+    _q_t10 = (ui_js.num 8.0)
+  _q_t10
 
 def _q_bind_6 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t10 = ui_js.Val.Undef
+  mut _q_t11 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.lt (_q_env_get _q_ctx _q_scope _q_env "size") (ui_js.num 0.999))
-    _q_t10 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "ScrollBar") "AlwaysOn")
+    _q_t11 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "ScrollBar") "AlwaysOn")
   else
-    _q_t10 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "ScrollBar") "AlwaysOff")
-  _q_t10
+    _q_t11 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "ScrollBar") "AlwaysOff")
+  _q_t11
 
 def _q_bind_7 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t11 = ui_js.Val.Undef
+  mut _q_t12 = ui_js.Val.Undef
   if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "isVert")
-    mut _q_t12 = ui_js.Val.Undef
+    mut _q_t13 = ui_js.Val.Undef
     if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "parent")
-      mut _q_t13 = ui_js.Val.Undef
+      mut _q_t14 = ui_js.Val.Undef
       if ui_js.truthy (ui_js.gt (_q_env_get _q_ctx _q_scope _q_env "edgeInset") (ui_js.num 0.0))
-        _q_t13 = (ui_js.num 0.0)
+        _q_t14 = (ui_js.num 0.0)
       else
-        _q_t13 = (ui_js.num 2.0)
-      _q_t12 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "width") (_q_env_get _q_ctx _q_scope _q_env "width")) _q_t13)])
+        _q_t14 = (ui_js.num 2.0)
+      _q_t13 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "width") (_q_env_get _q_ctx _q_scope _q_env "width")) _q_t14)])
     else
-      _q_t12 = (ui_js.num 0.0)
-    _q_t11 = _q_t12
+      _q_t13 = (ui_js.num 0.0)
+    _q_t12 = _q_t13
   else
-    _q_t11 = (ui_js.num 2.0)
-  _q_t11
+    _q_t12 = (ui_js.num 2.0)
+  _q_t12
 
 def _q_bind_8 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t14 = ui_js.Val.Undef
+  mut _q_t15 = ui_js.Val.Undef
   if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "isVert")
-    _q_t14 = (ui_js.num 2.0)
+    _q_t15 = (ui_js.num 2.0)
   else
-    mut _q_t15 = ui_js.Val.Undef
+    mut _q_t16 = ui_js.Val.Undef
     if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "parent")
-      _q_t15 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "height") (_q_env_get _q_ctx _q_scope _q_env "height")) (ui_js.num 2.0))])
+      _q_t16 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "height") (_q_env_get _q_ctx _q_scope _q_env "height")) (ui_js.num 2.0))])
     else
-      _q_t15 = (ui_js.num 0.0)
-    _q_t14 = _q_t15
-  _q_t14
+      _q_t16 = (ui_js.num 0.0)
+    _q_t15 = _q_t16
+  _q_t15
 
 def _q_bind_9 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t16 = ui_js.Val.Undef
+  mut _q_t17 = ui_js.Val.Undef
   if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "isVert")
-    _q_t16 = (_q_env_get _q_ctx _q_scope _q_env "stripWidth")
+    _q_t17 = (_q_env_get _q_ctx _q_scope _q_env "stripWidth")
   else
-    mut _q_t17 = ui_js.Val.Undef
+    mut _q_t18 = ui_js.Val.Undef
     if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "parent")
-      _q_t17 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "width") (ui_js.num 4.0))])
+      _q_t18 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "width") (ui_js.num 4.0))])
     else
-      _q_t17 = (ui_js.num 100.0)
-    _q_t16 = _q_t17
-  _q_t16
+      _q_t18 = (ui_js.num 100.0)
+    _q_t17 = _q_t18
+  _q_t17
 
 def _q_bind_10 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t18 = ui_js.Val.Undef
+  mut _q_t19 = ui_js.Val.Undef
   if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "isVert")
-    mut _q_t19 = ui_js.Val.Undef
+    mut _q_t20 = ui_js.Val.Undef
     if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "parent")
-      _q_t19 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "height") (ui_js.num 4.0))])
+      _q_t20 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "height") (ui_js.num 4.0))])
     else
-      _q_t19 = (ui_js.num 100.0)
-    _q_t18 = _q_t19
+      _q_t20 = (ui_js.num 100.0)
+    _q_t19 = _q_t20
   else
-    _q_t18 = (_q_env_get _q_ctx _q_scope _q_env "stripHeight")
-  _q_t18
+    _q_t19 = (_q_env_get _q_ctx _q_scope _q_env "stripHeight")
+  _q_t19
 
 def _q_bind_11 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t20 = ui_js.Val.Undef
+  mut _q_t21 = ui_js.Val.Undef
   if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "isVert")
-    _q_t20 = (ui_js.add (ui_js.num 8.0) (_q_env_get _q_ctx _q_scope _q_env "edgeInset"))
+    _q_t21 = (ui_js.add (ui_js.num 8.0) (_q_env_get _q_ctx _q_scope _q_env "edgeInset"))
   else
-    _q_t20 = (ui_js.num 0.0)
-  _q_t20
+    _q_t21 = (ui_js.num 0.0)
+  _q_t21
 
 def _q_bind_12 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t21 = ui_js.Val.Undef
+  mut _q_t22 = ui_js.Val.Undef
   if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "isVert")
-    _q_t21 = (ui_js.num 0.0)
+    _q_t22 = (ui_js.num 0.0)
   else
-    _q_t21 = (ui_js.num 8.0)
-  _q_t21
+    _q_t22 = (ui_js.num 8.0)
+  _q_t22
 
 def _q_bind_13 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t22 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "isVert")
-    _q_t22 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.sub (_q_env_get _q_ctx _q_scope _q_env "stripWidth") (_q_env_get _q_ctx _q_scope _q_env "rightPadding")) (_q_env_get _q_ctx _q_scope _q_env "thickness"))])
-  else
-    _q_t22 = (ui_js.num 0.0)
-  _q_t22
-
-def _q_bind_14 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
   mut _q_t23 = ui_js.Val.Undef
   if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "isVert")
-    _q_t23 = (ui_js.add (_q_env_get _q_ctx _q_scope _q_env "edgeInset") (ui_js.num 1.0))
+    _q_t23 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.sub (_q_env_get _q_ctx _q_scope _q_env "stripWidth") (_q_env_get _q_ctx _q_scope _q_env "rightPadding")) (_q_env_get _q_ctx _q_scope _q_env "thickness"))])
   else
     _q_t23 = (ui_js.num 0.0)
   _q_t23
 
-def _q_bind_15 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
+def _q_bind_14 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
   mut _q_t24 = ui_js.Val.Undef
   if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "isVert")
-    _q_t24 = (ui_js.num 0.0)
+    _q_t24 = (ui_js.add (_q_env_get _q_ctx _q_scope _q_env "edgeInset") (ui_js.num 1.0))
   else
-    _q_t24 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.sub (_q_env_get _q_ctx _q_scope _q_env "stripHeight") (_q_env_get _q_ctx _q_scope _q_env "bottomPadding")) (_q_env_get _q_ctx _q_scope _q_env "thickness"))])
+    _q_t24 = (ui_js.num 0.0)
   _q_t24
 
-def _q_bind_16 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
+def _q_bind_15 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
   mut _q_t25 = ui_js.Val.Undef
   if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "isVert")
     _q_t25 = (ui_js.num 0.0)
   else
-    _q_t25 = (ui_js.num 1.0)
+    _q_t25 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.sub (_q_env_get _q_ctx _q_scope _q_env "stripHeight") (_q_env_get _q_ctx _q_scope _q_env "bottomPadding")) (_q_env_get _q_ctx _q_scope _q_env "thickness"))])
   _q_t25
+
+def _q_bind_16 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
+  _q_env = _q_env_root
+  mut _q_t26 = ui_js.Val.Undef
+  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "isVert")
+    _q_t26 = (ui_js.num 0.0)
+  else
+    _q_t26 = (ui_js.num 1.0)
+  _q_t26
 
 def _q_bind_17 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
@@ -238,21 +245,21 @@ def _q_bind_17 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
 
 def _q_bind_18 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t26 = ui_js.Val.Undef
+  mut _q_t27 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "isVert")
-    _q_t26 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "thickness")
+    _q_t27 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "thickness")
   else
-    _q_t26 = (ui_js.num 28.0)
-  _q_t26
+    _q_t27 = (ui_js.num 28.0)
+  _q_t27
 
 def _q_bind_19 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t27 = ui_js.Val.Undef
+  mut _q_t28 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "isVert")
-    _q_t27 = (ui_js.num 28.0)
+    _q_t28 = (ui_js.num 28.0)
   else
-    _q_t27 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "thickness")
-  _q_t27
+    _q_t28 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "thickness")
+  _q_t28
 
 def _q_bind_20 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
@@ -264,26 +271,26 @@ def _q_bind_21 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
 
 def _q_bind_22 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t28 = ui_js.Val.Undef
+  mut _q_t29 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "pressed")
-    _q_t28 = (ui_js.num 0.72)
+    _q_t29 = (ui_js.num 0.72)
   else
-    mut _q_t29 = ui_js.Val.Undef
+    mut _q_t30 = ui_js.Val.Undef
     if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "hovered")
-      _q_t29 = (ui_js.num 0.62)
+      _q_t30 = (ui_js.num 0.62)
     else
-      _q_t29 = (ui_js.num 0.48)
-    _q_t28 = _q_t29
-  _q_t28
+      _q_t30 = (ui_js.num 0.48)
+    _q_t29 = _q_t30
+  _q_t29
 
 def _q_bind_23 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t30 = ui_js.Val.Undef
+  mut _q_t31 = ui_js.Val.Undef
   if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "shown")
-    _q_t30 = (ui_js.num 1.0)
+    _q_t31 = (ui_js.num 1.0)
   else
-    _q_t30 = (ui_js.num 0.0)
-  _q_t30
+    _q_t31 = (ui_js.num 0.0)
+  _q_t31
 
 def _q_hdl_24 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root
@@ -304,12 +311,12 @@ def _q_hdl_26 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
 
 def _q_bind_27 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t31 = ui_js.Val.Undef
+  mut _q_t32 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "shown")
-    _q_t31 = (ui_js.num 80.0)
+    _q_t32 = (ui_js.num 80.0)
   else
-    _q_t31 = (ui_js.num 320.0)
-  _q_t31
+    _q_t32 = (ui_js.num 320.0)
+  _q_t32
 
 def _q_bind_28 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
@@ -332,6 +339,7 @@ def build_FadingScrollBar _q_req:ui_core.BuildReq -> i64
   _ = ui_core.declare_readonly _q_o0 "thickness" "real" (ui_js.num 0.0)
   _ = ui_core.declare_readonly _q_o0 "stripWidth" "real" (ui_js.num 0.0)
   _ = ui_core.declare_readonly _q_o0 "stripHeight" "real" (ui_js.num 0.0)
+  _ = ui_core.declare _q_o0 "lastFlashMs" "double" (ui_js.num 0.0)
   ui_core.declare_method _q_o0 "flash" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_0 _q_ctx _q_o0 _q_call.args)
   _q_o1 = ui_core.child "Item" _q_ctx _q_o0
   _q_o2 = ui_core.child "Rectangle" _q_ctx _q_o0
@@ -347,6 +355,7 @@ def build_FadingScrollBar _q_req:ui_core.BuildReq -> i64
   ui_core.bind _q_o0 "thickness" (fn () -> ui_js.Val = _q_bind_3 _q_ctx _q_o0)
   ui_core.bind _q_o0 "stripWidth" (fn () -> ui_js.Val = _q_bind_4 _q_ctx _q_o0)
   ui_core.bind _q_o0 "stripHeight" (fn () -> ui_js.Val = _q_bind_5 _q_ctx _q_o0)
+  ui_core.set_value _q_o0 "lastFlashMs" (ui_js.num 0.0)
   ui_core.bind _q_o0 "policy" (fn () -> ui_js.Val = _q_bind_6 _q_ctx _q_o0)
   ui_core.set_value _q_o0 "minimumSize" (ui_js.num 0.04)
   ui_core.set_value _q_o0 "padding" (ui_js.num 0.0)

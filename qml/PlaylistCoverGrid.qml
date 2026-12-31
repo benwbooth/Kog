@@ -39,6 +39,12 @@ FocusScope {
     signal activated(int rowIndex)
     signal openVisualizer()
 
+    TextMetrics {
+        id: gridCardAlbumMetrics
+        font.family: "Ubuntu Nerd Font Propo"
+        font.pixelSize: 11
+    }
+
     readonly property bool darkTiles: 0.2126 * theme.base.r + 0.7152 * theme.base.g
         + 0.0722 * theme.base.b < 0.5
     readonly property color mutedText: Qt.rgba(
@@ -1000,6 +1006,7 @@ FocusScope {
             required property int index
             width: albumList.width - albumList.verticalScrollGutter
             app: browser.app
+            albumMetrics: gridCardAlbumMetrics
             theme: browser.theme
             searchModel: browser.searchModel
             searchQuery: browser.searchQuery
@@ -1587,6 +1594,7 @@ FocusScope {
                 required property int index
                 width: flowSongs.width - flowSongs.verticalScrollGutter
                 app: browser.app
+                albumMetrics: gridCardAlbumMetrics
                 theme: browser.theme
                 searchModel: browser.searchModel
                 searchQuery: browser.searchQuery

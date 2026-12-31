@@ -36,6 +36,7 @@ WheelHandler {
     property real deceleration: 2300
     property double lastPixelEventTime: 0
     property real pixelVelocity: 0
+    readonly property bool activeScrolling: wheelAnimating || momentumAnimation.running || pixelGestureEndTimer.running
 
     target: null
     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad

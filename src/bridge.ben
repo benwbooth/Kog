@@ -62,6 +62,7 @@ struct KogBridgeState
   workspace_metadata_revision: i64
   desktop_art_revision: i64
   equalizer_revision: i64
+  session_dirty_gen: i64
   discover_gen: i64
   next_ticket: i64
   album_tickets: Dict[i64, String]
@@ -107,6 +108,20 @@ static mut G_COVER_REQ_CH: Array[Channel[String]] = []
 static mut G_COVER_RES_CH: Array[Channel[String]] = []
 static mut G_COVER_WORKER_STARTED: bool = false
 static mut G_COVER_INFLIGHT: i64 = 0
+static mut G_ART_REV_DIRTY: bool = false
+static mut G_ART_REV_LAST_BUMP_MS: i64 = 0
+static mut G_SESS_UI_FLUSHED: bool = false
+static mut G_SESS_LAST_UI_DIR: String = ""
+static mut G_SESS_LAST_UI_EXP: String = ""
+static mut G_SESS_LAST_Q_REV: i64 = -1
+static mut G_SESS_LAST_Q_CUR: i64 = -2
+static mut G_SESS_LAST_Q_LEN: i64 = -1
+static mut G_SESS_LAST_Q_GEN: i64 = -1
+static mut G_SESS_INFLIGHT: bool = false
+static mut G_SESS_ACTIVE_JOB_ID: i64 = 0
+static mut G_SESS_PENDING_DIRTY: bool = false
+static mut G_SESS_PENDING_EXP: String = ""
+static mut G_SESS_DONE_CH: Array[Channel[i64]] = []
 static mut G_COVER_JOB_GEN: i64 = 0
 static mut G_COVER_DL_CH: Array[Channel[String]] = []
 static mut G_COVER_CAND_GEN: i64 = 0
@@ -581,6 +596,7 @@ def _init_state obj:i64 -> ()
     workspace_metadata_revision: 1
     desktop_art_revision: 1
     equalizer_revision: 1
+    session_dirty_gen: 0
     discover_gen: 1
     next_ticket: 1
     album_tickets: Dict.new
@@ -594,6 +610,19 @@ def _init_state obj:i64 -> ()
     G_STATE.push st
   else
     G_STATE[0] = st
+  _wait_session_flush_inflight
+  G_SESS_UI_FLUSHED = false
+  G_SESS_LAST_UI_DIR = ""
+  G_SESS_LAST_UI_EXP = ""
+  G_SESS_LAST_Q_REV = -1
+  G_SESS_LAST_Q_CUR = -2
+  G_SESS_LAST_Q_LEN = -1
+  G_SESS_LAST_Q_GEN = -1
+  G_SESS_INFLIGHT = false
+  G_SESS_PENDING_DIRTY = false
+  G_SESS_PENDING_EXP = ""
+  G_ART_REV_DIRTY = false
+  G_ART_REV_LAST_BUMP_MS = 0
   G_DISCOVER_JSON_GEN = -1
   G_DISCOVER_JSON_CACHE = ""
   G_DISCOVER_STATUS_CACHE = ""
@@ -4028,31 +4057,25 @@ def ac_prewarm_synths _r:ui_js.HostReq -> ui_js.Val
   _start_discover_prewarm
   ui_js.Val.Undef
 
-def ac_flush_session r:ui_js.HostReq -> ui_js.Val
-  exp_raw = ui_js.to_str (ui_js.arg r.args 0)
-  if G_STATE.is_empty
-    return ui_js.Val.Undef
-  st = G_STATE[0]
-  ## 1. Save UI session state (directory + expanded tree folders)
+def _build_session_ui_json dir_path:String exp_raw:String -> (String, String)
   mut exp_j = json.from_array []
   if not exp_raw.trim.is_empty
     parsed = json.parse exp_raw
     if parsed.is_array
       exp_j = parsed
+  exp_s = json.stringify exp_j
   sui = json.from_entries [
-    ("directory", json.from_str st.directory_path),
+    ("directory", json.from_str dir_path),
     ("expanded", exp_j)
   ]
-  sui_s = json.stringify sui
-  G_STATE[0].session_expanded_json = json.stringify exp_j
-  _ = _save_db_pref st.store "session-ui" "qt:default" sui_s
+  (json.stringify sui, exp_s)
 
-  ## 2. Save playback queue session (bounded to 5000 tracks)
+def _build_session_queue_json cur_idx:i64 tracks:Array[Track] -> String
   mut q_arr: Array[json.Json] = []
   mut m_arr: Array[json.Json] = []
   mut i: i64 = 0
-  while i < st.tracks.length and i < 5000
-    t = st.tracks[i]
+  while i < tracks.length and i < 5000
+    t = tracks[i]
     parts = library.split_locator_parts t.path
     q_arr.push (json.from_entries [
       ("path", json.from_str parts[0]),
@@ -4070,11 +4093,176 @@ def ac_flush_session r:ui_js.HostReq -> ui_js.Val
     ])
     i += 1
   sess_j = json.from_entries [
-    ("current", json.from_i64 st.current_index),
+    ("current", json.from_i64 cur_idx),
     ("queue", json.from_array q_arr),
     ("metadata", json.from_array m_arr)
   ]
-  _ = _save_db_pref st.store "sessions" "qt:default" (json.stringify sess_j)
+  json.stringify sess_j
+
+def _snapshot_tracks_bounded tracks:Array[Track] lim:i64 -> Array[Track]
+  mut snap: Array[Track] = []
+  mut i: i64 = 0
+  while i < tracks.length and i < lim
+    t = tracks[i]
+    snap.push (Track {
+      id: t.id,
+      title: t.title,
+      artist: t.artist,
+      album: t.album,
+      composer: t.composer,
+      codec: t.codec,
+      duration: t.duration,
+      path: t.path,
+      starred: t.starred
+    })
+    i += 1
+  snap
+
+def _wait_session_flush_inflight -> ()
+  if not G_SESS_INFLIGHT or G_SESS_DONE_CH.is_empty
+    return ()
+  done_ch = G_SESS_DONE_CH[0]
+  while G_SESS_INFLIGHT
+    got = done_ch.recv
+    if got.is_none
+      G_SESS_INFLIGHT = false
+      break
+    if got.unwrap == G_SESS_ACTIVE_JOB_ID
+      G_SESS_INFLIGHT = false
+
+def _dispatch_session_flush_async exp_raw:String -> ()
+  if G_STATE.is_empty
+    return ()
+  st = G_STATE[0]
+  ui_dirty = (not G_SESS_UI_FLUSHED) or (st.directory_path != G_SESS_LAST_UI_DIR) or (exp_raw != G_SESS_LAST_UI_EXP)
+  q_dirty = (st.playlist_revision != G_SESS_LAST_Q_REV) or (st.current_index != G_SESS_LAST_Q_CUR) or (st.tracks.length != G_SESS_LAST_Q_LEN) or (st.session_dirty_gen != G_SESS_LAST_Q_GEN)
+  if not ui_dirty and not q_dirty
+    return ()
+  if G_SESS_INFLIGHT
+    G_SESS_PENDING_DIRTY = true
+    G_SESS_PENDING_EXP = exp_raw
+    return ()
+  db_path = st.store.db_path
+  if db_path.is_empty
+    return ()
+  if ui_dirty
+    G_STATE[0].session_expanded_json = if exp_raw.trim.is_empty then "[]" else exp_raw
+    G_SESS_UI_FLUSHED = true
+    G_SESS_LAST_UI_DIR = st.directory_path
+    G_SESS_LAST_UI_EXP = exp_raw
+  cur_idx = st.current_index
+  snap_tracks: Array[Track] = if q_dirty then (_snapshot_tracks_bounded st.tracks 5000) else []
+  if q_dirty
+    G_SESS_LAST_Q_REV = st.playlist_revision
+    G_SESS_LAST_Q_CUR = st.current_index
+    G_SESS_LAST_Q_LEN = st.tracks.length
+    G_SESS_LAST_Q_GEN = st.session_dirty_gen
+  if G_SESS_DONE_CH.is_empty
+    G_SESS_DONE_CH.push (make_chan[i64] 16)
+  done_ch = G_SESS_DONE_CH[0]
+  G_SESS_ACTIVE_JOB_ID += 1
+  my_job_id = G_SESS_ACTIVE_JOB_ID
+  G_SESS_INFLIGHT = true
+  dir_path = st.directory_path
+  do_ui = ui_dirty
+  do_q = q_dirty
+  _ = spawn fn () -> ()
+    mut sui_s = ""
+    if do_ui
+      (sj, _) = _build_session_ui_json dir_path exp_raw
+      sui_s = sj
+    mut sess_s = ""
+    if do_q
+      sess_s = _build_session_queue_json cur_idx snap_tracks
+    mut pdb = sqlite.open db_path
+    if sqlite.is_open pdb
+      _ = sqlite.exec pdb "PRAGMA busy_timeout=5000;"
+      _ = sqlite.exec pdb "BEGIN IMMEDIATE;"
+      if do_ui
+        _ = sqlite.exec pdb "INSERT INTO app_state(namespace, key, value, revision, updated_at) VALUES('session-ui', 'qt:default', '${_sql_esc sui_s}', 1, 0) ON CONFLICT(namespace, key) DO UPDATE SET value = excluded.value, revision = revision + 1;"
+      if do_q
+        _ = sqlite.exec pdb "INSERT INTO app_state(namespace, key, value, revision, updated_at) VALUES('sessions', 'qt:default', '${_sql_esc sess_s}', 1, 0) ON CONFLICT(namespace, key) DO UPDATE SET value = excluded.value, revision = revision + 1;"
+      _ = sqlite.exec pdb "COMMIT;"
+      sqlite.close pdb
+    _ = done_ch.try_send my_job_id
+    ui_anim.wake_ui
+
+def _drain_session_flush -> ()
+  if G_SESS_DONE_CH.is_empty
+    return ()
+  done_ch = G_SESS_DONE_CH[0]
+  while true
+    got = done_ch.try_recv
+    if got.is_none
+      break
+    if got.unwrap == G_SESS_ACTIVE_JOB_ID
+      G_SESS_INFLIGHT = false
+  if (not G_SESS_INFLIGHT) and G_SESS_PENDING_DIRTY
+    pending_exp = G_SESS_PENDING_EXP
+    G_SESS_PENDING_DIRTY = false
+    G_SESS_PENDING_EXP = ""
+    _dispatch_session_flush_async pending_exp
+
+pub def session_flush_inflight -> bool
+  _drain_session_flush
+  G_SESS_INFLIGHT or G_SESS_PENDING_DIRTY
+
+pub def flush_session_sync_with exp_raw:String -> ()
+  if G_STATE.is_empty
+    return ()
+  _drain_session_flush
+  _wait_session_flush_inflight
+  G_SESS_PENDING_DIRTY = false
+  G_SESS_PENDING_EXP = ""
+  st = G_STATE[0]
+  ui_dirty = (not G_SESS_UI_FLUSHED) or (st.directory_path != G_SESS_LAST_UI_DIR) or (exp_raw != G_SESS_LAST_UI_EXP)
+  q_dirty = (st.playlist_revision != G_SESS_LAST_Q_REV) or (st.current_index != G_SESS_LAST_Q_CUR) or (st.tracks.length != G_SESS_LAST_Q_LEN) or (st.session_dirty_gen != G_SESS_LAST_Q_GEN)
+  if not ui_dirty and not q_dirty
+    return ()
+  if not (sqlite.is_open st.store.db)
+    return ()
+  mut sui_s = ""
+  if ui_dirty
+    (sj, exp_s) = _build_session_ui_json st.directory_path exp_raw
+    sui_s = sj
+    G_STATE[0].session_expanded_json = exp_s
+  mut sess_s = ""
+  if q_dirty
+    sess_s = _build_session_queue_json st.current_index st.tracks
+  _ = sqlite.exec st.store.db "BEGIN IMMEDIATE;"
+  if ui_dirty
+    _ = _save_db_pref st.store "session-ui" "qt:default" sui_s
+  if q_dirty
+    _ = _save_db_pref st.store "sessions" "qt:default" sess_s
+  _ = sqlite.exec st.store.db "COMMIT;"
+  if ui_dirty
+    G_SESS_UI_FLUSHED = true
+    G_SESS_LAST_UI_DIR = st.directory_path
+    G_SESS_LAST_UI_EXP = exp_raw
+  if q_dirty
+    G_SESS_LAST_Q_REV = st.playlist_revision
+    G_SESS_LAST_Q_CUR = st.current_index
+    G_SESS_LAST_Q_LEN = st.tracks.length
+    G_SESS_LAST_Q_GEN = st.session_dirty_gen
+
+pub def flush_session_sync -> ()
+  if G_STATE.is_empty
+    return ()
+  flush_session_sync_with G_STATE[0].session_expanded_json
+
+def ac_flush_session r:ui_js.HostReq -> ui_js.Val
+  exp_raw = ui_js.to_str (ui_js.arg r.args 0)
+  if G_STATE.is_empty
+    return ui_js.Val.Undef
+  _drain_session_flush
+  _dispatch_session_flush_async exp_raw
+  ui_js.Val.Undef
+
+def ac_flush_session_sync r:ui_js.HostReq -> ui_js.Val
+  exp_raw = ui_js.to_str (ui_js.arg r.args 0)
+  if G_STATE.is_empty
+    return ui_js.Val.Undef
+  flush_session_sync_with exp_raw
   ui_js.Val.Undef
 
 def ac_current_album_artist _r:ui_js.HostReq -> ui_js.Val
@@ -4574,18 +4762,30 @@ def ac_save_playlist_column_layout r:ui_js.HostReq -> ui_js.Val
     _save_db_pref G_STATE[0].store "preferences" "playlist-column-layout" layout
   ui_js.Val.Undef
 
-def ac_poll_desktop_art r:ui_js.HostReq -> ui_js.Val
+def _drain_and_publish_desktop_art obj:i64 -> ()
   if G_STATE.is_empty
-    return ui_js.Val.Undef
+    return ()
   if _drain_pending_covers 32
+    G_ART_REV_DIRTY = true
+  if not G_ART_REV_DIRTY
+    return ()
+  now_ms = os_monotonic_ms
+  if G_COVER_INFLIGHT == 0 or (now_ms - G_ART_REV_LAST_BUMP_MS) >= 150
+    G_ART_REV_DIRTY = false
+    G_ART_REV_LAST_BUMP_MS = now_ms
     G_STATE[0].desktop_art_revision += 1
-    ui_core.write_raw r.h "desktop_art_revision" (ui_js.num (G_STATE[0].desktop_art_revision as f64))
+    ui_core.write_raw obj "desktop_art_revision" (ui_js.num (G_STATE[0].desktop_art_revision as f64))
     if G_STATE[0].current_index >= 0 and G_STATE[0].current_index < G_STATE[0].tracks.length
       cur = G_STATE[0].tracks[G_STATE[0].current_index]
       art_uri = _cover_url_for_track cur false
       art_clean = if art_uri.starts_with "file://" then (cover_art.file_url_to_path art_uri) else art_uri
-      ui_core.write_raw r.h "current_artwork_path" (ui_js.str art_clean)
+      ui_core.write_raw obj "current_artwork_path" (ui_js.str art_clean)
       _publish_mpris_snapshot
+
+def ac_poll_desktop_art r:ui_js.HostReq -> ui_js.Val
+  if G_STATE.is_empty
+    return ui_js.Val.Undef
+  _drain_and_publish_desktop_art r.h
   ui_js.Val.Undef
 
 ## ── Async Online Cover Art Actions (Reject, Candidates, Choose, Poll) ──
@@ -5730,17 +5930,10 @@ pub def pump -> ()
     _sync_controller obj
     _start_discover_prewarm
   drain_mpris
-  ## Drain completed off-thread cover art extractions, discover/home prewarm & audio device discovery (zero UI-thread I/O)
+  ## Drain completed off-thread cover art extractions, discover/home prewarm, session flush & audio device discovery (zero UI-thread I/O)
+  _drain_session_flush
   _drain_discover_prewarm
-  if _drain_pending_covers 32
-    G_STATE[0].desktop_art_revision += 1
-    ui_core.write_raw obj "desktop_art_revision" (ui_js.num (G_STATE[0].desktop_art_revision as f64))
-    if G_STATE[0].current_index >= 0 and G_STATE[0].current_index < G_STATE[0].tracks.length
-      cur = G_STATE[0].tracks[G_STATE[0].current_index]
-      art_uri = _cover_url_for_track cur false
-      art_clean = if art_uri.starts_with "file://" then (cover_art.file_url_to_path art_uri) else art_uri
-      ui_core.write_raw obj "current_artwork_path" (ui_js.str art_clean)
-      _publish_mpris_snapshot
+  _drain_and_publish_desktop_art obj
   _drain_cover_art_jobs obj
   _drain_audio_devices obj
   _drain_picker_results obj
@@ -5756,6 +5949,7 @@ pub def pump -> ()
         ld_sec = (live_d + 0.5) as i64
         if ld_sec != G_STATE[0].tracks[G_STATE[0].current_index].duration
           G_STATE[0].tracks[G_STATE[0].current_index].duration = ld_sec
+          G_STATE[0].session_dirty_gen += 1
           ui_core.write_raw obj "duration_seconds" (ui_js.num (ld_sec as f64))
           _publish_mpris_snapshot
     ## Auto-advance on EOF (or in headless mode when position reaches duration)
@@ -5772,6 +5966,7 @@ pub def pump -> ()
       ui_core.write_raw obj "position_seconds" (ui_js.num pos_f)
 
 pub def shutdown -> ()
+  flush_session_sync
   if not G_MPRIS.is_empty
     mpris.stop G_MPRIS[0]
     G_MPRIS = []
@@ -5784,6 +5979,9 @@ pub def shutdown -> ()
   G_COVER_REQ_CH = []
   G_COVER_RES_CH = []
   G_COVER_WORKER_STARTED = false
+  G_COVER_INFLIGHT = 0
+  G_ART_REV_DIRTY = false
+  G_ART_REV_LAST_BUMP_MS = 0
   G_PENDING_COVER_KEYS = Dict.new
   if not G_TREE_SCAN_REQ_CH.is_empty
     _ = G_TREE_SCAN_REQ_CH[0].try_send (TreeScanReq { obj: -1, gen: -1, dir: "__STOP__", q: "", expanded: [] })
@@ -6223,6 +6421,7 @@ pub def register_kog -> ()
   ui_core.native_method "AppController" "build_timestamp" ac_build_timestamp
   ui_core.native_method "AppController" "shutdown_synth_helpers" ac_shutdown_synth_helpers
   ui_core.native_method "AppController" "flush_session" ac_flush_session
+  ui_core.native_method "AppController" "flush_session_sync" ac_flush_session_sync
   ui_core.native_method "AppController" "save_playlist_column_layout" ac_save_playlist_column_layout
   ui_core.native_method "AppController" "prewarm_synths" ac_prewarm_synths
   ui_core.native_method "AppController" "add_file" ac_add_file

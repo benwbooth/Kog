@@ -463,21 +463,31 @@ def _q_bind_17 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
   (_q_env_get _q_ctx _q_scope _q_env "horizontal")
 
-def _q_hdl_18 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
+def _q_bind_18 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
+  _q_env = _q_env_root
+  mut _q_t39 = (_q_env_get _q_ctx _q_scope _q_env "wheelAnimating")
+  if not (ui_js.truthy _q_t39)
+    _q_t39 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "momentumAnimation") "running")
+  mut _q_t38 = _q_t39
+  if not (ui_js.truthy _q_t38)
+    _q_t38 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "pixelGestureEndTimer") "running")
+  _q_t38
+
+def _q_hdl_19 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root
   _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "kineticWheel") "advance" [(_q_env_get _q_ctx _q_scope _q_env "frameTime")])
   ui_js.Val.Undef
 
-def _q_hdl_19 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
+def _q_hdl_20 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root
   _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "kineticWheel") "finishPixelGesture" [])
   ui_js.Val.Undef
 
-def _q_bind_20 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
+def _q_bind_21 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
   (ui_js.bor (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "PointerDevice") "Mouse") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "PointerDevice") "TouchPad"))
 
-def _q_hdl_21 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
+def _q_hdl_22 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root
   ui_js.obj_put _q_env "event" (ui_js.arg _q_args 0)
   if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "horizontal")
@@ -506,6 +516,7 @@ def build_KineticWheelHandler _q_req:ui_core.BuildReq -> i64
   _ = ui_core.declare _q_o0 "deceleration" "real" (ui_js.num 0.0)
   _ = ui_core.declare _q_o0 "lastPixelEventTime" "double" (ui_js.num 0.0)
   _ = ui_core.declare _q_o0 "pixelVelocity" "real" (ui_js.num 0.0)
+  _ = ui_core.declare_readonly _q_o0 "activeScrolling" "bool" (ui_js.bool false)
   _ = ui_core.declare _q_o0 "momentumAnimation" "var" (ui_js.Val.Undef)
   _q_o1 = ui_core.child "FrameAnimation" _q_ctx _q_o0
   _ = ui_core.declare _q_o0 "pixelGestureEndTimer" "var" (ui_js.Val.Undef)
@@ -541,15 +552,16 @@ def build_KineticWheelHandler _q_req:ui_core.BuildReq -> i64
   ui_core.set_value _q_o0 "deceleration" (ui_js.num 2300.0)
   ui_core.set_value _q_o0 "lastPixelEventTime" (ui_js.num 0.0)
   ui_core.set_value _q_o0 "pixelVelocity" (ui_js.num 0.0)
+  ui_core.bind _q_o0 "activeScrolling" (fn () -> ui_js.Val = _q_bind_18 _q_ctx _q_o0)
   ui_core.set_value _q_o0 "momentumAnimation" (ui_js.ref _q_o1)
-  ui_core.on _q_o1 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_18 _q_ctx _q_o1 _q_args)
+  ui_core.on _q_o1 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_19 _q_ctx _q_o1 _q_args)
   ui_core.set_value _q_o0 "pixelGestureEndTimer" (ui_js.ref _q_o2)
   ui_core.set_value _q_o2 "interval" (ui_js.num 45.0)
   ui_core.set_value _q_o2 "repeat" (ui_js.bool false)
-  ui_core.on _q_o2 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_19 _q_ctx _q_o2 _q_args)
+  ui_core.on _q_o2 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_20 _q_ctx _q_o2 _q_args)
   ui_core.set_value _q_o0 "target" (ui_js.Val.Null)
-  ui_core.bind _q_o0 "acceptedDevices" (fn () -> ui_js.Val = _q_bind_20 _q_ctx _q_o0)
-  ui_core.on _q_o0 "wheel" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_21 _q_ctx _q_o0 _q_args)
+  ui_core.bind _q_o0 "acceptedDevices" (fn () -> ui_js.Val = _q_bind_21 _q_ctx _q_o0)
+  ui_core.on _q_o0 "wheel" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_22 _q_ctx _q_o0 _q_args)
   ui_core.defer_bindings_end
   _q_o0
 
