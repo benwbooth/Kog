@@ -30,8 +30,8 @@ ToolButton {
         "window-close"
     ]
     readonly property bool ownIcon: ownIcons.indexOf(iconName) >= 0
-    icon.name: forceLightIcon || ownIcon ? "" : iconName
-    icon.source: iconName.length > 0
+    icon.name: ownIcon ? "" : iconName
+    icon.source: ownIcon
         ? Qt.resolvedUrl("icons/" + iconName
             + (forceLightIcon || useLightIcon ? "-light" : "") + ".svg")
         : ""

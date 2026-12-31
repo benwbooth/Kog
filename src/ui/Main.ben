@@ -10059,11 +10059,11 @@ def _q_bind_1452 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
 
 def _q_bind_1453 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "top")
+  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "mainSplit") "top")
 
 def _q_bind_1454 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "bottom")
+  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "mainSplit") "bottom")
 
 def _q_bind_1455 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
@@ -10104,11 +10104,11 @@ def _q_bind_1458 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
 
 def _q_bind_1459 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "top")
+  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "mainSplit") "top")
 
 def _q_bind_1460 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "bottom")
+  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "mainSplit") "bottom")
 
 def _q_bind_1461 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
@@ -11109,6 +11109,7 @@ def build_Main _q_req:ui_core.BuildReq -> i64
   _q_o363 = ui_core.child "AppMenu" _q_ctx _q_t196
   ui_core.set_id _q_ctx "appMenu" _q_o363
   _q_o364 = ui_core.child "PaneSplitView" _q_ctx _q_t196
+  ui_core.set_id _q_ctx "mainSplit" _q_o364
   _q_o365 = ui_core.child "Translate" _q_ctx _q_o364
   _q_o366 = ui_core.child "Rectangle" _q_ctx _q_o364
   ui_core.set_id _q_ctx "sidebarPane" _q_o366

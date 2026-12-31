@@ -1,0 +1,394 @@
+## End-to-end GUI regression test for Kog's animated sidebar, resize handle,
+## Ctrl+Alt+S / Ctrl+D shortcuts, persistence, and canonical symbolic icons.
+##
+## Build & run:
+##   ben lang build /home/ben/src/Kog/tests/sidebar_and_icons_test.ben -o /tmp/kog_sidebar_icons_test
+##   BEN_NO_CRASH_UI=1 KOG_BIN=~/.local/bin/kog /tmp/kog_sidebar_icons_test
+
+import env
+import fs
+import json
+import path
+import process
+import string
+
+def REPO_DIR -> String = "/home/ben/src/Kog"
+
+struct CmdResult
+  rc: i64
+  stdout: String
+  stderr: String
+
+struct TestRunner
+  passed: i64
+  failed: i64
+  total: i64
+
+def expand_home raw:String -> String
+  if raw == "~"
+    return env.get_env_or "HOME" "/tmp"
+  if raw.starts_with "~/"
+    home = env.get_env_or "HOME" "/tmp"
+    return "$home/${raw[2:]}"
+  raw
+
+def resolve_binary -> String
+  ov = env.get_env_or "KOG_BIN" ""
+  if not ov.is_empty
+    ex = expand_home ov
+    if (path.new ex).is_file
+      return ex
+  home = env.get_env_or "HOME" "/tmp"
+  loc = "$home/.local/bin/kog"
+  if (path.new loc).is_file
+    return loc
+  repo_bin = "${REPO_DIR}/out/kog"
+  if (path.new repo_bin).is_file
+    return repo_bin
+  ""
+
+def record inout tr:TestRunner name:String ok:bool detail:String -> ()
+  tr.total += 1
+  if ok
+    tr.passed += 1
+  else
+    tr.failed += 1
+  tag = if ok then "PASS" else "FAIL"
+  print "  [$tag] $name: $detail"
+
+def run_probe binary:String td:String data_dir:String out_dir:String script_body:String extra_colors:String timeout_sec:i64 -> CmdResult
+  _ = fs.mkdir_p out_dir
+  _ = fs.mkdir_p "$td/home"
+  _ = fs.mkdir_p "$td/cfg"
+  _ = fs.mkdir_p "$td/data"
+  _ = fs.mkdir_p "$td/cache"
+  _ = fs.mkdir_p "$td/state"
+  _ = fs.mkdir_p "$td/crashes"
+  script_path = "$out_dir/script.uiprobe"
+  _ = fs.write_text script_path script_body
+  stdout_log = "$out_dir/stdout.log"
+  stderr_log = "$out_dir/stderr.log"
+  _ = fs.remove_file stdout_log
+  _ = fs.remove_file stderr_log
+  d = str_from_byte 36
+  sh_cmd = "out=\"${d}1\"; err=\"${d}2\"; shift 2; exec \"${d}@\" </dev/null >\"${d}out\" 2>\"${d}err\""
+  mut c = process.Command.new "sh"
+  _ = c.arg "-c"
+  _ = c.arg sh_cmd
+  _ = c.arg "_"
+  _ = c.arg stdout_log
+  _ = c.arg stderr_log
+  _ = c.arg "timeout"
+  _ = c.arg "-k"
+  _ = c.arg "2"
+  _ = c.arg "$timeout_sec"
+  _ = c.arg binary
+  for drop_k in ["BENUI_SCREENSHOT", "BENUI_TEST_SCALE", "UIPROBE_SCRIPT", "UIPROBE_OUT", "KOG_DATA_DIR", "KOG_NO_AUDIO", "KOG_COLORS"]
+    _ = c.env_remove drop_k
+  _ = c.env "HOME" "$td/home"
+  _ = c.env "XDG_CONFIG_HOME" "$td/cfg"
+  _ = c.env "XDG_DATA_HOME" "$td/data"
+  _ = c.env "XDG_CACHE_HOME" "$td/cache"
+  _ = c.env "XDG_STATE_HOME" "$td/state"
+  _ = c.env "BEN_NO_CRASH_UI" "1"
+  _ = c.env "BEN_CRASH_DIR" "$td/crashes"
+  _ = c.env "KOG_NO_AUDIO" "1"
+  _ = c.env "DBUS_SESSION_BUS_ADDRESS" ""
+  _ = c.env "BENUI_MULTI_INSTANCE" "1"
+  _ = c.env "KOG_DATA_DIR" data_dir
+  _ = c.env "UIPROBE_SCRIPT" script_path
+  _ = c.env "UIPROBE_OUT" out_dir
+  if not extra_colors.is_empty
+    _ = c.env "KOG_COLORS" extra_colors
+  res = c.status
+  out_txt = (fs.read_text stdout_log) ?? ""
+  err_txt = (fs.read_text stderr_log) ?? ""
+  match res
+    Ok(st) -> CmdResult { rc: (st.code ?? -1) as i64, stdout: out_txt, stderr: err_txt }
+    Err(e) -> CmdResult { rc: -1, stdout: out_txt, stderr: "$err_txt\n$e" }
+
+def load_json_file file_path:String -> Option[json.Json]
+  if not (path.new file_path).is_file
+    return None
+  raw = (fs.read_text file_path) ?? ""
+  if raw.is_empty
+    return None
+  parsed = json.parse raw
+  if not parsed.found
+    return None
+  Some parsed
+
+def find_nodes_by_id_rec node:json.Json target_id:String inout out:Array[json.Json] -> ()
+  if not node.is_object
+    return ()
+  if (node.s "id") == target_id or (node.s "on") == target_id
+    out.push node
+  for child in (node.arr "c")
+    find_nodes_by_id_rec child target_id out
+
+def find_node_by_id dump:json.Json target_id:String -> Option[json.Json]
+  for win in dump.items
+    root = win.g "root"
+    if root.is_object
+      mut ns: Array[json.Json] = []
+      find_nodes_by_id_rec root target_id ns
+      if not ns.is_empty
+        return Some ns[0]
+  None
+
+def find_nodes_by_type_rec node:json.Json target_t:String inout out:Array[json.Json] -> ()
+  if not node.is_object
+    return ()
+  if (node.s "t") == target_t
+    out.push node
+  for child in (node.arr "c")
+    find_nodes_by_type_rec child target_t out
+
+def find_node_by_type dump:json.Json target_t:String -> Option[json.Json]
+  for win in dump.items
+    root = win.g "root"
+    if root.is_object
+      mut ns: Array[json.Json] = []
+      find_nodes_by_type_rec root target_t ns
+      if not ns.is_empty
+        return Some ns[0]
+  None
+
+def round_f64 v:f64 -> i64
+  if v >= 0.0
+    return (v + 0.5) as i64
+  (v - 0.5) as i64
+
+def node_w n:json.Json -> i64 = round_f64 (n.f "w")
+def node_h n:json.Json -> i64 = round_f64 (n.f "h")
+def node_x n:json.Json -> i64 = round_f64 (n.f "x")
+def node_y n:json.Json -> i64 = round_f64 (n.f "y")
+
+def node_vis n:json.Json -> bool
+  (node_w n) > 0 and (node_h n) > 0
+
+def dump_contains_text_rec node:json.Json needle:String -> bool
+  if not node.is_object
+    return false
+  if (node.s "text") == needle
+    return true
+  for child in (node.arr "c")
+    if dump_contains_text_rec child needle
+      return true
+  false
+
+def dump_contains_text dump:json.Json needle:String -> bool
+  for win in dump.items
+    root = win.g "root"
+    if root.is_object and (dump_contains_text_rec root needle)
+      return true
+  false
+
+def main_run -> i64
+  bin = resolve_binary
+  if bin.is_empty
+    print "FAIL: could not find kog binary"
+    return 1
+
+  td = env.get_env_or "KOG_SIDEBAR_TEST_DIR" "/tmp/kog_sidebar_icons_test_work"
+  _ = fs.remove_tree td
+  _ = fs.mkdir_p td
+  data_dir = "$td/kog_data"
+  _ = fs.mkdir_p data_dir
+
+  mut tr = TestRunner { passed: 0, failed: 0, total: 0 }
+  print "=== Kog Sidebar Animation, Resize, Shortcuts & Icons E2E Test ==="
+  print "binary: $bin"
+  print "workdir: $td"
+
+  ## Run 1: Startup, Ctrl+Alt+S animated hide, Ctrl+D animated show, hover highlight, drag resize to 360px
+  s1 = """size 1120 660
+wait 250
+dump 01_initial
+shot 01_initial_dark
+key S Ctrl+Alt
+wait 85
+dump 02_hiding_mid
+shot 02_hiding_mid
+wait 350
+dump 03_hidden
+shot 03_hidden
+key D Ctrl
+wait 85
+dump 04_showing_mid
+wait 350
+dump 05_shown_again
+move 285 320
+wait 150
+dump 06_divider_hover
+shot 04_divider_hover
+press 285 320
+wait 30
+move 360 320
+wait 50
+release 360 320
+wait 250
+dump 07_resized_360
+shot 05_resized_360
+quit
+"""
+  r1 = run_probe bin td data_dir "$td/run1" s1 "dark" 30
+  record tr "run1 exits cleanly" (r1.rc == 0) "rc=${r1.rc}"
+
+  match load_json_file "$td/run1/01_initial.json"
+    Some(d01) ->
+      sb = find_node_by_id d01 "sidebarPane"
+      pl = find_node_by_id d01 "playlistPane"
+      dv = find_node_by_id d01 "sidebarDivider"
+      hd = find_node_by_id d01 "sidebarResizeHandle"
+      btn = find_node_by_id d01 "sidebarToggleButton"
+      ham = find_node_by_type d01 "MacMenuButton"
+      match sb
+        Some(n) ->
+          w = node_w n
+          record tr "initial sidebar default width 285px" (w == 285 and (node_vis n)) "w=$w vis=${node_vis n}"
+        None -> record tr "initial sidebar default width 285px" false "sidebarPane not found"
+      match pl
+        Some(n) ->
+          record tr "initial playlistPane starts at x=285" ((node_x n) == 285) "x=${node_x n} w=${node_w n}"
+        None -> record tr "initial playlistPane starts at x=285" false "playlistPane not found"
+      match dv
+        Some(n) ->
+          record tr "initial 1px sidebarDivider aligned to split area (y>=44, h<=540)" ((node_w n) == 1 and (node_x n) == 284 and (node_y n) >= 44 and (node_h n) <= 540 and (node_vis n)) "x=${node_x n} y=${node_y n} w=${node_w n} h=${node_h n}"
+        None -> record tr "initial 1px sidebarDivider aligned to split area" false "sidebarDivider not found"
+      match hd
+        Some(n) ->
+          record tr "initial sidebarResizeHandle present" ((node_w n) == 9 and (node_vis n)) "x=${node_x n} w=${node_w n}"
+        None -> record tr "initial sidebarResizeHandle present" false "sidebarResizeHandle not found"
+      match btn
+        Some(n) ->
+          record tr "sidebarToggleButton present" (node_vis n) "x=${node_x n} y=${node_y n} w=${node_w n}"
+        None -> record tr "sidebarToggleButton present" false "sidebarToggleButton not found"
+      match ham
+        Some(n) ->
+          record tr "hamburgerButton uses MacMenuButton" (node_vis n) "x=${node_x n} w=${node_w n}"
+        None -> record tr "hamburgerButton uses MacMenuButton" false "MacMenuButton not found"
+      has_chev = (dump_contains_text d01 "«") or (dump_contains_text d01 "»")
+      record tr "no raw «/» Unicode sidebar glyphs in UI tree" (not has_chev) "found_chevron=$has_chev"
+    None -> record tr "load 01_initial.json" false "missing dump"
+
+  match load_json_file "$td/run1/02_hiding_mid.json"
+    Some(d02) ->
+      match find_node_by_id d02 "sidebarPane"
+        Some(n) ->
+          w = node_w n
+          record tr "Ctrl+Alt+S animates sidebar mid-collapse (0 < w < 285)" (w > 0 and w < 285) "mid_w=$w"
+        None -> record tr "Ctrl+Alt+S animates sidebar mid-collapse" false "sidebarPane not found"
+    None -> record tr "load 02_hiding_mid.json" false "missing dump"
+
+  match load_json_file "$td/run1/03_hidden.json"
+    Some(d03) ->
+      mut sb_hidden = true
+      match find_node_by_id d03 "sidebarPane"
+        Some(n) ->
+          if (node_vis n) and (node_w n) > 1
+            sb_hidden = false
+        None -> ()
+      record tr "sidebar fully collapses after Ctrl+Alt+S" sb_hidden "collapsed=$sb_hidden"
+      match find_node_by_id d03 "playlistPane"
+        Some(n) ->
+          record tr "playlistPane expands to full width when sidebar hidden" ((node_x n) == 0 and (node_w n) >= 1118) "x=${node_x n} w=${node_w n}"
+        None -> record tr "playlistPane expands to full width" false "playlistPane not found"
+    None -> record tr "load 03_hidden.json" false "missing dump"
+
+  match load_json_file "$td/run1/04_showing_mid.json"
+    Some(d04) ->
+      match find_node_by_id d04 "sidebarPane"
+        Some(n) ->
+          w = node_w n
+          record tr "Ctrl+D animates sidebar mid-expand (0 < w < 285)" (w > 0 and w < 285) "mid_w=$w"
+        None -> record tr "Ctrl+D animates sidebar mid-expand" false "sidebarPane not found"
+    None -> record tr "load 04_showing_mid.json" false "missing dump"
+
+  match load_json_file "$td/run1/05_shown_again.json"
+    Some(d05) ->
+      match find_node_by_id d05 "sidebarPane"
+        Some(n) ->
+          w = node_w n
+          record tr "sidebar restores exact 285px after collapse+expand" (w == 285 and (node_vis n)) "w=$w"
+        None -> record tr "sidebar restores exact 285px" false "sidebarPane not found"
+    None -> record tr "load 05_shown_again.json" false "missing dump"
+
+  match load_json_file "$td/run1/06_divider_hover.json"
+    Some(d06) ->
+      match find_node_by_id d06 "sidebarDivider"
+        Some(n) ->
+          w = node_w n
+          record tr "hovering resize handle widens divider to 2px" (w == 2) "divider_w=$w"
+        None -> record tr "hovering resize handle widens divider to 2px" false "sidebarDivider not found"
+    None -> record tr "load 06_divider_hover.json" false "missing dump"
+
+  match load_json_file "$td/run1/07_resized_360.json"
+    Some(d07) ->
+      match find_node_by_id d07 "sidebarPane"
+        Some(n) ->
+          w = node_w n
+          record tr "dragging resize handle resizes sidebar to ~360px" (w >= 355 and w <= 365) "resized_w=$w"
+        None -> record tr "dragging resize handle resizes sidebar" false "sidebarPane not found"
+    None -> record tr "load 07_resized_360.json" false "missing dump"
+
+  ## Run 2: Verify persisted 360px width across restart, double-click reset to 285px,
+  ## search clear button icon, and collapsed persistence check
+  s2 = """size 1120 660
+wait 200
+dump 08_restarted_360
+dblclick 360 320
+wait 250
+dump 09_reset_285
+shot 06_reset_285
+click 520 24
+type ambient
+wait 200
+shot 07_search_clear_btn
+quit
+"""
+  r2 = run_probe bin td data_dir "$td/run2" s2 "dark" 30
+  record tr "run2 exits cleanly" (r2.rc == 0) "rc=${r2.rc}"
+
+  match load_json_file "$td/run2/08_restarted_360.json"
+    Some(d08) ->
+      match find_node_by_id d08 "sidebarPane"
+        Some(n) ->
+          w = node_w n
+          record tr "resized sidebar width persists across restart" (w >= 355 and w <= 365) "restored_w=$w"
+        None -> record tr "resized sidebar width persists across restart" false "sidebarPane not found"
+    None -> record tr "load 08_restarted_360.json" false "missing dump"
+
+  match load_json_file "$td/run2/09_reset_285.json"
+    Some(d09) ->
+      match find_node_by_id d09 "sidebarPane"
+        Some(n) ->
+          w = node_w n
+          record tr "double-click resize handle resets sidebar to 285px" (w == 285) "reset_w=$w"
+        None -> record tr "double-click resize handle resets sidebar to 285px" false "sidebarPane not found"
+    None -> record tr "load 09_reset_285.json" false "missing dump"
+
+  ## Run 3: Light theme visual capture + verify reset 285px persisted
+  s3 = """size 1120 660
+wait 250
+dump 10_light_initial
+shot 08_light_theme
+quit
+"""
+  r3 = run_probe bin td data_dir "$td/run3" s3 "light" 30
+  record tr "run3 (light theme) exits cleanly" (r3.rc == 0) "rc=${r3.rc}"
+  match load_json_file "$td/run3/10_light_initial.json"
+    Some(d10) ->
+      match find_node_by_id d10 "sidebarPane"
+        Some(n) ->
+          w = node_w n
+          record tr "double-click reset 285px persists across restart" (w == 285) "persisted_reset_w=$w"
+        None -> record tr "double-click reset 285px persists" false "sidebarPane not found"
+    None -> record tr "load 10_light_initial.json" false "missing dump"
+
+  print "=== Summary: ${tr.passed}/${tr.total} passed, ${tr.failed} failed ==="
+  if tr.failed > 0
+    return 1
+  0
+
+exit main_run
