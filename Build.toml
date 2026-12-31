@@ -13,6 +13,9 @@ libs = [
   "/ben/store/dbus-1.16.4-1hvpg411vv8z3m6dnrgzj9pf7lv5kwh6/lib/libdbus-1.so.3"
 ]
 
+[dev]
+watch = ["src", "qml", "out/web", "icons"]
+
 # ── Apps: `ben dev` watches, builds, installs and launches these (see `ben dev help`) ──
 
 [[app]]
