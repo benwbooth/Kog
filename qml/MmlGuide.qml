@@ -62,6 +62,7 @@ ApplicationWindow {
             spacing: 0
             ScrollView {
                 id: page
+                clip: true
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 contentWidth: availableWidth

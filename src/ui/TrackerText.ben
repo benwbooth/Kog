@@ -77,6 +77,7 @@ def build_TrackerText _q_req:ui_core.BuildReq -> i64
   ui_core.set_value _q_o0 "antialiasing" (ui_js.bool false)
   ui_core.bind _q_o0 "textFormat" (fn () -> ui_js.Val = _q_bind_2 _q_ctx _q_o0)
   ui_core.bind _q_o0 "elide" (fn () -> ui_js.Val = _q_bind_3 _q_ctx _q_o0)
+  ui_core.set_value _q_o0 "clip" (ui_js.bool true)
   ui_core.bind _q_o0 "verticalAlignment" (fn () -> ui_js.Val = _q_bind_4 _q_ctx _q_o0)
   ui_core.set_value _q_o0 "color" (ui_js.str "#d7e6ed")
   ui_core.defer_bindings_end ()

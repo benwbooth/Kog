@@ -120,6 +120,18 @@ def _find_char_from s:String ch:String start:i64 -> i64
     return -1
   start + rel
 
+def _trim_start s:String -> String
+  mut i: i64 = 0
+  n = s.length
+  while i < n
+    b = str_byte_at s i
+    if b != 32 and b != 9 and b != 13
+      break
+    i += 1
+  if i == 0
+    return s
+  s[i:]
+
 def _guide_inline text:String -> String
   mut out = ""
   mut pos: i64 = 0
@@ -155,25 +167,33 @@ def _guide_inline text:String -> String
       step = next_bt + 1
     if next_st >= 0 and (next_st + 1) < step
       step = next_st + 1
+    if step <= 0
+      step = 1
     out += _guide_escape rest[0:step]
     pos += step
   out
 
 def _guide_ordered_rest line:String -> String
-  bs = line.bytes
   mut d: i64 = 0
-  while d < bs.length and bs[d] >= 48 and bs[d] <= 57
+  n = line.length
+  while d < n
+    b = str_byte_at line d
+    if b < 48 or b > 57
+      break
     d += 1
-  if d > 0 and d + 2 <= line.length and line[d:(d + 2)] == ". "
+  if d > 0 and d + 2 <= n and line[d:(d + 2)] == ". "
     return line[(d + 2):]
   ""
 
 def _guide_is_ordered line:String -> bool
-  bs = line.bytes
   mut d: i64 = 0
-  while d < bs.length and bs[d] >= 48 and bs[d] <= 57
+  n = line.length
+  while d < n
+    b = str_byte_at line d
+    if b < 48 or b > 57
+      break
     d += 1
-  d > 0 and d + 2 <= line.length and line[d:(d + 2)] == ". "
+  d > 0 and d + 2 <= n and line[d:(d + 2)] == ". "
 
 def _guide_table_cells line:String -> Array[String]
   mut inner = line.trim
@@ -182,7 +202,7 @@ def _guide_table_cells line:String -> Array[String]
   if inner.ends_with "|"
     inner = inner[0:(inner.length - 1)]
   masked = inner.replace "\\|" "__KOG_PIPE__"
-  raw_cells = masked.split "|"
+  raw_cells = str_split masked "|"
   mut out: Array[String] = []
   for cell in raw_cells
     out.push ((cell.trim).replace "__KOG_PIPE__" "|")
@@ -200,21 +220,21 @@ def _guide_heading_level trimmed:String -> i64
   0
 
 def _guide_html markdown:String -> String
-  lines = markdown.split "\n"
+  lines = str_split markdown "\n"
   mut out = ""
   mut para: Array[String] = []
   mut idx: i64 = 0
   n = lines.length
   while idx < n
     line = lines[idx]
-    trimmed = line.trim_start
+    trimmed = _trim_start line
     if trimmed.starts_with "```"
       if para.length > 0
-        out += "<p>" + (_guide_inline (para.join " ")) + "</p>\n"
+        out += "<p>" + (_guide_inline (str_join para " ")) + "</p>\n"
         para = []
       idx += 1
       mut code = ""
-      while idx < n and not (lines[idx].trim_start.starts_with "```")
+      while idx < n and not ((_trim_start lines[idx]).starts_with "```")
         code += (_guide_escape lines[idx]) + "\n"
         idx += 1
       out += "<pre><code>" + code + "</code></pre>\n"
@@ -223,7 +243,7 @@ def _guide_html markdown:String -> String
     hlvl = _guide_heading_level trimmed
     if hlvl > 0
       if para.length > 0
-        out += "<p>" + (_guide_inline (para.join " ")) + "</p>\n"
+        out += "<p>" + (_guide_inline (str_join para " ")) + "</p>\n"
         para = []
       htxt = trimmed[(hlvl + 1):]
       out += "<h${hlvl}>" + (_guide_inline htxt) + "</h${hlvl}>\n"
@@ -231,14 +251,14 @@ def _guide_html markdown:String -> String
       continue
     if trimmed.starts_with "|"
       if para.length > 0
-        out += "<p>" + (_guide_inline (para.join " ")) + "</p>\n"
+        out += "<p>" + (_guide_inline (str_join para " ")) + "</p>\n"
         para = []
       out += "<table>\n<thead><tr>"
       for cell in (_guide_table_cells line)
         out += "<th>" + (_guide_inline cell) + "</th>"
       out += "</tr></thead>\n<tbody>\n"
       idx += 2
-      while idx < n and (lines[idx].trim_start.starts_with "|")
+      while idx < n and ((_trim_start lines[idx]).starts_with "|")
         out += "<tr>"
         for cell in (_guide_table_cells lines[idx])
           out += "<td>" + (_guide_inline cell) + "</td>"
@@ -248,20 +268,20 @@ def _guide_html markdown:String -> String
       continue
     if (trimmed.starts_with "- ") or (_guide_is_ordered trimmed)
       if para.length > 0
-        out += "<p>" + (_guide_inline (para.join " ")) + "</p>\n"
+        out += "<p>" + (_guide_inline (str_join para " ")) + "</p>\n"
         para = []
       tag = if trimmed.starts_with "- " then "ul" else "ol"
       out += "<${tag}>\n"
       while idx < n
-        item = lines[idx].trim_start
+        item = _trim_start lines[idx]
         mut itxt = ""
         if item.starts_with "- "
           itxt = item[2:]
-        else if _guide_is_ordered item
+        elif _guide_is_ordered item
           itxt = _guide_ordered_rest item
         else
           break
-        while idx + 1 < n and (lines[idx + 1].starts_with "  ") and not (lines[idx + 1].trim_start.starts_with "- ") and not (_guide_is_ordered lines[idx + 1].trim_start)
+        while idx + 1 < n and (lines[idx + 1].starts_with "  ") and not ((_trim_start lines[idx + 1]).starts_with "- ") and not (_guide_is_ordered (_trim_start lines[idx + 1]))
           idx += 1
           itxt += " " + lines[idx].trim
         out += "<li>" + (_guide_inline itxt) + "</li>\n"
@@ -270,13 +290,13 @@ def _guide_html markdown:String -> String
       continue
     if trimmed.is_empty
       if para.length > 0
-        out += "<p>" + (_guide_inline (para.join " ")) + "</p>\n"
+        out += "<p>" + (_guide_inline (str_join para " ")) + "</p>\n"
         para = []
     else
       para.push trimmed
     idx += 1
   if para.length > 0
-    out += "<p>" + (_guide_inline (para.join " ")) + "</p>\n"
+    out += "<p>" + (_guide_inline (str_join para " ")) + "</p>\n"
   out
 
 def _guide_qt_style -> String
@@ -295,7 +315,7 @@ def _guide_qt_style -> String
     "th { color: #edf4f7; font-weight: 600; text-align: left; line-height: 120%; }",
     "td { vertical-align: top; line-height: 120%; }"
   ]
-  rules.join "\n"
+  str_join rules "\n"
 
 def _guide_rich_text markdown:String -> String
   mut body = _guide_html markdown

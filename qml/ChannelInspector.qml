@@ -161,7 +161,9 @@ ApplicationWindow {
     }
     function columnChars(channel) { return trackerWidths[channel] || trackerLimits.map(l => l[0]) }
     // One character of the tracker font, and the width of a channel's column.
-    readonly property int trackerChar: 6
+    // Use 8px (rather than 6px for Spleen 6x12) so 3-char notes ("D-3", "F#3")
+    // and 2-char inst/vol cells never elide under ~7.5px monospace fallback fonts.
+    readonly property int trackerChar: 8
     function naturalWidth(channel) {
         const chars = columnChars(channel)
         return (chars[0] + chars[1] + chars[2] + chars[3] + 3) * trackerChar + 12
@@ -266,7 +268,7 @@ ApplicationWindow {
         }
         Label {
             objectName: "channelCoverage"
-            text: (root.frame.description.backend || "") + " · " + (root.frame.description.detail || qsTr("Play a track to inspect its channels."))
+            text: ((root.frame.description && root.frame.description.backend) || "") + " · " + ((root.frame.description && root.frame.description.detail) || qsTr("Play a track to inspect its channels."))
             color: "#a8bdc9"; wrapMode: Text.Wrap; textFormat: Text.PlainText; Layout.fillWidth: true
         }
         Label { text: root.fields(root.frame.global); color: "#83d4bb"; textFormat: Text.PlainText; elide: Text.ElideRight; Layout.fillWidth: true }
@@ -309,7 +311,7 @@ ApplicationWindow {
                 required property int index
                 readonly property bool current: index === root.mmlCurrent
                 // Re-fetch when a newer partial or final score arrives.
-                readonly property string html: root.mmlRevision >= 0 ? root.app.mml_bar(index) : ""
+                readonly property string html: root.mmlRevision > 0 ? root.app.mml_bar(index) : ""
                 width: mmlBars.width
                 height: barText.implicitHeight + 12
                 radius: 0
@@ -617,7 +619,7 @@ ApplicationWindow {
                                         model: root.mode === 0 ? 0 : root.channels.length
                                         Item {
                                             required property int index
-                                            readonly property var channel: root.channels[index]
+                                            readonly property var channel: root.channels[index] || ({ id: -1, name: "" })
                                             width: root.channelWidth(channel.id); height: 20
                                             Rectangle { width: 1; height: parent.height; color: "#2a3b46" }
                                             TrackerText {
@@ -734,8 +736,9 @@ ApplicationWindow {
         currentFile: Platform.StandardPaths.writableLocation(Platform.StandardPaths.DocumentsLocation)
             + "/" + ((root.app.now_title || "score").replace(/[\\/:*?"<>|]/g, "_")) + ".mml"
         onAccepted: {
-            const error = root.app.export_mml(file.toString())
-            root.mmlNotice = error.length ? error : qsTr("Exported %1").arg(decodeURIComponent(file.toString().replace(/^file:\/\//, "")))
+            const chosen = String(file || currentFile || "")
+            const error = root.app.export_mml(chosen)
+            root.mmlNotice = error.length ? error : qsTr("Exported %1").arg(decodeURIComponent(chosen.replace(/^file:\/\//, "")))
         }
     }
 }

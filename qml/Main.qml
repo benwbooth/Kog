@@ -127,7 +127,7 @@ ApplicationWindow {
     // Songs the transport controls can act on: the play queue's, or the
     // playlist tab's when it is playing (its songs stay out of the queue).
     readonly property int playableCount: Math.max(appController.playlist_count,
-        (playlistWorkspace.entries || []).length,
+        playlistWorkspace.entry_count !== undefined ? playlistWorkspace.entry_count : (playlistWorkspace.entries || []).length,
         appController.playback_state !== "stopped" ? 1 : 0)
     property string previousWorkspaceTab: ""
     // The open tabs' keys, changed in place so each tab's editor survives.
@@ -3517,7 +3517,7 @@ ApplicationWindow {
                             const workspace = root.playlistWorkspace
                             const count = workspace.active === "queue"
                                 ? appController.playlist_count
-                                : (workspace.entries || []).length
+                                : (workspace.entry_count !== undefined ? workspace.entry_count : (workspace.entries || []).length)
                             appController.playlist_revision
                             appController.workspace_metadata_revision
                             const songs = count === 1 ? qsTr("1 song") : qsTr("%1 songs").arg(count.toLocaleString(Qt.locale(), "f", 0))

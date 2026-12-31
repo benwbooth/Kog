@@ -21,12 +21,69 @@ struct DecodedCover
   is_bgra: bool
   pixels: i64
 
-## In-memory caches (O(1) fast path on UI thread)
+## In-memory caches (O(1) fast path on UI thread — UI thread ONLY, never mutated from worker threads)
 static mut G_ALBUM_ART_CACHE: Dict[String, String] = Dict.new ()
 static mut G_DIR_COVER_CACHE: Dict[String, String] = Dict.new ()
+static mut G_REJECTED_DIR: String = ""
+static mut G_REJECTED_SIG: String = ""
+static mut G_REJECTED_HASHES: Dict[String, bool] = Dict.new ()
+static mut G_REJECTED_EMPTY: bool = true
+static mut G_REJECTED_FILE_CACHE: Dict[String, bool] = Dict.new ()
+static mut G_COVER_INDEX_DIRS: Dict[String, Dict[String, bool]] = Dict.new ()
 static mut G_PLAYLIST_ICONS: Dict[i64, String] = Dict.new ()
 static mut G_PLAYLIST_ICONS_LOADED: bool = false
 static mut G_PLAYLIST_TILES_BASE: String = ""
+
+## Bounded POSIX directory enumeration (never enumerates 100k+ entry flat folders)
+def _list_dir_bounded dir:String max_entries:i64 -> Array[String]
+  mut items: Array[String] = []
+  if dir.is_empty or max_entries <= 0
+    return items
+  unsafe
+    h = ffi.dlopen ""
+    fn_open = ffi.dlsym h "opendir"
+    fn_read = ffi.dlsym h "readdir"
+    fn_close = ffi.dlsym h "closedir"
+    if fn_open != 0 and fn_read != 0 and fn_close != 0
+      cd = ffi.cstr dir
+      dp = ffi.call1 fn_open cd
+      ffi.free cd
+      if dp != 0
+        mut seen: i64 = 0
+        while seen < max_entries
+          ent = ffi.call1 fn_read dp
+          if ent == 0
+            break
+          dname_off = if (ben_rt_target_is_darwin ()) != 0 then 21 else 19
+          nm = ffi.read_cstr (ent + dname_off)
+          if nm != "." and nm != ".." and not nm.is_empty
+            items.push nm
+            seen += 1
+        _ = ffi.call1 fn_close dp
+  items
+
+## Fast stat() signature ("size|mtime_sec|mtime_nsec") for cache validation; "" if absent
+def _file_stat_sig path:String -> String
+  if path.is_empty
+    return ""
+  mut sig = ""
+  unsafe
+    h = ffi.dlopen ""
+    fn_stat = ffi.dlsym h "stat"
+    if fn_stat != 0
+      buf = ffi.alloc 160
+      if buf != 0
+        ffi.memset buf 0 160
+        cp = ffi.cstr path
+        rc = (ffi.call2 fn_stat cp buf) & 4294967295
+        ffi.free cp
+        if rc == 0
+          sz = ffi.read_i64 buf 48
+          ms = ffi.read_i64 buf 88
+          mns = ffi.read_i64 buf 96
+          sig = "${sz}|${ms}|${mns}"
+        ffi.free buf
+  sig
 
 ## ── Native FFI Decoders (kept for TUI/canvas/dispatch self-tests) ──
 
@@ -359,7 +416,7 @@ def find_cover_image_for_track track_path:String -> String
   pref_stems = ["front", "frontcover", "cover", "folder", "album", "coverart"]
   mut fallback_img = ""
   for sd in search_dirs
-    names = fs.list_dir sd
+    names = _list_dir_bounded sd 512
     mut best_rank: i64 = 999
     mut best_path = ""
     for nm in names
@@ -383,6 +440,49 @@ def find_cover_image_for_track track_path:String -> String
       return best_path
 
   G_DIR_COVER_CACHE[dir] = fallback_img
+  fallback_img
+
+## Thread-safe off-UI-thread sibling folder cover scan (no global cache mutation, bounded at 512 entries).
+def _find_cover_image_offthread track_path:String -> String
+  if track_path.is_empty
+    return ""
+  dir = _parent_dir track_path
+  if dir.is_empty or not (fs.path_exists dir)
+    return ""
+  fast_cands = ["front.jpg", "front.png", "cover.jpg", "cover.jpeg", "cover.png", "folder.jpg", "folder.jpeg", "folder.png", "album.jpg", "album.png", "Cover.jpg", "Cover.png", "Folder.jpg", "Front.jpg"]
+  for nm in fast_cands
+    full = "${dir}/${nm}"
+    if fs.path_exists full
+      return full
+  mut search_dirs: Array[String] = [dir]
+  for sub in ["covers", "cover", "artwork", "scans", "scan", "Covers", "Artwork"]
+    sp = "${dir}/${sub}"
+    if (fs.path_exists sp) and (fs_is_dir sp)
+      search_dirs.push sp
+  pref_stems = ["front", "frontcover", "cover", "folder", "album", "coverart"]
+  mut fallback_img = ""
+  for sd in search_dirs
+    names = _list_dir_bounded sd 512
+    mut best_rank: i64 = 999
+    mut best_path = ""
+    for nm in names
+      if nm.starts_with "." or not (_is_image_ext_name nm)
+        continue
+      full = "${sd}/${nm}"
+      if fs_is_dir full
+        continue
+      st = _file_stem_lower nm
+      mut r: i64 = 0
+      while r < pref_stems.length
+        if st == pref_stems[r] and r < best_rank
+          best_rank = r
+          best_path = full
+          break
+        r += 1
+      if fallback_img.is_empty and not (_is_rejected_art_stem st)
+        fallback_img = full
+    if not best_path.is_empty
+      return best_path
   fallback_img
 
 ## ── Native Embedded Album Art Extraction (MP3 ID3v2 APIC, FLAC PICTURE, M4A covr) ──
@@ -608,18 +708,333 @@ def extract_cover_offthread track_path:String artist:String album:String covers_
   alb_t = album.trim
   ekey = _cache_key_parts (if is_game then "album-game-v2" else "album") dir alb_t true
   mut found = _cache_lookup covers_dir ekey
-  if not found.is_empty and (is_rejected_file covers_dir found)
+  if not found.is_empty and (check_rejected_file_offthread covers_dir found)
     found = ""
   if found.is_empty
     emb = extract_embedded_cover dp covers_dir ekey
     if not emb.is_empty
-      if is_rejected_file covers_dir emb
+      if check_rejected_file_offthread covers_dir emb
         _ = fs.remove_file emb
       else
         found = emb
   if found.is_empty
     return ""
   path_to_file_url found
+
+## Thread-safe off-UI-thread full cover resolution (cache + bounded HDD sibling scan + embedded extraction).
+## Returns file:// URL if found, or "". Zero global cache access.
+def resolve_cover_offthread track_path:String artist:String album:String covers_dir:String allow_fallback_home:bool -> String
+  if track_path.is_empty
+    return ""
+  dp = _disk_path track_path
+  dir = _parent_dir dp
+  is_game = is_game_audio_path track_path
+  alb_t = album.trim
+  art_t = artist.trim
+  lookup_alb = _fallback_album dp alb_t
+
+  mut cache_dirs: Array[String] = []
+  if not covers_dir.is_empty and (fs.path_exists covers_dir)
+    cache_dirs.push covers_dir
+  if allow_fallback_home
+    home = env.get "HOME" ?? "/home/ben"
+    real_covers = "${home}/.cache/kog/covers"
+    if real_covers != covers_dir and (fs.path_exists real_covers)
+      cache_dirs.push real_covers
+
+  mut found = ""
+  for cdir in cache_dirs
+    if not found.is_empty
+      break
+    if is_game
+      k_gv2 = _cache_key_parts "album-game-v2" dir alb_t true
+      cand = _cache_lookup cdir k_gv2
+      if not cand.is_empty and not (check_rejected_file_offthread covers_dir cand)
+        found = cand
+    if found.is_empty
+      k_alb = _cache_key_parts "album" dir alb_t true
+      cand = _cache_lookup cdir k_alb
+      if not cand.is_empty and not (check_rejected_file_offthread covers_dir cand)
+        found = cand
+    if found.is_empty and not lookup_alb.is_empty
+      if is_game
+        k_tg2 = _cache_key_parts "" "game-v2 " " ${lookup_alb}" true
+        cand2 = _cache_lookup cdir k_tg2
+        if not cand2.is_empty and not (check_rejected_file_offthread covers_dir cand2)
+          found = cand2
+        if found.is_empty
+          k_tg1 = _cache_key_parts "" "game " " ${lookup_alb}" true
+          cand1 = _cache_lookup cdir k_tg1
+          if not cand1.is_empty and not (check_rejected_file_offthread covers_dir cand1)
+            found = cand1
+      if found.is_empty
+        k_ta = cache_key art_t lookup_alb
+        cand_ta = _cache_lookup cdir k_ta
+        if not cand_ta.is_empty and not (check_rejected_file_offthread covers_dir cand_ta)
+          found = cand_ta
+      if found.is_empty and not art_t.is_empty
+        k_a0 = cache_key "" lookup_alb
+        cand_a0 = _cache_lookup cdir k_a0
+        if not cand_a0.is_empty and not (check_rejected_file_offthread covers_dir cand_a0)
+          found = cand_a0
+    if found.is_empty and not dir.is_empty
+      k_fld = cache_key "folder" dir
+      cand_f = _cache_lookup cdir k_fld
+      if not cand_f.is_empty and not (check_rejected_file_offthread covers_dir cand_f)
+        found = cand_f
+
+  if found.is_empty
+    sib = _find_cover_image_offthread dp
+    if not sib.is_empty and not (check_rejected_file_offthread covers_dir sib)
+      found = sib
+
+  if found.is_empty and not covers_dir.is_empty
+    ekey = _cache_key_parts (if is_game then "album-game-v2" else "album") dir alb_t true
+    emb = extract_embedded_cover dp covers_dir ekey
+    if not emb.is_empty
+      if check_rejected_file_offthread covers_dir emb
+        _ = fs.remove_file emb
+      else
+        found = emb
+
+  if found.is_empty
+    return ""
+  path_to_file_url found
+
+## ── Fast In-Memory SSD Cover Cache Index (UI thread only: ZERO HDD I/O, ZERO byte hashing) ──
+
+def primary_covers_dir -> String
+  "${cover_cache_base ()}/covers"
+
+def get_cover_cache_dirs -> Array[String]
+  covers_dir = primary_covers_dir ()
+  mut cache_dirs: Array[String] = []
+  if fs.path_exists covers_dir
+    cache_dirs.push covers_dir
+  custom_data = env.get "KOG_DATA_DIR" ?? ""
+  xdg_data = env.get "XDG_DATA_HOME" ?? ""
+  if custom_data.is_empty and xdg_data.is_empty
+    home = env.get "HOME" ?? "/home/ben"
+    real_covers = "${home}/.cache/kog/covers"
+    if real_covers != covers_dir and (fs.path_exists real_covers)
+      cache_dirs.push real_covers
+  cache_dirs
+
+## Thread-safe off-UI-thread scan of a cover cache directory (returns image filenames; touches ZERO globals).
+def scan_cover_index_offthread cdir:String -> Array[String]
+  mut files: Array[String] = []
+  if cdir.is_empty or not (fs.path_exists cdir)
+    return files
+  for nm in fs.list_dir cdir
+    if nm.starts_with "." or _is_cache_list_name nm or nm.ends_with ".miss"
+      continue
+    if _is_image_ext_name nm
+      files.push nm
+  files
+
+## UI-thread installer for a cover index pre-scanned on a background thread.
+def install_cover_index cdir:String files:Array[String] -> ()
+  if cdir.is_empty or G_COVER_INDEX_DIRS.contains cdir
+    return ()
+  mut idx: Dict[String, bool] = Dict.new ()
+  for nm in files
+    idx[nm] = true
+  G_COVER_INDEX_DIRS[cdir] = idx
+
+## Thread-safe off-UI-thread loader for rejected-covers.txt (touches ZERO globals).
+def load_rejected_offthread covers_dir:String -> (String, Array[String])
+  mut hashes: Array[String] = []
+  if covers_dir.is_empty
+    return ("", hashes)
+  rp = "${covers_dir}/${REJECTED_COVERS_FILE}"
+  sig = _file_stat_sig rp
+  if sig.is_empty
+    return ("", hashes)
+  raw = (fs.read_text rp) ?? ""
+  for ln in str_split raw "\n"
+    t = ln.trim
+    if not t.is_empty
+      hashes.push t
+  (sig, hashes)
+
+## UI-thread installer for rejected-covers.txt pre-loaded on a background thread.
+def install_rejected_cache covers_dir:String sig:String hashes:Array[String] -> ()
+  if covers_dir.is_empty
+    return ()
+  if G_REJECTED_DIR == covers_dir and G_REJECTED_SIG == sig
+    return ()
+  mut hs: Dict[String, bool] = Dict.new ()
+  for h in hashes
+    hs[h] = true
+  G_REJECTED_DIR = covers_dir
+  G_REJECTED_SIG = sig
+  G_REJECTED_HASHES = hs
+  G_REJECTED_EMPTY = hashes.is_empty
+  G_REJECTED_FILE_CACHE = Dict.new ()
+
+def _index_contains_key idx:Dict[String, bool] key:String -> bool
+  if key.is_empty
+    return false
+  if idx.contains "${key}.jpg"
+    return true
+  idx.contains "${key}.png"
+
+## Thread-safe pure cover index membership check using caller-owned indices (touches ZERO globals).
+def has_cached_cover_in_index cache_dirs:Array[String] indices:Dict[String, Dict[String, bool]] track_path:String artist:String album:String -> bool
+  if track_path.is_empty or cache_dirs.is_empty
+    return false
+  dp = _disk_path track_path
+  dir = _parent_dir dp
+  is_game = is_game_audio_path track_path
+  alb_t = album.trim
+  art_t = artist.trim
+  lookup_alb = _fallback_album dp alb_t
+  for cdir in cache_dirs
+    if not (indices.contains cdir)
+      continue
+    idx = indices[cdir]
+    if is_game
+      k_gv2 = _cache_key_parts "album-game-v2" dir alb_t true
+      if _index_contains_key idx k_gv2
+        return true
+    k_alb = _cache_key_parts "album" dir alb_t true
+    if _index_contains_key idx k_alb
+      return true
+    if not lookup_alb.is_empty
+      if is_game
+        k_tg2 = _cache_key_parts "" "game-v2 " " ${lookup_alb}" true
+        if _index_contains_key idx k_tg2
+          return true
+        k_tg1 = _cache_key_parts "" "game " " ${lookup_alb}" true
+        if _index_contains_key idx k_tg1
+          return true
+      k_ta = cache_key art_t lookup_alb
+      if _index_contains_key idx k_ta
+        return true
+      if not art_t.is_empty
+        k_a0 = cache_key "" lookup_alb
+        if _index_contains_key idx k_a0
+          return true
+    if not dir.is_empty
+      k_fld = cache_key "folder" dir
+      if _index_contains_key idx k_fld
+        return true
+  false
+
+def _ensure_cover_index cdir:String -> ()
+  if cdir.is_empty or G_COVER_INDEX_DIRS.contains cdir
+    return ()
+  mut idx: Dict[String, bool] = Dict.new ()
+  if fs.path_exists cdir
+    for nm in fs.list_dir cdir
+      if nm.starts_with "." or _is_cache_list_name nm or nm.ends_with ".miss"
+        continue
+      if _is_image_ext_name nm
+        idx[nm] = true
+  G_COVER_INDEX_DIRS[cdir] = idx
+
+def _cache_lookup_indexed cdir:String key:String -> String
+  if cdir.is_empty or key.is_empty
+    return ""
+  _ensure_cover_index cdir
+  idx = G_COVER_INDEX_DIRS[cdir]
+  jnm = "${key}.jpg"
+  if idx.contains jnm
+    return "${cdir}/${jnm}"
+  pnm = "${key}.png"
+  if idx.contains pnm
+    return "${cdir}/${pnm}"
+  ""
+
+def _check_indexed_cand covers_dir:String cand:String has_rejected:bool -> (String, bool)
+  if cand.is_empty
+    return ("", false)
+  if not has_rejected
+    return (cand, false)
+  rkey = "${covers_dir}|${cand}"
+  if G_REJECTED_FILE_CACHE.contains rkey
+    if G_REJECTED_FILE_CACHE[rkey]
+      return ("", false)
+    return (cand, false)
+  ## Not yet hashed against rejected-covers.txt: return optimistically and verify off-thread!
+  (cand, true)
+
+## Records the result of an async off-thread rejection check for a cached cover file.
+def record_rejected_file_status covers_dir:String path:String rejected:bool -> ()
+  if covers_dir.is_empty or path.is_empty
+    return ()
+  rkey = "${covers_dir}|${path}"
+  G_REJECTED_FILE_CACHE[rkey] = rejected
+  if rejected
+    pdir = _parent_dir path
+    bn = fs.basename path
+    if G_COVER_INDEX_DIRS.contains pdir and (G_COVER_INDEX_DIRS[pdir].contains bn)
+      G_COVER_INDEX_DIRS[pdir].delete bn
+
+## UI-thread-only O(1) SSD cache lookup: ZERO HDD I/O, ZERO music dir scan, ZERO file reading/hashing.
+## Returns `(found_fs_path, needs_async_reject_verify)`.
+def resolve_cached_cover_fast track_path:String artist:String album:String -> (String, bool)
+  if track_path.is_empty
+    return ("", false)
+  base = cover_cache_base ()
+  covers_dir = "${base}/covers"
+  dp = _disk_path track_path
+  dir = _parent_dir dp
+  is_game = is_game_audio_path track_path
+  alb_t = album.trim
+  art_t = artist.trim
+  lookup_alb = _fallback_album dp alb_t
+
+  mut cache_dirs: Array[String] = []
+  if fs.path_exists covers_dir
+    cache_dirs.push covers_dir
+  custom_data = env.get "KOG_DATA_DIR" ?? ""
+  xdg_data = env.get "XDG_DATA_HOME" ?? ""
+  if custom_data.is_empty and xdg_data.is_empty
+    home = env.get "HOME" ?? "/home/ben"
+    real_covers = "${home}/.cache/kog/covers"
+    if real_covers != covers_dir and (fs.path_exists real_covers)
+      cache_dirs.push real_covers
+
+  if cache_dirs.is_empty
+    return ("", false)
+  has_rej = _ensure_rejected_loaded covers_dir
+
+  for cdir in cache_dirs
+    if is_game
+      k_gv2 = _cache_key_parts "album-game-v2" dir alb_t true
+      (p0, v0) = _check_indexed_cand covers_dir (_cache_lookup_indexed cdir k_gv2) has_rej
+      if not p0.is_empty
+        return (p0, v0)
+    k_alb = _cache_key_parts "album" dir alb_t true
+    (p1, v1) = _check_indexed_cand covers_dir (_cache_lookup_indexed cdir k_alb) has_rej
+    if not p1.is_empty
+      return (p1, v1)
+    if not lookup_alb.is_empty
+      if is_game
+        k_tg2 = _cache_key_parts "" "game-v2 " " ${lookup_alb}" true
+        (p2, v2) = _check_indexed_cand covers_dir (_cache_lookup_indexed cdir k_tg2) has_rej
+        if not p2.is_empty
+          return (p2, v2)
+        k_tg1 = _cache_key_parts "" "game " " ${lookup_alb}" true
+        (p3, v3) = _check_indexed_cand covers_dir (_cache_lookup_indexed cdir k_tg1) has_rej
+        if not p3.is_empty
+          return (p3, v3)
+      k_ta = cache_key art_t lookup_alb
+      (p4, v4) = _check_indexed_cand covers_dir (_cache_lookup_indexed cdir k_ta) has_rej
+      if not p4.is_empty
+        return (p4, v4)
+      if not art_t.is_empty
+        k_a0 = cache_key "" lookup_alb
+        (p5, v5) = _check_indexed_cand covers_dir (_cache_lookup_indexed cdir k_a0) has_rej
+        if not p5.is_empty
+          return (p5, v5)
+    if not dir.is_empty
+      k_fld = cache_key "folder" dir
+      (p6, v6) = _check_indexed_cand covers_dir (_cache_lookup_indexed cdir k_fld) has_rej
+      if not p6.is_empty
+        return (p6, v6)
+  ("", false)
 
 ## Checks only in-memory cache first; returns Some(file_url_or_empty) if known, None if not yet resolved.
 def lookup_known_cover_url track_path:String artist:String album:String -> Option[String]
@@ -854,10 +1269,15 @@ def playlist_icon_url pid:i64 -> String
 def invalidate_mem_caches -> ()
   G_ALBUM_ART_CACHE = Dict.new ()
   G_DIR_COVER_CACHE = Dict.new ()
+  G_REJECTED_DIR = ""
+  G_REJECTED_SIG = ""
+  G_REJECTED_HASHES = Dict.new ()
+  G_REJECTED_EMPTY = true
+  G_REJECTED_FILE_CACHE = Dict.new ()
+  G_COVER_INDEX_DIRS = Dict.new ()
 
 def reset_caches -> ()
-  G_ALBUM_ART_CACHE = Dict.new ()
-  G_DIR_COVER_CACHE = Dict.new ()
+  invalidate_mem_caches ()
   G_PLAYLIST_ICONS = Dict.new ()
   G_PLAYLIST_ICONS_LOADED = false
 
@@ -1118,11 +1538,44 @@ def _append_line path:String line:String -> bool
     Ok _ -> true
     Err _ -> false
 
-def is_rejected covers_dir:String bs:Array[u8] -> bool
+## UI-thread cached loader for rejected-covers.txt (invalidated automatically when stat sig changes).
+## Returns true iff rejected-covers.txt is present and contains at least one hash.
+def _ensure_rejected_loaded covers_dir:String -> bool
+  if covers_dir.is_empty
+    return false
+  rp = "${covers_dir}/${REJECTED_COVERS_FILE}"
+  sig = _file_stat_sig rp
+  if sig.is_empty
+    if G_REJECTED_DIR != covers_dir or not G_REJECTED_EMPTY
+      G_REJECTED_DIR = covers_dir
+      G_REJECTED_SIG = ""
+      G_REJECTED_HASHES = Dict.new ()
+      G_REJECTED_EMPTY = true
+      G_REJECTED_FILE_CACHE = Dict.new ()
+    return false
+  if G_REJECTED_DIR == covers_dir and G_REJECTED_SIG == sig
+    return not G_REJECTED_EMPTY
+  mut hs: Dict[String, bool] = Dict.new ()
+  raw = (fs.read_text rp) ?? ""
+  mut cnt: i64 = 0
+  for ln in str_split raw "\n"
+    t = ln.trim
+    if not t.is_empty
+      hs[t] = true
+      cnt += 1
+  G_REJECTED_DIR = covers_dir
+  G_REJECTED_SIG = sig
+  G_REJECTED_HASHES = hs
+  G_REJECTED_EMPTY = (cnt == 0)
+  G_REJECTED_FILE_CACHE = Dict.new ()
+  cnt > 0
+
+## Thread-safe off-UI-thread rejection checks (zero global cache access).
+def _is_rejected_uncached covers_dir:String bs:Array[u8] -> bool
   if covers_dir.is_empty or bs.is_empty
     return false
   rp = "${covers_dir}/${REJECTED_COVERS_FILE}"
-  if not (fs.path_exists rp)
+  if not (fs.path_exists rp) or (fs.file_size rp) <= 0
     return false
   h = image_hash_u8 bs
   raw = (fs.read_text rp) ?? ""
@@ -1131,16 +1584,44 @@ def is_rejected covers_dir:String bs:Array[u8] -> bool
       return true
   false
 
-def is_rejected_file covers_dir:String path:String -> bool
+def check_rejected_file_offthread covers_dir:String path:String -> bool
   if covers_dir.is_empty or path.is_empty
     return false
   rp = "${covers_dir}/${REJECTED_COVERS_FILE}"
-  if not (fs.path_exists rp)
+  if not (fs.path_exists rp) or (fs.file_size rp) <= 0
     return false
   bs = _read_bytes_or_empty path
   if bs.is_empty
     return false
-  is_rejected covers_dir bs
+  _is_rejected_uncached covers_dir bs
+
+def is_rejected covers_dir:String bs:Array[u8] -> bool
+  if covers_dir.is_empty or bs.is_empty
+    return false
+  if not (_ensure_rejected_loaded covers_dir)
+    return false
+  h = image_hash_u8 bs
+  G_REJECTED_HASHES.contains h
+
+def is_rejected_file covers_dir:String path:String -> bool
+  if covers_dir.is_empty or path.is_empty
+    return false
+  if not (_ensure_rejected_loaded covers_dir)
+    return false
+  fsig = _file_stat_sig path
+  if fsig.is_empty
+    return false
+  ckey = "${covers_dir}|${path}|${fsig}"
+  if G_REJECTED_FILE_CACHE.contains ckey
+    return G_REJECTED_FILE_CACHE[ckey]
+  bs = _read_bytes_or_empty path
+  if bs.is_empty
+    G_REJECTED_FILE_CACHE[ckey] = false
+    return false
+  h = image_hash_u8 bs
+  res = G_REJECTED_HASHES.contains h
+  G_REJECTED_FILE_CACHE[ckey] = res
+  res
 
 def note_cover_change covers_dir:String replaced_hash:String -> ()
   if covers_dir.is_empty
@@ -1290,7 +1771,7 @@ def store_cache covers_dir:String key:String bs:Array[u8] -> String
   ext = sniff_image_kind_u8 bs
   if ext.is_empty
     return ""
-  if is_rejected covers_dir bs
+  if _is_rejected_uncached covers_dir bs
     return ""
   _ = fs.mkdir_p covers_dir
   dst = "${covers_dir}/${key}.${ext}"
@@ -1886,7 +2367,7 @@ def _try_fetch_and_store url:String covers_dir:String key:String album_key:Strin
     return ""
   if (sniff_image_kind_u8 bs).is_empty
     return ""
-  if is_rejected covers_dir bs
+  if _is_rejected_uncached covers_dir bs
     return ""
   if not album_key.is_empty and album_key != key
     _ = store_cache covers_dir album_key bs

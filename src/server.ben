@@ -5,6 +5,7 @@ import ffi
 import fs
 import http
 from http import HttpResponse
+import inspection
 import json
 import net
 import string
@@ -431,24 +432,7 @@ def _handle_api inout sess:ServerSession path:String query:String body:String ->
       ])
     return http.http_json 200 (json.arr aj)
   elif path == "/api/inspection"
-    t = _active_track sess.st 0
-    chs = player.snapshot_channels sess.st.ps t
-    mut cj: Array[String] = []
-    for ch in chs
-      cj.push (json.obj [
-        json.kv "name" ch.name,
-        json.kv "chip" ch.chip,
-        json.kv "note" ch.note_label,
-        json.kv_int "midi" ch.note_midi,
-        json.kv "instrument" ch.instrument,
-        json.kv_int "volume" ch.volume_pct,
-        json.kv_bool "muted" ch.muted
-      ])
-    return http.http_json 200 (json.obj [
-      json.kv "title" t.title,
-      json.kv "codec" t.codec,
-      "\"channels\":${json.arr cj}"
-    ])
+    return http.http_json 200 (inspection.channel_snapshot_json true)
   http.http_json 404 (json.obj [json.kv "error" "not_found", json.kv "path" path])
 
 def _read_http_request cfd:i64 -> String

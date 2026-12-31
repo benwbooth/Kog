@@ -53,6 +53,7 @@ Item {
     }
 
     property bool refreshing: false
+    property string lastStatusJson: ""
     function number(value) {
         return Number(value || 0).toLocaleString(Qt.locale(), "f", 0)
     }
@@ -75,8 +76,14 @@ Item {
         running: home.visible
         triggeredOnStart: true
         onTriggered: {
+            if (!home.visible)
+                return
             try {
-                const parsed = JSON.parse(home.app.discover_status_json())
+                const raw = String(home.app.discover_status_json())
+                if (raw === home.lastStatusJson)
+                    return
+                home.lastStatusJson = raw
+                const parsed = JSON.parse(raw)
                 home.status = parsed.status || {}
                 if (!parsed.refreshing && home.refreshing)
                     home.reload()
@@ -104,25 +111,34 @@ Item {
     }
 
     // Up to four songs from different albums that have resolved cover art,
-    // for a card's 2x2 cover mosaic.
+    // for a card's 2x2 cover mosaic (or 1 for an album card).
     function coverSongs(mix) {
         const picked = []
         const albums = {}
         const urls = {}
+        const limit = mix && mix.kind === "album" ? 1 : 4
         const songs = mix && mix.songs ? mix.songs : []
         for (const song of songs) {
             const key = (song.album || song.title || song.path || "").toLowerCase()
             if (albums[key])
                 continue
+            albums[key] = true
             const coverUrl = String(app.mix_cover(song.kind || "local",
                 song.path || "", song.entry || "",
                 song.album || "", song.artist || ""))
             if (!coverUrl || urls[coverUrl])
                 continue
-            albums[key] = true
             urls[coverUrl] = true
-            picked.push(song)
-            if (picked.length === 4)
+            picked.push({
+                kind: song.kind || "local",
+                path: song.path || "",
+                entry: song.entry || "",
+                album: song.album || "",
+                artist: song.artist || "",
+                title: song.title || "",
+                coverUrl: coverUrl
+            })
+            if (picked.length >= limit)
                 break
         }
         return picked
@@ -292,9 +308,38 @@ Item {
     component MixCard: Item {
         id: card
         property var mix: ({})
-        readonly property var covers: {
-            home.app.desktop_art_revision
-            return home.coverSongs(mix)
+        property var covers: []
+        property string coverSig: ""
+        property bool coversComplete: false
+        function refreshCovers(force) {
+            if (!home.visible)
+                return
+            const want = mix && mix.kind === "album" ? 1 : 4
+            if (!force && coversComplete && covers.length >= want)
+                return
+            const next = home.coverSongs(mix)
+            const sig = next.map(item => item.coverUrl || "").join("\n")
+            if (sig !== coverSig) {
+                coverSig = sig
+                covers = next
+            }
+            coversComplete = next.length >= want
+        }
+        onMixChanged: {
+            coversComplete = false
+            refreshCovers(true)
+        }
+        Component.onCompleted: refreshCovers(true)
+        Connections {
+            target: home.app
+            function onDesktop_art_revisionChanged() { card.refreshCovers(false) }
+        }
+        Connections {
+            target: home
+            function onVisibleChanged() {
+                if (home.visible)
+                    card.refreshCovers(false)
+            }
         }
         readonly property bool single: mix.kind === "album" || covers.length < 4
         // Covers loaded so far: the title card hides once one shows.
@@ -435,12 +480,7 @@ Item {
                         Component.onCompleted: syncReady()
                         Component.onDestruction: if (counted) card.artReady -= 1
                         Behavior on opacity { NumberAnimation { duration: 180 } }
-                        source: {
-                            home.app.desktop_art_revision
-                            return String(home.app.mix_cover(modelData.kind || "local",
-                                modelData.path || "", modelData.entry || "",
-                                modelData.album || "", modelData.artist || ""))
-                        }
+                        source: modelData.coverUrl || ""
                     }
                 }
             }

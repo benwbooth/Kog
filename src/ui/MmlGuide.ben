@@ -319,6 +319,7 @@ def build_MmlGuide _q_req:ui_core.BuildReq -> i64
   _q_t10 = ui_core.attached _q_o13 "Layout"
   ui_core.set_value _q_t10 "fillHeight" (ui_js.bool true)
   ui_core.set_value _q_o13 "spacing" (ui_js.num 0.0)
+  ui_core.set_value _q_o14 "clip" (ui_js.bool true)
   _q_t11 = ui_core.attached _q_o14 "Layout"
   ui_core.set_value _q_t11 "fillWidth" (ui_js.bool true)
   _q_t12 = ui_core.attached _q_o14 "Layout"

@@ -5,6 +5,7 @@ import env
 import export_audio
 import fs
 import http_client
+import inspection
 import json
 import library
 import looping
@@ -78,6 +79,28 @@ static mut G_TREE_ENTRIES: Dict[i64, Array[DirEntry]] = Dict.new ()
 static mut G_TREE_EXPANDED: Dict[i64, Array[String]] = Dict.new ()
 static mut G_TREE_SELECTED: Dict[i64, Dict[String, bool]] = Dict.new ()
 static mut G_TREE_VIEWS: Array[i64] = []
+static mut G_TREE_SCANNED: Dict[i64, bool] = Dict.new ()
+static mut G_TREE_SCAN_GEN: Dict[i64, i64] = Dict.new ()
+
+struct TreeScanReq
+  obj: i64
+  gen: i64
+  dir: String
+  q: String
+  expanded: Array[String]
+
+struct TreeScanRes
+  obj: i64
+  gen: i64
+  dir: String
+  entries: Array[DirEntry]
+
+static mut G_TREE_SCAN_REQ_CH: Array[Channel[TreeScanReq]] = []
+static mut G_TREE_SCAN_RES_CH: Array[Channel[TreeScanRes]] = []
+static mut G_TREE_WORKER_STARTED: bool = false
+static mut G_LAST_DUR_REV: i64 = -1
+static mut G_LAST_DUR_CNT: i64 = -1
+static mut G_LAST_DUR_STR: String = "0:00"
 static mut G_PENDING_COVER_KEYS: Dict[String, bool] = Dict.new ()
 static mut G_COVER_REQ_CH: Array[Channel[String]] = []
 static mut G_COVER_RES_CH: Array[Channel[String]] = []
@@ -91,9 +114,30 @@ static mut G_COVER_CHOOSE_GEN: i64 = 0
 static mut G_COVER_CHOOSE_CH: Array[Channel[String]] = []
 static mut G_DOWNLOAD_COVER_ART: bool = true
 static mut G_LAST_COVER_TRACK: String = ""
+struct CoverDirIndex
+  dir: String
+  files: Array[String]
+
+struct MixTracksEntry
+  id: String
+  title: String
+  tracks: Array[Track]
+
+struct DiscoverPrewarmRes
+  gen: i64
+  covers_dir: String
+  rej_sig: String
+  rej_hashes: Array[String]
+  cover_dirs: Array[CoverDirIndex]
+  discover_json: String
+  status_json: String
+  mixes: Array[MixTracksEntry]
+
 static mut G_DISCOVER_JSON_CACHE: String = ""
 static mut G_DISCOVER_STATUS_CACHE: String = ""
 static mut G_DISCOVER_JSON_GEN: i64 = -1
+static mut G_DISCOVER_PREWARM_CH: Array[Channel[DiscoverPrewarmRes]] = []
+static mut G_DISCOVER_PREWARM_GEN: i64 = -1
 static mut G_MIX_CACHE_GEN: i64 = -1
 static mut G_MIX_TRACKS: Dict[String, Array[Track]] = Dict.new ()
 static mut G_MIX_TITLES: Dict[String, String] = Dict.new ()
@@ -206,6 +250,8 @@ def _save_db_pref store:LibraryStore ns:String key:String val:String -> bool
 
 def _recompute_visible inout st:KogBridgeState -> ()
   st.visible_indices = []
+  G_LAST_DUR_REV = -1
+  G_LAST_DUR_CNT = -1
   q = st.filter_query.trim.to_ascii_lower
   mut i: i64 = 0
   while i < st.tracks.length
@@ -403,11 +449,8 @@ def _sync_controller obj:i64 -> ()
         G_COVER_DL_CH = []
         ui_core.write_raw obj "cover_art_source" (ui_js.str "")
         ui_core.write_raw obj "cover_art_progress" (ui_js.num 0.0)
-    art = cover_art.resolve_cover_path clean_cp cur.artist cur.album false
-    if art.is_empty
-      _enqueue_cover_probe clean_cp cur.artist cur.album
-    art_uri = cover_art.path_to_file_url art
-    art_clean = if art_uri.starts_with "file://" then art_uri[7:] else art
+    art_uri = _cover_url_for_track cur false
+    art_clean = if art_uri.starts_with "file://" then (cover_art.file_url_to_path art_uri) else art_uri
     ui_core.write_raw obj "current_artwork_path" (ui_js.str art_clean)
   else
     ui_core.write_raw obj "now_title" (ui_js.str "")
@@ -429,7 +472,11 @@ def _sync_controller obj:i64 -> ()
   ui_core.write_raw obj "repeat_mode" (ui_js.str st.ps.repeat_mode.to_ascii_lower)
   ui_core.write_raw obj "radio_active" (ui_js.bool st.ps.radio_active)
   ui_core.write_raw obj "queue_count" (ui_js.num (st.queue_indices.length as f64))
-  ui_core.write_raw obj "total_duration" (ui_js.str (_total_duration_str st.tracks st.visible_indices))
+  if G_LAST_DUR_REV != st.playlist_revision or G_LAST_DUR_CNT != st.visible_indices.length
+    G_LAST_DUR_REV = st.playlist_revision
+    G_LAST_DUR_CNT = st.visible_indices.length
+    G_LAST_DUR_STR = _total_duration_str st.tracks st.visible_indices
+  ui_core.write_raw obj "total_duration" (ui_js.str G_LAST_DUR_STR)
   ui_core.write_raw obj "directory_path" (ui_js.str st.directory_path)
   ui_core.write_raw obj "music_directory_path" (ui_js.str st.music_directory_path)
   ui_core.write_raw obj "equalizer_enabled" (ui_js.bool st.ps.eq_enabled)
@@ -543,6 +590,16 @@ def _init_state obj:i64 -> ()
     G_STATE.push st
   else
     G_STATE[0] = st
+  G_DISCOVER_JSON_GEN = -1
+  G_DISCOVER_JSON_CACHE = ""
+  G_DISCOVER_STATUS_CACHE = ""
+  G_DISCOVER_PREWARM_GEN = -1
+  G_MIX_CACHE_GEN = -1
+  G_MIX_TRACKS = Dict.new ()
+  G_MIX_TITLES = Dict.new ()
+  G_LAST_DUR_REV = -1
+  G_LAST_DUR_CNT = -1
+  G_LAST_DUR_STR = "0:00"
   saved_dev = _load_db_pref store "preferences" "output-device-id" ?? ""
   G_AUDIO_DEV_ID = saved_dev
   ui_core.write_raw obj "output_device_id" (ui_js.str saved_dev)
@@ -703,7 +760,7 @@ def _tab_by_key key:String -> i64
 def ac_workspace_json_for_selection r:ui_js.HostReq -> ui_js.Val
   sel_n = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   if G_STATE.is_empty
-    return ui_js.str "{\"active\":\"queue\",\"tabs\":[],\"entries\":[],\"selected\":[],\"actions\":{}}"
+    return ui_js.str "{\"active\":\"queue\",\"tabs\":[],\"entries\":[],\"entry_count\":0,\"selected\":[],\"actions\":{}}"
   st = G_STATE[0]
   mut tabs_arr: Array[json.Json] = []
   for t in st.tabs
@@ -717,21 +774,18 @@ def ac_workspace_json_for_selection r:ui_js.HostReq -> ui_js.Val
       ("saving", json.from_bool false),
       ("count", json.from_i64 (if t.key == "queue" then st.visible_indices.length else t.tracks.length))
     ])
-  mut entries_arr: Array[json.Json] = []
   mut sel_arr: Array[json.Json] = []
-  act_idx = _tab_by_key st.active_tab
-  if act_idx >= 0 and st.active_tab != "queue" and st.active_tab != "home"
-    tab = st.tabs[act_idx]
-    for tr in tab.tracks
-      entries_arr.push (json.from_entries [
-        ("path", json.from_str tr.path),
-        ("title", json.from_str tr.title),
-        ("artist", json.from_str tr.artist),
-        ("album", json.from_str tr.album)
-      ])
-    for s in tab.selected
-      sel_arr.push (json.from_i64 s)
-  has_items = if st.active_tab == "queue" then st.visible_indices.length > 0 else (entries_arr.length > 0)
+  mut entry_count: i64 = 0
+  if st.active_tab == "queue"
+    entry_count = st.visible_indices.length
+  else
+    act_idx = _tab_by_key st.active_tab
+    if act_idx >= 0 and st.active_tab != "home"
+      tab = st.tabs[act_idx]
+      entry_count = tab.tracks.length
+      for s in tab.selected
+        sel_arr.push (json.from_i64 s)
+  has_items = entry_count > 0
   has_sel = sel_n > 0 or sel_arr.length > 0
   actions_j = json.from_entries [
     ("append", json.from_bool (st.active_tab != "home")),
@@ -752,7 +806,8 @@ def ac_workspace_json_for_selection r:ui_js.HostReq -> ui_js.Val
   root_j = json.from_entries [
     ("active", json.from_str st.active_tab),
     ("tabs", json.from_array tabs_arr),
-    ("entries", json.from_array entries_arr),
+    ("entries", json.from_array []),
+    ("entry_count", json.from_i64 entry_count),
     ("selected", json.from_array sel_arr),
     ("current", json.from_i64 st.current_index),
     ("can_undo", json.from_bool false),
@@ -802,7 +857,7 @@ def ac_workspace_command r:ui_js.HostReq -> ui_js.Val
   op = j.s "op"
   if op == "focus"
     key = j.s "key"
-    if _tab_by_key key >= 0
+    if key != G_STATE[0].active_tab and _tab_by_key key >= 0
       G_STATE[0].active_tab = key
       G_STATE[0].workspace_revision += 1
       _sync_controller r.h
@@ -1236,11 +1291,10 @@ def _ensure_cover_worker -> ()
   if G_COVER_WORKER_STARTED
     return ()
   G_COVER_WORKER_STARTED = true
-  req_ch = make_chan[String] 512
-  res_ch = make_chan[String] 512
+  req_ch = make_chan[String] 1024
+  res_ch = make_chan[String] 1024
   G_COVER_REQ_CH.push req_ch
   G_COVER_RES_CH.push res_ch
-  covers_dir = "${cover_art.cover_cache_base ()}/covers"
   _ = spawn fn () -> ()
     while true
       item_opt = req_ch.recv ()
@@ -1250,36 +1304,81 @@ def _ensure_cover_worker -> ()
       if raw == "__STOP__"
         break
       j = json.parse raw
+      op = j.s "op"
       p = j.s "p"
       a = j.s "a"
       l = j.s "l"
-      url = cover_art.extract_cover_offthread p a l covers_dir
-      res = json.stringify (json.from_entries [
-        ("p", json.from_str p),
-        ("a", json.from_str a),
-        ("l", json.from_str l),
-        ("u", json.from_str url)
-      ])
-      _ = res_ch.try_send res
-      ui_anim.wake_ui ()
+      cd = j.s "cd"
+      if op == "verify"
+        fp = j.s "fp"
+        rej = cover_art.check_rejected_file_offthread cd fp
+        res = json.stringify (json.from_entries [
+          ("op", json.from_str "verify"),
+          ("p", json.from_str p),
+          ("a", json.from_str a),
+          ("l", json.from_str l),
+          ("fp", json.from_str fp),
+          ("cd", json.from_str cd),
+          ("rej", json.from_bool rej)
+        ])
+        _ = res_ch.try_send res
+        if rej
+          ui_anim.wake_ui ()
+      else
+        fb = (j.get "fb").is_truthy
+        url = cover_art.resolve_cover_offthread p a l cd fb
+        res = json.stringify (json.from_entries [
+          ("op", json.from_str "resolve"),
+          ("p", json.from_str p),
+          ("a", json.from_str a),
+          ("l", json.from_str l),
+          ("u", json.from_str url)
+        ])
+        _ = res_ch.try_send res
+        if not url.is_empty
+          ui_anim.wake_ui ()
 
-def _enqueue_cover_probe path:String artist:String album:String -> ()
+def _enqueue_cover_resolve path:String artist:String album:String -> ()
   if path.is_empty
     return ()
-  low = path.to_ascii_lower
-  if not (low.ends_with ".mp3" or low.ends_with ".flac" or low.ends_with ".m4a" or low.ends_with ".mp4" or low.ends_with ".aac" or low.ends_with ".ogg" or low.ends_with ".opus")
-    return ()
-  key = "${path}|${artist}|${album}"
+  key = "r|${path}|${artist}|${album}"
   if G_PENDING_COVER_KEYS.contains key
     return ()
   G_PENDING_COVER_KEYS[key] = true
   _ensure_cover_worker ()
   if G_COVER_REQ_CH.is_empty
     return ()
+  covers_dir = "${cover_art.cover_cache_base ()}/covers"
+  allow_fb = (env.get "KOG_DATA_DIR" ?? "").is_empty and (env.get "XDG_DATA_HOME" ?? "").is_empty
   req = json.stringify (json.from_entries [
+    ("op", json.from_str "resolve"),
     ("p", json.from_str path),
     ("a", json.from_str artist),
-    ("l", json.from_str album)
+    ("l", json.from_str album),
+    ("cd", json.from_str covers_dir),
+    ("fb", json.from_bool allow_fb)
+  ])
+  if (G_COVER_REQ_CH[0].try_send req) == 0
+    G_COVER_INFLIGHT += 1
+
+def _enqueue_cover_verify path:String artist:String album:String fs_path:String -> ()
+  if fs_path.is_empty
+    return ()
+  key = "v|${fs_path}"
+  if G_PENDING_COVER_KEYS.contains key
+    return ()
+  G_PENDING_COVER_KEYS[key] = true
+  _ensure_cover_worker ()
+  if G_COVER_REQ_CH.is_empty
+    return ()
+  covers_dir = "${cover_art.cover_cache_base ()}/covers"
+  req = json.stringify (json.from_entries [
+    ("op", json.from_str "verify"),
+    ("p", json.from_str path),
+    ("a", json.from_str artist),
+    ("l", json.from_str album),
+    ("fp", json.from_str fs_path),
+    ("cd", json.from_str covers_dir)
   ])
   if (G_COVER_REQ_CH[0].try_send req) == 0
     G_COVER_INFLIGHT += 1
@@ -1287,9 +1386,9 @@ def _enqueue_cover_probe path:String artist:String album:String -> ()
 def _drain_pending_covers budget:i64 -> bool
   if G_COVER_RES_CH.is_empty
     return false
-  mut any_found = false
+  mut any_changed = false
   mut done: i64 = 0
-  lim = if budget > 0 then budget else 16
+  lim = if budget > 0 then budget else 32
   while done < lim
     got = G_COVER_RES_CH[0].try_recv ()
     if got.is_none
@@ -1298,32 +1397,58 @@ def _drain_pending_covers budget:i64 -> bool
       G_COVER_INFLIGHT -= 1
     raw = got.unwrap
     j = json.parse raw
+    op = j.s "op"
     p = j.s "p"
     a = j.s "a"
     l = j.s "l"
-    u = j.s "u"
-    cover_art.record_cover_url p a l u
-    if not u.is_empty
-      any_found = true
+    if op == "verify"
+      fp = j.s "fp"
+      cd = j.s "cd"
+      rej = (j.get "rej").is_truthy
+      vkey = "v|${fp}"
+      if G_PENDING_COVER_KEYS.contains vkey
+        G_PENDING_COVER_KEYS.delete vkey
+      cover_art.record_rejected_file_status cd fp rej
+      if rej
+        cover_art.record_cover_url p a l ""
+        rkey = "r|${p}|${a}|${l}"
+        if G_PENDING_COVER_KEYS.contains rkey
+          G_PENDING_COVER_KEYS.delete rkey
+        _enqueue_cover_resolve p a l
+        any_changed = true
+    else
+      u = j.s "u"
+      rkey = "r|${p}|${a}|${l}"
+      if G_PENDING_COVER_KEYS.contains rkey
+        G_PENDING_COVER_KEYS.delete rkey
+      prev = (cover_art.lookup_known_cover_url p a l) ?? ""
+      cover_art.record_cover_url p a l u
+      if u != prev
+        any_changed = true
     done += 1
-  any_found
+  any_changed
 
 def _cover_url_for_track t:Track check_known_only:bool -> String
   if t.path.is_empty
     return ""
   clean_p = library.strip_fragment t.path
   if let Some(known) = cover_art.lookup_known_cover_url clean_p t.artist t.album
-    return known
-  ## Fast O(1) disk cover-cache + cached sibling lookup (never decodes audio/embedded tags synchronously)
-  fast_url = cover_art.resolve_cover_url clean_p t.artist t.album false
-  if not fast_url.is_empty
-    return fast_url
-  ## If audio format can carry embedded art (MP3/FLAC/M4A), queue budgeted extraction
-  low = clean_p.to_ascii_lower
-  if low.ends_with ".mp3" or low.ends_with ".flac" or low.ends_with ".m4a" or low.ends_with ".mp4"
-    _enqueue_cover_probe clean_p t.artist t.album
-    if check_known_only
+    if check_known_only and known.is_empty and (G_PENDING_COVER_KEYS.contains "r|${clean_p}|${t.artist}|${t.album}")
       return "?"
+    return known
+  ## Fast O(1) SSD cache index lookup: ZERO HDD I/O, ZERO music dir scan, ZERO file byte hashing on UI thread!
+  (fast_path, needs_verify) = cover_art.resolve_cached_cover_fast clean_p t.artist t.album
+  if not fast_path.is_empty
+    u = cover_art.path_to_file_url fast_path
+    cover_art.record_cover_url clean_p t.artist t.album u
+    if needs_verify
+      _enqueue_cover_verify clean_p t.artist t.album fast_path
+    return u
+  ## SSD cache miss: record "" and resolve HDD sibling / embedded art off-thread
+  cover_art.record_cover_url clean_p t.artist t.album ""
+  _enqueue_cover_resolve clean_p t.artist t.album
+  if check_known_only
+    return "?"
   ""
 
 def ac_track_known_image_at r:ui_js.HostReq -> ui_js.Val
@@ -1707,27 +1832,250 @@ def _extract_json_int_field raw:String key:String -> i64
       break
   if any_d then acc else 0
 
-def _ensure_discover_cache -> ()
+def _compact_song_json s:json.Json -> json.Json
+  kind = s.s "kind"
+  json.from_entries [
+    ("kind", json.from_str (if kind.is_empty then "local" else kind)),
+    ("path", json.from_str (s.s "path")),
+    ("entry", json.from_str (s.s "entry")),
+    ("album", json.from_str (s.s "album")),
+    ("artist", json.from_str (s.s "artist")),
+    ("title", json.from_str (s.s "title"))
+  ]
+
+def _build_discover_digest raw:String cache_dirs:Array[String] cover_indices:Dict[String, Dict[String, bool]] use_ui_cover_cache:bool -> (String, String, Array[MixTracksEntry])
+  mut mixes_out: Array[MixTracksEntry] = []
+  if not raw.is_empty and (raw.starts_with "{")
+    root_j = json.parse raw
+    if root_j.is_object
+      indexed = _extract_json_int_field raw "indexed"
+      status_j = if root_j.has "status" and (root_j.g "status").is_object then (root_j.g "status") else (json.from_entries [
+        ("songs", json.from_i64 indexed),
+        ("analysed", json.from_i64 indexed),
+        ("embedded", json.from_i64 0),
+        ("folders_left", json.from_i64 0),
+        ("embedding", json.from_str "")
+      ])
+      status_s = json.stringify status_j
+      home_j = if root_j.has "home" and (root_j.g "home").is_object then (root_j.g "home") else root_j
+      mut out_secs: Array[json.Json] = []
+      if home_j.is_object and (home_j.has "sections")
+        for sec in (home_j.arr "sections")
+          if not sec.is_object or not (sec.has "mixes")
+            continue
+          mut out_mixes: Array[json.Json] = []
+          for mix in (sec.arr "mixes")
+            if not mix.is_object
+              continue
+            mid = mix.s "id"
+            mkind = mix.s "kind"
+            mtitle = mix.s "title"
+            msub = mix.s "subtitle"
+            mut malb_art = mix.s "album_artist"
+            mut mart = mix.s "artist"
+            mut mtrs: Array[Track] = []
+            mut cached_cands: Array[json.Json] = []
+            mut fallback_cands: Array[json.Json] = []
+            mut seen_albs: Dict[String, bool] = Dict.new ()
+            mut shared_art = ""
+            mut same_art = true
+            mut first_art = ""
+            is_alb_mix = mkind == "album"
+            max_cands: i64 = if is_alb_mix then 1 else 6
+            if mix.has "songs"
+              for s in (mix.arr "songs")
+                if not s.is_object
+                  continue
+                sp = s.s "path"
+                if sp.is_empty
+                  continue
+                se = s.s "entry"
+                sf_v = s.get "fragment"
+                sf = if sf_v.is_null then "" else sf_v.to_str
+                full_p = library.format_locator_path sp se sf
+                mut ttl = s.s "title"
+                if ttl.is_empty
+                  ttl = fs.basename sp
+                art = s.s "artist"
+                mut alb = s.s "album"
+                if alb.is_empty
+                  alb = fs.basename (fs.parent_dir sp)
+                mut cmp = s.s "composer"
+                if cmp.is_empty
+                  cmp = art
+                mut cod = s.s "system"
+                if cod.is_empty
+                  cod = library.codec_for_path full_p
+                else
+                  cod = cod.to_ascii_upper
+                dur_ms = s.i "duration"
+                dur = if dur_ms > 1000 then ((dur_ms + 500) / 1000) else (if dur_ms > 0 then dur_ms else 120)
+                mtrs.push (Track { id: full_p, title: ttl, artist: art, album: alb, composer: cmp, codec: cod, duration: dur, path: full_p, starred: false })
+                ## Track shared artist for album mixes so album_artist is populated on compact mix
+                at_trim = art.trim
+                if not at_trim.is_empty
+                  if first_art.is_empty
+                    first_art = at_trim
+                  if shared_art.is_empty
+                    shared_art = at_trim
+                  elif shared_art.to_ascii_lower != at_trim.to_ascii_lower
+                    same_art = false
+                else
+                  same_art = false
+                ## Pick compact cover candidate songs (max 1 for album, max 6 distinct albums for mixes, preferring cached covers)
+                if cached_cands.length < max_cands
+                  alb_k = (if not alb.is_empty then alb else (if not ttl.is_empty then ttl else sp)).to_ascii_lower
+                  if not (seen_albs.contains alb_k)
+                    seen_albs[alb_k] = true
+                    clean_p = library.strip_fragment full_p
+                    mut has_cov = false
+                    if use_ui_cover_cache
+                      (fast_p, _) = cover_art.resolve_cached_cover_fast clean_p art alb
+                      has_cov = not fast_p.is_empty
+                    else
+                      has_cov = cover_art.has_cached_cover_in_index cache_dirs cover_indices clean_p art alb
+                    if has_cov
+                      cached_cands.push (_compact_song_json s)
+                    elif fallback_cands.length < max_cands
+                      fallback_cands.push (_compact_song_json s)
+            if not mid.is_empty
+              mixes_out.push (MixTracksEntry { id: mid, title: (if mtitle.is_empty then mid else mtitle), tracks: mtrs })
+            if malb_art.trim.is_empty
+              if is_alb_mix and same_art and not shared_art.is_empty
+                malb_art = shared_art
+              elif not mart.trim.is_empty
+                malb_art = mart.trim
+              elif not first_art.is_empty
+                malb_art = first_art
+            if mart.trim.is_empty
+              mart = malb_art
+            mut compact_songs: Array[json.Json] = []
+            for cs in cached_cands
+              if compact_songs.length >= max_cands
+                break
+              compact_songs.push cs
+            for fs_j in fallback_cands
+              if compact_songs.length >= max_cands
+                break
+              compact_songs.push fs_j
+            out_mixes.push (json.from_entries [
+              ("id", json.from_str mid),
+              ("kind", json.from_str mkind),
+              ("title", json.from_str mtitle),
+              ("subtitle", json.from_str msub),
+              ("album_artist", json.from_str malb_art),
+              ("artist", json.from_str mart),
+              ("songs", json.from_array compact_songs)
+            ])
+          out_secs.push (json.from_entries [
+            ("title", json.from_str (sec.s "title")),
+            ("mixes", json.from_array out_mixes)
+          ])
+      out_root = json.from_entries [
+        ("status", status_j),
+        ("home", json.from_entries [("sections", json.from_array out_secs)])
+      ]
+      return (json.stringify out_root, status_s, mixes_out)
+  status_s = "{\"songs\":0,\"analysed\":0,\"embedded\":0,\"folders_left\":0,\"embedding\":\"\"}"
+  fallback_j = "{\"status\":${status_s},\"home\":{\"sections\":[{\"title\":\"Retro Mixes\",\"mixes\":[{\"id\":\"daily-1\",\"kind\":\"mix\",\"title\":\"NES & Famicom\",\"subtitle\":\"8-bit 2A03 classics\",\"album_artist\":\"\",\"artist\":\"\",\"songs\":[]},{\"id\":\"daily-2\",\"kind\":\"mix\",\"title\":\"FM Synth Arcade\",\"subtitle\":\"YM2151 / OPL3 coins\",\"album_artist\":\"\",\"artist\":\"\",\"songs\":[]},{\"id\":\"daily-3\",\"kind\":\"mix\",\"title\":\"16-Bit Consoles\",\"subtitle\":\"SPC700 & Mega Drive\",\"album_artist\":\"\",\"artist\":\"\",\"songs\":[]},{\"id\":\"daily-4\",\"kind\":\"mix\",\"title\":\"C64 & Amiga Scene\",\"subtitle\":\"SID & MOD tracker hits\",\"album_artist\":\"\",\"artist\":\"\",\"songs\":[]}]}]}}"
+  (fallback_j, status_s, mixes_out)
+
+def _install_discover_digest dgen:i64 disc_j:String stat_j:String mixes:Array[MixTracksEntry] -> ()
+  G_DISCOVER_JSON_GEN = dgen
+  G_DISCOVER_JSON_CACHE = disc_j
+  G_DISCOVER_STATUS_CACHE = stat_j
+  G_MIX_CACHE_GEN = dgen
+  G_MIX_TRACKS = Dict.new ()
+  G_MIX_TITLES = Dict.new ()
+  for m in mixes
+    if not m.id.is_empty
+      G_MIX_TITLES[m.id] = m.title
+      G_MIX_TRACKS[m.id] = m.tracks
+
+## Spawns a background worker to pre-scan ~/.cache/kog/covers + rejected-covers.txt and
+## pre-parse SQLite discover/home so the user's first click on Home is instant (~5-7ms).
+def _start_discover_prewarm -> ()
   if G_STATE.is_empty
+    return ()
+  ## Skip in single-frame headless screenshot mode (no interactive Home click)
+  if not (env.get "BENUI_SCREENSHOT" ?? "").is_empty and (env.get "UIPROBE_SCRIPT" ?? "").is_empty
     return ()
   dgen = G_STATE[0].discover_gen
   if G_DISCOVER_JSON_GEN == dgen and not G_DISCOVER_JSON_CACHE.is_empty
     return ()
-  G_DISCOVER_JSON_GEN = dgen
+  if G_DISCOVER_PREWARM_GEN == dgen
+    return ()
+  G_DISCOVER_PREWARM_GEN = dgen
+  if G_DISCOVER_PREWARM_CH.is_empty
+    G_DISCOVER_PREWARM_CH.push (make_chan[DiscoverPrewarmRes] 8)
+  res_ch = G_DISCOVER_PREWARM_CH[0]
+  db_path = G_STATE[0].store.db_path
+  covers_dir = cover_art.primary_covers_dir ()
+  cache_dirs = cover_art.get_cover_cache_dirs ()
+  _ = spawn fn () -> ()
+    mut scanned_dirs: Array[CoverDirIndex] = []
+    mut local_indices: Dict[String, Dict[String, bool]] = Dict.new ()
+    for cdir in cache_dirs
+      files = cover_art.scan_cover_index_offthread cdir
+      scanned_dirs.push (CoverDirIndex { dir: cdir, files: files })
+      mut idx: Dict[String, bool] = Dict.new ()
+      for nm in files
+        idx[nm] = true
+      local_indices[cdir] = idx
+    (rej_sig, rej_hashes) = cover_art.load_rejected_offthread covers_dir
+    mut raw = ""
+    if not db_path.is_empty and (fs.path_exists db_path)
+      mut pdb = sqlite.open db_path
+      if sqlite.is_open pdb
+        rows = sqlite.query pdb "SELECT value FROM app_state WHERE namespace = 'discover' AND key = 'home' LIMIT 1;"
+        if rows.length > 0 and rows[0].length > 0
+          raw = rows[0][0].trim
+        sqlite.close pdb
+    (disc_j, stat_j, mixes) = _build_discover_digest raw cache_dirs local_indices false
+    _ = res_ch.try_send (DiscoverPrewarmRes {
+      gen: dgen,
+      covers_dir: covers_dir,
+      rej_sig: rej_sig,
+      rej_hashes: rej_hashes,
+      cover_dirs: scanned_dirs,
+      discover_json: disc_j,
+      status_json: stat_j,
+      mixes: mixes
+    })
+    ui_anim.wake_ui ()
+
+def _drain_discover_prewarm -> ()
+  if G_DISCOVER_PREWARM_CH.is_empty
+    return ()
+  res_ch = G_DISCOVER_PREWARM_CH[0]
+  while true
+    opt = res_ch.try_recv ()
+    if opt.is_none
+      break
+    res = opt.unwrap
+    for ci in res.cover_dirs
+      cover_art.install_cover_index ci.dir ci.files
+    cover_art.install_rejected_cache res.covers_dir res.rej_sig res.rej_hashes
+    if not G_STATE.is_empty and res.gen == G_STATE[0].discover_gen and (G_DISCOVER_JSON_GEN != res.gen or G_DISCOVER_JSON_CACHE.is_empty)
+      _install_discover_digest res.gen res.discover_json res.status_json res.mixes
+
+pub def discover_cache_warm -> bool
+  if G_STATE.is_empty
+    return false
+  G_DISCOVER_JSON_GEN == G_STATE[0].discover_gen and not G_DISCOVER_JSON_CACHE.is_empty
+
+def _ensure_discover_cache -> ()
+  if G_STATE.is_empty
+    return ()
+  _drain_discover_prewarm ()
+  dgen = G_STATE[0].discover_gen
+  if G_DISCOVER_JSON_GEN == dgen and not G_DISCOVER_JSON_CACHE.is_empty
+    return ()
   raw = library.load_home_json_raw G_STATE[0].store
-  if not raw.is_empty and (raw.starts_with "{")
-    indexed = _extract_json_int_field raw "indexed"
-    status_s = "{\"songs\":${indexed},\"analysed\":${indexed},\"embedded\":0,\"folders_left\":0,\"embedding\":\"\"}"
-    G_DISCOVER_STATUS_CACHE = status_s
-    ## Wrap raw SQLite home JSON without json.parse + json.stringify round-trip.
-    if (raw.starts_with "{\"home\":") or (raw.starts_with "{\"status\":")
-      G_DISCOVER_JSON_CACHE = raw
-    else
-      G_DISCOVER_JSON_CACHE = "{\"status\":${status_s},\"home\":${raw}}"
-  else
-    status_s = "{\"songs\":0,\"analysed\":0,\"embedded\":0,\"folders_left\":0,\"embedding\":\"\"}"
-    G_DISCOVER_STATUS_CACHE = status_s
-    G_DISCOVER_JSON_CACHE = "{\"status\":${status_s},\"home\":{\"sections\":[{\"title\":\"Retro Mixes\",\"mixes\":[{\"id\":\"daily-1\",\"title\":\"NES & Famicom\",\"subtitle\":\"8-bit 2A03 classics\",\"songs\":[]},{\"id\":\"daily-2\",\"title\":\"FM Synth Arcade\",\"subtitle\":\"YM2151 / OPL3 coins\",\"songs\":[]},{\"id\":\"daily-3\",\"title\":\"16-Bit Consoles\",\"subtitle\":\"SPC700 & Mega Drive\",\"songs\":[]},{\"id\":\"daily-4\",\"title\":\"C64 & Amiga Scene\",\"subtitle\":\"SID & MOD tracker hits\",\"songs\":[]}]}]}}"
+  empty_dirs: Array[String] = []
+  empty_idx: Dict[String, Dict[String, bool]] = Dict.new ()
+  (disc_j, stat_j, mixes) = _build_discover_digest raw empty_dirs empty_idx true
+  _install_discover_digest dgen disc_j stat_j mixes
 
 def ac_discover_json _r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
@@ -1743,6 +2091,7 @@ def ac_discover_generation _r:ui_js.HostReq -> ui_js.Val
 def ac_discover_status_json _r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.str "{\"status\":{\"songs\":0,\"analysed\":0,\"embedded\":0,\"folders_left\":0,\"embedding\":\"\"},\"refreshing\":false}"
+  _drain_discover_prewarm ()
   if G_DISCOVER_STATUS_CACHE.is_empty
     return ui_js.str "{\"status\":{\"songs\":0,\"analysed\":0,\"embedded\":0,\"folders_left\":0,\"embedding\":\"\"},\"refreshing\":false}"
   ui_js.str "{\"status\":${G_DISCOVER_STATUS_CACHE},\"refreshing\":false}"
@@ -1751,12 +2100,14 @@ def ac_discover_refresh _r:ui_js.HostReq -> ui_js.Val
   if not G_STATE.is_empty
     G_STATE[0].discover_gen += 1
     G_DISCOVER_JSON_GEN = -1
+    G_DISCOVER_PREWARM_GEN = -1
     G_MIX_CACHE_GEN = -1
   ui_js.Val.Undef
 
 def _ensure_mix_cache -> ()
   if G_STATE.is_empty
     return ()
+  _drain_discover_prewarm ()
   mgen = G_STATE[0].discover_gen
   if G_MIX_CACHE_GEN == mgen
     return ()
@@ -2103,32 +2454,35 @@ def ac_update_skin_equalizer_band r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "status" (ui_js.str "Modern skin equalizer updated")
   ui_js.Val.Undef
 
-def ac_channel_snapshot _r:ui_js.HostReq -> ui_js.Val
-  if G_STATE.is_empty or G_STATE[0].current_index < 0 or G_STATE[0].current_index >= G_STATE[0].tracks.length
-    return ui_js.str "{\"channels\":[],\"rows\":[],\"playing\":false}"
-  chs = player.snapshot_channels G_STATE[0].ps G_STATE[0].tracks[G_STATE[0].current_index]
-  mut arr: Array[json.Json] = []
-  for ch in chs
-    arr.push (json.from_entries [
-      ("name", json.from_str ch.name),
-      ("chip", json.from_str ch.chip),
-      ("note", json.from_i64 ch.note_midi),
-      ("note_label", json.from_str ch.note_label),
-      ("instrument", json.from_str ch.instrument),
-      ("volume", json.from_f64 ((ch.volume_pct as f64) / 100.0)),
-      ("muted", json.from_bool ch.muted)
-    ])
-  out = json.from_entries [("channels", json.from_array arr), ("rows", json.from_array []), ("playing", json.from_bool G_STATE[0].ps.playing)]
-  ui_js.str (json.stringify out)
+def ac_channel_snapshot r:ui_js.HostReq -> ui_js.Val
+  arg0 = ui_js.arg r.args 0
+  include_tracker = if ui_js.is_undef arg0 then true else (ui_js.truthy arg0)
+  ui_js.str (inspection.channel_snapshot_json include_tracker)
+
+def ac_piano_roll _r:ui_js.HostReq -> ui_js.Val
+  ui_js.str (inspection.piano_roll_json ())
 
 def ac_mml_state _r:ui_js.HostReq -> ui_js.Val
-  ui_js.str "{\"ready\":true,\"bars\":0,\"channels\":[]}"
+  ui_js.str (inspection.mml_state_json ())
+
+def ac_mml_bar r:ui_js.HostReq -> ui_js.Val
+  idx = (ui_js.to_num (ui_js.arg r.args 0)) as i64
+  ui_js.str (inspection.mml_bar_html idx)
+
+def ac_set_mml_bars_per_line r:ui_js.HostReq -> ui_js.Val
+  bars = (ui_js.to_num (ui_js.arg r.args 0)) as i64
+  inspection.set_mml_bars_per_line bars
+  ui_js.Val.Undef
+
+def ac_mml_guide _r:ui_js.HostReq -> ui_js.Val
+  ui_js.str (inspection.mml_guide_json ())
 
 def ac_mml_text _r:ui_js.HostReq -> ui_js.Val
-  if G_STATE.is_empty or G_STATE[0].current_index < 0 or G_STATE[0].current_index >= G_STATE[0].tracks.length
-    return ui_js.str ""
-  lines = player.mml_lines G_STATE[0].tracks[G_STATE[0].current_index]
-  ui_js.str (lines.string.join "\n")
+  ui_js.str (inspection.mml_text ())
+
+def ac_export_mml r:ui_js.HostReq -> ui_js.Val
+  dest = ui_js.to_str (ui_js.arg r.args 0)
+  ui_js.str (inspection.export_mml_error dest)
 
 def ac_visualizer_frame _r:ui_js.HostReq -> ui_js.Val
   raw = native_audio.kog_dec_visualizer_json ()
@@ -3603,11 +3957,14 @@ def ac_poll_tree_delete r:ui_js.HostReq -> ui_js.Val
 def ac_poll_playback r:ui_js.HostReq -> ui_js.Val
   _ = ac_poll_audio_levels r
   _drain_picker_results r.h
+  _drain_tree_scans ()
+  _drain_discover_prewarm ()
   ui_js.Val.Undef
 
 def ac_poll_workspace r:ui_js.HostReq -> ui_js.Val
   _drain_picker_results r.h
   _drain_album_results ()
+  _drain_discover_prewarm ()
   ui_js.Val.Undef
 
 def ac_poll_library_changes r:ui_js.HostReq -> ui_js.Val
@@ -3639,6 +3996,7 @@ def ac_prewarm_synths _r:ui_js.HostReq -> ui_js.Val
       _ = fs.path_exists sf2
     if not sc55.is_empty
       _ = fs.path_exists sc55
+  _start_discover_prewarm ()
   ui_js.Val.Undef
 
 def ac_flush_session r:ui_js.HostReq -> ui_js.Val
@@ -4190,16 +4548,14 @@ def ac_save_playlist_column_layout r:ui_js.HostReq -> ui_js.Val
 def ac_poll_desktop_art r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.Val.Undef
-  if _drain_pending_covers 16
+  if _drain_pending_covers 32
     G_STATE[0].desktop_art_revision += 1
     ui_core.write_raw r.h "desktop_art_revision" (ui_js.num (G_STATE[0].desktop_art_revision as f64))
     if G_STATE[0].current_index >= 0 and G_STATE[0].current_index < G_STATE[0].tracks.length
       cur = G_STATE[0].tracks[G_STATE[0].current_index]
-      art = cover_art.resolve_cover_path (library.strip_fragment cur.path) cur.artist cur.album false
-      if not art.is_empty
-        art_uri = cover_art.path_to_file_url art
-        art_clean = if art_uri.starts_with "file://" then art_uri[7:] else art
-        ui_core.write_raw r.h "current_artwork_path" (ui_js.str art_clean)
+      art_uri = _cover_url_for_track cur false
+      art_clean = if art_uri.starts_with "file://" then (cover_art.file_url_to_path art_uri) else art_uri
+      ui_core.write_raw r.h "current_artwork_path" (ui_js.str art_clean)
   ui_js.Val.Undef
 
 ## ── Async Online Cover Art Actions (Reject, Candidates, Choose, Poll) ──
@@ -4520,11 +4876,9 @@ def _sync_tree_views_for_model m:i64 row_cnt:i64 -> ()
         _sync_tree_delegate_selection tv m
   G_TREE_VIEWS = alive_tvs
 
-def _refresh_tree_model obj:i64 -> ()
-  dir = if G_TREE_DIRS.contains obj then G_TREE_DIRS[obj] else library.default_music_dir
-  q = if G_TREE_SEARCH.contains obj then G_TREE_SEARCH[obj] else ""
-  exp = if G_TREE_EXPANDED.contains obj then G_TREE_EXPANDED[obj] else []
-  entries = library.scan_dir dir q exp
+def _apply_tree_entries obj:i64 dir:String entries:Array[DirEntry] -> ()
+  if not (ui_core.alive obj)
+    return ()
   G_TREE_ENTRIES[obj] = entries
   parent = fs.parent_dir dir
   mut rows_arr: Array[ui_js.Val] = []
@@ -4555,9 +4909,86 @@ def _refresh_tree_model obj:i64 -> ()
   ui_core.notify obj "count"
   ui_core.write_raw obj "searching" (ui_js.bool false)
   _sync_tree_views_for_model obj rows_arr.length
+  ui_core.mark_dirty ()
+
+def _ensure_tree_worker -> ()
+  if G_TREE_WORKER_STARTED
+    return ()
+  G_TREE_WORKER_STARTED = true
+  req_ch = make_chan[TreeScanReq] 64
+  res_ch = make_chan[TreeScanRes] 64
+  G_TREE_SCAN_REQ_CH.push req_ch
+  G_TREE_SCAN_RES_CH.push res_ch
+  _ = spawn fn () -> ()
+    while true
+      first_opt = req_ch.recv ()
+      if first_opt.is_none
+        break
+      first = first_opt.unwrap
+      if first.dir == "__STOP__"
+        break
+      ## Coalesce queued scans so only the latest generation per FileTreeModel executes
+      mut latest: Dict[i64, TreeScanReq] = Dict.new ()
+      latest[first.obj] = first
+      mut stop_now = false
+      while true
+        nxt_opt = req_ch.try_recv ()
+        if nxt_opt.is_none
+          break
+        nxt = nxt_opt.unwrap
+        if nxt.dir == "__STOP__"
+          stop_now = true
+          break
+        if not (latest.contains nxt.obj) or nxt.gen >= latest[nxt.obj].gen
+          latest[nxt.obj] = nxt
+      if stop_now
+        break
+      for oid in latest.keys
+        r = latest[oid]
+        entries = library.scan_dir r.dir r.q r.expanded
+        _ = res_ch.try_send (TreeScanRes { obj: r.obj, gen: r.gen, dir: r.dir, entries: entries })
+        ui_anim.wake_ui ()
+
+def _drain_tree_scans -> ()
+  if G_TREE_SCAN_RES_CH.is_empty
+    return ()
+  while true
+    got = G_TREE_SCAN_RES_CH[0].try_recv ()
+    if got.is_none
+      break
+    res = got.unwrap
+    cur_gen = if G_TREE_SCAN_GEN.contains res.obj then G_TREE_SCAN_GEN[res.obj] else 0
+    if res.gen == cur_gen and (ui_core.alive res.obj)
+      _apply_tree_entries res.obj res.dir res.entries
+
+def _refresh_tree_model obj:i64 -> ()
+  dir = if G_TREE_DIRS.contains obj then G_TREE_DIRS[obj] else library.default_music_dir
+  q = if G_TREE_SEARCH.contains obj then G_TREE_SEARCH[obj] else ""
+  exp = if G_TREE_EXPANDED.contains obj then G_TREE_EXPANDED[obj] else []
+  G_TREE_SCANNED[obj] = true
+  prev_gen = if G_TREE_SCAN_GEN.contains obj then G_TREE_SCAN_GEN[obj] else 0
+  next_gen = prev_gen + 1
+  G_TREE_SCAN_GEN[obj] = next_gen
+  parent = fs.parent_dir dir
+  ui_core.write_raw obj "root_path" (ui_js.str dir)
+  ui_core.write_raw obj "parent_path" (ui_js.str parent)
+  ui_core.write_raw obj "can_go_up" (ui_js.bool (not parent.is_empty and parent != dir))
+  ## Single-frame screenshot mode needs rows populated before frame 0; interactive/GUI runs off-thread.
+  if not (env.get "BENUI_SCREENSHOT" ?? "").is_empty
+    entries = library.scan_dir dir q exp
+    _apply_tree_entries obj dir entries
+    return ()
+  ui_core.write_raw obj "searching" (ui_js.bool true)
+  _ensure_tree_worker ()
+  if not G_TREE_SCAN_REQ_CH.is_empty
+    _ = G_TREE_SCAN_REQ_CH[0].try_send (TreeScanReq { obj: obj, gen: next_gen, dir: dir, q: q, expanded: exp })
 
 def _ft_on_search_changed obj:i64 -> ui_js.Val
-  G_TREE_SEARCH[obj] = ui_core.peek_str obj "searchText"
+  nxt = ui_core.peek_str obj "searchText"
+  prev = if G_TREE_SEARCH.contains obj then G_TREE_SEARCH[obj] else ""
+  if prev == nxt and (G_TREE_SCANNED.contains obj) and G_TREE_SCANNED[obj]
+    return ui_js.Val.Undef
+  G_TREE_SEARCH[obj] = nxt
   _refresh_tree_model obj
   ui_js.Val.Undef
 
@@ -4565,11 +4996,18 @@ def ft_init obj:i64 -> ()
   has_custom_data = not (env.get "KOG_DATA_DIR" ?? "").is_empty
   is_isolated = ((not (env.get "XDG_DATA_HOME" ?? "").is_empty) or (not (env.get "UIPROBE_SCRIPT" ?? "").is_empty)) and (not has_custom_data)
   home_dir = env.get "HOME" ?? "/home/ben"
-  G_TREE_DIRS[obj] = if is_isolated then "${home_dir}/Music" else library.default_music_dir
+  dir = if is_isolated then "${home_dir}/Music" else library.default_music_dir
+  G_TREE_DIRS[obj] = dir
   G_TREE_SEARCH[obj] = ""
   G_TREE_EXPANDED[obj] = []
   G_TREE_SELECTED[obj] = Dict.new ()
-  _refresh_tree_model obj
+  G_TREE_SCANNED[obj] = false
+  G_TREE_SCAN_GEN[obj] = 0
+  parent = fs.parent_dir dir
+  ui_core.write_raw obj "root_path" (ui_js.str dir)
+  ui_core.write_raw obj "parent_path" (ui_js.str parent)
+  ui_core.write_raw obj "can_go_up" (ui_js.bool (not parent.is_empty and parent != dir))
+  ## Do NOT eagerly scan at construction (avoids scanning modernLibraryModel on startup before Modern skin opens).
   _ = ui_core.connect obj "searchTextChanged" (fn (_a:Array[ui_js.Val]) -> ui_js.Val = _ft_on_search_changed obj) false
 
 def ft_highlighted_name r:ui_js.HostReq -> ui_js.Val
@@ -4582,6 +5020,9 @@ def ft_set_root_path_text r:ui_js.HostReq -> ui_js.Val
   p = _normalize_tree_path (ui_js.to_str (ui_js.arg r.args 0))
   if not p.is_empty and (fs.path_exists p)
     prev = if G_TREE_DIRS.contains r.h then G_TREE_DIRS[r.h] else ""
+    already_scanned = (G_TREE_SCANNED.contains r.h) and G_TREE_SCANNED[r.h]
+    if already_scanned and prev == p
+      return ui_js.Val.Undef
     if prev != p
       G_TREE_EXPANDED[r.h] = []
       G_TREE_SELECTED[r.h] = Dict.new ()
@@ -4593,6 +5034,9 @@ def ft_set_root_url r:ui_js.HostReq -> ui_js.Val
   p = _normalize_tree_path (ui_js.to_str (ui_js.arg r.args 0))
   if not p.is_empty and (fs.path_exists p)
     prev = if G_TREE_DIRS.contains r.h then G_TREE_DIRS[r.h] else ""
+    already_scanned = (G_TREE_SCANNED.contains r.h) and G_TREE_SCANNED[r.h]
+    if already_scanned and prev == p
+      return ui_js.Val.Undef
     if prev != p
       G_TREE_EXPANDED[r.h] = []
       G_TREE_SELECTED[r.h] = Dict.new ()
@@ -5020,21 +5464,22 @@ pub def pump -> ()
     G_FIRST_PUMP = false
     G_STATE[0].workspace_revision += 1
     _sync_controller obj
-  ## Drain completed off-thread cover art extractions & audio device discovery (zero UI-thread I/O)
-  if _drain_pending_covers 16
+    _start_discover_prewarm ()
+  ## Drain completed off-thread cover art extractions, discover/home prewarm & audio device discovery (zero UI-thread I/O)
+  _drain_discover_prewarm ()
+  if _drain_pending_covers 32
     G_STATE[0].desktop_art_revision += 1
     ui_core.write_raw obj "desktop_art_revision" (ui_js.num (G_STATE[0].desktop_art_revision as f64))
     if G_STATE[0].current_index >= 0 and G_STATE[0].current_index < G_STATE[0].tracks.length
       cur = G_STATE[0].tracks[G_STATE[0].current_index]
-      art = cover_art.resolve_cover_path (library.strip_fragment cur.path) cur.artist cur.album false
-      if not art.is_empty
-        art_uri = cover_art.path_to_file_url art
-        art_clean = if art_uri.starts_with "file://" then art_uri[7:] else art
-        ui_core.write_raw obj "current_artwork_path" (ui_js.str art_clean)
+      art_uri = _cover_url_for_track cur false
+      art_clean = if art_uri.starts_with "file://" then (cover_art.file_url_to_path art_uri) else art_uri
+      ui_core.write_raw obj "current_artwork_path" (ui_js.str art_clean)
   _drain_cover_art_jobs obj
   _drain_audio_devices obj
   _drain_picker_results obj
   _drain_tree_delete obj
+  _drain_tree_scans ()
   export_audio.drain_export ()
   if G_STATE[0].ps.playing
     ended = player.poll_playback_progress G_STATE[0].ps
@@ -5066,6 +5511,18 @@ pub def shutdown -> ()
   if not G_COVER_REQ_CH.is_empty
     _ = G_COVER_REQ_CH[0].try_send "__STOP__"
     G_COVER_REQ_CH[0].close ()
+  G_COVER_REQ_CH = []
+  G_COVER_RES_CH = []
+  G_COVER_WORKER_STARTED = false
+  G_PENDING_COVER_KEYS = Dict.new ()
+  if not G_TREE_SCAN_REQ_CH.is_empty
+    _ = G_TREE_SCAN_REQ_CH[0].try_send (TreeScanReq { obj: -1, gen: -1, dir: "__STOP__", q: "", expanded: [] })
+    G_TREE_SCAN_REQ_CH[0].close ()
+  G_TREE_SCAN_REQ_CH = []
+  G_TREE_SCAN_RES_CH = []
+  G_TREE_WORKER_STARTED = false
+  G_DISCOVER_PREWARM_CH = []
+  G_DISCOVER_PREWARM_GEN = -1
   if not G_STATE.is_empty
     player.shutdown_audio G_STATE[0].ps
 
@@ -5266,12 +5723,15 @@ pub def register_kog -> ()
     ui_core.prop "parent_path" "string" (ui_js.str ""),
     ui_core.prop "can_go_up" "bool" (ui_js.bool false),
     ui_core.prop "searchText" "string" (ui_js.str ""),
+    ui_core.prop "searchStatus" "string" (ui_js.str ""),
     ui_core.prop "searching" "bool" (ui_js.bool false),
+    ui_core.prop "searchPaused" "bool" (ui_js.bool false),
     ui_core.prop "count" "int" (ui_js.num 0.0)
   ]
   ui_core.type_init "FileTreeModel" ft_init
   ui_core.native_method "FileTreeModel" "set_root_url" ft_set_root_url
   ui_core.native_method "FileTreeModel" "set_root_path_text" ft_set_root_path_text
+  ui_core.native_method "FileTreeModel" "setRootPath" ft_set_root_path_text
   ui_core.native_method "FileTreeModel" "refresh_tree" ft_refresh_tree
   ui_core.native_method "FileTreeModel" "file_url" ft_path_url
   ui_core.native_method "FileTreeModel" "is_directory" ft_is_directory
@@ -5457,13 +5917,13 @@ pub def register_kog -> ()
   ui_core.native_method "AppController" "flatten_equalizer" ac_flatten_equalizer
   ui_core.native_method "AppController" "level_equalizer_preamp" ac_level_equalizer_preamp
   ui_core.native_method "AppController" "channel_snapshot" ac_channel_snapshot
-  ui_core.native_method "AppController" "piano_roll" ac_empty_obj
+  ui_core.native_method "AppController" "piano_roll" ac_piano_roll
   ui_core.native_method "AppController" "mml_state" ac_mml_state
-  ui_core.native_method "AppController" "mml_bar" ac_empty_obj
-  ui_core.native_method "AppController" "set_mml_bars_per_line" ac_noop
-  ui_core.native_method "AppController" "mml_guide" ac_empty_str
+  ui_core.native_method "AppController" "mml_bar" ac_mml_bar
+  ui_core.native_method "AppController" "set_mml_bars_per_line" ac_set_mml_bars_per_line
+  ui_core.native_method "AppController" "mml_guide" ac_mml_guide
   ui_core.native_method "AppController" "mml_text" ac_mml_text
-  ui_core.native_method "AppController" "export_mml" ac_empty_str
+  ui_core.native_method "AppController" "export_mml" ac_export_mml
   ui_core.native_method "AppController" "visualizer_frame" ac_visualizer_frame
   ui_core.native_method "AppController" "effects_state" ac_effects_state
   ui_core.native_method "AppController" "set_effects" ac_set_effects

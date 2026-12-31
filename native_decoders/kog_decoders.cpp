@@ -694,6 +694,8 @@ public:
             std::string det(v.details, strnlen(v.details, sizeof(v.details)));
             size_t pos = 0;
             bool held = true;
+            double pitch_rate_hz = 0.0;
+            bool has_pitch_basis = false;
             while (pos < det.size()) {
                 size_t sep = det.find(" | ", pos);
                 std::string item = (sep == std::string::npos) ? det.substr(pos) : det.substr(pos, sep - pos);
@@ -702,6 +704,14 @@ public:
                     std::string fn = (eq == std::string::npos) ? "State" : item.substr(0, eq);
                     std::string fv = (eq == std::string::npos) ? item : item.substr(eq + 1);
                     if (fn == "Gate" && fv == "Off") held = false;
+                    if (fn == "Pitch basis") has_pitch_basis = true;
+                    if (fn == "Pitch rate" && !fv.empty()) {
+                        char *endp = nullptr;
+                        double hz = std::strtod(fv.c_str(), &endp);
+                        if (endp != fv.c_str() && std::isfinite(hz) && hz > 20.0) {
+                            pitch_rate_hz = hz;
+                        }
+                    }
                     ch.fields.push_back({std::move(fn), std::move(fv)});
                 }
                 if (sep == std::string::npos) break;
@@ -709,6 +719,13 @@ public:
             }
             if (ch.active && std::isfinite(v.key) && v.key >= 0.0f && v.key <= 127.5f) {
                 ch.notes.push_back({v.key, ch.level > 0.0f ? ch.level : 0.5f, held});
+            } else if (ch.active && ch.kind == "sample" && pitch_rate_hz > 20.0) {
+                double rel_key = 60.0 + 12.0 * std::log2(pitch_rate_hz / 16384.0);
+                float clamped = static_cast<float>(std::clamp(rel_key, 0.0, 127.0));
+                ch.notes.push_back({clamped, ch.level > 0.0f ? ch.level : 0.5f, held});
+                if (!has_pitch_basis) {
+                    ch.fields.insert(ch.fields.begin(), {"Pitch basis", "Relative (C4 = 16384 Hz)"});
+                }
             }
             next_ch.push_back(std::move(ch));
         }

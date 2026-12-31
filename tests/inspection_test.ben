@@ -255,7 +255,7 @@ def _test_track label:String path:String disk_check:String expected_backend:Stri
     print "PASS: ${label}"
   fails
 
-def main -> i64
+def _run_all -> i64
   print "=== Kog Channel Inspector End-to-End Test ==="
   mut failures: i64 = 0
 
@@ -289,3 +289,10 @@ def main -> i64
     return 0
   print "FAIL: ${failures} Channel Inspector test(s) failed"
   1
+
+test "channel inspection end-to-end"
+  rc = _run_all ()
+  assert_eq rc 0
+
+def main -> i64
+  _run_all ()

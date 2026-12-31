@@ -139,20 +139,33 @@ FocusScope {
     // A tab not yet shown still lays out its rows (their song info loads in
     // the background), so switching to it shows them at once.
     readonly property int parkedCount: {
-        if (tabKey.length === 0 || live || shownState.entries) return 0
+        if (tabKey.length === 0 || live || (shownState.entry_count !== undefined && shownState.entry_count >= 0) || (shownState.entries && shownState.entries.length > 0)) return 0
         const parked = (workspaceState.tabs || []).find(item => item.key === tabKey)
         return parked ? parked.count : 0
     }
+    readonly property int entryCount: {
+        if (shownState.entry_count !== undefined && shownState.entry_count >= 0)
+            return shownState.entry_count
+        if (shownState.entries && shownState.entries.length > 0)
+            return shownState.entries.length
+        return parkedCount
+    }
     onParkedCountChanged: updateRows()
+    onEntryCountChanged: updateRows()
     function updateRows() {
         const words = searchQuery.toLowerCase().trim().split(/\s+/).filter(word => word.length > 0)
-        const entries = shownState.entries || Array.from({ length: parkedCount })
-        const next = entries.map((entry, index) => index).filter(index => {
-            if (words.length === 0) return true
+        const count = entryCount
+        const next = []
+        for (let index = 0; index < count; ++index) {
+            if (words.length === 0) {
+                next.push(index)
+                continue
+            }
             const text = ["title", "artist", "albumartist", "album", "genre", "composer", "filename"]
                 .map(column => String(app.workspace_tab_value_at(activeKey, index, column))).join("\n").toLowerCase()
-            return words.every(word => text.indexOf(word) >= 0)
-        })
+            if (words.every(word => text.indexOf(word) >= 0))
+                next.push(index)
+        }
         if (next.length !== rows.length || next.some((value, index) => value !== rows[index]))
             rows = next
     }
@@ -437,7 +450,7 @@ FocusScope {
                 const target = editor.dropIndex(viewX, viewY)
                 editor.dropTarget = -1
                 if (target < 0) return
-                editor.app.workspace_move(target === editor.rows.length ? editor.shownState.entries.length : editor.rows[target])
+                editor.app.workspace_move(target === editor.rows.length ? editor.entryCount : editor.rows[target])
             }
             onDragCanceled: editor.dropTarget = -1
         }
@@ -469,7 +482,7 @@ FocusScope {
                 const target = editor.dropIndex(viewX, viewY)
                 editor.dropTarget = -1
                 if (target < 0) return
-                editor.app.workspace_move(target === editor.rows.length ? editor.shownState.entries.length : editor.rows[target])
+                editor.app.workspace_move(target === editor.rows.length ? editor.entryCount : editor.rows[target])
             }
             onDragCanceled: editor.dropTarget = -1
         }

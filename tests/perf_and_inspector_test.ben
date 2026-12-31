@@ -1,0 +1,510 @@
+## Regression & Performance Test for Kog:
+##   1. Channel Inspector AppController wiring (channel_snapshot, piano_roll, mml_state, mml_bar,
+##      set_mml_bars_per_line, mml_text, export_mml, mml_guide)
+##   2. Home / Discover compact JSON (< 64 KB) + full G_MIX_TRACKS access + fast UI-thread mix_cover (< 50 ms)
+##   3. Workspace JSON (< 10 ms, entry_count=3000, entries=[]) + idempotent focus command
+import bridge
+import cover_art
+import env
+import ffi
+import fs
+import json
+import library
+import native_audio
+import sqlite
+import string
+import ui_controls_basic
+import ui_core
+import ui_js
+
+def _sleep_ms ms:i64 -> ()
+  unsafe
+    libc = ffi.dlopen ""
+    fn_usleep = ffi.dlsym libc "usleep"
+    if fn_usleep != 0
+      _ = ffi.call1 fn_usleep (ms * 1000)
+
+def _call obj:i64 method:String args:Array[ui_js.Val] -> ui_js.Val
+  ui_js.call_method (ui_js.ref obj) method args
+
+def _write_300kb_jpeg path:String seed:i64 -> bool
+  ## Valid JPEG header (FF D8 FF E0 ...) padded to 300,000 bytes
+  sz: i64 = 300000
+  mut ok = false
+  unsafe
+    libc = ffi.dlopen ""
+    fn_fopen = ffi.dlsym libc "fopen"
+    fn_fwrite = ffi.dlsym libc "fwrite"
+    fn_fclose = ffi.dlsym libc "fclose"
+    if fn_fopen != 0 and fn_fwrite != 0 and fn_fclose != 0
+      buf = ffi.alloc sz
+      if buf != 0
+        ffi.memset buf ((seed & 127) + 1) sz
+        ffi.write_u8 buf 0 255
+        ffi.write_u8 buf 1 216
+        ffi.write_u8 buf 2 255
+        ffi.write_u8 buf 3 224
+        ffi.write_u8 buf 4 ((seed >> 8) & 255)
+        ffi.write_u8 buf 5 (seed & 255)
+        fp = ffi.call2 fn_fopen (ffi.cstr path) (ffi.cstr "wb")
+        if fp != 0
+          wrote = ffi.call4 fn_fwrite buf 1 sz fp
+          _ = ffi.call1 fn_fclose fp
+          ok = (wrote == sz)
+        ffi.free buf
+  ok
+
+def _create_many_files dir:String count:i64 -> ()
+  _ = fs.mkdir_p dir
+  unsafe
+    libc = ffi.dlopen ""
+    fn_fopen = ffi.dlsym libc "fopen"
+    fn_fclose = ffi.dlsym libc "fclose"
+    if fn_fopen == 0 or fn_fclose == 0
+      return ()
+    mut i: i64 = 0
+    while i < count
+      fp_s = "${dir}/track_${i}.vgm"
+      fp = ffi.call2 fn_fopen (ffi.cstr fp_s) (ffi.cstr "wb")
+      if fp != 0
+        _ = ffi.call1 fn_fclose fp
+      i += 1
+
+def _build_home_blob mock_dir:String cached_dir:String -> String
+  ## 4 sections, 18 mixes (6 album mixes x 25 songs = 150, 12 regular mixes x 155 songs = 1860 -> 2010 songs)
+  mut sec_strs: Array[String] = []
+  mut sec_i: i64 = 0
+  mut mix_idx: i64 = 0
+  while sec_i < 4
+    mut mix_strs: Array[String] = []
+    mut m_in_sec: i64 = if sec_i < 2 then 5 else 4
+    mut mi: i64 = 0
+    while mi < m_in_sec
+      is_alb = (mix_idx % 3 == 0)
+      mid = if is_alb then "album-${mix_idx}" else "mix-${mix_idx}"
+      mkind = if is_alb then "album" else "mix"
+      mtitle = if is_alb then "Album ${mix_idx}" else "Daily Mix ${mix_idx}"
+      msub = "Curated chiptune tracks for mix ${mix_idx} with metadata"
+      mart = "Artist ${mix_idx}"
+      song_cnt: i64 = if is_alb then 25 else 155
+      mut song_strs: Array[String] = []
+      mut si: i64 = 0
+      while si < song_cnt
+        mut sp = "${mock_dir}/track_${(mix_idx * 100 + si) % 3000}.vgm"
+        mut salb = if is_alb then "Album ${mix_idx}" else "MixAlb_${mix_idx}_${si % 20}"
+        mut sart = if is_alb then mart else "Artist_${si % 20}"
+        if not is_alb and si < 20
+          sp = "${cached_dir}/cached_${si}.vgm"
+          salb = "CachedAlbum_${si}"
+          sart = "CachedArtist_${si}"
+        song_strs.push "{\"kind\":\"local\",\"path\":\"${sp}\",\"entry\":\"\",\"fragment\":null,\"title\":\"Song ${mix_idx}_${si} Extended Soundtrack Mix\",\"artist\":\"${sart}\",\"album\":\"${salb}\",\"composer\":\"${sart}\",\"system\":\"VGM\",\"duration\":185000,\"extra_padding\":\"0123456789abcdef0123456789abcdef0123456789abcdef\"}"
+        si += 1
+      songs_j = song_strs.string.join ","
+      mix_strs.push "{\"id\":\"${mid}\",\"kind\":\"${mkind}\",\"title\":\"${mtitle}\",\"subtitle\":\"${msub}\",\"album_artist\":\"${mart}\",\"artist\":\"${mart}\",\"songs\":[${songs_j}]}"
+      mix_idx += 1
+      mi += 1
+    mixes_j = mix_strs.string.join ","
+    sec_strs.push "{\"title\":\"Section ${sec_i}\",\"mixes\":[${mixes_j}]}"
+    sec_i += 1
+  secs_j = sec_strs.string.join ","
+  "{\"indexed\":50000,\"sections\":[${secs_j}]}"
+
+def _test_channel_inspector_wiring -> i64
+  print "--- [1] Channel Inspector AppController Wiring ---"
+  mut fails: i64 = 0
+  tmp_db = "/tmp/kog_perf_insp_db_${os_monotonic_ms ()}"
+  _ = fs.remove_tree tmp_db
+  _ = fs.mkdir_p tmp_db
+  env.set_env "KOG_NO_AUDIO" ""
+  env.set_env "KOG_DATA_DIR" tmp_db
+  env.set_env "UIPROBE_SCRIPT" ""
+  env.set_env "BENUI_SCREENSHOT" ""
+  ui_controls_basic.init ()
+  bridge.register_kog ()
+  ac = ui_core.create "AppController" (ui_core.root_ctx ()) -1
+
+  ## Mute output before playing so native audio runs silently
+  _ = _call ac "set_volume" [ui_js.num 0.0]
+
+  ## 1a. Check idle channel_snapshot(true) schema
+  idle_raw = ui_js.to_str (_call ac "channel_snapshot" [ui_js.bool true])
+  idle_j = json.parse idle_raw
+  if not idle_j.is_object
+    print "FAIL: idle channel_snapshot(true) not valid JSON: ${idle_raw}"
+    fails += 1
+  else
+    has_desc = (idle_j.has "description") and (idle_j.g "description").is_object
+    has_keys = (idle_j.has "channels") and (idle_j.has "rows") and (idle_j.has "global") and (idle_j.has "current_row") and (idle_j.has "seeking") and (idle_j.has "dropped_frames")
+    if not has_desc or not has_keys
+      print "FAIL: idle channel_snapshot(true) missing required fields (desc=${has_desc} keys=${has_keys}): ${idle_raw}"
+      fails += 1
+    else
+      desc = idle_j.g "description"
+      if not (desc.has "backend") or not (desc.has "detail")
+        print "FAIL: idle channel_snapshot description missing backend/detail"
+        fails += 1
+      else
+        print "PASS: idle channel_snapshot(true) schema valid"
+
+  ## 1b. Check mml_guide() returns 17 chapters
+  guide_raw = ui_js.to_str (_call ac "mml_guide" [])
+  guide_j = json.parse guide_raw
+  if not guide_j.is_array or guide_j.items.length != 17
+    print "FAIL: mml_guide() expected 17 chapters, got len=${if guide_j.is_array then guide_j.items.length else -1} raw_len=${guide_raw.length}"
+    fails += 1
+  else
+    print "PASS: mml_guide() returned 17 chapters (${guide_raw.length} bytes)"
+
+  ## 1c. Play real .vgz fixture via AppController.play_entries
+  sf2_vgz = "/mnt/stuff/Music/Chiptune/VGM-2022/Arcade/Street_Fighter_II_-_The_World_Warrior_(CP_System)/01 Title.vgz"
+  if not (fs.path_exists sf2_vgz)
+    print "FAIL: test fixture missing: ${sf2_vgz}"
+    fails += 1
+  else
+    entries = json.stringify (json.from_array [
+      json.from_entries [
+        ("path", json.from_str sf2_vgz),
+        ("title", json.from_str "SF2 Title"),
+        ("artist", json.from_str "Yoko Shimomura"),
+        ("album", json.from_str "Street Fighter II"),
+        ("codec", json.from_str "VGZ"),
+        ("durationMs", json.from_i64 60000)
+      ]
+    ])
+    _ = _call ac "play_entries" [ui_js.str entries, ui_js.num 0.0]
+
+    ## Trigger auto-enable & poll up to 700ms for active notes
+    _ = _call ac "channel_snapshot" [ui_js.bool true]
+    mut saw_notes: i64 = 0
+    mut last_snap = ""
+    mut elapsed: i64 = 0
+    while elapsed < 700
+      _sleep_ms 70
+      elapsed += 70
+      last_snap = ui_js.to_str (_call ac "channel_snapshot" [ui_js.bool true])
+      so = json.parse last_snap
+      if so.is_object and (so.has "channels")
+        for co in (so.arr "channels")
+          if co.has "notes"
+            for no in (co.arr "notes")
+              k = if no.has "key" then (no.get "key").to_f64 else -1.0
+              if k >= 0.0 and k <= 127.5
+                saw_notes += 1
+
+    so = json.parse last_snap
+    if not so.is_object
+      print "FAIL: playing channel_snapshot(true) invalid JSON"
+      fails += 1
+    else
+      desc = so.g "description"
+      backend = if desc.is_object and desc.has "backend" then (desc.get "backend").to_str else ""
+      chs = if so.has "channels" then (so.arr "channels") else []
+      print "  channel_snapshot(true): backend='${backend}' channels=${chs.length} note_hits=${saw_notes}"
+      if chs.length < 1 or saw_notes < 1 or backend.is_empty
+        print "FAIL: playing channel_snapshot(true) incomplete (backend='${backend}' chs=${chs.length} notes=${saw_notes})"
+        fails += 1
+      else
+        c0 = chs[0]
+        if not ((c0.has "id") and (c0.has "name") and (c0.has "kind") and (c0.has "level") and (c0.has "notes"))
+          print "FAIL: channel[0] missing id/name/kind/level/notes"
+          fails += 1
+        else
+          print "PASS: playing channel_snapshot(true) has valid channels & live notes"
+
+    ## Piano roll
+    roll_raw = ui_js.to_str (_call ac "piano_roll" [])
+    ro = json.parse roll_raw
+    if not ro.is_object or not (ro.has "lanes") or not (ro.has "bars") or (ro.arr "lanes").length < 1 or (ro.arr "bars").length < 1
+      print "FAIL: piano_roll() missing lanes/bars: raw_len=${roll_raw.length}"
+      fails += 1
+    else
+      print "PASS: piano_roll() lanes=${(ro.arr "lanes").length} bars=${(ro.arr "bars").length}"
+
+    ## MML bars per line, state, bar HTML, text, export
+    _ = _call ac "set_mml_bars_per_line" [ui_js.num 8.0]
+    ms_raw = ui_js.to_str (_call ac "mml_state" [])
+    mo = json.parse ms_raw
+    rev = if mo.is_object and mo.has "revision" then (mo.get "revision").to_i64 else 0
+    bc = if mo.is_object and mo.has "bars" then (mo.get "bars").to_i64 else 0
+    hdr = if mo.is_object and mo.has "header" then (mo.get "header").to_str else ""
+    if rev < 1 or bc < 1 or (hdr.index_of "#KOG-MML 1") < 0
+      print "FAIL: mml_state() invalid (rev=${rev} bars=${bc} hdr_len=${hdr.length})"
+      fails += 1
+    else
+      print "PASS: mml_state() rev=${rev} bars=${bc}"
+
+    bar0 = ui_js.to_str (_call ac "mml_bar" [ui_js.num 0.0])
+    if bar0 == "{}" or (bar0.index_of "<font color=") < 0
+      print "FAIL: mml_bar(0) not HTML: '${bar0}'"
+      fails += 1
+    else
+      print "PASS: mml_bar(0) returned styled HTML (${bar0.length} bytes)"
+
+    mtxt = ui_js.to_str (_call ac "mml_text" [])
+    if not (mtxt.starts_with "#KOG-MML 1\n")
+      print "FAIL: mml_text() does not start with '#KOG-MML 1\\n' (len=${mtxt.length})"
+      fails += 1
+    else
+      print "PASS: mml_text() returned ${mtxt.length} bytes"
+
+    exp_path = "/tmp/kog_perf_insp_export_${os_monotonic_ms ()}.mml"
+    exp_err = ui_js.to_str (_call ac "export_mml" [ui_js.str exp_path])
+    if not exp_err.is_empty or not (fs.path_exists exp_path)
+      print "FAIL: export_mml failed (err='${exp_err}' exists=${fs.path_exists exp_path})"
+      fails += 1
+    else
+      rd = (fs.read_text exp_path) ?? ""
+      if not (rd.starts_with "#KOG-MML 1\n")
+        print "FAIL: exported MML file content invalid (len=${rd.length})"
+        fails += 1
+      else
+        print "PASS: export_mml wrote ${rd.length} bytes with err=''"
+      _ = fs.remove_file exp_path
+
+    _ = _call ac "stop" []
+    native_audio.kog_dec_stop ()
+    _sleep_ms 40
+
+  _ = fs.remove_tree tmp_db
+  fails
+
+def _test_home_cover_and_workspace_perf -> i64
+  print "--- [2 & 3] Home/Discover, Cover Art, and Workspace JSON Performance ---"
+  mut fails: i64 = 0
+  ts = os_monotonic_ms ()
+  tmp_root = "/tmp/kog_perf_test_${ts}"
+  tmp_db = "${tmp_root}/data"
+  tmp_cache = "${tmp_root}/cache"
+  covers_dir = "${tmp_cache}/kog/covers"
+  mock_dir = "${tmp_root}/music_3000"
+  cached_dir = "${tmp_root}/music_cached"
+  _ = fs.remove_tree tmp_root
+  _ = fs.mkdir_p tmp_db
+  _ = fs.mkdir_p covers_dir
+  _ = fs.mkdir_p cached_dir
+
+  ## Create 3,000 files in mock_dir (simulating giant flat catch-all folder)
+  t_mk0 = os_monotonic_ms ()
+  _create_many_files mock_dir 3000
+  print "  setup: created 3,000 mock files in ${os_monotonic_ms () - t_mk0} ms"
+
+  ## Create rejected-covers.txt (non-empty) + 20 large (300 KB) cached covers
+  _ = fs.write_text "${covers_dir}/rejected-covers.txt" "deadbeef01234567\n"
+  mut i: i64 = 0
+  while i < 20
+    sp = "${cached_dir}/cached_${i}.vgm"
+    salb = "CachedAlbum_${i}"
+    sart = "CachedArtist_${i}"
+    akey = cover_art.album_cache_key sp salb
+    ok_w = _write_300kb_jpeg "${covers_dir}/${akey}.jpg" (i + 1)
+    if not ok_w
+      print "FAIL: could not write 300KB mock cover ${i}"
+      return 1
+    i += 1
+  print "  setup: created 20 x 300KB cached covers + rejected-covers.txt"
+
+  ## Seed SQLite DB with realistic 2,010-song discover/home blob + 3,000-track playlist
+  env.set_env "KOG_NO_AUDIO" "1"
+  env.set_env "KOG_DATA_DIR" tmp_db
+  env.set_env "XDG_CACHE_HOME" tmp_cache
+  env.set_env "UIPROBE_SCRIPT" ""
+  env.set_env "BENUI_SCREENSHOT" ""
+  cover_art.reset_caches ()
+
+  blob = _build_home_blob mock_dir cached_dir
+  print "  setup: seeded discover/home blob (${blob.length} bytes)"
+  store = library.open_library
+  esc_blob = blob.replace "'" "''"
+  _ = sqlite.exec store.db "INSERT INTO app_state(namespace, key, value, revision, updated_at) VALUES('discover', 'home', '${esc_blob}', 1, 0) ON CONFLICT(namespace, key) DO UPDATE SET value = excluded.value, revision = revision + 1;"
+
+  ## Seed a 3,000-track user playlist for Workspace JSON perf test
+  _ = sqlite.exec store.db "INSERT INTO playlists(id, name, position) VALUES(77, 'Big 3000 Playlist', 0);"
+  _ = sqlite.exec store.db "BEGIN TRANSACTION;"
+  mut pi: i64 = 0
+  while pi < 3000
+    _ = sqlite.exec store.db "INSERT INTO playlist_entries(playlist_id, position, kind, path, entry, fragment) VALUES(77, ${pi}, 'local', '${mock_dir}/track_${pi}.vgm', '', NULL);"
+    pi += 1
+  _ = sqlite.exec store.db "COMMIT;"
+
+  ui_controls_basic.init ()
+  bridge.register_kog ()
+  ac = ui_core.create "AppController" (ui_core.root_ctx ()) -1
+  ## 2.0 Background pre-warm test: prewarm_synths() warms cover index + discover/home off-thread
+  cover_art.invalidate_mem_caches ()
+  _ = _call ac "discover_refresh" []
+  _ = _call ac "prewarm_synths" []
+  mut pw_wait: i64 = 0
+  while pw_wait < 3000 and not (bridge.discover_cache_warm ())
+    _sleep_ms 10
+    pw_wait += 10
+    bridge.pump ()
+  if not (bridge.discover_cache_warm ())
+    print "FAIL: background discover prewarm did not complete within ${pw_wait}ms"
+    fails += 1
+  else
+    t_pw0 = os_monotonic_ms ()
+    dj_pw = ui_js.to_str (_call ac "discover_json" [])
+    t_pw1 = os_monotonic_ms ()
+    pw_ms = t_pw1 - t_pw0
+    print "  background prewarm completed in ${pw_wait}ms; cold 1st discover_json() took ${pw_ms}ms (${dj_pw.length}B)"
+    if pw_ms >= 15 or dj_pw.length >= 65536 or dj_pw.length < 100
+      print "FAIL: prewarmed discover_json() took ${pw_ms}ms or bad len ${dj_pw.length}"
+      fails += 1
+    else
+      print "PASS: background prewarm delivered instant 1st discover_json() (${pw_ms}ms)"
+
+  ## Force fresh discover cache load from newly seeded DB (tests synchronous fallback path)
+  _ = _call ac "discover_refresh" []
+
+  ## 2a. discover_json() size & structure
+  t_d0 = os_monotonic_ms ()
+  dj_raw = ui_js.to_str (_call ac "discover_json" [])
+  t_d1 = os_monotonic_ms ()
+  t_d2 = os_monotonic_ms ()
+  dj_raw2 = ui_js.to_str (_call ac "discover_json" [])
+  t_d3 = os_monotonic_ms ()
+  print "  discover_json(): len=${dj_raw.length} bytes (first=${t_d1 - t_d0}ms, cached=${t_d3 - t_d2}ms)"
+  if dj_raw.length >= 65536
+    print "FAIL: discover_json() too large: ${dj_raw.length} bytes (must be < 65536)"
+    fails += 1
+  dj = json.parse dj_raw
+  if not dj.is_object or not (dj.has "home")
+    print "FAIL: discover_json() missing home object"
+    fails += 1
+  else
+    hj = dj.g "home"
+    secs = if hj.has "sections" then (hj.arr "sections") else []
+    mut total_mixes: i64 = 0
+    mut song_cap_ok = true
+    mut fields_ok = true
+    for sec in secs
+      for mix in (sec.arr "mixes")
+        total_mixes += 1
+        mk = mix.s "kind"
+        if (mix.s "id").is_empty or (mix.s "title").is_empty or (mix.s "subtitle").is_empty or (mix.s "album_artist").is_empty or (mix.s "artist").is_empty
+          fields_ok = false
+        msongs = if mix.has "songs" then (mix.arr "songs") else []
+        if mk == "album" and msongs.length > 1
+          song_cap_ok = false
+        if mk != "album" and msongs.length > 6
+          song_cap_ok = false
+    if secs.length != 4 or total_mixes != 18 or not fields_ok or not song_cap_ok
+      print "FAIL: discover_json structure bad (secs=${secs.length} mixes=${total_mixes} fields_ok=${fields_ok} song_cap_ok=${song_cap_ok})"
+      fails += 1
+    else
+      print "PASS: discover_json() compact (${dj_raw.length}B), 4 sections, 18 mixes, song caps & metadata intact"
+
+  ## 2b. open_mix & request_album still access ALL songs from G_MIX_TRACKS
+  _ = _call ac "open_mix" [ui_js.str "mix-1", ui_js.str "Daily Mix 1"]
+  ws_mix = json.parse (ui_js.to_str (_call ac "workspace_json_for_selection" [ui_js.num 0.0]))
+  mut mix1_cnt: i64 = -1
+  for tb in (ws_mix.arr "tabs")
+    if (tb.s "key") == "mix:mix-1"
+      mix1_cnt = tb.i "count"
+  if mix1_cnt != 155
+    print "FAIL: open_mix('mix-1') expected 155 tracks, got ${mix1_cnt}"
+    fails += 1
+  else
+    print "PASS: open_mix('mix-1') has all 155 tracks"
+
+  ## Switch to Home so request_album uses album-* fast path from G_MIX_TRACKS
+  _ = _call ac "workspace_command" [ui_js.str "{\"op\":\"focus\",\"key\":\"home\"}"]
+  alb_ticket = (ui_js.to_num (_call ac "request_album" [ui_js.str "Album 0", ui_js.str "Artist 0"])) as i64
+  alb_res_raw = ui_js.to_str (_call ac "album_result" [ui_js.num (alb_ticket as f64)])
+  alb_res = json.parse alb_res_raw
+  alb_songs = if alb_res.is_object and (alb_res.has "songs") then (alb_res.arr "songs") else []
+  if alb_songs.length != 25
+    print "FAIL: request_album('Album 0') expected 25 tracks, got ${alb_songs.length}"
+    fails += 1
+  else
+    print "PASS: request_album('Album 0') returned all 25 tracks from G_MIX_TRACKS"
+
+  ## 2c. mix_cover across 50 tracks (20 large 300KB cached covers + 30 missing covers in 3,000-file dir)
+  cover_art.invalidate_mem_caches ()
+  t_c0 = os_monotonic_ms ()
+  mut cached_hits: i64 = 0
+  mut ci: i64 = 0
+  while ci < 20
+    u = ui_js.to_str (_call ac "mix_cover" [ui_js.str "local", ui_js.str "${cached_dir}/cached_${ci}.vgm", ui_js.str "", ui_js.str "CachedAlbum_${ci}", ui_js.str "CachedArtist_${ci}"])
+    if not u.is_empty
+      cached_hits += 1
+    ci += 1
+  mut mi2: i64 = 0
+  while mi2 < 30
+    _ = _call ac "mix_cover" [ui_js.str "local", ui_js.str "${mock_dir}/track_${mi2}.vgm", ui_js.str "", ui_js.str "MissingAlb_${mi2}", ui_js.str "MissingArt_${mi2}"]
+    mi2 += 1
+  t_c1 = os_monotonic_ms ()
+  cov_ms = t_c1 - t_c0
+  print "  mix_cover x50 (20 cached 300KB + 30 missing in 3000-file dir): ${cov_ms} ms (cached_hits=${cached_hits}/20)"
+  if cov_ms >= 50
+    print "FAIL: mix_cover x50 took ${cov_ms} ms (must be < 50 ms on UI thread!)"
+    fails += 1
+  if cached_hits != 20
+    print "FAIL: mix_cover expected 20/20 cached cover hits, got ${cached_hits}"
+    fails += 1
+  if cov_ms < 50 and cached_hits == 20
+    print "PASS: mix_cover x50 completed in ${cov_ms} ms with 20/20 cached hits"
+
+  ## 3a. Workspace JSON performance on a 3,000-track non-queue tab
+  mut big_songs: Array[String] = []
+  mut bi: i64 = 0
+  while bi < 3000
+    big_songs.push "{\"kind\":\"local\",\"path\":\"${mock_dir}/track_${bi}.vgm\",\"entry\":\"\",\"fragment\":null,\"title\":\"Big Track ${bi}\",\"artist\":\"Artist ${bi % 50}\",\"album\":\"Album ${bi % 100}\",\"composer\":\"Artist ${bi % 50}\",\"system\":\"VGM\",\"duration\":180000}"
+    bi += 1
+  big_blob = "{\"indexed\":50000,\"sections\":[{\"title\":\"Big\",\"mixes\":[{\"id\":\"big-3000\",\"kind\":\"mix\",\"title\":\"Big 3000\",\"subtitle\":\"3000 tracks\",\"album_artist\":\"Various\",\"artist\":\"Various\",\"songs\":[${big_songs.string.join ","}]}]}]}"
+  esc_big = big_blob.replace "'" "''"
+  _ = sqlite.exec store.db "INSERT INTO app_state(namespace, key, value, revision, updated_at) VALUES('discover', 'home', '${esc_big}', 2, 0) ON CONFLICT(namespace, key) DO UPDATE SET value = excluded.value, revision = revision + 1;"
+  _ = _call ac "discover_refresh" []
+  _ = _call ac "open_mix" [ui_js.str "big-3000", ui_js.str "Big 3000"]
+  t_w0 = os_monotonic_ms ()
+  ws_raw = ui_js.to_str (_call ac "workspace_json_for_selection" [ui_js.num 0.0])
+  t_w1 = os_monotonic_ms ()
+  ws_ms = t_w1 - t_w0
+  ws_j = json.parse ws_raw
+  ws_active = ws_j.s "active"
+  ws_ec = if ws_j.has "entry_count" then (ws_j.i "entry_count") else -1
+  ws_entries_len = if ws_j.has "entries" then (ws_j.arr "entries").length else -1
+  print "  workspace_json_for_selection(0) on 3000-track tab '${ws_active}': ${ws_ms} ms, bytes=${ws_raw.length}, entry_count=${ws_ec}, entries.length=${ws_entries_len}"
+  if ws_ms >= 10
+    print "FAIL: workspace_json_for_selection took ${ws_ms} ms (must be < 10 ms)"
+    fails += 1
+  if ws_ec != 3000
+    print "FAIL: workspace_json_for_selection expected entry_count=3000, got ${ws_ec}"
+    fails += 1
+  if ws_entries_len != 0
+    print "FAIL: workspace_json_for_selection expected entries=[], got length ${ws_entries_len}"
+    fails += 1
+  if ws_ms < 10 and ws_ec == 3000 and ws_entries_len == 0
+    print "PASS: workspace_json_for_selection(0) took ${ws_ms} ms with entry_count=3000 and entries=[]"
+
+  ## 3b. Focus command on already-active tab must NOT increment workspace_revision
+  rev_before = ui_core.peek_num ac "workspace_revision"
+  _ = _call ac "workspace_command" [ui_js.str "{\"op\":\"focus\",\"key\":\"${ws_active}\"}"]
+  rev_after = ui_core.peek_num ac "workspace_revision"
+  if rev_after != rev_before
+    print "FAIL: redundant focus incremented workspace_revision (${rev_before} -> ${rev_after})"
+    fails += 1
+  else
+    print "PASS: redundant focus did not increment workspace_revision (${rev_before})"
+
+  bridge.shutdown ()
+  _ = fs.remove_tree tmp_root
+  fails
+
+def _run_all -> i64
+  print "=== Kog Performance & Channel Inspector Regression Test ==="
+  mut failures: i64 = 0
+  failures += _test_channel_inspector_wiring ()
+  failures += _test_home_cover_and_workspace_perf ()
+  if failures == 0
+    print "PASS: ALL Kog perf & inspector tests passed!"
+    return 0
+  print "FAIL: ${failures} test assertion(s) failed"
+  1
+
+test "perf and inspector end-to-end"
+  rc = _run_all ()
+  assert_eq rc 0
+
+def main -> i64
+  _run_all ()

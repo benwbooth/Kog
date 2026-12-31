@@ -262,7 +262,15 @@ Item {
                 verticalAlignment: Text.AlignVCenter
                 elide: Text.ElideRight
             }
-            onClicked: bar.send({op: "focus", key: tab.tabKey})
+            property bool handledByMouseArea: false
+            onClicked: {
+                if (tab.handledByMouseArea) {
+                    tab.handledByMouseArea = false
+                    return
+                }
+                if (bar.workspaceState.active !== tab.tabKey)
+                    bar.send({op: "focus", key: tab.tabKey})
+            }
             opacity: bar.draggedKey === tab.tabKey ? 0.55 : 1
             MouseArea {
                 anchors.fill: parent
@@ -271,7 +279,7 @@ Item {
                 preventStealing: true
                 property real startX: 0
                 property real startY: 0
-                onPressed: mouse => { startX = mouse.x; startY = mouse.y; bar.dragCanceled = false }
+                onPressed: mouse => { tab.handledByMouseArea = true; startX = mouse.x; startY = mouse.y; bar.dragCanceled = false }
                 onPositionChanged: mouse => {
                     if (!pressed || bar.dragCanceled) return
                     if (!bar.draggedKey && Math.abs(mouse.x - startX) + Math.abs(mouse.y - startY) > Qt.styleHints.startDragDistance)
@@ -287,10 +295,12 @@ Item {
                         bar.updateTabDrop(point.x, point.y)
                         if (bar.dropBefore !== undefined)
                             bar.send({op: "move_tab", key: bar.draggedKey, before: bar.dropBefore})
-                    } else if (!bar.dragCanceled) bar.send({op: "focus", key: tab.tabKey})
+                    } else if (!bar.dragCanceled && bar.workspaceState.active !== tab.tabKey) {
+                        bar.send({op: "focus", key: tab.tabKey})
+                    }
                     bar.cancelTabDrag()
                 }
-                onCanceled: bar.cancelTabDrag()
+                onCanceled: { tab.handledByMouseArea = false; bar.cancelTabDrag() }
             }
             Rectangle {
                 anchors.fill: parent

@@ -98,11 +98,27 @@ FocusScope {
     property var groups: []
     property var rowTile: []
     property var numberTile: ({})
+    property bool groupsDirty: false
     readonly property int revision: app.playlist_revision
-    onRevisionChanged: regroup.restart()
-    onRowCountChanged: regroup.restart()
-    onSearchQueryChanged: regroup.restart()
-    Component.onCompleted: refreshGroups()
+    function scheduleRegroup() {
+        if (!visible) {
+            groupsDirty = true
+            regroup.stop()
+            return
+        }
+        regroup.restart()
+    }
+    onRevisionChanged: scheduleRegroup()
+    onRowCountChanged: scheduleRegroup()
+    onSearchQueryChanged: scheduleRegroup()
+    onVisibleChanged: {
+        if (visible && (groupsDirty || (rowCount > 0 && groups.length === 0)))
+            refreshGroups()
+    }
+    Component.onCompleted: {
+        if (visible) refreshGroups()
+        else groupsDirty = true
+    }
     Timer {
         id: regroup
         interval: 120
@@ -121,10 +137,15 @@ FocusScope {
         rowTile = []
         numberTile = ({})
         grid.syncTileCount()
-        regroup.restart()
+        scheduleRegroup()
     }
     function refreshGroups() {
         regroup.stop()
+        if (!visible) {
+            groupsDirty = true
+            return
+        }
+        groupsDirty = false
         tagsPending = rowCount > 0 && app.tags_pending ? Number(app.tags_pending()) : 0
         if (tagsPending > 0) {
             // Ask again shortly: tags arrive in batches as files are read.
