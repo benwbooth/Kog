@@ -1,0 +1,114 @@
+## Unit tests for Kog MPRIS2 snapshot construction and command dispatch
+import bridge
+import env
+import fs
+import json
+import mpris
+import ui_controls_basic
+import ui_core
+import ui_items
+import ui_js
+
+def _call obj:i64 method:String args:Array[ui_js.Val] -> ui_js.Val
+  ui_js.call_method (ui_js.ref obj) method args
+
+def _setup_mpris_controller db_dir:String -> i64
+  env.set_env "KOG_NO_AUDIO" "1"
+  env.set_env "BEN_NO_MPRIS" "1"
+  env.set_env "KOG_DATA_DIR" db_dir
+  env.set_env "UIPROBE_SCRIPT" ""
+  env.set_env "BENUI_SCREENSHOT" ""
+  _ = fs.remove_tree db_dir
+  _ = fs.mkdir_p db_dir
+  ui_controls_basic.init
+  bridge.register_kog
+  ac = ui_core.create "AppController" ui_core.root_ctx -1
+  entries = json.stringify (json.from_array [
+    json.from_entries [("path", json.from_str "/tmp/kog_mpris_1.vgm"), ("title", json.from_str "Moon Beach"), ("artist", json.from_str "Yuzo Koshiro"), ("album", json.from_str "Streets of Rage"), ("codec", json.from_str "VGM"), ("durationMs", json.from_i64 150000)],
+    json.from_entries [("path", json.from_str "/tmp/kog_mpris_2.nsf"), ("title", json.from_str "Dr Wily Stage 1"), ("artist", json.from_str "Takashi Tateishi"), ("album", json.from_str "Mega Man 2"), ("codec", json.from_str "NSF"), ("durationMs", json.from_i64 120000)]
+  ])
+  _ = _call ac "play_entries" [ui_js.str entries, ui_js.num 0.0]
+  ac
+
+test "mpris snapshot reflects track metadata, capabilities, and controls"
+  ac = _setup_mpris_controller "/tmp/kog_mpris_test_snap"
+  ui_core.write_raw ac "current_artwork_path" (ui_js.str "/tmp/cover art.png")
+  snap = bridge.build_mpris_snapshot
+  assert_eq snap.playback_status "Playing"
+  assert_eq snap.title "Moon Beach"
+  assert_eq snap.artists.length 1
+  assert_eq snap.artists[0] "Yuzo Koshiro"
+  assert_eq snap.album "Streets of Rage"
+  assert_eq snap.length_us 150000000
+  assert_eq snap.track_number 1
+  assert_eq snap.art_url "file:///tmp/cover%20art.png"
+  assert (snap.track_id.starts_with "/org/mpris/MediaPlayer2/kog/")
+  assert snap.can_play
+  assert snap.can_pause
+  assert snap.can_seek
+  assert snap.can_go_next
+  assert snap.can_go_previous
+  assert snap.can_control
+  bridge.shutdown
+
+test "mpris commands handle play, pause, stop, seek, set_position, loop, shuffle, volume, quit"
+  _ = _setup_mpris_controller "/tmp/kog_mpris_test_cmds"
+  ## Idempotent Play while already playing
+  bridge.handle_mpris_command (mpris.MprisCommand.Play)
+  assert_eq bridge.build_mpris_snapshot.playback_status "Playing"
+
+  ## Pause + idempotent Pause
+  bridge.handle_mpris_command (mpris.MprisCommand.Pause)
+  assert_eq bridge.build_mpris_snapshot.playback_status "Paused"
+  bridge.handle_mpris_command (mpris.MprisCommand.Pause)
+  assert_eq bridge.build_mpris_snapshot.playback_status "Paused"
+
+  ## Play resumes from Paused
+  bridge.handle_mpris_command (mpris.MprisCommand.Play)
+  assert_eq bridge.build_mpris_snapshot.playback_status "Playing"
+
+  ## Seek relative +30s and SetPosition with matching & mismatched track_id
+  bridge.handle_mpris_command (mpris.MprisCommand.Seek 30000000)
+  s1 = bridge.build_mpris_snapshot
+  assert_eq s1.position_us 30000000
+  bridge.handle_mpris_command (mpris.MprisCommand.SetPosition "/org/mpris/MediaPlayer2/kog/wrong" 90000000)
+  assert_eq bridge.build_mpris_snapshot.position_us 30000000
+  bridge.handle_mpris_command (mpris.MprisCommand.SetPosition s1.track_id 75000000)
+  assert_eq bridge.build_mpris_snapshot.position_us 75000000
+
+  ## Next & Previous
+  bridge.handle_mpris_command (mpris.MprisCommand.Next)
+  assert_eq bridge.build_mpris_snapshot.title "Dr Wily Stage 1"
+  bridge.handle_mpris_command (mpris.MprisCommand.Previous)
+  assert_eq bridge.build_mpris_snapshot.title "Moon Beach"
+
+  ## LoopStatus, Shuffle, Volume (clamp + unmute)
+  bridge.handle_mpris_command (mpris.MprisCommand.SetLoopStatus "Track")
+  assert_eq bridge.build_mpris_snapshot.loop_status "Track"
+  bridge.handle_mpris_command (mpris.MprisCommand.SetLoopStatus "Playlist")
+  assert_eq bridge.build_mpris_snapshot.loop_status "Playlist"
+  bridge.handle_mpris_command (mpris.MprisCommand.SetLoopStatus "None")
+  assert_eq bridge.build_mpris_snapshot.loop_status "None"
+
+  bridge.handle_mpris_command (mpris.MprisCommand.SetShuffle true)
+  assert bridge.build_mpris_snapshot.shuffle
+  bridge.handle_mpris_command (mpris.MprisCommand.SetShuffle false)
+  assert (not bridge.build_mpris_snapshot.shuffle)
+
+  bridge.handle_mpris_command (mpris.MprisCommand.SetVolume 0.0)
+  assert_eq bridge.build_mpris_snapshot.volume 0.0
+  bridge.handle_mpris_command (mpris.MprisCommand.SetVolume 0.65)
+  assert (bridge.build_mpris_snapshot.volume > 0.64 and bridge.build_mpris_snapshot.volume < 0.66)
+  bridge.handle_mpris_command (mpris.MprisCommand.SetVolume 2.5)
+  assert_eq bridge.build_mpris_snapshot.volume 1.0
+
+  ## Stop -> Stopped
+  bridge.handle_mpris_command (mpris.MprisCommand.Stop)
+  assert_eq bridge.build_mpris_snapshot.playback_status "Stopped"
+
+  ## Quit sets quit_requested
+  ui_items.clear_quit_requested
+  bridge.handle_mpris_command (mpris.MprisCommand.Quit)
+  assert ui_items.quit_requested
+  ui_items.clear_quit_requested
+  bridge.shutdown
