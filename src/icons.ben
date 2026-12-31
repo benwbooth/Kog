@@ -9,11 +9,11 @@ import theme
 import cover_art
 from theme import KogTheme
 
-def _r64 p:i64 idx:i64 -> i64
+def r64 p:i64 idx:i64 -> i64
   unsafe
     ffi.read_i64 p (idx * 8)
 
-def _w64 p:i64 idx:i64 v:i64 -> ()
+def w64 p:i64 idx:i64 v:i64 -> ()
   unsafe
     ffi.write_i64 p (idx * 8) v
 

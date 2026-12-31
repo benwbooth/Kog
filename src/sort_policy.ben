@@ -30,60 +30,23 @@ pub enum SortValue
   Group(Array[SortValue])
 
 pub def compare_values left:SortValue right:SortValue -> i64
-  _mv7 = do
-    _ms0 = (left, right)
-    mut _mf1 = false
-    mut _mres2: Option[i64] = None
-    if not _mf1
-      match _ms0.0
-        SortValue.Text(left) ->
-          match _ms0.1
-            SortValue.Text(right) ->
-              _mf1 = true
-              _mres2 = Some (natural_compare left right)
-            _ -> ()
-        _ -> ()
-    if not _mf1
-      match _ms0.0
-        SortValue.Number(left) ->
-          match _ms0.1
-            SortValue.Number(right) ->
-              _mf1 = true
-              _tmp3 = fn (value:Option[f64])
-                value.filter (fn (value:f64) = (value == value) and (value < 1.7976931348623157e308) and (value > -1.7976931348623157e308))
-              _ca4 = do
-                mut value: Option[f64] = left
-                value.filter (fn (value:f64) = (value == value) and (value < 1.7976931348623157e308) and (value > -1.7976931348623157e308))
-              _ca5 = do
-                mut value: Option[f64] = right
-                value.filter (fn (value:f64) = (value == value) and (value < 1.7976931348623157e308) and (value > -1.7976931348623157e308))
-              _mres2 = Some ((Some (if (_ca4 < _ca5) == true then -1 else (if (_ca4 > _ca5) == true then 1 else 0))) ?? 0)
-            _ -> ()
-        _ -> ()
-    if not _mf1
-      match _ms0.0
-        SortValue.Star(left) ->
-          match _ms0.1
-            SortValue.Star(right) ->
-              _mf1 = true
-              _mres2 = Some (favorites_first left right)
-            _ -> ()
-        _ -> ()
-    if not _mf1
-      match _ms0.0
-        SortValue.Group(left) ->
-          match _ms0.1
-            SortValue.Group(right) ->
-              _mf1 = true
-              _opt6 = ((left.zip right).map (fn (_cp0) = compare_values _cp0.0 _cp0.1)).find (fn (order:i64) = order != 0)
-              _mres2 = Some (_opt6 ?? (if (left.length < right.length) == true then -1 else (if (left.length > right.length) == true then 1 else 0)))
-            _ -> ()
-        _ -> ()
-    if not _mf1
-      _mf1 = true
-      _mres2 = Some (if ((value_kind left) < (value_kind right)) == true then -1 else (if ((value_kind left) > (value_kind right)) == true then 1 else 0))
-    _mres2.unwrap
-  _mv7
+  match (left, right)
+    (SortValue.Text(left), SortValue.Text(right)) -> natural_compare left right
+    (SortValue.Number(left), SortValue.Number(right)) ->
+      helper = fn (value:Option[f64])
+        value.filter (fn (value:f64) = (value == value) and (value < 1.7976931348623157e308) and (value > -1.7976931348623157e308))
+      arg_val = do
+        mut value: Option[f64] = left
+        value.filter (fn (value:f64) = (value == value) and (value < 1.7976931348623157e308) and (value > -1.7976931348623157e308))
+      arg_val_2 = do
+        mut value: Option[f64] = right
+        value.filter (fn (value:f64) = (value == value) and (value < 1.7976931348623157e308) and (value > -1.7976931348623157e308))
+      (Some (if (arg_val < arg_val_2) == true then -1 else (if (arg_val > arg_val_2) == true then 1 else 0))) ?? 0
+    (SortValue.Star(left), SortValue.Star(right)) -> favorites_first left right
+    (SortValue.Group(left), SortValue.Group(right)) ->
+      (((left.zip right).map (fn ((a, b)) = compare_values a b)).find (fn (order:i64) = order != 0)) ?? (if (left.length < right.length) == true then -1 else (if (left.length > right.length) == true then 1 else 0))
+    _ ->
+      if ((value_kind left) < (value_kind right)) == true then -1 else (if ((value_kind left) > (value_kind right)) == true then 1 else 0)
 
 def value_kind value:SortValue -> u8
   match value
@@ -157,8 +120,7 @@ impl SortRow
     matches_query [self.title, self.artist, self.album_artist, self.album, self.genre, self.composer, self.filename] query
 
   pub def value self column:String -> SortValue
-    _m8 = column.to_lower
-    match _m8
+    match column.to_lower
       "index" ->
         SortValue.Number self.original
       "original" ->
@@ -250,12 +212,12 @@ pub def natural_compare left_in:String right_in:String -> i64
   mut left_index: i64 = 0
   mut right_index: i64 = 0
   while (left_index < left.length) and (right_index < right.length)
-    _asc11 = left[left_index]
-    mut _sc13 = (((if (_asc11.is_empty) == true then -1 else (str_byte_at _asc11 0)) >= 48) and ((if (_asc11.is_empty) == true then -1 else (str_byte_at _asc11 0)) <= 57))
-    if _sc13
-      _asc12 = right[right_index]
-      _sc13 = (((if (_asc12.is_empty) == true then -1 else (str_byte_at _asc12 0)) >= 48) and ((if (_asc12.is_empty) == true then -1 else (str_byte_at _asc12 0)) <= 57))
-    if (_sc13 and true)
+    ch = left[left_index]
+    mut cond = (((if (ch.is_empty) == true then -1 else (str_byte_at ch 0)) >= 48) and ((if (ch.is_empty) == true then -1 else (str_byte_at ch 0)) <= 57))
+    if cond
+      ch_2 = right[right_index]
+      cond = (((if (ch_2.is_empty) == true then -1 else (str_byte_at ch_2 0)) >= 48) and ((if (ch_2.is_empty) == true then -1 else (str_byte_at ch_2 0)) <= 57))
+    if (cond and true)
       mut left_end = left_index
       while left_end < left.length
         b = if (left[left_end].is_empty) == true then -1 else (str_byte_at left[left_end] 0)
@@ -276,9 +238,9 @@ pub def natural_compare left_in:String right_in:String -> i64
         right_significant += 1
       mut left_digits = left[left_significant:left_end]
       mut right_digits = right[right_significant:right_end]
-      _m14 = if (left_digits.length < right_digits.length) == true then -1 else (if (left_digits.length > right_digits.length) == true then 1 else 0)
-      if _m14 != 0
-        return _m14
+      scrutinee = if (left_digits.length < right_digits.length) == true then -1 else (if (left_digits.length > right_digits.length) == true then 1 else 0)
+      if scrutinee != 0
+        return scrutinee
       mut di: i64 = 0
       while di < left_digits.length
         if left_digits[di] < right_digits[di]
@@ -289,12 +251,12 @@ pub def natural_compare left_in:String right_in:String -> i64
       left_index = left_end
       right_index = right_end
       continue
-    _m16 = if (left[left_index] < right[right_index]) == true then -1 else (if (left[left_index] > right[right_index]) == true then 1 else 0)
-    if _m16 == 0
+    scrutinee_2 = if (left[left_index] < right[right_index]) == true then -1 else (if (left[left_index] > right[right_index]) == true then 1 else 0)
+    if scrutinee_2 == 0
       left_index += 1
       right_index += 1
     else
-      return _m16
+      return scrutinee_2
   if ((left.length - left_index) < (right.length - right_index)) == true then -1 else (if ((left.length - left_index) > (right.length - right_index)) == true then 1 else 0)
 
 ## A star sort starts with favorites in ascending mode.
