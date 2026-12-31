@@ -476,8 +476,13 @@ ApplicationWindow {
         ToolTip.text: marqueeText.text
     }
 
-    component KogSlider: Slider {
+    component KogSlider: T.Slider {
         id: kogSlider
+        padding: 4
+        implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
+                                implicitHandleWidth + leftPadding + rightPadding)
+        implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
+                                 implicitHandleHeight + topPadding + bottomPadding)
         readonly property bool dark: root.baseLuminance < 0.5
         property color knobColor: dark ? "#ffffff" : root.palette.base
         property bool knobBorder: !dark
@@ -3578,11 +3583,17 @@ ApplicationWindow {
 
                 RowLayout {
                     Layout.fillWidth: true
+                    Layout.preferredHeight: 16
+                    height: 16
                     spacing: 8
 
                     Label {
                         Layout.preferredWidth: 48
+                        Layout.preferredHeight: 16
+                        width: 48
+                        height: 16
                         horizontalAlignment: Text.AlignRight
+                        verticalAlignment: Text.AlignVCenter
                         text: root.timeLabel(appController.position_seconds)
                         color: root.palette.text
                         font.pixelSize: 11
@@ -3598,6 +3609,10 @@ ApplicationWindow {
                     }
                     Label {
                         Layout.preferredWidth: 48
+                        Layout.preferredHeight: 16
+                        width: 48
+                        height: 16
+                        verticalAlignment: Text.AlignVCenter
                         text: root.timeLabel(appController.duration_seconds)
                         color: root.palette.text
                         font.pixelSize: 11
@@ -3705,6 +3720,9 @@ ApplicationWindow {
 
                 RowLayout {
                     Layout.fillWidth: true
+                    Layout.preferredHeight: 16
+                    width: root.compactToolbar ? 160 : 240
+                    height: 16
                     spacing: 5
 
                     Item { Layout.fillWidth: true }
@@ -3716,6 +3734,8 @@ ApplicationWindow {
                     }
                     Label {
                         Layout.alignment: Qt.AlignVCenter
+                        Layout.preferredHeight: 16
+                        verticalAlignment: Text.AlignVCenter
                         visible: root.footer.transientStatus && (appController.status || "").length > 0
                         text: root.footer.transientStatus ? appController.status : ""
                         font.pixelSize: 10

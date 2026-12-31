@@ -34,9 +34,11 @@ WheelHandler {
     property real wheelElapsed: 0
     // Trackpad fling deceleration, as Chrome's physics-based fling on Linux.
     property real deceleration: 2300
+    property bool pixelSmoothing: false
+    property real pixelTarget: 0
     property double lastPixelEventTime: 0
     property real pixelVelocity: 0
-    readonly property bool activeScrolling: wheelAnimating || momentumAnimation.running || pixelGestureEndTimer.running
+    readonly property bool activeScrolling: wheelAnimating || pixelSmoothing || momentumAnimation.running || pixelGestureEndTimer.running
 
     target: null
     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
@@ -73,6 +75,8 @@ WheelHandler {
     function stop() {
         velocity = 0;
         wheelAnimating = false;
+        pixelSmoothing = false;
+        pixelTarget = 0;
         momentumAnimation.stop();
         pixelGestureEndTimer.stop();
         lastPixelEventTime = 0;
@@ -100,6 +104,8 @@ WheelHandler {
         // travel requested in the old direction.
         const origin = pending * delta > 0 ? wheelTarget : current;
         wheelTarget = Math.max(minimumContent(), Math.min(maximumContent(), origin + delta));
+        pixelSmoothing = false;
+        pixelTarget = 0;
         pixelGestureEndTimer.stop();
         lastPixelEventTime = 0;
         pixelVelocity = 0;
@@ -156,14 +162,18 @@ WheelHandler {
         const now = Date.now();
         const contentDelta = -pixelDelta;
         const elapsed = lastPixelEventTime > 0 ? (now - lastPixelEventTime) / 1000 : 0;
-        momentumAnimation.stop();
+        const current = currentContent();
+        const pending = pixelSmoothing ? pixelTarget - current : 0;
+        const baseTarget = pending * contentDelta > 0 ? pixelTarget : current;
+        pixelTarget = Math.max(minimumContent(), Math.min(maximumContent(), baseTarget + contentDelta));
         wheelAnimating = false;
         velocity = 0;
-        moveTo(currentContent() + contentDelta);
+        pixelSmoothing = true;
+        momentumAnimation.start();
 
         // Pixel wheels already supply their distance, and OS-generated
-        // momentum already contains its own deceleration. Neither needs an
-        // extra fling after the event stream ends.
+        // momentum already contains its own deceleration. Chase pixelTarget
+        // smoothly across VBlanks without synthesizing an extra fling after.
         if (synthesizeMomentum === false) {
             pixelGestureEndTimer.stop();
             lastPixelEventTime = 0;
@@ -185,12 +195,31 @@ WheelHandler {
 
     function finishPixelGesture() {
         lastPixelEventTime = 0;
-        velocity = pixelVelocity;
+        const current = currentContent();
+        const rem = pixelTarget - current;
+        let v = pixelVelocity;
         pixelVelocity = 0;
-        if (Math.abs(velocity) < 40) {
+        if (Math.abs(v) < 40) {
+            if (pixelSmoothing && Math.abs(rem) >= 0.15) {
+                velocity = 0;
+                momentumAnimation.start();
+                return;
+            }
+            if (pixelSmoothing)
+                moveTo(pixelTarget);
             stop();
             return;
         }
+        pixelSmoothing = false;
+        // Fold any unconsumed sub-frame chase distance smoothly into the fling
+        // speed so contentY never teleports on finger lift.
+        if (rem * v > 0) {
+            const effDecel = deceleration / contentScale();
+            const maxV = maximumVelocity * Math.min(1.25, contentScale());
+            const boosted = Math.sqrt(v * v + 2 * effDecel * Math.abs(rem));
+            v = Math.sign(v) * Math.min(maxV, boosted);
+        }
+        velocity = v;
         momentumAnimation.start();
     }
 
@@ -214,6 +243,25 @@ WheelHandler {
         }
         if (dt <= 0)
             return;
+        if (pixelSmoothing) {
+            const current = currentContent();
+            const target = Math.max(minimumContent(), Math.min(maximumContent(), pixelTarget));
+            pixelTarget = target;
+            const rem = target - current;
+            if (Math.abs(rem) < 0.15) {
+                moveTo(target);
+                if (!pixelGestureEndTimer.running) {
+                    pixelSmoothing = false;
+                    stop();
+                }
+                return;
+            }
+            // Tight ~10 ms chase eliminates 125 Hz touchpad vs 165 Hz VBlank
+            // beat judder (< 1.5 frames lag, smooth motion every VBlank).
+            const alpha = 1 - Math.exp(-dt / 0.010);
+            moveTo(current + rem * alpha);
+            return;
+        }
         const minimum = minimumContent();
         const maximum = maximumContent();
         const next = Math.max(minimum, Math.min(maximum, currentContent() + velocity * dt));
@@ -270,7 +318,7 @@ WheelHandler {
                 return;
             }
             if (isEnd && event.angleDelta.y === 0) {
-                if (pixelVelocity !== 0) {
+                if (pixelVelocity !== 0 || pixelSmoothing) {
                     pixelGestureEndTimer.stop();
                     finishPixelGesture();
                 }
@@ -295,7 +343,7 @@ WheelHandler {
         }
 
         if (isEnd && event.angleDelta.y === 0) {
-            if (pixelVelocity !== 0) {
+            if (pixelVelocity !== 0 || pixelSmoothing) {
                 pixelGestureEndTimer.stop();
                 finishPixelGesture();
             }
@@ -335,7 +383,7 @@ WheelHandler {
         }
 
         if (isEnd && event.angleDelta.x === 0) {
-            if (pixelVelocity !== 0) {
+            if (pixelVelocity !== 0 || pixelSmoothing) {
                 pixelGestureEndTimer.stop();
                 finishPixelGesture();
             }

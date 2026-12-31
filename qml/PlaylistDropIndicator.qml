@@ -23,6 +23,8 @@ Item {
         // Rows can vary in height: the gap is at the laid out row's edge
         // when there is one, else estimated from rowHeight.
         y: {
+            if (!indicator.visible)
+                return 0
             const view = indicator.view
             const count = view.count
             const item = count > 0 && view.itemAtIndex

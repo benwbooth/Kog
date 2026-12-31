@@ -395,117 +395,121 @@ def _q_hdl_51 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
 
 def _q_bind_52 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.add (ui_js.add (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "root") "timeLabel" [(ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "position_seconds")]) (ui_js.str " / ")) (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "root") "timeLabel" [(ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "duration_seconds")]))
+  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Text") "AlignVCenter")
 
 def _q_bind_53 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "palette") "placeholderText")
+  (ui_js.add (ui_js.add (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "root") "timeLabel" [(ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "position_seconds")]) (ui_js.str " / ")) (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "root") "timeLabel" [(ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "duration_seconds")]))
 
 def _q_bind_54 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Text") "AlignRight")
+  (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "palette") "placeholderText")
 
 def _q_bind_55 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t37 = (ui_js.gt (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "playlist_count") (ui_js.num 0.0))
-  if not (ui_js.truthy _q_t37)
-    _q_t37 = (ui_js.sne (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "playback_state") (ui_js.str "stopped"))
-  _q_t37
+  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Text") "AlignRight")
 
 def _q_bind_56 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "Previous")])
-
-def _q_hdl_57 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (ui_js.call_method (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "previous" [])
-  ui_js.Val.Undef
-
-def _q_bind_58 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t38 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "playback_state") (ui_js.str "playing"))
-    _q_t38 = (ui_js.str "media-playback-pause")
-  else
-    _q_t38 = (ui_js.str "media-playback-start")
-  _q_t38
-
-def _q_bind_59 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
   mut _q_t39 = (ui_js.gt (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "playlist_count") (ui_js.num 0.0))
   if not (ui_js.truthy _q_t39)
     _q_t39 = (ui_js.sne (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "playback_state") (ui_js.str "stopped"))
   _q_t39
 
-def _q_bind_60 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
+def _q_bind_57 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
+  _q_env = _q_env_root
+  (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "Previous")])
+
+def _q_hdl_58 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
+  _q_env = _q_env_root
+  _ = (ui_js.call_method (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "previous" [])
+  ui_js.Val.Undef
+
+def _q_bind_59 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
   mut _q_t40 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.seq (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "playback_state") (ui_js.str "playing"))
-    _q_t40 = (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "Pause")])
+    _q_t40 = (ui_js.str "media-playback-pause")
   else
-    _q_t40 = (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "Play")])
+    _q_t40 = (ui_js.str "media-playback-start")
   _q_t40
 
-def _q_hdl_61 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (ui_js.call_method (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "play_pause" [])
-  ui_js.Val.Undef
-
-def _q_bind_62 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.sne (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "playback_state") (ui_js.str "stopped"))
-
-def _q_bind_63 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "Stop")])
-
-def _q_hdl_64 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (ui_js.call_method (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "stop" [])
-  ui_js.Val.Undef
-
-def _q_bind_65 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
+def _q_bind_60 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
   mut _q_t41 = (ui_js.gt (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "playlist_count") (ui_js.num 0.0))
   if not (ui_js.truthy _q_t41)
     _q_t41 = (ui_js.sne (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "playback_state") (ui_js.str "stopped"))
   _q_t41
 
+def _q_bind_61 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
+  _q_env = _q_env_root
+  mut _q_t42 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.seq (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "playback_state") (ui_js.str "playing"))
+    _q_t42 = (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "Pause")])
+  else
+    _q_t42 = (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "Play")])
+  _q_t42
+
+def _q_hdl_62 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
+  _q_env = _q_env_root
+  _ = (ui_js.call_method (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "play_pause" [])
+  ui_js.Val.Undef
+
+def _q_bind_63 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
+  _q_env = _q_env_root
+  (ui_js.sne (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "playback_state") (ui_js.str "stopped"))
+
+def _q_bind_64 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
+  _q_env = _q_env_root
+  (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "Stop")])
+
+def _q_hdl_65 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
+  _q_env = _q_env_root
+  _ = (ui_js.call_method (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "stop" [])
+  ui_js.Val.Undef
+
 def _q_bind_66 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
+  _q_env = _q_env_root
+  mut _q_t43 = (ui_js.gt (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "playlist_count") (ui_js.num 0.0))
+  if not (ui_js.truthy _q_t43)
+    _q_t43 = (ui_js.sne (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "playback_state") (ui_js.str "stopped"))
+  _q_t43
+
+def _q_bind_67 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
   (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "Next")])
 
-def _q_hdl_67 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
+def _q_hdl_68 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root
   _ = (ui_js.call_method (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "next" [])
   ui_js.Val.Undef
 
-def _q_bind_68 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
+def _q_bind_69 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
   (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "Return to full player")])
 
-def _q_hdl_69 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
+def _q_hdl_70 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root
   _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "root") "restoreFullPlayer" [])
   ui_js.Val.Undef
 
-def _q_bind_70 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "Volume")])
-
 def _q_bind_71 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "palette") "placeholderText")
+  (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "Volume")])
 
 def _q_bind_72 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "volume")
+  (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "palette") "placeholderText")
 
 def _q_bind_73 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
+  (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "volume")
+
+def _q_bind_74 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
+  _q_env = _q_env_root
   (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "Volume")])
 
-def _q_hdl_74 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
+def _q_hdl_75 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root
   _ = (ui_js.call_method (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "set_volume_level" [(_q_env_get _q_ctx _q_scope _q_env "value")])
   ui_js.Val.Undef
@@ -640,64 +644,75 @@ def build_MiniPlayer _q_req:ui_core.BuildReq -> i64
   ui_core.on _q_o15 "activeChanged" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_46 _q_ctx _q_o15 _q_args)
   _q_t32 = ui_core.attached _q_o16 "Layout"
   ui_core.set_value _q_t32 "fillWidth" (ui_js.bool true)
+  _q_t33 = ui_core.attached _q_o16 "Layout"
+  ui_core.set_value _q_t33 "preferredHeight" (ui_js.num 16.0)
+  ui_items.mark_explicit_h _q_o16
+  ui_core.set_value _q_o16 "height" (ui_js.num 16.0)
   ui_core.set_value _q_o16 "spacing" (ui_js.num 8.0)
-  _q_t33 = ui_core.attached _q_o17 "Layout"
-  ui_core.set_value _q_t33 "fillWidth" (ui_js.bool true)
+  _q_t34 = ui_core.attached _q_o17 "Layout"
+  ui_core.set_value _q_t34 "fillWidth" (ui_js.bool true)
   ui_core.set_value _q_o17 "from" (ui_js.num 0.0)
   ui_core.bind _q_o17 "to" (fn () -> ui_js.Val = _q_bind_47 _q_ctx _q_o17)
   ui_core.bind _q_o17 "value" (fn () -> ui_js.Val = _q_bind_48 _q_ctx _q_o17)
   ui_core.bind _q_o17 "enabled" (fn () -> ui_js.Val = _q_bind_49 _q_ctx _q_o17)
-  _q_t34 = ui_core.attached _q_o17 "Accessible"
-  ui_core.bind _q_t34 "name" (fn () -> ui_js.Val = _q_bind_50 _q_ctx _q_o17)
+  _q_t35 = ui_core.attached _q_o17 "Accessible"
+  ui_core.bind _q_t35 "name" (fn () -> ui_js.Val = _q_bind_50 _q_ctx _q_o17)
   ui_core.on _q_o17 "moved" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_51 _q_ctx _q_o17 _q_args)
-  _q_t35 = ui_core.attached _q_o18 "Layout"
-  ui_core.set_value _q_t35 "preferredWidth" (ui_js.num 72.0)
-  ui_core.bind _q_o18 "text" (fn () -> ui_js.Val = _q_bind_52 _q_ctx _q_o18)
-  ui_core.bind _q_o18 "color" (fn () -> ui_js.Val = _q_bind_53 _q_ctx _q_o18)
-  ui_core.bind _q_o18 "horizontalAlignment" (fn () -> ui_js.Val = _q_bind_54 _q_ctx _q_o18)
+  _q_t36 = ui_core.attached _q_o18 "Layout"
+  ui_core.set_value _q_t36 "preferredWidth" (ui_js.num 72.0)
+  _q_t37 = ui_core.attached _q_o18 "Layout"
+  ui_core.set_value _q_t37 "preferredHeight" (ui_js.num 16.0)
+  ui_items.mark_explicit_w _q_o18
+  ui_core.set_value _q_o18 "width" (ui_js.num 72.0)
+  ui_items.mark_explicit_h _q_o18
+  ui_core.set_value _q_o18 "height" (ui_js.num 16.0)
+  ui_core.bind _q_o18 "verticalAlignment" (fn () -> ui_js.Val = _q_bind_52 _q_ctx _q_o18)
+  ui_core.bind _q_o18 "text" (fn () -> ui_js.Val = _q_bind_53 _q_ctx _q_o18)
+  ui_core.bind _q_o18 "color" (fn () -> ui_js.Val = _q_bind_54 _q_ctx _q_o18)
+  ui_core.bind _q_o18 "horizontalAlignment" (fn () -> ui_js.Val = _q_bind_55 _q_ctx _q_o18)
   ui_core.set_sub _q_o18 "font" "pixelSize" (ui_js.num 10.0)
   ui_core.set_sub _q_o18 "font" "family" (ui_js.str "monospace")
-  _q_t36 = ui_core.attached _q_o19 "Layout"
-  ui_core.set_value _q_t36 "fillWidth" (ui_js.bool true)
+  _q_t38 = ui_core.attached _q_o19 "Layout"
+  ui_core.set_value _q_t38 "fillWidth" (ui_js.bool true)
   ui_core.set_value _q_o19 "spacing" (ui_js.num 3.0)
   ui_core.set_value _q_o20 "objectName" (ui_js.str "miniPrevious")
   ui_core.set_value _q_o20 "iconName" (ui_js.str "media-skip-backward")
-  ui_core.bind _q_o20 "enabled" (fn () -> ui_js.Val = _q_bind_55 _q_ctx _q_o20)
-  ui_core.bind _q_o20 "toolTip" (fn () -> ui_js.Val = _q_bind_56 _q_ctx _q_o20)
-  ui_core.on _q_o20 "clicked" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_57 _q_ctx _q_o20 _q_args)
+  ui_core.bind _q_o20 "enabled" (fn () -> ui_js.Val = _q_bind_56 _q_ctx _q_o20)
+  ui_core.bind _q_o20 "toolTip" (fn () -> ui_js.Val = _q_bind_57 _q_ctx _q_o20)
+  ui_core.on _q_o20 "clicked" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_58 _q_ctx _q_o20 _q_args)
   ui_core.set_value _q_o21 "objectName" (ui_js.str "miniPlayPause")
   ui_core.set_value _q_o21 "primary" (ui_js.bool true)
-  ui_core.bind _q_o21 "iconName" (fn () -> ui_js.Val = _q_bind_58 _q_ctx _q_o21)
-  ui_core.bind _q_o21 "enabled" (fn () -> ui_js.Val = _q_bind_59 _q_ctx _q_o21)
-  ui_core.bind _q_o21 "toolTip" (fn () -> ui_js.Val = _q_bind_60 _q_ctx _q_o21)
-  ui_core.on _q_o21 "clicked" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_61 _q_ctx _q_o21 _q_args)
+  ui_core.bind _q_o21 "iconName" (fn () -> ui_js.Val = _q_bind_59 _q_ctx _q_o21)
+  ui_core.bind _q_o21 "enabled" (fn () -> ui_js.Val = _q_bind_60 _q_ctx _q_o21)
+  ui_core.bind _q_o21 "toolTip" (fn () -> ui_js.Val = _q_bind_61 _q_ctx _q_o21)
+  ui_core.on _q_o21 "clicked" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_62 _q_ctx _q_o21 _q_args)
   ui_core.set_value _q_o22 "objectName" (ui_js.str "miniStop")
   ui_core.set_value _q_o22 "iconName" (ui_js.str "media-playback-stop")
-  ui_core.bind _q_o22 "enabled" (fn () -> ui_js.Val = _q_bind_62 _q_ctx _q_o22)
-  ui_core.bind _q_o22 "toolTip" (fn () -> ui_js.Val = _q_bind_63 _q_ctx _q_o22)
-  ui_core.on _q_o22 "clicked" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_64 _q_ctx _q_o22 _q_args)
+  ui_core.bind _q_o22 "enabled" (fn () -> ui_js.Val = _q_bind_63 _q_ctx _q_o22)
+  ui_core.bind _q_o22 "toolTip" (fn () -> ui_js.Val = _q_bind_64 _q_ctx _q_o22)
+  ui_core.on _q_o22 "clicked" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_65 _q_ctx _q_o22 _q_args)
   ui_core.set_value _q_o23 "objectName" (ui_js.str "miniNext")
   ui_core.set_value _q_o23 "iconName" (ui_js.str "media-skip-forward")
-  ui_core.bind _q_o23 "enabled" (fn () -> ui_js.Val = _q_bind_65 _q_ctx _q_o23)
-  ui_core.bind _q_o23 "toolTip" (fn () -> ui_js.Val = _q_bind_66 _q_ctx _q_o23)
-  ui_core.on _q_o23 "clicked" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_67 _q_ctx _q_o23 _q_args)
+  ui_core.bind _q_o23 "enabled" (fn () -> ui_js.Val = _q_bind_66 _q_ctx _q_o23)
+  ui_core.bind _q_o23 "toolTip" (fn () -> ui_js.Val = _q_bind_67 _q_ctx _q_o23)
+  ui_core.on _q_o23 "clicked" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_68 _q_ctx _q_o23 _q_args)
   ui_core.set_value _q_o24 "objectName" (ui_js.str "miniRestore")
   ui_core.set_value _q_o24 "iconName" (ui_js.str "view-restore")
-  ui_core.bind _q_o24 "toolTip" (fn () -> ui_js.Val = _q_bind_68 _q_ctx _q_o24)
-  ui_core.on _q_o24 "clicked" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_69 _q_ctx _q_o24 _q_args)
-  _q_t42 = ui_core.attached _q_o25 "Layout"
-  ui_core.set_value _q_t42 "fillWidth" (ui_js.bool true)
-  ui_core.bind _q_o26 "text" (fn () -> ui_js.Val = _q_bind_70 _q_ctx _q_o26)
-  ui_core.bind _q_o26 "color" (fn () -> ui_js.Val = _q_bind_71 _q_ctx _q_o26)
+  ui_core.bind _q_o24 "toolTip" (fn () -> ui_js.Val = _q_bind_69 _q_ctx _q_o24)
+  ui_core.on _q_o24 "clicked" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_70 _q_ctx _q_o24 _q_args)
+  _q_t44 = ui_core.attached _q_o25 "Layout"
+  ui_core.set_value _q_t44 "fillWidth" (ui_js.bool true)
+  ui_core.bind _q_o26 "text" (fn () -> ui_js.Val = _q_bind_71 _q_ctx _q_o26)
+  ui_core.bind _q_o26 "color" (fn () -> ui_js.Val = _q_bind_72 _q_ctx _q_o26)
   ui_core.set_sub _q_o26 "font" "pixelSize" (ui_js.num 10.0)
-  _q_t43 = ui_core.attached _q_o27 "Layout"
-  ui_core.set_value _q_t43 "preferredWidth" (ui_js.num 82.0)
+  _q_t45 = ui_core.attached _q_o27 "Layout"
+  ui_core.set_value _q_t45 "preferredWidth" (ui_js.num 82.0)
   ui_core.set_value _q_o27 "from" (ui_js.num 0.0)
   ui_core.set_value _q_o27 "to" (ui_js.num 1.0)
-  ui_core.bind _q_o27 "value" (fn () -> ui_js.Val = _q_bind_72 _q_ctx _q_o27)
-  _q_t44 = ui_core.attached _q_o27 "Accessible"
-  ui_core.bind _q_t44 "name" (fn () -> ui_js.Val = _q_bind_73 _q_ctx _q_o27)
-  ui_core.on _q_o27 "moved" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_74 _q_ctx _q_o27 _q_args)
+  ui_core.bind _q_o27 "value" (fn () -> ui_js.Val = _q_bind_73 _q_ctx _q_o27)
+  _q_t46 = ui_core.attached _q_o27 "Accessible"
+  ui_core.bind _q_t46 "name" (fn () -> ui_js.Val = _q_bind_74 _q_ctx _q_o27)
+  ui_core.on _q_o27 "moved" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_75 _q_ctx _q_o27 _q_args)
   ui_core.defer_bindings_end
   _q_o0
 

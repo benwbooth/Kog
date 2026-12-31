@@ -184,6 +184,8 @@ Window {
 
                 RowLayout {
                     Layout.fillWidth: true
+                    Layout.preferredHeight: 16
+                    height: 16
                     spacing: 8
 
                     Slider {
@@ -197,6 +199,10 @@ Window {
                     }
                     Label {
                         Layout.preferredWidth: 72
+                        Layout.preferredHeight: 16
+                        width: 72
+                        height: 16
+                        verticalAlignment: Text.AlignVCenter
                         text: root.timeLabel(root.app.position_seconds)
                             + " / " + root.timeLabel(root.app.duration_seconds)
                         color: root.palette.placeholderText

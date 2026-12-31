@@ -360,6 +360,10 @@ Window {
                             color: root.palette.placeholderText
                             font.pixelSize: 11
                             Layout.fillWidth: true
+                            Layout.preferredHeight: 16
+                            width: 110
+                            height: 16
+                            verticalAlignment: Text.AlignVCenter
                         }
                         TransportButton {
                             objectName: "notificationPrevious"

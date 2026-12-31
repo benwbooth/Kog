@@ -91,6 +91,8 @@ def _q_hdl_4 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root
   _ = (_q_env_set _q_ctx _q_scope _q_env "velocity" (ui_js.num 0.0))
   _ = (_q_env_set _q_ctx _q_scope _q_env "wheelAnimating" (ui_js.bool false))
+  _ = (_q_env_set _q_ctx _q_scope _q_env "pixelSmoothing" (ui_js.bool false))
+  _ = (_q_env_set _q_ctx _q_scope _q_env "pixelTarget" (ui_js.num 0.0))
   _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "momentumAnimation") "stop" [])
   _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "pixelGestureEndTimer") "stop" [])
   _ = (_q_env_set _q_ctx _q_scope _q_env "lastPixelEventTime" (ui_js.num 0.0))
@@ -132,6 +134,8 @@ def _q_hdl_5 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
     _q_t5 = (_q_env_get _q_ctx _q_scope _q_env "current")
   ui_js.obj_put _q_env "origin" _q_t5
   _ = (_q_env_set _q_ctx _q_scope _q_env "wheelTarget" (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(_q_env_call _q_ctx _q_scope _q_env "minimumContent" []), (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "min" [(_q_env_call _q_ctx _q_scope _q_env "maximumContent" []), (ui_js.add (_q_env_get _q_ctx _q_scope _q_env "origin") (_q_env_get _q_ctx _q_scope _q_env "delta"))])]))
+  _ = (_q_env_set _q_ctx _q_scope _q_env "pixelSmoothing" (ui_js.bool false))
+  _ = (_q_env_set _q_ctx _q_scope _q_env "pixelTarget" (ui_js.num 0.0))
   _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "pixelGestureEndTimer") "stop" [])
   _ = (_q_env_set _q_ctx _q_scope _q_env "lastPixelEventTime" (ui_js.num 0.0))
   _ = (_q_env_set _q_ctx _q_scope _q_env "pixelVelocity" (ui_js.num 0.0))
@@ -212,26 +216,40 @@ def _q_hdl_8 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   else
     _q_t11 = (ui_js.num 0.0)
   ui_js.obj_put _q_env "elapsed" _q_t11
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "momentumAnimation") "stop" [])
+  ui_js.obj_put _q_env "current" (_q_env_call _q_ctx _q_scope _q_env "currentContent" [])
+  mut _q_t12 = ui_js.Val.Undef
+  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "pixelSmoothing")
+    _q_t12 = (ui_js.sub (_q_env_get _q_ctx _q_scope _q_env "pixelTarget") (_q_env_get _q_ctx _q_scope _q_env "current"))
+  else
+    _q_t12 = (ui_js.num 0.0)
+  ui_js.obj_put _q_env "pending" _q_t12
+  mut _q_t13 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.gt (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "pending") (_q_env_get _q_ctx _q_scope _q_env "contentDelta")) (ui_js.num 0.0))
+    _q_t13 = (_q_env_get _q_ctx _q_scope _q_env "pixelTarget")
+  else
+    _q_t13 = (_q_env_get _q_ctx _q_scope _q_env "current")
+  ui_js.obj_put _q_env "baseTarget" _q_t13
+  _ = (_q_env_set _q_ctx _q_scope _q_env "pixelTarget" (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(_q_env_call _q_ctx _q_scope _q_env "minimumContent" []), (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "min" [(_q_env_call _q_ctx _q_scope _q_env "maximumContent" []), (ui_js.add (_q_env_get _q_ctx _q_scope _q_env "baseTarget") (_q_env_get _q_ctx _q_scope _q_env "contentDelta"))])]))
   _ = (_q_env_set _q_ctx _q_scope _q_env "wheelAnimating" (ui_js.bool false))
   _ = (_q_env_set _q_ctx _q_scope _q_env "velocity" (ui_js.num 0.0))
-  _ = (_q_env_call _q_ctx _q_scope _q_env "moveTo" [(ui_js.add (_q_env_call _q_ctx _q_scope _q_env "currentContent" []) (_q_env_get _q_ctx _q_scope _q_env "contentDelta"))])
+  _ = (_q_env_set _q_ctx _q_scope _q_env "pixelSmoothing" (ui_js.bool true))
+  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "momentumAnimation") "start" [])
   if ui_js.truthy (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "synthesizeMomentum") (ui_js.bool false))
     _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "pixelGestureEndTimer") "stop" [])
     _ = (_q_env_set _q_ctx _q_scope _q_env "lastPixelEventTime" (ui_js.num 0.0))
     _ = (_q_env_set _q_ctx _q_scope _q_env "pixelVelocity" (ui_js.num 0.0))
     return ui_js.Val.Undef
-  mut _q_t12 = (ui_js.ge (_q_env_get _q_ctx _q_scope _q_env "elapsed") (ui_js.num 0.004))
-  if ui_js.truthy _q_t12
-    _q_t12 = (ui_js.le (_q_env_get _q_ctx _q_scope _q_env "elapsed") (ui_js.num 0.08))
-  if ui_js.truthy _q_t12
+  mut _q_t14 = (ui_js.ge (_q_env_get _q_ctx _q_scope _q_env "elapsed") (ui_js.num 0.004))
+  if ui_js.truthy _q_t14
+    _q_t14 = (ui_js.le (_q_env_get _q_ctx _q_scope _q_env "elapsed") (ui_js.num 0.08))
+  if ui_js.truthy _q_t14
     ui_js.obj_put _q_env "instantaneousVelocity" (ui_js.div (_q_env_get _q_ctx _q_scope _q_env "contentDelta") (_q_env_get _q_ctx _q_scope _q_env "elapsed"))
-    mut _q_t13 = ui_js.Val.Undef
+    mut _q_t15 = ui_js.Val.Undef
     if ui_js.truthy (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "pixelVelocity") (ui_js.num 0.0))
-      _q_t13 = (_q_env_get _q_ctx _q_scope _q_env "instantaneousVelocity")
+      _q_t15 = (_q_env_get _q_ctx _q_scope _q_env "instantaneousVelocity")
     else
-      _q_t13 = (ui_js.add (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "pixelVelocity") (ui_js.num 0.65)) (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "instantaneousVelocity") (ui_js.num 0.35)))
-    _ = (_q_env_set _q_ctx _q_scope _q_env "pixelVelocity" _q_t13)
+      _q_t15 = (ui_js.add (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "pixelVelocity") (ui_js.num 0.65)) (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "instantaneousVelocity") (ui_js.num 0.35)))
+    _ = (_q_env_set _q_ctx _q_scope _q_env "pixelVelocity" _q_t15)
   else
     _ = (_q_env_set _q_ctx _q_scope _q_env "pixelVelocity" (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "contentDelta") (ui_js.num 18.0)))
   ui_js.obj_put _q_env "maxV" (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "maximumVelocity") (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "min" [(ui_js.num 1.25), (_q_env_call _q_ctx _q_scope _q_env "contentScale" [])]))
@@ -243,11 +261,29 @@ def _q_hdl_8 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
 def _q_hdl_9 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root
   _ = (_q_env_set _q_ctx _q_scope _q_env "lastPixelEventTime" (ui_js.num 0.0))
-  _ = (_q_env_set _q_ctx _q_scope _q_env "velocity" (_q_env_get _q_ctx _q_scope _q_env "pixelVelocity"))
+  ui_js.obj_put _q_env "current" (_q_env_call _q_ctx _q_scope _q_env "currentContent" [])
+  ui_js.obj_put _q_env "rem" (ui_js.sub (_q_env_get _q_ctx _q_scope _q_env "pixelTarget") (_q_env_get _q_ctx _q_scope _q_env "current"))
+  ui_js.obj_put _q_env "v" (_q_env_get _q_ctx _q_scope _q_env "pixelVelocity")
   _ = (_q_env_set _q_ctx _q_scope _q_env "pixelVelocity" (ui_js.num 0.0))
-  if ui_js.truthy (ui_js.lt (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "abs" [(_q_env_get _q_ctx _q_scope _q_env "velocity")]) (ui_js.num 40.0))
+  if ui_js.truthy (ui_js.lt (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "abs" [(_q_env_get _q_ctx _q_scope _q_env "v")]) (ui_js.num 40.0))
+    mut _q_t16 = (_q_env_get _q_ctx _q_scope _q_env "pixelSmoothing")
+    if ui_js.truthy _q_t16
+      _q_t16 = (ui_js.ge (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "abs" [(_q_env_get _q_ctx _q_scope _q_env "rem")]) (ui_js.num 0.15))
+    if ui_js.truthy _q_t16
+      _ = (_q_env_set _q_ctx _q_scope _q_env "velocity" (ui_js.num 0.0))
+      _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "momentumAnimation") "start" [])
+      return ui_js.Val.Undef
+    if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "pixelSmoothing")
+      _ = (_q_env_call _q_ctx _q_scope _q_env "moveTo" [(_q_env_get _q_ctx _q_scope _q_env "pixelTarget")])
     _ = (_q_env_call _q_ctx _q_scope _q_env "stop" [])
     return ui_js.Val.Undef
+  _ = (_q_env_set _q_ctx _q_scope _q_env "pixelSmoothing" (ui_js.bool false))
+  if ui_js.truthy (ui_js.gt (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "rem") (_q_env_get _q_ctx _q_scope _q_env "v")) (ui_js.num 0.0))
+    ui_js.obj_put _q_env "effDecel" (ui_js.div (_q_env_get _q_ctx _q_scope _q_env "deceleration") (_q_env_call _q_ctx _q_scope _q_env "contentScale" []))
+    ui_js.obj_put _q_env "maxV" (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "maximumVelocity") (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "min" [(ui_js.num 1.25), (_q_env_call _q_ctx _q_scope _q_env "contentScale" [])]))
+    ui_js.obj_put _q_env "boosted" (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "sqrt" [(ui_js.add (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "v") (_q_env_get _q_ctx _q_scope _q_env "v")) (ui_js.mul (ui_js.mul (ui_js.num 2.0) (_q_env_get _q_ctx _q_scope _q_env "effDecel")) (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "abs" [(_q_env_get _q_ctx _q_scope _q_env "rem")])))])
+    _ = (_q_env_set _q_ctx _q_scope _q_env "v" (ui_js.mul (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "sign" [(_q_env_get _q_ctx _q_scope _q_env "v")]) (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "min" [(_q_env_get _q_ctx _q_scope _q_env "maxV"), (_q_env_get _q_ctx _q_scope _q_env "boosted")])))
+  _ = (_q_env_set _q_ctx _q_scope _q_env "velocity" (_q_env_get _q_ctx _q_scope _q_env "v"))
   _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "momentumAnimation") "start" [])
   ui_js.Val.Undef
 
@@ -259,87 +295,101 @@ def _q_hdl_10 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
     return ui_js.Val.Undef
   ui_js.obj_put _q_env "dt" (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "min" [(ui_js.num 0.05), (_q_env_get _q_ctx _q_scope _q_env "frameTime")])])
   if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "wheelAnimating")
-    mut _q_t14 = _q_env_get _q_ctx _q_scope _q_env "wheelElapsed"
-    _q_t14 = _q_env_set _q_ctx _q_scope _q_env "wheelElapsed" (ui_js.add _q_t14 (_q_env_get _q_ctx _q_scope _q_env "dt"))
-    _ = _q_t14
+    mut _q_t17 = _q_env_get _q_ctx _q_scope _q_env "wheelElapsed"
+    _q_t17 = _q_env_set _q_ctx _q_scope _q_env "wheelElapsed" (ui_js.add _q_t17 (_q_env_get _q_ctx _q_scope _q_env "dt"))
+    _ = _q_t17
     ui_js.obj_put _q_env "progress" (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "min" [(ui_js.num 1.0), (ui_js.div (_q_env_get _q_ctx _q_scope _q_env "wheelElapsed") (_q_env_get _q_ctx _q_scope _q_env "wheelDuration"))])
     ui_js.obj_put _q_env "point" (_q_env_call _q_ctx _q_scope _q_env "wheelCurve" [(_q_env_get _q_ctx _q_scope _q_env "progress")])
     _ = (_q_env_call _q_ctx _q_scope _q_env "moveTo" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "point") "position")])
-    mut _q_t15 = ui_js.Val.Undef
+    mut _q_t18 = ui_js.Val.Undef
     if ui_js.truthy (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "progress") (ui_js.num 1.0))
-      _q_t15 = (ui_js.num 0.0)
+      _q_t18 = (ui_js.num 0.0)
     else
-      _q_t15 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "point") "velocity")
-    _ = (_q_env_set _q_ctx _q_scope _q_env "velocity" _q_t15)
-    mut _q_t17 = (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "progress") (ui_js.num 1.0))
-    if not (ui_js.truthy _q_t17)
-      mut _q_t18 = (ui_js.lt (_q_env_get _q_ctx _q_scope _q_env "velocity") (ui_js.num 0.0))
-      if ui_js.truthy _q_t18
-        _q_t18 = (ui_js.le (_q_env_call _q_ctx _q_scope _q_env "currentContent" []) (_q_env_call _q_ctx _q_scope _q_env "minimumContent" []))
-      _q_t17 = _q_t18
-    mut _q_t16 = _q_t17
-    if not (ui_js.truthy _q_t16)
-      mut _q_t19 = (ui_js.gt (_q_env_get _q_ctx _q_scope _q_env "velocity") (ui_js.num 0.0))
-      if ui_js.truthy _q_t19
-        _q_t19 = (ui_js.ge (_q_env_call _q_ctx _q_scope _q_env "currentContent" []) (_q_env_call _q_ctx _q_scope _q_env "maximumContent" []))
-      _q_t16 = _q_t19
-    if ui_js.truthy _q_t16
+      _q_t18 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "point") "velocity")
+    _ = (_q_env_set _q_ctx _q_scope _q_env "velocity" _q_t18)
+    mut _q_t20 = (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "progress") (ui_js.num 1.0))
+    if not (ui_js.truthy _q_t20)
+      mut _q_t21 = (ui_js.lt (_q_env_get _q_ctx _q_scope _q_env "velocity") (ui_js.num 0.0))
+      if ui_js.truthy _q_t21
+        _q_t21 = (ui_js.le (_q_env_call _q_ctx _q_scope _q_env "currentContent" []) (_q_env_call _q_ctx _q_scope _q_env "minimumContent" []))
+      _q_t20 = _q_t21
+    mut _q_t19 = _q_t20
+    if not (ui_js.truthy _q_t19)
+      mut _q_t22 = (ui_js.gt (_q_env_get _q_ctx _q_scope _q_env "velocity") (ui_js.num 0.0))
+      if ui_js.truthy _q_t22
+        _q_t22 = (ui_js.ge (_q_env_call _q_ctx _q_scope _q_env "currentContent" []) (_q_env_call _q_ctx _q_scope _q_env "maximumContent" []))
+      _q_t19 = _q_t22
+    if ui_js.truthy _q_t19
       _ = (_q_env_call _q_ctx _q_scope _q_env "stop" [])
     return ui_js.Val.Undef
   if ui_js.truthy (ui_js.le (_q_env_get _q_ctx _q_scope _q_env "dt") (ui_js.num 0.0))
     return ui_js.Val.Undef
+  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "pixelSmoothing")
+    ui_js.obj_put _q_env "current" (_q_env_call _q_ctx _q_scope _q_env "currentContent" [])
+    ui_js.obj_put _q_env "target" (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(_q_env_call _q_ctx _q_scope _q_env "minimumContent" []), (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "min" [(_q_env_call _q_ctx _q_scope _q_env "maximumContent" []), (_q_env_get _q_ctx _q_scope _q_env "pixelTarget")])])
+    _ = (_q_env_set _q_ctx _q_scope _q_env "pixelTarget" (_q_env_get _q_ctx _q_scope _q_env "target"))
+    ui_js.obj_put _q_env "rem" (ui_js.sub (_q_env_get _q_ctx _q_scope _q_env "target") (_q_env_get _q_ctx _q_scope _q_env "current"))
+    if ui_js.truthy (ui_js.lt (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "abs" [(_q_env_get _q_ctx _q_scope _q_env "rem")]) (ui_js.num 0.15))
+      _ = (_q_env_call _q_ctx _q_scope _q_env "moveTo" [(_q_env_get _q_ctx _q_scope _q_env "target")])
+      if ui_js.truthy (ui_js.lnot (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "pixelGestureEndTimer") "running"))
+        _ = (_q_env_set _q_ctx _q_scope _q_env "pixelSmoothing" (ui_js.bool false))
+        _ = (_q_env_call _q_ctx _q_scope _q_env "stop" [])
+      return ui_js.Val.Undef
+    ui_js.obj_put _q_env "alpha" (ui_js.sub (ui_js.num 1.0) (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "exp" [(ui_js.div (ui_js.neg (_q_env_get _q_ctx _q_scope _q_env "dt")) (ui_js.num 0.010))]))
+    _ = (_q_env_call _q_ctx _q_scope _q_env "moveTo" [(ui_js.add (_q_env_get _q_ctx _q_scope _q_env "current") (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "rem") (_q_env_get _q_ctx _q_scope _q_env "alpha")))])
+    return ui_js.Val.Undef
   ui_js.obj_put _q_env "minimum" (_q_env_call _q_ctx _q_scope _q_env "minimumContent" [])
   ui_js.obj_put _q_env "maximum" (_q_env_call _q_ctx _q_scope _q_env "maximumContent" [])
   ui_js.obj_put _q_env "next" (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(_q_env_get _q_ctx _q_scope _q_env "minimum"), (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "min" [(_q_env_get _q_ctx _q_scope _q_env "maximum"), (ui_js.add (_q_env_call _q_ctx _q_scope _q_env "currentContent" []) (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "velocity") (_q_env_get _q_ctx _q_scope _q_env "dt")))])])
-  mut _q_t20 = (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "next") (_q_env_call _q_ctx _q_scope _q_env "currentContent" []))
-  if ui_js.truthy _q_t20
-    mut _q_t22 = (ui_js.lt (_q_env_get _q_ctx _q_scope _q_env "velocity") (ui_js.num 0.0))
-    if ui_js.truthy _q_t22
-      _q_t22 = (ui_js.le (_q_env_get _q_ctx _q_scope _q_env "next") (_q_env_get _q_ctx _q_scope _q_env "minimum"))
-    mut _q_t21 = _q_t22
-    if not (ui_js.truthy _q_t21)
-      mut _q_t23 = (ui_js.gt (_q_env_get _q_ctx _q_scope _q_env "velocity") (ui_js.num 0.0))
-      if ui_js.truthy _q_t23
-        _q_t23 = (ui_js.ge (_q_env_get _q_ctx _q_scope _q_env "next") (_q_env_get _q_ctx _q_scope _q_env "maximum"))
-      _q_t21 = _q_t23
-    _q_t20 = _q_t21
-  ui_js.obj_put _q_env "hitBoundary" _q_t20
+  mut _q_t23 = (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "next") (_q_env_call _q_ctx _q_scope _q_env "currentContent" []))
+  if ui_js.truthy _q_t23
+    mut _q_t25 = (ui_js.lt (_q_env_get _q_ctx _q_scope _q_env "velocity") (ui_js.num 0.0))
+    if ui_js.truthy _q_t25
+      _q_t25 = (ui_js.le (_q_env_get _q_ctx _q_scope _q_env "next") (_q_env_get _q_ctx _q_scope _q_env "minimum"))
+    mut _q_t24 = _q_t25
+    if not (ui_js.truthy _q_t24)
+      mut _q_t26 = (ui_js.gt (_q_env_get _q_ctx _q_scope _q_env "velocity") (ui_js.num 0.0))
+      if ui_js.truthy _q_t26
+        _q_t26 = (ui_js.ge (_q_env_get _q_ctx _q_scope _q_env "next") (_q_env_get _q_ctx _q_scope _q_env "maximum"))
+      _q_t24 = _q_t26
+    _q_t23 = _q_t24
+  ui_js.obj_put _q_env "hitBoundary" _q_t23
   _ = (_q_env_call _q_ctx _q_scope _q_env "moveTo" [(_q_env_get _q_ctx _q_scope _q_env "next")])
   ui_js.obj_put _q_env "effDecel" (ui_js.div (_q_env_get _q_ctx _q_scope _q_env "deceleration") (_q_env_call _q_ctx _q_scope _q_env "contentScale" []))
   ui_js.obj_put _q_env "nextSpeed" (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "abs" [(_q_env_get _q_ctx _q_scope _q_env "velocity")]) (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "effDecel") (_q_env_get _q_ctx _q_scope _q_env "dt")))])
   _ = (_q_env_set _q_ctx _q_scope _q_env "velocity" (ui_js.mul (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "sign" [(_q_env_get _q_ctx _q_scope _q_env "velocity")]) (_q_env_get _q_ctx _q_scope _q_env "nextSpeed")))
-  mut _q_t24 = (_q_env_get _q_ctx _q_scope _q_env "hitBoundary")
-  if not (ui_js.truthy _q_t24)
-    _q_t24 = (ui_js.lt (_q_env_get _q_ctx _q_scope _q_env "nextSpeed") (ui_js.num 1.0))
-  if ui_js.truthy _q_t24
+  mut _q_t27 = (_q_env_get _q_ctx _q_scope _q_env "hitBoundary")
+  if not (ui_js.truthy _q_t27)
+    _q_t27 = (ui_js.lt (_q_env_get _q_ctx _q_scope _q_env "nextSpeed") (ui_js.num 1.0))
+  if ui_js.truthy _q_t27
     _ = (_q_env_call _q_ctx _q_scope _q_env "stop" [])
   ui_js.Val.Undef
 
 def _q_hdl_11 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root
   ui_js.obj_put _q_env "event" (ui_js.arg _q_args 0)
-  mut _q_t25 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "device")
-  if ui_js.truthy _q_t25
-    _q_t25 = (ui_js.seq (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "device") "type") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "PointerDevice") "TouchPad"))
-  return (ui_js.lnot (ui_js.lnot _q_t25))
+  mut _q_t28 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "device")
+  if ui_js.truthy _q_t28
+    _q_t28 = (ui_js.seq (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "device") "type") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "PointerDevice") "TouchPad"))
+  return (ui_js.lnot (ui_js.lnot _q_t28))
   ui_js.Val.Undef
 
 def _q_hdl_12 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root
   ui_js.obj_put _q_env "event" (ui_js.arg _q_args 0)
-  mut _q_t26 = (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "isEndEvent") (ui_js.bool true))
-  if not (ui_js.truthy _q_t26)
-    _q_t26 = (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "phase") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "ScrollEnd"))
-  return _q_t26
+  mut _q_t29 = (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "isEndEvent") (ui_js.bool true))
+  if not (ui_js.truthy _q_t29)
+    _q_t29 = (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "phase") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "ScrollEnd"))
+  return _q_t29
   ui_js.Val.Undef
 
 def _q_hdl_13 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root
   ui_js.obj_put _q_env "event" (ui_js.arg _q_args 0)
-  mut _q_t27 = (_q_env_call _q_ctx _q_scope _q_env "isTouchpadEvent" [(_q_env_get _q_ctx _q_scope _q_env "event")])
-  if ui_js.truthy _q_t27
-    _q_t27 = (ui_js.sne (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "phase") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "ScrollMomentum"))
-  return _q_t27
+  mut _q_t30 = (_q_env_call _q_ctx _q_scope _q_env "isTouchpadEvent" [(_q_env_get _q_ctx _q_scope _q_env "event")])
+  if ui_js.truthy _q_t30
+    _q_t30 = (ui_js.sne (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "phase") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "ScrollMomentum"))
+  return _q_t30
   ui_js.Val.Undef
 
 def _q_hdl_14 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
@@ -350,20 +400,20 @@ def _q_hdl_14 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
     return ui_js.Val.Undef
   ui_js.obj_put _q_env "isEnd" (_q_env_call _q_ctx _q_scope _q_env "isEndGesture" [(_q_env_get _q_ctx _q_scope _q_env "event")])
   ui_js.obj_put _q_env "isTouchpad" (_q_env_call _q_ctx _q_scope _q_env "isTouchpadEvent" [(_q_env_get _q_ctx _q_scope _q_env "event")])
-  mut _q_t28 = ui_js.Val.Undef
+  mut _q_t31 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.sne (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "pixelDelta") "y") (ui_js.num 0.0))
-    _q_t28 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "pixelDelta") "y")
+    _q_t31 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "pixelDelta") "y")
   else
-    mut _q_t29 = (_q_env_get _q_ctx _q_scope _q_env "isTouchpad")
-    if ui_js.truthy _q_t29
-      _q_t29 = (ui_js.sne (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "angleDelta") "y") (ui_js.num 0.0))
-    mut _q_t30 = ui_js.Val.Undef
-    if ui_js.truthy _q_t29
-      _q_t30 = (ui_js.div (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "angleDelta") "y") (ui_js.num 8.0))
+    mut _q_t32 = (_q_env_get _q_ctx _q_scope _q_env "isTouchpad")
+    if ui_js.truthy _q_t32
+      _q_t32 = (ui_js.sne (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "angleDelta") "y") (ui_js.num 0.0))
+    mut _q_t33 = ui_js.Val.Undef
+    if ui_js.truthy _q_t32
+      _q_t33 = (ui_js.div (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "angleDelta") "y") (ui_js.num 8.0))
     else
-      _q_t30 = (ui_js.num 0.0)
-    _q_t28 = _q_t30
-  ui_js.obj_put _q_env "pixY" _q_t28
+      _q_t33 = (ui_js.num 0.0)
+    _q_t31 = _q_t33
+  ui_js.obj_put _q_env "pixY" _q_t31
   if ui_js.truthy (ui_js.band (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "modifiers") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "ShiftModifier"))
     if ui_js.truthy (ui_js.sne (_q_env_get _q_ctx _q_scope _q_env "pixY") (ui_js.num 0.0))
       _ = (_q_env_call _q_ctx _q_scope _q_env "applyPixelDelta" [(_q_env_get _q_ctx _q_scope _q_env "pixY"), (ui_js.bool true), (_q_env_call _q_ctx _q_scope _q_env "needsPixelMomentum" [(_q_env_get _q_ctx _q_scope _q_env "event")])])
@@ -372,20 +422,23 @@ def _q_hdl_14 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
         _ = (_q_env_call _q_ctx _q_scope _q_env "finishPixelGesture" [])
       _ = (ui_js.set (_q_env_get _q_ctx _q_scope _q_env "event") "accepted" (ui_js.bool true))
       return ui_js.Val.Undef
-    mut _q_t31 = (_q_env_get _q_ctx _q_scope _q_env "isEnd")
-    if ui_js.truthy _q_t31
-      _q_t31 = (ui_js.seq (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "angleDelta") "y") (ui_js.num 0.0))
-    if ui_js.truthy _q_t31
-      if ui_js.truthy (ui_js.sne (_q_env_get _q_ctx _q_scope _q_env "pixelVelocity") (ui_js.num 0.0))
+    mut _q_t34 = (_q_env_get _q_ctx _q_scope _q_env "isEnd")
+    if ui_js.truthy _q_t34
+      _q_t34 = (ui_js.seq (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "angleDelta") "y") (ui_js.num 0.0))
+    if ui_js.truthy _q_t34
+      mut _q_t35 = (ui_js.sne (_q_env_get _q_ctx _q_scope _q_env "pixelVelocity") (ui_js.num 0.0))
+      if not (ui_js.truthy _q_t35)
+        _q_t35 = (_q_env_get _q_ctx _q_scope _q_env "pixelSmoothing")
+      if ui_js.truthy _q_t35
         _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "pixelGestureEndTimer") "stop" [])
         _ = (_q_env_call _q_ctx _q_scope _q_env "finishPixelGesture" [])
       _ = (ui_js.set (_q_env_get _q_ctx _q_scope _q_env "event") "accepted" (ui_js.bool true))
       return ui_js.Val.Undef
     ui_js.obj_put _q_env "sidesteps" (ui_js.div (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "angleDelta") "y") (ui_js.num 120.0))
-    mut _q_t32 = (ui_js.sne (_q_env_get _q_ctx _q_scope _q_env "sidesteps") (ui_js.num 0.0))
-    if ui_js.truthy _q_t32
-      _q_t32 = (_q_env_call _q_ctx _q_scope _q_env "start" [(_q_env_get _q_ctx _q_scope _q_env "sidesteps"), (ui_js.bool true)])
-    _ = (ui_js.set (_q_env_get _q_ctx _q_scope _q_env "event") "accepted" _q_t32)
+    mut _q_t36 = (ui_js.sne (_q_env_get _q_ctx _q_scope _q_env "sidesteps") (ui_js.num 0.0))
+    if ui_js.truthy _q_t36
+      _q_t36 = (_q_env_call _q_ctx _q_scope _q_env "start" [(_q_env_get _q_ctx _q_scope _q_env "sidesteps"), (ui_js.bool true)])
+    _ = (ui_js.set (_q_env_get _q_ctx _q_scope _q_env "event") "accepted" _q_t36)
     return ui_js.Val.Undef
   if ui_js.truthy (ui_js.sne (_q_env_get _q_ctx _q_scope _q_env "pixY") (ui_js.num 0.0))
     _ = (_q_env_call _q_ctx _q_scope _q_env "applyPixelDelta" [(_q_env_get _q_ctx _q_scope _q_env "pixY"), (ui_js.bool false), (_q_env_call _q_ctx _q_scope _q_env "needsPixelMomentum" [(_q_env_get _q_ctx _q_scope _q_env "event")])])
@@ -394,11 +447,14 @@ def _q_hdl_14 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
       _ = (_q_env_call _q_ctx _q_scope _q_env "finishPixelGesture" [])
     _ = (ui_js.set (_q_env_get _q_ctx _q_scope _q_env "event") "accepted" (ui_js.bool true))
     return ui_js.Val.Undef
-  mut _q_t33 = (_q_env_get _q_ctx _q_scope _q_env "isEnd")
-  if ui_js.truthy _q_t33
-    _q_t33 = (ui_js.seq (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "angleDelta") "y") (ui_js.num 0.0))
-  if ui_js.truthy _q_t33
-    if ui_js.truthy (ui_js.sne (_q_env_get _q_ctx _q_scope _q_env "pixelVelocity") (ui_js.num 0.0))
+  mut _q_t37 = (_q_env_get _q_ctx _q_scope _q_env "isEnd")
+  if ui_js.truthy _q_t37
+    _q_t37 = (ui_js.seq (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "angleDelta") "y") (ui_js.num 0.0))
+  if ui_js.truthy _q_t37
+    mut _q_t38 = (ui_js.sne (_q_env_get _q_ctx _q_scope _q_env "pixelVelocity") (ui_js.num 0.0))
+    if not (ui_js.truthy _q_t38)
+      _q_t38 = (_q_env_get _q_ctx _q_scope _q_env "pixelSmoothing")
+    if ui_js.truthy _q_t38
       _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "pixelGestureEndTimer") "stop" [])
       _ = (_q_env_call _q_ctx _q_scope _q_env "finishPixelGesture" [])
     _ = (ui_js.set (_q_env_get _q_ctx _q_scope _q_env "event") "accepted" (ui_js.bool true))
@@ -418,20 +474,20 @@ def _q_hdl_15 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
     return ui_js.Val.Undef
   ui_js.obj_put _q_env "isEnd" (_q_env_call _q_ctx _q_scope _q_env "isEndGesture" [(_q_env_get _q_ctx _q_scope _q_env "event")])
   ui_js.obj_put _q_env "isTouchpad" (_q_env_call _q_ctx _q_scope _q_env "isTouchpadEvent" [(_q_env_get _q_ctx _q_scope _q_env "event")])
-  mut _q_t34 = ui_js.Val.Undef
+  mut _q_t39 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.sne (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "pixelDelta") "x") (ui_js.num 0.0))
-    _q_t34 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "pixelDelta") "x")
+    _q_t39 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "pixelDelta") "x")
   else
-    mut _q_t35 = (_q_env_get _q_ctx _q_scope _q_env "isTouchpad")
-    if ui_js.truthy _q_t35
-      _q_t35 = (ui_js.sne (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "angleDelta") "x") (ui_js.num 0.0))
-    mut _q_t36 = ui_js.Val.Undef
-    if ui_js.truthy _q_t35
-      _q_t36 = (ui_js.div (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "angleDelta") "x") (ui_js.num 8.0))
+    mut _q_t40 = (_q_env_get _q_ctx _q_scope _q_env "isTouchpad")
+    if ui_js.truthy _q_t40
+      _q_t40 = (ui_js.sne (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "angleDelta") "x") (ui_js.num 0.0))
+    mut _q_t41 = ui_js.Val.Undef
+    if ui_js.truthy _q_t40
+      _q_t41 = (ui_js.div (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "angleDelta") "x") (ui_js.num 8.0))
     else
-      _q_t36 = (ui_js.num 0.0)
-    _q_t34 = _q_t36
-  ui_js.obj_put _q_env "pixX" _q_t34
+      _q_t41 = (ui_js.num 0.0)
+    _q_t39 = _q_t41
+  ui_js.obj_put _q_env "pixX" _q_t39
   if ui_js.truthy (ui_js.sne (_q_env_get _q_ctx _q_scope _q_env "pixX") (ui_js.num 0.0))
     _ = (_q_env_call _q_ctx _q_scope _q_env "applyPixelDelta" [(_q_env_get _q_ctx _q_scope _q_env "pixX"), (ui_js.bool true), (_q_env_call _q_ctx _q_scope _q_env "needsPixelMomentum" [(_q_env_get _q_ctx _q_scope _q_env "event")])])
     if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "isEnd")
@@ -439,11 +495,14 @@ def _q_hdl_15 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
       _ = (_q_env_call _q_ctx _q_scope _q_env "finishPixelGesture" [])
     _ = (ui_js.set (_q_env_get _q_ctx _q_scope _q_env "event") "accepted" (ui_js.bool true))
     return ui_js.Val.Undef
-  mut _q_t37 = (_q_env_get _q_ctx _q_scope _q_env "isEnd")
-  if ui_js.truthy _q_t37
-    _q_t37 = (ui_js.seq (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "angleDelta") "x") (ui_js.num 0.0))
-  if ui_js.truthy _q_t37
-    if ui_js.truthy (ui_js.sne (_q_env_get _q_ctx _q_scope _q_env "pixelVelocity") (ui_js.num 0.0))
+  mut _q_t42 = (_q_env_get _q_ctx _q_scope _q_env "isEnd")
+  if ui_js.truthy _q_t42
+    _q_t42 = (ui_js.seq (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "angleDelta") "x") (ui_js.num 0.0))
+  if ui_js.truthy _q_t42
+    mut _q_t43 = (ui_js.sne (_q_env_get _q_ctx _q_scope _q_env "pixelVelocity") (ui_js.num 0.0))
+    if not (ui_js.truthy _q_t43)
+      _q_t43 = (_q_env_get _q_ctx _q_scope _q_env "pixelSmoothing")
+    if ui_js.truthy _q_t43
       _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "pixelGestureEndTimer") "stop" [])
       _ = (_q_env_call _q_ctx _q_scope _q_env "finishPixelGesture" [])
     _ = (ui_js.set (_q_env_get _q_ctx _q_scope _q_env "event") "accepted" (ui_js.bool true))
@@ -465,13 +524,16 @@ def _q_bind_17 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
 
 def _q_bind_18 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t39 = (_q_env_get _q_ctx _q_scope _q_env "wheelAnimating")
-  if not (ui_js.truthy _q_t39)
-    _q_t39 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "momentumAnimation") "running")
-  mut _q_t38 = _q_t39
-  if not (ui_js.truthy _q_t38)
-    _q_t38 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "pixelGestureEndTimer") "running")
-  _q_t38
+  mut _q_t46 = (_q_env_get _q_ctx _q_scope _q_env "wheelAnimating")
+  if not (ui_js.truthy _q_t46)
+    _q_t46 = (_q_env_get _q_ctx _q_scope _q_env "pixelSmoothing")
+  mut _q_t45 = _q_t46
+  if not (ui_js.truthy _q_t45)
+    _q_t45 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "momentumAnimation") "running")
+  mut _q_t44 = _q_t45
+  if not (ui_js.truthy _q_t44)
+    _q_t44 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "pixelGestureEndTimer") "running")
+  _q_t44
 
 def _q_hdl_19 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root
@@ -514,6 +576,8 @@ def build_KineticWheelHandler _q_req:ui_core.BuildReq -> i64
   _ = ui_core.declare _q_o0 "wheelStartVelocity" "real" (ui_js.num 0.0)
   _ = ui_core.declare _q_o0 "wheelElapsed" "real" (ui_js.num 0.0)
   _ = ui_core.declare _q_o0 "deceleration" "real" (ui_js.num 0.0)
+  _ = ui_core.declare _q_o0 "pixelSmoothing" "bool" (ui_js.bool false)
+  _ = ui_core.declare _q_o0 "pixelTarget" "real" (ui_js.num 0.0)
   _ = ui_core.declare _q_o0 "lastPixelEventTime" "double" (ui_js.num 0.0)
   _ = ui_core.declare _q_o0 "pixelVelocity" "real" (ui_js.num 0.0)
   _ = ui_core.declare_readonly _q_o0 "activeScrolling" "bool" (ui_js.bool false)
@@ -550,6 +614,8 @@ def build_KineticWheelHandler _q_req:ui_core.BuildReq -> i64
   ui_core.set_value _q_o0 "wheelStartVelocity" (ui_js.num 0.0)
   ui_core.set_value _q_o0 "wheelElapsed" (ui_js.num 0.0)
   ui_core.set_value _q_o0 "deceleration" (ui_js.num 2300.0)
+  ui_core.set_value _q_o0 "pixelSmoothing" (ui_js.bool false)
+  ui_core.set_value _q_o0 "pixelTarget" (ui_js.num 0.0)
   ui_core.set_value _q_o0 "lastPixelEventTime" (ui_js.num 0.0)
   ui_core.set_value _q_o0 "pixelVelocity" (ui_js.num 0.0)
   ui_core.bind _q_o0 "activeScrolling" (fn () -> ui_js.Val = _q_bind_18 _q_ctx _q_o0)

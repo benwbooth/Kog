@@ -514,8 +514,12 @@ def main_run -> i64
   btn_flow = clickable_by_label c_list "Show as Cover Flow"
   tab_home = clickable_by_label c_list "Home"
   tab_queue = clickable_by_label c_list "Play Queue"
-  btn_play = clickable_by_label c_list "▶"
-  mut btn_stop = clickable_by_label c_list "■"
+  mut btn_play = clickable_by_label c_list "Play/Pause"
+  if not btn_play.found
+    btn_play = clickable_by_label c_list "▶"
+  mut btn_stop = clickable_by_label c_list "Stop"
+  if not btn_stop.found
+    btn_stop = clickable_by_label c_list "■"
   if (not btn_stop.found) and btn_play.found
     btn_stop = Point { found: true, x: btn_play.x + 39, y: btn_play.y }
 

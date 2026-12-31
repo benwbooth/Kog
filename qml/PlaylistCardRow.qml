@@ -130,10 +130,11 @@ Item {
         coverSettle.stop()
     }
     ListView.onReused: {
+        if (resolvedCoverPath === trackPath && coverKnown) {
+            coverSettle.stop()
+            return
+        }
         coverWanted = false
-        coverKnown = false
-        resolvedCoverUrl = ""
-        resolvedCoverPath = ""
         refreshCover(false)
         if (trackPath.length > 0 && !coverKnown)
             coverSettle.restart()
@@ -201,9 +202,6 @@ Item {
 
     onTrackPathChanged: {
         coverWanted = false
-        coverKnown = false
-        resolvedCoverUrl = ""
-        resolvedCoverPath = ""
         refreshCover(false)
         if (trackPath.length > 0 && !coverKnown)
             coverSettle.restart()
