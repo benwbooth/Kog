@@ -2,8 +2,8 @@
 import ui_core
 import ui_items
 import ui_js
-import ui_qml
 
+import ui_qml
 
 pub def handle_restoreQueue_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
   locals = ui_qml.env_root
@@ -990,7 +990,6 @@ pub def build_ClassicPlayer buildRequest:ui_core.BuildReq -> i64
   item_MouseArea_38 = ui_core.child "MouseArea" qmlContext item_AudioVisualization_37
   item_Repeater_39 = ui_core.child "Repeater" qmlContext item_Item_18
   _q_o42 = ui_js.raw_ref (ui_core.component "SkinSprite" qmlContext _q_comp_6)
-  ui_core.set_id qmlContext "transport" _q_o42
   item_SkinSprite_43 = ui_core.child "SkinSprite" qmlContext item_Item_18
   item_MouseArea_44 = ui_core.child "MouseArea" qmlContext item_SkinSprite_43
   ui_core.set_id qmlContext "eject" item_MouseArea_44

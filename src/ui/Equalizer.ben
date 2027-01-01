@@ -2,8 +2,8 @@
 import ui_core
 import ui_items
 import ui_js
-import ui_qml
 
+import ui_qml
 
 pub def handle_dbLabel_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
   locals = ui_qml.env_root
@@ -682,7 +682,6 @@ pub def build_Equalizer buildRequest:ui_core.BuildReq -> i64
   item_Repeater_26 = ui_core.child "Repeater" qmlContext item_Row_25
   ui_core.set_id qmlContext "bandsRepeater" item_Repeater_26
   _q_o32 = ui_js.raw_ref (ui_core.component "Item" qmlContext _q_comp_11)
-  ui_core.set_id qmlContext "band" _q_o32
   item_MouseArea_33 = ui_core.child "MouseArea" qmlContext item_Item_24
   ui_core.declare_method item_MouseArea_33 "drawAt" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_drawAt_39 qmlContext item_MouseArea_33 invocation.args)
   item_Label_34 = ui_core.child "Label" qmlContext item_ColumnLayout_2

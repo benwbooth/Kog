@@ -2,8 +2,8 @@
 import ui_core
 import ui_items
 import ui_js
-import ui_qml
 
+import ui_qml
 
 pub def bind_acceptedButtons_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
   locals = ui_qml.env_root

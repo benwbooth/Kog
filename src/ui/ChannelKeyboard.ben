@@ -2,8 +2,8 @@
 import ui_core
 import ui_items
 import ui_js
-import ui_qml
 
+import ui_qml
 
 pub def handle_black_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
   locals = ui_qml.env_root
@@ -428,7 +428,6 @@ pub def build_ChannelKeyboard buildRequest:ui_core.BuildReq -> i64
   item_Connections_2 = ui_core.child "Connections" qmlContext item_Canvas_1
   item_Repeater_3 = ui_core.child "Repeater" qmlContext item_ChannelKeyboard_0
   _q_o8 = ui_js.raw_ref (ui_core.component "Item" qmlContext _q_comp_2)
-  ui_core.set_id qmlContext "highlight" _q_o8
   item_Repeater_9 = ui_core.child "Repeater" qmlContext item_ChannelKeyboard_0
   _q_o11 = ui_js.raw_ref (ui_core.component "Text" qmlContext _q_comp_25)
   ui_core.defer_bindings_begin

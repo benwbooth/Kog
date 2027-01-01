@@ -2,8 +2,8 @@
 import ui_core
 import ui_items
 import ui_js
-import ui_qml
 
+import ui_qml
 
 pub def build_KogMenuSeparator buildRequest:ui_core.BuildReq -> i64
   qmlContext = ui_core.ctx_new buildRequest.ctx

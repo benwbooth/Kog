@@ -2,8 +2,8 @@
 import ui_core
 import ui_items
 import ui_js
-import ui_qml
 
+import ui_qml
 
 pub def bind_tint_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
   locals = ui_qml.env_root
@@ -723,7 +723,6 @@ pub def _q_comp_12 buildRequest:ui_core.BuildReq -> i64
   item_MultiEffect_26 = ui_core.child "MultiEffect" qmlContext item_Item_25
   item_Repeater_27 = ui_core.child "Repeater" qmlContext item_Item_25
   _q_o31 = ui_js.raw_ref (ui_core.component "Image" qmlContext _q_comp_15)
-  ui_core.set_id qmlContext "tile" _q_o31
   item_Item_32 = ui_core.child "Item" qmlContext item_Item_18
   ui_core.set_id qmlContext "coverMask" item_Item_32
   item_Rectangle_33 = ui_core.child "Rectangle" qmlContext item_Item_32
@@ -1594,7 +1593,6 @@ pub def build_HomeView buildRequest:ui_core.BuildReq -> i64
   item_Label_53 = ui_core.child "Label" qmlContext item_Column_48
   item_Repeater_54 = ui_core.child "Repeater" qmlContext item_Column_48
   _q_o67 = ui_js.raw_ref (ui_core.component "Column" qmlContext _q_comp_92)
-  ui_core.set_id qmlContext "section" _q_o67
   ui_core.defer_bindings_begin
   ui_core.set_value item_HomeView_0 "homeData" (ui_js.Val.Null)
   ui_core.bind item_HomeView_0 "status" (fn () -> ui_js.Val = bind_status_124 qmlContext item_HomeView_0)

@@ -2,8 +2,8 @@
 import ui_core
 import ui_items
 import ui_js
-import ui_qml
 
+import ui_qml
 
 pub def bind_color_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
   locals = ui_qml.env_root
@@ -706,7 +706,6 @@ pub def _q_comp_56 buildRequest:ui_core.BuildReq -> i64
   ui_core.set_id qmlContext "formatList" item_ListView_137
   _ = ui_core.declare_readonly item_ListView_137 "scrollGutter" "real" (ui_js.num 0.0)
   _q_o142 = ui_js.raw_ref (ui_core.component "Preferences__PreferenceGroup" qmlContext _q_comp_57)
-  ui_core.set_id qmlContext "formatGroup" _q_o142
   item_ScrollBar_143 = ui_core.child "ScrollBar" qmlContext item_ListView_137
   ui_core.set_id qmlContext "formatScrollBar" item_ScrollBar_143
   item_Preferences__PreferenceLabel_144 = ui_core.child "Preferences__PreferenceLabel" qmlContext item_ColumnLayout_129
@@ -1308,7 +1307,6 @@ pub def _q_comp_115 buildRequest:ui_core.BuildReq -> i64
   item_Button_244 = ui_core.child "Button" qmlContext item_RowLayout_239
   item_Repeater_245 = ui_core.child "Repeater" qmlContext item_ColumnLayout_238
   _q_o250 = ui_js.raw_ref (ui_core.component "RowLayout" qmlContext _q_comp_116)
-  ui_core.set_id qmlContext "paramRow" _q_o250
   ui_core.defer_bindings_begin
   ui_core.bind item_Preferences__PreferenceGroup_237 "slot" (fn () -> ui_js.Val = bind_slot_128 qmlContext item_Preferences__PreferenceGroup_237)
   ui_core.bind item_Preferences__PreferenceGroup_237 "info" (fn () -> ui_js.Val = bind_info_129 qmlContext item_Preferences__PreferenceGroup_237)
@@ -3137,7 +3135,6 @@ pub def build_Preferences buildRequest:ui_core.BuildReq -> i64
   item_Preferences__PreferenceLabel_12 = ui_core.child "Preferences__PreferenceLabel" qmlContext item_ColumnLayout_11
   item_Repeater_13 = ui_core.child "Repeater" qmlContext item_ColumnLayout_11
   _q_o16 = ui_js.raw_ref (ui_core.component "ItemDelegate" qmlContext _q_comp_32)
-  ui_core.set_id qmlContext "navigationDelegate" _q_o16
   item_Item_17 = ui_core.child "Item" qmlContext item_ColumnLayout_11
   item_StackLayout_18 = ui_core.child "StackLayout" qmlContext item_RowLayout_8
   item_ScrollView_19 = ui_core.child "ScrollView" qmlContext item_StackLayout_18
@@ -3373,7 +3370,6 @@ pub def build_Preferences buildRequest:ui_core.BuildReq -> i64
   item_Preferences__PreferenceLabel_235 = ui_core.child "Preferences__PreferenceLabel" qmlContext item_ColumnLayout_218
   item_Repeater_236 = ui_core.child "Repeater" qmlContext item_ColumnLayout_218
   _q_o251 = ui_js.raw_ref (ui_core.component "Preferences__PreferenceGroup" qmlContext _q_comp_115)
-  ui_core.set_id qmlContext "effectGroup" _q_o251
   item_Preferences__PreferenceLabel_252 = ui_core.child "Preferences__PreferenceLabel" qmlContext item_ColumnLayout_218
   item_Preferences__PreferenceLabel_253 = ui_core.child "Preferences__PreferenceLabel" qmlContext item_ColumnLayout_218
   item_RowLayout_254 = ui_core.child "RowLayout" qmlContext item_ColumnLayout_218
@@ -3386,7 +3382,6 @@ pub def build_Preferences buildRequest:ui_core.BuildReq -> i64
   _q_o261 = ui_js.raw_ref (ui_core.component "KogMenuItem" qmlContext _q_comp_148)
   item_Repeater_262 = ui_core.child "Repeater" qmlContext item_ColumnLayout_218
   _q_o268 = ui_js.raw_ref (ui_core.component "RowLayout" qmlContext _q_comp_152)
-  ui_core.set_id qmlContext "patchRow" _q_o268
   item_Item_269 = ui_core.child "Item" qmlContext item_ColumnLayout_218
   ui_core.defer_bindings_begin
   ui_core.bind item_Preferences_0 "windowLuminance" (fn () -> ui_js.Val = bind_windowLuminance_161 qmlContext item_Preferences_0)

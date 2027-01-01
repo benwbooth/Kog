@@ -2,8 +2,8 @@
 import ui_core
 import ui_items
 import ui_js
-import ui_qml
 
+import ui_qml
 
 pub def handle_showMode_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
   locals = ui_qml.env_root
@@ -1530,7 +1530,6 @@ pub def _q_comp_113 buildRequest:ui_core.BuildReq -> i64
   item_TrackerText_92 = ui_core.child "TrackerText" qmlContext item_Row_91
   item_Repeater_93 = ui_core.child "Repeater" qmlContext item_Row_91
   _q_o101 = ui_js.raw_ref (ui_core.component "Item" qmlContext _q_comp_114)
-  ui_core.set_id qmlContext "cell" _q_o101
   item_TrackerText_102 = ui_core.child "TrackerText" qmlContext item_Rectangle_90
   ui_core.defer_bindings_begin
   ui_core.bind item_Rectangle_90 "row" (fn () -> ui_js.Val = bind_row_129 qmlContext item_Rectangle_90)
@@ -2604,7 +2603,6 @@ pub def build_ChannelInspector buildRequest:ui_core.BuildReq -> i64
   item_ScrollBar_29 = ui_core.child "ScrollBar" qmlContext item_ListView_27
   item_Text_30 = ui_core.child "Text" qmlContext item_ListView_27
   _q_o34 = ui_js.raw_ref (ui_core.component "Rectangle" qmlContext _q_comp_38)
-  ui_core.set_id qmlContext "mmlBar" _q_o34
   item_KineticWheelHandler_35 = ui_core.child "KineticWheelHandler" qmlContext item_ListView_27
   item_Item_36 = ui_core.child "Item" qmlContext item_ColumnLayout_21
   ui_core.set_id qmlContext "pianoRoll" item_Item_36
@@ -2654,7 +2652,6 @@ pub def build_ChannelInspector buildRequest:ui_core.BuildReq -> i64
   ui_core.declare_method item_ListView_88 "followRow" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_followRow_112 qmlContext item_ListView_88 invocation.args)
   item_ScrollBar_89 = ui_core.child "ScrollBar" qmlContext item_ListView_88
   _q_o103 = ui_js.raw_ref (ui_core.component "Rectangle" qmlContext _q_comp_113)
-  ui_core.set_id qmlContext "trackerRow" _q_o103
   item_Connections_104 = ui_core.child "Connections" qmlContext item_ListView_88
   item_KineticWheelHandler_105 = ui_core.child "KineticWheelHandler" qmlContext item_ListView_88
   item_Label_106 = ui_core.child "Label" qmlContext item_ColumnLayout_21

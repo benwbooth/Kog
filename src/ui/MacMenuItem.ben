@@ -2,8 +2,8 @@
 import ui_core
 import ui_items
 import ui_js
-import ui_qml
 
+import ui_qml
 
 pub def handle_ownStyle_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
   locals = ui_qml.env_root
@@ -793,7 +793,6 @@ pub def build_MacMenuItem buildRequest:ui_core.BuildReq -> i64
   item_Rectangle_10 = ui_core.child "Rectangle" qmlContext item_Item_7
   item_Loader_11 = ui_core.child "Loader" qmlContext item_Item_7
   _q_o14 = ui_js.raw_ref (ui_core.component "MacMenuIcon" qmlContext _q_comp_1)
-  ui_core.set_id qmlContext "rowIcon" _q_o14
   item_Text_15 = ui_core.child "Text" qmlContext item_Item_6
   ui_core.set_id qmlContext "labelText" item_Text_15
   _ = ui_core.declare_readonly item_Text_15 "textLeft" "int" (ui_js.num 0.0)

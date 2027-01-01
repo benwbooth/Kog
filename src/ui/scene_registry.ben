@@ -20,11 +20,11 @@ import FadingScrollBar
 import HomeView
 import InfoInspector
 import KineticWheelHandler
+import KogAppearance
 import KogMenu
 import KogMenuItem
 import KogMenuSeparator
 import KogPalette
-import KogAppearance
 import LibraryAlbumPage
 import Lyrics
 import MacComboBox
@@ -92,10 +92,10 @@ pub def register_all -> ()
   HomeView.register
   InfoInspector.register
   KineticWheelHandler.register
+  KogAppearance.register
   KogMenu.register
   KogMenuItem.register
   KogMenuSeparator.register
-  KogAppearance.register
   KogPalette.register
   LibraryAlbumPage.register
   Lyrics.register

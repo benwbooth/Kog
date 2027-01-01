@@ -2,8 +2,8 @@
 import ui_core
 import ui_items
 import ui_js
-import ui_qml
 
+import ui_qml
 
 pub def bind_text_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
   locals = ui_qml.env_root
@@ -510,7 +510,6 @@ pub def build_PlaylistSidebarRow buildRequest:ui_core.BuildReq -> i64
   _ = ui_core.declare item_MouseArea_13 "dragged" "bool" (ui_js.bool false)
   item_Loader_14 = ui_core.child "Loader" qmlContext item_PlaylistSidebarRow_0
   _q_o16 = ui_js.raw_ref (ui_core.component "ToolButton" qmlContext _q_comp_6)
-  ui_core.set_id qmlContext "appendButton" _q_o16
   ui_core.defer_bindings_begin
   ui_core.set_value item_PlaylistSidebarRow_0 "selected" (ui_js.bool false)
   ui_core.set_value item_PlaylistSidebarRow_0 "renaming" (ui_js.bool false)

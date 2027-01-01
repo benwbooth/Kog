@@ -2,8 +2,8 @@
 import ui_core
 import ui_items
 import ui_js
-import ui_qml
 
+import ui_qml
 
 pub def bind_size_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
   locals = ui_qml.env_root
@@ -3784,7 +3784,6 @@ pub def build_PlaylistCoverGrid buildRequest:ui_core.BuildReq -> i64
   item_FadingScrollBar_10 = ui_core.child "FadingScrollBar" qmlContext item_GridView_9
   ui_core.set_id qmlContext "gridScrollBar" item_FadingScrollBar_10
   _q_o36 = ui_js.raw_ref (ui_core.component "Item" qmlContext _q_comp_40)
-  ui_core.set_id qmlContext "tile" _q_o36
   item_KineticWheelHandler_37 = ui_core.child "KineticWheelHandler" qmlContext item_GridView_9
   ui_core.set_id qmlContext "gridWheel" item_KineticWheelHandler_37
   item_ListView_38 = ui_core.child "ListView" qmlContext item_PlaylistCoverGrid_0
@@ -3853,7 +3852,6 @@ pub def build_PlaylistCoverGrid buildRequest:ui_core.BuildReq -> i64
   _ = ui_core.declare_readonly item_Item_65 "coverTop" "real" (ui_js.num 0.0)
   item_Repeater_66 = ui_core.child "Repeater" qmlContext item_Item_65
   _q_o81 = ui_js.raw_ref (ui_core.component "Item" qmlContext _q_comp_180)
-  ui_core.set_id qmlContext "slot" _q_o81
   item_Column_82 = ui_core.child "Column" qmlContext item_Item_65
   _ = ui_core.declare_readonly item_Column_82 "group" "var" (ui_js.Val.Undef)
   item_Label_83 = ui_core.child "Label" qmlContext item_Column_82
