@@ -1,0 +1,50 @@
+import library
+from library import Track
+
+struct Snapshot
+  tracks: Array[Track]
+  cursor: i64
+  dirty: bool
+
+struct Tab
+  key: String
+  name: String
+  state: Snapshot
+  undo: Array[Snapshot]
+  redo: Array[Snapshot]
+  baseline: Array[String]
+
+struct Menu
+  page: String
+  x: i64
+  y: i64
+  cursor: i64
+  target: String
+
+struct Editor
+  tabs: Array[Tab] = []
+  undo: Array[Snapshot] = []
+  redo: Array[Snapshot] = []
+  baseline: Array[String] = []
+  dirty: bool = false
+  selected: Array[i64] = []
+  anchor: i64 = -1
+  range_next: bool = false
+  drag: String = ""
+  target: String = ""
+  drag_x: i64 = 0
+  drag_width: i64 = 0
+  dragged: bool = false
+  col: i64 = 2
+  drop: i64 = -1
+  menus: Array[Menu] = []
+  prompt: String = ""
+  value: String = ""
+  notice: String = ""
+  pane: String = "tracks"
+  playback: Array[Track] = []
+  playing_key: String = ""
+  playing_index: i64 = -1
+  column_widths: Array[i64] = [4, 7, 0, 0, 0, 8]
+  column_order: Array[i64] = [0, 1, 2, 3, 4, 5]
+  hidden: Array[i64] = []

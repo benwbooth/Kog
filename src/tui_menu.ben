@@ -1,0 +1,164 @@
+## Popup stack shared by mouse, keyboard and the application menu.
+import ansi
+import math
+import string
+import unicode_width
+import app_state
+import tui_types
+import tui_edit
+from app_state import AppState
+from tui_types import Menu
+
+def entries st:AppState page:String -> Array[String]
+  if page == "Kog"
+    return ["Add Files or Folder…|ask:Add Files or Folder", "Add URL…|ask:Add URL", "Choose Music Folder…|ask:Music Folder", "-", "Save Current Playlist…|save", "Save Selection As…|ask:Save Selection As", "-", "Edit|sub:Edit", "View|sub:View", "Playback|sub:Playback", "Preferences|sub:Preferences", "-", "Keyboard Shortcuts|sub:Keys", "About Kog|sub:About Kog", "Quit|quit"]
+  if page == "Edit"
+    return ["Undo|undo","Redo|redo","-","Select All|all","Clear Selection|none","Remove Selected|remove","Clear Playlist|clear","Move Up|up","Move Down|down","-","Save Changes|save","Reload Saved Playlist|reload","Add Play Queue|addqueue"]
+  if page == "View"
+    return ["Show/Hide Sidebar|view:sidebar","Files|tui:folders:toggle","Home|tab:home","Play Queue|tab:queue","Columns|sub:Columns","Track Info…|sub:Track Info","Equalizer|tab:equalizer","Channel Inspector|tab:inspector"]
+  if page == "Preferences"
+    return ["Music Folder…|ask:Music Folder","Equalizer|tab:equalizer","Toggle Equalizer|eq:toggle","Next Preset|eq:preset","Reset Equalizer|eq:flat","Reset Column Layout|resetcols"]
+  if page == "Playback"
+    return ["Play / Pause|player:toggle","Stop|player:stop","Previous|player:prev","Next|player:next","Seek to…|ask:Seek to","Mute|mute","Shuffle|player:shuffle","Repeat|player:repeat","Radio|player:radio"]
+  if page == "Files"
+    return ["Add to Current Playlist|fileadd","Play Now|fileplay","Expand/Collapse|expand","Use as Tree Root|root","Reset Tree Root|dir:home","Refresh|dir:refresh"]
+  if page == "Playlists"
+    return ["Add to Current Playlist|listadd","Play|listplay","Open in Tab|listopen","Duplicate…|ask:Duplicate Playlist","New Playlist…|ask:New Playlist"]
+  if page == "Tracks"
+    return ["Play|play","Remove Selected|remove","Star/Unstar|star","Track Info…|sub:Track Info","Clear Playlist|clear","Show in File Tree|showfile","Save Selection As…|ask:Save Selection As","Select All|all","Move Up|up","Move Down|down","Edit|sub:Edit"]
+  if page == "Draft"
+    return ["Play Now|play","Play Next|playnext","Add to Queue|toqueue","-","Add Play Queue|addqueue","Remove Selected|remove","Move Up|up","Move Down|down","-","Undo|undo","Redo|redo","Select All|all","Clear Selection|none","Save|save","Reload|reload"]
+  if page == "Playlist"
+    return ["Add File…|ask:Add Files or Folder","Add URL…|ask:Add URL","Save Current Playlist…|save","Select All|all","Clear Playlist|clear","Columns|sub:Columns"]
+  if page == "Columns"
+    return ["Sort by Title|sort:set:Title","Sort by Artist|sort:set:Artist","Sort by Album|sort:set:Album","Sort by Duration|sort:set:Duration","-","Status|col:1","Artist|col:4","Album|col:3","Time|col:5","Auto Fit Columns|fit","Move This Column Left|colleft","Move This Column Right|colright","Reset Column Layout|resetcols","Hide This Column|hidecol"]
+  if page == "Tab"
+    return ["Open Tab|opentab","Close Tab|closetab","Move Tab Left|tableft","Move Tab Right|tabright","All Tabs…|sub:Tabs"]
+  if page == "Tabs"
+    mut rows: Array[String] = []
+    for tab in st.edit.tabs
+      rows.push ("${tab.name.replace "|" " "}|open:${tab.key}")
+    return rows
+  if page == "Track Info"
+    tracks = app_state._filtered_tracks st
+    if st.selected_track_idx < tracks.length
+      t = tracks[st.selected_track_idx]
+      return [t.title.replace "|" " ", t.artist.replace "|" " ", t.album.replace "|" " ", t.codec.replace "|" " ", t.path.replace "|" " ", "Close|close"]
+    return ["No track selected", "Close|close"]
+  if page == "Keys"
+    return ["Tab / Shift+Tab   Change pane","M   Item menu","F   Search playlist","/   Search files","v   Extend range","x   Toggle selection","Ctrl+A   Select all","Ctrl+Z / Y   Undo / redo","Ctrl+S   Save","Delete   Remove selection","{ / }   Resize sidebar","Space   Play / pause","< / >   Previous / next","+ / -   Volume","G   Seek to time","Close|close"]
+  ["Kog 0.11.4", "BenLang / BenUI", "Close|close"]
+
+def open_page inout st:AppState page:String x:i64 y:i64 target:String -> ()
+  st.focus_input = ""
+  st.edit.menus.push (Menu { page, x, y, cursor: 0, target })
+
+def geometry st:AppState menu:Menu count:i64 -> Array[i64]
+  w = math.min_i64 41 st.tui_cols
+  h = math.min_i64 (count + 2) st.tui_rows
+  x = math.max_i64 0 (math.min_i64 menu.x (st.tui_cols - w))
+  y = math.max_i64 0 (math.min_i64 menu.y (st.tui_rows - h))
+  top = math.max_i64 0 (menu.cursor - h + 3)
+  [x,y,w,h,top]
+
+def item_action line:String -> String
+  parts = line.split "|"
+  if parts.length > 1
+    return parts[1]
+  ""
+
+def choose inout st:AppState index:i64 -> String
+  if st.edit.menus.is_empty
+    return ""
+  menu = st.edit.menus.pop
+  items = entries st menu.page
+  if index < 0 or index >= items.length
+    st.edit.menus.push menu
+    return ""
+  act = item_action items[index]
+  if act.is_empty
+    st.edit.menus.push menu
+    return ""
+  if act.starts_with "sub:"
+    g = geometry st menu items.length
+    x = if g[0] + 2 * g[2] <= st.tui_cols then (g[0] + g[2]) else (math.max_i64 0 (g[0] - g[2]))
+    st.edit.menus.push (Menu { page: menu.page, x: menu.x, y: menu.y, cursor: index, target: menu.target })
+    open_page st act[4:] x (g[1] + index - g[4]) menu.target
+    return ""
+  st.edit.menus = []
+  act
+
+def move inout st:AppState delta:i64 -> ()
+  mut menu = st.edit.menus.pop
+  items = entries st menu.page
+  mut n: i64 = 0
+  while n < items.length
+    menu.cursor = (menu.cursor + items.length + delta) % items.length
+    if not (item_action items[menu.cursor]).is_empty
+      break
+    n += 1
+  st.edit.menus.push menu
+
+def click inout st:AppState x:i64 y:i64 right:bool -> String
+  while not st.edit.menus.is_empty
+    menu = st.edit.menus[st.edit.menus.length - 1]
+    items = entries st menu.page
+    g = geometry st menu items.length
+    if x >= g[0] and x < g[0] + g[2] and y >= g[1] and y < g[1] + g[3]
+      if right or y == g[1] or y == g[1] + g[3] - 1
+        return ""
+      return choose st (g[4] + y - g[1] - 1)
+    _ = st.edit.menus.pop
+  ""
+
+def overlay st:AppState -> String
+  e = ansi.esc
+  title = "${e}[0;1;38;2;255;237;171;48;2;39;68;128m"
+  body = "${e}[0;38;2;27;42;78;48;2;212;221;236m"
+  highlight = "${e}[0;1;38;2;255;255;255;48;2;38;88;166m"
+  mut out = ""
+  mut layers = st.edit.menus
+  if not st.edit.prompt.is_empty
+    layers = [Menu { page: st.edit.prompt, x: (st.tui_cols - 41) / 2, y: st.tui_rows / 2 - 2, cursor: 0, target: "" }]
+  for menu in layers
+    mut items = entries st menu.page
+    if not st.edit.prompt.is_empty
+      items = ["${st.edit.value.replace "|" " "}▏", "Enter confirm · Esc cancel"]
+    g = geometry st menu items.length
+    x = g[0] + 1
+    y = g[1] + 1
+    w = g[2]
+    stripe = string.repeat "─" (w - 2)
+    edge = string.repeat " " (w - 4 - menu.page.length)
+    out += "${e}[${y};${x}H${title}╭─ ${menu.page}$edge╮"
+    mut r: i64 = 0
+    while r < g[3] - 2
+      idx = g[4] + r
+      line = items[idx]
+      style = if idx == menu.cursor then highlight else body
+      out += "${e}[${y + r + 1};${x}H$style"
+      if line == "-"
+        out += "│$stripe│"
+      else
+        parts = line.split "|"
+        label = parts[0]
+        suffix = if (item_action line).starts_with "sub:" then "›" else " "
+        out += "│ " + fit label (w - 4) + "$suffix│"
+      r += 1
+    out += "${e}[${y + g[3] - 1};${x}H${body}╰$stripe╯"
+  out
+
+def fit s:String width:i64 -> String
+  mut text = ""
+  mut used: i64 = 0
+  mut i: i64 = 0
+  while i < s.length
+    d = unicode_width.decode_cp s i
+    cw = unicode_width.cp_width d[0]
+    if used + cw > width
+      break
+    if cw > 0
+      text += string.substr s i (i + d[1])
+      used += cw
+    i += d[1]
+  text + (string.repeat " " (width - used))

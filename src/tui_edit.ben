@@ -1,0 +1,355 @@
+## TUI row numbers are visible positions. Edits operate on source positions,
+## even for repeated locators and filtered views.
+import app_state
+import library
+import actions
+import sqlite
+import math
+import player
+import tui_types
+from tui_types import Snapshot, Tab
+from app_state import AppState
+from library import Track, LibraryStore, Playlist
+
+def source st:AppState row:i64 -> i64
+  if st.playlist_search.trim.is_empty
+    return row
+  if row >= 0 and row < st.tui_indices.length
+    return st.tui_indices[row]
+  st.tracks.length
+
+def contains rows:Array[i64] i:i64 -> bool
+  for r in rows
+    if i == r
+      return true
+  false
+
+def choose inout st:AppState row:i64 bits:i64 -> ()
+  st.selected_track_idx = row
+  if ((bits & 5) != 0 or st.edit.range_next) and st.edit.anchor >= 0
+    mut i = math.min_i64 row st.edit.anchor
+    mut rows: Array[i64] = []
+    while i <= (math.max_i64 row st.edit.anchor)
+      rows.push i
+      i += 1
+    st.edit.selected = rows
+  elif (bits & 2) != 0
+    mut rows: Array[i64] = []
+    for r in st.edit.selected
+      if r != row
+        rows.push r
+    if rows.length == st.edit.selected.length
+      rows.push row
+    st.edit.selected = rows
+    st.edit.anchor = row
+  else
+    st.edit.selected = [row]
+    st.edit.anchor = row
+  st.edit.range_next = false
+
+def snapshot st:AppState -> Snapshot
+  Snapshot { tracks: st.tracks, cursor: st.selected_track_idx, dirty: st.edit.dirty }
+
+def refresh inout st:AppState cursor:i64 -> ()
+  st.albums = library.group_albums st.tracks
+  st.tui_filter = true
+  st.edit.selected = []
+  st.edit.anchor = -1
+  st.selected_track_idx = math.max_i64 0 (math.min_i64 cursor (st.tracks.length - 1))
+  if st.edit.playing_key == st.active_playlist_key
+    st.edit.playback = st.tracks
+
+def remember inout st:AppState -> ()
+  if st.edit.undo.length >= 32
+    mut kept: Array[Snapshot] = []
+    mut i: i64 = 1
+    while i < st.edit.undo.length
+      kept.push st.edit.undo[i]
+      i += 1
+    st.edit.undo = kept
+  prev = snapshot st
+  st.edit.undo.push prev
+  st.edit.redo = []
+  st.edit.dirty = st.active_playlist_key.starts_with "pl:"
+
+def history inout st:AppState redo:bool -> ()
+  mut prev = snapshot st
+  if redo
+    if st.edit.redo.is_empty
+      return ()
+    st.edit.undo.push prev
+    prev = st.edit.redo.pop
+  else
+    if st.edit.undo.is_empty
+      return ()
+    st.edit.redo.push prev
+    prev = st.edit.undo.pop
+  st.tracks = prev.tracks
+  st.edit.dirty = prev.dirty
+  refresh st prev.cursor
+
+def picked st:AppState -> Array[i64]
+  mut indices: Array[i64] = []
+  if st.edit.selected.is_empty
+    indices.push (source st st.selected_track_idx)
+  else
+    for r in st.edit.selected
+      indices.push (source st r)
+  indices
+
+def selected_tracks st:AppState -> Array[Track]
+  mut tracks: Array[Track] = []
+  for i in (picked st)
+    if i >= 0 and i < st.tracks.length
+      tracks.push st.tracks[i]
+  tracks
+
+def splice inout st:AppState gap:i64 moving:bool remove:bool added:Array[Track] -> ()
+  mut chosen: Dict[i64, bool] = Dict.new
+  if moving or remove
+    for i in (picked st)
+      if i >= 0 and i < st.tracks.length
+        chosen[i] = true
+  mut before: Array[Track] = []
+  mut block: Array[Track] = []
+  mut after: Array[Track] = []
+  mut i: i64 = 0
+  mut now: i64 = -1
+  mut segment: i64 = -1
+  for tr in st.tracks
+    current = st.edit.playing_key == st.active_playlist_key and i == st.edit.playing_index
+    if chosen.contains i
+      if not remove
+        if current
+          now = block.length
+          segment = 1
+        block.push tr
+    elif i < gap
+      if current
+        now = before.length
+        segment = 0
+      before.push tr
+    else
+      if current
+        now = after.length
+        segment = 2
+      after.push tr
+    i += 1
+  for tr in added
+    block.push tr
+  if segment == 1
+    now += before.length
+  elif segment == 2
+    now += before.length + block.length
+  if st.edit.playing_key == st.active_playlist_key
+    st.edit.playing_index = now
+  cursor = if remove then st.selected_track_idx else before.length
+  for tr in block
+    before.push tr
+  for tr in after
+    before.push tr
+  remember st
+  st.tracks = before
+  refresh st cursor
+  if not remove and st.playlist_search.trim.is_empty
+    mut j: i64 = 0
+    while j < block.length
+      st.edit.selected.push (cursor + j)
+      j += 1
+    st.edit.anchor = cursor
+
+def paths tracks:Array[Track] -> Array[String]
+  mut out: Array[String] = []
+  for t in tracks
+    out.push t.path
+  out
+
+def capture st:AppState -> Tab
+  Tab { key: st.active_playlist_key, name: st.active_playlist_name, state: snapshot st, undo: st.edit.undo, redo: st.edit.redo, baseline: st.edit.baseline }
+
+def switch inout st:AppState store:LibraryStore key:String reload:bool=false -> ()
+  mut tabs: Array[Tab] = []
+  mut found = false
+  old = capture st
+  mut target = old
+  for tab in st.edit.tabs
+    item = if tab.key == old.key then old else tab
+    if item.key == key
+      target = item
+      found = true
+    tabs.push item
+  if not found or reload
+    if key == "queue"
+      return ()
+    mut name = ""
+    for pl in st.playlists
+      if pl.key == key
+        name = pl.name
+    tracks = library.load_playlist_tracks store key true
+    state = Snapshot { tracks, cursor: 0, dirty: false }
+    target = Tab { key, name, state, undo: [], redo: [], baseline: paths tracks }
+    if not found
+      tabs.push target
+  st.edit.tabs = tabs
+  st.active_playlist_key = key
+  st.active_playlist_name = target.name
+  st.tracks = target.state.tracks
+  st.edit.undo = target.undo
+  st.edit.redo = target.redo
+  st.edit.baseline = target.baseline
+  st.edit.dirty = target.state.dirty
+  st.active_tab = "queue"
+  st.tui_folder_mode = false
+  st.playlist_search = ""
+  st.scroll_y = 0
+  refresh st target.state.cursor
+  mut i: i64 = 0
+  for pl in st.playlists
+    if pl.key == key
+      st.tui_sel_pl = i
+    i += 1
+
+def play inout st:AppState row:i64 -> ()
+  idx = source st row
+  if idx < 0 or idx >= st.tracks.length
+    return ()
+  if st.edit.playing_key == st.active_playlist_key and st.edit.playing_index == idx and st.ps.active_decoder != "idle"
+    player.toggle_play st.ps st.current_track st.has_current
+    return ()
+  st.edit.playback = st.tracks
+  st.edit.playing_key = st.active_playlist_key
+  st.edit.playing_index = idx
+  actions.play_at_index st row
+
+def step inout st:AppState delta:i64 auto:bool -> ()
+  if st.edit.playing_key.is_empty
+    st.edit.playing_key = st.active_playlist_key
+    st.edit.playback = st.tracks
+    st.edit.playing_index = 0
+  idx = player.next_track_index st.edit.playing_index st.edit.playback.length delta auto st.ps
+  if idx < 0 or idx >= st.edit.playback.length
+    player.stop_audio_proc st.ps
+    st.ps.playing = false
+    return ()
+  st.edit.playing_index = idx
+  st.current_track = st.edit.playback[idx]
+  st.has_current = true
+  if st.edit.playing_key == st.active_playlist_key and st.playlist_search.trim.is_empty
+    st.selected_track_idx = idx
+  player.start_track_audio st.ps st.current_track
+
+## Save the complete draft atomically. Refuse to overwrite external changes
+## or a partially loaded playlist, including a database read failure.
+def write_playlist store:LibraryStore key:String name:String tracks:Array[Track] baseline:Array[String] -> String
+  db = store.db
+  if store.read_only_real_db or not (sqlite.is_open db)
+    return "Library is read-only"
+  mut error = sqlite.exec db "BEGIN IMMEDIATE"
+  if not error.is_empty
+    return error
+  mut pid: i64 = -1
+  if key.is_empty
+    label = library._sql_escape name
+    error = sqlite.exec db "INSERT INTO playlists(name,position) VALUES('$label',(SELECT COALESCE(MAX(position),0)+1 FROM playlists))"
+    pid = sqlite.last_insert_rowid db
+  else
+    pid = key[3:].to_i64 ?? -1
+    rows = sqlite.query db "SELECT path,entry,COALESCE(fragment,'') FROM playlist_entries WHERE playlist_id=$pid ORDER BY position,id"
+    exists = sqlite.query db "SELECT id FROM playlists WHERE id=$pid"
+    if rows.length != baseline.length or exists.is_empty
+      error = "Playlist changed on disk. Reload before saving."
+    else
+      mut i: i64 = 0
+      for row in rows
+        if (library.format_locator_path row[0] row[1] row[2]) != baseline[i]
+          error = "Playlist changed on disk. Reload before saving."
+          break
+        i += 1
+    if error.is_empty
+      error = sqlite.exec db "DELETE FROM playlist_entries WHERE playlist_id=$pid"
+  mut pos: i64 = 0
+  for t in tracks
+    if not error.is_empty
+      break
+    parts = library.split_locator_parts t.path
+    path = library._sql_escape parts[0]
+    entry = library._sql_escape parts[1]
+    frag = if parts[2].is_empty then "NULL" else "'${library._sql_escape parts[2]}'"
+    kind = if not entry.is_empty then "archive" else (if path.starts_with "http" then "remote" else "local")
+    error = sqlite.exec db "INSERT INTO playlist_entries(playlist_id,position,kind,path,entry,fragment) VALUES($pid,$pos,'$kind','$path','$entry',$frag)"
+    pos += 1
+  if error.is_empty
+    error = sqlite.exec db "COMMIT"
+  if not error.is_empty
+    _ = sqlite.exec db "ROLLBACK"
+  error
+
+def save inout st:AppState store:LibraryStore name:String selection_only:bool -> ()
+  key = if name.is_empty then st.active_playlist_key else ""
+  if not key.is_empty and not (key.starts_with "pl:")
+    st.edit.prompt = "Save Current Playlist"
+    return ()
+  tracks = if selection_only then (selected_tracks st) else st.tracks
+  error = write_playlist store key name tracks st.edit.baseline
+  if not error.is_empty
+    st.edit.notice = error
+    return ()
+  if not key.is_empty
+    st.edit.dirty = false
+    st.edit.baseline = paths tracks
+  mut lists: Array[Playlist] = [st.playlists[0]]
+  for pl in (library.load_playlists store false)
+    lists.push pl
+  st.playlists = lists
+  st.edit.notice = "Saved ${tracks.length} songs"
+
+def add_path inout st:AppState store:LibraryStore path:String gap:i64 play_now:bool -> ()
+  mut added: Array[Track] = []
+  if path.starts_with "https://" or path.starts_with "http://"
+    added.push (library.track_from_local_file_fast store path)
+  else
+    for file in (library.collect_audio_files_from_path path 50000)
+      added.push (library.track_from_local_file_fast store file)
+  if added.is_empty
+    st.edit.notice = "No playable files found"
+    return ()
+  splice st gap false false added
+  st.playlist_search = ""
+  if play_now
+    play st gap
+
+def reorder_tab inout st:AppState key:String target:String -> ()
+  mut from_idx: i64 = -1
+  mut to_idx: i64 = -1
+  mut i: i64 = 0
+  for tab in st.edit.tabs
+    if tab.key == key
+      from_idx = i
+    if tab.key == target
+      to_idx = i
+    i += 1
+  if from_idx < 0 or to_idx < 0
+    return ()
+  item = st.edit.tabs[from_idx]
+  step = if from_idx < to_idx then 1 else -1
+  while from_idx != to_idx
+    next_tab = st.edit.tabs[from_idx + step]
+    st.edit.tabs.set from_idx next_tab
+    from_idx += step
+  st.edit.tabs.set to_idx item
+
+def close_tab inout st:AppState store:LibraryStore key:String -> ()
+  if key == "queue"
+    return ()
+  mut kept: Array[Tab] = []
+  for tab in st.edit.tabs
+    if tab.key == key
+      dirty = if key == st.active_playlist_key then st.edit.dirty else tab.state.dirty
+      if dirty
+        st.edit.notice = "Save or reload the draft before closing"
+        return ()
+    else
+      kept.push tab
+  if key == st.active_playlist_key
+    switch st store "queue"
+  st.edit.tabs = kept

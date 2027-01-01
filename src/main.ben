@@ -277,7 +277,7 @@ def _run_dispatch_tests -> i64
   tui_ansi = tui.render_tui_frame tui_st
   mut web_st = actions.init_app_state store [] "web"
   web_html = server.render_web_page web_st
-  if (tui_ansi.contains "Kog 0.11.4") and (web_html.contains "ben-row") and (web_html.contains "data-action=")
+  if (tui_ansi.contains "⚙ Kog") and (tui_ansi.contains "Play Queue") and (web_html.contains "ben-row") and (web_html.contains "data-action=")
     pass_n += 1
   else
     fail_n += 1

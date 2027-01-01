@@ -255,7 +255,7 @@ def fallback_playlists -> Array[Playlist]
     Playlist { id: 13, key: "pl:13", name: "SNES Classics", count: 1017, kind: "user" }
   ]
 
-def load_playlists store:LibraryStore -> Array[Playlist]
+def load_playlists store:LibraryStore demo:bool=true -> Array[Playlist]
   if not (sqlite.is_open store.db)
     return fallback_playlists
   mut out: Array[Playlist] = []
@@ -279,7 +279,7 @@ def load_playlists store:LibraryStore -> Array[Playlist]
       cnt = r[2].to_i64 ?? 0
       out.push (Playlist { id: pid, key: "pl:$pid", name: pname, count: cnt, kind: "user" })
 
-  if out.length <= 2
+  if demo and out.length <= 2
     return fallback_playlists
   out
 
@@ -722,7 +722,7 @@ def track_from_local_file store:LibraryStore path:String fast_bulk:bool=false ->
 def track_from_local_file_fast store:LibraryStore path:String -> Track
   _track_from_path store path false true
 
-def load_playlist_tracks store:LibraryStore pl_key:String -> Array[Track]
+def load_playlist_tracks store:LibraryStore pl_key:String complete:bool=false -> Array[Track]
   if not (sqlite.is_open store.db)
     return fallback_tracks
   mut out: Array[Track] = []
@@ -758,7 +758,8 @@ def load_playlist_tracks store:LibraryStore pl_key:String -> Array[Track]
     return out
   elif pl_key.starts_with "pl:"
     pid = pl_key[3:].to_i64 ?? 0
-    rows = sqlite.query store.db "SELECT path, COALESCE(entry, ''), COALESCE(fragment, '') FROM playlist_entries WHERE playlist_id = $pid ORDER BY position LIMIT 200;"
+    limit = if complete then "" else "LIMIT 200"
+    rows = sqlite.query store.db "SELECT path, COALESCE(entry, ''), COALESCE(fragment, '') FROM playlist_entries WHERE playlist_id = $pid ORDER BY position,id $limit;"
     for r in rows
       if r.length >= 1 and not r[0].is_empty
         ent = if r.length >= 2 then r[1] else ""
