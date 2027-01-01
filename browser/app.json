@@ -1,0 +1,15 @@
+{
+  "name": "Kog",
+  "icon": "/favicon.ico",
+  "background": "#101217",
+  "accent": "#93d9c7",
+  "navigation": {
+    "tracks": "Tracks",
+    "library": "Folders",
+    "discover": "Discover",
+    "albums": "Albums",
+    "stars": "Favorites",
+    "playlists": "Playlists",
+    "history": "History"
+  }
+}
