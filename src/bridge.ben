@@ -234,13 +234,13 @@ pub static mut G_MINIMIZE_TO_TRAY: bool = false
 pub static mut G_TRACK_NOTIFS: bool = false
 pub static mut G_EMBEDDING_BACKEND: String = "auto"
 
-pub def _qml_dir -> String
-  d = env.get "KOG_QML_DIR" ?? ""
+pub def _asset_dir -> String
+  d = env.get "KOG_ASSET_DIR" ?? ""
   if not d.is_empty and (fs.path_exists d)
     return d
-  if fs.path_exists "/home/ben/src/Kog/qml"
-    return "/home/ben/src/Kog/qml"
-  "qml"
+  if fs.path_exists "/home/ben/src/Kog/assets"
+    return "/home/ben/src/Kog/assets"
+  "assets"
 
 pub def _register_icon_dir base_dir:String rel_prefix:String -> ()
   if not (fs.path_exists base_dir)
@@ -260,7 +260,7 @@ pub def _register_icons -> ()
   if G_ICONS_REGISTERED
     return ()
   G_ICONS_REGISTERED = true
-  qdir = _qml_dir
+  qdir = _asset_dir
   idir = "${qdir}/icons"
   if fs.path_exists idir
     _register_icon_dir idir "icons/"

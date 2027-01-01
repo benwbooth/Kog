@@ -1,4 +1,4 @@
-"""Package the desktop Kog QML and shared selection policy for browsers."""
+"""Package the desktop Kog BenUI and shared selection policy for browsers."""
 from pathlib import Path
 import importlib.util
 import hashlib
@@ -57,7 +57,7 @@ build_policy()
 shutil.copyfile(ROOT / "browser/pure.mjs", out / "pure.mjs")
 if "--policy-only" in sys.argv[2:]:
     sys.exit(0)
-backend.application(ROOT / 'qml', out, ROOT / 'browser/native.mjs', 'Kog', properties={'visible': True})
+backend.application(ROOT / 'ui', out, ROOT / 'browser/native.mjs', 'Kog', properties={'visible': True})
 for module in ('export.mjs', 'equalizer.mjs'):
     shutil.copyfile(ROOT / 'browser' / module, out / module)
 config = json.loads((out / 'app.json').read_text())
@@ -89,9 +89,9 @@ for match in re.finditer(r'ui_core.register_type "(\w+)" "[^"]+" (?:true|false) 
 (out / 'native-schema.json').write_text(json.dumps(schema, separators=(',', ':')))
 resources = out / 'resources'
 resources.mkdir(exist_ok=True)
-# Qt.resolvedUrl("icons/...") and qrc:/qt/qml/Kog/... refer to the same assets.
-# Keep native theme lookups and symbolic variants used by QML.
-names = set(re.findall(r"[A-Za-z0-9_-]+", "\n".join(p.read_text() for p in (ROOT / "qml").rglob("*.qml"))))
+# Qt.resolvedUrl("icons/...") and qrc:/Kog/... refer to the same assets.
+# Keep native theme lookups and symbolic variants used by BenUI.
+names = set(re.findall(r"[A-Za-z0-9_-]+", "\n".join(p.read_text() for p in (ROOT / "ui").rglob("*.benui"))))
 icons = json.loads((out / "icons.json").read_text())
 used = {key: value for key, value in icons.items() if key in names or key.removesuffix("-symbolic") in names}
 files = set(used.values())
@@ -99,8 +99,8 @@ for icon in (out / "icons").glob("*.svg"):
     if icon.name not in files:
         icon.unlink()
 (out / "icons.json").write_text(json.dumps(used))
-for source in [ROOT / 'qml/icons', ROOT / 'qml/fonts']:
+for source in [ROOT / 'assets/icons', ROOT / 'assets/fonts']:
     if source.exists():
         shutil.copytree(source, out / source.name, dirs_exist_ok=True)
-        shutil.copytree(source, resources / 'qt/qml/Kog/qml' / source.name, dirs_exist_ok=True)
-print(f'Kog shared QML: {out}')
+        shutil.copytree(source, resources / 'Kog' / source.name, dirs_exist_ok=True)
+print(f'Kog shared BenUI: {out}')

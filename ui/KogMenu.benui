@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "name": "KogMenu",
+  "singleton": false,
+  "root": 0,
+  "exprs": [],
+  "stmts": [],
+  "pats": [],
+  "objs": [
+    {"type_name":"MacMenu","id_name":"","enums":[],"props":[],"aliases":[],"signals":[],"methods":[],"bindings":[{"path":["delegate"],"val_kind":"obj","expr":-1,"obj":1,"objs":[]}],"handlers":[],"inline_comps":[],"on_anims":[],"children":[]},
+    {"type_name":"KogMenuItem","id_name":"","enums":[],"props":[],"aliases":[],"signals":[],"methods":[],"bindings":[],"handlers":[],"inline_comps":[],"on_anims":[],"children":[]}
+  ],
+  "imports": [
+    {"mod_name":"QtQuick","alias_name":""}
+  ]
+}

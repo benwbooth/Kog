@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "name": "TrackerText",
+  "singleton": false,
+  "root": 0,
+  "exprs": [
+    {"kind":"str","sval":"monospace","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"num","sval":"12.0","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"Font","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"PreferNoHinting","op":"","flag":false,"a":2,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"Text","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"NativeRendering","op":"","flag":false,"a":4,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"bool","sval":"","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"Text","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"PlainText","op":"","flag":false,"a":7,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"Text","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"ElideRight","op":"","flag":false,"a":9,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"bool","sval":"","op":"","flag":true,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"Text","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"AlignVCenter","op":"","flag":false,"a":12,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"str","sval":"#d7e6ed","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]}
+  ],
+  "stmts": [],
+  "pats": [],
+  "objs": [
+    {"type_name":"Text","id_name":"","enums":[],"props":[],"aliases":[],"signals":[],"methods":[],"bindings":[{"path":["font","family"],"val_kind":"expr","expr":0,"obj":-1,"objs":[]},{"path":["font","pixelSize"],"val_kind":"expr","expr":1,"obj":-1,"objs":[]},{"path":["font","hintingPreference"],"val_kind":"expr","expr":3,"obj":-1,"objs":[]},{"path":["renderType"],"val_kind":"expr","expr":5,"obj":-1,"objs":[]},{"path":["antialiasing"],"val_kind":"expr","expr":6,"obj":-1,"objs":[]},{"path":["textFormat"],"val_kind":"expr","expr":8,"obj":-1,"objs":[]},{"path":["elide"],"val_kind":"expr","expr":10,"obj":-1,"objs":[]},{"path":["clip"],"val_kind":"expr","expr":11,"obj":-1,"objs":[]},{"path":["verticalAlignment"],"val_kind":"expr","expr":13,"obj":-1,"objs":[]},{"path":["color"],"val_kind":"expr","expr":14,"obj":-1,"objs":[]}],"handlers":[],"inline_comps":[],"on_anims":[],"children":[]}
+  ],
+  "imports": [
+    {"mod_name":"QtQuick","alias_name":""}
+  ]
+}

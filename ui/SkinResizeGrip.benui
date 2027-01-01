@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "name": "SkinResizeGrip",
+  "singleton": false,
+  "root": 0,
+  "exprs": [
+    {"kind":"str","sval":"skinResizeGrip","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"num","sval":"14.0","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"num","sval":"14.0","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"parent","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"right","op":"","flag":false,"a":3,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"parent","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"bottom","op":"","flag":false,"a":5,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"num","sval":"100.0","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"Qt","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"LeftButton","op":"","flag":false,"a":8,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"Qt","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"SizeFDiagCursor","op":"","flag":false,"a":10,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"resizeRequested","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"Qt","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"RightEdge","op":"","flag":false,"a":13,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"Qt","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"BottomEdge","op":"","flag":false,"a":15,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"binary","sval":"","op":"|","flag":false,"a":14,"b":16,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"call","sval":"","op":"","flag":false,"a":12,"b":-1,"c":-1,"children":[17],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"targetWindow","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"startSystemResize","op":"","flag":false,"a":19,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"edges","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"call","sval":"","op":"","flag":false,"a":20,"b":-1,"c":-1,"children":[21],"keys":[],"key_exprs":[],"params":[],"stmts":[]}
+  ],
+  "stmts": [
+    {"kind":"expr","sval":"","flag":false,"e1":18,"e2":-1,"s1":-1,"s2":-1,"s3":-1,"pat":-1,"pats":[],"inits":[],"stmts":[],"cases":[],"params":[]}
+  ],
+  "pats": [
+    {"kind":"ident","name":"edges","dflt":-1,"keys":[],"elems":[]}
+  ],
+  "objs": [
+    {"type_name":"MouseArea","id_name":"root","enums":[],"props":[{"name":"targetWindow","ptype":"var","is_readonly":false,"is_default":false,"is_required":true,"is_component":false,"init_kind":"none","init_expr":-1,"init_obj":-1,"init_objs":[]}],"aliases":[],"signals":[{"name":"resizeRequested","params":["edges"]}],"methods":[],"bindings":[{"path":["objectName"],"val_kind":"expr","expr":0,"obj":-1,"objs":[]},{"path":["width"],"val_kind":"expr","expr":1,"obj":-1,"objs":[]},{"path":["height"],"val_kind":"expr","expr":2,"obj":-1,"objs":[]},{"path":["anchors","right"],"val_kind":"expr","expr":4,"obj":-1,"objs":[]},{"path":["anchors","bottom"],"val_kind":"expr","expr":6,"obj":-1,"objs":[]},{"path":["z"],"val_kind":"expr","expr":7,"obj":-1,"objs":[]},{"path":["acceptedButtons"],"val_kind":"expr","expr":9,"obj":-1,"objs":[]},{"path":["cursorShape"],"val_kind":"expr","expr":11,"obj":-1,"objs":[]}],"handlers":[{"attached":"","sig_name":"pressed","params":[],"stmts":[0],"expr":-1},{"attached":"","sig_name":"resizeRequested","params":[0],"stmts":[],"expr":22}],"inline_comps":[],"on_anims":[],"children":[]}
+  ],
+  "imports": [
+    {"mod_name":"QtQuick","alias_name":""}
+  ]
+}

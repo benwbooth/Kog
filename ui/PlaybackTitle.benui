@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "name": "PlaybackTitle",
+  "singleton": false,
+  "root": 0,
+  "exprs": [
+    {"kind":"ident","sval":"playbackState","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"str","sval":"stopped","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"binary","sval":"","op":"!==","flag":false,"a":0,"b":1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"trackTitle","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"length","op":"","flag":false,"a":3,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"num","sval":"0.0","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"binary","sval":"","op":">","flag":false,"a":4,"b":5,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"binary","sval":"","op":"&&","flag":false,"a":2,"b":6,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"trackTitle","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"str","sval":"Not Playing","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"binary","sval":"","op":"!==","flag":false,"a":8,"b":9,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"binary","sval":"","op":"&&","flag":false,"a":7,"b":10,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"active","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"trackTitle","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"qsTr","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"str","sval":"Kog","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"call","sval":"","op":"","flag":false,"a":14,"b":-1,"c":-1,"children":[15],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ternary","sval":"","op":"","flag":false,"a":12,"b":13,"c":16,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"active","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"trackTitle","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"str","sval":" — Kog","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"binary","sval":"","op":"+","flag":false,"a":19,"b":20,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"qsTr","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"str","sval":"Kog","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"call","sval":"","op":"","flag":false,"a":22,"b":-1,"c":-1,"children":[23],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ternary","sval":"","op":"","flag":false,"a":18,"b":21,"c":24,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]}
+  ],
+  "stmts": [],
+  "pats": [],
+  "objs": [
+    {"type_name":"QtObject","id_name":"","enums":[],"props":[{"name":"playbackState","ptype":"string","is_readonly":false,"is_default":false,"is_required":true,"is_component":false,"init_kind":"none","init_expr":-1,"init_obj":-1,"init_objs":[]},{"name":"trackTitle","ptype":"string","is_readonly":false,"is_default":false,"is_required":true,"is_component":false,"init_kind":"none","init_expr":-1,"init_obj":-1,"init_objs":[]},{"name":"active","ptype":"bool","is_readonly":true,"is_default":false,"is_required":false,"is_component":false,"init_kind":"expr","init_expr":11,"init_obj":-1,"init_objs":[]},{"name":"text","ptype":"string","is_readonly":true,"is_default":false,"is_required":false,"is_component":false,"init_kind":"expr","init_expr":17,"init_obj":-1,"init_objs":[]},{"name":"windowTitle","ptype":"string","is_readonly":true,"is_default":false,"is_required":false,"is_component":false,"init_kind":"expr","init_expr":25,"init_obj":-1,"init_objs":[]}],"aliases":[],"signals":[],"methods":[],"bindings":[],"handlers":[],"inline_comps":[],"on_anims":[],"children":[]}
+  ],
+  "imports": [
+    {"mod_name":"QtQml","alias_name":""}
+  ]
+}

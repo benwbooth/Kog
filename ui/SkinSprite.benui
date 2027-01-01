@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "name": "SkinSprite",
+  "singleton": false,
+  "root": 0,
+  "exprs": [
+    {"kind":"num","sval":"0.0","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"num","sval":"0.0","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"Qt","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"rect","op":"","flag":false,"a":2,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"sheetX","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"sheetY","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"width","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"height","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"call","sval":"","op":"","flag":false,"a":3,"b":-1,"c":-1,"children":[4,5,6,7],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"bool","sval":"","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]}
+  ],
+  "stmts": [],
+  "pats": [],
+  "objs": [
+    {"type_name":"Image","id_name":"","enums":[],"props":[{"name":"sheetX","ptype":"int","is_readonly":false,"is_default":false,"is_required":false,"is_component":false,"init_kind":"expr","init_expr":0,"init_obj":-1,"init_objs":[]},{"name":"sheetY","ptype":"int","is_readonly":false,"is_default":false,"is_required":false,"is_component":false,"init_kind":"expr","init_expr":1,"init_obj":-1,"init_objs":[]},{"name":"sourceClipRect","ptype":"var","is_readonly":false,"is_default":false,"is_required":false,"is_component":false,"init_kind":"expr","init_expr":8,"init_obj":-1,"init_objs":[]}],"aliases":[],"signals":[],"methods":[],"bindings":[{"path":["smooth"],"val_kind":"expr","expr":9,"obj":-1,"objs":[]}],"handlers":[],"inline_comps":[],"on_anims":[],"children":[]}
+  ],
+  "imports": [
+    {"mod_name":"QtQuick","alias_name":""}
+  ]
+}

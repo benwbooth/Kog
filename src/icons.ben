@@ -32,7 +32,6 @@ pub def _resolve_kog_svg name:String -> String
   cands = [
     "/home/ben/src/Kog/assets/icons/${name}.svg",
     "assets/icons/${name}.svg",
-    "/home/ben/src/Kog/qml/icons/${name}.svg",
     "/home/ben/src/kog-ben/assets/icons/${name}.svg",
   ]
   for p in cands

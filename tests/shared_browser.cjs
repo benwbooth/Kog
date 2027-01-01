@@ -1,4 +1,4 @@
-// Playwright drives the exact QML packaged by browser/build-shared.py.
+// Playwright drives the exact BenUI packaged by browser/build-shared.py.
 // controller_live.ben owns the server and the locally generated silent fixture.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -86,7 +86,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       return {state:app.get('playback_state'),position:app.get('position_seconds'),duration:app.get('duration_seconds'),
         reported:app.get('status'),playing:app.get('now_title')};
     });
-    const pointer=queue.locator('[data-qml-id="PlaylistRow.rowPointer"]').first();
+    const pointer=queue.locator('[data-component-id="PlaylistRow.rowPointer"]').first();
     await pointer.click({position:{x:220,y:10}});
     assert.deepEqual(await selection(),[0]);
     assert.equal(await page.evaluate(async()=>{
@@ -99,7 +99,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       const {runtime}=await import('/entry.mjs');
       return [...runtime.nodes].some(node=>node.type==='AppController'&&node.get('playback_state')==='playing');
     });
-    await page.locator('[data-qml-id="Main.transportPlayButton"]').click();
+    await page.locator('[data-component-id="Main.transportPlayButton"]').click();
     await page.waitForFunction(async()=>{
       const {runtime}=await import('/entry.mjs');
       return [...runtime.nodes].some(n=>n.type==='AppController'&&n.get('playback_state')==='paused');
@@ -111,7 +111,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await capture('paused');
     const queueAction=async action=>page.evaluate(async id=>{
       const {runtime}=await import('/entry.mjs');
-      const selected=[...runtime.nodes].find(node=>node.qmlIds?.includes('Main.'+id));
+      const selected=[...runtime.nodes].find(node=>node.componentIds?.includes('Main.'+id));
       if(!selected?.get('enabled'))throw Error('Disabled action '+id);
       selected.proxy.triggered();
       runtime.flush();
@@ -127,7 +127,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     console.log('PASS populated split view, real tree, selection, double-click audio and pause');
     const exportStart=await page.evaluate(async()=>{
       const {runtime}=await import('/entry.mjs');
-      const dialog=[...runtime.nodes].find(n=>n.qmlIds?.includes('Main.exportDialog'));
+      const dialog=[...runtime.nodes].find(n=>n.componentIds?.includes('Main.exportDialog'));
       const {renderer}=await import('/entry.mjs');
       dialog.proxy.openFor(renderer.root.get('selectedRows'));
       runtime.flush();

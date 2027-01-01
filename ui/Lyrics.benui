@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "name": "Lyrics",
+  "singleton": false,
+  "root": 0,
+  "exprs": [
+    {"kind":"num","sval":"480.0","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"num","sval":"270.0","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"num","sval":"320.0","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"num","sval":"180.0","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"qsTr","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"str","sval":"Lyrics","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"call","sval":"","op":"","flag":false,"a":4,"b":-1,"c":-1,"children":[5],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"palette","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"window","op":"","flag":false,"a":7,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"parent","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"bool","sval":"","op":"","flag":true,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"root","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"app","op":"","flag":false,"a":11,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"current_lyrics","op":"","flag":false,"a":12,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"qsTr","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"str","sval":"No lyrics available for this track.","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"call","sval":"","op":"","flag":false,"a":14,"b":-1,"c":-1,"children":[15],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"bool","sval":"","op":"","flag":true,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"bool","sval":"","op":"","flag":true,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"bool","sval":"","op":"","flag":true,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"TextEdit","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"Wrap","op":"","flag":false,"a":20,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"num","sval":"12.0","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"num","sval":"14.0","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"qsTr","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"str","sval":"Lyrics for the current track","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"call","sval":"","op":"","flag":false,"a":24,"b":-1,"c":-1,"children":[25],"keys":[],"key_exprs":[],"params":[],"stmts":[]}
+  ],
+  "stmts": [],
+  "pats": [],
+  "objs": [
+    {"type_name":"Window","id_name":"root","enums":[],"props":[{"name":"app","ptype":"var","is_readonly":false,"is_default":false,"is_required":true,"is_component":false,"init_kind":"none","init_expr":-1,"init_obj":-1,"init_objs":[]}],"aliases":[],"signals":[],"methods":[],"bindings":[{"path":["palette"],"val_kind":"obj","expr":-1,"obj":1,"objs":[]},{"path":["width"],"val_kind":"expr","expr":0,"obj":-1,"objs":[]},{"path":["height"],"val_kind":"expr","expr":1,"obj":-1,"objs":[]},{"path":["minimumWidth"],"val_kind":"expr","expr":2,"obj":-1,"objs":[]},{"path":["minimumHeight"],"val_kind":"expr","expr":3,"obj":-1,"objs":[]},{"path":["title"],"val_kind":"expr","expr":6,"obj":-1,"objs":[]},{"path":["color"],"val_kind":"expr","expr":8,"obj":-1,"objs":[]}],"handlers":[],"inline_comps":[],"on_anims":[],"children":[2]},
+    {"type_name":"KogPalette","id_name":"","enums":[],"props":[],"aliases":[],"signals":[],"methods":[],"bindings":[],"handlers":[],"inline_comps":[],"on_anims":[],"children":[]},
+    {"type_name":"ScrollView","id_name":"","enums":[],"props":[],"aliases":[],"signals":[],"methods":[],"bindings":[{"path":["anchors","fill"],"val_kind":"expr","expr":9,"obj":-1,"objs":[]},{"path":["clip"],"val_kind":"expr","expr":10,"obj":-1,"objs":[]}],"handlers":[],"inline_comps":[],"on_anims":[],"children":[3]},
+    {"type_name":"TextArea","id_name":"lyricsText","enums":[],"props":[],"aliases":[],"signals":[],"methods":[],"bindings":[{"path":["text"],"val_kind":"expr","expr":13,"obj":-1,"objs":[]},{"path":["placeholderText"],"val_kind":"expr","expr":16,"obj":-1,"objs":[]},{"path":["readOnly"],"val_kind":"expr","expr":17,"obj":-1,"objs":[]},{"path":["selectByMouse"],"val_kind":"expr","expr":18,"obj":-1,"objs":[]},{"path":["persistentSelection"],"val_kind":"expr","expr":19,"obj":-1,"objs":[]},{"path":["wrapMode"],"val_kind":"expr","expr":21,"obj":-1,"objs":[]},{"path":["padding"],"val_kind":"expr","expr":22,"obj":-1,"objs":[]},{"path":["font","pixelSize"],"val_kind":"expr","expr":23,"obj":-1,"objs":[]},{"path":["Accessible","name"],"val_kind":"expr","expr":26,"obj":-1,"objs":[]}],"handlers":[],"inline_comps":[],"on_anims":[],"children":[]}
+  ],
+  "imports": [
+    {"mod_name":"QtQuick","alias_name":""},
+    {"mod_name":"QtQuick.Controls","alias_name":""}
+  ]
+}

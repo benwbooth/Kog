@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "name": "KogMenuItem",
+  "singleton": false,
+  "root": 0,
+  "exprs": [],
+  "stmts": [],
+  "pats": [],
+  "objs": [
+    {"type_name":"MacMenuItem","id_name":"","enums":[],"props":[],"aliases":[],"signals":[],"methods":[],"bindings":[],"handlers":[],"inline_comps":[],"on_anims":[],"children":[]}
+  ],
+  "imports": [
+    {"mod_name":"QtQuick","alias_name":""}
+  ]
+}

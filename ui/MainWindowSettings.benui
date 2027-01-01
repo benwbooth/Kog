@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "name": "MainWindowSettings",
+  "singleton": false,
+  "root": 0,
+  "exprs": [
+    {"kind":"str","sval":"MainWindow","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"bool","sval":"","op":"","flag":true,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"num","sval":"285.0","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"bool","sval":"","op":"","flag":true,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"bool","sval":"","op":"","flag":true,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"num","sval":"260.0","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"str","sval":"list","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"str","sval":"","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"settings","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"playlistViewMode","op":"","flag":false,"a":8,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"settings","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"playlistRowLines","op":"","flag":false,"a":10,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"settings","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"sidebarVisible","op":"","flag":false,"a":12,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"settings","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"sidebarWidth","op":"","flag":false,"a":14,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"settings","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"treeSectionExpanded","op":"","flag":false,"a":16,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"settings","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"playlistsSectionExpanded","op":"","flag":false,"a":18,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"settings","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"playlistsHeight","op":"","flag":false,"a":20,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"object","sval":"","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[9,11,13,15,17,19,21],"keys":["playlistViewMode","playlistRowLines","sidebarVisible","sidebarWidth","treeSectionExpanded","playlistsSectionExpanded","playlistsHeight"],"key_exprs":[-1,-1,-1,-1,-1,-1,-1],"params":[],"stmts":[]}
+  ],
+  "stmts": [],
+  "pats": [],
+  "objs": [
+    {"type_name":"SqliteSettings","id_name":"settings","enums":[],"props":[{"name":"sidebarVisible","ptype":"bool","is_readonly":false,"is_default":false,"is_required":false,"is_component":false,"init_kind":"expr","init_expr":1,"init_obj":-1,"init_objs":[]},{"name":"sidebarWidth","ptype":"real","is_readonly":false,"is_default":false,"is_required":false,"is_component":false,"init_kind":"expr","init_expr":2,"init_obj":-1,"init_objs":[]},{"name":"treeSectionExpanded","ptype":"bool","is_readonly":false,"is_default":false,"is_required":false,"is_component":false,"init_kind":"expr","init_expr":3,"init_obj":-1,"init_objs":[]},{"name":"playlistsSectionExpanded","ptype":"bool","is_readonly":false,"is_default":false,"is_required":false,"is_component":false,"init_kind":"expr","init_expr":4,"init_obj":-1,"init_objs":[]},{"name":"playlistsHeight","ptype":"real","is_readonly":false,"is_default":false,"is_required":false,"is_component":false,"init_kind":"expr","init_expr":5,"init_obj":-1,"init_objs":[]},{"name":"playlistViewMode","ptype":"string","is_readonly":false,"is_default":false,"is_required":false,"is_component":false,"init_kind":"expr","init_expr":6,"init_obj":-1,"init_objs":[]},{"name":"playlistRowLines","ptype":"string","is_readonly":false,"is_default":false,"is_required":false,"is_component":false,"init_kind":"expr","init_expr":7,"init_obj":-1,"init_objs":[]}],"aliases":[],"signals":[],"methods":[],"bindings":[{"path":["category"],"val_kind":"expr","expr":0,"obj":-1,"objs":[]},{"path":["values"],"val_kind":"expr","expr":22,"obj":-1,"objs":[]}],"handlers":[],"inline_comps":[],"on_anims":[],"children":[]}
+  ],
+  "imports": [
+    {"mod_name":"QtQuick","alias_name":""}
+  ]
+}

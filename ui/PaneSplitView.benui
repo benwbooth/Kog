@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "name": "PaneSplitView",
+  "singleton": false,
+  "root": 0,
+  "exprs": [
+    {"kind":"str","sval":"paneDivider","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"num","sval":"0.0","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"num","sval":"0.0","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"bool","sval":"","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]}
+  ],
+  "stmts": [],
+  "pats": [],
+  "objs": [
+    {"type_name":"SplitView","id_name":"root","enums":[],"props":[],"aliases":[],"signals":[],"methods":[],"bindings":[{"path":["handle"],"val_kind":"obj","expr":-1,"obj":1,"objs":[]}],"handlers":[],"inline_comps":[],"on_anims":[],"children":[]},
+    {"type_name":"Item","id_name":"","enums":[],"props":[],"aliases":[],"signals":[],"methods":[],"bindings":[{"path":["objectName"],"val_kind":"expr","expr":0,"obj":-1,"objs":[]},{"path":["implicitWidth"],"val_kind":"expr","expr":1,"obj":-1,"objs":[]},{"path":["implicitHeight"],"val_kind":"expr","expr":2,"obj":-1,"objs":[]},{"path":["visible"],"val_kind":"expr","expr":3,"obj":-1,"objs":[]}],"handlers":[],"inline_comps":[],"on_anims":[],"children":[]}
+  ],
+  "imports": [
+    {"mod_name":"QtQuick","alias_name":""},
+    {"mod_name":"QtQuick.Controls","alias_name":""}
+  ]
+}
