@@ -1,0 +1,193 @@
+## Terminal layout using Kog's Rust surface colours and the shared playback state.
+import ansi
+import math
+import string
+import theme
+import unicode_width
+import player
+import app_state
+from app_state import AppState
+
+## A cell owns exactly w terminal columns. Never emit controls from file names or tags.
+def cell s:String w:i64 -> String
+  if w <= 0
+    return ""
+  mut used: i64 = 0
+  mut i: i64 = 0
+  mut out = ""
+  while i < s.length
+    d = unicode_width.decode_cp s i
+    cp = d[0]
+    n = d[1]
+    if cp >= 32 and (cp < 127 or cp >= 160)
+      cw = unicode_width.cp_width cp
+      if used + cw > w or (used + cw == w and i + n < s.length)
+        out += "…"
+        used += 1
+        break
+      if cw > 0 or used > 0
+        out += string.substr s i (i + n)
+      used += cw
+    i += n
+  out + (string.repeat " " (w - used))
+
+def paint role:String -> String
+  e = ansi.esc
+  mut colors = "220;224;228;48;2;25;27;29"
+  if role == "toolbar"
+    colors = "226;231;235;48;2;29;32;34"
+  elif role == "accent"
+    colors = "103;179;233;48;2;29;32;34"
+  elif role == "side"
+    colors = "222;226;230;48;2;34;37;39"
+  elif role == "selected"
+    colors = "245;248;251;48;2;49;84;106"
+  elif role == "alt"
+    colors = "220;224;228;48;2;32;35;37"
+  elif role == "muted"
+    colors = "151;160;168;48;2;29;32;34"
+  "${e}[0;38;2;${colors}m"
+
+def columns w:i64 idx:String title:String artist:String album:String duration:String -> String
+  aw = if w >= 44 then (w / 4) else 0
+  bw = if w >= 70 then (w / 4) else 0
+  tw = w - aw - bw - 15
+  artist_col = if aw > 0 then ((cell artist (aw - 1)) + " ") else ""
+  album_col = if bw > 0 then ((cell album (bw - 1)) + " ") else ""
+  (cell idx 7) + (cell title tw) + " " + artist_col + album_col + (cell duration 7)
+
+def offset selected:i64 total:i64 page:i64 -> i64
+  math.max_i64 0 (math.min_i64 (total - page) (selected - page / 2))
+
+def directory st:AppState i:i64 -> String
+  d = st.dir_entries[i]
+  icon = if d.is_dir then (if d.expanded then "▾" else "▸") else " "
+  indent = string.repeat " " (math.min_i64 12 (d.depth * 2))
+  " $indent$icon ${d.name}"
+
+def sidebar st:AppState y:i64 height:i64 w:i64 -> String
+  split = height / 2
+  if y == 0
+    return (paint "accent") + (cell " Files  [f]" w)
+  if y == split
+    return (paint "accent") + (cell " Playlists  [h/l]" w)
+  mut line = ""
+  mut role = "side"
+  if y < split
+    if y <= st.dir_entries.length
+      line = directory st (y - 1)
+    elif y == 1
+      line = " No files"
+  else
+    i = y - split - 1 + (offset st.tui_sel_pl st.playlists.length (height - split - 1))
+    if i < st.playlists.length
+      pl = st.playlists[i]
+      if st.active_playlist_key == pl.key
+        role = "selected"
+      line = " ${pl.name}  ${pl.count}"
+  (paint role) + (cell line w)
+
+def render st:AppState -> String
+  e = ansi.esc
+  cols = st.tui_cols
+  rows = st.tui_rows
+  if cols < 28 or rows < 10
+    return "${e}[H${e}[2J" + (cell "Kog · Enlarge terminal" cols)
+  page = rows - 6
+  side = if cols >= 76 and not st.tui_folder_mode then (math.min_i64 32 (cols / 4)) else 0
+  w = cols - side
+  tracks = app_state._filtered_tracks st
+  start = offset st.selected_track_idx tracks.length page
+  mut lines: Array[String] = []
+  mut top = " Kog 0.11.4    1 Home    2 Play Queue    3 Equalizer    4 Inspector    m Menu"
+  if cols < 76
+    top = " Kog   1 Home  2 Queue  3 EQ  4 Info  m Menu"
+  lines.push ((paint "accent") + (cell top cols))
+  mut heading = " ${st.active_playlist_name}   ·   ${tracks.length} tracks"
+  mut info: Array[String] = []
+  if st.show_menu
+    heading = " Menu   ·   Esc to close"
+    info = [" 1  Home", " 2  Play Queue", " 3  Equalizer", " 4  Channel Inspector", " f  Files", " h/l  Change playlist", " Space  Play / pause", " s  Shuffle", " r  Repeat", " q  Quit"]
+  elif st.tui_folder_mode
+    heading = " Files   ·   ${st.current_dir}"
+  elif st.active_tab == "equalizer"
+    status = if st.ps.eq_enabled then "On" else "Off"
+    heading = " Equalizer   ·   $status   ·   ${st.ps.eq_preset}   [e] Toggle   [p] Preset"
+    bands = ["32", "64", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"]
+    mut i: i64 = 0
+    for gain in st.ps.eq_bands
+      if i < bands.length
+        bar = string.repeat "━" (math.max_i64 0 (12 + gain))
+        info.push (" " + (cell bands[i] 5) + "Hz   " + (cell "$gain dB" 7) + " $bar")
+      i += 1
+  elif st.active_tab == "inspector"
+    heading = " Channel Inspector   ·   ${st.ps.active_decoder}"
+    if st.has_current
+      for ch in (player.snapshot_channels st.ps st.current_track)
+        info.push (" " + (cell ch.name 14) + (cell ch.chip 12) + " ${ch.note_label}   ${ch.volume_pct}%")
+    else
+      info.push " No track selected"
+  elif st.active_tab == "home"
+    heading = " Home   ·   Albums in ${st.active_playlist_name}"
+    for a in st.albums
+      info.push " ${a.title}   ·   ${a.subtitle}   ·   ${a.count} tracks"
+      if info.length >= page
+        break
+  lines.push ((paint "toolbar") + (cell heading cols))
+  mut y: i64 = 0
+  while y <= page
+    mut prefix = ""
+    if side > 0
+      prefix = sidebar st y (page + 1) side
+    mut role = if y % 2 == 0 then "alt" else "main"
+    mut line = ""
+    if st.show_menu or (not st.tui_folder_mode and st.active_tab != "queue")
+      if y < info.length
+        line = info[y]
+    elif st.tui_folder_mode
+      j = y + (offset st.tui_sel_dir st.dir_entries.length (page + 1))
+      if j < st.dir_entries.length
+        line = directory st j
+        if j == st.tui_sel_dir
+          role = "selected"
+      elif y == 0
+        line = " No files"
+    elif y == 0
+      role = "muted"
+      line = columns w "  #" "Title" "Artist" "Album" "Time"
+    else
+      i = start + y - 1
+      if i < tracks.length
+        tr = tracks[i]
+        mut marker = if st.has_current and st.current_track.id == tr.id then "▶" else " "
+        if i == st.selected_track_idx
+          role = "selected"
+          marker = "›"
+        line = columns w " $marker${i + 1}" tr.title tr.artist tr.album (theme.format_duration tr.duration)
+      elif y == 1
+        line = " Empty playlist"
+    ## Queue columns are already measured and padded.
+    if st.show_menu or st.tui_folder_mode or st.active_tab != "queue" or (y > 0 and start + y > tracks.length)
+      line = cell line w
+    lines.push (prefix + (paint role) + line)
+    y += 1
+  mut playing = " No track selected"
+  mut duration: i64 = 0
+  if st.has_current
+    playing = " ${st.current_track.title}  —  ${st.current_track.artist}"
+    duration = st.current_track.duration
+  status = if st.ps.playing then " Playing " else " Paused  "
+  lines.push ((paint "selected") + status + (paint "toolbar") + (cell playing (cols - 9)))
+  time = theme.format_duration st.ps.position_sec
+  total = theme.format_duration duration
+  bar_w = cols - 28
+  progress = math.max_i64 0 (math.min_i64 bar_w ((bar_w * st.ps.position_sec) / (math.max_i64 1 duration)))
+  bar = (string.repeat "━" progress) + (string.repeat "─" (bar_w - progress))
+  lines.push ((paint "accent") + (cell " $time $bar $total   Vol ${st.ps.volume_pct}%" cols))
+  lines.push ((paint "muted") + (cell " q Quit  m Menu  f Files  Space Play/Pause  s Shuffle ${st.ps.shuffle_mode}  r Repeat ${st.ps.repeat_mode}" cols))
+  mut out = ""
+  mut row: i64 = 1
+  for line in lines
+    out += "${e}[${row};1H$line"
+    row += 1
+  out + "${e}[0m"

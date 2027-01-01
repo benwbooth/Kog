@@ -1,6 +1,6 @@
 ## Pure-BenLang Kog Interactive Terminal UI (--tui / kog-tui)
-## Built on BenUI (`app_state.build_tree` + `ui.render_tui`) sharing the same component tree as Desktop and Web.
-import ansi
+## Terminal layout shares AppState and dispatched actions with desktop and web.
+import tui_view
 import crossterm
 from crossterm import Event, KeyCode
 import env
@@ -46,9 +46,9 @@ def _term_size -> Array[i64]
           c_hi = ffi.read_u8 ws 3
           rr = r_lo + r_hi * 256
           cc = c_lo + c_hi * 256
-          if cc >= 40
+          if cc > 0
             cols = cc
-          if rr >= 16
+          if rr > 0
             rows = rr
         ffi.free ws
   [cols, rows]
@@ -61,8 +61,7 @@ def _write_stdout txt:String -> ()
       _ = ffi.call3 fn_write 1 (ffi.cstr txt) txt.length
 
 def render_tui_frame st:AppState -> String
-  tree = app_state.build_tree st
-  ui.render_tui tree st.tui_cols st.tui_rows
+  tui_view.render st
 
 def _dump_headless_frames inout st:AppState store:LibraryStore -> ()
   tabs = ["home", "queue", "equalizer", "inspector"]
@@ -200,7 +199,12 @@ def run_tui -> i64
   mut last_mpris_key = _tui_mpris_key st
 
   _ = crossterm.enable_raw_mode
+  crossterm.enter_alternate_screen
+  crossterm.hide_cursor
   mut running = true
+  ## The keyboard actions below never query GUI node geometry.
+  tree = ui.ui_tree_new ui.breeze_theme
+  mut redraw = true
   mut last_frame = ""
   while running
     if st.ps.playing
@@ -208,6 +212,7 @@ def run_tui -> i64
         actions.step_track st 1 true
     mk_pre = _tui_mpris_key st
     if mk_pre != last_mpris_key
+      redraw = true
       last_mpris_key = mk_pre
       last_mpris_snap = _tui_mpris_snapshot st
       mpris.publish mpris_svc last_mpris_snap
@@ -215,6 +220,7 @@ def run_tui -> i64
       match mpris.try_recv mpris_svc
         None -> break
         Some(cmd) ->
+          redraw = true
           match cmd
             mpris.MprisCommand.Play ->
               if not st.ps.playing
@@ -296,17 +302,23 @@ def run_tui -> i64
     if not running
       break
     sz = _term_size
-    st.tui_cols = sz[0]
-    st.tui_rows = sz[1]
-    frame = render_tui_frame st
-    if frame != last_frame
-      _write_stdout frame
-      last_frame = frame
-    tree = app_state.build_tree st
-    ev_opt = crossterm.event_read
+    if redraw or st.ps.playing or st.tui_cols != sz[0] or st.tui_rows != sz[1]
+      st.tui_cols = sz[0]
+      st.tui_rows = sz[1]
+      frame = render_tui_frame st
+      if frame != last_frame
+        _write_stdout frame
+        last_frame = frame
+      redraw = false
+    ev_res = crossterm.event_read_timeout_res 50
+    if ev_res.is_err
+      running = false
+      break
+    ev_opt = ev_res.unwrap
     if ev_opt.is_some
       match ev_opt.unwrap
         Event.Key(ev) ->
+          redraw = true
           match ev.code
             KeyCode.Char(c) ->
               if c == "q" or c == "Q"
@@ -369,6 +381,8 @@ def run_tui -> i64
                   st.selected_track_idx -= 1
             KeyCode.Left ->
               _ = actions.dispatch_action st store tree "tui:pl:prev" 0 0
+            KeyCode.Tab ->
+              _ = actions.dispatch_action st store tree "tui:pl:next" 0 0
             KeyCode.Right ->
               _ = actions.dispatch_action st store tree "tui:pl:next" 0 0
             KeyCode.Enter ->
@@ -379,6 +393,8 @@ def run_tui -> i64
             KeyCode.Esc ->
               if st.show_menu
                 st.show_menu = false
+              elif st.tui_folder_mode
+                st.tui_folder_mode = false
               else
                 running = false
             _ -> ()
@@ -390,7 +406,7 @@ def run_tui -> i64
         mpris.publish mpris_svc last_mpris_snap
   mpris.stop mpris_svc
   player.stop_audio_proc st.ps
+  crossterm.show_cursor
+  crossterm.leave_alternate_screen
   _ = crossterm.disable_raw_mode
-  e_end = ansi.esc
-  _write_stdout "${e_end}[2J${e_end}[H"
   0
