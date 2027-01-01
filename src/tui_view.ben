@@ -117,7 +117,9 @@ def toolbar inout hits:Array[Hit] st:AppState -> String
 def list_header st:AppState -> i64
   if not st.files_expanded
     return 4
-  count = if st.playlists_expanded then (math.min_i64 st.playlists.length (math.max_i64 1 (math.min_i64 6 (st.tui_rows - 13)))) else 0
+  initial = math.min_i64 (st.playlists.length - 1) (math.max_i64 1 (math.min_i64 6 (st.tui_rows - 13)))
+  requested = if st.edit.list_rows > 0 then st.edit.list_rows else initial
+  count = if st.playlists_expanded then (math.min_i64 requested (math.max_i64 1 (st.tui_rows - 10))) else 0
   math.max_i64 5 (st.tui_rows - 5 - count)
 
 def sidebar inout hits:Array[Hit] st:AppState y:i64 w:i64 -> String
@@ -136,7 +138,8 @@ def sidebar inout hits:Array[Hit] st:AppState y:i64 w:i64 -> String
       return button hits 0 y w "dir:item:$i" (directory st i) role
   elif y == split
     label = if st.playlists_expanded then " ▾ Playlists" else " ▸ Playlists"
-    return (button hits 0 y (w - 3) "sec:playlists" label "heading") + (button hits (w - 3) y 3 "ask:New Playlist" " + " "accent")
+    grip = string.repeat "─" (w - 16)
+    return (button hits 0 y (w - 3) "sec:playlists" "$label $grip" "heading") + (button hits (w - 3) y 3 "ask:New Playlist" " + " "accent")
   elif st.playlists_expanded
     i = y - split + (clamp_top st.tui_list_top (st.playlists.length - 1) (st.tui_rows - split - 5))
     if i < st.playlists.length

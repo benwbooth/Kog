@@ -131,8 +131,8 @@ def check(binary, home, native=False):
         assert "Track 39" in click(55, 2, "Track 39")[3]
         assert "Track 00" in click(55, 2, "Track 00")[3]
         # Opening a playlist must leave the original queue available.
-        assert "40 songs" in click(6, 16, "Favorites")[-3]
-        assert "Favorites" in click(6, 16, "0 songs")[1]
+        assert "40 songs" in click(6, 17, "Favorites")[-3]
+        assert "Favorites" in click(6, 17, "0 songs")[1]
         assert "Track 00" in click(51, 1, "40 songs")[3]
         rows = key(b"3", "Flat")
         assert "[p]" in rows[1]
@@ -157,6 +157,13 @@ def check(binary, home, native=False):
         assert rows[2].index("│") == 48
         os.write(fd, mouse(48, 5) + mouse(37, 5, 32) + mouse(37, 5, end="m"))
         assert read_frame(fd, "Subfolder", 112, 24)[2].index("│") == 37
+        rows = key(mouse(7, 16) + mouse(7, 9, 32) + mouse(7, 9, end="m"), "Favorites")
+        assert "▾ Playlists" in rows[9] and "Draft test" in rows[12]
+        assert "▸ Playlists" in click(1, 9, "▸ Playlists")[19]
+        assert "▾ Playlists" in click(1, 19, "▾ Playlists")[9]
+        assert "Playlists" in key(b"[", "Favorites")[10]
+        rows = key(mouse(20, 10) + mouse(20, 16, 32) + mouse(20, 16, end="m"), "Favorites")
+        assert "Playlists" in rows[16]
         os.write(fd, mouse(95, 20))
         read_frame(fd, " 0%", 112, 24)
         os.write(fd, mouse(106, 20, 32) + mouse(106, 20, end="m"))
@@ -203,7 +210,7 @@ def check(binary, home, native=False):
         key(b"\x1b", "M actions")
         key(mouse(55, 2, 2), "Auto Fit Columns")
         key(b"\x1b", "M actions")
-        key(mouse(8, 18, 2), "Open in Tab")
+        key(mouse(8, 19, 2), "Open in Tab")
         key(b"\x1b", "M actions")
         rows = key(mouse(55, 2) + mouse(82, 2, 32) + mouse(82, 2, end="m"), "Album")
         assert rows[2].index("Album") < rows[2].index("Title")
@@ -222,8 +229,8 @@ def check(binary, home, native=False):
                     "SELECT path FROM playlist_entries WHERE playlist_id=1 ORDER BY position")]
 
         original = stored()
-        click(6, 18, "Draft test")
-        rows = click(6, 18, "4 songs")
+        click(6, 19, "Draft test")
+        rows = click(6, 19, "4 songs")
         assert "Draft test" in rows[1]
         key(mouse(55, 3) + mouse(55, 6, 32), "Insert here")
         assert stored() == original

@@ -283,6 +283,8 @@ def activate inout st:AppState store:LibraryStore tree:UiTree action:String -> (
     st.tui_sel_dir = 0
   if action == "input:clear_playlist"
     st.selected_track_idx = 0
+    st.edit.selected = []
+    st.edit.anchor = -1
   if action.starts_with "tui:pl:" or action == "tab:queue"
     step = if action == "tui:pl:next" then 1 else -1
     n = st.playlists.length
@@ -840,6 +842,8 @@ def run_tui -> i64
                 dragging = act
                 st.edit.pane = "tracks"
                 _ = command st store tree act
+              elif act == "sec:playlists"
+                dragging = act
               elif act == "divider" or act == "volume" or act == "seek" or act == "scroll" or act.starts_with "band:"
                 dragging = act
                 slider st hit x y
@@ -852,7 +856,16 @@ def run_tui -> i64
               if drag and not dragging.is_empty
                 st.edit.dragged = true
                 last_target = ""
-              if dragging.starts_with "edge:" and drag
+              if dragging == "sec:playlists"
+                if drag
+                  st.files_expanded = true
+                  st.playlists_expanded = true
+                  st.edit.list_rows = math.max_i64 1 (math.min_i64 (st.tui_rows - 10) (st.tui_rows - y - 5))
+                  st.tui_list_top = tui_view.clamp_top st.tui_list_top (st.playlists.length - 1) st.edit.list_rows
+                  st.sidebar_scroll_y = tui_view.clamp_top st.sidebar_scroll_y st.dir_entries.length ((tui_view.list_header st) - 4)
+                elif up and not st.edit.dragged and act == dragging
+                  activate st store tree act
+              elif dragging.starts_with "edge:" and drag
                 st.edit.column_widths.set st.edit.col (math.max_i64 3 (math.min_i64 100 (st.edit.drag_width + x - st.edit.drag_x)))
               elif dragging.starts_with "column:" and up
                 if st.edit.dragged and act.starts_with "column:"
@@ -978,6 +991,11 @@ def run_tui -> i64
                   act = "tab:inspector"
                 elif c == "t"
                   act = "view:sidebar"
+                elif c == "[" or c == "]"
+                  st.files_expanded = true
+                  st.playlists_expanded = true
+                  current = st.tui_rows - 5 - (tui_view.list_header st)
+                  st.edit.list_rows = math.max_i64 1 (math.min_i64 (st.tui_rows - 10) (current + (if c == "]" then 1 else -1)))
                 elif c == "{" or c == "}"
                   step = if c == "{" then -2 else 2
                   st.tui_width = math.max_i64 18 (math.min_i64 (st.tui_cols - 30) ((tui_view.side_width st) - 1 + step))

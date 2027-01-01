@@ -30,7 +30,7 @@ struct Editor
   selected: Array[i64] = []
   anchor: i64 = -1
   range_next: bool = false
-  drag: String = ""
+  list_rows: i64 = 0
   target: String = ""
   drag_x: i64 = 0
   drag_width: i64 = 0
