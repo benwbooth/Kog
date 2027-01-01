@@ -1,5 +1,6 @@
 ## Selection state machine for Kog playlist rows (ported from selection.rs).
 import json
+import string
 
 pub enum Gesture
   Replace
@@ -265,3 +266,56 @@ pub def apply_selection_json state_raw:String cmd_raw:String count:i64 visible_r
     ("primary", json.from_i64 primary)
   ]
   json.stringify out_j
+
+
+## Queue and stop-after marks refer to source rows, even in a filtered view.
+pub def selected_sources raw:String visible:Array[i64] -> Array[i64]
+  mut selected: Array[i64] = []
+  mut seen: Dict[i64, bool] = Dict.new
+  for token in raw.split ","
+    if let Some(row) = string.try_parse_i64 token.trim
+      if row >= 0 and row < visible.length
+        index = visible[row]
+        if index >= 0 and not (seen.contains index)
+          seen[index] = true
+          selected.push index
+  selected
+
+
+pub def mark_state selected:Array[i64] marked:Array[i64] -> String
+  mut lookup: Dict[i64, bool] = Dict.new
+  for index in marked
+    lookup[index] = true
+  mut hits: i64 = 0
+  for index in selected
+    if lookup.contains index
+      hits += 1
+  if hits == 0
+    return "none"
+  if hits == selected.length then "all" else "mixed"
+
+
+pub def toggle_marks selected:Array[i64] marked:Array[i64] -> Array[i64]
+  mut result: Array[i64] = []
+  mut present: Dict[i64, bool] = Dict.new
+  if (mark_state selected marked) == "all"
+    for index in selected
+      present[index] = true
+    for index in marked
+      if not (present.contains index)
+        result.push index
+  else
+    result = marked
+    for index in marked
+      present[index] = true
+    for index in selected
+      if not (present.contains index)
+        result.push index
+        present[index] = true
+  result
+
+
+pub def mark_state_json raw:String visible:String marks:String -> String
+  order = (json.parse visible).items.map (fn (entry:json.Json) = entry.to_i64)
+  indices = (json.parse marks).items.map (fn (entry:json.Json) = entry.to_i64)
+  mark_state (selected_sources raw order) indices

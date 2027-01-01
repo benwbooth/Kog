@@ -11,29 +11,29 @@ Palette {
     readonly property SystemPalette sys: SystemPalette { colorGroup: SystemPalette.Active }
     readonly property SystemPalette disabledColors: SystemPalette { colorGroup: SystemPalette.Disabled }
 
-    window: sys.window
-    windowText: sys.windowText
-    base: sys.base
-    alternateBase: sys.alternateBase
-    text: sys.text
-    button: sys.button
-    buttonText: sys.buttonText
+    window: KogAppearance.mode === "system" ? sys.window : KogAppearance.colors.window
+    windowText: KogAppearance.mode === "system" ? sys.windowText : KogAppearance.colors.windowText
+    base: KogAppearance.mode === "system" ? sys.base : KogAppearance.colors.base
+    alternateBase: KogAppearance.mode === "system" ? sys.alternateBase : KogAppearance.colors.alternateBase
+    text: KogAppearance.mode === "system" ? sys.text : KogAppearance.colors.text
+    button: KogAppearance.mode === "system" ? sys.button : KogAppearance.colors.button
+    buttonText: KogAppearance.mode === "system" ? sys.buttonText : KogAppearance.colors.buttonText
     brightText: "#ffffff"
-    light: sys.light
-    midlight: sys.midlight
-    mid: sys.mid
-    dark: sys.dark
-    shadow: sys.shadow
-    highlight: sys.highlight
-    highlightedText: sys.highlightedText
-    accent: sys.accent
-    link: sys.accent
-    toolTipBase: sys.button
-    toolTipText: sys.text
-    placeholderText: sys.placeholderText
+    light: KogAppearance.mode === "system" ? sys.light : KogAppearance.colors.light
+    midlight: KogAppearance.mode === "system" ? sys.midlight : KogAppearance.colors.midlight
+    mid: KogAppearance.mode === "system" ? sys.mid : KogAppearance.colors.mid
+    dark: KogAppearance.mode === "system" ? sys.dark : KogAppearance.colors.dark
+    shadow: KogAppearance.mode === "system" ? sys.shadow : KogAppearance.colors.shadow
+    highlight: KogAppearance.mode === "system" ? sys.highlight : KogAppearance.colors.highlight
+    highlightedText: KogAppearance.mode === "system" ? sys.highlightedText : KogAppearance.colors.highlightedText
+    accent: KogAppearance.mode === "system" ? sys.accent : KogAppearance.colors.accent
+    link: KogAppearance.mode === "system" ? sys.accent : KogAppearance.colors.accent
+    toolTipBase: KogAppearance.mode === "system" ? sys.button : KogAppearance.colors.button
+    toolTipText: KogAppearance.mode === "system" ? sys.text : KogAppearance.colors.text
+    placeholderText: KogAppearance.mode === "system" ? sys.placeholderText : KogAppearance.colors.placeholderText
 
-    disabled.windowText: disabledColors.windowText
-    disabled.text: disabledColors.text
-    disabled.buttonText: disabledColors.buttonText
-    disabled.highlight: disabledColors.highlight
+    disabled.windowText: (KogAppearance.mode === "system" ? disabledColors.windowText : (KogAppearance.dark ? "#636a80" : "#8a90a3"))
+    disabled.text: (KogAppearance.mode === "system" ? disabledColors.text : (KogAppearance.dark ? "#636a80" : "#8a90a3"))
+    disabled.buttonText: (KogAppearance.mode === "system" ? disabledColors.buttonText : (KogAppearance.dark ? "#636a80" : "#8a90a3"))
+    disabled.highlight: (KogAppearance.mode === "system" ? disabledColors.highlight : (KogAppearance.dark ? "#1e2230" : "#d6d8e4"))
 }

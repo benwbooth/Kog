@@ -14,7 +14,9 @@ ApplicationWindow {
     property int formatIndex: 0
     readonly property var format: formats[formatIndex] || ({})
     property int bitrate: format.bitrate || 0
-    property url folder: Platform.StandardPaths.writableLocation(Platform.StandardPaths.MusicLocation)
+    readonly property var capabilities: JSON.parse(app.service_capabilities || "{}")
+    property url folder: capabilities.exportFolder
+        ? Platform.StandardPaths.writableLocation(Platform.StandardPaths.MusicLocation) : ""
     property var state: ({ running: false, doneMs: 0, totalMs: 0, message: "" })
     property string error: ""
 
@@ -76,20 +78,24 @@ ApplicationWindow {
                 currentIndex: Math.max(0, choices.indexOf(root.bitrate))
                 onActivated: index => root.bitrate = choices[index]
             }
-            Label { text: qsTr("Folder") }
+            Label { text: capabilities.exportFolder ? qsTr("Folder") : qsTr("Download") }
             RowLayout {
                 Layout.fillWidth: true
                 Label {
                     Layout.fillWidth: true
-                    text: decodeURIComponent(String(root.folder).replace("file://", ""))
+                    text: root.capabilities.exportFolder
+                        ? decodeURIComponent(String(root.folder).replace("file://", ""))
+                        : qsTr("Files download through your browser")
+                    wrapMode: Text.Wrap
                     elide: Text.ElideMiddle
                 }
-                Button { text: qsTr("Choose…"); onClicked: folderDialog.open() }
+                Button { visible: root.capabilities.exportFolder; text: qsTr("Choose…"); onClicked: folderDialog.open() }
             }
             Item { width: 1; height: 1 }
             CheckBox {
                 objectName: "exportEffects"
                 id: effectsBox
+                visible: root.capabilities.exportEffects
                 text: qsTr("Include the equalizer and effects")
             }
             Item { width: 1; height: 1 }

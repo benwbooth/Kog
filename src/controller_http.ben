@@ -25,7 +25,11 @@ def snapshot key:String session:controller.Session store:library.LibraryStore ->
     ("revision", session.revision.json.from_i64),
     ("properties", controller.session_properties session store),
     ("workspace", controller.session_workspace session 0),
+    ("workspaceSelected", controller.session_workspace session 1),
+    ("queueMarks", (session.queue_marks.map (fn (index:i64) = index.json.from_i64)).json.from_array),
+    ("stopMarks", (session.stop_marks.map (fn (index:i64) = index.json.from_i64)).json.from_array),
     ("tabRows", controller.session_rows session),
+    ("tabGenerations", controller.tab_generations session.tabs),
     ("visible", (session.visible.map (fn (index:i64) = index.json.from_i64)).json.from_array),
     ("playlists", controller.playlist_snapshot (library.load_playlists store false))
   ]
@@ -65,6 +69,9 @@ pub def handle inout service:Service store:library.LibraryStore method:String pa
     return failure 405 "Use POST for controller queries and commands"
   if path == "/api/controller/snapshot"
     service.sessions[key] = session
+    if (request.get "revision").is_number and (request.get "revision").to_i64 == session.revision
+      unchanged = json.from_entries [("revision", session.revision.json.from_i64), ("unchanged", true.json.from_bool)]
+      return http.http_json 200 unchanged.json.stringify
     return http.http_json 200 ((snapshot key session store).json.stringify)
   if path == "/api/controller/query"
     queries = request.get "queries"

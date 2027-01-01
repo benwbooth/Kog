@@ -2,6 +2,11 @@
 ## No rendering, native window, audio-device, or server module dependencies.
 import json
 import library
+import album_groups
+import prefs_store
+import export_audio
+import selection
+import player
 import fs
 import string
 from library import Track
@@ -184,6 +189,8 @@ struct Session
   tabs: Array[TabData]
   active: String
   current: i64
+  queue_marks: Array[i64]
+  stop_marks: Array[i64]
   revision: i64
   filter: String
   touched: i64
@@ -218,6 +225,8 @@ pub def new_session store:library.LibraryStore now:i64 -> Session
     ]
     active: "queue"
     current: queue.1
+    queue_marks: []
+    stop_marks: []
     revision: 1
     filter: ""
     touched: now
@@ -237,8 +246,52 @@ pub def session_track session:Session key:String row:i64 column:String -> String
     return ""
   session.tabs[index].tracks[row].track_value (row + 1) column
 
+pub def highlighted_name source:String elided:String -> String
+  if not elided.is_empty and elided != "undefined" then elided else source
+
+
 pub def session_workspace session:Session selected:i64 -> json.Json
   workspace session.tabs session.active session.visible.length session.current selected
+
+
+## Native queue and browser sessions use the same current-track wording.
+pub def track_message current:bool state:String missing:bool -> String
+  if current
+    if state == "playing"
+      return "Playing"
+    if state == "paused"
+      return "Paused"
+    return "Current track"
+  if missing then "File is missing" else ""
+
+
+pub def expand_bands bands:Array[i64] -> Array[f64]
+  mut gains: Array[f64] = []
+  mut index: i64 = 0
+  while index < 31
+    source = if index >= 30 then 9 else (index / 3)
+    gains.push (bands[source] as f64)
+    index += 1
+  gains
+
+
+def equalizer_config store:library.LibraryStore -> json.Json
+  mut curves: Array[json.Json] = []
+  for preset in player.default_eq_presets
+    gains = preset.bands.expand_bands
+    curves.push (json.from_entries [
+      ("name", preset.name.json.from_str),
+      ("bands", (gains.map (fn (gain:f64) = gain.json.from_f64)).json.from_array)
+    ])
+  enabled = (prefs_store.load_pref store "preferences" "equalizer-enabled") ?? "true"
+  tracking = (prefs_store.load_pref store "preferences" "equalizer-track-genre") ?? "false"
+  preamp = (prefs_store.load_pref store "preferences" "equalizer-preamp-db") ?? "0.0"
+  json.from_entries [
+    ("enabled", (enabled == "true").json.from_bool),
+    ("tracking", (tracking == "true").json.from_bool),
+    ("preamp", ((string.try_parse_f64 preamp.trim) ?? 0.0).json.from_f64),
+    ("curves", curves.json.from_array)
+  ]
 
 
 pub def session_rows session:Session -> json.Json
@@ -252,6 +305,16 @@ pub def session_rows session:Session -> json.Json
       mut fields: Array[(String, json.Json)] = []
       for column in columns
         fields.push (column, (session.session_track tab.key index column).json.from_str)
+      path = session.session_track tab.key index "path"
+      parts = library.split_locator_parts path
+      disk = parts[0]
+      missing = not disk.is_empty and not (export_audio.is_remote_url disk) and not (fs.path_exists disk)
+      fields.push ("missing", missing.json.from_bool)
+      fields.push ("entry", parts[1].json.from_str)
+      fields.push ("disk", disk.json.from_str)
+      current = tab.key == "queue" and session.visible[index] == session.current
+      for state in ["playing", "paused", "stopped"]
+        fields.push ("status_$state", (track_message current state missing).json.from_str)
       rows.push (fields.json.from_entries)
       index += 1
     tabs.push (tab.key, rows.json.from_array)
@@ -276,6 +339,7 @@ pub def session_properties session:Session store:library.LibraryStore -> json.Js
       seconds += session.tracks[index].duration
   json.from_entries [
     ("playlist_count", session.visible.length.json.from_i64),
+    ("queue_count", session.queue_marks.length.json.from_i64),
     ("playlist_revision", session.revision.json.from_i64),
     ("workspace_revision", session.revision.json.from_i64),
     ("workspace_metadata_revision", session.revision.json.from_i64),
@@ -295,17 +359,30 @@ pub def session_properties session:Session store:library.LibraryStore -> json.Js
 ## Pure getters use this allowlist, rather than dispatching arbitrary native
 ## methods (which may access dialogs, local files, devices, or credentials).
 pub def session_query session:Session store:library.LibraryStore method:String args:Array[json.Json] -> Result[json.Json, String]
+  if method == "highlighted_name"
+    if args.length < 3
+      return Err "highlighted_name requires source text, query and the measured label"
+    return Ok ((highlighted_name args[0].to_str args[2].to_str).json.from_str)
+  if method == "equalizer_config"
+    config = equalizer_config store
+    return Ok config
+  if method == "effects_state"
+    return Ok ((prefs_store.effects_state_json store).json.from_str)
+  if method == "embedding_backend"
+    return Ok (((prefs_store.load_pref store "preferences" "embedding-backend") ?? "auto").json.from_str)
+  if method == "export_formats"
+    formats = export_audio.export_formats_json
+    return Ok formats.json.from_str
   if method == "workspace_json" or method == "workspace_json_for_selection"
     selected = if args.is_empty then 0 else args[0].to_i64
     return Ok ((session.session_workspace selected).json.stringify.json.from_str)
   if method == "playlists_json"
     return Ok ((playlist_snapshot (library.load_playlists store false)).json.stringify.json.from_str)
   if method == "selection_json"
-    index = session.tabs.tab_index session.active
-    selected = if index >= 0 then session.tabs[index].selected else []
-    values = selected.map (fn (row:i64) = row.json.from_i64)
-    anchor = if selected.is_empty then json.null_val else selected[0].json.from_i64
-    return Ok ((json.from_entries [("indices", values.json.from_array), ("anchor", anchor)]).json.stringify.json.from_str)
+    if args.length < 3
+      return Err "selection_json requires state, command and row count"
+    visible = if args.length > 3 then args[3].to_str else ""
+    return Ok ((selection.apply_selection_json args[0].to_str args[1].to_str args[2].to_i64 visible).json.from_str)
   if method == "workspace_current_index"
     return Ok session.current.json.from_i64
   if method == "workspace_tab_generation"
@@ -313,6 +390,40 @@ pub def session_query session:Session store:library.LibraryStore method:String a
       return Err "workspace_tab_generation requires a tab key"
     index = session.tabs.tab_index args[0].to_str
     return Ok ((if index >= 0 then session.tabs[index].generation else 1).json.from_i64)
+  if method == "album_groups" or method == "workspace_tab_album_groups"
+    key = if method == "album_groups" then "queue" else (if args.is_empty then "" else args[0].to_str)
+    mut tracks: Array[Track] = []
+    mut visible: Array[i64] = []
+    if key == "queue"
+      tracks = session.tracks
+      visible = session.visible
+    else
+      index = session.tabs.tab_index key
+      if index >= 0
+        tracks = session.tabs[index].tracks
+        mut row: i64 = 0
+        while row < tracks.length
+          visible.push row
+          row += 1
+    if method == "workspace_tab_album_groups" and args.length > 1
+      rows = (json.try_parse args[1].to_str) ?? json.null_val
+      if rows.is_array
+        visible = []
+        for value in rows.items
+          row = value.to_i64
+          if row >= 0 and row < tracks.length
+            visible.push row
+    return Ok ((grouped_rows tracks visible).json.from_str)
+  if method == "workspace_tab_tags_pending"
+    if args.is_empty
+      return Err "workspace_tab_tags_pending requires a tab key"
+    index = session.tabs.tab_index args[0].to_str
+    mut pending: i64 = 0
+    if index >= 0
+      for track in session.tabs[index].tracks
+        if track.title.is_empty
+          pending += 1
+    return Ok pending.json.from_i64
   if method == "shown_total_time"
     mut seconds: i64 = 0
     if session.active == "queue"
@@ -337,6 +448,22 @@ pub def session_query session:Session store:library.LibraryStore method:String a
   Err "Kog service does not expose the query '$method'"
 
 pub def session_command inout session:Session store:library.LibraryStore method:String args:Array[json.Json] -> Result[(), String]
+  if method == "toggle_queue" or method == "toggle_stop_after"
+    if args.is_empty
+      return Err "$method requires a list of visible rows"
+    rows = selection.selected_sources args[0].to_str session.visible
+    if rows.is_empty
+      return Err "Select at least one row in this queue"
+    if method == "toggle_queue"
+      session.queue_marks = selection.toggle_marks rows session.queue_marks
+    else
+      session.stop_marks = selection.toggle_marks rows session.stop_marks
+    session.revision += 1
+    return Ok ()
+  if method == "clear_queue"
+    session.queue_marks = []
+    session.revision += 1
+    return Ok ()
   if method == "filter_playlist"
     if args.is_empty
       return Err "filter_playlist requires a query"
@@ -366,6 +493,8 @@ pub def session_command inout session:Session store:library.LibraryStore method:
     index = session.tabs.tab_index session.active
     if index < 0 or row < 0 or row >= session.tabs[index].tracks.length
       return Err "Track index is outside this workspace tab"
+    session.queue_marks = []
+    session.stop_marks = []
     session.tracks = session.tabs[index].tracks
     session.visible = []
     mut position: i64 = 0
@@ -450,6 +579,8 @@ pub def session_command inout session:Session store:library.LibraryStore method:
       session.tabs[index].selected = []
   elif operation == "clear"
     if session.active == "queue"
+      session.queue_marks = []
+      session.stop_marks = []
       session.tracks = []
       session.visible = []
       session.current = -1
@@ -466,3 +597,44 @@ pub def session_command inout session:Session store:library.LibraryStore method:
     return Err "Kog service does not expose workspace operation '$operation'"
   session.revision += 1
   Ok ()
+
+pub def grouped_rows tracks:Array[Track] vis:Array[i64] -> String
+  mut valid_vis: Array[i64] = []
+  mut albs: Array[String] = []
+  mut aas: Array[String] = []
+  mut arts: Array[String] = []
+  mut cods: Array[String] = []
+  mut durs: Array[i64] = []
+  for idx in vis
+    if idx >= 0 and idx < tracks.length
+      valid_vis.push idx
+      t = tracks[idx]
+      albs.push t.album
+      aas.push ""
+      arts.push t.artist
+      cods.push t.codec
+      durs.push t.duration
+  items = album_groups.group_album_items albs aas arts cods durs
+  mut arr: Array[json.Json] = []
+  for g in items
+    mut row_nums: Array[json.Json] = []
+    mut disp_nums: Array[json.Json] = []
+    for r in g.rows
+      row_nums.push (json.from_i64 r)
+      orig_idx = if r >= 0 and r < valid_vis.length then valid_vis[r] else r
+      disp_nums.push (json.from_i64 (orig_idx + 1))
+    arr.push (json.from_entries [
+      ("key", json.from_str g.key),
+      ("album", json.from_str g.album),
+      ("artist", json.from_str g.artist),
+      ("year", json.from_str ""),
+      ("length", json.from_str (album_groups.length_label g.length_secs)),
+      ("single", json.from_bool (album_groups.album_group_is_single g)),
+      ("rows", json.from_array row_nums),
+      ("numbers", json.from_array disp_nums)
+    ])
+  json.stringify (json.from_array arr)
+
+
+pub def tab_generations tabs:Array[TabData] -> json.Json
+  json.from_entries (tabs.map (fn (tab:TabData) = (tab.key, tab.generation.json.from_i64)))

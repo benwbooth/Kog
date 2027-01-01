@@ -1,0 +1,57 @@
+## Generate native policy expectations and verify the same source in WASM.
+## Node is the upstream WebAssembly platform runner; all cases originate here.
+import env
+import fs
+import json
+import process
+import selection
+
+
+def test_case state:String command:String count:i64 visible:String -> json.Json
+  expected = selection.apply_selection_json state command count visible
+  json.from_entries [
+    ("state", state.json.from_str),
+    ("command", command.json.from_str),
+    ("count", count.json.from_i64),
+    ("visible", visible.json.from_str),
+    ("expected", expected.json.from_str)
+  ]
+
+
+def main -> ()
+  args = env.args
+  if args.length != 3
+    eprint "usage: selection_wasm POLICY_WASM NODE_TEST_RUNNER"
+    process.exit 2
+  directory = (fs.mkdtemp "kog-selection-wasm-") ?? ""
+  if directory.is_empty
+    process.exit 1
+  defer
+    _ = fs.remove_tree directory
+  mut cases: Array[json.Json] = []
+  states = ["{}", "{\"indices\":[],\"anchor\":null}", "{\"indices\":[3,1,3,-1,99],\"anchor\":3}", "invalid"]
+  commands = ["{\"op\":\"clear\"}", "{\"op\":\"all\"}", "{\"op\":\"set\",\"indices\":[4,2,2,-1,99],\"anchor\":4}", "{\"op\":\"unknown\"}", "invalid"]
+  for count in [0, 1, 8, 31]
+    for state in states
+      for visible in ["", "[7,3,1,0]", "[3,3,-1,999]", "invalid"]
+        for command in commands
+          cases.push (test_case state command count visible)
+        for gesture in ["replace", "toggle", "range", "add_range"]
+          for index in [-1, 0, 3, count - 1, count]
+            command = json.stringify (json.from_entries [
+              ("op", "choose".json.from_str),
+              ("index", index.json.from_i64),
+              ("gesture", gesture.json.from_str)
+            ])
+            cases.push (test_case state command count visible)
+  cases.push (test_case "{}" "{\"op\":\"all\"}" 5000 "")
+  fixture = "$directory/cases.json"
+  if (fs.write_text fixture cases.json.from_array.json.stringify).is_err
+    process.exit 1
+  mut command = process.Command.new "node"
+  _ = command.args [args[2], args[1], fixture]
+  result = command.status
+  if let Ok(status) = result
+    if status.success
+      return ()
+  process.exit 1

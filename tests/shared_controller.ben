@@ -1,4 +1,4 @@
-## Pure shared-controller regression tests. Run: ben lang test tests/controller.ben
+## Pure shared-controller regression tests. Run: ben lang test tests/shared_controller.ben
 import controller
 import json
 import library
@@ -75,6 +75,8 @@ test "session queries resolve queue rows by visible source order"
   session = controller.Session
     tracks: [first, second]
     visible: [1, 0]
+    queue_marks: []
+    stop_marks: []
     tabs: []
     active: "queue"
     current: 1
@@ -187,3 +189,96 @@ test "empty saved queues and unknown durations are never replaced by demo songs"
   assert_eq unknown.0[0].duration 0
   assert_eq (controller.track_value unknown.0[0] 1 "length") ""
   sqlite.close store.db
+
+
+test "album tiles use the same shared grouping and original row numbers"
+  first = fixture_track "First" "/isolated/first.wav"
+  second = fixture_track "Second" "/isolated/second.wav"
+  groups = json.parse (controller.grouped_rows [first, second] [1, 0])
+  assert_eq groups.items.length 1
+  group = groups.items[0]
+  assert_eq (group.get "album").to_str "Fixture Album"
+  assert_eq ((group.get "rows").items[0]).to_i64 0
+  assert_eq ((group.get "numbers").items[0]).to_i64 2
+  assert_eq ((group.get "numbers").items[1]).to_i64 1
+  assert_eq (group.get "length").to_str "2 min 2 sec"
+
+
+test "unchanged controller polling does not serialize the populated row snapshot"
+  mut store = memory_store
+  mut service = controller_http.new_service
+  created = controller_http.handle service store "POST" "/api/controller/session" "{}"
+  initial = json.parse created.body
+  key = (initial.get "session").to_str
+  request = json.stringify (json.from_entries [
+    ("session", key.json.from_str),
+    ("revision", initial.get "revision")
+  ])
+  polled = controller_http.handle service store "POST" "/api/controller/snapshot" request
+  assert_eq polled.status 200
+  value = json.parse polled.body
+  assert_eq (value.get "unchanged").is_truthy true
+  assert_eq (value.get "tabRows").is_null true
+  changed = controller_http.handle service store "POST" "/api/controller/command" (json.stringify (json.from_entries [
+    ("session", key.json.from_str),
+    ("method", "filter_playlist".json.from_str),
+    ("args", json.from_array ["query".json.from_str])
+  ]))
+  assert_eq changed.status 200
+  refreshed = controller_http.handle service store "POST" "/api/controller/snapshot" request
+  assert_eq ((json.parse refreshed.body).get "tabRows").is_object true
+  sqlite.close store.db
+
+
+test "initial service getters provide real effects settings, saved backend and format catalog"
+  mut store = memory_store
+  _ = sqlite.exec store.db "INSERT INTO app_state(namespace,key,value) VALUES('preferences','embedding-backend','cpu');"
+  session = controller.new_session store prefs_store.wall_time_ms
+  effects = (controller.session_query session store "effects_state" []) ?? json.null_val
+  assert_eq ((json.parse effects.to_str).get "settings").is_object true
+  backend = (controller.session_query session store "embedding_backend" []) ?? json.null_val
+  assert_eq backend.to_str "cpu"
+  formats = (controller.session_query session store "export_formats" []) ?? json.null_val
+  catalog = json.parse formats.to_str
+  assert_eq catalog.is_array true
+  assert_eq (catalog.items[0].get "id").to_str "wav"
+  sqlite.close store.db
+
+
+test "browser row status uses native playback states and missing files"
+  assert_eq (controller.track_message true "playing" false) "Playing"
+  assert_eq (controller.track_message true "paused" false) "Paused"
+  assert_eq (controller.track_message true "stopped" false) "Current track"
+  assert_eq (controller.track_message false "stopped" true) "File is missing"
+  assert_eq (controller.track_message false "playing" false) ""
+
+
+test "desktop and browser equalizers use the same 31 band expansion"
+  curve = controller.expand_bands [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+  assert_eq curve.length 31
+  assert_eq curve[0] 1.0
+  assert_eq curve[2] 1.0
+  assert_eq curve[3] 2.0
+  assert_eq curve[30] 10.0
+  store = memory_store
+  session = controller.new_session store 0
+  result = controller.session_query session store "equalizer_config" []
+  config = result ?? json.null_val
+  assert_eq (config.get "curves").items.length 5
+  assert_eq (((config.get "curves").items[0]).get "bands").items.length 31
+  sqlite.close store.db
+
+
+import selection
+
+
+test "queue and stop-after marks preserve source identity and order through filtering"
+  chosen = selection.selected_sources "0,2,1,1,invalid,-1,1000" [7, 9, 2]
+  assert_eq chosen [7, 2, 9]
+  assert_eq (selection.mark_state chosen []) "none"
+  assert_eq (selection.mark_state chosen [2]) "mixed"
+  filled = selection.toggle_marks chosen [2, 5]
+  assert_eq filled [2, 5, 7, 9]
+  assert_eq (selection.mark_state chosen filled) "all"
+  assert_eq (selection.toggle_marks chosen filled) [5]
+  assert_eq (selection.mark_state_json "0,1" "[9,4]" "[4,9]") "all"

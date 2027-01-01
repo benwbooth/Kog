@@ -41,9 +41,14 @@ def run binary:String directory:String -> Result[(), String]
   data = "$directory/data"
   (fs.mkdir_p music)?
   (fs.mkdir_p data)?
+  (fs.mkdir_p "$home/.config/kog")?
+  (fs.write_text "$home/.config/kog/music-directory" music)?
   env.set_var "HOME" home
   env.set_var "KOG_DATA_DIR" data
   env.set_var "XDG_CACHE_HOME" "$directory/cache"
+  env.set_var "XDG_CONFIG_HOME" "$directory/config"
+  env.set_var "XDG_DATA_HOME" "$directory/share"
+  env.set_var "XDG_STATE_HOME" "$directory/state"
   wav = "$music/first.wav"
   samples: i64 = 16000
   wav_header = "RIFF" + (little (samples + 36) 4) + "WAVEfmt " + (little 16 4) + (little 1 2) + (little 1 2) + (little 8000 4) + (little 16000 4) + (little 2 2) + (little 16 2) + "data" + (little samples 4)
@@ -121,6 +126,29 @@ def run binary:String directory:String -> Result[(), String]
   gone = request base "POST" "/api/controller/snapshot" (json.from_entries [("session", key_a.json.from_str)])
   if gone.status != 404
     return Err "A closed UI session remained accessible"
+  native_capture = env.get "KOG_NATIVE_CAPTURE" ?? ""
+  if not native_capture.is_empty
+    mut capture = process.Command.new "timeout"
+    _ = capture.args ["60", binary, "--screenshot", native_capture]
+    _ = capture.env "KOG_NO_AUDIO" "1"
+    _ = capture.env "BENUI_HEADLESS" "1"
+    output = capture.output?
+    if not output.status.success or not (fs.path_exists native_capture)
+      return Err "The populated native screenshot failed: ${output.stderr}"
+    mut reloaded = library.open_library
+    queue = library.load_queue_session reloaded 5000 false
+    sqlite.close reloaded.db
+    if queue.0.length != 1 or queue.0[0].title != "Silent fixture"
+      return Err "Native screenshot startup changed the saved populated queue"
+    print "PASS populated native screenshot: $native_capture"
+  browser_probe = env.get "KOG_BROWSER_PROBE" ?? ""
+  if not browser_probe.is_empty
+    mut browser = process.Command.new "timeout"
+    _ = browser.args ["120", "node", browser_probe, base]
+    output = browser.output?
+    print output.stdout
+    if not output.status.success
+      return Err "The shared-QML browser probe failed: ${output.stderr}"
   print "PASS real HTTP controller: populated queue, isolated sessions, filtering, query allowlist, explicit teardown"
   Ok ()
 
@@ -139,6 +167,9 @@ def run_cli binary:String directory:String -> Result[(), String]
     _ = command.env "HOME" home
     _ = command.env "KOG_DATA_DIR" "$location/data"
     _ = command.env "XDG_CACHE_HOME" "$location/cache"
+    _ = command.env "XDG_CONFIG_HOME" "$location/config"
+    _ = command.env "XDG_DATA_HOME" "$location/share"
+    _ = command.env "XDG_STATE_HOME" "$location/state"
     _ = command.env "KOG_NO_AUDIO" "1"
     _ = command.env "DBUS_SESSION_BUS_ADDRESS" ""
     _ = command.stdin 2

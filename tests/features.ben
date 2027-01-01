@@ -1156,11 +1156,27 @@ def run_shared_controller_checks inout tr:TestRunner td:String binary:String -> 
   compiler = (env.get "BEN_COMPILER") ?? "/home/ben/.local/bin/ben"
   result = run_isolated_cmd compiler ["lang", "test", "${REPO_DIR}/tests/shared_controller.ben"] "$td/controller" 120 "" "" ""
   record tr "shared_controller_contract" (result.rc == 0 and result.stdout.contains "0 failed") result.stdout.trim
+  preview = "$td/browser"
+  driver_file = "$REPO_DIR/tests/shared_browser.cjs"
+  browser_enabled = (env.get "KOG_SHARED_BROWSER_TESTS" ?? "") == "1"
+  build_args = if browser_enabled then ["$REPO_DIR/browser/build-shared.py", preview] else ["$REPO_DIR/browser/build-shared.py", preview, "--policy-only"]
+  policy = run_isolated_cmd "python3" build_args "$td/controller-policy" 150 "" "" ""
+  record tr "shared_selection_wasm_package" (policy.rc == 0) policy.stdout.trim
+  if policy.rc == 0
+    driver = "$td/selection-wasm"
+    compiled = run_isolated_cmd compiler ["lang", "build", "${REPO_DIR}/tests/selection_wasm.ben", "-o", driver] "$td/controller-matrix" 120 "" "" ""
+    record tr "shared_selection_native_build" (compiled.rc == 0) compiled.stdout.trim
+    if compiled.rc == 0
+      matrix = run_isolated_cmd driver ["$preview/policy.wasm", "${REPO_DIR}/tests/selection_wasm.test.mjs"] "$td/controller-wasm" 60 "" "" ""
+      record tr "shared_selection_wasm_parity" (matrix.rc == 0 and matrix.stdout.contains "PASS 1601 native/WASM selection cases") matrix.stdout.trim
   probe = "$td/controller-live"
   built = run_isolated_cmd compiler ["lang", "build", "${REPO_DIR}/tests/controller_live.ben", "-o", probe] "$td/controller-build" 120 "" "" ""
   record tr "shared_controller_live_build" (built.rc == 0) built.stdout.trim
   if built.rc == 0
-    live = run_isolated_cmd probe [binary] "$td/controller-live-state" 120 "" "" ""
+    if browser_enabled and policy.rc == 0
+      env.set_var "KOG_WEB_DIR" preview
+      env.set_var "KOG_BROWSER_PROBE" driver_file
+    live = run_isolated_cmd probe [binary] "$td/controller-live-state" 240 "" "" ""
     record tr "shared_controller_live" (live.rc == 0 and live.stdout.contains "PASS all shared controller live checks") live.stdout.trim
 
 def main_run -> i64

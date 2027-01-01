@@ -115,7 +115,8 @@ FocusScope {
             editor.scrollPositions[editor.activeKey] = Qt.point(list.contentX, list.contentY)
             // Missing song info loads from the top of the view on.
             const top = list.indexAt(0, list.contentY + 1)
-            if (top >= 0 && top < editor.rows.length)
+            if (top >= 0 && top < editor.rows.length
+                    && JSON.parse(editor.app.service_capabilities || "{}").metadataHints)
                 editor.app.workspace_tab_first_visible(editor.activeKey, editor.rows[top])
         }
     }

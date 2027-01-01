@@ -24,6 +24,7 @@ import KogMenu
 import KogMenuItem
 import KogMenuSeparator
 import KogPalette
+import KogAppearance
 import LibraryAlbumPage
 import Lyrics
 import MacComboBox
@@ -94,6 +95,7 @@ pub def register_all -> ()
   KogMenu.register
   KogMenuItem.register
   KogMenuSeparator.register
+  KogAppearance.register
   KogPalette.register
   LibraryAlbumPage.register
   Lyrics.register

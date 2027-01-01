@@ -363,41 +363,7 @@ def _track_value_from t:Track row_num:i64 col:String -> String
   controller.track_value t row_num col
 
 def _album_groups_json tracks:Array[Track] vis:Array[i64] -> String
-  mut valid_vis: Array[i64] = []
-  mut albs: Array[String] = []
-  mut aas: Array[String] = []
-  mut arts: Array[String] = []
-  mut cods: Array[String] = []
-  mut durs: Array[i64] = []
-  for idx in vis
-    if idx >= 0 and idx < tracks.length
-      valid_vis.push idx
-      t = tracks[idx]
-      albs.push t.album
-      aas.push ""
-      arts.push t.artist
-      cods.push t.codec
-      durs.push t.duration
-  items = album_groups.group_album_items albs aas arts cods durs
-  mut arr: Array[json.Json] = []
-  for g in items
-    mut row_nums: Array[json.Json] = []
-    mut disp_nums: Array[json.Json] = []
-    for r in g.rows
-      row_nums.push (json.from_i64 r)
-      orig_idx = if r >= 0 and r < valid_vis.length then valid_vis[r] else r
-      disp_nums.push (json.from_i64 (orig_idx + 1))
-    arr.push (json.from_entries [
-      ("key", json.from_str g.key),
-      ("album", json.from_str g.album),
-      ("artist", json.from_str g.artist),
-      ("year", json.from_str ""),
-      ("length", json.from_str (album_groups.length_label g.length_secs)),
-      ("single", json.from_bool (album_groups.album_group_is_single g)),
-      ("rows", json.from_array row_nums),
-      ("numbers", json.from_array disp_nums)
-    ])
-  json.stringify (json.from_array arr)
+  controller.grouped_rows tracks vis
 
 def _zero_audio_levels obj:i64 -> ()
   if G_LAST_LV[0] != 0.0
@@ -610,25 +576,15 @@ def _load_real_playlists store:LibraryStore -> Array[Playlist]
 
 def _init_state obj:i64 -> ()
   store = library.open_library
-  has_custom_data = not (env.get "KOG_DATA_DIR" ?? "").is_empty
-  is_isolated = ((not (env.get "XDG_DATA_HOME" ?? "").is_empty) or (not (env.get "UIPROBE_SCRIPT" ?? "").is_empty)) and (not has_custom_data)
   pls = _load_real_playlists store
-  is_shot = not (env.get "BENUI_SCREENSHOT" ?? "").is_empty
   demo = (env.get "KOG_DEMO" ?? "") == "1"
   mut use_trs: Array[Track] = []
   mut saved_cur: i64 = -1
-  if is_isolated
-    use_trs = []
-  elif is_shot
-    use_trs = library.load_playlist_tracks store "favorites"
-    if use_trs.is_empty and demo
-      use_trs = library.fallback_tracks
-  else
-    qpair = library.load_queue_session store 5000
-    use_trs = qpair.0
-    saved_cur = qpair.1
-    if use_trs.is_empty and demo
-      use_trs = library.fallback_tracks
+  qpair = library.load_queue_session store 5000
+  use_trs = qpair.0
+  saved_cur = qpair.1
+  if use_trs.is_empty and demo
+    use_trs = library.fallback_tracks
   mut ps = player.init_player
   ps.radio_active = (_load_db_pref store "preferences" "radio-enabled" ?? "true") == "true"
   vol_raw = _load_db_pref store "preferences" "output-volume" ?? "0.75"
@@ -640,7 +596,7 @@ def _init_state obj:i64 -> ()
   ps.repeat_mode = rep_raw
   col_layout = _load_db_pref store "preferences" "playlist-column-layout" ?? "index,52.00,1;star,29.00,1;status,38.00,1;title,320.00,1;artist,160.00,1;album,160.00,1;codec,72.00,1;length,64.00,1"
   home_dir = env.get "HOME" ?? "/home/ben"
-  mut dir_path = if is_isolated then "${home_dir}/Music" else store.music_dir
+  mut dir_path = store.music_dir
   mut exp_json = "[]"
   if let Some(sui) = _load_db_pref store "session-ui" "qt:default"
     j = json.parse sui
@@ -1244,11 +1200,9 @@ def ac_track_status_message_at r:ui_js.HostReq -> ui_js.Val
   if _is_stop_after_idx si
     return ui_js.str "Playback will stop after this track"
   if G_STATE[0].current_index == si
-    if G_STATE[0].ps.playing
-      return ui_js.str "Playing"
-    elif G_STATE[0].ps.active_decoder != "idle" or G_STATE[0].ps.position_ms > 0
-      return ui_js.str "Paused"
-    return ui_js.str "Current track"
+    ps = G_STATE[0].ps
+    state = if ps.playing then "playing" else (if ps.active_decoder != "idle" or ps.position_ms > 0 then "paused" else "stopped")
+    return ui_js.str (controller.track_message true state false)
   qpos = _queue_position_of si
   if qpos >= 0
     return ui_js.str "Queued at position ${qpos + 1}"
@@ -2576,11 +2530,7 @@ def _sync_eq_31_to_10 -> ()
 def _sync_eq_10_to_31 -> ()
   if G_STATE.is_empty
     return ()
-  mut i: i64 = 0
-  while i < 31
-    idx10 = math.min_i64 9 (i / 3)
-    G_EQ_BANDS_31.set i (G_STATE[0].ps.eq_bands[idx10] as f64)
-    i += 1
+  G_EQ_BANDS_31 = controller.expand_bands G_STATE[0].ps.eq_bands
 
 def ac_equalizer_band_gain r:ui_js.HostReq -> ui_js.Val
   idx = (ui_js.to_num (ui_js.arg r.args 0)) as i64
@@ -3938,24 +3888,7 @@ def ac_toggle_queue r:ui_js.HostReq -> ui_js.Val
   sels = _selected_source_indices raw
   if sels.is_empty
     return ui_js.Val.Undef
-  mut all_queued = true
-  for si in sels
-    if (_queue_position_of si) < 0
-      all_queued = false
-      break
-  if all_queued
-    mut drop: Dict[i64, bool] = Dict.new
-    for si in sels
-      drop[si] = true
-    mut next_q: Array[i64] = []
-    for q in G_STATE[0].queue_indices
-      if not (drop.contains q)
-        next_q.push q
-    G_STATE[0].queue_indices = next_q
-  else
-    for si in sels
-      if (_queue_position_of si) < 0
-        G_STATE[0].queue_indices.push si
+  G_STATE[0].queue_indices = selection.toggle_marks sels G_STATE[0].queue_indices
   G_STATE[0].playlist_revision += 1
   _sync_controller r.h
   ui_js.Val.Undef
@@ -3972,17 +3905,7 @@ def ac_queue_selection_state r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.str "none"
   sels = _selected_source_indices raw
-  if sels.is_empty
-    return ui_js.str "none"
-  mut hit: i64 = 0
-  for si in sels
-    if (_queue_position_of si) >= 0
-      hit += 1
-  if hit == 0
-    return ui_js.str "none"
-  if hit == sels.length
-    return ui_js.str "all"
-  ui_js.str "mixed"
+  ui_js.str (selection.mark_state sels G_STATE[0].queue_indices)
 
 def ac_toggle_stop_after r:ui_js.HostReq -> ui_js.Val
   raw = ui_js.to_str (ui_js.arg r.args 0)
@@ -3991,24 +3914,7 @@ def ac_toggle_stop_after r:ui_js.HostReq -> ui_js.Val
   sels = _selected_source_indices raw
   if sels.is_empty
     return ui_js.Val.Undef
-  mut all_set = true
-  for si in sels
-    if not (_is_stop_after_idx si)
-      all_set = false
-      break
-  if all_set
-    mut drop: Dict[i64, bool] = Dict.new
-    for si in sels
-      drop[si] = true
-    mut next_s: Array[i64] = []
-    for x in G_STATE[0].stop_after_indices
-      if not (drop.contains x)
-        next_s.push x
-    G_STATE[0].stop_after_indices = next_s
-  else
-    for si in sels
-      if not (_is_stop_after_idx si)
-        G_STATE[0].stop_after_indices.push si
+  G_STATE[0].stop_after_indices = selection.toggle_marks sels G_STATE[0].stop_after_indices
   G_STATE[0].playlist_revision += 1
   _sync_controller r.h
   ui_js.Val.Undef
@@ -4018,17 +3924,7 @@ def ac_stop_after_selection_state r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.str "none"
   sels = _selected_source_indices raw
-  if sels.is_empty
-    return ui_js.str "none"
-  mut hit: i64 = 0
-  for si in sels
-    if _is_stop_after_idx si
-      hit += 1
-  if hit == 0
-    return ui_js.str "none"
-  if hit == sels.length
-    return ui_js.str "all"
-  ui_js.str "mixed"
+  ui_js.str (selection.mark_state sels G_STATE[0].stop_after_indices)
 
 ## ── API Server Control & Connected Devices ──
 
@@ -5572,8 +5468,7 @@ def ft_init obj:i64 -> ()
 def ft_highlighted_name r:ui_js.HostReq -> ui_js.Val
   src = ui_js.to_str (ui_js.arg r.args 0)
   elided = ui_js.to_str (ui_js.arg r.args 2)
-  out = if not elided.is_empty and elided != "undefined" then elided else src
-  ui_js.str out
+  ui_js.str (controller.highlighted_name src elided)
 
 def ft_set_root_path_text r:ui_js.HostReq -> ui_js.Val
   p = _normalize_tree_path (ui_js.to_str (ui_js.arg r.args 0))
@@ -6559,6 +6454,7 @@ pub def register_kog -> ()
   ui_core.native_method "FileTreeModel" "rowCount" ft_row_count
 
   ui_core.register_type "AppController" "QtObject" false [
+    ui_core.prop "service_capabilities" "string" (ui_js.str "{\"nativeSynths\":true,\"coverArtPolling\":true,\"desktopArtwork\":true,\"radioPolling\":true,\"exportFolder\":true,\"exportEffects\":true,\"metadataHints\":true}"),
     ui_core.prop "playlist_count" "int" (ui_js.num 0.0),
     ui_core.prop "playlist_revision" "int" (ui_js.num 0.0),
     ui_core.prop "playlists_revision" "int" (ui_js.num 1.0),

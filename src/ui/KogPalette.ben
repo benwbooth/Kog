@@ -55,95 +55,230 @@ def _q_bind_1 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
 
 def _q_bind_2 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "window")
+  mut _q_t0 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "mode") (ui_js.str "system"))
+    _q_t0 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "window")
+  else
+    _q_t0 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "colors") "window")
+  _q_t0
 
 def _q_bind_3 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "windowText")
+  mut _q_t1 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "mode") (ui_js.str "system"))
+    _q_t1 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "windowText")
+  else
+    _q_t1 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "colors") "windowText")
+  _q_t1
 
 def _q_bind_4 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "base")
+  mut _q_t2 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "mode") (ui_js.str "system"))
+    _q_t2 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "base")
+  else
+    _q_t2 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "colors") "base")
+  _q_t2
 
 def _q_bind_5 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "alternateBase")
+  mut _q_t3 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "mode") (ui_js.str "system"))
+    _q_t3 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "alternateBase")
+  else
+    _q_t3 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "colors") "alternateBase")
+  _q_t3
 
 def _q_bind_6 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "text")
+  mut _q_t4 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "mode") (ui_js.str "system"))
+    _q_t4 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "text")
+  else
+    _q_t4 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "colors") "text")
+  _q_t4
 
 def _q_bind_7 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "button")
+  mut _q_t5 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "mode") (ui_js.str "system"))
+    _q_t5 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "button")
+  else
+    _q_t5 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "colors") "button")
+  _q_t5
 
 def _q_bind_8 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "buttonText")
+  mut _q_t6 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "mode") (ui_js.str "system"))
+    _q_t6 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "buttonText")
+  else
+    _q_t6 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "colors") "buttonText")
+  _q_t6
 
 def _q_bind_9 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "light")
+  mut _q_t7 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "mode") (ui_js.str "system"))
+    _q_t7 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "light")
+  else
+    _q_t7 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "colors") "light")
+  _q_t7
 
 def _q_bind_10 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "midlight")
+  mut _q_t8 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "mode") (ui_js.str "system"))
+    _q_t8 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "midlight")
+  else
+    _q_t8 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "colors") "midlight")
+  _q_t8
 
 def _q_bind_11 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "mid")
+  mut _q_t9 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "mode") (ui_js.str "system"))
+    _q_t9 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "mid")
+  else
+    _q_t9 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "colors") "mid")
+  _q_t9
 
 def _q_bind_12 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "dark")
+  mut _q_t10 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "mode") (ui_js.str "system"))
+    _q_t10 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "dark")
+  else
+    _q_t10 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "colors") "dark")
+  _q_t10
 
 def _q_bind_13 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "shadow")
+  mut _q_t11 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "mode") (ui_js.str "system"))
+    _q_t11 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "shadow")
+  else
+    _q_t11 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "colors") "shadow")
+  _q_t11
 
 def _q_bind_14 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "highlight")
+  mut _q_t12 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "mode") (ui_js.str "system"))
+    _q_t12 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "highlight")
+  else
+    _q_t12 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "colors") "highlight")
+  _q_t12
 
 def _q_bind_15 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "highlightedText")
+  mut _q_t13 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "mode") (ui_js.str "system"))
+    _q_t13 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "highlightedText")
+  else
+    _q_t13 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "colors") "highlightedText")
+  _q_t13
 
 def _q_bind_16 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "accent")
+  mut _q_t14 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "mode") (ui_js.str "system"))
+    _q_t14 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "accent")
+  else
+    _q_t14 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "colors") "accent")
+  _q_t14
 
 def _q_bind_17 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "accent")
+  mut _q_t15 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "mode") (ui_js.str "system"))
+    _q_t15 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "accent")
+  else
+    _q_t15 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "colors") "accent")
+  _q_t15
 
 def _q_bind_18 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "button")
+  mut _q_t16 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "mode") (ui_js.str "system"))
+    _q_t16 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "button")
+  else
+    _q_t16 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "colors") "button")
+  _q_t16
 
 def _q_bind_19 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "text")
+  mut _q_t17 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "mode") (ui_js.str "system"))
+    _q_t17 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "text")
+  else
+    _q_t17 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "colors") "text")
+  _q_t17
 
 def _q_bind_20 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "placeholderText")
+  mut _q_t18 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "mode") (ui_js.str "system"))
+    _q_t18 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sys") "placeholderText")
+  else
+    _q_t18 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "colors") "placeholderText")
+  _q_t18
 
 def _q_bind_21 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "disabledColors") "windowText")
+  mut _q_t19 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "mode") (ui_js.str "system"))
+    _q_t19 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "disabledColors") "windowText")
+  else
+    mut _q_t20 = ui_js.Val.Undef
+    if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "dark")
+      _q_t20 = (ui_js.str "#636a80")
+    else
+      _q_t20 = (ui_js.str "#8a90a3")
+    _q_t19 = _q_t20
+  _q_t19
 
 def _q_bind_22 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "disabledColors") "text")
+  mut _q_t21 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "mode") (ui_js.str "system"))
+    _q_t21 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "disabledColors") "text")
+  else
+    mut _q_t22 = ui_js.Val.Undef
+    if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "dark")
+      _q_t22 = (ui_js.str "#636a80")
+    else
+      _q_t22 = (ui_js.str "#8a90a3")
+    _q_t21 = _q_t22
+  _q_t21
 
 def _q_bind_23 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "disabledColors") "buttonText")
+  mut _q_t23 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "mode") (ui_js.str "system"))
+    _q_t23 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "disabledColors") "buttonText")
+  else
+    mut _q_t24 = ui_js.Val.Undef
+    if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "dark")
+      _q_t24 = (ui_js.str "#636a80")
+    else
+      _q_t24 = (ui_js.str "#8a90a3")
+    _q_t23 = _q_t24
+  _q_t23
 
 def _q_bind_24 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "disabledColors") "highlight")
+  mut _q_t25 = ui_js.Val.Undef
+  if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "mode") (ui_js.str "system"))
+    _q_t25 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "disabledColors") "highlight")
+  else
+    mut _q_t26 = ui_js.Val.Undef
+    if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "KogAppearance") "dark")
+      _q_t26 = (ui_js.str "#1e2230")
+    else
+      _q_t26 = (ui_js.str "#d6d8e4")
+    _q_t25 = _q_t26
+  _q_t25
 
 def build_KogPalette _q_req:ui_core.BuildReq -> i64
   _q_ctx = ui_core.ctx_new _q_req.ctx

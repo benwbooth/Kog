@@ -26,7 +26,7 @@ Item {
     property rect area: Qt.rect(0, 0, 0, 0)
     property rect backArea: Qt.rect(0, 0, 0, 0)
     function aim() {
-        if (!behind) return
+        if (!behind || !vibrancy) return
         const p = bg.mapToItem(behind, 0, 0)
         area = Qt.rect(p.x, p.y, bg.width, bg.height)
         if (behindBack) {

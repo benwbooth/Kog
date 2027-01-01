@@ -1418,7 +1418,7 @@ ApplicationWindow {
         root.requestTreeExpandRestore()
         // Warm the selected synth backend in the background so the first
         // MIDI track starts immediately instead of booting an emulator.
-        appController.prewarm_synths()
+        if (root.serviceCapabilities.nativeSynths) appController.prewarm_synths()
         // The server switch is persistent: if it is switched on, serve with the
         // app rather than waiting for someone to visit Preferences.
         try {
@@ -1438,9 +1438,9 @@ ApplicationWindow {
         onTriggered: {
             appController.poll_workspace()
             appController.poll_playback()
-            appController.poll_cover_art()
-            appController.poll_desktop_art()
-            appController.poll_radio()
+            if (root.serviceCapabilities.coverArtPolling) appController.poll_cover_art()
+            if (root.serviceCapabilities.desktopArtwork) appController.poll_desktop_art()
+            if (root.serviceCapabilities.radioPolling) appController.poll_radio()
             if (root.notificationSerialSeen !== appController.notification_serial) {
                 root.notificationSerialSeen = appController.notification_serial
                 nowPlayingPopup.present()
@@ -5314,4 +5314,7 @@ ApplicationWindow {
         cursorShape: Qt.SizeFDiagCursor
     }
 
+    // Native background workers are platform services, separate from the
+    // shared views. Browser adapters advertise only services they implement.
+    readonly property var serviceCapabilities: JSON.parse(appController.service_capabilities || "{}")
 }

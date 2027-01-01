@@ -1,0 +1,32 @@
+## Narrow byte ABI for pure desktop policy compiled unchanged to WebAssembly.
+## The host owns the call's input/output and releases its allocation arena
+## after return. No controller or library state is kept in this module.
+import selection
+
+extern "C" def browser_input_length part:i64 -> i64
+extern "C" def browser_input_byte part:i64 index:i64 -> i64
+extern "C" def browser_output_byte value:i64 -> ()
+
+
+def input part:i64 -> String
+  mut pieces: Array[String] = []
+  length = browser_input_length part
+  mut index: i64 = 0
+  while index < length
+    pieces.push (str_from_byte (browser_input_byte part index))
+    index += 1
+  pieces.join ""
+
+
+def emit_result result:String -> ()
+  mut index: i64 = 0
+  while index < result.length
+    browser_output_byte (str_byte_at result index)
+    index += 1
+
+pub def apply_selection count:i64 -> ()
+  emit_result (selection.apply_selection_json (input 0) (input 1) count (input 2))
+
+
+pub def mark_state -> ()
+  emit_result (selection.mark_state_json (input 0) (input 1) (input 2))
