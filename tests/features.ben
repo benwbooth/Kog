@@ -409,7 +409,9 @@ pub def run_cli_checks inout tr:TestRunner binary:String td:String -> ()
 
   web_idx = "${REPO_DIR}/out/web/index.html"
   web_html = (fs.read_text web_idx) ?? ""
-  web_ok = (path.new web_idx).is_file and (web_html.contains "/api/playlists") and (web_html.contains "/api/discover")
+  native_web = (fs.read_text "$REPO_DIR/out/web/native.mjs") ?? ""
+  server_source = (fs.read_text "$REPO_DIR/src/server.ben") ?? ""
+  web_ok = (path.new web_idx).is_file and (web_html.contains "./entry.mjs") and (native_web.contains "/api/controller/session") and (native_web.contains "/api/playlists") and (server_source.contains "/api/discover") and (path.new "$REPO_DIR/out/web/policy.wasm").is_file and (path.new "$REPO_DIR/out/web/components.json").is_file
   record tr "web_dist_bundle" web_ok "index.html=${web_html.length}B"
 
 pub def run_gui_checks inout tr:TestRunner binary:String td:String -> ()
@@ -1159,7 +1161,7 @@ pub def run_shared_controller_checks inout tr:TestRunner td:String binary:String
   preview = "$td/browser"
   driver_file = "$REPO_DIR/tests/shared_browser.cjs"
   browser_enabled = (env.get "KOG_SHARED_BROWSER_TESTS" ?? "") == "1"
-  build_args = if browser_enabled then ["$REPO_DIR/browser/build-shared.py", preview] else ["$REPO_DIR/browser/build-shared.py", preview, "--policy-only"]
+  build_args = if browser_enabled then ["$REPO_DIR/browser/build.py", preview] else ["$REPO_DIR/browser/build.py", preview, "--policy-only"]
   policy = run_isolated_cmd "python3" build_args "$td/controller-policy" 150 "" "" ""
   record tr "shared_selection_wasm_package" (policy.rc == 0) policy.stdout.trim
   if policy.rc == 0
