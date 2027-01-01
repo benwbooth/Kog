@@ -16,7 +16,7 @@ import string
 import sync
 
 
-def little value:i64 bytes:i64 -> String
+pub def little value:i64 bytes:i64 -> String
   mut out = ""
   mut remaining = value
   mut index: i64 = 0
@@ -27,7 +27,7 @@ def little value:i64 bytes:i64 -> String
   out
 
 
-def request base:String method:String path:String value:json.Json -> http.HttpResponse
+pub def request base:String method:String path:String value:json.Json -> http.HttpResponse
   mut options = http_client.default_options 2000
   options.connect_timeout_ms = 500
   options.http_status_as_error = false
@@ -35,7 +35,7 @@ def request base:String method:String path:String value:json.Json -> http.HttpRe
   http_client.request_with_options method "$base$path" body ["Content-Type: application/json"] options
 
 
-def run binary:String directory:String -> Result[(), String]
+pub def run binary:String directory:String -> Result[(), String]
   home = "$directory/home"
   music = "$home/Music"
   data = "$directory/data"
@@ -141,6 +141,25 @@ def run binary:String directory:String -> Result[(), String]
     if queue.0.length != 1 or queue.0[0].title != "Silent fixture"
       return Err "Native screenshot startup changed the saved populated queue"
     print "PASS populated native screenshot: $native_capture"
+  if (env.get "KOG_LARGE_LIBRARY" ?? "") == "1"
+    mut queue: Array[json.Json] = []
+    mut metadata: Array[json.Json] = []
+    mut row: i64 = 0
+    while row < 512
+      path = "$music/Recording $row.wav"
+      (fs.write_bytes path (libc.string_to_bytes content))?
+      row_title = if row == 0 then "Silent fixture" else "Recording $row · " + (string.repeat "Long label — 台北 – Reykjavík " 4)
+      queue.push (json.from_entries [("path", path.json.from_str)])
+      metadata.push (json.from_entries [("title", row_title.json.from_str), ("artist", "Fixture artist $row".json.from_str), ("album", "Fixture album".json.from_str), ("codec", "WAV".json.from_str), ("duration", 1.json.from_i64)])
+      row += 1
+    large = json.from_entries [("current", 0.json.from_i64), ("queue", queue.json.from_array), ("metadata", metadata.json.from_array)]
+    session_text = large.json.stringify.replace "'" "''"
+    mut populated = library.open_library
+    _ = sqlite.exec populated.db "UPDATE app_state SET value='$session_text' WHERE namespace='sessions' AND key='qt:default';"
+    restored = library.load_queue_session populated 5000 false
+    sqlite.close populated.db
+    if restored.0.length != 512 or not (restored.0[511].title.starts_with "Recording 511")
+      return Err "Could not restore the 512-track isolated library"
   browser_probe = env.get "KOG_BROWSER_PROBE" ?? ""
   if not browser_probe.is_empty
     mut browser = process.Command.new "timeout"
@@ -153,7 +172,7 @@ def run binary:String directory:String -> Result[(), String]
   Ok ()
 
 
-def run_cli binary:String directory:String -> Result[(), String]
+pub def run_cli binary:String directory:String -> Result[(), String]
   for flag in ["--test-dispatch", "--test-tui", "--test-server"]
     location = "$directory/${flag[2:]}"
     home = "$location/home"

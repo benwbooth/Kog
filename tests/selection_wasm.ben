@@ -7,7 +7,7 @@ import process
 import selection
 
 
-def test_case state:String command:String count:i64 visible:String -> json.Json
+pub def test_case state:String command:String count:i64 visible:String -> json.Json
   expected = selection.apply_selection_json state command count visible
   json.from_entries [
     ("state", state.json.from_str),

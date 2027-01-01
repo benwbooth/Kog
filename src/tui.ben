@@ -34,7 +34,7 @@ import app_state
 from app_state import AppState
 from library import Playlist
 
-def is_tty -> bool
+pub def is_tty -> bool
   mut ok_in = false
   mut ok_out = false
   unsafe
@@ -45,7 +45,7 @@ def is_tty -> bool
       ok_out = (ffi.call1 fn_it 1) != 0
   ok_in and ok_out
 
-def _term_size -> Array[i64]
+pub def _term_size -> Array[i64]
   mut cols: i64 = 104
   mut rows: i64 = 24
   unsafe
@@ -71,7 +71,7 @@ def _term_size -> Array[i64]
         ffi.free ws
   [cols, rows]
 
-def _write_stdout txt:String -> ()
+pub def _write_stdout txt:String -> ()
   unsafe
     libc = ffi.dlopen ""
     fn_write = ffi.dlsym libc "write"
@@ -84,7 +84,7 @@ def _write_stdout txt:String -> ()
           break
         offset += n
 
-def render_tui_frame st:AppState -> String
+pub def render_tui_frame st:AppState -> String
   if st.active_tab == "inspector"
     mut view = st.edit.inspector
     view.mode = 3
@@ -92,7 +92,7 @@ def render_tui_frame st:AppState -> String
   mut hits: Array[Hit] = []
   tui_view.render st hits
 
-def _dump_headless_frames inout st:AppState store:LibraryStore -> ()
+pub def _dump_headless_frames inout st:AppState store:LibraryStore -> ()
   tabs = ["home", "queue", "equalizer", "inspector"]
   for tb in tabs
     tree = app_state.build_tree st
@@ -112,7 +112,7 @@ def _dump_headless_frames inout st:AppState store:LibraryStore -> ()
   print "=== TUI MENU (bytes=${mframe.length}) ==="
   print mframe
 
-def _tui_mpris_config -> mpris.MprisConfig
+pub def _tui_mpris_config -> mpris.MprisConfig
   mpris.MprisConfig
     bus_name_suffix: "kog"
     identity: "Kog"
@@ -138,7 +138,7 @@ def _tui_mpris_config -> mpris.MprisConfig
     can_open_uri: false
     wake_ui: false
 
-def _tui_mpris_snapshot st:AppState -> mpris.MprisSnapshot
+pub def _tui_mpris_snapshot st:AppState -> mpris.MprisSnapshot
   has_cur = st.has_current
   pb_status = if st.ps.playing then "Playing" else (if has_cur and (st.ps.active_decoder != "idle" or st.ps.position_ms > 0) then "Paused" else "Stopped")
   rep_low = st.ps.repeat_mode.trim.to_ascii_lower
@@ -203,14 +203,14 @@ def _tui_mpris_snapshot st:AppState -> mpris.MprisSnapshot
     can_seek: can_seek
     can_control: true
 
-def _tui_mpris_key st:AppState -> String
+pub def _tui_mpris_key st:AppState -> String
   cur_id = if st.has_current then st.current_track.id else ""
   "${st.ps.playing}|${st.ps.active_decoder}|${st.ps.repeat_mode}|${st.ps.shuffle_mode}|${st.ps.volume_pct}|${st.ps.muted}|${cur_id}|${st.tracks.length}"
 
-def reveal top:i64 idx:i64 page:i64 -> i64
+pub def reveal top:i64 idx:i64 page:i64 -> i64
   math.max_i64 0 (math.min_i64 idx (math.max_i64 top (idx - page + 1)))
 
-def move_cursor inout st:AppState delta:i64 -> ()
+pub def move_cursor inout st:AppState delta:i64 -> ()
   page = tui_view.table_page st
   if st.tui_folder_mode
     st.tui_sel_dir = math.max_i64 0 (math.min_i64 (st.dir_entries.length - 1) (st.tui_sel_dir + delta))
@@ -220,7 +220,7 @@ def move_cursor inout st:AppState delta:i64 -> ()
     st.selected_track_idx = math.max_i64 0 (math.min_i64 (tracks.length - 1) (st.selected_track_idx + delta))
     st.scroll_y = reveal st.scroll_y st.selected_track_idx page
 
-def backspace query:String -> String
+pub def backspace query:String -> String
   mut i: i64 = 0
   mut last: i64 = 0
   while i < query.length
@@ -229,7 +229,7 @@ def backspace query:String -> String
     i += d[1]
   string.substr query 0 last
 
-def edit_search inout st:AppState key:KeyCode -> ()
+pub def edit_search inout st:AppState key:KeyCode -> ()
   files = st.focus_input == "input:file_search"
   mut query = if files then st.file_search else st.playlist_search
   match key
@@ -255,7 +255,7 @@ def edit_search inout st:AppState key:KeyCode -> ()
     st.selected_track_idx = 0
     st.scroll_y = 0
 
-def wheel inout st:AppState x:i64 y:i64 delta:i64 -> ()
+pub def wheel inout st:AppState x:i64 y:i64 delta:i64 -> ()
   rows = st.tui_rows
   split = tui_view.list_header st
   if y == 1 and x >= (tui_view.side_width st)
@@ -280,7 +280,7 @@ def wheel inout st:AppState x:i64 y:i64 delta:i64 -> ()
         return ()
     st.scroll_y = tui_view.clamp_top (st.scroll_y + delta) count page
 
-def activate inout st:AppState store:LibraryStore tree:UiTree action:String -> ()
+pub def activate inout st:AppState store:LibraryStore tree:UiTree action:String -> ()
   st.focus_input = ""
   if action == "input:file_search"
     st.edit.pane = "files"
@@ -324,7 +324,7 @@ def activate inout st:AppState store:LibraryStore tree:UiTree action:String -> (
     if not st.show_menu and st.active_tab == "queue"
       move_cursor st 0
 
-def column_move inout st:AppState col:i64 target:i64 -> ()
+pub def column_move inout st:AppState col:i64 target:i64 -> ()
   mut idx: i64 = 0
   for id in st.edit.column_order
     if id == col
@@ -340,7 +340,7 @@ def column_move inout st:AppState col:i64 target:i64 -> ()
     idx += delta
   st.edit.column_order.set idx col
 
-def context inout st:AppState act:String x:i64 y:i64 -> ()
+pub def context inout st:AppState act:String x:i64 y:i64 -> ()
   mut page = "Playlist"
   st.edit.target = act
   if act.starts_with "track:"
@@ -368,7 +368,7 @@ def context inout st:AppState act:String x:i64 y:i64 -> ()
     page = "Playback"
   tui_menu.open_page st page x y act
 
-def prompt_done inout st:AppState store:LibraryStore -> ()
+pub def prompt_done inout st:AppState store:LibraryStore -> ()
   prompt = st.edit.prompt
   value = st.edit.value.trim
   st.edit.prompt = ""
@@ -429,7 +429,7 @@ def prompt_done inout st:AppState store:LibraryStore -> ()
   else
     tui_edit.save st store value (prompt == "Save Selection As")
 
-def confirm inout st:AppState store:LibraryStore index:i64 -> bool
+pub def confirm inout st:AppState store:LibraryStore index:i64 -> bool
   target = st.edit.confirm
   st.edit.confirm = ""
   if target == "exit"
@@ -445,7 +445,7 @@ def confirm inout st:AppState store:LibraryStore index:i64 -> bool
   tui_edit.close_tab st store target
   false
 
-def command inout st:AppState store:LibraryStore tree:UiTree act:String -> bool
+pub def command inout st:AppState store:LibraryStore tree:UiTree act:String -> bool
   if act.is_empty or act == "close"
     return false
   if act == "quit"
@@ -644,7 +644,7 @@ def command inout st:AppState store:LibraryStore tree:UiTree act:String -> bool
     activate st store tree act
   false
 
-def slider inout st:AppState hit:Hit x:i64 y:i64 start:bool=false -> ()
+pub def slider inout st:AppState hit:Hit x:i64 y:i64 start:bool=false -> ()
   span = math.max_i64 1 (hit.w - 1)
   pos = math.max_i64 0 (math.min_i64 span (x - hit.x))
   if hit.action == "divider"
@@ -675,7 +675,7 @@ def slider inout st:AppState hit:Hit x:i64 y:i64 start:bool=false -> ()
     limit = math.max_i64 0 ((app_state._filtered_tracks st).length - page)
     st.scroll_y = math.max_i64 0 (math.min_i64 limit (((y - 3) * limit) / (page - 1)))
 
-def run_tui -> i64
+pub def run_tui -> i64
   dump_mode = not (env.get "KOG_TUI_DUMP" ?? "").is_empty
   if not dump_mode and not is_tty
     print "kog: --tui requires a terminal on stdin and stdout"

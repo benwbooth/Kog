@@ -3,15 +3,15 @@ import ui_core
 import ui_items
 import ui_js
 
-def _q_env_root -> Arc[ui_js.JsObj]
+pub def _q_env_root -> Arc[ui_js.JsObj]
   ui_js.new_obj
 
-def _q_env_new _q_p:Arc[ui_js.JsObj] -> Arc[ui_js.JsObj]
+pub def _q_env_new _q_p:Arc[ui_js.JsObj] -> Arc[ui_js.JsObj]
   _q_e = ui_js.new_obj
   ui_js.obj_put _q_e "@p" (ui_js.Val.Obj _q_p)
   _q_e
 
-def _q_env_get _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String -> ui_js.Val
+pub def _q_env_get _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String -> ui_js.Val
   mut _q_cur = _q_env
   while true
     if _q_cur.vals.contains _q_k
@@ -22,7 +22,7 @@ def _q_env_get _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String -> ui
       break
   ui_core.lookup _q_ctx _q_scope _q_k
 
-def _q_env_set _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_v:ui_js.Val -> ui_js.Val
+pub def _q_env_set _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_v:ui_js.Val -> ui_js.Val
   mut _q_cur = _q_env
   while true
     if _q_cur.vals.contains _q_k
@@ -34,7 +34,7 @@ def _q_env_set _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_v:
       break
   ui_core.lookup_assign _q_ctx _q_scope _q_k _q_v
 
-def _q_env_call _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_args:Array[ui_js.Val] -> ui_js.Val
+pub def _q_env_call _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_args:Array[ui_js.Val] -> ui_js.Val
   mut _q_cur = _q_env
   while true
     if _q_cur.vals.contains _q_k
@@ -45,7 +45,7 @@ def _q_env_call _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_a
       break
   ui_core.lookup_call _q_ctx _q_scope _q_k _q_args
 
-def _q_comp_0 _q_req:ui_core.BuildReq -> i64
+pub def _q_comp_0 _q_req:ui_core.BuildReq -> i64
   _q_ctx = ui_core.ctx_new _q_req.ctx
   _q_o1 = ui_core.create "Item" _q_ctx _q_req.parent
   ui_core.set_ctx_root _q_ctx _q_o1
@@ -57,7 +57,7 @@ def _q_comp_0 _q_req:ui_core.BuildReq -> i64
   ui_core.defer_bindings_end
   _q_o1
 
-def build_PaneSplitView _q_req:ui_core.BuildReq -> i64
+pub def build_PaneSplitView _q_req:ui_core.BuildReq -> i64
   _q_ctx = ui_core.ctx_new _q_req.ctx
   _q_o0 = ui_core.begin_root "PaneSplitView" "SplitView" _q_req
   ui_core.set_ctx_root _q_ctx _q_o0

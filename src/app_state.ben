@@ -15,68 +15,68 @@ from theme import KogTheme
 from library import Track, Playlist, AlbumGroup, DirEntry
 from player import PlayerState
 
-struct AppState
-  win_w: i64
-  win_h: i64
-  scroll_y: i64
-  sidebar_scroll_y: i64
-  theme_mode: String
-  sidebar_visible: bool
-  files_expanded: bool
-  playlists_expanded: bool
-  mini_mode: bool
-  active_tab: String
-  active_playlist_key: String
-  active_playlist_name: String
-  view_mode: String
-  sort_field: String
-  sort_asc: bool
-  show_menu: bool
-  show_sort_menu: bool
-  modal: String
-  modal_input: String
-  focus_input: String
-  playlist_search: String
-  file_search: String
-  current_dir: String
-  expanded_dirs: Array[String]
-  dir_entries: Array[DirEntry]
-  playlists: Array[Playlist]
-  tracks: Array[Track]
-  albums: Array[AlbumGroup]
-  home_data: json.Json
-  selected_album_idx: i64
-  opened_album_idx: i64
-  selected_track_idx: i64
-  current_track: Track
-  has_current: bool
-  ps: PlayerState
-  insp_mode: String
-  toast_msg: String
-  render_target: String = "gui"
-  tui_folder_mode: bool = false
-  tui_sel_pl: i64 = 0
-  tui_list_top: i64 = 0
-  tui_sel_dir: i64 = 0
-  edit: Editor = Editor {}
-  tui_width: i64 = 0
-  tui_scan: bool = false
-  tui_filter: bool = false
-  tui_matches: Array[Track] = []
-  tui_indices: Array[i64] = []
-  tui_cols: i64 = 104
-  tui_rows: i64 = 24
+pub struct AppState
+  pub win_w: i64
+  pub win_h: i64
+  pub scroll_y: i64
+  pub sidebar_scroll_y: i64
+  pub theme_mode: String
+  pub sidebar_visible: bool
+  pub files_expanded: bool
+  pub playlists_expanded: bool
+  pub mini_mode: bool
+  pub active_tab: String
+  pub active_playlist_key: String
+  pub active_playlist_name: String
+  pub view_mode: String
+  pub sort_field: String
+  pub sort_asc: bool
+  pub show_menu: bool
+  pub show_sort_menu: bool
+  pub modal: String
+  pub modal_input: String
+  pub focus_input: String
+  pub playlist_search: String
+  pub file_search: String
+  pub current_dir: String
+  pub expanded_dirs: Array[String]
+  pub dir_entries: Array[DirEntry]
+  pub playlists: Array[Playlist]
+  pub tracks: Array[Track]
+  pub albums: Array[AlbumGroup]
+  pub home_data: json.Json
+  pub selected_album_idx: i64
+  pub opened_album_idx: i64
+  pub selected_track_idx: i64
+  pub current_track: Track
+  pub has_current: bool
+  pub ps: PlayerState
+  pub insp_mode: String
+  pub toast_msg: String
+  pub render_target: String = "gui"
+  pub tui_folder_mode: bool = false
+  pub tui_sel_pl: i64 = 0
+  pub tui_list_top: i64 = 0
+  pub tui_sel_dir: i64 = 0
+  pub edit: Editor = Editor {}
+  pub tui_width: i64 = 0
+  pub tui_scan: bool = false
+  pub tui_filter: bool = false
+  pub tui_matches: Array[Track] = []
+  pub tui_indices: Array[i64] = []
+  pub tui_cols: i64 = 104
+  pub tui_rows: i64 = 24
 
-def _url_safe_seed seed:String -> String
+pub def _url_safe_seed seed:String -> String
   s1 = seed.replace " " "%20"
   s2 = s1.replace "/" "_"
   s3 = s2.replace "?" "_"
   s3.replace "#" "_"
 
-def matches_track t:Track q:String -> bool
+pub def matches_track t:Track q:String -> bool
   t.title.to_ascii_lower.contains q or t.artist.to_ascii_lower.contains q or t.album.to_ascii_lower.contains q or t.codec.to_ascii_lower.contains q or t.path.to_ascii_lower.contains q
 
-def _filtered_tracks st:AppState -> Array[Track]
+pub def _filtered_tracks st:AppState -> Array[Track]
   q = st.playlist_search.trim.to_ascii_lower
   if q.is_empty
     return st.tracks
@@ -88,7 +88,7 @@ def _filtered_tracks st:AppState -> Array[Track]
       res.push t
   res
 
-def _default_home_json -> json.Json
+pub def _default_home_json -> json.Json
   json.from_entries [
     ("sections", json.from_array [
       json.from_entries [
@@ -103,7 +103,7 @@ def _default_home_json -> json.Json
     ])
   ]
 
-def _tracks_to_json st:AppState vis:Array[Track] cap:i64 -> json.Json
+pub def _tracks_to_json st:AppState vis:Array[Track] cap:i64 -> json.Json
   mut arr: Array[json.Json] = []
   mut i: i64 = 0
   for t in vis
@@ -126,7 +126,7 @@ def _tracks_to_json st:AppState vis:Array[Track] cap:i64 -> json.Json
     i += 1
   json.from_array arr
 
-def _groups_to_json st:AppState vis:Array[Track] -> json.Json
+pub def _groups_to_json st:AppState vis:Array[Track] -> json.Json
   albs = library.group_albums vis
   mut arr: Array[json.Json] = []
   mut gi: i64 = 0
@@ -175,7 +175,7 @@ def _groups_to_json st:AppState vis:Array[Track] -> json.Json
     gi += 1
   json.from_array arr
 
-def _playlists_to_json st:AppState -> json.Json
+pub def _playlists_to_json st:AppState -> json.Json
   mut arr: Array[json.Json] = []
   for p in st.playlists
     arr.push (json.from_entries [
@@ -186,7 +186,7 @@ def _playlists_to_json st:AppState -> json.Json
     ])
   json.from_array arr
 
-def _dirs_to_json st:AppState -> json.Json
+pub def _dirs_to_json st:AppState -> json.Json
   mut arr: Array[json.Json] = []
   mut i: i64 = 0
   for d in st.dir_entries
@@ -201,7 +201,7 @@ def _dirs_to_json st:AppState -> json.Json
     i += 1
   json.from_array arr
 
-def _channels_to_json st:AppState rt:Track -> json.Json
+pub def _channels_to_json st:AppState rt:Track -> json.Json
   chs = player.snapshot_channels st.ps rt
   mut arr: Array[json.Json] = []
   mut ci: i64 = 0
@@ -218,7 +218,7 @@ def _channels_to_json st:AppState rt:Track -> json.Json
     ci += 1
   json.from_array arr
 
-def build_tree_into inout tree:UiTree st:AppState -> ()
+pub def build_tree_into inout tree:UiTree st:AppState -> ()
   dark = st.theme_mode != "light"
   th = if dark then theme.dark_theme else theme.light_theme
   vis = _filtered_tracks st
@@ -301,14 +301,14 @@ def build_tree_into inout tree:UiTree st:AppState -> ()
   root_el = ui.Column spacing=4 children=[hdr, bdy, ftr]
   ui.build_into tree root_el ui.breeze_theme st.win_w st.win_h
 
-def build_tree st:AppState -> UiTree
+pub def build_tree st:AppState -> UiTree
   mut tree = ui.ui_tree_new_pooled ui.breeze_theme
   build_tree_into tree st
   tree
 
 ## ── Post-Render Custom Vector / SVG / Cover / Slider / EQ / Piano Overlay Pass ─
 
-def _draw_playlist_badge c:i64 n:UiNode key:String dark:bool -> ()
+pub def _draw_playlist_badge c:i64 n:UiNode key:String dark:bool -> ()
   r = n.rect
   if key == "favorites"
     _ = icons.draw_svg c "star-filled" r.x r.y r.w (ui.rgb 77 159 255) false
@@ -319,7 +319,7 @@ def _draw_playlist_badge c:i64 n:UiNode key:String dark:bool -> ()
     col = if dark then (ui.rgb 200 206 218) else (ui.rgb 70 78 96)
     _ = icons.draw_svg c nm r.x r.y r.w col false
 
-def _draw_icon_node c:i64 n:UiNode st:AppState hovered:String th:KogTheme -> ()
+pub def _draw_icon_node c:i64 n:UiNode st:AppState hovered:String th:KogTheme -> ()
   r = n.rect
   rest = n.action[4:]
   parts = rest.split ":"
@@ -352,7 +352,7 @@ def _draw_icon_node c:i64 n:UiNode st:AppState hovered:String th:KogTheme -> ()
   iy = r.y + (r.h - isz) / 2
   _ = icons.draw_svg c iname ix iy isz ic_col false
 
-def render_with_overlays c:i64 tree:UiTree st:AppState hovered:String -> ()
+pub def render_with_overlays c:i64 tree:UiTree st:AppState hovered:String -> ()
   ui.render_tree_hovered c tree hovered
   th = theme.theme_for_mode st.theme_mode
   dark = st.theme_mode != "light"

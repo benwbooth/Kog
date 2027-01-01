@@ -13,7 +13,7 @@ from crossterm import KeyCode
 from json import Json
 from tui_view import paint, cell
 
-def show inout v:Inspector mode:i64 -> ()
+pub def show inout v:Inspector mode:i64 -> ()
   if v.mode == 0
     inspection.set_inspection_enabled true
   v.mode = mode
@@ -21,11 +21,11 @@ def show inout v:Inspector mode:i64 -> ()
   v.detail = false
   v.notice = ""
 
-def close inout v:Inspector -> ()
+pub def close inout v:Inspector -> ()
   inspection.set_inspection_enabled false
   v.mode = 0
 
-def click inout v:Inspector x:i64 y:i64 -> ()
+pub def click inout v:Inspector x:i64 y:i64 -> ()
   if y != 1 or v.chapter >= 0
     return ()
   if x < 15
@@ -46,7 +46,7 @@ def click inout v:Inspector x:i64 y:i64 -> ()
     close v
 
 ## Return true to dispatch the normal play/pause action.
-def key inout v:Inspector code:KeyCode title:String -> bool
+pub def key inout v:Inspector code:KeyCode title:String -> bool
   mut dy: i64 = 0
   mut dx: i64 = 0
   mut c = ""
@@ -102,12 +102,12 @@ def key inout v:Inspector code:KeyCode title:String -> bool
       v.channel = math.max_i64 0 (v.channel + dy)
   false
 
-def at x:i64 y:i64 -> String = "${ansi.esc}[${y};${x}H"
+pub def at x:i64 y:i64 -> String = "${ansi.esc}[${y};${x}H"
 
-def put x:i64 y:i64 w:i64 text:String role:String -> String
+pub def put x:i64 y:i64 w:i64 text:String role:String -> String
   (at x y) + (paint role) + (cell text w)
 
-def fixed n:f64 places:i64 -> String
+pub def fixed n:f64 places:i64 -> String
   scale = if places == 3 then 1000 else 100
   value = (math.round (n * (scale as f64))) as i64
   rem = value % scale
@@ -115,7 +115,7 @@ def fixed n:f64 places:i64 -> String
   pad = string.repeat "0" (places - digits.length)
   "${value / scale}.$pad$digits"
 
-def notes ch:Json verbose:bool -> String
+pub def notes ch:Json verbose:bool -> String
   names = ["C-","C#","D-","D#","E-","F-","F#","G-","G#","A-","A#","B-"]
   mut text: Array[String] = []
   for n in (ch.get "notes").items
@@ -131,17 +131,17 @@ def notes ch:Json verbose:bool -> String
     return if (ch.get "active").is_truthy then (ch.s "kind").to_ascii_upper else "—"
   string.join text (if verbose then ", " else " ")
 
-def level ch:Json w:i64 -> String
+pub def level ch:Json w:i64 -> String
   value = ch.f "level"
   n = math.max_i64 0 (math.min_i64 w ((math.round (value * (w as f64))) as i64))
   pct = ((math.round (value * 100.0)) as i64).to_str
   "Level " + (string.repeat "█" n) + (string.repeat "░" (w - n)) + (string.repeat " " (math.max_i64 1 (4 - pct.length))) + "$pct%"
 
-def black k:i64 -> bool
+pub def black k:i64 -> bool
   n = k % 12
   n == 1 or n == 3 or n == 6 or n == 8 or n == 10
 
-def keyboard ch:Json y:i64 w:i64 h:i64 octave:i64 -> String
+pub def keyboard ch:Json y:i64 w:i64 h:i64 octave:i64 -> String
   e = ansi.esc
   mut out = ""
   pads = (ch.get "pads").items
@@ -197,16 +197,16 @@ def keyboard ch:Json y:i64 w:i64 h:i64 octave:i64 -> String
     row += 1
   out
 
-def fields inout lines:Array[String] list:Json -> ()
+pub def fields inout lines:Array[String] list:Json -> ()
   for f in list.items
     lines.push ((f.s "name") + ": " + (f.s "value"))
 
 ## libopenmpt strips dots from empty pattern fields in native snapshots.
-def pattern_value item:Json field:String dots:String pattern:bool -> String
+pub def pattern_value item:Json field:String dots:String pattern:bool -> String
   value = item.s field
   if pattern and value.is_empty then dots else value
 
-def details inout v:Inspector snap:Json ch:Json rows:Array[Json] w:i64 h:i64 -> String
+pub def details inout v:Inspector snap:Json ch:Json rows:Array[Json] w:i64 h:i64 -> String
   mut lines = [(ch.s "name") + " · " + (ch.s "instrument"),level ch 10,"Notes: " + (notes ch true)]
   fields lines (ch.get "fields")
   if v.row < rows.length
@@ -229,7 +229,7 @@ def details inout v:Inspector snap:Json ch:Json rows:Array[Json] w:i64 h:i64 -> 
     i += 1
   out
 
-def tracker v:Inspector channels:Array[Json] rows:Array[Json] current:i64 y:i64 w:i64 h:i64 pattern:bool -> String
+pub def tracker v:Inspector channels:Array[Json] rows:Array[Json] current:i64 y:i64 w:i64 h:i64 pattern:bool -> String
   avail = w - 13
   count = math.min_i64 (channels.length - v.channel) (math.max_i64 1 (avail / 23))
   mut out = put 2 y 12 "Time / row" "heading"
@@ -266,7 +266,7 @@ def tracker v:Inspector channels:Array[Json] rows:Array[Json] current:i64 y:i64 
     i += 1
   out
 
-def draw inout v:Inspector cols:i64 rows:i64 decoder:String -> String
+pub def draw inout v:Inspector cols:i64 rows:i64 decoder:String -> String
   mut out = ""
   mut row = 1
   while row <= rows

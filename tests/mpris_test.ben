@@ -9,10 +9,10 @@ import ui_core
 import ui_items
 import ui_js
 
-def _call obj:i64 method:String args:Array[ui_js.Val] -> ui_js.Val
+pub def _call obj:i64 method:String args:Array[ui_js.Val] -> ui_js.Val
   ui_js.call_method (ui_js.ref obj) method args
 
-def _setup_mpris_controller db_dir:String -> i64
+pub def _setup_mpris_controller db_dir:String -> i64
   env.set_env "KOG_NO_AUDIO" "1"
   env.set_env "BEN_NO_MPRIS" "1"
   env.set_env "KOG_DATA_DIR" db_dir

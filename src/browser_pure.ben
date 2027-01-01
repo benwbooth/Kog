@@ -8,7 +8,7 @@ extern "C" def browser_input_byte part:i64 index:i64 -> i64
 extern "C" def browser_output_byte value:i64 -> ()
 
 
-def input part:i64 -> String
+pub def input part:i64 -> String
   mut pieces: Array[String] = []
   length = browser_input_length part
   mut index: i64 = 0
@@ -18,7 +18,7 @@ def input part:i64 -> String
   pieces.join ""
 
 
-def emit_result result:String -> ()
+pub def emit_result result:String -> ()
   mut index: i64 = 0
   while index < result.length
     browser_output_byte (str_byte_at result index)

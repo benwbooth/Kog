@@ -11,20 +11,20 @@ from tui_types import Snapshot, Tab
 from app_state import AppState
 from library import Track, LibraryStore, Playlist
 
-def source st:AppState row:i64 -> i64
+pub def source st:AppState row:i64 -> i64
   if st.playlist_search.trim.is_empty
     return row
   if row >= 0 and row < st.tui_indices.length
     return st.tui_indices[row]
   st.tracks.length
 
-def contains rows:Array[i64] i:i64 -> bool
+pub def contains rows:Array[i64] i:i64 -> bool
   for r in rows
     if i == r
       return true
   false
 
-def choose inout st:AppState row:i64 bits:i64 -> ()
+pub def choose inout st:AppState row:i64 bits:i64 -> ()
   st.selected_track_idx = row
   if ((bits & 5) != 0 or st.edit.range_next) and st.edit.anchor >= 0
     mut i = math.min_i64 row st.edit.anchor
@@ -47,10 +47,10 @@ def choose inout st:AppState row:i64 bits:i64 -> ()
     st.edit.anchor = row
   st.edit.range_next = false
 
-def snapshot st:AppState -> Snapshot
+pub def snapshot st:AppState -> Snapshot
   Snapshot { tracks: st.tracks, cursor: st.selected_track_idx, dirty: st.edit.dirty, picked: (if st.edit.selected.is_empty then [] else (picked st)) }
 
-def refresh inout st:AppState cursor:i64 -> ()
+pub def refresh inout st:AppState cursor:i64 -> ()
   st.edit.table_version += 1
   st.albums = library.group_albums st.tracks
   st.tui_filter = true
@@ -61,7 +61,7 @@ def refresh inout st:AppState cursor:i64 -> ()
     st.edit.playback = st.tracks
     st.edit.queue_current = st.edit.playing_index
 
-def remember inout st:AppState -> ()
+pub def remember inout st:AppState -> ()
   if st.edit.undo.length >= 32
     mut kept: Array[Snapshot] = []
     mut i: i64 = 1
@@ -74,7 +74,7 @@ def remember inout st:AppState -> ()
   st.edit.redo = []
   st.edit.dirty = st.active_playlist_key.starts_with "pl:"
 
-def history inout st:AppState redo:bool -> ()
+pub def history inout st:AppState redo:bool -> ()
   mut prev = snapshot st
   if redo
     if st.edit.redo.is_empty
@@ -96,7 +96,7 @@ def history inout st:AppState redo:bool -> ()
       i += 1
   refresh st prev.cursor
 
-def picked st:AppState -> Array[i64]
+pub def picked st:AppState -> Array[i64]
   mut indices: Array[i64] = []
   if st.edit.selected.is_empty
     indices.push (source st st.selected_track_idx)
@@ -105,14 +105,14 @@ def picked st:AppState -> Array[i64]
       indices.push (source st r)
   indices
 
-def selected_tracks st:AppState -> Array[Track]
+pub def selected_tracks st:AppState -> Array[Track]
   mut tracks: Array[Track] = []
   for i in (picked st)
     if i >= 0 and i < st.tracks.length
       tracks.push st.tracks[i]
   tracks
 
-def splice inout st:AppState gap:i64 moving:bool remove:bool added:Array[Track] -> ()
+pub def splice inout st:AppState gap:i64 moving:bool remove:bool added:Array[Track] -> ()
   if st.active_playlist_key.starts_with "mix:"
     st.edit.notice = "Read-only mix · Save as a playlist to edit"
     return ()
@@ -169,16 +169,16 @@ def splice inout st:AppState gap:i64 moving:bool remove:bool added:Array[Track] 
       j += 1
     st.edit.anchor = cursor
 
-def paths tracks:Array[Track] -> Array[String]
+pub def paths tracks:Array[Track] -> Array[String]
   mut out: Array[String] = []
   for t in tracks
     out.push t.path
   out
 
-def capture st:AppState -> Tab
+pub def capture st:AppState -> Tab
   Tab { key: st.active_playlist_key, name: st.active_playlist_name, state: snapshot st, undo: st.edit.undo, redo: st.edit.redo, baseline: st.edit.baseline }
 
-def switch inout st:AppState store:LibraryStore key:String reload:bool=false -> ()
+pub def switch inout st:AppState store:LibraryStore key:String reload:bool=false -> ()
   mut tabs: Array[Tab] = []
   mut found = false
   old = capture st
@@ -222,7 +222,7 @@ def switch inout st:AppState store:LibraryStore key:String reload:bool=false -> 
 
 ## A draft plays from an immutable segment of the queue. Reuse that
 ## segment until the draft or queue changes, including for duplicate paths.
-def queue_segment inout st:AppState -> i64
+pub def queue_segment inout st:AppState -> i64
   if st.active_playlist_key == "queue"
     return 0
   mut index: i64 = 0
@@ -249,12 +249,12 @@ def queue_segment inout st:AppState -> i64
     index += 1
   -1
 
-def current_row st:AppState row:i64 -> bool
+pub def current_row st:AppState row:i64 -> bool
   if st.active_playlist_key == "queue"
     return st.edit.queue_current == row
   st.edit.playing_key == st.active_playlist_key and st.edit.playing_index == row
 
-def play inout st:AppState row:i64 -> ()
+pub def play inout st:AppState row:i64 -> ()
   idx = source st row
   if idx < 0 or idx >= st.tracks.length
     return ()
@@ -269,7 +269,7 @@ def play inout st:AppState row:i64 -> ()
   st.edit.playing_index = idx
   actions.play_at_index st row
 
-def step inout st:AppState delta:i64 auto:bool -> ()
+pub def step inout st:AppState delta:i64 auto:bool -> ()
   if st.edit.playing_key.is_empty
     st.edit.playing_key = st.active_playlist_key
     st.edit.playback = st.tracks
@@ -291,7 +291,7 @@ def step inout st:AppState delta:i64 auto:bool -> ()
 
 ## Save the complete draft atomically. Refuse to overwrite external changes
 ## or a partially loaded playlist, including a database read failure.
-def write_playlist store:LibraryStore key:String name:String tracks:Array[Track] baseline:Array[String] -> String
+pub def write_playlist store:LibraryStore key:String name:String tracks:Array[Track] baseline:Array[String] -> String
   db = store.db
   if store.read_only_real_db or not (sqlite.is_open db)
     return "Library is read-only"
@@ -335,7 +335,7 @@ def write_playlist store:LibraryStore key:String name:String tracks:Array[Track]
     _ = sqlite.exec db "ROLLBACK"
   error
 
-def save inout st:AppState store:LibraryStore name:String selection_only:bool -> ()
+pub def save inout st:AppState store:LibraryStore name:String selection_only:bool -> ()
   key = if name.is_empty then st.active_playlist_key else ""
   if not key.is_empty and not (key.starts_with "pl:")
     st.edit.prompt = "Save Current Playlist"
@@ -354,7 +354,7 @@ def save inout st:AppState store:LibraryStore name:String selection_only:bool ->
   st.playlists = lists
   st.edit.notice = "Saved ${tracks.length} songs"
 
-def add_path inout st:AppState store:LibraryStore path:String gap:i64 play_now:bool -> ()
+pub def add_path inout st:AppState store:LibraryStore path:String gap:i64 play_now:bool -> ()
   mut added: Array[Track] = []
   if path.starts_with "https://" or path.starts_with "http://"
     added.push (library.track_from_local_file_fast store path)
@@ -369,7 +369,7 @@ def add_path inout st:AppState store:LibraryStore path:String gap:i64 play_now:b
   if play_now
     play st gap
 
-def reorder_tab inout st:AppState key:String target:String -> ()
+pub def reorder_tab inout st:AppState key:String target:String -> ()
   mut from_idx: i64 = -1
   mut to_idx: i64 = -1
   mut i: i64 = 0
@@ -389,7 +389,7 @@ def reorder_tab inout st:AppState key:String target:String -> ()
     from_idx += step
   st.edit.tabs.set to_idx item
 
-def close_tab inout st:AppState store:LibraryStore key:String -> ()
+pub def close_tab inout st:AppState store:LibraryStore key:String -> ()
   if key == "queue"
     return ()
   mut kept: Array[Tab] = []

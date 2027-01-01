@@ -13,42 +13,42 @@ import playback_order
 from library import Track
 from looping import LoopPolicy
 
-struct EqPreset
-  name: String
-  bands: Array[i64]
+pub struct EqPreset
+  pub name: String
+  pub bands: Array[i64]
 
-struct ChipChannel
-  name: String
-  chip: String
-  note_midi: i64
-  note_label: String
-  instrument: String
-  volume_pct: i64
-  muted: bool
+pub struct ChipChannel
+  pub name: String
+  pub chip: String
+  pub note_midi: i64
+  pub note_label: String
+  pub instrument: String
+  pub volume_pct: i64
+  pub muted: bool
 
-struct PlayerState
-  playing: bool
-  position_sec: i64
-  position_ms: i64
-  play_started_ms: i64
-  play_base_ms: i64
-  volume_pct: i64
-  muted: bool
-  shuffle_mode: String
-  repeat_mode: String
-  loop_policy: LoopPolicy
-  radio_active: bool
-  eq_enabled: bool
-  eq_track_genre: bool
-  eq_preset: String
-  eq_bands: Array[i64]
-  channel_mutes: Array[bool]
-  solo_channel: i64
-  playback_pid: i64
-  active_decoder: String
-  wave_tick: i64
+pub struct PlayerState
+  pub playing: bool
+  pub position_sec: i64
+  pub position_ms: i64
+  pub play_started_ms: i64
+  pub play_base_ms: i64
+  pub volume_pct: i64
+  pub muted: bool
+  pub shuffle_mode: String
+  pub repeat_mode: String
+  pub loop_policy: LoopPolicy
+  pub radio_active: bool
+  pub eq_enabled: bool
+  pub eq_track_genre: bool
+  pub eq_preset: String
+  pub eq_bands: Array[i64]
+  pub channel_mutes: Array[bool]
+  pub solo_channel: i64
+  pub playback_pid: i64
+  pub active_decoder: String
+  pub wave_tick: i64
 
-def default_eq_presets -> Array[EqPreset]
+pub def default_eq_presets -> Array[EqPreset]
   [
     EqPreset { name: "Flat", bands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
     EqPreset { name: "Chiptune Crisp", bands: [2, 1, 0, -1, 0, 2, 4, 5, 4, 3] },
@@ -57,7 +57,7 @@ def default_eq_presets -> Array[EqPreset]
     EqPreset { name: "Retro Arcade", bands: [4, 3, 1, 0, 2, 3, 4, 3, 2, 1] }
   ]
 
-def init_player -> PlayerState
+pub def init_player -> PlayerState
   PlayerState
     playing: false
     position_sec: 0
@@ -80,7 +80,7 @@ def init_player -> PlayerState
     active_decoder: "idle"
     wave_tick: 1
 
-def _disk_path raw:String -> String
+pub def _disk_path raw:String -> String
   mut p = raw
   sep_i = p.index_of " :: "
   if sep_i >= 0
@@ -106,14 +106,14 @@ def _disk_path raw:String -> String
       return cand
   p
 
-def _is_ch_muted ps:PlayerState idx:i64 -> bool
+pub def _is_ch_muted ps:PlayerState idx:i64 -> bool
   if ps.solo_channel >= 0
     return idx != ps.solo_channel
   if idx >= 0 and idx < ps.channel_mutes.length
     return ps.channel_mutes[idx]
   false
 
-def _gme_mute_mask ps:PlayerState -> i64
+pub def _gme_mute_mask ps:PlayerState -> i64
   mut mask: i64 = 0
   mut bit: i64 = 1
   mut i: i64 = 0
@@ -124,13 +124,13 @@ def _gme_mute_mask ps:PlayerState -> i64
     i += 1
   mask
 
-def probe_audio_backend -> String
+pub def probe_audio_backend -> String
   native_audio.probe_audio_backend
 
-def probe_decoders -> Array[String]
+pub def probe_decoders -> Array[String]
   native_audio.probe_decoders
 
-def stop_audio_proc inout ps:PlayerState -> ()
+pub def stop_audio_proc inout ps:PlayerState -> ()
   if ps.active_decoder == "kog-native"
     native_audio.kog_dec_stop
   elif ps.active_decoder == "libmpv"
@@ -138,11 +138,11 @@ def stop_audio_proc inout ps:PlayerState -> ()
   ps.playback_pid = 0
   ps.active_decoder = "idle"
 
-def _is_mpv_fallback_ext path:String -> bool
+pub def _is_mpv_fallback_ext path:String -> bool
   low = path.to_ascii_lower
   low.ends_with ".mp3" or low.ends_with ".flac" or low.ends_with ".ogg" or low.ends_with ".opus" or low.ends_with ".m4a" or low.ends_with ".wav" or low.ends_with ".aac" or low.ends_with ".wma" or low.ends_with ".wv" or low.ends_with ".ape" or low.ends_with ".alac" or low.ends_with ".mp4" or low.ends_with ".m4b" or low.ends_with ".webm" or low.ends_with ".mka" or low.ends_with ".oga" or low.ends_with ".aif" or low.ends_with ".aiff"
 
-def _spawn_native_audio inout ps:PlayerState file_path:String -> bool
+pub def _spawn_native_audio inout ps:PlayerState file_path:String -> bool
   if not (env.get "KOG_NO_AUDIO" ?? "").is_empty
     ps.active_decoder = "headless"
     return true
@@ -189,7 +189,7 @@ def _spawn_native_audio inout ps:PlayerState file_path:String -> bool
     return true
   false
 
-def start_track_audio inout ps:PlayerState t:Track reset_pos:bool=true -> ()
+pub def start_track_audio inout ps:PlayerState t:Track reset_pos:bool=true -> ()
   stop_audio_proc ps
   if reset_pos
     ps.position_sec = 0
@@ -202,7 +202,7 @@ def start_track_audio inout ps:PlayerState t:Track reset_pos:bool=true -> ()
     ps.playing = false
     ps.active_decoder = "idle"
 
-def pause_audio inout ps:PlayerState -> ()
+pub def pause_audio inout ps:PlayerState -> ()
   if not ps.playing
     return ()
   _ = poll_playback_progress ps
@@ -212,7 +212,7 @@ def pause_audio inout ps:PlayerState -> ()
   elif ps.active_decoder == "libmpv"
     _ = native_audio.mpv_set_pause true
 
-def resume_audio inout ps:PlayerState t:Track -> ()
+pub def resume_audio inout ps:PlayerState t:Track -> ()
   if ps.playing
     return ()
   if ps.active_decoder == "kog-native" and native_audio.kog_dec_is_playing
@@ -229,7 +229,7 @@ def resume_audio inout ps:PlayerState t:Track -> ()
       return ()
   start_track_audio ps t false
 
-def seek_audio inout ps:PlayerState t:Track secs:i64 -> ()
+pub def seek_audio inout ps:PlayerState t:Track secs:i64 -> ()
   s = if secs < 0 then 0 else secs
   ps.position_sec = s
   ps.position_ms = s * 1000
@@ -242,13 +242,13 @@ def seek_audio inout ps:PlayerState t:Track secs:i64 -> ()
   elif ps.playing
     start_track_audio ps t false
 
-def apply_live_volume inout ps:PlayerState -> ()
+pub def apply_live_volume inout ps:PlayerState -> ()
   if ps.active_decoder == "kog-native"
     native_audio.kog_dec_set_volume ps.volume_pct ps.muted
   elif ps.active_decoder == "libmpv"
     _ = native_audio.mpv_set_volume ps.volume_pct ps.muted
 
-def apply_live_eq inout ps:PlayerState -> ()
+pub def apply_live_eq inout ps:PlayerState -> ()
   if ps.active_decoder == "kog-native"
     native_audio.kog_dec_set_eq ps.eq_enabled ps.eq_bands
   elif ps.active_decoder == "libmpv"
@@ -256,7 +256,7 @@ def apply_live_eq inout ps:PlayerState -> ()
 
 ## Polls live playback progress (returns true if track finished / reached EOF).
 ## Uses real decoder clocks and EOF/error flags — NEVER advances a fake wall-clock timer on silent failure.
-def poll_playback_progress inout ps:PlayerState -> bool
+pub def poll_playback_progress inout ps:PlayerState -> bool
   if not ps.playing
     return false
   if ps.active_decoder == "kog-native"
@@ -296,7 +296,7 @@ def poll_playback_progress inout ps:PlayerState -> bool
   ps.playing = false
   false
 
-def restart_audio_if_playing inout ps:PlayerState t:Track has_track:bool -> ()
+pub def restart_audio_if_playing inout ps:PlayerState t:Track has_track:bool -> ()
   if ps.playing and has_track
     if ps.active_decoder == "kog-native" and native_audio.kog_dec_is_playing
       native_audio.kog_dec_set_volume ps.volume_pct ps.muted
@@ -309,7 +309,7 @@ def restart_audio_if_playing inout ps:PlayerState t:Track has_track:bool -> ()
       return ()
     start_track_audio ps t false
 
-def toggle_play inout ps:PlayerState t:Track has_track:bool -> ()
+pub def toggle_play inout ps:PlayerState t:Track has_track:bool -> ()
   if not has_track
     return ()
   if ps.playing
@@ -317,12 +317,12 @@ def toggle_play inout ps:PlayerState t:Track has_track:bool -> ()
   else
     resume_audio ps t
 
-def shutdown_audio inout ps:PlayerState -> ()
+pub def shutdown_audio inout ps:PlayerState -> ()
   stop_audio_proc ps
   native_audio.kog_dec_shutdown
   native_audio.mpv_shutdown
 
-def cycle_shuffle inout ps:PlayerState -> ()
+pub def cycle_shuffle inout ps:PlayerState -> ()
   cur = ps.shuffle_mode.trim.to_ascii_lower
   if cur.is_empty or cur == "off"
     ps.shuffle_mode = "All"
@@ -333,7 +333,7 @@ def cycle_shuffle inout ps:PlayerState -> ()
   else
     ps.shuffle_mode = "Off"
 
-def cycle_repeat inout ps:PlayerState -> ()
+pub def cycle_repeat inout ps:PlayerState -> ()
   cur = ps.repeat_mode.trim.to_ascii_lower
   if cur.is_empty or cur == "off"
     ps.repeat_mode = "All"
@@ -344,15 +344,15 @@ def cycle_repeat inout ps:PlayerState -> ()
   else
     ps.repeat_mode = "Off"
 
-def cycle_loop_policy inout ps:PlayerState -> ()
+pub def cycle_loop_policy inout ps:PlayerState -> ()
   ps.loop_policy = looping.loop_policy_next ps.loop_policy
 
-def next_track_index cur_idx:i64 count:i64 delta:i64 auto_advance:bool ps:PlayerState -> i64
+pub def next_track_index cur_idx:i64 count:i64 delta:i64 auto_advance:bool ps:PlayerState -> i64
   playback_order.next_order_index cur_idx count delta auto_advance ps.repeat_mode ps.shuffle_mode ps.wave_tick
 
 ## Real decoded PCM RMS dBFS from native FFI decoder (libgme / libopenmpt / WAV PCM).
 ## Returns "N/A" when the file is absent or not PCM-probed — never fabricated from raw header bytes.
-def loudness_lufs t:Track -> String
+pub def loudness_lufs t:Track -> String
   dp = _disk_path t.path
   if not (fs.path_exists dp)
     return "N/A"
@@ -361,14 +361,14 @@ def loudness_lufs t:Track -> String
     return meta.rms_db_label
   "N/A"
 
-def apply_eq_preset inout ps:PlayerState pname:String -> ()
+pub def apply_eq_preset inout ps:PlayerState pname:String -> ()
   for p in default_eq_presets
     if p.name == pname
       ps.eq_preset = p.name
       ps.eq_bands = p.bands
       return ()
 
-def set_eq_band inout ps:PlayerState band_idx:i64 db:i64 -> ()
+pub def set_eq_band inout ps:PlayerState band_idx:i64 db:i64 -> ()
   if band_idx < 0 or band_idx >= ps.eq_bands.length
     return ()
   mut v = db
@@ -379,7 +379,7 @@ def set_eq_band inout ps:PlayerState band_idx:i64 db:i64 -> ()
   ps.eq_bands.set band_idx v
   ps.eq_preset = "Custom"
 
-def adjust_volume inout ps:PlayerState delta:i64 -> ()
+pub def adjust_volume inout ps:PlayerState delta:i64 -> ()
   mut v = ps.volume_pct + delta
   if v < 0
     v = 0
@@ -389,7 +389,7 @@ def adjust_volume inout ps:PlayerState delta:i64 -> ()
   if v > 0
     ps.muted = false
 
-def seek_by inout ps:PlayerState delta_sec:i64 dur:i64 -> ()
+pub def seek_by inout ps:PlayerState delta_sec:i64 dur:i64 -> ()
   if dur <= 0
     return ()
   mut pos = ps.position_sec + delta_sec
@@ -400,18 +400,18 @@ def seek_by inout ps:PlayerState delta_sec:i64 dur:i64 -> ()
   ps.position_sec = pos
   ps.position_ms = pos * 1000
 
-def toggle_channel_mute inout ps:PlayerState idx:i64 -> ()
+pub def toggle_channel_mute inout ps:PlayerState idx:i64 -> ()
   if idx < 0 or idx >= ps.channel_mutes.length
     return ()
   ps.channel_mutes.set idx (not ps.channel_mutes[idx])
 
-def toggle_channel_solo inout ps:PlayerState idx:i64 -> ()
+pub def toggle_channel_solo inout ps:PlayerState idx:i64 -> ()
   if ps.solo_channel == idx
     ps.solo_channel = -1
   else
     ps.solo_channel = idx
 
-def midi_note_name midi:i64 -> String
+pub def midi_note_name midi:i64 -> String
   names = ["C-", "C#", "D-", "D#", "E-", "F-", "F#", "G-", "G#", "A-", "A#", "B-"]
   oct = (midi / 12) - 1
   nm = names[midi % 12]
@@ -419,7 +419,7 @@ def midi_note_name midi:i64 -> String
 
 ## Real hardware voice / channel list queried from libgme / libopenmpt / PCM header.
 ## Zero fake byte-hashed notes or fabricated activity.
-def snapshot_channels ps:PlayerState t:Track -> Array[ChipChannel]
+pub def snapshot_channels ps:PlayerState t:Track -> Array[ChipChannel]
   meta = native_audio.probe_track_file t.path ps.loop_policy
   mut voices: Array[String] = meta.voices
   mut chip = meta.system_name
@@ -444,7 +444,7 @@ def snapshot_channels ps:PlayerState t:Track -> Array[ChipChannel]
   out
 
 ## Real track & decoder inspection summary (zero fake byte-hashed MML).
-def mml_lines t:Track -> Array[String]
+pub def mml_lines t:Track -> Array[String]
   meta = native_audio.probe_track_file t.path looping.loop_policy_once
   mut dec = meta.decoder
   if dec.is_empty

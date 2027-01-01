@@ -10,7 +10,7 @@ import app_state
 from tui_view import Hit
 from app_state import AppState
 
-def help action:String label:String -> String
+pub def help action:String label:String -> String
   if action.starts_with "inspect:"
     return "Open " + label[0:(label.length - 3)] + " · 1–5 switch views · Esc close"
   if action == "ask:Add Files or Folder"
@@ -35,7 +35,7 @@ def help action:String label:String -> String
     return action[4:]
   label
 
-def lookup st:AppState hits:Array[Hit] x:i64 y:i64 -> String
+pub def lookup st:AppState hits:Array[Hit] x:i64 y:i64 -> String
   if st.edit.enlarged or st.edit.visualizer
     return ""
   if not st.edit.confirm.is_empty
@@ -69,7 +69,7 @@ def lookup st:AppState hits:Array[Hit] x:i64 y:i64 -> String
         return hit.tip
   ""
 
-def overlay text:String x:i64 y:i64 cols:i64 rows:i64 -> String
+pub def overlay text:String x:i64 y:i64 cols:i64 rows:i64 -> String
   if text.is_empty or cols < 28 or rows < 10
     return ""
   w = math.min_i64 (cols - 4) (math.max_i64 1 (unicode_width.width text))

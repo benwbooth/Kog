@@ -1,14 +1,14 @@
-def setup -> ()
+pub def setup -> ()
   set_field (el "audio") "volume" (realref (num (fallback (local_get (lit "lastVolume")) (lit "1"))))
   attr (el "query") "placeholder" (lit "Search the music library")
 
-def get_view name:i32 url:i32 title:i32 -> ()
+pub def get_view name:i32 url:i32 title:i32 -> ()
   page name
   save "url" url
   save "title" title
   fetch_json "GET" url 0 "list" (load "view")
 
-def route -> ()
+pub def route -> ()
   name = fallback hash (lit "tracks")
   buttons = all (el "nav") "button"
   mut i:i32 = 0
@@ -21,21 +21,21 @@ def route -> ()
     i += 1
   navigate (lit "tracks")
 
-def resolve_audio data:i32 -> ()
+pub def resolve_audio data:i32 -> ()
   attach_audio (cat (lit "/api/stream?path=") (encode (g data "path"))) 0.0
 
-def checkpoint -> ()
+pub def checkpoint -> ()
   if yes (load "started")
     local_set (lit "lastVolume") (fixed (num (g (el "audio") "volume")) 2)
 
-def on_play data:i32 -> ()
+pub def on_play data:i32 -> ()
   ent = pair "entry" data
   set_field ent "metadata" data
   plays = list
   append plays ent
   fetch_json "POST" (lit "/api/history") plays "ignore" 0
 
-def show_tracks root:i32 xs:i32 -> ()
+pub def show_tracks root:i32 xs:i32 -> ()
   q = list
   mut i:i32 = 0
   while i < size_of xs
@@ -54,7 +54,7 @@ def show_tracks root:i32 xs:i32 -> ()
       _ = button r (lit "Add to playlist") "choose" t
     i += 1
 
-def playlists root:i32 xs:i32 choosing:bool -> ()
+pub def playlists root:i32 xs:i32 choosing:bool -> ()
   mut i:i32 = 0
   while i < size_of xs
     t = at xs i
@@ -66,7 +66,7 @@ def playlists root:i32 xs:i32 choosing:bool -> ()
         _ = button r (lit "Open") "open" t
     i += 1
 
-def display data:i32 -> ()
+pub def display data:i32 -> ()
   root = heading (load "title")
   if tab "library"
     if yes (g data "parent")
@@ -121,7 +121,7 @@ def display data:i32 -> ()
   if size_of (g root "children") == 1
     _ = label root "p" "" (lit "No entries found.")
 
-def handle tag:i32 x:i32 node:i32 e:i32 -> ()
+pub def handle tag:i32 x:i32 node:i32 e:i32 -> ()
   if eq tag "search"
     query = clean (value (el "query"))
     get_view tag (cat (lit "/api/library/search?q=") (encode query)) query
@@ -154,7 +154,7 @@ def handle tag:i32 x:i32 node:i32 e:i32 -> ()
     url = cat (cat (lit "/api/playlists/") (g x "id")) (lit "/entries")
     fetch_json "POST" url (pair "entries" entries) "added" (load "view")
 
-def reply tag:i32 data:i32 -> ()
+pub def reply tag:i32 data:i32 -> ()
   if eq tag "list"
     display data
   elif eq tag "reload"

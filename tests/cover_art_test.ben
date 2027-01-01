@@ -6,46 +6,46 @@ import fs
 import json
 import cover_art
 
-def _sample_jpeg tag:i64 -> Array[u8]
+pub def _sample_jpeg tag:i64 -> Array[u8]
   [255 as u8, 216 as u8, 255 as u8, 224 as u8, 0 as u8, 16 as u8, 74 as u8, 70 as u8, 73 as u8, 70 as u8, 0 as u8, 1 as u8, tag as u8, 255 as u8, 217 as u8, 0 as u8]
 
-def _sample_png tag:i64 -> Array[u8]
+pub def _sample_png tag:i64 -> Array[u8]
   [137 as u8, 80 as u8, 78 as u8, 71 as u8, 13 as u8, 10 as u8, 26 as u8, 10 as u8, 0 as u8, 0 as u8, 0 as u8, 13 as u8, 73 as u8, 72 as u8, 68 as u8, tag as u8]
 
-def _push_u32_be inout bs:Array[u8] v:i64 -> ()
+pub def _push_u32_be inout bs:Array[u8] v:i64 -> ()
   bs.push (((v >> 24) & 255) as u8)
   bs.push (((v >> 16) & 255) as u8)
   bs.push (((v >> 8) & 255) as u8)
   bs.push ((v & 255) as u8)
 
-def _push_u24_be inout bs:Array[u8] v:i64 -> ()
+pub def _push_u24_be inout bs:Array[u8] v:i64 -> ()
   bs.push (((v >> 16) & 255) as u8)
   bs.push (((v >> 8) & 255) as u8)
   bs.push ((v & 255) as u8)
 
-def _push_u32_le inout bs:Array[u8] v:i64 -> ()
+pub def _push_u32_le inout bs:Array[u8] v:i64 -> ()
   bs.push ((v & 255) as u8)
   bs.push (((v >> 8) & 255) as u8)
   bs.push (((v >> 16) & 255) as u8)
   bs.push (((v >> 24) & 255) as u8)
 
-def _push_syncsafe inout bs:Array[u8] v:i64 -> ()
+pub def _push_syncsafe inout bs:Array[u8] v:i64 -> ()
   bs.push (((v >> 21) & 127) as u8)
   bs.push (((v >> 14) & 127) as u8)
   bs.push (((v >> 7) & 127) as u8)
   bs.push ((v & 127) as u8)
 
-def _push_str inout bs:Array[u8] s:String -> ()
+pub def _push_str inout bs:Array[u8] s:String -> ()
   mut i: i64 = 0
   while i < s.length
     bs.push ((str_byte_at s i) as u8)
     i += 1
 
-def _push_bytes inout bs:Array[u8] src:Array[u8] -> ()
+pub def _push_bytes inout bs:Array[u8] src:Array[u8] -> ()
   for b in src
     bs.push b
 
-def _make_flac_picture_block pic_type:i64 mime:String img:Array[u8] -> Array[u8]
+pub def _make_flac_picture_block pic_type:i64 mime:String img:Array[u8] -> Array[u8]
   mut blk: Array[u8] = []
   _push_u32_be blk pic_type
   _push_u32_be blk mime.length
@@ -59,7 +59,7 @@ def _make_flac_picture_block pic_type:i64 mime:String img:Array[u8] -> Array[u8]
   _push_bytes blk img
   blk
 
-def _make_apic_frame pic_type:i64 mime:String img:Array[u8] -> Array[u8]
+pub def _make_apic_frame pic_type:i64 mime:String img:Array[u8] -> Array[u8]
   mut body: Array[u8] = []
   body.push (0 as u8)
   _push_str body mime
@@ -75,7 +75,7 @@ def _make_apic_frame pic_type:i64 mime:String img:Array[u8] -> Array[u8]
   _push_bytes fr body
   fr
 
-def _make_pic22_frame pic_type:i64 fmt3:String img:Array[u8] -> Array[u8]
+pub def _make_pic22_frame pic_type:i64 fmt3:String img:Array[u8] -> Array[u8]
   mut body: Array[u8] = []
   body.push (0 as u8)
   _push_str body fmt3
@@ -88,7 +88,7 @@ def _make_pic22_frame pic_type:i64 fmt3:String img:Array[u8] -> Array[u8]
   _push_bytes fr body
   fr
 
-def _write_gzip_file path:String data:Array[u8] -> bool
+pub def _write_gzip_file path:String data:Array[u8] -> bool
   mut ok = false
   unsafe
     mut zlib = ffi.dlopen "libz.so.1"
@@ -117,7 +117,7 @@ def _write_gzip_file path:String data:Array[u8] -> bool
           _ = ffi.call1 fn_gzc gz
   ok
 
-def _set_file_mtime_sec path:String mtime_sec:i64 -> bool
+pub def _set_file_mtime_sec path:String mtime_sec:i64 -> bool
   mut ok = false
   unsafe
     libc = ffi.dlopen ""
@@ -136,7 +136,7 @@ def _set_file_mtime_sec path:String mtime_sec:i64 -> bool
         ok = (rc == 0)
   ok
 
-def _make_ogg_page payload:Array[u8] seq:i64 hdr_type:i64 -> Array[u8]
+pub def _make_ogg_page payload:Array[u8] seq:i64 hdr_type:i64 -> Array[u8]
   mut segs: Array[u8] = []
   mut rem = payload.length
   while rem >= 255
@@ -159,7 +159,7 @@ def _make_ogg_page payload:Array[u8] seq:i64 hdr_type:i64 -> Array[u8]
   _push_bytes pg payload
   pg
 
-def _make_vgm_header clock_off:i64 clock_val:i64 -> Array[u8]
+pub def _make_vgm_header clock_off:i64 clock_val:i64 -> Array[u8]
   mut h: Array[u8] = []
   mut i: i64 = 0
   while i < 256

@@ -9,14 +9,14 @@ import app_state
 from library import LibraryStore, Track
 from app_state import AppState
 
-def node_rect tree:UiTree action:String -> Rect
+pub def node_rect tree:UiTree action:String -> Rect
   mut res = Rect { x: 0, y: 0, w: 0, h: 0 }
   for n in tree.nodes
     if n.action == action and n.rect.w > 0 and n.rect.h > 0
       res = n.rect
   res
 
-def sort_tracks inout trs:Array[Track] field:String asc:bool -> ()
+pub def sort_tracks inout trs:Array[Track] field:String asc:bool -> ()
   n = trs.length
   mut i: i64 = 0
   while i < n
@@ -32,7 +32,7 @@ def sort_tracks inout trs:Array[Track] field:String asc:bool -> ()
       j += 1
     i += 1
 
-def init_app_state store:LibraryStore extra_tracks:Array[Track] target:String="gui" -> AppState
+pub def init_app_state store:LibraryStore extra_tracks:Array[Track] target:String="gui" -> AppState
   pls = library.load_playlists store
   mut tracks: Array[Track] = []
   mut pl_key = "queue"
@@ -101,13 +101,13 @@ def init_app_state store:LibraryStore extra_tracks:Array[Track] target:String="g
     tui_cols: 104
     tui_rows: 24
 
-def refresh_dirs inout st:AppState -> ()
+pub def refresh_dirs inout st:AppState -> ()
   if st.render_target == "tui"
     st.tui_scan = true
     return ()
   st.dir_entries = library.scan_dir st.current_dir st.file_search st.expanded_dirs
 
-def select_playlist inout st:AppState store:LibraryStore key:String -> ()
+pub def select_playlist inout st:AppState store:LibraryStore key:String -> ()
   st.active_playlist_key = key
   mut pi: i64 = 0
   for p in st.playlists
@@ -125,7 +125,7 @@ def select_playlist inout st:AppState store:LibraryStore key:String -> ()
   st.active_tab = "queue"
   st.scroll_y = 0
 
-def play_at_index inout st:AppState idx:i64 -> ()
+pub def play_at_index inout st:AppState idx:i64 -> ()
   vis = app_state._filtered_tracks st
   if idx >= 0 and idx < vis.length
     st.selected_track_idx = idx
@@ -133,7 +133,7 @@ def play_at_index inout st:AppState idx:i64 -> ()
     st.has_current = true
     player.start_track_audio st.ps st.current_track
 
-def step_track inout st:AppState delta:i64 auto_adv:bool=false -> ()
+pub def step_track inout st:AppState delta:i64 auto_adv:bool=false -> ()
   if st.tracks.length == 0
     return ()
   mut cur_idx: i64 = st.selected_track_idx
@@ -155,7 +155,7 @@ def step_track inout st:AppState delta:i64 auto_adv:bool=false -> ()
   st.has_current = true
   player.start_track_audio st.ps st.current_track
 
-def strip_ico_prefix raw:String -> String
+pub def strip_ico_prefix raw:String -> String
   if raw.starts_with "ico:"
     rest = raw[4:]
     cidx = rest.index_of ":"
@@ -163,7 +163,7 @@ def strip_ico_prefix raw:String -> String
       return rest[(cidx + 1):]
   raw
 
-def scroll_ids tree:UiTree sidebar_visible:bool -> Array[i64]
+pub def scroll_ids tree:UiTree sidebar_visible:bool -> Array[i64]
   mut sb_id: i64 = -1
   mut main_id: i64 = -1
   for n in tree.nodes
@@ -174,7 +174,7 @@ def scroll_ids tree:UiTree sidebar_visible:bool -> Array[i64]
         main_id = n.id
   [sb_id, main_id]
 
-def dispatch_action inout st:AppState store:LibraryStore tree:UiTree raw_act:String mx:i64 my:i64 -> bool
+pub def dispatch_action inout st:AppState store:LibraryStore tree:UiTree raw_act:String mx:i64 my:i64 -> bool
   act = strip_ico_prefix raw_act
   if act == "window:close" or act == "app:quit"
     return true

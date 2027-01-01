@@ -12,19 +12,19 @@ import path
 import process
 import string
 
-def REPO_DIR -> String = "/home/ben/src/Kog"
+pub def REPO_DIR -> String = "/home/ben/src/Kog"
 
-struct CmdResult
-  rc: i64
-  stdout: String
-  stderr: String
+pub struct CmdResult
+  pub rc: i64
+  pub stdout: String
+  pub stderr: String
 
-struct TestRunner
-  passed: i64
-  failed: i64
-  total: i64
+pub struct TestRunner
+  pub passed: i64
+  pub failed: i64
+  pub total: i64
 
-def expand_home raw:String -> String
+pub def expand_home raw:String -> String
   if raw == "~"
     return env.get_env_or "HOME" "/tmp"
   if raw.starts_with "~/"
@@ -32,7 +32,7 @@ def expand_home raw:String -> String
     return "$home/${raw[2:]}"
   raw
 
-def resolve_binary -> String
+pub def resolve_binary -> String
   ov = env.get_env_or "KOG_BIN" ""
   if not ov.is_empty
     ex = expand_home ov
@@ -47,7 +47,7 @@ def resolve_binary -> String
     return repo_bin
   ""
 
-def record inout tr:TestRunner name:String ok:bool detail:String -> ()
+pub def record inout tr:TestRunner name:String ok:bool detail:String -> ()
   tr.total += 1
   if ok
     tr.passed += 1
@@ -56,7 +56,7 @@ def record inout tr:TestRunner name:String ok:bool detail:String -> ()
   tag = if ok then "PASS" else "FAIL"
   print "  [$tag] $name: $detail"
 
-def run_probe binary:String td:String data_dir:String out_dir:String script_body:String extra_colors:String timeout_sec:i64 -> CmdResult
+pub def run_probe binary:String td:String data_dir:String out_dir:String script_body:String extra_colors:String timeout_sec:i64 -> CmdResult
   _ = fs.mkdir_p out_dir
   _ = fs.mkdir_p "$td/home"
   _ = fs.mkdir_p "$td/cfg"
@@ -107,7 +107,7 @@ def run_probe binary:String td:String data_dir:String out_dir:String script_body
     Ok(st) -> CmdResult { rc: (st.code ?? -1) as i64, stdout: out_txt, stderr: err_txt }
     Err(e) -> CmdResult { rc: -1, stdout: out_txt, stderr: "$err_txt\n$e" }
 
-def load_json_file file_path:String -> Option[json.Json]
+pub def load_json_file file_path:String -> Option[json.Json]
   if not (path.new file_path).is_file
     return None
   raw = (fs.read_text file_path) ?? ""
@@ -118,7 +118,7 @@ def load_json_file file_path:String -> Option[json.Json]
     return None
   Some parsed
 
-def find_nodes_by_id_rec node:json.Json target_id:String inout out:Array[json.Json] -> ()
+pub def find_nodes_by_id_rec node:json.Json target_id:String inout out:Array[json.Json] -> ()
   if not node.is_object
     return ()
   if (node.s "id") == target_id or (node.s "on") == target_id
@@ -126,7 +126,7 @@ def find_nodes_by_id_rec node:json.Json target_id:String inout out:Array[json.Js
   for child in (node.arr "c")
     find_nodes_by_id_rec child target_id out
 
-def find_node_by_id dump:json.Json target_id:String -> Option[json.Json]
+pub def find_node_by_id dump:json.Json target_id:String -> Option[json.Json]
   for win in dump.items
     root = win.g "root"
     if root.is_object
@@ -136,7 +136,7 @@ def find_node_by_id dump:json.Json target_id:String -> Option[json.Json]
         return Some ns[0]
   None
 
-def find_nodes_by_type_rec node:json.Json target_t:String inout out:Array[json.Json] -> ()
+pub def find_nodes_by_type_rec node:json.Json target_t:String inout out:Array[json.Json] -> ()
   if not node.is_object
     return ()
   if (node.s "t") == target_t
@@ -144,7 +144,7 @@ def find_nodes_by_type_rec node:json.Json target_t:String inout out:Array[json.J
   for child in (node.arr "c")
     find_nodes_by_type_rec child target_t out
 
-def find_node_by_type dump:json.Json target_t:String -> Option[json.Json]
+pub def find_node_by_type dump:json.Json target_t:String -> Option[json.Json]
   for win in dump.items
     root = win.g "root"
     if root.is_object
@@ -154,20 +154,20 @@ def find_node_by_type dump:json.Json target_t:String -> Option[json.Json]
         return Some ns[0]
   None
 
-def round_f64 v:f64 -> i64
+pub def round_f64 v:f64 -> i64
   if v >= 0.0
     return (v + 0.5) as i64
   (v - 0.5) as i64
 
-def node_w n:json.Json -> i64 = round_f64 (n.f "w")
-def node_h n:json.Json -> i64 = round_f64 (n.f "h")
-def node_x n:json.Json -> i64 = round_f64 (n.f "x")
-def node_y n:json.Json -> i64 = round_f64 (n.f "y")
+pub def node_w n:json.Json -> i64 = round_f64 (n.f "w")
+pub def node_h n:json.Json -> i64 = round_f64 (n.f "h")
+pub def node_x n:json.Json -> i64 = round_f64 (n.f "x")
+pub def node_y n:json.Json -> i64 = round_f64 (n.f "y")
 
-def node_vis n:json.Json -> bool
+pub def node_vis n:json.Json -> bool
   (node_w n) > 0 and (node_h n) > 0
 
-def dump_contains_text_rec node:json.Json needle:String -> bool
+pub def dump_contains_text_rec node:json.Json needle:String -> bool
   if not node.is_object
     return false
   if (node.s "text") == needle
@@ -177,14 +177,14 @@ def dump_contains_text_rec node:json.Json needle:String -> bool
       return true
   false
 
-def dump_contains_text dump:json.Json needle:String -> bool
+pub def dump_contains_text dump:json.Json needle:String -> bool
   for win in dump.items
     root = win.g "root"
     if root.is_object and (dump_contains_text_rec root needle)
       return true
   false
 
-def main_run -> i64
+pub def main_run -> i64
   bin = resolve_binary
   if bin.is_empty
     print "FAIL: could not find kog binary"

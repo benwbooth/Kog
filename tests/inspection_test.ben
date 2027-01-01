@@ -8,14 +8,14 @@ import string
 import native_audio
 import inspection
 
-def _sleep_ms ms:i64 -> ()
+pub def _sleep_ms ms:i64 -> ()
   unsafe
     libc = ffi.dlopen ""
     fn_usleep = ffi.dlsym libc "usleep"
     if fn_usleep != 0
       _ = ffi.call1 fn_usleep (ms * 1000)
 
-def _test_mml_guide -> i64
+pub def _test_mml_guide -> i64
   mut fails: i64 = 0
   raw = inspection.mml_guide_json
   parsed = json.parse raw
@@ -47,7 +47,7 @@ def _test_mml_guide -> i64
     print "PASS: mml_guide_json all 17 chapters valid Qt RichText HTML"
   fails
 
-def _test_track label:String path:String disk_check:String expected_backend:String wait_ms:i64 do_export:bool -> i64
+pub def _test_track label:String path:String disk_check:String expected_backend:String wait_ms:i64 do_export:bool -> i64
   if not (fs.path_exists disk_check)
     print "SKIP: ${label} (test file not present on disk: ${disk_check})"
     return 0
@@ -255,7 +255,7 @@ def _test_track label:String path:String disk_check:String expected_backend:Stri
     print "PASS: ${label}"
   fails
 
-def _run_all -> i64
+pub def _run_all -> i64
   print "=== Kog Channel Inspector End-to-End Test ==="
   mut failures: i64 = 0
 

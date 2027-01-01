@@ -6,21 +6,21 @@
 ## never group songs.
 import string
 
-struct AlbumGroupItem
-  key: String
-  album: String
-  artist: String
-  codec: String
-  rows: Array[i64]
-  numbers: Array[i64]
-  length_secs: i64
+pub struct AlbumGroupItem
+  pub key: String
+  pub album: String
+  pub artist: String
+  pub codec: String
+  pub rows: Array[i64]
+  pub numbers: Array[i64]
+  pub length_secs: i64
 
-def album_group_is_single g:AlbumGroupItem -> bool
+pub def album_group_is_single g:AlbumGroupItem -> bool
   g.album.is_empty
 
 ## The artist an album without an album artist shows: the track artist of
 ## at least half its songs, else "Various Artists".
-def common_artist artists:Array[String] -> String
+pub def common_artist artists:Array[String] -> String
   mut names: Array[String] = []
   mut counts: Array[i64] = []
   mut total: i64 = 0
@@ -57,7 +57,7 @@ def common_artist artists:Array[String] -> String
   "Various Artists"
 
 ## Human-readable album duration label matching main:src/album_groups.rs (`length_label`)
-def length_label seconds:i64 -> String
+pub def length_label seconds:i64 -> String
   mut s = seconds
   if s < 0
     s = 0
@@ -71,7 +71,7 @@ def length_label seconds:i64 -> String
 
 ## Groups parallel track metadata arrays into AlbumGroupItem tiles in first-appearance order.
 ## Matches main:src/album_groups.rs (`group`).
-def group_album_items albums:Array[String] album_artists:Array[String] artists:Array[String] codecs:Array[String] durations:Array[i64] -> Array[AlbumGroupItem]
+pub def group_album_items albums:Array[String] album_artists:Array[String] artists:Array[String] codecs:Array[String] durations:Array[i64] -> Array[AlbumGroupItem]
   mut groups: Array[AlbumGroupItem] = []
   mut group_keys: Array[String] = []
   mut group_artists: Array[Array[String]] = []

@@ -6,21 +6,21 @@ from selection import Command
 from sort_policy import SortRow
 
 @derive(Json)
-struct Saved
-  key: String
-  scope: String
-  playlist_id: i64
-  name: String
-  readonly: bool
-  draft: Draft
-  saved: Array[Row]
-  undo: Array[Draft]
-  redo: Array[Draft]
-  revision: u64
-  loading: Option[u64]
-  saving: Option[PendingSave]
-  error: Option[String]
-  unloaded: bool
+pub struct Saved
+  pub key: String
+  pub scope: String
+  pub playlist_id: i64
+  pub name: String
+  pub readonly: bool
+  pub draft: Draft
+  pub saved: Array[Row]
+  pub undo: Array[Draft]
+  pub redo: Array[Draft]
+  pub revision: u64
+  pub loading: Option[u64]
+  pub saving: Option[PendingSave]
+  pub error: Option[String]
+  pub unloaded: bool
 
 
 pub const QUEUE_TAB: String = "queue"
@@ -35,8 +35,8 @@ pub const HISTORY_PLAYLIST: i64 = -9000
 ## Mixes on the Home tab open as read-only playlist tabs. Their playlist ids
 ## are negative and name the mix's slot ("daily-2", "weekly"), so every host
 ## can load a mix tab from its id, whatever library scope it uses.
-const MIX_SERIES: Array[(String, i64)] = [("daily-", 1000), ("album-", 2000), ("artist-", 3000)]
-const MIX_SINGLES: Array[(String, i64)] = [("weekly", 9001), ("forgotten", 9002), ("year", 9003), ("new", 9004)]
+pub const MIX_SERIES: Array[(String, i64)] = [("daily-", 1000), ("album-", 2000), ("artist-", 3000)]
+pub const MIX_SINGLES: Array[(String, i64)] = [("weekly", 9001), ("forgotten", 9002), ("year", 9003), ("new", 9004)]
 pub def mix_playlist_id mix:String -> Option[i64]
   if let Some(entry) = MIX_SINGLES.find (fn (pair) = pair.0 == mix)
     mut id = entry.1
@@ -72,15 +72,15 @@ pub enum QueueAction
 
 @derive(Debug, Eq, Json, FromJson)
 pub struct Row
-  id: u64
-  entry: json.Json
+  pub id: u64
+  pub entry: json.Json
 
 @derive(Debug, Default, Json, FromJson)
-struct Draft
-  rows: Array[Row]
-  selected: Array[u64]
+pub struct Draft
+  pub rows: Array[Row]
+  pub selected: Array[u64]
   @serde(default)
-  anchor: Option[u64]
+  pub anchor: Option[u64]
 
 impl Draft
   pub def default -> Draft
@@ -91,29 +91,29 @@ impl Draft
   pub def default_val -> Draft = Draft.default
 
 @derive(Debug, Json, FromJson)
-struct PendingSave
-  revision: u64
-  rows: Array[Row]
-  close: bool
+pub struct PendingSave
+  pub revision: u64
+  pub rows: Array[Row]
+  pub close: bool
 
 @derive(Debug, FromJson)
-struct Tab
-  key: String
-  scope: String
-  playlist_id: i64
-  name: String
-  readonly: bool
-  draft: Draft
-  saved: Array[Row]
-  undo: Array[Draft]
-  redo: Array[Draft]
-  revision: u64
-  loading: Option[u64]
-  saving: Option[PendingSave]
-  error: Option[String]
+pub struct Tab
+  pub key: String
+  pub scope: String
+  pub playlist_id: i64
+  pub name: String
+  pub readonly: bool
+  pub draft: Draft
+  pub saved: Array[Row]
+  pub undo: Array[Draft]
+  pub redo: Array[Draft]
+  pub revision: u64
+  pub loading: Option[u64]
+  pub saving: Option[PendingSave]
+  pub error: Option[String]
   ## Restored without its songs, which load again from the library.
   @serde(default)
-  unloaded: bool
+  pub unloaded: bool
 
 ## A tab without unsaved edits is saved without its songs: they are the
 ## library playlist's, and load again when the session is restored. Saving
@@ -126,10 +126,10 @@ impl Serialize for Tab
     (Saved self.key self.revision).serialize serializer
 
 impl Tab
-  def dirty self -> bool
+  pub def dirty self -> bool
     self.draft.rows != self.saved
 
-  def edit inout self -> Result[(), String]
+  pub def edit inout self -> Result[(), String]
     if self.readonly
       return Err "Favorites is read-only; use the star controls to change it"
     if self.loading.is_some
@@ -142,22 +142,22 @@ impl Tab
     self.error = None
     Ok ()
 
-  def selected_indices self -> Array[i64]
+  pub def selected_indices self -> Array[i64]
     self.draft.rows.enumerate.filter_map (fn ((idx, item)) = if ((self.draft.selected.contains item.id)) == true then Some idx else None)
 
 
 @derive(Debug, Json, FromJson)
 pub struct Workspace
-  tabs: Array[Tab]
+  pub tabs: Array[Tab]
   @serde(default)
-  queue_position: i64
+  pub queue_position: i64
   ## Where the Home tab sits among all tabs; none when the host has no
   ## Home view.
   @serde(default)
-  home_position: Option[i64]
-  active: String
-  serial: u64
-  pending_close: Option[String]
+  pub home_position: Option[i64]
+  pub active: String
+  pub serial: u64
+  pub pending_close: Option[String]
 
 impl Workspace
   pub def default -> Workspace
@@ -220,46 +220,46 @@ pub enum Effect
 
 @derive(Debug, Eq, Json)
 pub struct TabSnapshot
-  key: String
-  scope: String
-  playlist_id: i64
-  name: String
-  dirty: bool
-  readonly: bool
-  loading: bool
-  saving: bool
-  count: i64
+  pub key: String
+  pub scope: String
+  pub playlist_id: i64
+  pub name: String
+  pub dirty: bool
+  pub readonly: bool
+  pub loading: bool
+  pub saving: bool
+  pub count: i64
 
 @derive(Debug, Eq, Json)
 pub struct Snapshot
-  active: String
-  tabs: Array[TabSnapshot]
-  entries: Array[json.Json]
-  selected: Array[i64]
-  current: Option[i64]
-  can_undo: bool
-  can_redo: bool
-  pending_close: Option[String]
-  error: Option[String]
-  actions: Actions
+  pub active: String
+  pub tabs: Array[TabSnapshot]
+  pub entries: Array[json.Json]
+  pub selected: Array[i64]
+  pub current: Option[i64]
+  pub can_undo: bool
+  pub can_redo: bool
+  pub pending_close: Option[String]
+  pub error: Option[String]
+  pub actions: Actions
 
 ## Presentations render this availability instead of reimplementing eligibility.
 @derive(Debug, Default, Eq, Json)
 pub struct Actions
-  append: bool
-  queue: bool
-  save: bool
-  reload: bool
-  add_play_queue: bool
-  add_queue_selection: bool
-  remove: bool
-  clear: bool
-  move_up: bool
-  move_down: bool
-  undo: bool
-  redo: bool
-  select_all: bool
-  clear_selection: bool
+  pub append: bool
+  pub queue: bool
+  pub save: bool
+  pub reload: bool
+  pub add_play_queue: bool
+  pub add_queue_selection: bool
+  pub remove: bool
+  pub clear: bool
+  pub move_up: bool
+  pub move_down: bool
+  pub undo: bool
+  pub redo: bool
+  pub select_all: bool
+  pub clear_selection: bool
 
 impl Actions
   pub def default -> Actions
@@ -380,7 +380,7 @@ impl Workspace
   ## was cut off (a page reload mid-load restores it empty), so opening or
   ## focusing it shows the playlist instead of an empty tab. Unsaved edits
   ## and operations in flight are left alone.
-  def reload_unloaded inout self key:String -> Effect
+  pub def reload_unloaded inout self key:String -> Effect
     mut stale = self.tabs.any fn (t:Tab)
       (((((t.key == key) and t.loading.is_none) and t.saving.is_none) and (not t.dirty)) and t.draft.rows.is_empty) and (t.error.is_some or t.unloaded)
     if not stale
@@ -397,17 +397,17 @@ impl Workspace
   pub def unloaded_tabs self -> Array[String]
     (self.tabs.filter (fn (t:Tab) = t.unloaded and t.loading.is_none)).map (fn (t:Tab) = t.key)
 
-  def active_mut inout self -> Result[Tab, String]
+  pub def active_mut inout self -> Result[Tab, String]
     match self.tabs.find (fn (t:Tab) = t.key == self.active)
       Some(val) -> Ok val
       None -> Err "Choose a saved playlist tab"
 
-  def rows inout self entries:Array[json.Json] -> Array[Row]
+  pub def rows inout self entries:Array[json.Json] -> Array[Row]
     entries.map fn (entry:json.Json)
       self.serial += 1
       Row { id: self.serial, entry: entry }
 
-  def close inout self key:String -> ()
+  pub def close inout self key:String -> ()
     if let Some(mut index) = self.tabs.position (fn (t) = t.key == key)
       mut keys = self.tab_keys
       mut visual = (keys.position (fn (k) = k == key)).unwrap
@@ -422,7 +422,7 @@ impl Workspace
     if self.pending_close == (Some key)
       self.pending_close = None
 
-  def tab_keys self -> Array[String]
+  pub def tab_keys self -> Array[String]
     mut keys = self.tabs.map (fn (tab:Tab) = tab.key)
     min_val = self.queue_position
     min_val_2 = keys.length
@@ -434,7 +434,7 @@ impl Workspace
 
   ## Take the tab order from `keys`, every key of [`Self::tab_keys`]
   ## including the queue (and Home when it is shown).
-  def set_order inout self keys:Array[String] -> ()
+  pub def set_order inout self keys:Array[String] -> ()
     mut keys = keys.to_vec
     if self.home_position.is_some
       if let Some(mut position) = keys.position (fn (k) = k == HOME_TAB)
@@ -454,7 +454,7 @@ impl Workspace
   pub def home_enabled self -> bool
     self.home_position.is_some
 
-  def save inout self key:String close:bool -> Result[Effect, String]
+  pub def save inout self key:String close:bool -> Result[Effect, String]
     self.serial += 1
     mut revision = self.serial
     let Some(mut tab) = self.tabs.find (fn (t:Tab) = t.key == key) else

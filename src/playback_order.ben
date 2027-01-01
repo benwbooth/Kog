@@ -2,18 +2,18 @@
 ## Canonical playback order policy and metadata sort projection.
 import string
 
-struct SortRow
-  title: String
-  artist: String
-  album: String
-  album_artist: String
-  composer: String
-  codec: String
-  duration: i64
-  path: String
-  filename: String
+pub struct SortRow
+  pub title: String
+  pub artist: String
+  pub album: String
+  pub album_artist: String
+  pub composer: String
+  pub codec: String
+  pub duration: i64
+  pub path: String
+  pub filename: String
 
-def basename_of path:String -> String
+pub def basename_of path:String -> String
   mut p = path
   sep_i = p.index_of " :: "
   if sep_i >= 0
@@ -29,7 +29,7 @@ def basename_of path:String -> String
     return p[(last_slash + 1):]
   p
 
-def make_sort_row title:String artist:String album:String composer:String codec:String duration:i64 path:String -> SortRow
+pub def make_sort_row title:String artist:String album:String composer:String codec:String duration:i64 path:String -> SortRow
   SortRow
     title: title
     artist: artist
@@ -41,7 +41,7 @@ def make_sort_row title:String artist:String album:String composer:String codec:
     path: path
     filename: basename_of path
 
-def compare_sort_rows a:SortRow b:SortRow field:String asc:bool -> bool
+pub def compare_sort_rows a:SortRow b:SortRow field:String asc:bool -> bool
   mut swap = false
   if field == "Duration"
     if asc
@@ -75,7 +75,7 @@ def compare_sort_rows a:SortRow b:SortRow field:String asc:bool -> bool
       swap = b.title.to_ascii_lower > a.title.to_ascii_lower
   swap
 
-def next_order_index cur_idx:i64 count:i64 delta:i64 auto_advance:bool repeat_mode:String shuffle_mode:String seed:i64 -> i64
+pub def next_order_index cur_idx:i64 count:i64 delta:i64 auto_advance:bool repeat_mode:String shuffle_mode:String seed:i64 -> i64
   if count <= 0
     return 0
   rep = repeat_mode.trim.to_ascii_lower

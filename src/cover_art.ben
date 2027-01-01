@@ -13,34 +13,34 @@ import sync
 import ui_canvas
 import native_audio
 
-struct DecodedCover
-  ok: bool
-  w: i64
-  h: i64
-  stride: i64
-  is_bgra: bool
-  pixels: i64
+pub struct DecodedCover
+  pub ok: bool
+  pub w: i64
+  pub h: i64
+  pub stride: i64
+  pub is_bgra: bool
+  pub pixels: i64
 
 ## In-memory caches (O(1) fast path on UI thread — UI thread ONLY, never mutated from worker threads)
-static mut G_ALBUM_ART_CACHE: Dict[String, String] = Dict.new
-static mut G_DIR_COVER_CACHE: Dict[String, String] = Dict.new
-static mut G_REJECTED_DIR: String = ""
-static mut G_REJECTED_SIG: String = ""
-static mut G_REJECTED_HASHES: Dict[String, bool] = Dict.new
-static mut G_REJECTED_EMPTY: bool = true
-static mut G_REJECTED_FILE_CACHE: Dict[String, bool] = Dict.new
-static mut G_COVER_INDEX_DIRS: Dict[String, Dict[String, bool]] = Dict.new
-static mut G_PLAYLIST_ICONS: Dict[i64, String] = Dict.new
-static mut G_PLAYLIST_ICONS_LOADED: bool = false
-static mut G_PLAYLIST_TILES_BASE: String = ""
+pub static mut G_ALBUM_ART_CACHE: Dict[String, String] = Dict.new
+pub static mut G_DIR_COVER_CACHE: Dict[String, String] = Dict.new
+pub static mut G_REJECTED_DIR: String = ""
+pub static mut G_REJECTED_SIG: String = ""
+pub static mut G_REJECTED_HASHES: Dict[String, bool] = Dict.new
+pub static mut G_REJECTED_EMPTY: bool = true
+pub static mut G_REJECTED_FILE_CACHE: Dict[String, bool] = Dict.new
+pub static mut G_COVER_INDEX_DIRS: Dict[String, Dict[String, bool]] = Dict.new
+pub static mut G_PLAYLIST_ICONS: Dict[i64, String] = Dict.new
+pub static mut G_PLAYLIST_ICONS_LOADED: bool = false
+pub static mut G_PLAYLIST_TILES_BASE: String = ""
 
 ## Thread-safe off-UI-thread caches & throttles (protected by dedicated Mutexes)
-static mut G_VGM_PLAT_MTX: Array[Mutex[i64]] = []
-static mut G_VGM_PLAT_CACHE: Dict[String, Array[String]] = Dict.new
-static mut G_LIBRETRO_IDX_MTX: Array[Mutex[i64]] = []
-static mut G_LIBRETRO_INDEX_CACHE: Dict[String, Array[String]] = Dict.new
-static mut G_MB_THROTTLE_MTX: Array[Mutex[i64]] = []
-static mut G_LAST_MB_MS: i64 = 0
+pub static mut G_VGM_PLAT_MTX: Array[Mutex[i64]] = []
+pub static mut G_VGM_PLAT_CACHE: Dict[String, Array[String]] = Dict.new
+pub static mut G_LIBRETRO_IDX_MTX: Array[Mutex[i64]] = []
+pub static mut G_LIBRETRO_INDEX_CACHE: Dict[String, Array[String]] = Dict.new
+pub static mut G_MB_THROTTLE_MTX: Array[Mutex[i64]] = []
+pub static mut G_LAST_MB_MS: i64 = 0
 
 ## Initializes thread-safe mutexes eagerly on the main thread before spawning worker threads.
 pub def init_thread_caches -> ()
@@ -52,7 +52,7 @@ pub def init_thread_caches -> ()
     G_MB_THROTTLE_MTX.push (Mutex.new 0)
 
 ## Bounded POSIX directory enumeration (never enumerates 100k+ entry flat folders)
-def _list_dir_bounded dir:String max_entries:i64 -> Array[String]
+pub def _list_dir_bounded dir:String max_entries:i64 -> Array[String]
   mut items: Array[String] = []
   if dir.is_empty or max_entries <= 0
     return items
@@ -80,7 +80,7 @@ def _list_dir_bounded dir:String max_entries:i64 -> Array[String]
   items
 
 ## Fast stat() signature ("size|mtime_sec|mtime_nsec") for cache validation; "" if absent
-def _file_stat_sig path:String -> String
+pub def _file_stat_sig path:String -> String
   if path.is_empty
     return ""
   mut sig = ""
@@ -103,7 +103,7 @@ def _file_stat_sig path:String -> String
   sig
 
 ## Fast stat() mtime in Unix seconds; -1 if absent.
-def _file_mtime_sec path:String -> i64
+pub def _file_mtime_sec path:String -> i64
   if path.is_empty
     return -1
   mut mtime: i64 = -1
@@ -124,14 +124,14 @@ def _file_mtime_sec path:String -> i64
 
 ## ── Native FFI Decoders (kept for TUI/canvas/dispatch self-tests) ──
 
-def _open_turbojpeg -> i64
+pub def _open_turbojpeg -> i64
   native_audio.open_native_lib ["libturbojpeg.so.0", "libturbojpeg.so"] ["-libjpeg-turbo-"]
 
-def _open_cairo -> i64
+pub def _open_cairo -> i64
   native_audio.open_native_lib ["libcairo.so.2", "libcairo.so"] ["-cairo-"]
 
 ## Probes installed native image decoder FFI libraries ("libturbojpeg", "libcairo").
-def probe_cover_decoders -> Array[String]
+pub def probe_cover_decoders -> Array[String]
   mut out: Array[String] = []
   unsafe
     htj = _open_turbojpeg
@@ -144,13 +144,13 @@ def probe_cover_decoders -> Array[String]
 
 ## ── Path, URI, & Cache Base Helpers ──
 
-def _disk_path path:String -> String
+pub def _disk_path path:String -> String
   sep_i = path.index_of " :: "
   if sep_i >= 0
     return path[0:sep_i]
   path
 
-def _parent_dir path:String -> String
+pub def _parent_dir path:String -> String
   p = _disk_path path
   mut last_slash: i64 = -1
   mut i: i64 = 0
@@ -162,7 +162,7 @@ def _parent_dir path:String -> String
     return ""
   p[0:last_slash]
 
-def _file_ext_lower path:String -> String
+pub def _file_ext_lower path:String -> String
   p = _disk_path path
   mut last_dot: i64 = -1
   mut last_slash: i64 = -1
@@ -178,7 +178,7 @@ def _file_ext_lower path:String -> String
     return p[(last_dot + 1):].to_ascii_lower
   ""
 
-def _file_stem_lower path:String -> String
+pub def _file_stem_lower path:String -> String
   base = fs.basename path
   mut last_dot: i64 = -1
   mut i: i64 = 0
@@ -190,14 +190,14 @@ def _file_stem_lower path:String -> String
     return base[0:last_dot].to_ascii_lower
   base.to_ascii_lower
 
-def cover_cache_base -> String
+pub def cover_cache_base -> String
   xdg = env.get "XDG_CACHE_HOME" ?? ""
   if not xdg.is_empty
     return "${xdg}/kog"
   home = env.get "HOME" ?? "/home/ben"
   "${home}/.cache/kog"
 
-def _hex_val b:i64 -> i64
+pub def _hex_val b:i64 -> i64
   if b >= 48 and b <= 57
     return b - 48
   if b >= 65 and b <= 70
@@ -206,7 +206,7 @@ def _hex_val b:i64 -> i64
     return 10 + (b - 97)
   -1
 
-def percent_decode s:String -> String
+pub def percent_decode s:String -> String
   if not (s.contains "%")
     return s
   mut out = ""
@@ -225,19 +225,19 @@ def percent_decode s:String -> String
     i += 1
   out
 
-def file_url_to_path raw:String -> String
+pub def file_url_to_path raw:String -> String
   if raw.is_empty
     return ""
   s = if raw.starts_with "file://" then raw[7:] else raw
   percent_decode s
 
-def _pct_byte b:i64 -> String
+pub def _pct_byte b:i64 -> String
   digits = "0123456789ABCDEF"
   hi = (b >> 4) & 15
   lo = b & 15
   "%${digits[hi:(hi + 1)]}${digits[lo:(lo + 1)]}"
 
-def url_encode s:String -> String
+pub def url_encode s:String -> String
   mut out = ""
   mut i: i64 = 0
   while i < s.length
@@ -249,7 +249,7 @@ def url_encode s:String -> String
     i += 1
   out
 
-def path_encode s:String -> String
+pub def path_encode s:String -> String
   mut out = ""
   mut i: i64 = 0
   while i < s.length
@@ -261,7 +261,7 @@ def path_encode s:String -> String
     i += 1
   out
 
-def path_to_file_url raw_path:String -> String
+pub def path_to_file_url raw_path:String -> String
   if raw_path.is_empty
     return ""
   if raw_path.starts_with "file://"
@@ -285,14 +285,14 @@ def path_to_file_url raw_path:String -> String
 
 ## ── Bit-for-Bit Rust Kog FNV-1a64 & Cache Key Helpers ──
 
-def _fnv1a64_init -> i64
+pub def _fnv1a64_init -> i64
   ## 0xcbf29ce484222325u64 in signed two's-complement i64
   -3750763034362895579
 
-def _fnv1a64_byte h:i64 b:i64 -> i64
+pub def _fnv1a64_byte h:i64 b:i64 -> i64
   (h ^ (b & 255)) * 1099511628211
 
-def _fnv1a64_str h0:i64 s:String -> i64
+pub def _fnv1a64_str h0:i64 s:String -> i64
   mut h = h0
   mut i: i64 = 0
   while i < s.length
@@ -300,7 +300,7 @@ def _fnv1a64_str h0:i64 s:String -> i64
     i += 1
   h
 
-def hex16_u64 v:i64 -> String
+pub def hex16_u64 v:i64 -> String
   digits = "0123456789abcdef"
   mut out = ""
   mut i: i64 = 0
@@ -311,10 +311,10 @@ def hex16_u64 v:i64 -> String
     i += 1
   out
 
-def _is_alnum_ascii b:i64 -> bool
+pub def _is_alnum_ascii b:i64 -> bool
   (b >= 48 and b <= 57) or (b >= 65 and b <= 90) or (b >= 97 and b <= 122)
 
-def _sanitize_component value:String -> String
+pub def _sanitize_component value:String -> String
   mut out = ""
   mut i: i64 = 0
   while i < value.length
@@ -336,7 +336,7 @@ def _sanitize_component value:String -> String
 
 ## Computes Rust Kog's cache_key(artist, album) with optional internal NUL separator inside album.
 ## When album_b is non-empty, represents `album_a + "\0" + album_b` (without embedding NUL in a String).
-def _cache_key_parts artist:String album_a:String album_b:String has_mid_nul:bool -> String
+pub def _cache_key_parts artist:String album_a:String album_b:String has_mid_nul:bool -> String
   at = artist.trim
   ## For hash: at + '\0' + album_trimmed + '\0'
   mut h = _fnv1a64_init
@@ -359,10 +359,10 @@ def _cache_key_parts artist:String album_a:String album_b:String has_mid_nul:boo
     stem = stem[0:60]
   "${stem}-${hex16_u64 h}"
 
-def cache_key artist:String album:String -> String
+pub def cache_key artist:String album:String -> String
   _cache_key_parts artist album "" false
 
-def _entry_ext_lower path:String -> String
+pub def _entry_ext_lower path:String -> String
   sep_i = path.index_of " :: "
   if sep_i < 0
     return ""
@@ -381,10 +381,10 @@ def _entry_ext_lower path:String -> String
     return entry[(last_dot + 1):].to_ascii_lower
   ""
 
-def _is_game_ext ext:String -> bool
+pub def _is_game_ext ext:String -> bool
   ext == "nsf" or ext == "nsfe" or ext == "spc" or ext == "rsn" or ext == "gbs" or ext == "gsf" or ext == "minigsf" or ext == "2sf" or ext == "mini2sf" or ext == "ncsf" or ext == "minincsf" or ext == "usf" or ext == "miniusf" or ext == "psf" or ext == "minipsf" or ext == "psf2" or ext == "minipsf2" or ext == "ssf" or ext == "minissf" or ext == "dsf" or ext == "minidsf" or ext == "hes" or ext == "sid" or ext == "psid" or ext == "rsid" or ext == "kss" or ext == "vgm" or ext == "vgz" or ext == "gym"
 
-def is_game_audio_path path:String -> bool
+pub def is_game_audio_path path:String -> bool
   if _is_game_ext (_file_ext_lower path)
     return true
   eext = _entry_ext_lower path
@@ -392,7 +392,7 @@ def is_game_audio_path path:String -> bool
     return true
   false
 
-def _fallback_album track_path:String album:String -> String
+pub def _fallback_album track_path:String album:String -> String
   if not album.trim.is_empty
     return album.trim
   dir = _parent_dir track_path
@@ -400,7 +400,7 @@ def _fallback_album track_path:String album:String -> String
     return ""
   (fs.basename dir).trim
 
-def _cache_lookup covers_dir:String key:String -> String
+pub def _cache_lookup covers_dir:String key:String -> String
   if key.is_empty
     return ""
   p_jpg = "${covers_dir}/${key}.jpg"
@@ -411,18 +411,18 @@ def _cache_lookup covers_dir:String key:String -> String
     return p_png
   ""
 
-def _is_rejected_art_stem stem:String -> bool
+pub def _is_rejected_art_stem stem:String -> bool
   for bad in ["back", "rear", "disc", "tray", "inside", "inlay", "spine", "label", "cd", "dvd"]
     if stem.contains bad
       return true
   false
 
-def _is_image_ext_name name:String -> bool
+pub def _is_image_ext_name name:String -> bool
   low = name.to_ascii_lower
   low.ends_with ".jpg" or low.ends_with ".jpeg" or low.ends_with ".png"
 
 ## Deterministic lexicographical sort (in-place insertion sort; bounded directory listings <= 512).
-def _sort_strings inout arr:Array[String] -> ()
+pub def _sort_strings inout arr:Array[String] -> ()
   mut i: i64 = 1
   while i < arr.length
     key = arr[i]
@@ -434,7 +434,7 @@ def _sort_strings inout arr:Array[String] -> ()
     i += 1
 
 ## Validates that `path` is a non-empty (0 < size <= 8 MB) file with JPEG or PNG magic bytes.
-def _is_valid_art_file path:String -> bool
+pub def _is_valid_art_file path:String -> bool
   if path.is_empty
     return false
   sz = fs.file_size path
@@ -469,7 +469,7 @@ def _is_valid_art_file path:String -> bool
         _ = ffi.call1 fn_fclose fp
   ok
 
-def _is_valid_and_unrejected_art path:String covers_dir:String offthread:bool -> bool
+pub def _is_valid_and_unrejected_art path:String covers_dir:String offthread:bool -> bool
   if not (_is_valid_art_file path)
     return false
   if covers_dir.is_empty
@@ -482,7 +482,7 @@ def _is_valid_and_unrejected_art path:String covers_dir:String offthread:bool ->
 ## 1. Exact preferred stems in track dir, then art subdirs (sorted deterministically)
 ## 2. Any valid non-rejected image in art subdirs (`covers`, `cover`, `artwork`, `scans`, `scan`)
 ## 3. Fallback to a single valid non-rejected image in `dir` ONLY if `dir` has no rejected-stem image.
-def _find_sibling_cover_impl track_path:String covers_dir:String offthread:bool -> String
+pub def _find_sibling_cover_impl track_path:String covers_dir:String offthread:bool -> String
   if track_path.is_empty
     return ""
   dir = _parent_dir track_path
@@ -560,7 +560,7 @@ def _find_sibling_cover_impl track_path:String covers_dir:String offthread:bool 
 
 ## Locates a real cover image file in the track's directory (or covers/artwork/scans subdir),
 ## cached per directory so scanning a multi-track album hits the filesystem only once.
-def find_cover_image_for_track track_path:String -> String
+pub def find_cover_image_for_track track_path:String -> String
   if track_path.is_empty
     return ""
   dir = _parent_dir track_path
@@ -573,12 +573,12 @@ def find_cover_image_for_track track_path:String -> String
   found
 
 ## Thread-safe off-UI-thread sibling folder cover scan (no global cache mutation, bounded at 512 entries).
-def _find_cover_image_offthread track_path:String covers_dir:String="" -> String
+pub def _find_cover_image_offthread track_path:String covers_dir:String="" -> String
   _find_sibling_cover_impl track_path covers_dir true
 
 ## ── Native Embedded Album Art Extraction (MP3 ID3v2.2/2.3/2.4, FLAC, MP4/M4A, Ogg/Opus, WAV/AIFF) ──
 
-def _sniff_img_ext ptr:i64 len:i64 -> String
+pub def _sniff_img_ext ptr:i64 len:i64 -> String
   if ptr == 0 or len < 3
     return ""
   unsafe
@@ -591,14 +591,14 @@ def _sniff_img_ext ptr:i64 len:i64 -> String
       return "png"
   ""
 
-def _read_u24_be ptr:i64 off:i64 -> i64
+pub def _read_u24_be ptr:i64 off:i64 -> i64
   unsafe
     b0 = ffi.read_u8 ptr off
     b1 = ffi.read_u8 ptr (off + 1)
     b2 = ffi.read_u8 ptr (off + 2)
     b0 * 65536 + b1 * 256 + b2
 
-def _read_u32_be ptr:i64 off:i64 -> i64
+pub def _read_u32_be ptr:i64 off:i64 -> i64
   unsafe
     b0 = ffi.read_u8 ptr off
     b1 = ffi.read_u8 ptr (off + 1)
@@ -606,7 +606,7 @@ def _read_u32_be ptr:i64 off:i64 -> i64
     b3 = ffi.read_u8 ptr (off + 3)
     b0 * 16777216 + b1 * 65536 + b2 * 256 + b3
 
-def _read_u32_le_ptr ptr:i64 off:i64 -> i64
+pub def _read_u32_le_ptr ptr:i64 off:i64 -> i64
   unsafe
     b0 = ffi.read_u8 ptr off
     b1 = ffi.read_u8 ptr (off + 1)
@@ -614,12 +614,12 @@ def _read_u32_le_ptr ptr:i64 off:i64 -> i64
     b3 = ffi.read_u8 ptr (off + 3)
     b0 + b1 * 256 + b2 * 65536 + b3 * 16777216
 
-def _read_u64_be ptr:i64 off:i64 -> i64
+pub def _read_u64_be ptr:i64 off:i64 -> i64
   hi = _read_u32_be ptr off
   lo = _read_u32_be ptr (off + 4)
   hi * 4294967296 + lo
 
-def _read_syncsafe_u32 ptr:i64 off:i64 -> i64
+pub def _read_syncsafe_u32 ptr:i64 off:i64 -> i64
   unsafe
     b0 = ffi.read_u8 ptr off
     b1 = ffi.read_u8 ptr (off + 1)
@@ -627,7 +627,7 @@ def _read_syncsafe_u32 ptr:i64 off:i64 -> i64
     b3 = ffi.read_u8 ptr (off + 3)
     ((b0 & 127) * 2097152) + ((b1 & 127) * 16384) + ((b2 & 127) * 128) + (b3 & 127)
 
-def _write_ptr_to_file path:String ptr:i64 len:i64 -> bool
+pub def _write_ptr_to_file path:String ptr:i64 len:i64 -> bool
   if ptr == 0 or len < 8
     return false
   mut ok = false
@@ -648,7 +648,7 @@ def _write_ptr_to_file path:String ptr:i64 len:i64 -> bool
         ok = (wrote == len)
   ok
 
-def _find_img_magic ptr:i64 start_off:i64 end_off:i64 -> (i64, String)
+pub def _find_img_magic ptr:i64 start_off:i64 end_off:i64 -> (i64, String)
   mut i = start_off
   unsafe
     while i + 3 <= end_off
@@ -663,7 +663,7 @@ def _find_img_magic ptr:i64 start_off:i64 end_off:i64 -> (i64, String)
 ## Parses an ID3v2.2 (`PIC`), ID3v2.3 (`APIC`), or ID3v2.4 (`APIC`) tag buffer (including extended header skipping).
 ## Prefers `CoverFront` (picture type 3) across all picture frames before falling back to the first valid image.
 ## Returns `(img_off, img_len, img_ext)`.
-def _extract_id3v2_from_buf buf:i64 got:i64 -> (i64, i64, String)
+pub def _extract_id3v2_from_buf buf:i64 got:i64 -> (i64, i64, String)
   if buf == 0 or got < 16
     return (-1, 0, "")
   unsafe
@@ -813,7 +813,7 @@ def _extract_id3v2_from_buf buf:i64 got:i64 -> (i64, i64, String)
 
 ## Parses a FLAC METADATA_BLOCK_PICTURE payload (used by both FLAC and Ogg/Opus comments).
 ## Returns `(pic_type, img_off, img_len, img_ext)`.
-def _parse_flac_picture_block ptr:i64 blen:i64 -> (i64, i64, i64, String)
+pub def _parse_flac_picture_block ptr:i64 blen:i64 -> (i64, i64, i64, String)
   if ptr == 0 or blen < 32
     return (-1, -1, 0, "")
   pic_type = _read_u32_be ptr 0
@@ -839,7 +839,7 @@ def _parse_flac_picture_block ptr:i64 blen:i64 -> (i64, i64, i64, String)
 
 ## Fast native pointer-to-pointer RFC 4648 base64 decoder (zero String copies).
 ## Caller must call `ffi.free dst_ptr` when `dst_ptr != 0`.
-def _base64_decode_ptr src:i64 src_len:i64 -> (i64, i64)
+pub def _base64_decode_ptr src:i64 src_len:i64 -> (i64, i64)
   if src == 0 or src_len <= 0
     return (0, 0)
   cap = (src_len * 3) / 4 + 4
@@ -882,7 +882,7 @@ def _base64_decode_ptr src:i64 src_len:i64 -> (i64, i64)
       i += 1
   (dst, out_len)
 
-def _extract_flac_stream fp:i64 fsz:i64 fn_fseek:i64 fn_fread:i64 covers_dir:String key:String -> String
+pub def _extract_flac_stream fp:i64 fsz:i64 fn_fseek:i64 fn_fread:i64 covers_dir:String key:String -> String
   mut out_path = ""
   unsafe
     hdr = ffi.alloc 4
@@ -944,7 +944,7 @@ def _extract_flac_stream fp:i64 fsz:i64 fn_fseek:i64 fn_fread:i64 covers_dir:Str
   out_path
 
 ## Streams top-level MP4/M4A boxes via fseek (skipping `mdat` of any size in O(1)) to locate `moov`/`covr`.
-def _extract_mp4_stream fp:i64 fsz:i64 fn_fseek:i64 fn_fread:i64 covers_dir:String key:String -> String
+pub def _extract_mp4_stream fp:i64 fsz:i64 fn_fseek:i64 fn_fread:i64 covers_dir:String key:String -> String
   mut out_path = ""
   unsafe
     hdr = ffi.alloc 16
@@ -1014,7 +1014,7 @@ def _extract_mp4_stream fp:i64 fsz:i64 fn_fseek:i64 fn_fread:i64 covers_dir:Stri
     ffi.free hdr
   out_path
 
-def _prefix_eq_ci ptr:i64 len:i64 needle:String -> bool
+pub def _prefix_eq_ci ptr:i64 len:i64 needle:String -> bool
   if len < needle.length
     return false
   unsafe
@@ -1032,7 +1032,7 @@ def _prefix_eq_ci ptr:i64 len:i64 needle:String -> bool
   true
 
 ## Extracts METADATA_BLOCK_PICTURE base64 cover art from Ogg Vorbis / Opus comment packet.
-def _extract_ogg_stream fp:i64 fsz:i64 fn_fseek:i64 fn_fread:i64 covers_dir:String key:String -> String
+pub def _extract_ogg_stream fp:i64 fsz:i64 fn_fseek:i64 fn_fread:i64 covers_dir:String key:String -> String
   mut out_path = ""
   unsafe
     _ = ffi.call3 fn_fseek fp 0 0
@@ -1161,7 +1161,7 @@ def _extract_ogg_stream fp:i64 fsz:i64 fn_fseek:i64 fn_fread:i64 covers_dir:Stri
   out_path
 
 ## Scans RIFF (WAV) or FORM (AIFF) chunks via fseek for an `ID3 ` / `id3 ` chunk and reuses ID3v2 parser.
-def _extract_riff_aiff_stream fp:i64 fsz:i64 fn_fseek:i64 fn_fread:i64 covers_dir:String key:String -> String
+pub def _extract_riff_aiff_stream fp:i64 fsz:i64 fn_fseek:i64 fn_fread:i64 covers_dir:String key:String -> String
   mut out_path = ""
   unsafe
     hdr = ffi.alloc 12
@@ -1216,7 +1216,7 @@ def _extract_riff_aiff_stream fp:i64 fsz:i64 fn_fseek:i64 fn_fread:i64 covers_di
 ## Extracts embedded JPEG/PNG artwork from MP3 (ID3v2.2/2.3/2.4), FLAC, M4A/MP4 (streaming box walk),
 ## Ogg Vorbis/Opus (METADATA_BLOCK_PICTURE), or WAV/AIFF (RIFF/FORM ID3 chunk),
 ## and writes it to `covers_dir/<key>.<ext>`. Returns cached path or "".
-def extract_embedded_cover track_path:String covers_dir:String key:String -> String
+pub def extract_embedded_cover track_path:String covers_dir:String key:String -> String
   dp = _disk_path track_path
   ext = _file_ext_lower dp
   if ext != "mp3" and ext != "flac" and ext != "m4a" and ext != "mp4" and ext != "aac" and ext != "ogg" and ext != "oga" and ext != "opus" and ext != "wav" and ext != "aif" and ext != "aiff" and ext != "aifc"
@@ -1291,11 +1291,11 @@ def extract_embedded_cover track_path:String covers_dir:String key:String -> Str
 
 ## ── Fast Cached Track/Album Cover Resolution (matches Rust Kog cache + embedded + sibling) ──
 
-def _album_cache_mem_key track_path:String artist:String album:String -> String
+pub def _album_cache_mem_key track_path:String artist:String album:String -> String
   dir = _parent_dir track_path
   "${dir}|${artist.trim}|${album.trim}"
 
-def _album_only_mem_key track_path:String album:String -> String
+pub def _album_only_mem_key track_path:String album:String -> String
   alb = album.trim
   dir = _parent_dir track_path
   if alb.is_empty or dir.is_empty
@@ -1305,7 +1305,7 @@ def _album_only_mem_key track_path:String album:String -> String
 ## Records an off-thread extracted/downloaded cover URL into the UI-thread in-memory cache.
 ## Keys BOTH the track key AND secondary `(dir, album)` key so multi-artist / multi-composer OST
 ## albums share resolved covers immediately across all tracks in the album.
-def record_cover_url track_path:String artist:String album:String url:String -> ()
+pub def record_cover_url track_path:String artist:String album:String url:String -> ()
   if track_path.is_empty
     return ()
   mk = _album_cache_mem_key track_path artist album
@@ -1317,7 +1317,7 @@ def record_cover_url track_path:String artist:String album:String url:String -> 
 
 ## Removes an empty ("") negative entry for a single track (used when evicted from bounded LIFO queue
 ## or handing off to background online search so the row retries when scrolled back).
-def forget_empty_cover_url track_path:String artist:String album:String -> ()
+pub def forget_empty_cover_url track_path:String artist:String album:String -> ()
   if track_path.is_empty
     return ()
   mk = _album_cache_mem_key track_path artist album
@@ -1325,7 +1325,7 @@ def forget_empty_cover_url track_path:String artist:String album:String -> ()
     G_ALBUM_ART_CACHE.delete mk
 
 ## Clears all empty ("") negative entries from G_ALBUM_ART_CACHE while preserving found covers.
-def clear_empty_cover_urls -> ()
+pub def clear_empty_cover_urls -> ()
   mut keep: Dict[String, String] = Dict.new
   for k in G_ALBUM_ART_CACHE.keys
     v = G_ALBUM_ART_CACHE[k]
@@ -1335,7 +1335,7 @@ def clear_empty_cover_urls -> ()
 
 ## Registers a newly written cover file in the UI-thread in-memory SSD index so `resolve_cached_cover_fast`
 ## hits immediately without re-scanning `covers_dir`.
-def index_register_file path:String -> ()
+pub def index_register_file path:String -> ()
   if path.is_empty
     return ()
   fs_p = file_url_to_path path
@@ -1362,13 +1362,13 @@ def index_register_file path:String -> ()
   if G_REJECTED_FILE_CACHE.contains rkey
     G_REJECTED_FILE_CACHE.delete rkey
 
-def index_register_paths paths:Array[String] -> ()
+pub def index_register_paths paths:Array[String] -> ()
   for p in paths
     index_register_file p
 
 ## Thread-safe off-UI-thread embedded cover extraction (zero global cache access).
 ## Returns file:// URL if found/extracted, or "".
-def extract_cover_offthread track_path:String artist:String album:String covers_dir:String -> String
+pub def extract_cover_offthread track_path:String artist:String album:String covers_dir:String -> String
   if track_path.is_empty
     return ""
   dp = _disk_path track_path
@@ -1393,7 +1393,7 @@ def extract_cover_offthread track_path:String artist:String album:String covers_
 ## Thread-safe off-UI-thread full cover resolution (cache + embedded + bounded sibling scan).
 ## Precedence matches Rust Kog: primary cache -> embedded art -> sibling folder art -> legacy pre-v2 game cache.
 ## Returns `(file_url, is_provisional_legacy_game_cover, newly_saved_cache_paths)`. Zero global cache mutation.
-def resolve_cover_offthread_ex track_path:String artist:String album:String covers_dir:String allow_fallback_home:bool -> (String, bool, Array[String])
+pub def resolve_cover_offthread_ex track_path:String artist:String album:String covers_dir:String allow_fallback_home:bool -> (String, bool, Array[String])
   mut saved: Array[String] = []
   if track_path.is_empty
     return ("", false, saved)
@@ -1511,16 +1511,16 @@ def resolve_cover_offthread_ex track_path:String artist:String album:String cove
   ("", false, saved)
 
 ## Thread-safe off-UI-thread full cover resolution (compat wrapper returning URL only).
-def resolve_cover_offthread track_path:String artist:String album:String covers_dir:String allow_fallback_home:bool -> String
+pub def resolve_cover_offthread track_path:String artist:String album:String covers_dir:String allow_fallback_home:bool -> String
   (url, _, _) = resolve_cover_offthread_ex track_path artist album covers_dir allow_fallback_home
   url
 
 ## ── Fast In-Memory SSD Cover Cache Index (UI thread only: ZERO HDD I/O, ZERO byte hashing) ──
 
-def primary_covers_dir -> String
+pub def primary_covers_dir -> String
   "${cover_cache_base}/covers"
 
-def get_cover_cache_dirs -> Array[String]
+pub def get_cover_cache_dirs -> Array[String]
   covers_dir = primary_covers_dir
   mut cache_dirs: Array[String] = []
   if fs.path_exists covers_dir
@@ -1535,7 +1535,7 @@ def get_cover_cache_dirs -> Array[String]
   cache_dirs
 
 ## Thread-safe off-UI-thread scan of a cover cache directory (returns image filenames; touches ZERO globals).
-def scan_cover_index_offthread cdir:String -> Array[String]
+pub def scan_cover_index_offthread cdir:String -> Array[String]
   mut files: Array[String] = []
   if cdir.is_empty or not (fs.path_exists cdir)
     return files
@@ -1547,7 +1547,7 @@ def scan_cover_index_offthread cdir:String -> Array[String]
   files
 
 ## UI-thread installer for a cover index pre-scanned on a background thread.
-def install_cover_index cdir:String files:Array[String] -> ()
+pub def install_cover_index cdir:String files:Array[String] -> ()
   if cdir.is_empty or G_COVER_INDEX_DIRS.contains cdir
     return ()
   mut idx: Dict[String, bool] = Dict.new
@@ -1556,7 +1556,7 @@ def install_cover_index cdir:String files:Array[String] -> ()
   G_COVER_INDEX_DIRS[cdir] = idx
 
 ## Thread-safe off-UI-thread loader for rejected-covers.txt (touches ZERO globals).
-def load_rejected_offthread covers_dir:String -> (String, Array[String])
+pub def load_rejected_offthread covers_dir:String -> (String, Array[String])
   mut hashes: Array[String] = []
   if covers_dir.is_empty
     return ("", hashes)
@@ -1572,7 +1572,7 @@ def load_rejected_offthread covers_dir:String -> (String, Array[String])
   (sig, hashes)
 
 ## UI-thread installer for rejected-covers.txt pre-loaded on a background thread.
-def install_rejected_cache covers_dir:String sig:String hashes:Array[String] -> ()
+pub def install_rejected_cache covers_dir:String sig:String hashes:Array[String] -> ()
   if covers_dir.is_empty
     return ()
   if G_REJECTED_DIR == covers_dir and G_REJECTED_SIG == sig
@@ -1586,7 +1586,7 @@ def install_rejected_cache covers_dir:String sig:String hashes:Array[String] -> 
   G_REJECTED_EMPTY = hashes.is_empty
   G_REJECTED_FILE_CACHE = Dict.new
 
-def _index_contains_key idx:Dict[String, bool] key:String -> bool
+pub def _index_contains_key idx:Dict[String, bool] key:String -> bool
   if key.is_empty
     return false
   if idx.contains "${key}.jpg"
@@ -1594,7 +1594,7 @@ def _index_contains_key idx:Dict[String, bool] key:String -> bool
   idx.contains "${key}.png"
 
 ## Thread-safe pure cover index membership check using caller-owned indices (touches ZERO globals).
-def has_cached_cover_in_index cache_dirs:Array[String] indices:Dict[String, Dict[String, bool]] track_path:String artist:String album:String -> bool
+pub def has_cached_cover_in_index cache_dirs:Array[String] indices:Dict[String, Dict[String, bool]] track_path:String artist:String album:String -> bool
   if track_path.is_empty or cache_dirs.is_empty
     return false
   dp = _disk_path track_path
@@ -1643,7 +1643,7 @@ def has_cached_cover_in_index cache_dirs:Array[String] indices:Dict[String, Dict
         return true
   false
 
-def _ensure_cover_index cdir:String -> ()
+pub def _ensure_cover_index cdir:String -> ()
   if cdir.is_empty or G_COVER_INDEX_DIRS.contains cdir
     return ()
   mut idx: Dict[String, bool] = Dict.new
@@ -1655,7 +1655,7 @@ def _ensure_cover_index cdir:String -> ()
         idx[nm] = true
   G_COVER_INDEX_DIRS[cdir] = idx
 
-def _cache_lookup_indexed cdir:String key:String -> String
+pub def _cache_lookup_indexed cdir:String key:String -> String
   if cdir.is_empty or key.is_empty
     return ""
   _ensure_cover_index cdir
@@ -1668,7 +1668,7 @@ def _cache_lookup_indexed cdir:String key:String -> String
     return "${cdir}/${pnm}"
   ""
 
-def _check_indexed_cand covers_dir:String cand:String has_rejected:bool -> (String, bool)
+pub def _check_indexed_cand covers_dir:String cand:String has_rejected:bool -> (String, bool)
   if cand.is_empty
     return ("", false)
   if not has_rejected
@@ -1682,7 +1682,7 @@ def _check_indexed_cand covers_dir:String cand:String has_rejected:bool -> (Stri
   (cand, true)
 
 ## Records the result of an async off-thread rejection check for a cached cover file.
-def record_rejected_file_status covers_dir:String path:String rejected:bool -> ()
+pub def record_rejected_file_status covers_dir:String path:String rejected:bool -> ()
   if covers_dir.is_empty or path.is_empty
     return ()
   rkey = "${covers_dir}|${path}"
@@ -1696,7 +1696,7 @@ def record_rejected_file_status covers_dir:String path:String rejected:bool -> (
 ## UI-thread-only O(1) SSD cache lookup: ZERO HDD I/O, ZERO music dir scan, ZERO file reading/hashing.
 ## Probes BOTH tagged keys AND empty-album keys (for Rust untagged-track cache parity).
 ## Returns `(found_fs_path, needs_async_reject_verify, is_provisional_legacy_game_cover)`.
-def resolve_cached_cover_fast_ex track_path:String artist:String album:String -> (String, bool, bool)
+pub def resolve_cached_cover_fast_ex track_path:String artist:String album:String -> (String, bool, bool)
   if track_path.is_empty
     return ("", false, false)
   base = cover_cache_base
@@ -1787,13 +1787,13 @@ def resolve_cached_cover_fast_ex track_path:String artist:String album:String ->
   ("", false, false)
 
 ## UI-thread-only O(1) SSD cache lookup (compat wrapper returning `(path, needs_verify)`).
-def resolve_cached_cover_fast track_path:String artist:String album:String -> (String, bool)
+pub def resolve_cached_cover_fast track_path:String artist:String album:String -> (String, bool)
   (p, v, _) = resolve_cached_cover_fast_ex track_path artist album
   (p, v)
 
 ## Checks only in-memory cache first (track key, then secondary `(dir, album)` OST key).
 ## Returns Some(file_url_or_empty) if known, None if not yet resolved.
-def lookup_known_cover_url track_path:String artist:String album:String -> Option[String]
+pub def lookup_known_cover_url track_path:String artist:String album:String -> Option[String]
   if track_path.is_empty
     return Some ""
   mk = _album_cache_mem_key track_path artist album
@@ -1812,7 +1812,7 @@ def lookup_known_cover_url track_path:String artist:String album:String -> Optio
 
 ## Resolves a track's cover filesystem path (checking Kog's ~/.cache/kog/covers cache keys,
 ## embedded ID3v2/FLAC/M4A/Ogg/WAV/AIFF art, and sibling folder art) and caches the result.
-def resolve_cover_path track_path:String artist:String album:String allow_embedded:bool=true -> String
+pub def resolve_cover_path track_path:String artist:String album:String allow_embedded:bool=true -> String
   if track_path.is_empty
     return ""
   if let Some(cached_url) = lookup_known_cover_url track_path artist album
@@ -1930,7 +1930,7 @@ def resolve_cover_path track_path:String artist:String album:String allow_embedd
   record_cover_url track_path artist album url
   found
 
-def resolve_cover_url track_path:String artist:String album:String allow_embedded:bool=true -> String
+pub def resolve_cover_url track_path:String artist:String album:String allow_embedded:bool=true -> String
   if track_path.is_empty
     return ""
   mk = _album_cache_mem_key track_path artist album
@@ -1943,7 +1943,7 @@ def resolve_cover_url track_path:String artist:String album:String allow_embedde
 
 ## ── Sidebar Playlist Icons (~/.cache/kog/playlist-tiles/tiles.json + cover-thumbs) ──
 
-def _parse_u64_digits s:String -> i64
+pub def _parse_u64_digits s:String -> i64
   mut acc: i64 = 0
   mut i: i64 = 0
   while i < s.length
@@ -1953,7 +1953,7 @@ def _parse_u64_digits s:String -> i64
     i += 1
   acc
 
-def _ensure_playlist_icons_loaded -> ()
+pub def _ensure_playlist_icons_loaded -> ()
   base = cover_cache_base
   if G_PLAYLIST_ICONS_LOADED and G_PLAYLIST_TILES_BASE == base
     return ()
@@ -2049,13 +2049,13 @@ def _ensure_playlist_icons_loaded -> ()
               G_PLAYLIST_ICONS[pid] = path_to_file_url raw_p
     pos = scan
 
-def playlist_icon_url pid:i64 -> String
+pub def playlist_icon_url pid:i64 -> String
   _ensure_playlist_icons_loaded
   if G_PLAYLIST_ICONS.contains pid
     return G_PLAYLIST_ICONS[pid]
   ""
 
-def invalidate_mem_caches -> ()
+pub def invalidate_mem_caches -> ()
   G_ALBUM_ART_CACHE = Dict.new
   G_DIR_COVER_CACHE = Dict.new
   G_REJECTED_DIR = ""
@@ -2065,14 +2065,14 @@ def invalidate_mem_caches -> ()
   G_REJECTED_FILE_CACHE = Dict.new
   G_COVER_INDEX_DIRS = Dict.new
 
-def reset_caches -> ()
+pub def reset_caches -> ()
   invalidate_mem_caches
   G_PLAYLIST_ICONS = Dict.new
   G_PLAYLIST_ICONS_LOADED = false
 
 ## ── Native FFI Image Decoding & Canvas Blit (used by icons.ben / legacy canvas mode) ──
 
-def _decode_jpeg_file path:String -> DecodedCover
+pub def _decode_jpeg_file path:String -> DecodedCover
   mut out = DecodedCover { ok: false, w: 0, h: 0, stride: 0, is_bgra: false, pixels: 0 }
   unsafe
     htj = _open_turbojpeg
@@ -2129,7 +2129,7 @@ def _decode_jpeg_file path:String -> DecodedCover
       _ = ffi.call1 fn_fclose fp
   out
 
-def _decode_png_file path:String -> DecodedCover
+pub def _decode_png_file path:String -> DecodedCover
   mut out = DecodedCover { ok: false, w: 0, h: 0, stride: 0, is_bgra: true, pixels: 0 }
   unsafe
     hc = _open_cairo
@@ -2165,7 +2165,7 @@ def _decode_png_file path:String -> DecodedCover
       _ = ffi.call1 fn_dest surf
   out
 
-def decode_image_file path:String -> DecodedCover
+pub def decode_image_file path:String -> DecodedCover
   low = path.to_ascii_lower
   if low.ends_with ".png"
     return _decode_png_file path
@@ -2174,7 +2174,7 @@ def decode_image_file path:String -> DecodedCover
   DecodedCover { ok: false, w: 0, h: 0, stride: 0, is_bgra: false, pixels: 0 }
 
 ## Blits a real decoded cover image onto BenUI canvas with nearest-neighbor scaling & rounded corners.
-def draw_real_cover c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 track_path:String -> bool
+pub def draw_real_cover c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 track_path:String -> bool
   if lw <= 0 or lh <= 0 or track_path.is_empty
     return false
   img_path = resolve_cover_path track_path "" "" false
@@ -2270,20 +2270,20 @@ def draw_real_cover c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 track_path:String 
 ## All network & disk functions here are thread-safe (zero shared global mut state)
 ## and designed to run on background worker threads off the UI thread.
 
-const MAX_COVER_BYTES: i64 = 8388608
-const MAX_SEARCH_BYTES: i64 = 524288
-const MAX_BOX_ART_INDEX_BYTES: i64 = 8388608
-const REJECTED_COVERS_FILE: String = "rejected-covers.txt"
-const COVER_CHANGES_FILE: String = "cover-changes.txt"
-const LIBRETRO_THUMBNAILS: String = "https://thumbnails.libretro.com"
+pub const MAX_COVER_BYTES: i64 = 8388608
+pub const MAX_SEARCH_BYTES: i64 = 524288
+pub const MAX_BOX_ART_INDEX_BYTES: i64 = 8388608
+pub const REJECTED_COVERS_FILE: String = "rejected-covers.txt"
+pub const COVER_CHANGES_FILE: String = "cover-changes.txt"
+pub const LIBRETRO_THUMBNAILS: String = "https://thumbnails.libretro.com"
 
-struct CoverCandidate
-  kind: String
-  source: String
-  title: String
-  url: String
+pub struct CoverCandidate
+  pub kind: String
+  pub source: String
+  pub title: String
+  pub url: String
 
-def fnv1a64_u8 bs:Array[u8] -> i64
+pub def fnv1a64_u8 bs:Array[u8] -> i64
   mut h = _fnv1a64_init
   mut i: i64 = 0
   n = bs.length
@@ -2292,10 +2292,10 @@ def fnv1a64_u8 bs:Array[u8] -> i64
     i += 1
   h
 
-def image_hash_u8 bs:Array[u8] -> String
+pub def image_hash_u8 bs:Array[u8] -> String
   hex16_u64 (fnv1a64_u8 bs)
 
-def sniff_image_kind_u8 bs:Array[u8] -> String
+pub def sniff_image_kind_u8 bs:Array[u8] -> String
   n = bs.length
   if n >= 3 and (bs[0] as i64) == 255 and (bs[1] as i64) == 216 and (bs[2] as i64) == 255
     return "jpg"
@@ -2303,7 +2303,7 @@ def sniff_image_kind_u8 bs:Array[u8] -> String
     return "png"
   ""
 
-def _read_bytes_or_empty path:String -> Array[u8]
+pub def _read_bytes_or_empty path:String -> Array[u8]
   mut empty: Array[u8] = []
   if path.is_empty or not (fs.path_exists path)
     return empty
@@ -2311,7 +2311,7 @@ def _read_bytes_or_empty path:String -> Array[u8]
     Ok bs -> bs
     Err _ -> empty
 
-def _bytes_equal a:Array[u8] b:Array[u8] -> bool
+pub def _bytes_equal a:Array[u8] b:Array[u8] -> bool
   if a.length != b.length
     return false
   mut i: i64 = 0
@@ -2321,10 +2321,10 @@ def _bytes_equal a:Array[u8] b:Array[u8] -> bool
     i += 1
   true
 
-def _is_cache_list_name name:String -> bool
+pub def _is_cache_list_name name:String -> bool
   name == REJECTED_COVERS_FILE or name == COVER_CHANGES_FILE
 
-def _append_line path:String line:String -> bool
+pub def _append_line path:String line:String -> bool
   mut existing = ""
   if fs.path_exists path
     existing = (fs.read_text path) ?? ""
@@ -2335,7 +2335,7 @@ def _append_line path:String line:String -> bool
 
 ## UI-thread cached loader for rejected-covers.txt (invalidated automatically when stat sig changes).
 ## Returns true iff rejected-covers.txt is present and contains at least one hash.
-def _ensure_rejected_loaded covers_dir:String -> bool
+pub def _ensure_rejected_loaded covers_dir:String -> bool
   if covers_dir.is_empty
     return false
   rp = "${covers_dir}/${REJECTED_COVERS_FILE}"
@@ -2366,7 +2366,7 @@ def _ensure_rejected_loaded covers_dir:String -> bool
   cnt > 0
 
 ## Thread-safe off-UI-thread rejection checks (zero global cache access).
-def _is_rejected_uncached covers_dir:String bs:Array[u8] -> bool
+pub def _is_rejected_uncached covers_dir:String bs:Array[u8] -> bool
   if covers_dir.is_empty or bs.is_empty
     return false
   rp = "${covers_dir}/${REJECTED_COVERS_FILE}"
@@ -2379,7 +2379,7 @@ def _is_rejected_uncached covers_dir:String bs:Array[u8] -> bool
       return true
   false
 
-def check_rejected_file_offthread covers_dir:String path:String -> bool
+pub def check_rejected_file_offthread covers_dir:String path:String -> bool
   if covers_dir.is_empty or path.is_empty
     return false
   rp = "${covers_dir}/${REJECTED_COVERS_FILE}"
@@ -2390,7 +2390,7 @@ def check_rejected_file_offthread covers_dir:String path:String -> bool
     return false
   _is_rejected_uncached covers_dir bs
 
-def is_rejected covers_dir:String bs:Array[u8] -> bool
+pub def is_rejected covers_dir:String bs:Array[u8] -> bool
   if covers_dir.is_empty or bs.is_empty
     return false
   if not (_ensure_rejected_loaded covers_dir)
@@ -2398,7 +2398,7 @@ def is_rejected covers_dir:String bs:Array[u8] -> bool
   h = image_hash_u8 bs
   G_REJECTED_HASHES.contains h
 
-def is_rejected_file covers_dir:String path:String -> bool
+pub def is_rejected_file covers_dir:String path:String -> bool
   if covers_dir.is_empty or path.is_empty
     return false
   if not (_ensure_rejected_loaded covers_dir)
@@ -2418,14 +2418,14 @@ def is_rejected_file covers_dir:String path:String -> bool
   G_REJECTED_FILE_CACHE[ckey] = res
   res
 
-def note_cover_change covers_dir:String replaced_hash:String -> ()
+pub def note_cover_change covers_dir:String replaced_hash:String -> ()
   if covers_dir.is_empty
     return ()
   _ = fs.mkdir_p covers_dir
   ln = if replaced_hash.is_empty then "-" else replaced_hash
   _ = _append_line "${covers_dir}/${COVER_CHANGES_FILE}" ln
 
-def sweep_rejected_copies covers_dir:String bs:Array[u8] -> ()
+pub def sweep_rejected_copies covers_dir:String bs:Array[u8] -> ()
   if covers_dir.is_empty or bs.is_empty or not (fs.path_exists covers_dir)
     return ()
   target_len = bs.length
@@ -2443,7 +2443,7 @@ def sweep_rejected_copies covers_dir:String bs:Array[u8] -> ()
 
 ## Fast O(1) rejection (no directory scan): appends hash to rejected-covers.txt and cover-changes.txt,
 ## and deletes shown_path (if inside covers_dir) plus known key/album_key cache files.
-def reject_cached_cover_fast covers_dir:String shown_path:String key:String album_key:String -> (bool, Array[u8])
+pub def reject_cached_cover_fast covers_dir:String shown_path:String key:String album_key:String -> (bool, Array[u8])
   mut empty: Array[u8] = []
   fs_path = file_url_to_path shown_path
   if covers_dir.is_empty or fs_path.is_empty or not (fs.path_exists fs_path)
@@ -2478,7 +2478,7 @@ def reject_cached_cover_fast covers_dir:String shown_path:String key:String albu
   note_cover_change covers_dir h
   (true, bs)
 
-def reject_cover covers_dir:String bs:Array[u8] -> bool
+pub def reject_cover covers_dir:String bs:Array[u8] -> bool
   if covers_dir.is_empty or bs.is_empty
     return false
   _ = fs.mkdir_p covers_dir
@@ -2498,7 +2498,7 @@ def reject_cover covers_dir:String bs:Array[u8] -> bool
   note_cover_change covers_dir h
   ok
 
-def _path_is_inside_dir path:String dir:String -> bool
+pub def _path_is_inside_dir path:String dir:String -> bool
   if path.is_empty or dir.is_empty
     return false
   mut d = dir
@@ -2508,7 +2508,7 @@ def _path_is_inside_dir path:String dir:String -> bool
 
 ## Marks a shown cover as wrong: records its hash in rejected-covers.txt and removes
 ## all matching cached copies inside covers_dir (never deleting user files outside covers_dir).
-def reject_cached_cover covers_dir:String shown_path:String -> bool
+pub def reject_cached_cover covers_dir:String shown_path:String -> bool
   fs_path = file_url_to_path shown_path
   if fs_path.is_empty or not (fs.path_exists fs_path)
     return false
@@ -2521,7 +2521,7 @@ def reject_cached_cover covers_dir:String shown_path:String -> bool
     _ = fs.remove_file fs_path
   true
 
-def unreject_cover covers_dir:String bs:Array[u8] -> ()
+pub def unreject_cover covers_dir:String bs:Array[u8] -> ()
   if covers_dir.is_empty or bs.is_empty
     return ()
   rp = "${covers_dir}/${REJECTED_COVERS_FILE}"
@@ -2539,19 +2539,19 @@ def unreject_cover covers_dir:String bs:Array[u8] -> ()
     out += "${k}\n"
   _ = fs.write_text rp out
 
-const MISS_RETRY_SECS: i64 = 604800
-const BOX_ART_BATCH: i64 = 8
+pub const MISS_RETRY_SECS: i64 = 604800
+pub const BOX_ART_BATCH: i64 = 8
 
-def _miss_path covers_dir:String key:String -> String
+pub def _miss_path covers_dir:String key:String -> String
   "${covers_dir}/${key}.miss"
 
-def record_miss covers_dir:String key:String -> ()
+pub def record_miss covers_dir:String key:String -> ()
   if covers_dir.is_empty or key.is_empty
     return ()
   _ = fs.mkdir_p covers_dir
   _ = fs.write_text (_miss_path covers_dir key) ""
 
-def clear_miss covers_dir:String key:String -> ()
+pub def clear_miss covers_dir:String key:String -> ()
   if covers_dir.is_empty or key.is_empty
     return ()
   mp = _miss_path covers_dir key
@@ -2560,7 +2560,7 @@ def clear_miss covers_dir:String key:String -> ()
 
 ## True iff a `.miss` marker exists and is younger than 7 days (`MISS_RETRY_SECS`).
 ## Expired `.miss` markers (>= 7 days old) return false so searches retry automatically.
-def has_recent_miss covers_dir:String key:String -> bool
+pub def has_recent_miss covers_dir:String key:String -> bool
   if covers_dir.is_empty or key.is_empty
     return false
   mp = _miss_path covers_dir key
@@ -2571,11 +2571,11 @@ def has_recent_miss covers_dir:String key:String -> bool
   age = now_s - mtime
   age >= 0 and age < MISS_RETRY_SECS
 
-def has_miss covers_dir:String key:String -> bool
+pub def has_miss covers_dir:String key:String -> bool
   has_recent_miss covers_dir key
 
 ## Pure string check: returns `(track_cache_key, may_download)` without touching disk.
-def may_download_for_track track_path:String artist:String tagged_album:String -> (String, bool)
+pub def may_download_for_track track_path:String artist:String tagged_album:String -> (String, bool)
   if track_path.is_empty
     return ("", false)
   lookup_alb = _fallback_album track_path tagged_album
@@ -2583,7 +2583,7 @@ def may_download_for_track track_path:String artist:String tagged_album:String -
     return ("", false)
   track_cache_key artist tagged_album lookup_alb track_path
 
-def store_cache covers_dir:String key:String bs:Array[u8] -> String
+pub def store_cache covers_dir:String key:String bs:Array[u8] -> String
   if covers_dir.is_empty or key.is_empty or bs.is_empty
     return ""
   ext = sniff_image_kind_u8 bs
@@ -2610,16 +2610,16 @@ def store_cache covers_dir:String key:String bs:Array[u8] -> String
       _ = fs.remove_file tmp
       ""
 
-def fallback_album track_path:String album:String -> String
+pub def fallback_album track_path:String album:String -> String
   _fallback_album track_path album
 
-def album_cache_key track_path:String tagged_album:String -> String
+pub def album_cache_key track_path:String tagged_album:String -> String
   dp = _disk_path track_path
   dir = _parent_dir dp
   is_game = is_game_audio_path track_path
   _cache_key_parts (if is_game then "album-game-v2" else "album") dir tagged_album.trim true
 
-def track_cache_key artist:String tagged_album:String lookup_album:String track_path:String -> (String, bool)
+pub def track_cache_key artist:String tagged_album:String lookup_album:String track_path:String -> (String, bool)
   dp = _disk_path track_path
   if artist.trim.is_empty and tagged_album.trim.is_empty
     return (_cache_key_parts "" "${lookup_album} " " ${dp}" true, false)
@@ -2629,7 +2629,7 @@ def track_cache_key artist:String tagged_album:String lookup_album:String track_
 
 ## ── Title Normalization, Game Platforms & Libretro Box Art Matching ──
 
-def album_lookup_name album:String -> String
+pub def album_lookup_name album:String -> String
   t = album.trim
   pairs = [(" (", ")"), (" [", "]")]
   for pair in pairs
@@ -2658,7 +2658,7 @@ def album_lookup_name album:String -> String
             return title.trim
   t
 
-def without_tag_groups title:String -> String
+pub def without_tag_groups title:String -> String
   mut base = title.trim
   while base.length > 0 and ((base.ends_with ")") or (base.ends_with "]"))
     mut last_open: i64 = -1
@@ -2673,12 +2673,12 @@ def without_tag_groups title:String -> String
     base = base[0:last_open].trim
   base
 
-def _vgm_u32_le bs:Array[u8] off:i64 -> i64
+pub def _vgm_u32_le bs:Array[u8] off:i64 -> i64
   if off + 4 > bs.length
     return 0
   (bs[off] as i64) + ((bs[off + 1] as i64) * 256) + ((bs[off + 2] as i64) * 65536) + ((bs[off + 3] as i64) * 16777216)
 
-def _vgm_header_platforms bs:Array[u8] -> Array[String]
+pub def _vgm_header_platforms bs:Array[u8] -> Array[String]
   mut empty: Array[String] = []
   if bs.length < 64
     return empty
@@ -2737,7 +2737,7 @@ def _vgm_header_platforms bs:Array[u8] -> Array[String]
   ["MAME"]
 
 ## Reads only the first 256 bytes of a VGM header (inflating gzipped `.vgz` via `libz.so.1` `gzopen`/`gzread`).
-def _read_vgm_header dp:String -> Array[u8]
+pub def _read_vgm_header dp:String -> Array[u8]
   mut out: Array[u8] = []
   if dp.is_empty or not (fs.path_exists dp)
     return out
@@ -2796,7 +2796,7 @@ def _read_vgm_header dp:String -> Array[u8]
     ffi.free buf
   out
 
-def _vgm_platforms_cached dp:String ext:String -> Array[String]
+pub def _vgm_platforms_cached dp:String ext:String -> Array[String]
   init_thread_caches
   has_mtx = not G_VGM_PLAT_MTX.is_empty
   if has_mtx
@@ -2824,7 +2824,7 @@ def _vgm_platforms_cached dp:String ext:String -> Array[String]
     G_VGM_PLAT_MTX[0].unlock
   plats
 
-def game_platforms track_path:String -> Array[String]
+pub def game_platforms track_path:String -> Array[String]
   mut ext = _entry_ext_lower track_path
   if ext.is_empty
     ext = _file_ext_lower track_path
@@ -2860,7 +2860,7 @@ def game_platforms track_path:String -> Array[String]
   mut empty: Array[String] = []
   empty
 
-def _libretro_sanitize name:String -> String
+pub def _libretro_sanitize name:String -> String
   mut out = ""
   mut i: i64 = 0
   while i < name.length
@@ -2873,13 +2873,13 @@ def _libretro_sanitize name:String -> String
     i += 1
   out
 
-def box_art_url platform:String name:String -> String
+pub def box_art_url platform:String name:String -> String
   "${LIBRETRO_THUMBNAILS}/${path_encode platform}/Named_Boxarts/${path_encode name}.png"
 
-def box_art_index_url platform:String -> String
+pub def box_art_index_url platform:String -> String
   "${LIBRETRO_THUMBNAILS}/${path_encode platform}/Named_Boxarts/?F=0"
 
-def game_box_art_urls game:String platforms:Array[String] -> Array[String]
+pub def game_box_art_urls game:String platforms:Array[String] -> Array[String]
   mut urls: Array[String] = []
   if platforms.is_empty
     return urls
@@ -2899,7 +2899,7 @@ def game_box_art_urls game:String platforms:Array[String] -> Array[String]
         urls.push (box_art_url plat nm)
   urls
 
-def _roman_to_num w:String -> String
+pub def _roman_to_num w:String -> String
   if w == "i"
     return "1"
   if w == "ii"
@@ -2942,7 +2942,7 @@ def _roman_to_num w:String -> String
     return "20"
   w
 
-def game_title_words title:String -> String
+pub def game_title_words title:String -> String
   base = (without_tag_groups title).to_ascii_lower.replace "&" " and "
   mut words: Array[String] = []
   mut cur = ""
@@ -2972,7 +2972,7 @@ def game_title_words title:String -> String
     k += 1
   out
 
-def parse_box_art_index html:String -> Array[String]
+pub def parse_box_art_index html:String -> Array[String]
   mut names: Array[String] = []
   mut pos: i64 = 0
   n = html.length
@@ -2991,17 +2991,17 @@ def parse_box_art_index html:String -> Array[String]
       names.push (percent_decode stem)
   names
 
-def _is_little_word w:String -> bool
+pub def _is_little_word w:String -> bool
   w == "of" or w == "the" or w == "a" or w == "an" or w == "and" or w == "in" or w == "to" or w == "on"
 
-def _significant_words s:String -> Array[String]
+pub def _significant_words s:String -> Array[String]
   mut out: Array[String] = []
   for w in str_split s " "
     if not w.is_empty and not (_is_little_word w)
       out.push w
   out
 
-def _box_art_rank name:String wanted_word_count:i64=0 -> i64
+pub def _box_art_rank name:String wanted_word_count:i64=0 -> i64
   low = name.to_ascii_lower
   mut score: i64 = 0
   if (low.contains "[b") or (low.contains "[h") or (low.contains "(beta") or (low.contains "(proto") or (low.contains "(hack") or (low.contains "bootleg")
@@ -3023,7 +3023,7 @@ def _box_art_rank name:String wanted_word_count:i64=0 -> i64
   nlen = if name.length > 9999 then 9999 else name.length
   score + part * 10000 + nlen
 
-def box_art_matches game:String names:Array[String] max_n:i64=8 -> Array[String]
+pub def box_art_matches game:String names:Array[String] max_n:i64=8 -> Array[String]
   wanted = game_title_words (album_lookup_name game)
   if wanted.is_empty
     mut empty: Array[String] = []
@@ -3125,7 +3125,7 @@ def box_art_matches game:String names:Array[String] max_n:i64=8 -> Array[String]
     i += 1
   out
 
-def _normalize_alnum s:String -> String
+pub def _normalize_alnum s:String -> String
   low = s.to_ascii_lower
   mut out = ""
   mut i: i64 = 0
@@ -3136,7 +3136,7 @@ def _normalize_alnum s:String -> String
     i += 1
   out
 
-def titles_match query_artist:String query_album:String cand_title:String cand_artist:String -> bool
+pub def titles_match query_artist:String query_album:String cand_title:String cand_artist:String -> bool
   alb = _normalize_alnum query_album
   tit = _normalize_alnum cand_title
   if alb.length < 3 or tit.is_empty
@@ -3149,7 +3149,7 @@ def titles_match query_artist:String query_album:String cand_title:String cand_a
     return true
   (qa.contains ca) or (ca.contains qa)
 
-def album_title_exact query_album:String cand_title:String -> bool
+pub def album_title_exact query_album:String cand_title:String -> bool
   alb = _normalize_alnum query_album
   alb.length >= 8 and alb == (_normalize_alnum cand_title)
 
@@ -3175,7 +3175,7 @@ pub def consistent_exact_releases releases:Array[(String, String, String)] album
       return false
   true
 
-def _query_text artist:String album:String -> String
+pub def _query_text artist:String album:String -> String
   a = artist.trim
   l = album.trim
   if a.is_empty
@@ -3184,7 +3184,7 @@ def _query_text artist:String album:String -> String
     return a
   "${a} ${l}"
 
-def _collapse_ws s:String -> String
+pub def _collapse_ws s:String -> String
   mut out = ""
   mut in_ws = true
   mut i: i64 = 0
@@ -3200,12 +3200,12 @@ def _collapse_ws s:String -> String
     i += 1
   out.trim
 
-def _search_title track_path:String album:String -> String
+pub def _search_title track_path:String album:String -> String
   if (game_platforms track_path).is_empty
     return album_lookup_name album
   without_tag_groups (album_lookup_name album)
 
-def _image_search_query track_path:String artist:String album:String -> String
+pub def _image_search_query track_path:String artist:String album:String -> String
   plats = game_platforms track_path
   if not plats.is_empty
     p0 = plats[0]
@@ -3222,37 +3222,37 @@ def _image_search_query track_path:String artist:String album:String -> String
 
 ## ── Provider URL Builders & Response Parsers ──
 
-def deezer_search_url artist:String album:String -> String
+pub def deezer_search_url artist:String album:String -> String
   "https://api.deezer.com/search/album?q=${url_encode (_query_text artist album)}&limit=5"
 
-def itunes_search_url artist:String album:String -> String
+pub def itunes_search_url artist:String album:String -> String
   "https://itunes.apple.com/search?term=${url_encode (_query_text artist album)}&media=music&entity=album&limit=5"
 
-def mb_release_group_url artist:String album:String -> String
+pub def mb_release_group_url artist:String album:String -> String
   at = artist.trim
   lt = album.trim
   q = if at.is_empty then "releasegroup:\"${lt}\"" else "artist:\"${at}\" AND releasegroup:\"${lt}\""
   "https://musicbrainz.org/ws/2/release-group/?query=${url_encode q}&fmt=json&limit=5"
 
-def mb_release_url artist:String album:String -> String
+pub def mb_release_url artist:String album:String -> String
   at = artist.trim
   lt = album.trim
   q = if at.is_empty then "release:\"${lt}\"" else "artist:\"${at}\" AND release:\"${lt}\""
   "https://musicbrainz.org/ws/2/release/?query=${url_encode q}&fmt=json&limit=5"
 
-def caa_front_url mbid:String -> String
+pub def caa_front_url mbid:String -> String
   "https://coverartarchive.org/release-group/${mbid}/front-500"
 
-def caa_release_front_url mbid:String -> String
+pub def caa_release_front_url mbid:String -> String
   "https://coverartarchive.org/release/${mbid}/front-500"
 
-def ddg_page_url query:String -> String
+pub def ddg_page_url query:String -> String
   "https://duckduckgo.com/?q=${url_encode query}&iar=images&iax=images&ia=images"
 
-def ddg_image_url query:String token:String -> String
+pub def ddg_image_url query:String token:String -> String
   "https://duckduckgo.com/i.js?q=${url_encode query}&vqd=${url_encode token}&p=1"
 
-def ddg_token page:String -> String
+pub def ddg_token page:String -> String
   markers = [("vqd=\"", "\""), ("vqd='", "'")]
   for m in markers
     idx = page.index_of m.0
@@ -3263,7 +3263,7 @@ def ddg_token page:String -> String
         return rest[0:end_i]
   ""
 
-def parse_ddg_images raw_json:String -> Array[(String, String)]
+pub def parse_ddg_images raw_json:String -> Array[(String, String)]
   mut out: Array[(String, String)] = []
   if raw_json.is_empty
     return out
@@ -3278,10 +3278,10 @@ def parse_ddg_images raw_json:String -> Array[(String, String)]
 
 ## ── Native libcurl HTTP Fetch Helpers (Thread-Safe, Off UI Thread, 429/5xx Retry) ──
 
-def _is_retryable_http_status st:i64 -> bool
+pub def _is_retryable_http_status st:i64 -> bool
   st == 429 or st == 500 or st == 502 or st == 503 or st == 504
 
-def fetch_url_bytes url:String max_bytes:i64=MAX_COVER_BYTES timeout_ms:i64=12000 -> Array[u8]
+pub def fetch_url_bytes url:String max_bytes:i64=MAX_COVER_BYTES timeout_ms:i64=12000 -> Array[u8]
   mut empty: Array[u8] = []
   if url.is_empty
     return empty
@@ -3301,7 +3301,7 @@ def fetch_url_bytes url:String max_bytes:i64=MAX_COVER_BYTES timeout_ms:i64=1200
     return empty
   resp.body_bytes
 
-def fetch_url_text url:String max_bytes:i64=MAX_SEARCH_BYTES timeout_ms:i64=10000 -> String
+pub def fetch_url_text url:String max_bytes:i64=MAX_SEARCH_BYTES timeout_ms:i64=10000 -> String
   if url.is_empty
     return ""
   mut opts = http_client.default_options timeout_ms
@@ -3321,7 +3321,7 @@ def fetch_url_text url:String max_bytes:i64=MAX_SEARCH_BYTES timeout_ms:i64=1000
   resp.body
 
 ## Shared MusicBrainz 1 req / 1.1s rate limiter (sleeps ONLY remaining portion before the next request, checking cancel).
-def _mb_rate_limit_c cancel_fn:(fn () -> bool) -> bool
+pub def _mb_rate_limit_c cancel_fn:(fn () -> bool) -> bool
   init_thread_caches
   has_mtx = not G_MB_THROTTLE_MTX.is_empty
   if has_mtx
@@ -3345,13 +3345,13 @@ def _mb_rate_limit_c cancel_fn:(fn () -> bool) -> bool
     G_MB_THROTTLE_MTX[0].unlock
   true
 
-def _mb_rate_limit -> ()
+pub def _mb_rate_limit -> ()
   never_cancel = fn () -> bool
     false
   _ = _mb_rate_limit_c never_cancel
 
 ## In-process cached Libretro platform box-art index (`Named_Boxarts/?F=0` downloaded ONCE per platform per session).
-def _box_art_index_cached plat:String -> Array[String]
+pub def _box_art_index_cached plat:String -> Array[String]
   mut empty: Array[String] = []
   if plat.is_empty
     return empty
@@ -3376,7 +3376,7 @@ def _box_art_index_cached plat:String -> Array[String]
     G_LIBRETRO_IDX_MTX[0].unlock
   names
 
-def _store_bytes_for_keys bs:Array[u8] covers_dir:String key:String album_key:String -> (String, Array[String])
+pub def _store_bytes_for_keys bs:Array[u8] covers_dir:String key:String album_key:String -> (String, Array[String])
   mut saved: Array[String] = []
   if bs.is_empty or (sniff_image_kind_u8 bs).is_empty
     return ("", saved)
@@ -3393,15 +3393,15 @@ def _store_bytes_for_keys bs:Array[u8] covers_dir:String key:String album_key:St
   chosen = if not p_key.is_empty then p_key else p_alb
   (chosen, saved)
 
-def _try_fetch_and_store_ex url:String covers_dir:String key:String album_key:String -> (String, Array[String])
+pub def _try_fetch_and_store_ex url:String covers_dir:String key:String album_key:String -> (String, Array[String])
   bs = fetch_url_bytes url MAX_COVER_BYTES 12000
   _store_bytes_for_keys bs covers_dir key album_key
 
-def _try_fetch_and_store url:String covers_dir:String key:String album_key:String -> String
+pub def _try_fetch_and_store url:String covers_dir:String key:String album_key:String -> String
   (p, _) = _try_fetch_and_store_ex url covers_dir key album_key
   p
 
-def _ddg_search_urls track_path:String artist:String album:String -> Array[String]
+pub def _ddg_search_urls track_path:String artist:String album:String -> Array[String]
   mut urls: Array[String] = []
   q = _image_search_query track_path artist album
   if q.is_empty
@@ -3434,7 +3434,7 @@ def _ddg_search_urls track_path:String artist:String album:String -> Array[Strin
 
 ## Probes a batch of Libretro guessed box-art URLs concurrently in parallel, returning the earliest
 ## valid non-rejected hit (matching Rust Kog's `BOX_ART_BATCH` scoped thread probes).
-def _probe_libretro_batch urls:Array[String] start_i:i64 end_i:i64 covers_dir:String key:String alb_key:String -> (String, Array[String])
+pub def _probe_libretro_batch urls:Array[String] start_i:i64 end_i:i64 covers_dir:String key:String alb_key:String -> (String, Array[String])
   mut empty_saved: Array[String] = []
   cnt = end_i - start_i
   if cnt <= 0
@@ -3489,7 +3489,7 @@ def _probe_libretro_batch urls:Array[String] start_i:i64 end_i:i64 covers_dir:St
 ## Online cover art search with progress reporting (`progress_fn source frac`) and cancellation (`cancel_fn`).
 ## Automatically skips any previously rejected cover image hashes and tries the next provider/result.
 ## Returns `(stored_path, all_saved_cache_paths)`.
-def download_cover_online_c track_path:String artist:String tagged_album:String covers_dir:String progress_fn:(fn (String, f64) -> ()) cancel_fn:(fn () -> bool) -> (String, Array[String])
+pub def download_cover_online_c track_path:String artist:String tagged_album:String covers_dir:String progress_fn:(fn (String, f64) -> ()) cancel_fn:(fn () -> bool) -> (String, Array[String])
   mut empty_saved: Array[String] = []
   if cancel_fn ()
     return ("", empty_saved)
@@ -3652,18 +3652,18 @@ def download_cover_online_c track_path:String artist:String tagged_album:String 
     record_miss covers_dir key
   ("", empty_saved)
 
-def download_cover_online_ex track_path:String artist:String tagged_album:String covers_dir:String progress_fn:(fn (String, f64) -> ()) -> (String, Array[String])
+pub def download_cover_online_ex track_path:String artist:String tagged_album:String covers_dir:String progress_fn:(fn (String, f64) -> ()) -> (String, Array[String])
   never_cancel = fn () -> bool
     false
   download_cover_online_c track_path artist tagged_album covers_dir progress_fn never_cancel
 
-def download_cover_online track_path:String artist:String tagged_album:String covers_dir:String progress_fn:(fn (String, f64) -> ()) -> String
+pub def download_cover_online track_path:String artist:String tagged_album:String covers_dir:String progress_fn:(fn (String, f64) -> ()) -> String
   (p, _) = download_cover_online_ex track_path artist tagged_album covers_dir progress_fn
   p
 
 ## Background-worker cover art download with cancellation: checks `may_download` and 7-day `.miss` TTL, runs all providers,
 ## writes BOTH `album_key` and `track_cache_key` into `covers_dir`, and returns `(stored_path, saved_paths)`.
-def download_cover_for_track_c track_path:String artist:String tagged_album:String covers_dir:String cancel_fn:(fn () -> bool) -> (String, Array[String])
+pub def download_cover_for_track_c track_path:String artist:String tagged_album:String covers_dir:String cancel_fn:(fn () -> bool) -> (String, Array[String])
   mut empty_saved: Array[String] = []
   if cancel_fn ()
     return ("", empty_saved)
@@ -3674,16 +3674,16 @@ def download_cover_for_track_c track_path:String artist:String tagged_album:Stri
     ()
   download_cover_online_c track_path artist tagged_album covers_dir noop cancel_fn
 
-def download_cover_for_track_ex track_path:String artist:String tagged_album:String covers_dir:String -> (String, Array[String])
+pub def download_cover_for_track_ex track_path:String artist:String tagged_album:String covers_dir:String -> (String, Array[String])
   never_cancel = fn () -> bool
     false
   download_cover_for_track_c track_path artist tagged_album covers_dir never_cancel
 
-def download_cover_for_track track_path:String artist:String tagged_album:String covers_dir:String -> String
+pub def download_cover_for_track track_path:String artist:String tagged_album:String covers_dir:String -> String
   (p, _) = download_cover_for_track_ex track_path artist tagged_album covers_dir
   p
 
-def _ddg_candidates kind:String query:String -> Array[CoverCandidate]
+pub def _ddg_candidates kind:String query:String -> Array[CoverCandidate]
   mut out: Array[CoverCandidate] = []
   q = _collapse_ws query
   if q.is_empty
@@ -3702,7 +3702,7 @@ def _ddg_candidates kind:String query:String -> Array[CoverCandidate]
 
 ## Lists candidate covers for both Game and Music tabs (matching Rust `cover_art::cover_candidates`).
 ## Returns JSON: `{"game": <bool>, "candidates": [{"kind":..., "source":..., "title":..., "url":...}, ...]}`.
-def find_cover_candidates_json track_path:String artist:String album:String -> String
+pub def find_cover_candidates_json track_path:String artist:String album:String -> String
   plats = game_platforms track_path
   is_game = not plats.is_empty
   lookup_alb = fallback_album track_path album
@@ -3790,7 +3790,7 @@ def find_cover_candidates_json track_path:String artist:String album:String -> S
 
 ## Downloads a user-chosen cover URL, unrejects it if needed, replaces both album_key and key,
 ## records cover changes, and returns `(stored_path, replaced_paths)`.
-def download_and_store_chosen_cover url:String track_path:String artist:String tagged_album:String covers_dir:String -> (String, Array[String])
+pub def download_and_store_chosen_cover url:String track_path:String artist:String tagged_album:String covers_dir:String -> (String, Array[String])
   mut evict: Array[String] = []
   bs = fetch_url_bytes url MAX_COVER_BYTES 15000
   if bs.is_empty or (sniff_image_kind_u8 bs).is_empty

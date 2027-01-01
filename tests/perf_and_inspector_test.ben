@@ -18,17 +18,17 @@ import ui_controls_basic
 import ui_core
 import ui_js
 
-def _sleep_ms ms:i64 -> ()
+pub def _sleep_ms ms:i64 -> ()
   unsafe
     libc = ffi.dlopen ""
     fn_usleep = ffi.dlsym libc "usleep"
     if fn_usleep != 0
       _ = ffi.call1 fn_usleep (ms * 1000)
 
-def _call obj:i64 method:String args:Array[ui_js.Val] -> ui_js.Val
+pub def _call obj:i64 method:String args:Array[ui_js.Val] -> ui_js.Val
   ui_js.call_method (ui_js.ref obj) method args
 
-def _write_300kb_jpeg path:String seed:i64 -> bool
+pub def _write_300kb_jpeg path:String seed:i64 -> bool
   ## Valid JPEG header (FF D8 FF E0 ...) padded to 300,000 bytes
   sz: i64 = 300000
   mut ok = false
@@ -55,7 +55,7 @@ def _write_300kb_jpeg path:String seed:i64 -> bool
         ffi.free buf
   ok
 
-def _create_many_files dir:String count:i64 -> ()
+pub def _create_many_files dir:String count:i64 -> ()
   _ = fs.mkdir_p dir
   unsafe
     libc = ffi.dlopen ""
@@ -71,7 +71,7 @@ def _create_many_files dir:String count:i64 -> ()
         _ = ffi.call1 fn_fclose fp
       i += 1
 
-def _build_home_blob mock_dir:String cached_dir:String -> String
+pub def _build_home_blob mock_dir:String cached_dir:String -> String
   ## 4 sections, 18 mixes (6 album mixes x 25 songs = 150, 12 regular mixes x 155 songs = 1860 -> 2010 songs)
   mut sec_strs: Array[String] = []
   mut sec_i: i64 = 0
@@ -110,7 +110,7 @@ def _build_home_blob mock_dir:String cached_dir:String -> String
   secs_j = sec_strs.string.join ","
   "{\"indexed\":50000,\"sections\":[${secs_j}]}"
 
-def _test_channel_inspector_wiring -> i64
+pub def _test_channel_inspector_wiring -> i64
   print "--- [1] Channel Inspector AppController Wiring ---"
   mut fails: i64 = 0
   tmp_db = "/tmp/kog_perf_insp_db_${os_monotonic_ms}"
@@ -269,7 +269,7 @@ def _test_channel_inspector_wiring -> i64
   _ = fs.remove_tree tmp_db
   fails
 
-def _test_home_cover_and_workspace_perf -> i64
+pub def _test_home_cover_and_workspace_perf -> i64
   print "--- [2 & 3] Home/Discover, Cover Art, and Workspace JSON Performance ---"
   mut fails: i64 = 0
   ts = os_monotonic_ms
@@ -492,7 +492,7 @@ def _test_home_cover_and_workspace_perf -> i64
   _ = fs.remove_tree tmp_root
   fails
 
-def _get_pid -> i64
+pub def _get_pid -> i64
   mut pid: i64 = 0
   unsafe
     libc = ffi.dlopen ""
@@ -501,7 +501,7 @@ def _get_pid -> i64
       pid = (ffi.call0 fn_getpid) & 4294967295
   pid
 
-def _find_pactl -> String
+pub def _find_pactl -> String
   w = process.which "pactl"
   if not w.is_empty
     return w
@@ -513,7 +513,7 @@ def _find_pactl -> String
         return cand
   ""
 
-def _count_kog_sink_inputs pactl_bin:String pid:i64 -> i64
+pub def _count_kog_sink_inputs pactl_bin:String pid:i64 -> i64
   match process.run_cmd pactl_bin ["list", "sink-inputs"]
     Ok(out) ->
       if out.trim.is_empty
@@ -530,7 +530,7 @@ def _count_kog_sink_inputs pactl_bin:String pid:i64 -> i64
       cnt
     Err(_) -> -1
 
-def _test_pause_releases_audio_output -> i64
+pub def _test_pause_releases_audio_output -> i64
   print "--- [4] Native Decoder Pause Releases PipeWire/PulseAudio Sink-Input ---"
   mut fails: i64 = 0
   pactl_bin = _find_pactl
@@ -600,7 +600,7 @@ def _test_pause_releases_audio_output -> i64
     print "PASS: native decoder pause/seek-while-paused/resume/stop releases & reopens PipeWire sink-input cleanly"
   fails
 
-def _test_session_flush_perf -> i64
+pub def _test_session_flush_perf -> i64
   print "--- [5] Session Flush Dirty-Tracking, Off-Thread Persistence & Sync Shutdown ---"
   mut fails: i64 = 0
   ts = os_monotonic_ms
@@ -753,7 +753,7 @@ def _test_session_flush_perf -> i64
   _ = fs.remove_tree tmp_root
   fails
 
-def _run_all -> i64
+pub def _run_all -> i64
   print "=== Kog Performance & Channel Inspector Regression Test ==="
   mut failures: i64 = 0
   failures += _test_channel_inspector_wiring

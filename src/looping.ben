@@ -4,21 +4,21 @@
 import string
 
 ## Songs without any length information play 150 seconds under Once/Twice.
-def untimed_default_secs -> i64
+pub def untimed_default_secs -> i64
   150
 
 ## LoopPolicy kind: "once", "twice", or "minutes" (with minutes 1..60)
-struct LoopPolicy
-  kind: String
-  minutes: i64
+pub struct LoopPolicy
+  pub kind: String
+  pub minutes: i64
 
-def loop_policy_once -> LoopPolicy
+pub def loop_policy_once -> LoopPolicy
   LoopPolicy { kind: "once", minutes: 0 }
 
-def loop_policy_twice -> LoopPolicy
+pub def loop_policy_twice -> LoopPolicy
   LoopPolicy { kind: "twice", minutes: 0 }
 
-def loop_policy_minutes m:i64 -> LoopPolicy
+pub def loop_policy_minutes m:i64 -> LoopPolicy
   mut mins = m
   if mins < 1
     mins = 1
@@ -26,7 +26,7 @@ def loop_policy_minutes m:i64 -> LoopPolicy
     mins = 60
   LoopPolicy { kind: "minutes", minutes: mins }
 
-def loop_policy_choices -> Array[LoopPolicy]
+pub def loop_policy_choices -> Array[LoopPolicy]
   [
     loop_policy_once,
     loop_policy_twice,
@@ -35,14 +35,14 @@ def loop_policy_choices -> Array[LoopPolicy]
     loop_policy_minutes 5
   ]
 
-def loop_policy_setting_value p:LoopPolicy -> String
+pub def loop_policy_setting_value p:LoopPolicy -> String
   if p.kind == "twice"
     return "twice"
   elif p.kind == "minutes"
     return "${p.minutes}min"
   "once"
 
-def _parse_pos_int s:String -> i64
+pub def _parse_pos_int s:String -> i64
   t = s.trim
   if t.is_empty
     return -1
@@ -56,7 +56,7 @@ def _parse_pos_int s:String -> i64
     i += 1
   v
 
-def loop_policy_from_setting value:String -> LoopPolicy
+pub def loop_policy_from_setting value:String -> LoopPolicy
   t = value.trim.to_ascii_lower
   if t == "once"
     return loop_policy_once
@@ -69,14 +69,14 @@ def loop_policy_from_setting value:String -> LoopPolicy
       return loop_policy_minutes m
   loop_policy_once
 
-def loop_policy_label p:LoopPolicy -> String
+pub def loop_policy_label p:LoopPolicy -> String
   if p.kind == "twice"
     return "Loop once more"
   elif p.kind == "minutes"
     return "Loop for ${p.minutes} minutes"
   "Play once"
 
-def loop_policy_next p:LoopPolicy -> LoopPolicy
+pub def loop_policy_next p:LoopPolicy -> LoopPolicy
   choices = loop_policy_choices
   cur_val = loop_policy_setting_value p
   mut at: i64 = 0
@@ -88,7 +88,7 @@ def loop_policy_next p:LoopPolicy -> LoopPolicy
     i += 1
   choices[(at + 1) % choices.length]
 
-def loop_policy_loops p:LoopPolicy intro_secs:i64 loop_secs:i64 -> i64
+pub def loop_policy_loops p:LoopPolicy intro_secs:i64 loop_secs:i64 -> i64
   if p.kind == "once"
     return 1
   elif p.kind == "twice"
@@ -106,24 +106,24 @@ def loop_policy_loops p:LoopPolicy intro_secs:i64 loop_secs:i64 -> i64
     n = 1000
   n
 
-def loop_policy_fade_secs p:LoopPolicy -> i64
+pub def loop_policy_fade_secs p:LoopPolicy -> i64
   if p.kind == "once"
     return 4
   8
 
-def loop_policy_untimed_secs p:LoopPolicy -> i64
+pub def loop_policy_untimed_secs p:LoopPolicy -> i64
   if p.kind == "minutes"
     return p.minutes * 60
   untimed_default_secs
 
-def loop_policy_encode p:LoopPolicy -> i64
+pub def loop_policy_encode p:LoopPolicy -> i64
   if p.kind == "twice"
     return 2
   elif p.kind == "minutes"
     return 1000 + p.minutes
   1
 
-def loop_policy_decode value:i64 -> LoopPolicy
+pub def loop_policy_decode value:i64 -> LoopPolicy
   if value == 2
     return loop_policy_twice
   elif value >= 1001 and value <= 1060

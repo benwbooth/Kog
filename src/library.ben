@@ -11,20 +11,20 @@ import media_path
 import native_audio
 from sqlite import Db
 
-struct Track
-  id: String
-  title: String
-  artist: String
-  album: String
-  composer: String
-  codec: String
-  duration: i64
-  path: String
-  starred: bool
-  byte_size: i64 = 0
+pub struct Track
+  pub id: String
+  pub title: String
+  pub artist: String
+  pub album: String
+  pub composer: String
+  pub codec: String
+  pub duration: i64
+  pub path: String
+  pub starred: bool
+  pub byte_size: i64 = 0
 
 ## Absence of a current track, used only with has_current=false.
-def empty_track -> Track
+pub def empty_track -> Track
   Track
     id: ""
     title: ""
@@ -37,35 +37,35 @@ def empty_track -> Track
     starred: false
 
 
-struct Playlist
-  id: i64
-  key: String
-  name: String
-  count: i64
-  kind: String
+pub struct Playlist
+  pub id: i64
+  pub key: String
+  pub name: String
+  pub count: i64
+  pub kind: String
 
-struct AlbumGroup
-  title: String
-  subtitle: String
-  codec: String
-  count: i64
-  seed: String
-  tracks: Array[Track]
+pub struct AlbumGroup
+  pub title: String
+  pub subtitle: String
+  pub codec: String
+  pub count: i64
+  pub seed: String
+  pub tracks: Array[Track]
 
-struct DirEntry
-  name: String
-  path: String
-  is_dir: bool
-  depth: i64
-  expanded: bool
+pub struct DirEntry
+  pub name: String
+  pub path: String
+  pub is_dir: bool
+  pub depth: i64
+  pub expanded: bool
 
-struct LibraryStore
-  db_path: String
-  music_dir: String
-  db: Db
-  read_only_real_db: bool
+pub struct LibraryStore
+  pub db_path: String
+  pub music_dir: String
+  pub db: Db
+  pub read_only_real_db: bool
 
-def is_archive_ext name:String -> bool
+pub def is_archive_ext name:String -> bool
   low = name.to_ascii_lower
   exts = [".zip", ".7z", ".rar", ".rsn", ".tar", ".tgz", ".gz", ".bz2", ".xz"]
   for e in exts
@@ -73,7 +73,7 @@ def is_archive_ext name:String -> bool
       return true
   false
 
-def is_audio_ext name:String -> bool
+pub def is_audio_ext name:String -> bool
   low = name.to_ascii_lower
   exts = [".vgm", ".vgz", ".spc", ".nsf", ".nsfe", ".sid", ".psid", ".rsid", ".gym", ".hes", ".kss", ".ay", ".gbs", ".sap", ".sndh", ".ym", ".org", ".mid", ".midi", ".rmi", ".mod", ".xm", ".it", ".s3m", ".mptm", ".fur", ".ahx", ".hvl", ".stm", ".669", ".med", ".okt", ".mtm", ".ult", ".psm", ".umx", ".amf", ".far", ".dmf", ".mo3", ".psf", ".minipsf", ".psf1", ".minipsf1", ".psf2", ".minipsf2", ".usf", ".miniusf", ".gsf", ".minigsf", ".2sf", ".mini2sf", ".3sf", ".mini3sf", ".ncsf", ".minincsf", ".dsf", ".minidsf", ".ssf", ".minissf", ".qsf", ".miniqsf", ".adx", ".brstm", ".bcstm", ".bfstm", ".s98", ".mdx", ".sc68", ".vtx", ".pt3", ".mp3", ".flac", ".ogg", ".oga", ".opus", ".wav", ".aif", ".aiff", ".m4a", ".m4b", ".aac", ".wma", ".wv", ".ape", ".mpc", ".tta", ".alac", ".dff", ".weba", ".webm", ".mka", ".ac3", ".dts", ".caf", ".cue", ".m3u", ".m3u8", ".pls"]
   for e in exts
@@ -81,7 +81,7 @@ def is_audio_ext name:String -> bool
       return true
   false
 
-def _is_all_digits s:String -> bool
+pub def _is_all_digits s:String -> bool
   if s.is_empty
     return false
   mut i: i64 = 0
@@ -92,7 +92,7 @@ def _is_all_digits s:String -> bool
     i += 1
   true
 
-def strip_fragment path:String -> String
+pub def strip_fragment path:String -> String
   hi = str_rfind path "#"
   if hi > 0 and hi + 1 < path.length
     frag = path[(hi + 1):]
@@ -100,7 +100,7 @@ def strip_fragment path:String -> String
       return path[0:hi]
   path
 
-def format_locator_path path:String entry:String fragment:String -> String
+pub def format_locator_path path:String entry:String fragment:String -> String
   mut out = path
   if not entry.is_empty and not (out.contains " :: ")
     out = "${out} :: ${entry}"
@@ -108,7 +108,7 @@ def format_locator_path path:String entry:String fragment:String -> String
     out = "${out}#${fragment}"
   out
 
-def split_locator_parts loc:String -> Array[String]
+pub def split_locator_parts loc:String -> Array[String]
   mut base = loc
   mut frag = ""
   hi = str_rfind base "#"
@@ -125,7 +125,7 @@ def split_locator_parts loc:String -> Array[String]
     ent = base[(sep_i + 4):]
   [p, ent, frag]
 
-def codec_for_path path:String -> String
+pub def codec_for_path path:String -> String
   mut target = path
   sep_i = path.index_of " :: "
   if sep_i >= 0
@@ -192,7 +192,7 @@ def codec_for_path path:String -> String
     return "CUE"
   "CHIP"
 
-def default_music_dir -> String
+pub def default_music_dir -> String
   home = env.get "HOME" ?? "/home/ben"
   cfg = "${home}/.config/kog/music-directory"
   if fs.path_exists cfg
@@ -205,7 +205,7 @@ def default_music_dir -> String
     return "${home}/Music"
   home
 
-def _ensure_schema db:Db -> ()
+pub def _ensure_schema db:Db -> ()
   if not (sqlite.is_open db)
     return ()
   _ = sqlite.exec db "PRAGMA busy_timeout=5000;"
@@ -218,7 +218,7 @@ def _ensure_schema db:Db -> ()
   _ = sqlite.exec db "ALTER TABLE plays ADD COLUMN fragment TEXT;"
   _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS app_state (namespace TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(namespace, key));"
 
-def open_library -> LibraryStore
+pub def open_library -> LibraryStore
   home = env.get "HOME" ?? "/home/ben"
   custom_dir = env.get "KOG_DATA_DIR" ?? ""
   xdg_data = env.get "XDG_DATA_HOME" ?? ""
@@ -251,7 +251,7 @@ def open_library -> LibraryStore
   _ensure_schema db
   LibraryStore { db_path: dbp, music_dir: mdir, db: db, read_only_real_db: false }
 
-def fallback_playlists -> Array[Playlist]
+pub def fallback_playlists -> Array[Playlist]
   [
     Playlist { id: -1, key: "favorites", name: "Favorites", count: 19, kind: "special" },
     Playlist { id: -2, key: "history", name: "History", count: 192, kind: "special" },
@@ -270,7 +270,7 @@ def fallback_playlists -> Array[Playlist]
     Playlist { id: 13, key: "pl:13", name: "SNES Classics", count: 1017, kind: "user" }
   ]
 
-def load_playlists store:LibraryStore demo:bool=false -> Array[Playlist]
+pub def load_playlists store:LibraryStore demo:bool=false -> Array[Playlist]
   if not (sqlite.is_open store.db)
     return if demo then fallback_playlists else []
   mut out: Array[Playlist] = []
@@ -298,7 +298,7 @@ def load_playlists store:LibraryStore demo:bool=false -> Array[Playlist]
     return fallback_playlists
   out
 
-def fallback_tracks -> Array[Track]
+pub def fallback_tracks -> Array[Track]
   [
     Track { id: "t1", title: "Streets of Rage — Moon Beach", artist: "Yuzo Koshiro", album: "Bare Knuckle (YM2612)", composer: "Yuzo Koshiro", codec: "VGM", duration: 152, path: "/mnt/stuff/Music/Chiptune/BareKnuckle/03_Moon_Beach.vgz", starred: true },
     Track { id: "t2", title: "Green Hill Zone (Act 1)", artist: "Masato Nakamura", album: "Sonic the Hedgehog", composer: "Masato Nakamura", codec: "VGM", duration: 118, path: "/mnt/stuff/Music/Chiptune/Sonic/01_Green_Hill.vgz", starred: true },
@@ -312,10 +312,10 @@ def fallback_tracks -> Array[Track]
     Track { id: "t10", title: "Terra's Theme", artist: "Nobuo Uematsu", album: "Final Fantasy VI", composer: "Nobuo Uematsu", codec: "SPC", duration: 215, path: "/mnt/stuff/Music/Soundtracks/FF6/02_Terras_Theme.spc", starred: true }
   ]
 
-def _sql_escape s:String -> String
+pub def _sql_escape s:String -> String
   s.replace "'" "''"
 
-def create_playlist store:LibraryStore name:String next_fallback_id:i64 -> Playlist
+pub def create_playlist store:LibraryStore name:String next_fallback_id:i64 -> Playlist
   nm = name.trim
   if (not store.read_only_real_db) and (sqlite.is_open store.db) and (not nm.is_empty)
     esc = _sql_escape nm
@@ -326,7 +326,7 @@ def create_playlist store:LibraryStore name:String next_fallback_id:i64 -> Playl
       return Playlist { id: pid, key: "pl:$pid", name: nm, count: 0, kind: "user" }
   Playlist { id: next_fallback_id, key: "pl:$next_fallback_id", name: nm, count: 0, kind: "user" }
 
-def persist_star store:LibraryStore tr:Track starred:bool -> ()
+pub def persist_star store:LibraryStore tr:Track starred:bool -> ()
   if store.read_only_real_db or not (sqlite.is_open store.db)
     return ()
   esc_loc = _sql_escape tr.id
@@ -336,7 +336,7 @@ def persist_star store:LibraryStore tr:Track starred:bool -> ()
   else
     _ = sqlite.exec store.db "DELETE FROM stars WHERE locator = '$esc_loc' OR path = '$esc_path';"
 
-def _ascii_char b:i64 -> String
+pub def _ascii_char b:i64 -> String
   if b == 10
     return "\n"
   tbl = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
@@ -345,7 +345,7 @@ def _ascii_char b:i64 -> String
     return tbl[idx : idx + 1]
   ""
 
-def _read_cstr_slice ptr:i64 off:i64 max_len:i64 total_len:i64 -> String
+pub def _read_cstr_slice ptr:i64 off:i64 max_len:i64 total_len:i64 -> String
   if ptr == 0 or off < 0 or off >= total_len
     return ""
   mut end_i = off + max_len
@@ -363,7 +363,7 @@ def _read_cstr_slice ptr:i64 off:i64 max_len:i64 total_len:i64 -> String
     i += 1
   out.trim
 
-def _read_u32_le ptr:i64 off:i64 total_len:i64 -> i64
+pub def _read_u32_le ptr:i64 off:i64 total_len:i64 -> i64
   if ptr == 0 or off < 0 or off + 4 > total_len
     return 0
   unsafe
@@ -373,7 +373,7 @@ def _read_u32_le ptr:i64 off:i64 total_len:i64 -> i64
     b3 = ffi.read_u8 ptr (off + 3)
     b0 + b1 * 256 + b2 * 65536 + b3 * 16777216
 
-def _parse_mmss s:String -> i64
+pub def _parse_mmss s:String -> i64
   t = s.trim
   if t.is_empty
     return 0
@@ -392,7 +392,7 @@ def _parse_mmss s:String -> i64
     num_s = num_s[0:didx]
   num_s.to_i64 ?? 0
 
-def _disk_path_of path:String -> String
+pub def _disk_path_of path:String -> String
   mut p = path
   sep_i = p.index_of " :: "
   if sep_i >= 0
@@ -401,7 +401,7 @@ def _disk_path_of path:String -> String
     return p
   strip_fragment p
 
-def _probe_track_meta path:String codec:String def_title:String def_artist:String def_album:String -> Array[String]
+pub def _probe_track_meta path:String codec:String def_title:String def_artist:String def_album:String -> Array[String]
   mut title = def_title
   mut artist = def_artist
   mut album = def_album
@@ -565,12 +565,12 @@ def _probe_track_meta path:String codec:String def_title:String def_artist:Strin
   ## or metadata cache supplies their length; file size is not a clock.
   [title, artist, album, "$dur"]
 
-static mut G_SONG_INFO_OPENED: bool = false
-static mut G_SONG_INFO_DB_ARR: Array[Db] = []
-static mut G_PLAYS_CACHE_DB: String = ""
-static mut G_PLAYS_BY_PATH: Dict[String, Track] = Dict.new
+pub static mut G_SONG_INFO_OPENED: bool = false
+pub static mut G_SONG_INFO_DB_ARR: Array[Db] = []
+pub static mut G_PLAYS_CACHE_DB: String = ""
+pub static mut G_PLAYS_BY_PATH: Dict[String, Track] = Dict.new
 
-def _ensure_plays_cache store:LibraryStore -> ()
+pub def _ensure_plays_cache store:LibraryStore -> ()
   if G_PLAYS_CACHE_DB == store.db_path
     return ()
   G_PLAYS_CACHE_DB = store.db_path
@@ -588,7 +588,7 @@ def _ensure_plays_cache store:LibraryStore -> ()
       if r[0] != full_p and not (G_PLAYS_BY_PATH.contains r[0])
         G_PLAYS_BY_PATH[r[0]] = tr
 
-def _song_info_db -> Option[Db]
+pub def _song_info_db -> Option[Db]
   if not G_SONG_INFO_OPENED
     G_SONG_INFO_OPENED = true
     xdg_c = env.get "XDG_CACHE_HOME" ?? ""
@@ -603,7 +603,7 @@ def _song_info_db -> Option[Db]
     return Some G_SONG_INFO_DB_ARR[0]
   None
 
-def _track_from_path store:LibraryStore path:String starred:bool fast_bulk:bool=false -> Track
+pub def _track_from_path store:LibraryStore path:String starred:bool fast_bulk:bool=false -> Track
   sep_i = path.index_of " :: "
   mut file_part = path
   mut album = ""
@@ -709,7 +709,7 @@ def _track_from_path store:LibraryStore path:String starred:bool fast_bulk:bool=
     composer = artist
   Track { id: path, title: title, artist: artist, album: album, composer: composer, codec: codec, duration: dur, path: path, starred: starred }
 
-def collect_audio_files_from_path p:String max_files:i64=500 -> Array[String]
+pub def collect_audio_files_from_path p:String max_files:i64=500 -> Array[String]
   mut out: Array[String] = []
   if p.is_empty or not (fs.path_exists p)
     return out
@@ -743,13 +743,13 @@ def collect_audio_files_from_path p:String max_files:i64=500 -> Array[String]
       si -= 1
   out
 
-def track_from_local_file store:LibraryStore path:String fast_bulk:bool=false -> Track
+pub def track_from_local_file store:LibraryStore path:String fast_bulk:bool=false -> Track
   _track_from_path store path false fast_bulk
 
-def track_from_local_file_fast store:LibraryStore path:String -> Track
+pub def track_from_local_file_fast store:LibraryStore path:String -> Track
   _track_from_path store path false true
 
-def load_playlist_tracks store:LibraryStore pl_key:String complete:bool=false -> Array[Track]
+pub def load_playlist_tracks store:LibraryStore pl_key:String complete:bool=false -> Array[Track]
   if not (sqlite.is_open store.db)
     return []
   mut out: Array[Track] = []
@@ -798,7 +798,7 @@ def load_playlist_tracks store:LibraryStore pl_key:String complete:bool=false ->
     return []
   out
 
-def _json_str_opt obj:json.Json key:String -> String
+pub def _json_str_opt obj:json.Json key:String -> String
   if not obj.is_object or not (obj.has key)
     return ""
   v = obj.get key
@@ -806,7 +806,7 @@ def _json_str_opt obj:json.Json key:String -> String
     return ""
   v.to_str
 
-def load_queue_session store:LibraryStore max_rows:i64=5000 demo:bool=false -> (Array[Track], i64)
+pub def load_queue_session store:LibraryStore max_rows:i64=5000 demo:bool=false -> (Array[Track], i64)
   mut out: Array[Track] = []
   mut saved_cur: i64 = -1
   mut restored = false
@@ -897,10 +897,10 @@ def load_queue_session store:LibraryStore max_rows:i64=5000 demo:bool=false -> (
     return (fb, if fb.length > 0 then 0 else -1)
   ([], -1)
 
-def load_queue_tracks store:LibraryStore max_rows:i64=5000 -> Array[Track]
+pub def load_queue_tracks store:LibraryStore max_rows:i64=5000 -> Array[Track]
   (load_queue_session store max_rows).0
 
-def find_album_tracks_in_plays store:LibraryStore album_name:String artist_name:String -> Array[Track]
+pub def find_album_tracks_in_plays store:LibraryStore album_name:String artist_name:String -> Array[Track]
   mut out: Array[Track] = []
   if not (sqlite.is_open store.db) or album_name.trim.is_empty
     return out
@@ -932,7 +932,7 @@ def find_album_tracks_in_plays store:LibraryStore album_name:String artist_name:
     return art_matched
   out
 
-def find_album_tracks_in_song_info album_name:String artist_name:String -> Array[Track]
+pub def find_album_tracks_in_song_info album_name:String artist_name:String -> Array[Track]
   mut out: Array[Track] = []
   if album_name.trim.is_empty
     return out
@@ -978,7 +978,7 @@ def find_album_tracks_in_song_info album_name:String artist_name:String -> Array
       return art_matched
   out
 
-def load_home_json_raw store:LibraryStore -> String
+pub def load_home_json_raw store:LibraryStore -> String
   if not (sqlite.is_open store.db)
     return ""
   rows = sqlite.query store.db "SELECT value FROM app_state WHERE namespace = 'discover' AND key = 'home' LIMIT 1;"
@@ -986,13 +986,13 @@ def load_home_json_raw store:LibraryStore -> String
     return rows[0][0].trim
   ""
 
-def load_home_json store:LibraryStore -> json.Json
+pub def load_home_json store:LibraryStore -> json.Json
   raw = load_home_json_raw store
   if not raw.is_empty
     return json.parse raw
   json.null_val
 
-def group_albums tracks:Array[Track] -> Array[AlbumGroup]
+pub def group_albums tracks:Array[Track] -> Array[AlbumGroup]
   mut albs: Array[String] = []
   mut aas: Array[String] = []
   mut arts: Array[String] = []
@@ -1025,7 +1025,7 @@ def group_albums tracks:Array[Track] -> Array[AlbumGroup]
     albums.push (AlbumGroup { title: title, subtitle: sub, codec: item.codec, count: gtracks.length, seed: seed, tracks: gtracks })
   albums
 
-def _sort_strings inout arr:Array[String] -> ()
+pub def _sort_strings inout arr:Array[String] -> ()
   n = arr.length
   if n <= 1
     return ()
@@ -1083,7 +1083,7 @@ def _sort_strings inout arr:Array[String] -> ()
       left += width * 2
     width = width * 2
 
-def _scan_dir_rec dir:String q:String expanded_dirs:Array[String] depth:i64 inout visited:Dict[String, bool] inout out:Array[DirEntry] -> ()
+pub def _scan_dir_rec dir:String q:String expanded_dirs:Array[String] depth:i64 inout visited:Dict[String, bool] inout out:Array[DirEntry] -> ()
   if depth > 20 or out.length >= 100000
     return ()
   if visited.contains dir or not (fs.path_exists dir)
@@ -1124,7 +1124,7 @@ def _scan_dir_rec dir:String q:String expanded_dirs:Array[String] depth:i64 inou
     out.push (DirEntry { name: f, path: "$dir/$f", is_dir: false, depth: depth, expanded: false })
     cnt += 1
 
-def scan_dir dir:String filter_q:String expanded_dirs:Array[String] -> Array[DirEntry]
+pub def scan_dir dir:String filter_q:String expanded_dirs:Array[String] -> Array[DirEntry]
   mut out: Array[DirEntry] = []
   out.push (DirEntry { name: "..", path: fs.parent_dir dir, is_dir: true, depth: 0, expanded: false })
   if not (fs.path_exists dir)

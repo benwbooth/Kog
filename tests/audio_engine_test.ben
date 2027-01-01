@@ -8,14 +8,14 @@ import native_audio
 import player
 from library import Track
 
-def _sleep_ms ms:i64 -> ()
+pub def _sleep_ms ms:i64 -> ()
   unsafe
     libc = ffi.dlopen ""
     fn_usleep = ffi.dlsym libc "usleep"
     if fn_usleep != 0
       _ = ffi.call1 fn_usleep (ms * 1000)
 
-def _mk_track p:String c:String -> Track
+pub def _mk_track p:String c:String -> Track
   Track
     id: "t-test"
     title: "Test Track"
@@ -27,14 +27,14 @@ def _mk_track p:String c:String -> Track
     path: p
     starred: false
 
-def _parse_rms_db label:String -> f64
+pub def _parse_rms_db label:String -> f64
   if label == "-inf dBFS" or label == "N/A" or label.is_empty
     return -999.0
   sp = label.index_of " "
   num_s = if sp > 0 then label[0:sp] else label
   num_s.to_f64 ?? -999.0
 
-def _check_native_case label:String track_path:String disk_check:String expected_dec:String -> i64
+pub def _check_native_case label:String track_path:String disk_check:String expected_dec:String -> i64
   if not (fs.path_exists disk_check)
     print "FAIL: missing test fixture for ${label}: ${disk_check}"
     return 1
@@ -53,14 +53,14 @@ def _check_native_case label:String track_path:String disk_check:String expected
     return 1
   0
 
-def _max_level levels:Array[f64] -> f64
+pub def _max_level levels:Array[f64] -> f64
   mut m = 0.0
   for v in levels
     if v > m
       m = v
   m
 
-def _levels_valid levels:Array[f64] -> bool
+pub def _levels_valid levels:Array[f64] -> bool
   if levels.length != 6
     return false
   for v in levels
@@ -69,7 +69,7 @@ def _levels_valid levels:Array[f64] -> bool
   true
 
 ## Extracts comma-separated numeric list for a JSON array key like "\"wave\":[" or "\"spectrum\":["
-def _extract_json_array json_s:String key_prefix:String -> Array[f64]
+pub def _extract_json_array json_s:String key_prefix:String -> Array[f64]
   mut out: Array[f64] = []
   idx = json_s.index_of key_prefix
   if idx < 0
@@ -86,7 +86,7 @@ def _extract_json_array json_s:String key_prefix:String -> Array[f64]
       out.push (t.to_f64 ?? 0.0)
   out
 
-def _max_abs arr:Array[f64] -> f64
+pub def _max_abs arr:Array[f64] -> f64
   mut m = 0.0
   for v in arr
     a = if v < 0.0 then (0.0 - v) else v
@@ -94,7 +94,7 @@ def _max_abs arr:Array[f64] -> f64
       m = a
   m
 
-def _check_vis_active label:String -> i64
+pub def _check_vis_active label:String -> i64
   lv = native_audio.kog_dec_get_levels_6
   vj = native_audio.kog_dec_visualizer_json
   wave = _extract_json_array vj "\"wave\":["
@@ -114,7 +114,7 @@ def _check_vis_active label:String -> i64
     return 1
   0
 
-def _check_vis_zeroed label:String -> i64
+pub def _check_vis_zeroed label:String -> i64
   lv = native_audio.kog_dec_get_levels_6
   vj = native_audio.kog_dec_visualizer_json
   wave = _extract_json_array vj "\"wave\":["

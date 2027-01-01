@@ -3,29 +3,29 @@
 ## True-black OLED dark mode (#000000 window/base, #4d9fff blue accent, #7a5cff violet accent2)
 import ui
 
-struct KogTheme
-  bg: Color
-  header: Color
-  sidebar: Color
-  surface: Color
-  surface_raised: Color
-  surface_hover: Color
-  card_selected_bg: Color
-  border: Color
-  text: Color
-  text_muted: Color
-  text_faint: Color
-  accent: Color
-  accent_hover: Color
-  accent2: Color
-  success: Color
-  warning: Color
-  danger: Color
-  white: Color
-  transparent: Color
+pub struct KogTheme
+  pub bg: Color
+  pub header: Color
+  pub sidebar: Color
+  pub surface: Color
+  pub surface_raised: Color
+  pub surface_hover: Color
+  pub card_selected_bg: Color
+  pub border: Color
+  pub text: Color
+  pub text_muted: Color
+  pub text_faint: Color
+  pub accent: Color
+  pub accent_hover: Color
+  pub accent2: Color
+  pub success: Color
+  pub warning: Color
+  pub danger: Color
+  pub white: Color
+  pub transparent: Color
 
 ## Exact Earshot true-black OLED dark palette from main:native/kog_desktop_integration.cpp
-def dark_theme -> KogTheme
+pub def dark_theme -> KogTheme
   KogTheme
     bg: ui.rgb 0 0 0
     header: ui.rgb 10 11 15
@@ -48,7 +48,7 @@ def dark_theme -> KogTheme
     transparent: ui.rgba 0 0 0 0
 
 ## Exact Earshot light palette from main:native/kog_desktop_integration.cpp
-def light_theme -> KogTheme
+pub def light_theme -> KogTheme
   KogTheme
     bg: ui.rgb 241 241 247
     header: ui.rgb 242 242 248
@@ -70,12 +70,12 @@ def light_theme -> KogTheme
     white: ui.rgb 255 255 255
     transparent: ui.rgba 0 0 0 0
 
-def theme_for_mode mode:String -> KogTheme
+pub def theme_for_mode mode:String -> KogTheme
   if mode == "light"
     return light_theme
   dark_theme
 
-def scale_color c:Color num:i64 den:i64 -> Color
+pub def scale_color c:Color num:i64 den:i64 -> Color
   if den <= 0
     return c
   mut r = (c.r * num) / den
@@ -95,7 +95,7 @@ def scale_color c:Color num:i64 den:i64 -> Color
     b = 0
   ui.rgba r g b c.a
 
-def format_duration secs:i64 -> String
+pub def format_duration secs:i64 -> String
   mut s = secs
   if s < 0
     s = 0
@@ -112,7 +112,7 @@ def format_duration secs:i64 -> String
     return "$h:$mm:$ss"
   "$m:$ss"
 
-def swatch idx:i64 -> Color
+pub def swatch idx:i64 -> Color
   k = idx % 8
   if k == 0
     return ui.rgb 77 159 255
@@ -130,7 +130,7 @@ def swatch idx:i64 -> Color
     return ui.rgb 248 113 113
   ui.rgb 99 102 241
 
-def str_hash s:String -> i64
+pub def str_hash s:String -> i64
   mut h: i64 = 5381
   n = s.length
   mut i: i64 = 0
@@ -141,7 +141,7 @@ def str_hash s:String -> i64
     h = 0 - h
   h
 
-def truncate_text s:String max_chars:i64 -> String
+pub def truncate_text s:String max_chars:i64 -> String
   if s.length <= max_chars or max_chars <= 3
     return s
   mut cut = max_chars - 1

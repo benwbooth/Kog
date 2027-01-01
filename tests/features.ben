@@ -19,47 +19,47 @@ import process
 import sqlite
 import string
 
-def REPO_DIR -> String = "/home/ben/src/Kog"
+pub def REPO_DIR -> String = "/home/ben/src/Kog"
 
-struct CmdResult
-  rc: i64
-  stdout: String
-  stderr: String
+pub struct CmdResult
+  pub rc: i64
+  pub stdout: String
+  pub stderr: String
 
-struct ProbeResult
-  rc: i64
-  stdout: String
-  stderr: String
-  crashes: Array[String]
-  js_errors: Array[String]
+pub struct ProbeResult
+  pub rc: i64
+  pub stdout: String
+  pub stderr: String
+  pub crashes: Array[String]
+  pub js_errors: Array[String]
 
-struct Point
-  found: bool
-  x: i64
-  y: i64
+pub struct Point
+  pub found: bool
+  pub x: i64
+  pub y: i64
 
-struct TestRunner
-  passed: i64
-  failed: i64
-  total: i64
+pub struct TestRunner
+  pub passed: i64
+  pub failed: i64
+  pub total: i64
 
-def round_f64 v:f64 -> i64
+pub def round_f64 v:f64 -> i64
   if v >= 0.0
     return (v + 0.5) as i64
   (v - 0.5) as i64
 
-def str_in_array xs:Array[String] needle:String -> bool
+pub def str_in_array xs:Array[String] needle:String -> bool
   for x in xs
     if x == needle
       return true
   false
 
-def pad2 n:i64 -> String
+pub def pad2 n:i64 -> String
   if n < 10
     return "0$n"
   "$n"
 
-def expand_home raw:String -> String
+pub def expand_home raw:String -> String
   if raw == "~"
     return env.get_env_or "HOME" "/tmp"
   if raw.starts_with "~/"
@@ -67,7 +67,7 @@ def expand_home raw:String -> String
     return "$home/${raw[2:]}"
   raw
 
-def resolve_binary -> String
+pub def resolve_binary -> String
   ov = env.get_env_or "KOG_BIN" ""
   if (not ov.is_empty) and (path.new ov).is_file
     return ov
@@ -90,13 +90,13 @@ def resolve_binary -> String
     return fallback
   ""
 
-def is_word_byte b:i64 -> bool
+pub def is_word_byte b:i64 -> bool
   (b >= 48 and b <= 57) or (b >= 65 and b <= 90) or (b >= 97 and b <= 122) or b == 95
 
-def is_ws_byte b:i64 -> bool
+pub def is_ws_byte b:i64 -> bool
   b == 32 or b == 9 or b == 10 or b == 13
 
-def normalize_ws_lower s:String -> String
+pub def normalize_ws_lower s:String -> String
   lo = s.to_lower
   n = lo.length
   mut parts: Array[String] = []
@@ -114,7 +114,7 @@ def normalize_ws_lower s:String -> String
     i += 1
   parts.join ""
 
-def has_word_token text:String tok:String -> bool
+pub def has_word_token text:String tok:String -> bool
   n = text.length
   m = tok.length
   if m == 0 or m > n
@@ -129,14 +129,14 @@ def has_word_token text:String tok:String -> bool
     i += 1
   false
 
-def line_has_fatal_js_error line:String -> bool
+pub def line_has_fatal_js_error line:String -> bool
   norm = normalize_ws_lower line
   for tok in ["referenceerror", "syntaxerror", "rangeerror", "uncaught error", "unhandled js"]
     if has_word_token norm tok
       return true
   false
 
-def extract_fatal_js_errors stdout:String stderr:String -> Array[String]
+pub def extract_fatal_js_errors stdout:String stderr:String -> Array[String]
   mut out: Array[String] = []
   combined = "$stderr\n$stdout"
   for line in (combined.split "\n")
@@ -148,14 +148,14 @@ def extract_fatal_js_errors stdout:String stderr:String -> Array[String]
         out.push t
   out
 
-def filter_new_js js_list:Array[String] baseline:Array[String] -> Array[String]
+pub def filter_new_js js_list:Array[String] baseline:Array[String] -> Array[String]
   mut out: Array[String] = []
   for e in js_list
     if (not (str_in_array baseline e)) and (not (str_in_array out e))
       out.push e
   out
 
-def list_crash_files crash_dir:String -> Array[String]
+pub def list_crash_files crash_dir:String -> Array[String]
   mut out: Array[String] = []
   if not (fs.path_exists crash_dir)
     return out
@@ -165,11 +165,11 @@ def list_crash_files crash_dir:String -> Array[String]
       out.push name
   out
 
-def prepare_isolated_dirs td:String -> ()
+pub def prepare_isolated_dirs td:String -> ()
   for sub in ["cfg", "data", "cache", "state", "out", "crashes", "logs", "home/Music"]
     _ = fs.mkdir_p "$td/$sub"
 
-def run_isolated_cmd binary:String args:Array[String] td:String timeout_sec:i64 script_path:String out_dir:String extra_data_dir:String allow_audio:bool = false -> CmdResult
+pub def run_isolated_cmd binary:String args:Array[String] td:String timeout_sec:i64 script_path:String out_dir:String extra_data_dir:String allow_audio:bool = false -> CmdResult
   prepare_isolated_dirs td
   stdout_log = "$td/logs/stdout.txt"
   stderr_log = "$td/logs/stderr.txt"
@@ -220,12 +220,12 @@ def run_isolated_cmd binary:String args:Array[String] td:String timeout_sec:i64 
     Err(e) ->
       CmdResult { rc: -1, stdout: out_txt, stderr: "$err_txt\n$e" }
 
-def run_cli binary:String args:Array[String] td:String timeout_sec:i64 extra_data_dir:String = "" -> (CmdResult, Array[String])
+pub def run_cli binary:String args:Array[String] td:String timeout_sec:i64 extra_data_dir:String = "" -> (CmdResult, Array[String])
   r = run_isolated_cmd binary args td timeout_sec "" "" extra_data_dir
   crashes = list_crash_files "$td/crashes"
   (r, crashes)
 
-def run_probe binary:String script_name:String script_lines:Array[String] td:String out_dir:String timeout_sec:i64 -> ProbeResult
+pub def run_probe binary:String script_name:String script_lines:Array[String] td:String out_dir:String timeout_sec:i64 -> ProbeResult
   _ = fs.mkdir_p out_dir
   sp = "$td/$script_name"
   _ = fs.write_text sp ((script_lines.join "\n") + "\n")
@@ -239,7 +239,7 @@ def run_probe binary:String script_name:String script_lines:Array[String] td:Str
     crashes: crashes
     js_errors: js_errs
 
-def load_json_file file_path:String -> Option[json.Json]
+pub def load_json_file file_path:String -> Option[json.Json]
   if not (path.new file_path).is_file
     return None
   raw = (fs.read_text file_path) ?? ""
@@ -250,7 +250,7 @@ def load_json_file file_path:String -> Option[json.Json]
     return None
   Some parsed
 
-def find_nodes_by_id_rec node:json.Json target_id:String inout out:Array[json.Json] -> ()
+pub def find_nodes_by_id_rec node:json.Json target_id:String inout out:Array[json.Json] -> ()
   if not node.is_object
     return ()
   if (node.s "id") == target_id
@@ -258,12 +258,12 @@ def find_nodes_by_id_rec node:json.Json target_id:String inout out:Array[json.Js
   for child in (node.arr "c")
     find_nodes_by_id_rec child target_id out
 
-def find_nodes_by_id root:json.Json target_id:String -> Array[json.Json]
+pub def find_nodes_by_id root:json.Json target_id:String -> Array[json.Json]
   mut out: Array[json.Json] = []
   find_nodes_by_id_rec root target_id out
   out
 
-def collect_texts_rec node:json.Json inout out:Array[String] -> ()
+pub def collect_texts_rec node:json.Json inout out:Array[String] -> ()
   if not node.is_object
     return ()
   t = node.s "text"
@@ -272,7 +272,7 @@ def collect_texts_rec node:json.Json inout out:Array[String] -> ()
   for child in (node.arr "c")
     collect_texts_rec child out
 
-def all_texts dump:json.Json -> Array[String]
+pub def all_texts dump:json.Json -> Array[String]
   mut out: Array[String] = []
   for win in dump.items
     root = win.g "root"
@@ -280,7 +280,7 @@ def all_texts dump:json.Json -> Array[String]
       collect_texts_rec root out
   out
 
-def node_content_y dump:json.Json node_id:String -> Option[f64]
+pub def node_content_y dump:json.Json node_id:String -> Option[f64]
   for win in dump.items
     root = win.g "root"
     if root.is_object
@@ -290,7 +290,7 @@ def node_content_y dump:json.Json node_id:String -> Option[f64]
           return Some (n.f "contentY")
   None
 
-def view_mode_checked dump:json.Json -> Array[bool]
+pub def view_mode_checked dump:json.Json -> Array[bool]
   for win in dump.items
     root = win.g "root"
     if root.is_object
@@ -304,7 +304,7 @@ def view_mode_checked dump:json.Json -> Array[bool]
         return out
   []
 
-def bools_eq a:Array[bool] b:Array[bool] -> bool
+pub def bools_eq a:Array[bool] b:Array[bool] -> bool
   if a.length != b.length
     return false
   mut i: i64 = 0
@@ -314,26 +314,26 @@ def bools_eq a:Array[bool] b:Array[bool] -> bool
     i += 1
   true
 
-def fmt_bools xs:Array[bool] -> String
+pub def fmt_bools xs:Array[bool] -> String
   mut parts: Array[String] = []
   for x in xs
     parts.push (if x then "true" else "false")
   "[${parts.join ", "}]"
 
-def clickable_by_label clicks:json.Json label:String -> Point
+pub def clickable_by_label clicks:json.Json label:String -> Point
   for c in clicks.items
     if (c.s "label") == label
       return Point { found: true, x: c.i "x", y: c.i "y" }
   Point { found: false, x: 0, y: 0 }
 
-def clickables_by_path_suffix clicks:json.Json suffix:String -> Array[json.Json]
+pub def clickables_by_path_suffix clicks:json.Json suffix:String -> Array[json.Json]
   mut out: Array[json.Json] = []
   for c in clicks.items
     if (c.s "path").ends_with suffix
       out.push c
   out
 
-def is_valid_png file_path:String -> (bool, i64, String)
+pub def is_valid_png file_path:String -> (bool, i64, String)
   if not (path.new file_path).is_file
     return (false, 0, "file missing")
   raw = (fs.read_bytes file_path).value_or []
@@ -345,7 +345,7 @@ def is_valid_png file_path:String -> (bool, i64, String)
     return (false, sz, "invalid PNG magic bytes")
   (true, sz, "valid PNG")
 
-def record inout tr:TestRunner name:String ok:bool detail:String -> ()
+pub def record inout tr:TestRunner name:String ok:bool detail:String -> ()
   tr.total += 1
   if ok
     tr.passed += 1
@@ -354,7 +354,7 @@ def record inout tr:TestRunner name:String ok:bool detail:String -> ()
   tag = if ok then "PASS" else "FAIL"
   print "  [$tag] $name: $detail"
 
-def check_cli_claim inout tr:TestRunner binary:String td:String name:String args:Array[String] expected_rc:i64 must_contain:Array[String] must_not_contain:Array[String] -> ()
+pub def check_cli_claim inout tr:TestRunner binary:String td:String name:String args:Array[String] expected_rc:i64 must_contain:Array[String] must_not_contain:Array[String] -> ()
   pair = run_cli binary args td 30
   r = pair.0
   crashes = pair.1
@@ -378,7 +378,7 @@ def check_cli_claim inout tr:TestRunner binary:String td:String name:String args
     detail = "$detail forbidden=[${forbidden.join ", "}]"
   record tr name ok detail
 
-def run_cli_checks inout tr:TestRunner binary:String td:String -> ()
+pub def run_cli_checks inout tr:TestRunner binary:String td:String -> ()
   check_cli_claim tr binary td "cli_version" ["--version"] 0 ["Kog 0.11.4"] []
   check_cli_claim tr binary td "cli_help" ["--help"] 0 ["Usage: kog", "--gui", "--tui", "--server", "--background"] []
   check_cli_claim tr binary td "cli_test_dispatch" ["--test-dispatch"] 0 ["dispatch-tests: passed=16 failed=0"] ["FAIL", "panic"]
@@ -412,7 +412,7 @@ def run_cli_checks inout tr:TestRunner binary:String td:String -> ()
   web_ok = (path.new web_idx).is_file and (web_html.contains "/api/playlists") and (web_html.contains "/api/discover")
   record tr "web_dist_bundle" web_ok "index.html=${web_html.length}B"
 
-def run_gui_checks inout tr:TestRunner binary:String td:String -> ()
+pub def run_gui_checks inout tr:TestRunner binary:String td:String -> ()
   prepare_isolated_dirs td
   music_dir = "$td/home/Music"
   mut mi: i64 = 1
@@ -704,7 +704,7 @@ def run_gui_checks inout tr:TestRunner binary:String td:String -> ()
     inv_detail = "crashes=[${r1.crashes.join ", "}] fatal_js=${new_js.length} (${new_js.join " | "})"
   record tr "gui_no_crashes_no_fatal_js" (no_crashes and no_new_js) inv_detail
 
-def write_test_wav file_path:String secs:i64 -> bool
+pub def write_test_wav file_path:String secs:i64 -> bool
   rate: i64 = 44100
   n = rate * secs
   data_sz = n * 2
@@ -738,7 +738,7 @@ def write_test_wav file_path:String secs:i64 -> bool
     ffi.free buf
   true
 
-def write_magenta_cover_jpg file_path:String -> bool
+pub def write_magenta_cover_jpg file_path:String -> bool
   w: i64 = 96
   h: i64 = 96
   mut rgb: Array[u8] = []
@@ -761,7 +761,7 @@ def write_magenta_cover_jpg file_path:String -> bool
         Err(_) -> false
     Err(_) -> false
 
-def count_magenta_pixels_in_rect png_path:String x0:i64 y0:i64 x1:i64 y1:i64 -> i64
+pub def count_magenta_pixels_in_rect png_path:String x0:i64 y0:i64 x1:i64 y1:i64 -> i64
   raw = (fs.read_bytes png_path).value_or []
   if raw.length < 64
     return 0
@@ -789,7 +789,7 @@ def count_magenta_pixels_in_rect png_path:String x0:i64 y0:i64 x1:i64 y1:i64 -> 
       cnt
     Err(_) -> 0
 
-def find_text_node_box_rec node:json.Json needle:String inout out:Array[json.Json] -> ()
+pub def find_text_node_box_rec node:json.Json needle:String inout out:Array[json.Json] -> ()
   if not node.is_object
     return ()
   t = (node.s "text").trim
@@ -798,7 +798,7 @@ def find_text_node_box_rec node:json.Json needle:String inout out:Array[json.Jso
   for child in (node.arr "c")
     find_text_node_box_rec child needle out
 
-def first_text_box dump:json.Json needle:String -> Option[json.Json]
+pub def first_text_box dump:json.Json needle:String -> Option[json.Json]
   for win in dump.items
     root = win.g "root"
     if root.is_object
@@ -810,7 +810,7 @@ def first_text_box dump:json.Json needle:String -> Option[json.Json]
         return Some matches[0]
   None
 
-def find_node_by_id_first dump:json.Json target_id:String -> Option[json.Json]
+pub def find_node_by_id_first dump:json.Json target_id:String -> Option[json.Json]
   for win in dump.items
     root = win.g "root"
     if root.is_object
@@ -819,7 +819,7 @@ def find_node_by_id_first dump:json.Json target_id:String -> Option[json.Json]
         return Some ns[0]
   None
 
-def parse_perf_int_after line:String key:String -> i64
+pub def parse_perf_int_after line:String key:String -> i64
   idx = line.index_of key
   if idx < 0
     return -1
@@ -837,7 +837,7 @@ def parse_perf_int_after line:String key:String -> i64
     return -1
   (string.try_parse_i64 digits) ?? -1
 
-def run_populated_regression_checks inout tr:TestRunner binary:String td:String -> ()
+pub def run_populated_regression_checks inout tr:TestRunner binary:String td:String -> ()
   pop_td = "$td/pop"
   prepare_isolated_dirs pop_td
   pop_data = "$pop_td/pop_data"
@@ -1017,7 +1017,7 @@ def run_populated_regression_checks inout tr:TestRunner binary:String td:String 
   fast_steady = frame_cnt > 0 and min_frame_ms <= 20 and last_frame_ms <= 25
   record tr "perf_steady_frame_and_no_spin" (no_spin and fast_steady) "max_passes=$max_passes frames=$frame_cnt min_ms=$min_frame_ms last_ms=$last_frame_ms"
 
-def count_red_pixels_in_rect png_path:String x0:i64 y0:i64 x1:i64 y1:i64 -> i64
+pub def count_red_pixels_in_rect png_path:String x0:i64 y0:i64 x1:i64 y1:i64 -> i64
   raw = (fs.read_bytes png_path).value_or []
   if raw.length < 64
     return 0
@@ -1045,7 +1045,7 @@ def count_red_pixels_in_rect png_path:String x0:i64 y0:i64 x1:i64 y1:i64 -> i64
       cnt
     Err(_) -> 0
 
-def chrome_buttons_from_clickables clickables:json.Json -> Array[Point]
+pub def chrome_buttons_from_clickables clickables:json.Json -> Array[Point]
   mut btns: Array[Point] = []
   for c in clickables.items
     p = c.s "path"
@@ -1064,7 +1064,7 @@ def chrome_buttons_from_clickables clickables:json.Json -> Array[Point]
     i += 1
   btns
 
-def run_decorator_regression_checks inout tr:TestRunner binary:String td:String -> ()
+pub def run_decorator_regression_checks inout tr:TestRunner binary:String td:String -> ()
   dec_td = "$td/dec"
   prepare_isolated_dirs dec_td
   dec_data = "$dec_td/data"
@@ -1152,7 +1152,7 @@ def run_decorator_regression_checks inout tr:TestRunner binary:String td:String 
   close_ok = had_main_before and (not main_still_open) and r_dec.rc == 0 and dec_crashes.is_empty
   record tr "window_decorators_hover_and_close" (hover_ok and controls_ok and close_ok) "red_px=(top=$red_top_1120,rgt=$red_rgt_1120,640=$red_top_640) vis=(max=$vis_max,rst=$vis_rst,min=$vis_min) closed=${had_main_before and not main_still_open} rc=${r_dec.rc}"
 
-def run_shared_controller_checks inout tr:TestRunner td:String binary:String -> ()
+pub def run_shared_controller_checks inout tr:TestRunner td:String binary:String -> ()
   compiler = (env.get "BEN_COMPILER") ?? "/home/ben/.local/bin/ben"
   result = run_isolated_cmd compiler ["lang", "test", "${REPO_DIR}/tests/shared_controller.ben"] "$td/controller" 120 "" "" ""
   record tr "shared_controller_contract" (result.rc == 0 and result.stdout.contains "0 failed") result.stdout.trim
@@ -1179,7 +1179,7 @@ def run_shared_controller_checks inout tr:TestRunner td:String binary:String -> 
     live = run_isolated_cmd probe [binary] "$td/controller-live-state" 240 "" "" ""
     record tr "shared_controller_live" (live.rc == 0 and live.stdout.contains "PASS all shared controller live checks") live.stdout.trim
 
-def main_run -> i64
+pub def main_run -> i64
   t0 = time_unix_secs
   binary = resolve_binary
   if binary.is_empty

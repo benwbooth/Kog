@@ -11,14 +11,14 @@ import fs
 import string
 from library import Track
 
-struct TabData
-  key: String
-  playlist_id: i64
-  name: String
-  readonly: bool
-  tracks: Array[Track]
-  selected: Array[i64]
-  generation: i64
+pub struct TabData
+  pub key: String
+  pub playlist_id: i64
+  pub name: String
+  pub readonly: bool
+  pub tracks: Array[Track]
+  pub selected: Array[i64]
+  pub generation: i64
 
 
 pub def tab_index tabs:Array[TabData] key:String -> i64
@@ -183,17 +183,17 @@ pub def track_value t:Track row_num:i64 col:String -> String
 
 ## One browser client's workspace. It never owns a native audio device or the
 ## desktop bridge's process-global state.
-struct Session
-  tracks: Array[Track]
-  visible: Array[i64]
-  tabs: Array[TabData]
-  active: String
-  current: i64
-  queue_marks: Array[i64]
-  stop_marks: Array[i64]
-  revision: i64
-  filter: String
-  touched: i64
+pub struct Session
+  pub tracks: Array[Track]
+  pub visible: Array[i64]
+  pub tabs: Array[TabData]
+  pub active: String
+  pub current: i64
+  pub queue_marks: Array[i64]
+  pub stop_marks: Array[i64]
+  pub revision: i64
+  pub filter: String
+  pub touched: i64
 
 pub def new_session store:library.LibraryStore now:i64 -> Session
   queue = library.load_queue_session store 5000 false
@@ -275,7 +275,7 @@ pub def expand_bands bands:Array[i64] -> Array[f64]
   gains
 
 
-def equalizer_config store:library.LibraryStore -> json.Json
+pub def equalizer_config store:library.LibraryStore -> json.Json
   mut curves: Array[json.Json] = []
   for preset in player.default_eq_presets
     gains = preset.bands.expand_bands

@@ -34,8 +34,51 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await page.waitForFunction(async()=>(await import('/entry.mjs')).renderer.root?.get('visible'));
     await capture('initial');
     await title.waitFor({state:'visible'});
-    await page.getByText('first.wav',{exact:true}).first().waitFor({state:'visible'});
+    // The populated tree sorts Recording 0.wav ahead of first.wav. The
+    // latter is outside the initial delegate window in a large library.
+    const firstFile=process.env.KOG_LARGE_LIBRARY==='1'?'Recording 0.wav':'first.wav';
+    await page.getByText(firstFile,{exact:true}).first().waitFor({state:'visible'});
     await capture('main');
+    if(process.env.KOG_LARGE_LIBRARY==='1'){
+      const sample=(locator,dx,dy,mode)=>locator.evaluate(async(el,args)=>{
+        const {runtime}=await import('/entry.mjs');
+        const node=[...runtime.nodes].find(n=>n.element===el);
+        const thumb=node.get('ScrollBar.vertical')?.$node;
+        const state=()=>({offset:node.get('contentY'),extent:node.get('contentHeight'),height:node.get('height'),count:node.get('count'),
+          delegates:node.delegateNodes.length,first:node.delegateNodes[0]?.sourceIndex,last:node.delegateNodes.at(-1)?.sourceIndex,
+          thumb:thumb&&[thumb.get('visible'),thumb.get('opacity'),thumb.get('position'),thumb.get('size'),thumb.get('contentItem')?.height],
+          dom:el.scrollTop,nodes:runtime.nodes.size});
+        const before=state();
+        const frames=[];
+        const begin=performance.now();
+        el.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,deltaX:args.dx,deltaY:args.dy,deltaMode:args.mode}));
+        let previous=begin;
+        while(performance.now()-begin<850){
+          await new Promise(requestAnimationFrame);
+          const now=performance.now();
+          frames.push([Math.round(now-previous),node.get('contentY'),thumb?.get('opacity')]);
+          previous=now;
+        }
+        return {before,after:state(),frames};
+      },{dx,dy,mode});
+      const treeId=await page.evaluate(async()=>{
+        const {runtime}=await import('/entry.mjs');
+        return [...runtime.nodes].find(n=>n.type==='TreeView'&&n.get('visible')&&n.get('rows')>500)?.id;
+      });
+      for(const [key,view] of [['queue',queue],['library',page.locator('[data-benui-id="'+treeId+'"]')]]){
+        for(const [name,step,mode]of [['discrete',3,1],['pixel',93.375,0],['back',-650.25,0]]){
+          const result=await sample(view,0,step,mode);
+          console.log(key,name,JSON.stringify(result));
+          await capture(key+'-'+name);
+          assert.ok(result.before.count>=512);
+          assert.ok(result.after.delegates<100);
+          assert.ok(step>0?result.after.offset>result.before.offset:result.after.offset===0);
+          assert.ok(result.frames.some(frame=>frame[2]>0));
+        }
+      }
+      assert.deepEqual([...issues,...await page.evaluate(async()=>(await import('/entry.mjs')).runtime.diagnostics.map(d=>d.message))],[]);
+      return;
+    }
     const selection=()=>page.evaluate(async()=>(await import('/entry.mjs')).renderer.root.get('selectedRows'));
     const controller=async()=>page.evaluate(async()=>{
       const {runtime}=await import('/entry.mjs');

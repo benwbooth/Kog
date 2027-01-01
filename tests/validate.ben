@@ -5,44 +5,44 @@ import fs
 import process
 import string
 
-struct CmdRes
-  code: i64
-  out: String
+pub struct CmdRes
+  pub code: i64
+  pub out: String
 
-struct PpmInfo
-  ok: bool
-  err: String
-  width: i64
-  height: i64
-  maxval: i64
-  total_bytes: i64
-  non_bg_pixels: i64
-  min_luma: i64
-  max_luma: i64
+pub struct PpmInfo
+  pub ok: bool
+  pub err: String
+  pub width: i64
+  pub height: i64
+  pub maxval: i64
+  pub total_bytes: i64
+  pub non_bg_pixels: i64
+  pub min_luma: i64
+  pub max_luma: i64
 
-struct BinBuf
-  ok: bool
-  ptr: i64
-  len: i64
+pub struct BinBuf
+  pub ok: bool
+  pub ptr: i64
+  pub len: i64
 
-struct SuiteState
-  passed: i64
-  failed: i64
-  skipped: i64
-  no_db: bool
+pub struct SuiteState
+  pub passed: i64
+  pub failed: i64
+  pub skipped: i64
+  pub no_db: bool
 
-def PROJ_DIR -> String = "/home/ben/src/Kog"
-def BEN_BIN -> String = "/home/ben/src/benos/out/ben"
-def PROGRESS_DB_BIN -> String = "/home/ben/src/benos/out/progress_db"
-def TMP_OUT -> String = "/tmp/kog_ben_val_cmd.log"
-def TMP_RC -> String = "/tmp/kog_ben_val_cmd.rc"
-def PPM_OUT -> String = "/tmp/kog-ben_benui.ppm"
+pub def PROJ_DIR -> String = "/home/ben/src/Kog"
+pub def BEN_BIN -> String = "/home/ben/src/benos/out/ben"
+pub def PROGRESS_DB_BIN -> String = "/home/ben/src/benos/out/progress_db"
+pub def TMP_OUT -> String = "/tmp/kog_ben_val_cmd.log"
+pub def TMP_RC -> String = "/tmp/kog_ben_val_cmd.rc"
+pub def PPM_OUT -> String = "/tmp/kog-ben_benui.ppm"
 
-def shell_quote s:String -> String
+pub def shell_quote s:String -> String
   rep = s.replace "'" "'\"'\"'"
   "'$rep'"
 
-def parse_int_or s:String fallback:i64 -> i64
+pub def parse_int_or s:String fallback:i64 -> i64
   t = s.trim
   if t.is_empty
     return fallback
@@ -83,7 +83,7 @@ def parse_int_or s:String fallback:i64 -> i64
     return 0 - val
   val
 
-def run_capture cmd:String -> CmdRes
+pub def run_capture cmd:String -> CmdRes
   log_p = TMP_OUT
   rc_p = TMP_RC
   _ = fs.remove_file log_p
@@ -102,7 +102,7 @@ def run_capture cmd:String -> CmdRes
   out = (fs.read_text log_p) ?? ""
   CmdRes { code: code, out: out }
 
-def first_line s:String -> String
+pub def first_line s:String -> String
   lines = s.trim.split "\n"
   for ln in lines
     t = ln.trim
@@ -112,7 +112,7 @@ def first_line s:String -> String
       return t
   ""
 
-def first_error_line s:String -> String
+pub def first_error_line s:String -> String
   lines = s.split "\n"
   for ln in lines
     t = ln.trim
@@ -122,10 +122,10 @@ def first_error_line s:String -> String
       return t
   first_line s
 
-def has_compiler_error s:String -> bool
+pub def has_compiler_error s:String -> bool
   (s.contains "error[") or (s.contains ": error:") or (s.contains ": fatal error:")
 
-def record_case inout st:SuiteState suite:String name:String status:String msg:String -> ()
+pub def record_case inout st:SuiteState suite:String name:String status:String msg:String -> ()
   mut tag = "PASS"
   if status == "pass"
     st.passed += 1
@@ -141,7 +141,7 @@ def record_case inout st:SuiteState suite:String name:String status:String msg:S
     cmd = "$pdb add-case kog-ben ${shell_quote suite} ${shell_quote name} ${shell_quote status} ${shell_quote msg}"
     _ = process.run_sh cmd
 
-def check_ben_file file_path:String timeout_sec:i64 -> CmdRes
+pub def check_ben_file file_path:String timeout_sec:i64 -> CmdRes
   bbin = BEN_BIN
   cmd = "timeout ${timeout_sec}s $bbin lang check ${shell_quote file_path}"
   res = run_capture cmd
@@ -157,7 +157,7 @@ def check_ben_file file_path:String timeout_sec:i64 -> CmdRes
     return CmdRes { code: c, out: out_msg }
   CmdRes { code: 0, out: res.out }
 
-def native_build_ben file_path:String out_bin:String -> CmdRes
+pub def native_build_ben file_path:String out_bin:String -> CmdRes
   bbin = BEN_BIN
   cpp_path = "${out_bin}.cpp"
   _ = fs.remove_file cpp_path
@@ -178,7 +178,7 @@ def native_build_ben file_path:String out_bin:String -> CmdRes
     return CmdRes { code: gpp_res.code, out: "g++ failed (exit=${gpp_res.code}): ${first_error_line gpp_res.out}" }
   CmdRes { code: 0, out: "built $out_bin" }
 
-def read_binary_file path:String -> BinBuf
+pub def read_binary_file path:String -> BinBuf
   mut ok = false
   mut ptr: i64 = 0
   mut len: i64 = 0
@@ -207,15 +207,15 @@ def read_binary_file path:String -> BinBuf
       _ = ffi.call1 fn_fclose fp
   BinBuf { ok: ok, ptr: ptr, len: len }
 
-def free_binary_buf buf:BinBuf -> ()
+pub def free_binary_buf buf:BinBuf -> ()
   if buf.ptr != 0
     unsafe
       ffi.free buf.ptr
 
-def is_ws_byte b:i64 -> bool
+pub def is_ws_byte b:i64 -> bool
   b == 32 or b == 9 or b == 10 or b == 13
 
-def parse_ppm_token ptr:i64 len:i64 start_pos:i64 -> Array[i64]
+pub def parse_ppm_token ptr:i64 len:i64 start_pos:i64 -> Array[i64]
   mut pos = start_pos
   while pos < len
     b = unsafe
@@ -246,7 +246,7 @@ def parse_ppm_token ptr:i64 len:i64 start_pos:i64 -> Array[i64]
     return [-1, pos]
   [val, pos]
 
-def inspect_ppm path:String -> PpmInfo
+pub def inspect_ppm path:String -> PpmInfo
   buf = read_binary_file path
   if not buf.ok
     return PpmInfo { ok: false, err: "cannot read PPM file $path", width: 0, height: 0, maxval: 0, total_bytes: 0, non_bg_pixels: 0, min_luma: 255, max_luma: 0 }
@@ -305,7 +305,7 @@ def inspect_ppm path:String -> PpmInfo
   free_binary_buf buf
   PpmInfo { ok: true, err: "", width: w, height: h, maxval: mv, total_bytes: buf.len, non_bg_pixels: non_bg, min_luma: min_l, max_luma: max_l }
 
-def main_run args:Array[String] -> i64
+pub def main_run args:Array[String] -> i64
   mut no_db = false
   for a in args
     if a == "--no-db"

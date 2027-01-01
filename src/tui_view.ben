@@ -18,11 +18,11 @@ import app_state
 from app_state import AppState
 
 ## A cell owns exactly w terminal columns. Never emit controls from file names or tags.
-def cell s:String w:i64 -> String
+pub def cell s:String w:i64 -> String
   slice_cell s 0 w
 
 ## A wide glyph straddling the left edge occupies one blank visible cell.
-def slice_cell s:String offset:i64 w:i64 -> String
+pub def slice_cell s:String offset:i64 w:i64 -> String
   if w <= 0
     return ""
   mut used: i64 = 0
@@ -54,7 +54,7 @@ def slice_cell s:String offset:i64 w:i64 -> String
     i += n
   out + (string.repeat " " (w - used))
 
-def paint role:String -> String
+pub def paint role:String -> String
   e = ansi.esc
   mut colors = "220;224;228;48;2;25;27;29"
   if role == "icon"
@@ -94,37 +94,37 @@ def paint role:String -> String
   "${e}[0;38;2;${colors}m"
 
 ## Record each control in terminal cells, alongside the text that owns it.
-struct Hit
-  x: i64
-  y: i64
-  w: i64
-  action: String
-  tip: String = ""
+pub struct Hit
+  pub x: i64
+  pub y: i64
+  pub w: i64
+  pub action: String
+  pub tip: String = ""
 
-def region inout hits:Array[Hit] x:i64 y:i64 w:i64 action:String -> ()
+pub def region inout hits:Array[Hit] x:i64 y:i64 w:i64 action:String -> ()
   if w > 0 and not action.is_empty
     hits.push (Hit { x, y, w, action })
 
-def tip inout hits:Array[Hit] x:i64 y:i64 w:i64 text:String -> ()
+pub def tip inout hits:Array[Hit] x:i64 y:i64 w:i64 text:String -> ()
   if w > 0 and ((unicode_width.width text) > w or (text.ends_with "…") or (text.ends_with "..."))
     hits.push (Hit { x, y, w, action: "", tip: text.trim })
 
-def button inout hits:Array[Hit] x:i64 y:i64 w:i64 action:String label:String role:String -> String
+pub def button inout hits:Array[Hit] x:i64 y:i64 w:i64 action:String label:String role:String -> String
   tip hits x y w label
   region hits x y w action
   (paint role) + (cell label w)
 
-def clamp_top top:i64 count:i64 page:i64 -> i64
+pub def clamp_top top:i64 count:i64 page:i64 -> i64
   math.max_i64 0 (math.min_i64 top (count - page))
 
-def side_width st:AppState -> i64
+pub def side_width st:AppState -> i64
   if st.tui_cols >= 60 and not st.tui_folder_mode and st.sidebar_visible
     base = math.max_i64 23 (math.min_i64 46 (st.tui_cols / 3))
     requested = if st.tui_width > 0 then st.tui_width else base
     return 1 + (math.max_i64 18 (math.min_i64 (st.tui_cols - 30) requested))
   0
 
-def directory st:AppState i:i64 -> String
+pub def directory st:AppState i:i64 -> String
   d = st.dir_entries[i]
   if d.name == ".."
     return "  ↑  .."
@@ -134,7 +134,7 @@ def directory st:AppState i:i64 -> String
     return "${indent}$icon 🗀 ${d.name}"
   "${indent}  $icon  ${d.name}"
 
-def search_box inout hits:Array[Hit] st:AppState x:i64 y:i64 w:i64 files:bool -> String
+pub def search_box inout hits:Array[Hit] st:AppState x:i64 y:i64 w:i64 files:bool -> String
   action = if files then "input:file_search" else "input:playlist_search"
   clear = if files then "input:clear_file" else "input:clear_playlist"
   query = if files then st.file_search else st.playlist_search
@@ -149,7 +149,7 @@ def search_box inout hits:Array[Hit] st:AppState x:i64 y:i64 w:i64 files:bool ->
   close = if query.is_empty then "" else " × "
   (button hits x y (w - 3) action " ⌕  $label" role) + (button hits (x + w - 3) y 3 clear close role)
 
-def toolbar inout hits:Array[Hit] st:AppState -> String
+pub def toolbar inout hits:Array[Hit] st:AppState -> String
   cols = st.tui_cols
   region hits 0 0 10 "menu:toggle"
   mut line = (paint "toolbar") + " " + (paint "icon") + "⚙ " + (paint "pane") + "Kog" + (paint "toolbar") + "  ≡ "
@@ -163,7 +163,7 @@ def toolbar inout hits:Array[Hit] st:AppState -> String
   line += button hits (cols - 4) 0 4 "quit" " × " "toolbar"
   line
 
-def list_header st:AppState -> i64
+pub def list_header st:AppState -> i64
   if not st.files_expanded
     return 4
   initial = math.min_i64 (st.playlists.length - 1) (math.max_i64 1 (math.min_i64 6 (st.tui_rows - 13)))
@@ -171,7 +171,7 @@ def list_header st:AppState -> i64
   count = if st.playlists_expanded then (math.min_i64 requested (math.max_i64 1 (st.tui_rows - 10))) else 0
   math.max_i64 5 (st.tui_rows - 5 - count)
 
-def sidebar inout hits:Array[Hit] st:AppState y:i64 w:i64 -> String
+pub def sidebar inout hits:Array[Hit] st:AppState y:i64 w:i64 -> String
   split = list_header st
   stripe = if y % 2 == 0 and y > 4 and y < split then "side_alt" else "side"
   if y == 1
@@ -205,7 +205,7 @@ def sidebar inout hits:Array[Hit] st:AppState y:i64 w:i64 -> String
       return button hits 0 y w "pl:sel:${pl.key}" label role
   (paint stripe) + (cell "" w)
 
-def tabs inout hits:Array[Hit] st:AppState x:i64 w:i64 -> String
+pub def tabs inout hits:Array[Hit] st:AppState x:i64 w:i64 -> String
   mut line = button hits x 1 8 "tab:home" "[ Home ]" (if st.active_tab == "home" then "selected" else "tab")
   mut used: i64 = 8
   if st.edit.tabs.is_empty
@@ -231,7 +231,7 @@ def tabs inout hits:Array[Hit] st:AppState x:i64 w:i64 -> String
   line + (button hits (x + used) 1 (w - used) "tabs" "" "tab")
 
 ## Peak amplitude per terminal column, sampled from the native decoder tap.
-def waveform w:i64 height:i64 -> Array[String]
+pub def waveform w:i64 height:i64 -> Array[String]
   frame = json.parse native_audio.kog_dec_visualizer_json
   samples = (frame.get "wave").items
   levels = [" ","▁","▂","▃","▄","▅","▆","▇","█"]
@@ -266,7 +266,7 @@ def waveform w:i64 height:i64 -> Array[String]
     lines.push line
   lines
 
-def visualizer st:AppState -> String
+pub def visualizer st:AppState -> String
   if not st.edit.visualizer
     return ""
   e = ansi.esc
@@ -281,7 +281,7 @@ def visualizer st:AppState -> String
   out
 
 ## Rust's 210° to 120° HSL ramp at 85% saturation and 60% lightness.
-def status_meter levels:Array[f64] offset:i64 size:i64 role:String -> String
+pub def status_meter levels:Array[f64] offset:i64 size:i64 role:String -> String
   blocks = [" ","▁","▂","▃","▄","▅","▆","▇","█"]
   mut line = ""
   mut i = offset
@@ -303,7 +303,7 @@ def status_meter levels:Array[f64] offset:i64 size:i64 role:String -> String
     i += 1
   line + (paint role)
 
-def table_row inout hits:Array[Hit] st:AppState x:i64 y:i64 w:i64 widths:Array[i64] role:String values:Array[String] -> String
+pub def table_row inout hits:Array[Hit] st:AppState x:i64 y:i64 w:i64 widths:Array[i64] role:String values:Array[String] -> String
   mut used: i64 = 0
   mut line = ""
   mut last: i64 = -1
@@ -347,13 +347,13 @@ def table_row inout hits:Array[Hit] st:AppState x:i64 y:i64 w:i64 widths:Array[i
   line + (string.repeat " " (w - used))
 
 ## Thumb span, travel and origin in cells of the track between the arrows.
-def thumb track:i64 limit:i64 offset:i64 -> Array[i64]
+pub def thumb track:i64 limit:i64 offset:i64 -> Array[i64]
   viewport = track + 1
   length = math.max_i64 1 (math.min_i64 (track - 1) (track * viewport / (viewport + limit)))
   travel = track - length
   [length,travel,offset * travel / (math.max_i64 1 limit)]
 
-def scrollbar inout hits:Array[Hit] left:i64 y:i64 w:i64 limit:i64 offset:i64 -> String
+pub def scrollbar inout hits:Array[Hit] left:i64 y:i64 w:i64 limit:i64 offset:i64 -> String
   g = thumb (w - 2) limit offset
   region hits (left + 1) y (w - 2) "scroll:x"
   mut line = button hits left y 1 "scroll:left" "‹" "heading"
@@ -362,11 +362,11 @@ def scrollbar inout hits:Array[Hit] left:i64 y:i64 w:i64 limit:i64 offset:i64 ->
   line += (paint "tab") + (string.repeat "─" (g[1] - g[2]))
   line + (button hits (left + w - 1) y 1 "scroll:right" "›" "heading")
 
-def meter value:i64 maximum:i64 w:i64 -> String
+pub def meter value:i64 maximum:i64 w:i64 -> String
   pos = math.max_i64 0 (math.min_i64 (w - 1) (((w - 1) * value) / (math.max_i64 1 maximum)))
   (string.repeat "━" pos) + "●" + (string.repeat "─" (w - pos - 1))
 
-def volume inout hits:Array[Hit] st:AppState y:i64 width:i64 -> String
+pub def volume inout hits:Array[Hit] st:AppState y:i64 width:i64 -> String
   x = st.tui_cols - width - 8
   icon = if st.ps.muted or st.ps.volume_pct == 0 then "×  " else "♪  "
   ## Anchor the bar to its hit region even on terminals that render
@@ -379,7 +379,7 @@ def volume inout hits:Array[Hit] st:AppState y:i64 width:i64 -> String
   line + (button hits (x + 3 + width) y 5 "mute" ((string.repeat " " (5 - label.length)) + label) "toolbar")
 
 ## Walk decoded character boundaries, never split a multi-byte character.
-def marquee label:String w:i64 step:i64 -> String
+pub def marquee label:String w:i64 step:i64 -> String
   if (unicode_width.width label) <= w
     return cell label w
   looped = label + "   ·   "
@@ -400,7 +400,7 @@ def marquee label:String w:i64 step:i64 -> String
     end += cp[1]
   cell text[0:end] w
 
-def footer inout hits:Array[Hit] st:AppState inout lines:Array[String] count:i64 -> ()
+pub def footer inout hits:Array[Hit] st:AppState inout lines:Array[String] count:i64 -> ()
   cols = st.tui_cols
   y = st.tui_rows - 4
   mut song = "Kog"
@@ -496,14 +496,14 @@ def footer inout hits:Array[Hit] st:AppState inout lines:Array[String] count:i64
   tip hits 0 (y + 3) cols hint
   lines.push ((paint "toolbar") + (cell hint cols))
 
-def max_scroll st:AppState -> i64
+pub def max_scroll st:AppState -> i64
   tui_columns.scroll_limit (tui_columns.widths st) (st.tui_cols - (side_width st) - 1)
 
-def table_page st:AppState -> i64
+pub def table_page st:AppState -> i64
   extra = if (max_scroll st) > 0 and st.tui_rows >= 14 then 1 else 0
   math.max_i64 2 (st.tui_rows - (if st.tui_rows >= 12 then 8 else 7) - extra)
 
-def render_base st:AppState inout hits:Array[Hit] -> String
+pub def render_base st:AppState inout hits:Array[Hit] -> String
   e = ansi.esc
   cols = st.tui_cols
   rows = st.tui_rows
@@ -656,7 +656,7 @@ def render_base st:AppState inout hits:Array[Hit] -> String
     row += 1
   out + (visualizer st) + (tui_cover.overlay st)
 
-def render st:AppState inout hits:Array[Hit] -> String
+pub def render st:AppState inout hits:Array[Hit] -> String
   e = ansi.esc
   base = render_base st hits
   if st.tui_cols < 28 or st.tui_rows < 10

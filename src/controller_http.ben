@@ -9,17 +9,17 @@ import library
 import libc
 import prefs_store
 
-struct Service
-  sessions: Dict[String, controller.Session]
+pub struct Service
+  pub sessions: Dict[String, controller.Session]
 
 pub def new_service -> Service
   Service
     sessions: Dict {}
 
-def failure status:i64 message:String -> http.HttpResponse
+pub def failure status:i64 message:String -> http.HttpResponse
   http.http_json status (json.stringify (json.from_entries [("error", message.json.from_str)]))
 
-def snapshot key:String session:controller.Session store:library.LibraryStore -> json.Json
+pub def snapshot key:String session:controller.Session store:library.LibraryStore -> json.Json
   json.from_entries [
     ("session", key.json.from_str),
     ("revision", session.revision.json.from_i64),

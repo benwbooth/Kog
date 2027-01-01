@@ -9,16 +9,16 @@ import theme
 import cover_art
 from theme import KogTheme
 
-def r64 p:i64 idx:i64 -> i64
+pub def r64 p:i64 idx:i64 -> i64
   unsafe
     ffi.read_i64 p (idx * 8)
 
-def w64 p:i64 idx:i64 v:i64 -> ()
+pub def w64 p:i64 idx:i64 v:i64 -> ()
   unsafe
     ffi.write_i64 p (idx * 8) v
 
 ## 128-slot SVG raster cache (ffi.global_get 21 -> 128 * 32 B)
-def _icon_cache -> i64
+pub def _icon_cache -> i64
   mut p: i64 = 0
   unsafe
     p = ffi.global_get 21
@@ -28,7 +28,7 @@ def _icon_cache -> i64
       ffi.global_set 21 p
   p
 
-def _resolve_kog_svg name:String -> String
+pub def _resolve_kog_svg name:String -> String
   cands = [
     "/home/ben/src/Kog/assets/icons/${name}.svg",
     "assets/icons/${name}.svg",
@@ -40,7 +40,7 @@ def _resolve_kog_svg name:String -> String
       return p
   ""
 
-def draw_svg c:i64 name:String lx:i64 ly:i64 lsize:i64 col:Color keep_color:bool=false -> bool
+pub def draw_svg c:i64 name:String lx:i64 ly:i64 lsize:i64 col:Color keep_color:bool=false -> bool
   if name.is_empty or lsize <= 0
     return false
   path = _resolve_kog_svg name
@@ -54,7 +54,7 @@ def draw_svg c:i64 name:String lx:i64 ly:i64 lsize:i64 col:Color keep_color:bool
   ui.ui_draw_icon c path lx ly lsize col.r col.g col.b ua
 
 ## Draws the iconic Kog rounded blue square badge with gear + music note
-def draw_kog_badge c:i64 lx:i64 ly:i64 lsize:i64 rad:i64 -> ()
+pub def draw_kog_badge c:i64 lx:i64 ly:i64 lsize:i64 rad:i64 -> ()
   ui.ui_fill_rect c lx ly lsize lsize rad 26 98 214 255
   ui.ui_fill_rect c lx ly lsize (lsize / 2) rad 59 130 246 110
   ui.ui_stroke_rect c lx ly lsize lsize rad 120 185 255 90
@@ -66,7 +66,7 @@ def draw_kog_badge c:i64 lx:i64 ly:i64 lsize:i64 rad:i64 -> ()
     ui.ui_fill_rect c (cx - 4) (cy - 4) 8 8 4 255 255 255 230
 
 ## Draws real cover art via libturbojpeg/libcairo FFI if present, else OLED-styled cover art motif
-def draw_cover c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 seed:String fmt:String="CHIP" track_path:String="" -> ()
+pub def draw_cover c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 seed:String fmt:String="CHIP" track_path:String="" -> ()
   if lw <= 0 or lh <= 0
     return ()
   if not track_path.is_empty
@@ -139,7 +139,7 @@ def draw_cover c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 seed:String fmt:String=
     _ = draw_svg c "kog-format-chip-light" (lx + (lw - isz) / 2) (ly + (lh - isz) / 2) isz (ui.rgba 255 255 255 200) false
 
 ## Draws Kog seek/volume slider with blue progress fill & circular thumb
-def draw_slider c:i64 lx:i64 ly:i64 lw:i64 lh:i64 pct:i64 hovered:bool blue_fill:bool th:KogTheme -> ()
+pub def draw_slider c:i64 lx:i64 ly:i64 lw:i64 lh:i64 pct:i64 hovered:bool blue_fill:bool th:KogTheme -> ()
   if lw <= 10
     return ()
   mut p = pct
@@ -166,7 +166,7 @@ def draw_slider c:i64 lx:i64 ly:i64 lw:i64 lh:i64 pct:i64 hovered:bool blue_fill
   ui.ui_stroke_rect c tx tcy (thumb_r * 2) (thumb_r * 2) thumb_r 255 255 255 180
 
 ## Draws a 10-band Equalizer graph inside an EQ canvas rect
-def draw_eq_graph c:i64 lx:i64 ly:i64 lw:i64 lh:i64 bands:Array[i64] enabled:bool th:KogTheme -> ()
+pub def draw_eq_graph c:i64 lx:i64 ly:i64 lw:i64 lh:i64 bands:Array[i64] enabled:bool th:KogTheme -> ()
   ui.ui_fill_rect c lx ly lw lh 8 th.surface.r th.surface.g th.surface.b 255
   ui.ui_stroke_rect c lx ly lw lh 8 th.border.r th.border.g th.border.b 255
   left_pad = 44
@@ -212,7 +212,7 @@ def draw_eq_graph c:i64 lx:i64 ly:i64 lw:i64 lh:i64 bands:Array[i64] enabled:boo
     i += 1
 
 ## Draws a compact live channel VU level meter bar
-def draw_vu_meter c:i64 lx:i64 ly:i64 lw:i64 lh:i64 pct:i64 muted:bool th:KogTheme -> ()
+pub def draw_vu_meter c:i64 lx:i64 ly:i64 lw:i64 lh:i64 pct:i64 muted:bool th:KogTheme -> ()
   if lw <= 4 or lh <= 4
     return ()
   ui.ui_fill_rect c lx ly lw lh 3 th.bg.r th.bg.g th.bg.b 255
@@ -229,7 +229,7 @@ def draw_vu_meter c:i64 lx:i64 ly:i64 lw:i64 lh:i64 pct:i64 muted:bool th:KogThe
     ui.ui_fill_rect c lx ly fw lh 3 fc.r fc.g fc.b 235
 
 ## Draws a multi-channel hardware voice activity view from real decoder channels & mute/solo state
-def draw_piano_roll c:i64 lx:i64 ly:i64 lw:i64 lh:i64 voice_names:Array[String] mutes:Array[bool] solo_ch:i64 step_off:i64 playing:bool th:KogTheme -> ()
+pub def draw_piano_roll c:i64 lx:i64 ly:i64 lw:i64 lh:i64 voice_names:Array[String] mutes:Array[bool] solo_ch:i64 step_off:i64 playing:bool th:KogTheme -> ()
   if lw <= 20 or lh <= 20
     return ()
   ui.ui_fill_rect c lx ly lw lh 8 th.surface.r th.surface.g th.surface.b 255
@@ -286,7 +286,7 @@ def draw_piano_roll c:i64 lx:i64 ly:i64 lw:i64 lh:i64 voice_names:Array[String] 
   ui.ui_fill_rect c (ph_x - 3) (ly + 4) 6 6 3 th.accent.r th.accent.g th.accent.b 255
 
 ## Draws a mini piano keyboard for a chiptune channel showing active MIDI note
-def draw_piano_row c:i64 lx:i64 ly:i64 lw:i64 lh:i64 active_note:i64 col:Color -> ()
+pub def draw_piano_row c:i64 lx:i64 ly:i64 lw:i64 lh:i64 active_note:i64 col:Color -> ()
   ui.ui_fill_rect c lx ly lw lh 4 14 18 28 255
   num_white = 28
   kw = (lw - 8) / num_white

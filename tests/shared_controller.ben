@@ -4,7 +4,7 @@ import json
 import library
 
 
-def fixture_track title:String path:String -> library.Track
+pub def fixture_track title:String path:String -> library.Track
   library.Track
     id: path
     title
@@ -94,7 +94,7 @@ import prefs_store
 import string
 
 
-def memory_store -> library.LibraryStore
+pub def memory_store -> library.LibraryStore
   db = sqlite.open_in_memory
   library._ensure_schema db
   library.LibraryStore

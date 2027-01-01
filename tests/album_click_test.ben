@@ -19,36 +19,36 @@ import process
 import sqlite
 import string
 
-def REPO_DIR -> String = "/home/ben/src/Kog"
+pub def REPO_DIR -> String = "/home/ben/src/Kog"
 
-struct CmdResult
-  rc: i64
-  stdout: String
-  stderr: String
+pub struct CmdResult
+  pub rc: i64
+  pub stdout: String
+  pub stderr: String
 
-struct Point
-  found: bool
-  x: i64
-  y: i64
+pub struct Point
+  pub found: bool
+  pub x: i64
+  pub y: i64
 
-struct Box
-  found: bool
-  x: i64
-  y: i64
-  w: i64
-  h: i64
+pub struct Box
+  pub found: bool
+  pub x: i64
+  pub y: i64
+  pub w: i64
+  pub h: i64
 
-struct TestRunner
-  passed: i64
-  failed: i64
-  total: i64
+pub struct TestRunner
+  pub passed: i64
+  pub failed: i64
+  pub total: i64
 
-def round_f64 v:f64 -> i64
+pub def round_f64 v:f64 -> i64
   if v >= 0.0
     return (v + 0.5) as i64
   (v - 0.5) as i64
 
-def expand_home raw:String -> String
+pub def expand_home raw:String -> String
   if raw == "~"
     return env.get_env_or "HOME" "/tmp"
   if raw.starts_with "~/"
@@ -56,7 +56,7 @@ def expand_home raw:String -> String
     return "$home/${raw[2:]}"
   raw
 
-def resolve_binary -> String
+pub def resolve_binary -> String
   ov = env.get_env_or "KOG_BIN" ""
   if not ov.is_empty
     ex = expand_home ov
@@ -71,7 +71,7 @@ def resolve_binary -> String
     return repo_bin
   ""
 
-def record inout tr:TestRunner name:String ok:bool detail:String -> ()
+pub def record inout tr:TestRunner name:String ok:bool detail:String -> ()
   tr.total += 1
   if ok
     tr.passed += 1
@@ -80,17 +80,17 @@ def record inout tr:TestRunner name:String ok:bool detail:String -> ()
   tag = if ok then "PASS" else "FAIL"
   print "  [$tag] $name: $detail"
 
-def write_u32_le inout buf:Array[u8] v:i64 -> ()
+pub def write_u32_le inout buf:Array[u8] v:i64 -> ()
   buf.push ((v & 255) as u8)
   buf.push (((v >> 8) & 255) as u8)
   buf.push (((v >> 16) & 255) as u8)
   buf.push (((v >> 24) & 255) as u8)
 
-def write_u16_le inout buf:Array[u8] v:i64 -> ()
+pub def write_u16_le inout buf:Array[u8] v:i64 -> ()
   buf.push ((v & 255) as u8)
   buf.push (((v >> 8) & 255) as u8)
 
-def write_test_wav file_path:String seconds:i64 -> bool
+pub def write_test_wav file_path:String seconds:i64 -> bool
   sr: i64 = 8000
   nsamples = sr * seconds
   data_bytes = nsamples * 2
@@ -119,7 +119,7 @@ def write_test_wav file_path:String seconds:i64 -> bool
     Ok(_) -> true
     Err(_) -> false
 
-def write_solid_cover_jpg file_path:String r:u8 g:u8 b:u8 -> bool
+pub def write_solid_cover_jpg file_path:String r:u8 g:u8 b:u8 -> bool
   mut px: Array[u8] = []
   mut i: i64 = 0
   while i < 96 * 96
@@ -137,11 +137,11 @@ def write_solid_cover_jpg file_path:String r:u8 g:u8 b:u8 -> bool
         Err(_) -> false
     Err(_) -> false
 
-def prepare_isolated_dirs td:String -> ()
+pub def prepare_isolated_dirs td:String -> ()
   for sub in ["cfg", "data", "cache", "state", "out", "crashes", "logs", "home/Music"]
     _ = fs.mkdir_p "$td/$sub"
 
-def run_isolated binary:String td:String script_path:String out_dir:String data_dir:String timeout_sec:i64 -> CmdResult
+pub def run_isolated binary:String td:String script_path:String out_dir:String data_dir:String timeout_sec:i64 -> CmdResult
   prepare_isolated_dirs td
   stdout_log = "$td/logs/stdout.txt"
   stderr_log = "$td/logs/stderr.txt"
@@ -182,7 +182,7 @@ def run_isolated binary:String td:String script_path:String out_dir:String data_
     Ok(st) -> CmdResult { rc: (st.code ?? -1) as i64, stdout: out_txt, stderr: err_txt }
     Err(e) -> CmdResult { rc: -1, stdout: out_txt, stderr: "$err_txt\n$e" }
 
-def list_crash_files crash_dir:String -> Array[String]
+pub def list_crash_files crash_dir:String -> Array[String]
   mut out: Array[String] = []
   if not (fs.path_exists crash_dir)
     return out
@@ -191,7 +191,7 @@ def list_crash_files crash_dir:String -> Array[String]
       out.push name
   out
 
-def load_json_file file_path:String -> Option[json.Json]
+pub def load_json_file file_path:String -> Option[json.Json]
   if not (path.new file_path).is_file
     return None
   raw = (fs.read_text file_path) ?? ""
@@ -202,13 +202,13 @@ def load_json_file file_path:String -> Option[json.Json]
     return None
   Some parsed
 
-def clickable_by_label clicks:json.Json label:String -> Point
+pub def clickable_by_label clicks:json.Json label:String -> Point
   for c in clicks.items
     if (c.s "label") == label
       return Point { found: true, x: c.i "x", y: c.i "y" }
   Point { found: false, x: 0, y: 0 }
 
-def rightmost_clickable_by_suffix clicks:json.Json suffix:String -> Point
+pub def rightmost_clickable_by_suffix clicks:json.Json suffix:String -> Point
   mut best = Point { found: false, x: -1000000, y: 0 }
   for c in clicks.items
     if (c.s "path").ends_with suffix
@@ -217,7 +217,7 @@ def rightmost_clickable_by_suffix clicks:json.Json suffix:String -> Point
         best = Point { found: true, x: cx, y: c.i "y" }
   best
 
-def find_nodes_by_id_rec node:json.Json target_id:String inout out:Array[json.Json] -> ()
+pub def find_nodes_by_id_rec node:json.Json target_id:String inout out:Array[json.Json] -> ()
   if not node.is_object
     return ()
   if (node.s "id") == target_id
@@ -225,7 +225,7 @@ def find_nodes_by_id_rec node:json.Json target_id:String inout out:Array[json.Js
   for child in (node.arr "c")
     find_nodes_by_id_rec child target_id out
 
-def find_node_by_id dump:json.Json target_id:String -> Option[json.Json]
+pub def find_node_by_id dump:json.Json target_id:String -> Option[json.Json]
   for win in dump.items
     root = win.g "root"
     if root.is_object
@@ -235,7 +235,7 @@ def find_node_by_id dump:json.Json target_id:String -> Option[json.Json]
         return Some ns[0]
   None
 
-def find_nodes_by_type_rec node:json.Json target_t:String inout out:Array[json.Json] -> ()
+pub def find_nodes_by_type_rec node:json.Json target_t:String inout out:Array[json.Json] -> ()
   if not node.is_object
     return ()
   if (node.s "t") == target_t
@@ -243,7 +243,7 @@ def find_nodes_by_type_rec node:json.Json target_t:String inout out:Array[json.J
   for child in (node.arr "c")
     find_nodes_by_type_rec child target_t out
 
-def find_node_by_type dump:json.Json target_t:String -> Option[json.Json]
+pub def find_node_by_type dump:json.Json target_t:String -> Option[json.Json]
   for win in dump.items
     root = win.g "root"
     if root.is_object
@@ -253,7 +253,7 @@ def find_node_by_type dump:json.Json target_t:String -> Option[json.Json]
         return Some ns[0]
   None
 
-def find_visible_node_by_id dump:json.Json target_id:String -> Option[json.Json]
+pub def find_visible_node_by_id dump:json.Json target_id:String -> Option[json.Json]
   for win in dump.items
     root = win.g "root"
     if root.is_object
@@ -264,7 +264,7 @@ def find_visible_node_by_id dump:json.Json target_id:String -> Option[json.Json]
           return Some n
   None
 
-def collect_texts_rec node:json.Json inout out:Array[String] -> ()
+pub def collect_texts_rec node:json.Json inout out:Array[String] -> ()
   if not node.is_object
     return ()
   t = node.s "text"
@@ -273,18 +273,18 @@ def collect_texts_rec node:json.Json inout out:Array[String] -> ()
   for child in (node.arr "c")
     collect_texts_rec child out
 
-def visible_texts_in node:json.Json -> Array[String]
+pub def visible_texts_in node:json.Json -> Array[String]
   mut out: Array[String] = []
   collect_texts_rec node out
   out
 
-def has_text texts:Array[String] needle:String -> bool
+pub def has_text texts:Array[String] needle:String -> bool
   for t in texts
     if t == needle or (t.contains needle)
       return true
   false
 
-def find_visible_text_box_rec node:json.Json needle:String exact:bool min_y:f64 max_y:f64 inout out:Array[json.Json] -> ()
+pub def find_visible_text_box_rec node:json.Json needle:String exact:bool min_y:f64 max_y:f64 inout out:Array[json.Json] -> ()
   if not node.is_object
     return ()
   t = (node.s "text").trim
@@ -297,7 +297,7 @@ def find_visible_text_box_rec node:json.Json needle:String exact:bool min_y:f64 
   for child in (node.arr "c")
     find_visible_text_box_rec child needle exact min_y max_y out
 
-def find_text_box_in node:json.Json needle:String exact:bool min_y:f64 max_y:f64 -> Box
+pub def find_text_box_in node:json.Json needle:String exact:bool min_y:f64 max_y:f64 -> Box
   mut ms: Array[json.Json] = []
   find_visible_text_box_rec node needle exact min_y max_y ms
   if not ms.is_empty
@@ -305,7 +305,7 @@ def find_text_box_in node:json.Json needle:String exact:bool min_y:f64 max_y:f64
     return Box { found: true, x: round_f64 (n.f "x"), y: round_f64 (n.f "y"), w: round_f64 (n.f "w"), h: round_f64 (n.f "h") }
   Box { found: false, x: 0, y: 0, w: 0, h: 0 }
 
-def find_text_box dump:json.Json needle:String exact:bool min_y:f64 max_y:f64 -> Box
+pub def find_text_box dump:json.Json needle:String exact:bool min_y:f64 max_y:f64 -> Box
   for win in dump.items
     root = win.g "root"
     if root.is_object
@@ -314,7 +314,7 @@ def find_text_box dump:json.Json needle:String exact:bool min_y:f64 max_y:f64 ->
         return b
   Box { found: false, x: 0, y: 0, w: 0, h: 0 }
 
-def find_id_text_box_rec node:json.Json target_id:String needle:String inout out:Array[json.Json] -> ()
+pub def find_id_text_box_rec node:json.Json target_id:String needle:String inout out:Array[json.Json] -> ()
   if not node.is_object
     return ()
   if (node.s "id") == target_id and (node.s "text").trim == needle and (node.f "w") > 2.0 and (node.f "h") > 2.0
@@ -322,7 +322,7 @@ def find_id_text_box_rec node:json.Json target_id:String needle:String inout out
   for child in (node.arr "c")
     find_id_text_box_rec child target_id needle out
 
-def find_id_text_box dump:json.Json target_id:String needle:String -> Box
+pub def find_id_text_box dump:json.Json target_id:String needle:String -> Box
   for win in dump.items
     root = win.g "root"
     if root.is_object
@@ -333,7 +333,7 @@ def find_id_text_box dump:json.Json target_id:String needle:String -> Box
         return Box { found: true, x: round_f64 (n.f "x"), y: round_f64 (n.f "y"), w: round_f64 (n.f "w"), h: round_f64 (n.f "h") }
   Box { found: false, x: 0, y: 0, w: 0, h: 0 }
 
-def find_text_box_bottom dump:json.Json needle:String exact:bool min_y:f64 max_y:f64 -> Box
+pub def find_text_box_bottom dump:json.Json needle:String exact:bool min_y:f64 max_y:f64 -> Box
   mut best = Box { found: false, x: 0, y: 0, w: 0, h: 0 }
   for win in dump.items
     root = win.g "root"
@@ -346,7 +346,7 @@ def find_text_box_bottom dump:json.Json needle:String exact:bool min_y:f64 max_y
           best = Box { found: true, x: round_f64 (n.f "x"), y: ny, w: round_f64 (n.f "w"), h: round_f64 (n.f "h") }
   best
 
-def album_page_open_with dump:json.Json album_title:String song_title:String -> (bool, String)
+pub def album_page_open_with dump:json.Json album_title:String song_title:String -> (bool, String)
   pg_opt = find_node_by_type dump "LibraryAlbumPage"
   if pg_opt.is_none
     return (false, "LibraryAlbumPage not visible")
@@ -356,10 +356,10 @@ def album_page_open_with dump:json.Json album_title:String song_title:String -> 
   has_song = has_text txts song_title
   (has_alb and has_song, "visible=true has_album=$has_alb has_song=$has_song")
 
-def album_page_closed dump:json.Json -> bool
+pub def album_page_closed dump:json.Json -> bool
   (find_node_by_type dump "LibraryAlbumPage").is_none
 
-def inline_album_list_open_with dump:json.Json album_title:String song_title:String -> (bool, String)
+pub def inline_album_list_open_with dump:json.Json album_title:String song_title:String -> (bool, String)
   al_opt = find_visible_node_by_id dump "albumList"
   if al_opt.is_none
     return (false, "albumList not visible")
@@ -368,7 +368,7 @@ def inline_album_list_open_with dump:json.Json album_title:String song_title:Str
   has_song = has_text txts song_title
   (has_alb and has_song, "visible=true has_album=$has_alb has_song=$has_song")
 
-def seed_test_library td:String data_dir:String -> bool
+pub def seed_test_library td:String data_dir:String -> bool
   _ = fs.mkdir_p data_dir
   alb1 = "$td/home/Music/Neon Horizon"
   alb2 = "$td/home/Music/Starlight Echo Extended Remastered"
@@ -467,7 +467,7 @@ def seed_test_library td:String data_dir:String -> bool
   sqlite.close db
   true
 
-def main_run -> i64
+pub def main_run -> i64
   binary = resolve_binary
   if binary.is_empty
     print "FAIL: Kog binary not found"

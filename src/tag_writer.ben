@@ -10,28 +10,28 @@ import sqlite
 import string
 from library import LibraryStore, Track
 
-struct ExtendedTags
-  title: String
-  artist: String
-  album_artist: String
-  album: String
-  composer: String
-  genre: String
-  year: String
-  track_number: String
-  track_total: String
-  disc_number: String
-  disc_total: String
-  comment: String
-  lyrics: String
+pub struct ExtendedTags
+  pub title: String
+  pub artist: String
+  pub album_artist: String
+  pub album: String
+  pub composer: String
+  pub genre: String
+  pub year: String
+  pub track_number: String
+  pub track_total: String
+  pub disc_number: String
+  pub disc_total: String
+  pub comment: String
+  pub lyrics: String
 
-def _song_info_db_path -> String
+pub def _song_info_db_path -> String
   xdg = env.get "XDG_CACHE_HOME" ?? ""
   home = env.get "HOME" ?? "/home/ben"
   cdir = if not xdg.is_empty then "${xdg}/kog" else "${home}/.cache/kog"
   "${cdir}/song-info.db"
 
-def _parse_indices raw:String max_n:i64 -> Array[i64]
+pub def _parse_indices raw:String max_n:i64 -> Array[i64]
   mut out: Array[i64] = []
   mut seen: Dict[i64, bool] = Dict.new
   for tok in (raw.split ",")
@@ -43,7 +43,7 @@ def _parse_indices raw:String max_n:i64 -> Array[i64]
           out.push v
   out
 
-def _load_extended_tags store:LibraryStore tr:Track row_num:i64 -> ExtendedTags
+pub def _load_extended_tags store:LibraryStore tr:Track row_num:i64 -> ExtendedTags
   mut et = ExtendedTags
     title: tr.title
     artist: tr.artist
@@ -91,7 +91,7 @@ def _load_extended_tags store:LibraryStore tr:Track row_num:i64 -> ExtendedTags
         et.lyrics = j.s "lyrics"
   et
 
-def _field_json vals:Array[String] -> json.Json
+pub def _field_json vals:Array[String] -> json.Json
   if vals.is_empty
     return json.from_entries [("value", json.from_str ""), ("mixed", json.from_bool false)]
   first = vals[0]
@@ -223,7 +223,7 @@ pub def choose_tag_artwork_json initial_dir:String -> String
     ("description", json.from_str desc)
   ])
 
-def _update_song_info_db path:String et:ExtendedTags codec:String dur_sec:i64 -> ()
+pub def _update_song_info_db path:String et:ExtendedTags codec:String dur_sec:i64 -> ()
   sip = _song_info_db_path
   if not (fs.path_exists sip)
     return ()

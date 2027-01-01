@@ -2,97 +2,97 @@ import json
 import library
 from library import Track
 
-struct Snapshot
-  tracks: Array[Track]
-  cursor: i64
-  dirty: bool
-  picked: Array[i64] = []
+pub struct Snapshot
+  pub tracks: Array[Track]
+  pub cursor: i64
+  pub dirty: bool
+  pub picked: Array[i64] = []
 
-struct Tab
-  key: String
-  name: String
-  state: Snapshot
-  undo: Array[Snapshot]
-  redo: Array[Snapshot]
-  baseline: Array[String]
+pub struct Tab
+  pub key: String
+  pub name: String
+  pub state: Snapshot
+  pub undo: Array[Snapshot]
+  pub redo: Array[Snapshot]
+  pub baseline: Array[String]
 
-struct Menu
-  page: String
-  x: i64
-  y: i64
-  cursor: i64
-  target: String
+pub struct Menu
+  pub page: String
+  pub x: i64
+  pub y: i64
+  pub cursor: i64
+  pub target: String
 
-struct Inspector
-  mode: i64 = 0
-  channel: i64 = 0
-  row: i64 = 0
-  follow: bool = true
-  octave: i64 = 2
-  detail: bool = false
-  scroll: i64 = 0
-  separate: bool = true
-  chapter: i64 = -1
-  guide_top: i64 = 0
-  score_top: i64 = 0
-  score_follow: bool = true
-  bars: i64 = 4
-  notice: String = ""
-  clipboard: String = ""
+pub struct Inspector
+  pub mode: i64 = 0
+  pub channel: i64 = 0
+  pub row: i64 = 0
+  pub follow: bool = true
+  pub octave: i64 = 2
+  pub detail: bool = false
+  pub scroll: i64 = 0
+  pub separate: bool = true
+  pub chapter: i64 = -1
+  pub guide_top: i64 = 0
+  pub score_top: i64 = 0
+  pub score_follow: bool = true
+  pub bars: i64 = 4
+  pub notice: String = ""
+  pub clipboard: String = ""
 
-struct HomeRow
-  title: String
-  subtitle: String = ""
-  key: String = ""
-  songs: Array[json.Json] = []
+pub struct HomeRow
+  pub title: String
+  pub subtitle: String = ""
+  pub key: String = ""
+  pub songs: Array[json.Json] = []
 
-struct Editor
-  home: Array[HomeRow] = []
-  home_cursor: i64 = -1
-  home_top: i64 = 0
-  inspector: Inspector = Inspector {}
-  grip: i64 = 0
-  large_cover: Array[String] = []
-  tabs: Array[Tab] = []
-  undo: Array[Snapshot] = []
-  redo: Array[Snapshot] = []
-  baseline: Array[String] = []
-  dirty: bool = false
-  selected: Array[i64] = []
-  anchor: i64 = -1
-  range_next: bool = false
-  tab_start: i64 = 0
-  tab_edge: i64 = 0
-  tab_marker: String = ""
-  cover: Array[String] = []
-  enlarged: bool = false
-  list_rows: i64 = 0
-  target: String = ""
-  drag_x: i64 = 0
-  drag_width: i64 = 0
-  dragged: bool = false
-  col: i64 = 2
-  drop: i64 = -1
-  menus: Array[Menu] = []
-  prompt: String = ""
-  value: String = ""
-  notice: String = ""
-  pane: String = "tracks"
-  midi: String = "nuked-sc55"
-  confirm: String = ""
-  choice: i64 = 0
-  marquee: i64 = 0
-  visualizer: bool = false
-  queue_start: i64 = -1
-  queue_current: i64 = -1
-  playback: Array[Track] = []
-  playing_key: String = ""
-  playing_index: i64 = -1
-  table_version: i64 = 0
-  seconds: i64 = 0
-  xscroll: i64 = 0
-  column_keys: bool = false
-  fitted: Array[i64] = [4,7,18,10,10,6,9]
-  column_widths: Array[i64] = [0,0,0,0,0,0,0]
-  column_order: Array[i64] = [0, 1, 2, 3, 4, 6, 5]
-  hidden: Array[i64] = []
+pub struct Editor
+  pub home: Array[HomeRow] = []
+  pub home_cursor: i64 = -1
+  pub home_top: i64 = 0
+  pub inspector: Inspector = Inspector {}
+  pub grip: i64 = 0
+  pub large_cover: Array[String] = []
+  pub tabs: Array[Tab] = []
+  pub undo: Array[Snapshot] = []
+  pub redo: Array[Snapshot] = []
+  pub baseline: Array[String] = []
+  pub dirty: bool = false
+  pub selected: Array[i64] = []
+  pub anchor: i64 = -1
+  pub range_next: bool = false
+  pub tab_start: i64 = 0
+  pub tab_edge: i64 = 0
+  pub tab_marker: String = ""
+  pub cover: Array[String] = []
+  pub enlarged: bool = false
+  pub list_rows: i64 = 0
+  pub target: String = ""
+  pub drag_x: i64 = 0
+  pub drag_width: i64 = 0
+  pub dragged: bool = false
+  pub col: i64 = 2
+  pub drop: i64 = -1
+  pub menus: Array[Menu] = []
+  pub prompt: String = ""
+  pub value: String = ""
+  pub notice: String = ""
+  pub pane: String = "tracks"
+  pub midi: String = "nuked-sc55"
+  pub confirm: String = ""
+  pub choice: i64 = 0
+  pub marquee: i64 = 0
+  pub visualizer: bool = false
+  pub queue_start: i64 = -1
+  pub queue_current: i64 = -1
+  pub playback: Array[Track] = []
+  pub playing_key: String = ""
+  pub playing_index: i64 = -1
+  pub table_version: i64 = 0
+  pub seconds: i64 = 0
+  pub xscroll: i64 = 0
+  pub column_keys: bool = false
+  pub fitted: Array[i64] = [4,7,18,10,10,6,9]
+  pub column_widths: Array[i64] = [0,0,0,0,0,0,0]
+  pub column_order: Array[i64] = [0, 1, 2, 3, 4, 6, 5]
+  pub hidden: Array[i64] = []

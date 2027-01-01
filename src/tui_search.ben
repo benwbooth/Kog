@@ -4,27 +4,27 @@ import app_state
 from library import Track, DirEntry
 from app_state import AppState
 
-struct Request
-  generation: i64
-  query: String
-  root: String
-  expanded: Array[String]
-  tracks: Array[Track]
+pub struct Request
+  pub generation: i64
+  pub query: String
+  pub root: String
+  pub expanded: Array[String]
+  pub tracks: Array[Track]
 
-struct Matches
-  generation: i64
-  files: Array[DirEntry]
-  tracks: Array[Track]
-  indices: Array[i64]
+pub struct Matches
+  pub generation: i64
+  pub files: Array[DirEntry]
+  pub tracks: Array[Track]
+  pub indices: Array[i64]
 
-struct Worker
-  requests: Channel[Request]
-  replies: Channel[Matches]
-  generation: i64
-  files: bool
-  sent: i64
+pub struct Worker
+  pub requests: Channel[Request]
+  pub replies: Channel[Matches]
+  pub generation: i64
+  pub files: bool
+  pub sent: i64
 
-def start files:bool -> Worker
+pub def start files:bool -> Worker
   requests = make_chan[Request] 1
   replies = make_chan[Matches] 4
   _ = spawn fn () -> ()
@@ -51,7 +51,7 @@ def start files:bool -> Worker
       _ = replies.try_send (Matches { generation: job.generation, files: entries, tracks: matches, indices })
   Worker { requests, replies, generation: 0, files, sent: 0 }
 
-def poll inout worker:Worker inout st:AppState -> bool
+pub def poll inout worker:Worker inout st:AppState -> bool
   files = worker.files
   dirty = if files then st.tui_scan else st.tui_filter
   if dirty
@@ -83,5 +83,5 @@ def poll inout worker:Worker inout st:AppState -> bool
       return true
   false
 
-def stop worker:Worker -> ()
+pub def stop worker:Worker -> ()
   _ = worker.requests.try_send (Request { generation: -1, query: "", root: "", expanded: [], tracks: [] })

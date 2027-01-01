@@ -6,17 +6,17 @@ import tui_menu
 import app_state
 from app_state import AppState
 
-def labels st:AppState -> Array[String]
+pub def labels st:AppState -> Array[String]
   if st.edit.confirm == "exit"
     return ["[Yes]","[No]"]
   ["[Save]","[Discard]","[Cancel]"]
 
-def geometry st:AppState -> Array[i64]
+pub def geometry st:AppState -> Array[i64]
   w = math.min_i64 64 (st.tui_cols - 2)
   h = if w < 32 then 11 else 9
   [(st.tui_cols - w) / 2, (st.tui_rows - h) / 2, w, h]
 
-def positions st:AppState -> Array[i64]
+pub def positions st:AppState -> Array[i64]
   g = geometry st
   choices = labels st
   mut width: i64 = -2
@@ -36,7 +36,7 @@ def positions st:AppState -> Array[i64]
       x += label.length + 2
   pos
 
-def hit st:AppState x:i64 y:i64 -> i64
+pub def hit st:AppState x:i64 y:i64 -> i64
   coords = positions st
   mut i: i64 = 0
   for label in (labels st)
@@ -45,7 +45,7 @@ def hit st:AppState x:i64 y:i64 -> i64
     i += 1
   -1
 
-def overlay st:AppState -> String
+pub def overlay st:AppState -> String
   if st.edit.confirm.is_empty or st.tui_cols < 18 or st.tui_rows < 11
     return ""
   g = geometry st

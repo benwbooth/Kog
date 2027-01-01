@@ -12,22 +12,22 @@ from library import Track
 from app_state import AppState
 from cover_art import DecodedCover
 
-struct Request
-  key: String
-  track: Track
-  size: i64
+pub struct Request
+  pub key: String
+  pub track: Track
+  pub size: i64
 
-struct Preview
-  key: String
-  rows: Array[String]
+pub struct Preview
+  pub key: String
+  pub rows: Array[String]
 
-struct Loader
-  requests: Channel[Request]
-  results: Channel[Preview]
-  pending: String
-  song: String
+pub struct Loader
+  pub requests: Channel[Request]
+  pub results: Channel[Preview]
+  pub pending: String
+  pub song: String
 
-def pixel image:DecodedCover x:i64 y:i64 size:i64 -> String
+pub def pixel image:DecodedCover x:i64 y:i64 size:i64 -> String
   mut red: i64 = 0
   mut green: i64 = 0
   mut blue: i64 = 0
@@ -46,7 +46,7 @@ def pixel image:DecodedCover x:i64 y:i64 size:i64 -> String
     j += 1
   "${red / 16};${green / 16};${blue / 16}"
 
-def cells request:Request -> Array[String]
+pub def cells request:Request -> Array[String]
   tr = request.track
   dir = cover_art.primary_covers_dir
   parts = library.split_locator_parts tr.path
@@ -90,7 +90,7 @@ def cells request:Request -> Array[String]
     ffi.free image.pixels
   rows
 
-def start -> Loader
+pub def start -> Loader
   requests = make_chan[Request] 1
   results = make_chan[Preview] 4
   _ = spawn fn () -> ()
@@ -105,7 +105,7 @@ def start -> Loader
       _ = results.try_send (Preview { key: req.key, rows })
   Loader { requests, results, pending: "", song: "" }
 
-def poll inout loader:Loader inout st:AppState -> bool
+pub def poll inout loader:Loader inout st:AppState -> bool
   song = if st.has_current then "${st.current_track.path}:${st.current_track.artist}:${st.current_track.album}" else ""
   mut changed = false
   if loader.song != song
@@ -142,7 +142,7 @@ def poll inout loader:Loader inout st:AppState -> bool
       changed = true
   changed
 
-def overlay st:AppState -> String
+pub def overlay st:AppState -> String
   e = ansi.esc
   mut out = ""
   if st.tui_cols >= 60

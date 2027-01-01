@@ -15,8 +15,8 @@ pub enum Command
   Set(indices: Array[i64], anchor: Option[i64])
 
 pub struct Selection
-  indices: Array[i64]
-  anchor: Option[i64]
+  pub indices: Array[i64]
+  pub anchor: Option[i64]
 
 impl Selection
   pub def default -> Selection
@@ -37,13 +37,13 @@ pub def activate index:i64 current:Option[i64] count:i64 -> Option[Activation]
     return Some (Activation.Play index)
   None
 
-def _arr_contains arr:Array[i64] val:i64 -> bool
+pub def _arr_contains arr:Array[i64] val:i64 -> bool
   for x in arr
     if x == val
       return true
   false
 
-def _arr_index_of arr:Array[i64] val:i64 -> i64
+pub def _arr_index_of arr:Array[i64] val:i64 -> i64
   mut i: i64 = 0
   while i < arr.length
     if arr[i] == val
@@ -51,7 +51,7 @@ def _arr_index_of arr:Array[i64] val:i64 -> i64
     i += 1
   -1
 
-def _sort_dedup_i64 inout arr:Array[i64] count:i64 -> ()
+pub def _sort_dedup_i64 inout arr:Array[i64] count:i64 -> ()
   mut valid: Array[i64] = []
   for x in arr
     if x >= 0 and x < count
@@ -200,7 +200,7 @@ impl Selection
       else
         self.anchor = None
 
-def _parse_gesture s:String -> Gesture
+pub def _parse_gesture s:String -> Gesture
   low = s.trim.to_ascii_lower
   if low == "toggle"
     return Gesture.Toggle

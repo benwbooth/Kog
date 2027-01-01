@@ -1,17 +1,21 @@
 ## Pure-BenLang Kog HTTP & Web API Server (--server / kog-server / KOG_LISTEN)
-## Built on BenUI (`app_state.build_tree` + `ui.render_html`) sharing the same component tree as Desktop and TUI.
+## Serves the real Kog Web WASM frontend from KOG_WEB_DIR and implements the full Kog HTTP API.
 import env
 import controller_http
 import ffi
 import fs
 import http
-from http import HttpResponse
+from http import HttpHeader, HttpResponse
 import inspection
 import json
 import net
+import sqlite
+from sqlite import Db
 import string
 import ui
+import url
 import actions
+import cover_art
 import library
 import player
 import prefs_store
@@ -21,19 +25,61 @@ from library import LibraryStore, Track, Playlist
 from player import PlayerState
 from app_state import AppState
 
-struct ServerSession
-  store: LibraryStore
-  st: AppState
-  radio_seed: i64
-  controller: controller_http.Service = controller_http.new_service
+pub struct ServerSession
+  pub store: LibraryStore
+  pub st: AppState
+  pub radio_seed: i64
+  pub controller: controller_http.Service = controller_http.new_service
 
-static mut G_EMBED_STOP: bool = false
-static mut G_EMBED_RUNNING: bool = false
-static mut G_EMBED_LFD: i64 = -1
-static mut G_EMBED_URL: String = ""
-static mut G_EMBED_CERT: String = ""
+pub static mut G_EMBED_STOP: bool = false
+pub static mut G_EMBED_RUNNING: bool = false
+pub static mut G_EMBED_LFD: i64 = -1
+pub static mut G_EMBED_URL: String = ""
+pub static mut G_EMBED_CERT: String = ""
 
-def _isatty fd:i64 -> bool
+## Cached handles & indices for fast O(1) HTTP responses
+pub static mut G_DISCOVER_DB_OPENED: bool = false
+pub static mut G_DISCOVER_DB_ARR: Array[Db] = []
+pub static mut G_DISCOVER_COUNTS_LOADED: bool = false
+pub static mut G_DISCOVER_SONGS: i64 = 0
+pub static mut G_DISCOVER_FILES: i64 = 0
+pub static mut G_DISCOVER_ANALYSED: i64 = 0
+pub static mut G_DISCOVER_EMBEDDED: i64 = 0
+
+pub static mut G_TILES_JSON_CACHE: String = ""
+pub static mut G_TILES_JSON_SIG: String = ""
+
+pub static mut G_THUMB_MAP: Dict[String, String] = Dict.new
+pub static mut G_THUMB_KEY_CACHE: Dict[String, String] = Dict.new
+
+pub static mut G_SEARCH_GEN: i64 = 0
+pub static mut G_SEARCH_PAUSED: bool = false
+
+pub def _ignore_sigpipe -> ()
+  unsafe
+    h = ffi.dlopen ""
+    fn_sig = ffi.dlsym h "signal"
+    if fn_sig != 0
+      ## SIGPIPE = 13, SIG_IGN = 1
+      _ = ffi.call2 fn_sig 13 1
+
+pub def _set_sock_timeouts fd:i64 rcv_sec:i64 snd_sec:i64 -> ()
+  unsafe
+    h = ffi.dlopen ""
+    fn_sso = ffi.dlsym h "setsockopt"
+    if fn_sso == 0
+      return ()
+    ## SOL_SOCKET = 1, SO_RCVTIMEO = 20, SO_SNDTIMEO = 21; struct timeval = { i64 tv_sec, i64 tv_usec }
+    tv = ffi.alloc 16
+    if tv != 0
+      ffi.memset tv 0 16
+      ffi.write_i64 tv 0 rcv_sec
+      _ = ffi.call5 fn_sso fd 1 20 tv 16
+      ffi.write_i64 tv 0 snd_sec
+      _ = ffi.call5 fn_sso fd 1 21 tv 16
+      ffi.free tv
+
+pub def _isatty fd:i64 -> bool
   mut ok = false
   unsafe
     h = ffi.dlopen ""
@@ -42,7 +88,7 @@ def _isatty fd:i64 -> bool
       ok = (ffi.call1 fn_it fd) != 0
   ok
 
-def _bound_port fd:i64 -> i64
+pub def _bound_port fd:i64 -> i64
   unsafe
     h = ffi.dlopen ""
     fn_gsn = ffi.dlsym h "getsockname"
@@ -62,7 +108,7 @@ def _bound_port fd:i64 -> i64
     ffi.free len_p
     port
 
-def find_web_dir -> String
+pub def find_web_dir -> String
   kw = env.get "KOG_WEB_DIR" ?? ""
   if not kw.is_empty
     return kw
@@ -78,7 +124,7 @@ def find_web_dir -> String
       return c
   "/home/ben/src/Kog/out/web"
 
-def _parse_listen addr:String -> Array[String]
+pub def _parse_listen addr:String -> Array[String]
   mut host = "127.0.0.1"
   mut port_s = "8420"
   parts = addr.trim.split ":"
@@ -89,46 +135,63 @@ def _parse_listen addr:String -> Array[String]
       port_s = parts[1]
   [host, port_s]
 
-def _track_json t:Track -> String
-  json.obj [
-    json.kv "id" t.id,
-    json.kv "title" t.title,
-    json.kv "artist" t.artist,
-    json.kv "album" t.album,
-    json.kv "composer" t.composer,
-    json.kv "codec" t.codec,
-    json.kv_int "duration" t.duration,
-    json.kv "path" t.path,
-    json.kv_bool "starred" t.starred
-  ]
+pub def _sql_esc s:String -> String
+  s.replace "'" "''"
 
-def _tracks_json trs:Array[Track] -> String
-  mut items: Array[String] = []
-  for t in trs
-    items.push (_track_json t)
-  json.arr items
+pub def _is_hex16 s:String -> bool
+  if s.length != 16
+    return false
+  mut i: i64 = 0
+  while i < 16
+    b = str_byte_at s i
+    ok = (b >= 48 and b <= 57) or (b >= 97 and b <= 102) or (b >= 65 and b <= 70)
+    if not ok
+      return false
+    i += 1
+  true
 
-def _cover_svg seed:String -> String
-  h = theme.str_hash seed
-  c1 = theme.swatch h
-  c2 = theme.swatch (h + 3)
-  s1 = seed.replace "<" ""
-  s2 = s1.replace ">" ""
-  s3 = s2.replace "&" ""
-  s4 = s3.replace "%20" " "
-  lbl = theme.truncate_text s4 16
-  "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 240 240\"><defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0%\" stop-color=\"rgb(${c1.r},${c1.g},${c1.b})\"/><stop offset=\"100%\" stop-color=\"rgb(${c2.r},${c2.g},${c2.b})\"/></linearGradient></defs><rect width=\"240\" height=\"240\" rx=\"20\" fill=\"url(#g)\"/><circle cx=\"120\" cy=\"108\" r=\"46\" fill=\"rgba(255,255,255,0.16)\"/><text x=\"120\" y=\"120\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"42\" font-weight=\"800\" fill=\"#ffffff\">♪</text><text x=\"120\" y=\"208\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"14\" font-weight=\"600\" fill=\"rgba(255,255,255,0.9)\">${lbl}</text></svg>"
+pub def _is_safe_rel_path p:String -> bool
+  if p.is_empty
+    return false
+  if p.contains ".." or p.contains "\\"
+    return false
+  true
 
-def _active_track st:AppState idx:i64=0 -> Track
-  if idx > 0 and idx < st.tracks.length
-    return st.tracks[idx]
-  if st.has_current
-    return st.current_track
-  if st.tracks.length > 0
-    return st.tracks[0]
-  library.empty_track
+pub def _mime_for_path path:String -> String
+  low = path.to_ascii_lower
+  if low.ends_with ".html" or low.ends_with ".htm"
+    return "text/html; charset=utf-8"
+  elif low.ends_with ".css"
+    return "text/css; charset=utf-8"
+  elif low.ends_with ".js" or low.ends_with ".mjs"
+    return "text/javascript; charset=utf-8"
+  elif low.ends_with ".wasm"
+    return "application/wasm"
+  elif low.ends_with ".json"
+    return "application/json; charset=utf-8"
+  elif low.ends_with ".webmanifest"
+    return "application/manifest+json"
+  elif low.ends_with ".svg"
+    return "image/svg+xml"
+  elif low.ends_with ".png"
+    return "image/png"
+  elif low.ends_with ".jpg" or low.ends_with ".jpeg"
+    return "image/jpeg"
+  elif low.ends_with ".webp"
+    return "image/webp"
+  elif low.ends_with ".ico"
+    return "image/png"
+  elif low.ends_with ".otf"
+    return "font/otf"
+  elif low.ends_with ".ttf"
+    return "font/ttf"
+  elif low.ends_with ".woff2"
+    return "font/woff2"
+  elif low.ends_with ".woff"
+    return "font/woff"
+  "application/octet-stream"
 
-def _mime_for_audio path:String -> String
+pub def _mime_for_audio path:String -> String
   low = path.to_ascii_lower
   if low.ends_with ".mp3"
     return "audio/mpeg"
@@ -136,11 +199,85 @@ def _mime_for_audio path:String -> String
     return "audio/flac"
   elif low.ends_with ".ogg" or low.ends_with ".opus"
     return "audio/ogg"
+  elif low.ends_with ".m4a" or low.ends_with ".mp4" or low.ends_with ".aac"
+    return "audio/mp4"
   elif low.ends_with ".wav"
     return "audio/wav"
-  "audio/wav"
+  elif low.ends_with ".webm"
+    return "audio/webm"
+  "application/octet-stream"
 
-def _send_binary_file cfd:i64 path:String ctype:String -> bool
+pub def _sniff_image_mime path:String -> String
+  mut ctype = "image/jpeg"
+  unsafe
+    h = ffi.dlopen ""
+    fn_fopen = ffi.dlsym h "fopen"
+    fn_fread = ffi.dlsym h "fread"
+    fn_fclose = ffi.dlsym h "fclose"
+    if fn_fopen != 0 and fn_fread != 0 and fn_fclose != 0
+      fp = ffi.call2 fn_fopen (ffi.cstr path) (ffi.cstr "rb")
+      if fp != 0
+        buf = ffi.alloc 16
+        if buf != 0
+          got = ffi.call4 fn_fread buf 1 12 fp
+          if got >= 8
+            b0 = ffi.read_u8 buf 0
+            b1 = ffi.read_u8 buf 1
+            b2 = ffi.read_u8 buf 2
+            b3 = ffi.read_u8 buf 3
+            if b0 == 137 and b1 == 80 and b2 == 78 and b3 == 71
+              ctype = "image/png"
+            elif b0 == 255 and b1 == 216 and b2 == 255
+              ctype = "image/jpeg"
+            elif b0 == 82 and b1 == 73 and b2 == 70 and b3 == 70
+              ctype = "image/webp"
+            elif b0 == 60
+              ctype = "image/svg+xml"
+          ffi.free buf
+        _ = ffi.call1 fn_fclose fp
+  ctype
+
+pub def _parse_byte_range range_hdr:String total:i64 -> (bool, i64, i64)
+  if range_hdr.is_empty or total <= 0
+    return (false, 0, 0)
+  tr = range_hdr.trim
+  if not (tr.starts_with "bytes=")
+    return (false, 0, 0)
+  spec = tr[6:]
+  if spec.contains ","
+    return (false, 0, 0)
+  dash = spec.index_of "-"
+  if dash < 0
+    return (false, 0, 0)
+  s_part = spec[0:dash].trim
+  e_part = spec[(dash + 1):].trim
+  if s_part.is_empty and e_part.is_empty
+    return (false, 0, 0)
+  mut r_start: i64 = 0
+  mut r_end: i64 = total - 1
+  if s_part.is_empty
+    suf = (string.try_parse_i64 e_part) ?? 0
+    if suf <= 0
+      return (false, 0, 0)
+    r_start = if suf >= total then 0 else total - suf
+    r_end = total - 1
+  elif e_part.is_empty
+    r_start = (string.try_parse_i64 s_part) ?? -1
+    if r_start < 0 or r_start >= total
+      return (false, 0, 0)
+    r_end = total - 1
+  else
+    r_start = (string.try_parse_i64 s_part) ?? -1
+    r_end = (string.try_parse_i64 e_part) ?? -1
+    if r_start < 0 or r_end < 0
+      return (false, 0, 0)
+    if r_end >= total
+      r_end = total - 1
+  if r_start > r_end or r_start >= total
+    return (false, 0, 0)
+  (true, r_start, r_end)
+
+pub def _send_file_http cfd:i64 path:String ctype:String extra_hdrs:String head_only:bool range_hdr:String -> bool
   mut ok = false
   unsafe
     h = ffi.dlopen ""
@@ -155,25 +292,95 @@ def _send_binary_file cfd:i64 path:String ctype:String -> bool
       _ = ffi.call3 fn_fseek fp 0 2
       sz = ffi.call1 fn_ftell fp
       _ = ffi.call3 fn_fseek fp 0 0
-      if sz > 0 and sz < 16777216
-        hdr = "HTTP/1.1 200 OK\r\nContent-Type: ${ctype}\r\nContent-Length: ${sz}\r\nConnection: close\r\n\r\n"
+      if sz >= 0 and sz < 268435456
+        (is_range, r_start, r_end) = _parse_byte_range range_hdr sz
+        mut status_line = "HTTP/1.1 200 OK\r\n"
+        mut send_off: i64 = 0
+        mut send_len: i64 = sz
+        mut range_extra = ""
+        if is_range
+          status_line = "HTTP/1.1 206 Partial Content\r\n"
+          send_off = r_start
+          send_len = (r_end - r_start) + 1
+          range_extra = "Content-Range: bytes ${r_start}-${r_end}/${sz}\r\n"
+        hdr = "${status_line}Content-Type: ${ctype}\r\nContent-Length: ${send_len}\r\nAccept-Ranges: bytes\r\n${range_extra}${extra_hdrs}Connection: close\r\n\r\n"
         _ = net.net_write cfd hdr
-        buf = ffi.alloc sz
-        if buf != 0
-          got = ffi.call4 fn_fread buf 1 sz fp
-          if got > 0
-            mut sent: i64 = 0
-            while sent < got
-              n = ffi.call3 fn_write cfd (buf + sent) (got - sent)
-              if n <= 0
+        if head_only or send_len == 0
+          ok = true
+        else
+          if send_off > 0
+            _ = ffi.call3 fn_fseek fp send_off 0
+          ## Stream in 256KB chunks so huge audio/wasm files never allocate huge buffers
+          chunk_cap: i64 = 262144
+          buf_sz = if send_len < chunk_cap then send_len else chunk_cap
+          buf = ffi.alloc buf_sz
+          if buf != 0
+            mut rem: i64 = send_len
+            mut all_good = true
+            while rem > 0
+              want = if rem < buf_sz then rem else buf_sz
+              got = ffi.call4 fn_fread buf 1 want fp
+              if got <= 0
+                all_good = false
                 break
-              sent += n
-            ok = sent == got
-          ffi.free buf
+              mut sent: i64 = 0
+              while sent < got
+                n = ffi.call3 fn_write cfd (buf + sent) (got - sent)
+                if n <= 0
+                  all_good = false
+                  break
+                sent += n
+              if not all_good
+                break
+              rem -= got
+            ok = all_good
+            ffi.free buf
       _ = ffi.call1 fn_fclose fp
   ok
 
-def _web_css_and_script -> String
+pub def _send_binary_file cfd:i64 path:String ctype:String -> bool
+  _send_file_http cfd path ctype "" false ""
+
+pub def _track_json t:Track -> String
+  json.obj [
+    json.kv "id" t.id,
+    json.kv "title" t.title,
+    json.kv "artist" t.artist,
+    json.kv "album" t.album,
+    json.kv "composer" t.composer,
+    json.kv "codec" t.codec,
+    json.kv_int "duration" t.duration,
+    json.kv "path" t.path,
+    json.kv_bool "starred" t.starred
+  ]
+
+pub def _tracks_json trs:Array[Track] -> String
+  mut items: Array[String] = []
+  for t in trs
+    items.push (_track_json t)
+  json.arr items
+
+pub def _cover_svg seed:String -> String
+  h = theme.str_hash seed
+  c1 = theme.swatch h
+  c2 = theme.swatch (h + 3)
+  s1 = seed.replace "<" ""
+  s2 = s1.replace ">" ""
+  s3 = s2.replace "&" ""
+  s4 = s3.replace "%20" " "
+  lbl = theme.truncate_text s4 16
+  "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 240 240\"><defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0%\" stop-color=\"rgb(${c1.r},${c1.g},${c1.b})\"/><stop offset=\"100%\" stop-color=\"rgb(${c2.r},${c2.g},${c2.b})\"/></linearGradient></defs><rect width=\"240\" height=\"240\" rx=\"20\" fill=\"url(#g)\"/><circle cx=\"120\" cy=\"108\" r=\"46\" fill=\"rgba(255,255,255,0.16)\"/><text x=\"120\" y=\"120\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"42\" font-weight=\"800\" fill=\"#ffffff\">♪</text><text x=\"120\" y=\"208\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"14\" font-weight=\"600\" fill=\"rgba(255,255,255,0.9)\">${lbl}</text></svg>"
+
+pub def _active_track st:AppState idx:i64=0 -> Track
+  if idx > 0 and idx < st.tracks.length
+    return st.tracks[idx]
+  if st.has_current
+    return st.current_track
+  if st.tracks.length > 0
+    return st.tracks[0]
+  library.empty_track
+
+pub def _web_css_and_script -> String
   """
   <style>
     html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#000}
@@ -184,69 +391,15 @@ def _web_css_and_script -> String
     .ben-img{object-fit:cover;flex-shrink:0}
     @media (max-width:768px){body>.ben-col,body>.ben-window{height:auto;min-height:100vh;overflow:auto}}
   </style>
-  <audio id="kog-audio" preload="none"></audio>
-  <script type="module">
-    let busy = false;
-    let lastTrackId = "";
-    const audio = document.getElementById('kog-audio');
-    function syncAudio(st) {
-      if (!audio || !st) return;
-      if (st.streamUrl && st.trackId && st.trackId !== lastTrackId) {
-        lastTrackId = st.trackId;
-        audio.src = st.streamUrl;
-      }
-      audio.volume = Math.max(0, Math.min(1, (st.volume || 75) / 100));
-      audio.muted = !!st.muted;
-      if (st.playing && audio.src) {
-        if (audio.paused) audio.play().catch(() => {});
-      } else if (!audio.paused) {
-        audio.pause();
-      }
-    }
-    async function dispatchKog(action, value) {
-      if (!action || busy) return;
-      busy = true;
-      try {
-        const res = await fetch('/api/action', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action, value: value === undefined ? '' : String(value) })
-        });
-        const data = await res.json();
-        if (data && data.html) {
-          const doc = new DOMParser().parseFromString(data.html, 'text/html');
-          const nextRoot = doc.body.firstElementChild;
-          const curRoot = document.body.firstElementChild;
-          if (nextRoot && curRoot) curRoot.replaceWith(nextRoot);
-        }
-        syncAudio(data);
-      } finally {
-        busy = false;
-      }
-    }
-    window.addEventListener('ben:action', (e) => {
-      const act = e.detail && e.detail.action;
-      if (act && !act.startsWith('input:')) dispatchKog(act, '');
-    });
-    window.addEventListener('ben:input', (e) => {
-      const d = e.detail || {};
-      if (!d.action) return;
-      if (d.action === 'player:seek' || d.action === 'player:volume' || d.action === 'input:playlist_search' || d.action === 'input:file_search' || d.action === 'modal:input') {
-        dispatchKog(d.action + ':' + (d.value ?? ''), d.value);
-      } else {
-        dispatchKog(d.action, d.value);
-      }
-    });
-  </script>
   """
 
-def render_web_page st:AppState -> String
+pub def render_web_page st:AppState -> String
   tree = app_state.build_tree st
   raw = ui.render_html tree "Kog Web"
   extra = _web_css_and_script
   raw.replace "</body>" "${extra}</body>"
 
-def _resolve_icon_svg name:String -> String
+pub def _resolve_icon_svg name:String -> String
   c1 = name.replace ".." ""
   clean = c1.replace "/" ""
   cands = [
@@ -259,18 +412,29 @@ def _resolve_icon_svg name:String -> String
       return p
   ""
 
-def _query_param query:String key:String -> String
+pub def _query_param query:String key:String -> String
   if query.is_empty
     return ""
   for part in (query.split "&")
     eq = part.index_of "="
     if eq > 0
-      k = part[0:eq].trim
+      k = url.form_decode part[0:eq].trim
       if k == key
-        return part[(eq + 1):].trim
+        return url.form_decode part[(eq + 1):].trim
   ""
 
-def _next_radio_seed prev:i64 -> i64
+pub def _has_query_param query:String key:String -> bool
+  if query.is_empty
+    return false
+  for part in (query.split "&")
+    eq = part.index_of "="
+    if eq > 0
+      k = url.form_decode part[0:eq].trim
+      if k == key
+        return true
+  false
+
+pub def _next_radio_seed prev:i64 -> i64
   now = prefs_store.wall_time_ms
   mut s = (prev * 6364136223846793005 + 1442695040888963407) ^ now
   if s == 0 or s == prev
@@ -306,15 +470,1256 @@ pub def handle_radio_api inout sess:ServerSession query:String -> HttpResponse
     "\"tracks\":${_tracks_json picked}"
   ])
 
-def _handle_api inout sess:ServerSession path:String query:String body:String -> HttpResponse
+## ── Discover DB & Cache Helpers ──────────────────────────────────────────────
+
+pub def _discover_db -> Option[Db]
+  if not G_DISCOVER_DB_OPENED
+    G_DISCOVER_DB_OPENED = true
+    home = env.get "HOME" ?? "/home/ben"
+    custom = env.get "KOG_DATA_DIR" ?? ""
+    xdg = env.get "XDG_DATA_HOME" ?? ""
+    mut p = ""
+    if not custom.is_empty and (fs.path_exists "${custom}/discover.db")
+      p = "${custom}/discover.db"
+    elif not xdg.is_empty and (fs.path_exists "${xdg}/kog/discover.db")
+      p = "${xdg}/kog/discover.db"
+    elif fs.path_exists "${home}/.local/share/kog/discover.db"
+      p = "${home}/.local/share/kog/discover.db"
+    if not p.is_empty
+      db = sqlite.open p
+      if sqlite.is_open db
+        _ = sqlite.exec db "PRAGMA busy_timeout=3000;"
+        G_DISCOVER_DB_ARR.push db
+  if G_DISCOVER_DB_ARR.length > 0
+    return Some G_DISCOVER_DB_ARR[0]
+  None
+
+pub def _ensure_discover_counts -> ()
+  if G_DISCOVER_COUNTS_LOADED
+    return ()
+  G_DISCOVER_COUNTS_LOADED = true
+  if let Some(ddb) = _discover_db
+    r1 = sqlite.query ddb "SELECT COUNT(*) FROM songs;"
+    if r1.length > 0 and r1[0].length > 0
+      G_DISCOVER_SONGS = r1[0][0].to_i64 ?? 0
+    r2 = sqlite.query ddb "SELECT COUNT(*) FROM files;"
+    if r2.length > 0 and r2[0].length > 0
+      G_DISCOVER_FILES = r2[0][0].to_i64 ?? 0
+    r3 = sqlite.query ddb "SELECT COUNT(*) FROM songs WHERE features_at > 0;"
+    if r3.length > 0 and r3[0].length > 0
+      G_DISCOVER_ANALYSED = r3[0][0].to_i64 ?? 0
+    r4 = sqlite.query ddb "SELECT COUNT(*) FROM songs WHERE embedding_at > 0;"
+    if r4.length > 0 and r4[0].length > 0
+      G_DISCOVER_EMBEDDED = r4[0][0].to_i64 ?? 0
+
+pub def _parse_u64_dec s:String -> i64
+  mut acc: i64 = 0
+  mut i: i64 = 0
+  while i < s.length
+    b = str_byte_at s i
+    if b >= 48 and b <= 57
+      acc = acc * 10 + (b - 48)
+    i += 1
+  acc
+
+pub def _relative_from root:String path:String -> String
+  if path == root
+    return ""
+  pref = "${root}/"
+  if path.starts_with pref
+    return path[pref.length:]
+  path
+
+pub def _entry_json_str kind:String path:String entry:String fragment:String -> String
+  frag_kv = if fragment.is_empty then "\"fragment\":null" else json.kv "fragment" fragment
+  json.obj [
+    json.kv "kind" kind,
+    json.kv "path" path,
+    json.kv "entry" entry,
+    frag_kv
+  ]
+
+pub def _browse_file_json name:String path:String rel:String kind:String entry:String fragment:String -> String
+  frag_kv = if fragment.is_empty then "\"fragment\":null" else json.kv "fragment" fragment
+  json.obj [
+    json.kv "name" name,
+    json.kv "path" path,
+    json.kv "relative" rel,
+    json.kv "kind" kind,
+    json.kv "entry" entry,
+    frag_kv
+  ]
+
+pub def _locator_for kind:String path:String entry:String fragment:String -> String
+  base = if kind == "archive" and not entry.is_empty then "${path}::${entry}" else path
+  if fragment.is_empty
+    return base
+  "${base}#${fragment}"
+
+## ── Client State (/api/state/{namespace}/{id}) ───────────────────────────────
+
+pub def _handle_state inout sess:ServerSession method:String path:String body:String -> HttpResponse
+  rest = path[11:]
+  slash = rest.index_of "/"
+  if slash <= 0 or slash + 1 >= rest.length
+    return http.http_json 400 (json.obj [json.kv_bool "ok" false, json.kv "error" "Invalid client state key"])
+  ns = url.percent_decode rest[0:slash]
+  id = url.percent_decode rest[(slash + 1):]
+  valid_ns = ns == "sessions" or ns == "session-ui" or ns == "client-preferences"
+  if (not valid_ns) or id.is_empty or id.length > 256
+    return http.http_json 400 (json.obj [json.kv_bool "ok" false, json.kv "error" "Invalid client state key"])
+  if not (sqlite.is_open sess.store.db)
+    if method == "PUT"
+      return http.http_json 200 "{\"revision\":1}"
+    return http.http_json 200 "{\"revision\":0,\"value\":null}"
+
+  ens = _sql_esc ns
+  eid = _sql_esc id
+  if method == "GET"
+    rows = sqlite.query sess.store.db "SELECT value, revision FROM app_state WHERE namespace = '$ens' AND key = '$eid' LIMIT 1;"
+    if rows.length > 0 and rows[0].length >= 2
+      val_raw = rows[0][0]
+      rev = rows[0][1].to_i64 ?? 1
+      if not val_raw.is_empty
+        return http.http_json 200 "{\"revision\":${rev},\"value\":${val_raw}}"
+    return http.http_json 200 "{\"revision\":0,\"value\":null}"
+  elif method == "PUT"
+    j = json.parse body
+    if not j.is_object
+      return http.http_json 400 (json.obj [json.kv_bool "ok" false, json.kv "error" "Invalid JSON body"])
+    exp_rev = j.i "expected_revision"
+    val_node = j.get "value"
+    if not val_node.is_object
+      return http.http_json 400 (json.obj [json.kv_bool "ok" false, json.kv "error" "Invalid client checkpoint"])
+    val_str = json.stringify val_node
+    cur_rows = sqlite.query sess.store.db "SELECT revision FROM app_state WHERE namespace = '$ens' AND key = '$eid' LIMIT 1;"
+    mut cur_rev: i64 = 0
+    if cur_rows.length > 0 and cur_rows[0].length > 0
+      cur_rev = cur_rows[0][0].to_i64 ?? 0
+    if cur_rev != exp_rev
+      return http.http_json 409 (json.obj [
+        json.kv "error" "This session was saved by another instance. Reload it before saving again; your current changes have not overwritten the saved session.",
+        json.kv "code" "state_conflict"
+      ])
+    new_rev = cur_rev + 1
+    now = prefs_store.wall_time_ms
+    eval_s = _sql_esc val_str
+    _ = sqlite.exec sess.store.db "INSERT OR REPLACE INTO app_state (namespace, key, value, revision, updated_at) VALUES ('$ens', '$eid', '$eval_s', $new_rev, $now);"
+    return http.http_json 200 "{\"revision\":${new_rev}}"
+  http.http_json 405 (json.obj [json.kv_bool "ok" false, json.kv "error" "method not allowed"])
+
+## ── Library Browse / Collect / Search / Expand / Metadata ────────────────────
+
+pub def _resolve_in_root root:String requested:String -> String
+  if requested.trim.is_empty
+    return root
+  cand = requested.trim
+  if cand.contains "/../" or cand.ends_with "/.." or cand == ".."
+    return ""
+  if cand == root or cand.starts_with "${root}/"
+    return cand
+  ""
+
+pub def _sort_str_arr inout arr:Array[String] -> ()
+  n = arr.length
+  mut i: i64 = 1
+  while i < n
+    key = arr[i]
+    mut j = i - 1
+    while j >= 0 and arr[j] > key
+      arr[j + 1] = arr[j]
+      j -= 1
+    arr[j + 1] = key
+    i += 1
+
+pub def _handle_library_browse sess:ServerSession query:String -> HttpResponse
+  root = sess.store.music_dir
+  req_p = _query_param query "path"
+  target = _resolve_in_root root req_p
+  if target.is_empty
+    return http.http_json 400 (json.obj [json.kv_bool "ok" false, json.kv "error" "that path is outside the music directory"])
+  if not (fs.path_exists target)
+    return http.http_json 400 (json.obj [json.kv_bool "ok" false, json.kv "error" "path does not exist"])
+  mut dirs_json: Array[String] = []
+  mut files_json: Array[String] = []
+  parent_p = fs.parent_dir target
+  if fs_is_dir target
+    names = fs.list_dir target
+    mut dir_names: Array[String] = []
+    mut file_names: Array[String] = []
+    for nm in names
+      if nm.is_empty or nm.starts_with "."
+        continue
+      full = if target == "/" then "/${nm}" else "${target}/${nm}"
+      if fs_is_dir full
+        dir_names.push nm
+      elif library.is_archive_ext nm
+        dir_names.push nm
+      elif library.is_audio_ext nm
+        file_names.push nm
+    _sort_str_arr dir_names
+    _sort_str_arr file_names
+    for dn in dir_names
+      full = if target == "/" then "/${dn}" else "${target}/${dn}"
+      is_arch = (not (fs_is_dir full)) and (library.is_archive_ext dn)
+      rel = _relative_from root full
+      dirs_json.push (json.obj [
+        json.kv "name" dn,
+        json.kv "path" full,
+        json.kv_bool "isArchive" is_arch,
+        json.kv "relative" rel
+      ])
+    for fnm in file_names
+      full = if target == "/" then "/${fnm}" else "${target}/${fnm}"
+      rel = _relative_from root full
+      files_json.push (_browse_file_json fnm full rel "local" "" "")
+  parent_kv = if parent_p.is_empty or parent_p == target then "\"parent\":null" else json.kv "parent" parent_p
+  http.http_json 200 (json.obj [
+    json.kv "path" target,
+    parent_kv,
+    "\"directories\":${json.arr dirs_json}",
+    "\"files\":${json.arr files_json}"
+  ])
+
+pub def _handle_library_collect sess:ServerSession query:String -> HttpResponse
+  root = sess.store.music_dir
+  req_p = _query_param query "path"
+  q = _query_param query "q"
+  target = _resolve_in_root root req_p
+  if target.is_empty or not (fs.path_exists target)
+    return http.http_json 400 (json.obj [json.kv_bool "ok" false, json.kv "error" "invalid folder path"])
+  found = library.collect_audio_files_from_path target 1000
+  q_low = q.trim.to_ascii_lower
+  mut out: Array[String] = []
+  for f in found
+    if not q_low.is_empty and not (f.to_ascii_lower.contains q_low)
+      continue
+    nm = fs.basename f
+    rel = _relative_from root f
+    out.push (_browse_file_json nm f rel "local" "" "")
+  http.http_json 200 (json.obj [
+    "\"tracks\":${json.arr out}"
+  ])
+
+pub def _handle_library_search sess:ServerSession query:String -> HttpResponse
+  G_SEARCH_GEN += 1
+  sgen = G_SEARCH_GEN
+  G_SEARCH_PAUSED = false
+  q = (_query_param query "q").trim
+  root_q = _query_param query "root"
+  root = _resolve_in_root sess.store.music_dir root_q
+  use_root = if root.is_empty then sess.store.music_dir else root
+  mut results: Array[String] = []
+  if not q.is_empty
+    tokens = q.to_ascii_lower.split " "
+    mut clean_toks: Array[String] = []
+    for tok in tokens
+      t = tok.trim
+      if not t.is_empty
+        clean_toks.push t
+    mut seen: Dict[String, bool] = Dict.new
+    ## 1. Fast directory-level scan under root (immediate folders/files)
+    if fs.path_exists use_root and (fs_is_dir use_root)
+      for nm in (fs.list_dir use_root)
+        if nm.starts_with "."
+          continue
+        full = "${use_root}/${nm}"
+        low = full.to_ascii_lower
+        mut ok_all = true
+        for t in clean_toks
+          if not (low.contains t)
+            ok_all = false
+            break
+        if ok_all
+          is_d = (fs_is_dir full) or (library.is_archive_ext nm)
+          if is_d or (library.is_audio_ext nm)
+            seen[full] = true
+            results.push (json.obj [
+              json.kv "name" nm,
+              json.kv "path" full,
+              json.kv "entry" "",
+              json.kv "kind" (if is_d then "dir" else "local"),
+              json.kv_bool "is_dir" is_d
+            ])
+    ## 2. Fast SQLite search across discover.db indexed songs (instant across entire library!)
+    if let Some(ddb) = _discover_db
+      if clean_toks.length > 0
+        mut where_sql = ""
+        for t in clean_toks
+          et = _sql_esc t
+          cond = "(LOWER(path) LIKE '%${et}%' OR LOWER(entry) LIKE '%${et}%' OR LOWER(title) LIKE '%${et}%' OR LOWER(album) LIKE '%${et}%' OR LOWER(artist) LIKE '%${et}%')"
+          if where_sql.is_empty
+            where_sql = cond
+          else
+            where_sql = "${where_sql} AND ${cond}"
+        if use_root != sess.store.music_dir
+          er = _sql_esc use_root
+          where_sql = "${where_sql} AND path LIKE '${er}%'"
+        rows = sqlite.query ddb "SELECT kind, path, entry, title FROM songs WHERE ${where_sql} LIMIT 200;"
+        for r in rows
+          if r.length >= 4
+            rk = r[0]
+            rp = r[1]
+            re = r[2]
+            rt = r[3]
+            dedup = "${rk}|${rp}|${re}"
+            if seen.contains dedup
+              continue
+            seen[dedup] = true
+            nm = if not re.is_empty then fs.basename re else (if not rt.is_empty then rt else fs.basename rp)
+            results.push (json.obj [
+              json.kv "name" nm,
+              json.kv "path" rp,
+              json.kv "entry" re,
+              json.kv "kind" (if rk.is_empty then "local" else rk),
+              json.kv_bool "is_dir" false
+            ])
+  total = results.length
+  http.http_json 200 (json.obj [
+    "\"results\":${json.arr results}",
+    json.kv_int "total" total,
+    json.kv_bool "done" true,
+    json.kv_bool "limited" false,
+    json.kv_int "generation" sgen,
+    json.kv_int "scanned" total,
+    json.kv_int "archive_count" 0,
+    json.kv_int "archives_scanned" 0,
+    json.kv_int "unreadable_archives" 0,
+    json.kv_bool "scanning_archives" false
+  ])
+
+pub def _handle_library_search_more query:String -> HttpResponse
+  g = (string.try_parse_i64 (_query_param query "g")) ?? G_SEARCH_GEN
+  http.http_json 200 (json.obj [
+    "\"results\":[]",
+    json.kv_int "total" 0,
+    json.kv_bool "done" true,
+    json.kv_bool "limited" false,
+    json.kv_int "generation" g,
+    json.kv_int "scanned" 0,
+    json.kv_int "archive_count" 0,
+    json.kv_int "archives_scanned" 0,
+    json.kv_int "unreadable_archives" 0,
+    json.kv_bool "scanning_archives" false
+  ])
+
+pub def _json_str_or_null s:String -> String
+  if s.is_empty
+    return "null"
+  json.quote s
+
+pub def _metadata_row_for sess:ServerSession kind:String path:String entry:String fragment:String -> String
+  full_loc = library.format_locator_path path entry fragment
+  mut title = ""
+  mut artist = ""
+  mut album = ""
+  mut album_artist = ""
+  mut composer = ""
+  mut genre = ""
+  mut year_i: i64 = 0
+  mut track_no: i64 = 0
+  mut disc_no: i64 = 0
+  mut dur_ms: i64 = 0
+  mut sample_rate: i64 = 0
+  mut channels: i64 = 0
+  mut codec = ""
+  mut backend = ""
+  mut found_db = false
+
+  ## 1. Check discover.db (richest indexed tags)
+  if let Some(ddb) = _discover_db
+    ep = _sql_esc path
+    ee = _sql_esc entry
+    mut qsql = "SELECT title, artist, album, album_artist, composer, genre, COALESCE(year, 0), duration_ms, system, backend FROM songs WHERE path = '$ep' AND entry = '$ee'"
+    if not fragment.is_empty
+      ef = _sql_esc fragment
+      qsql = "${qsql} AND fragment = '$ef'"
+    qsql = "${qsql} LIMIT 1;"
+    drows = sqlite.query ddb qsql
+    if drows.length > 0 and drows[0].length >= 10
+      r = drows[0]
+      title = r[0]
+      artist = r[1]
+      album = r[2]
+      album_artist = r[3]
+      composer = r[4]
+      genre = r[5]
+      year_i = r[6].to_i64 ?? 0
+      dur_ms = r[7].to_i64 ?? 0
+      codec = r[8]
+      backend = r[9]
+      found_db = true
+
+  ## 2. Fallback to library._track_from_path (song-info.db + plays cache + path parsing)
+  if not found_db or title.is_empty
+    tr = library.track_from_local_file_fast sess.store full_loc
+    if title.is_empty
+      title = tr.title
+    if artist.is_empty
+      artist = tr.artist
+    if album.is_empty
+      album = tr.album
+    if composer.is_empty
+      composer = tr.composer
+    if codec.is_empty
+      codec = tr.codec
+    if dur_ms <= 0 and tr.duration > 0
+      dur_ms = tr.duration * 1000
+
+  year_kv = if year_i > 0 then json.kv_int "year" year_i else "\"year\":null"
+  trno_kv = if track_no > 0 then json.kv_int "trackNumber" track_no else "\"trackNumber\":null"
+  disc_kv = if disc_no > 0 then json.kv_int "discNumber" disc_no else "\"discNumber\":null"
+  mut dur_kv = "\"duration\":null"
+  if dur_ms > 0
+    sec_whole = dur_ms / 1000
+    sec_frac = dur_ms % 1000
+    mut frac_s = "$sec_frac"
+    while frac_s.length < 3
+      frac_s = "0${frac_s}"
+    dur_kv = "\"duration\":${sec_whole}.${frac_s}"
+  sr_kv = if sample_rate > 0 then json.kv_int "sampleRate" sample_rate else "\"sampleRate\":null"
+  ch_kv = if channels > 0 then json.kv_int "channels" channels else "\"channels\":null"
+
+  json.obj [
+    "\"title\":${_json_str_or_null title}",
+    "\"artist\":${_json_str_or_null artist}",
+    "\"album\":${_json_str_or_null album}",
+    "\"albumArtist\":${_json_str_or_null album_artist}",
+    "\"composer\":${_json_str_or_null composer}",
+    "\"genre\":${_json_str_or_null genre}",
+    year_kv,
+    trno_kv,
+    disc_kv,
+    dur_kv,
+    sr_kv,
+    ch_kv,
+    "\"bitsPerSample\":null",
+    "\"codec\":${_json_str_or_null codec}",
+    "\"bitrate\":null",
+    "\"fileSizeBytes\":null",
+    "\"backend\":${_json_str_or_null backend}"
+  ]
+
+pub def _handle_metadata sess:ServerSession method:String query:String body:String -> HttpResponse
+  if method == "POST"
+    j = json.parse body
+    if not j.is_array
+      return http.http_json 400 (json.obj [json.kv_bool "ok" false, json.kv "error" "expected JSON array"])
+    mut out: Array[String] = []
+    for it in j.items
+      k = it.s "kind"
+      p = it.s "path"
+      e = it.s "entry"
+      mut f = ""
+      if it.has "fragment"
+        fn_v = it.get "fragment"
+        if not fn_v.is_null
+          f = fn_v.to_str
+      out.push (_metadata_row_for sess k p e f)
+    return http.http_json 200 (json.arr out)
+  k = _query_param query "kind"
+  p = _query_param query "path"
+  e = _query_param query "entry"
+  f = _query_param query "fragment"
+  if p.is_empty
+    return http.http_json 400 (json.obj [json.kv_bool "ok" false, json.kv "error" "path is required"])
+  http.http_json 200 (_metadata_row_for sess k p e f)
+
+pub def _handle_expand sess:ServerSession body:String -> HttpResponse
+  j = json.parse body
+  if not j.is_array
+    return http.http_json 400 (json.obj [json.kv_bool "ok" false, json.kv "error" "expected JSON array"])
+  root = sess.store.music_dir
+  mut tracks_outer: Array[String] = []
+  for it in j.items
+    k = it.s "kind"
+    p = it.s "path"
+    e = it.s "entry"
+    mut f = ""
+    if it.has "fragment"
+      fv = it.get "fragment"
+      if not fv.is_null
+        f = fv.to_str
+    mut nm = it.s "name"
+    if nm.is_empty
+      nm = if not e.is_empty then fs.basename e else fs.basename p
+    if p.is_empty or (k != "local" and k != "archive" and k != "remote")
+      tracks_outer.push "[]"
+    else
+      rel = if k == "remote" then p else _relative_from root p
+      row = _browse_file_json nm p rel k e f
+      tracks_outer.push "[${row}]"
+  http.http_json 200 (json.obj ["\"tracks\":${json.arr tracks_outer}"])
+
+## ── Playlists & Playlist Covers ──────────────────────────────────────────────
+
+pub def _mix_from_playlist_id id:i64 -> String
+  if id >= 0
+    return ""
+  pos = 0 - id
+  if pos == 9001
+    return "weekly"
+  elif pos == 9002
+    return "forgotten"
+  elif pos == 9003
+    return "year"
+  elif pos == 9004
+    return "new"
+  elif pos > 1000 and pos < 2000
+    return "daily-${pos - 1000}"
+  elif pos > 2000 and pos < 3000
+    return "album-${pos - 2000}"
+  elif pos > 3000 and pos < 4000
+    return "artist-${pos - 3000}"
+  ""
+
+pub def _find_mix_in_home store:LibraryStore mix_id:String -> (bool, String, String)
+  raw = library.load_home_json_raw store
+  if raw.is_empty
+    return (false, "", "[]")
+  hj = json.parse raw
+  if not hj.is_object
+    return (false, "", "[]")
+  ## Search sections[].mixes[] and retired[]
+  secs = hj.get "sections"
+  if secs.is_array
+    for sec in secs.items
+      mixes = sec.get "mixes"
+      if mixes.is_array
+        for mx in mixes.items
+          if (mx.s "id") == mix_id
+            title = mx.s "title"
+            songs = mx.get "songs"
+            mut ents: Array[String] = []
+            if songs.is_array
+              for sg in songs.items
+                mut frag = ""
+                if sg.has "fragment"
+                  fv = sg.get "fragment"
+                  if not fv.is_null
+                    frag = fv.to_str
+                ents.push (_entry_json_str (sg.s "kind") (sg.s "path") (sg.s "entry") frag)
+            return (true, title, json.arr ents)
+  ret = hj.get "retired"
+  if ret.is_array
+    for mx in ret.items
+      if (mx.s "id") == mix_id
+        title = mx.s "title"
+        songs = mx.get "songs"
+        mut ents: Array[String] = []
+        if songs.is_array
+          for sg in songs.items
+            mut frag = ""
+            if sg.has "fragment"
+              fv = sg.get "fragment"
+              if not fv.is_null
+                frag = fv.to_str
+            ents.push (_entry_json_str (sg.s "kind") (sg.s "path") (sg.s "entry") frag)
+        return (true, title, json.arr ents)
+  (false, "", "[]")
+
+pub def _build_playlist_covers_json -> String
+  base = cover_art.cover_cache_base
+  tiles_dir = "${base}/playlist-tiles"
+  tj_path = "${tiles_dir}/tiles.json"
+  if not (fs.path_exists tj_path)
+    return "{\"playlists\":[]}"
+  sig = "${tj_path}:${(fs.read_text tj_path ?? "").length}"
+  if not G_TILES_JSON_CACHE.is_empty and G_TILES_JSON_SIG == sig
+    return G_TILES_JSON_CACHE
+  raw = (fs.read_text tj_path) ?? ""
+  if raw.is_empty
+    return "{\"playlists\":[]}"
+  by_i = raw.index_of "\"by_id\""
+  if by_i < 0
+    return "{\"playlists\":[]}"
+  ## Parse each `"<pid>":{...}` in by_id directly so u64 prints keep full 64-bit precision!
+  mut pl_items: Array[String] = []
+  mut pos = by_i + 7
+  n = raw.length
+  while pos < n
+    mut found_pid = false
+    mut pid: i64 = 0
+    while pos < n
+      if (str_byte_at raw pos) == 34
+        q_start = pos + 1
+        mut q_end = q_start
+        mut all_dig = true
+        if q_end < n and (str_byte_at raw q_end) == 45
+          q_end += 1
+        mut dig_cnt: i64 = 0
+        while q_end < n and (str_byte_at raw q_end) != 34
+          cb = str_byte_at raw q_end
+          if cb >= 48 and cb <= 57
+            dig_cnt += 1
+          else
+            all_dig = false
+          q_end += 1
+        if all_dig and dig_cnt > 0 and q_end + 1 < n
+          mut k = q_end + 1
+          while k < n and ((str_byte_at raw k) == 32 or (str_byte_at raw k) == 9 or (str_byte_at raw k) == 10 or (str_byte_at raw k) == 13)
+            k += 1
+          if k < n and (str_byte_at raw k) == 58
+            k += 1
+            while k < n and ((str_byte_at raw k) == 32 or (str_byte_at raw k) == 9 or (str_byte_at raw k) == 10 or (str_byte_at raw k) == 13)
+              k += 1
+            if k < n and (str_byte_at raw k) == 123
+              pid = (string.try_parse_i64 raw[q_start:q_end]) ?? -999999
+              pos = k + 1
+              found_pid = (pid != -999999)
+              break
+        pos = q_end + 1
+      else
+        pos += 1
+    if not found_pid
+      break
+    ## Find end of this object `{...}`
+    obj_start = pos - 1
+    mut depth: i64 = 1
+    mut scan = pos
+    mut in_str = false
+    mut esc = false
+    while scan < n and depth > 0
+      b = str_byte_at raw scan
+      if in_str
+        if esc
+          esc = false
+        elif b == 92
+          esc = true
+        elif b == 34
+          in_str = false
+      else
+        if b == 34
+          in_str = true
+        elif b == 123
+          depth += 1
+        elif b == 125
+          depth -= 1
+      scan += 1
+    obj_str = raw[obj_start:scan]
+    ## Extract prints array directly from text (exact u64)
+    mut prints_hex: Array[String] = []
+    pi = obj_str.index_of "\"prints\""
+    if pi >= 0
+      p_sub = obj_str[pi:]
+      lb = p_sub.index_of "["
+      rb = p_sub.index_of "]"
+      if lb >= 0 and rb > lb
+        p_inner = p_sub[(lb + 1):rb]
+        for tok in (p_inner.split ",")
+          tt = tok.trim
+          if not tt.is_empty
+            uval = _parse_u64_dec tt
+            prints_hex.push (cover_art.hex16_u64 uval)
+    ## Extract covers array via json.parse on this small entry object
+    ej = json.parse obj_str
+    cov_arr = ej.get "covers"
+    mut cov_items: Array[String] = []
+    if cov_arr.is_array
+      cov_list = cov_arr.items
+      mut ci: i64 = 0
+      while ci < cov_list.length and ci < prints_hex.length
+        cpath = cov_list[ci].to_str
+        chex = prints_hex[ci]
+        if fs.path_exists "${tiles_dir}/${chex}"
+          cov_items.push (json.obj [
+            json.kv "kind" "local",
+            json.kv "path" cpath,
+            json.kv "image" chex
+          ])
+        ci += 1
+    pl_items.push (json.obj [
+      json.kv_int "id" pid,
+      "\"covers\":${json.arr cov_items}",
+      json.kv_bool "pending" false
+    ])
+    pos = scan
+  res = json.obj ["\"playlists\":${json.arr pl_items}"]
+  G_TILES_JSON_CACHE = res
+  G_TILES_JSON_SIG = sig
+  res
+
+pub def _handle_playlists_list sess:ServerSession -> HttpResponse
+  if not (sqlite.is_open sess.store.db)
+    return http.http_json 200 "{\"historyCount\":0,\"playlists\":[]}"
+  mut hist_cnt: i64 = 0
+  hr = sqlite.query sess.store.db "SELECT COUNT(*) FROM plays;"
+  if hr.length > 0 and hr[0].length > 0
+    hist_cnt = hr[0][0].to_i64 ?? 0
+  rows = sqlite.query sess.store.db "SELECT p.id, p.name, (SELECT COUNT(*) FROM playlist_entries e WHERE e.playlist_id = p.id) FROM playlists p ORDER BY p.position, p.id;"
+  mut pj: Array[String] = []
+  for r in rows
+    if r.length >= 3
+      pid = r[0].to_i64 ?? 0
+      pname = r[1]
+      cnt = r[2].to_i64 ?? 0
+      pj.push (json.obj [
+        json.kv_int "id" pid,
+        json.kv "name" pname,
+        json.kv_int "entryCount" cnt
+      ])
+  http.http_json 200 (json.obj [
+    json.kv_int "historyCount" hist_cnt,
+    "\"playlists\":${json.arr pj}"
+  ])
+
+pub def _handle_playlist_create inout sess:ServerSession body:String -> HttpResponse
+  j = json.parse body
+  nm = (j.s "name").trim
+  if nm.is_empty
+    return http.http_json 400 (json.obj [json.kv_bool "ok" false, json.kv "error" "playlist name is required"])
+  if not (sqlite.is_open sess.store.db)
+    return http.http_json 500 (json.obj [json.kv_bool "ok" false, json.kv "error" "database unavailable"])
+  esc = _sql_esc nm
+  _ = sqlite.exec sess.store.db "INSERT INTO playlists (name, position) VALUES ('$esc', (SELECT COALESCE(MAX(position), 0) + 1 FROM playlists));"
+  rows = sqlite.query sess.store.db "SELECT id FROM playlists WHERE name = '$esc' LIMIT 1;"
+  if rows.is_empty or rows[0].is_empty
+    return http.http_json 400 (json.obj [json.kv_bool "ok" false, json.kv "error" "could not create playlist"])
+  pid = rows[0][0].to_i64 ?? 0
+  ents = j.get "entries"
+  if ents.is_array
+    mut i: i64 = 0
+    for it in ents.items
+      ek = _sql_esc (it.s "kind")
+      ep = _sql_esc (it.s "path")
+      ee = _sql_esc (it.s "entry")
+      mut frag_sql = "NULL"
+      if it.has "fragment"
+        fv = it.get "fragment"
+        if not fv.is_null and not fv.to_str.is_empty
+          frag_sql = "'${_sql_esc fv.to_str}'"
+      _ = sqlite.exec sess.store.db "INSERT INTO playlist_entries (playlist_id, position, kind, path, entry, fragment) VALUES ($pid, $i, '$ek', '$ep', '$ee', $frag_sql);"
+      i += 1
+  http.http_json 201 (json.obj [json.kv_int "id" pid, json.kv "name" nm])
+
+pub def _handle_playlist_by_id inout sess:ServerSession method:String rest:String body:String -> HttpResponse
+  ## rest is after "/api/playlists/", e.g. "5", "0", "-9000", "5/entries", "5/rename", "5/move", "5/duplicate", "5/prune-missing"
+  slash = rest.index_of "/"
+  id_s = if slash >= 0 then rest[0:slash] else rest
+  sub = if slash >= 0 then rest[(slash + 1):] else ""
+  pid = (string.try_parse_i64 id_s) ?? -999999999
+  if pid == -999999999
+    return http.http_json 400 (json.obj [json.kv_bool "ok" false, json.kv "error" "invalid playlist id"])
+
+  if sub.is_empty and method == "GET"
+    if pid == 0
+      mut ej: Array[String] = []
+      if sqlite.is_open sess.store.db
+        rows = sqlite.query sess.store.db "SELECT kind, path, COALESCE(entry, ''), COALESCE(fragment, '') FROM stars ORDER BY starred_at DESC;"
+        for r in rows
+          if r.length >= 4
+            rk = if r[0].is_empty or r[0] == "file" then "local" else r[0]
+            ej.push (_entry_json_str rk r[1] r[2] r[3])
+      return http.http_json 200 (json.obj [json.kv_int "id" 0, "\"entries\":${json.arr ej}"])
+    elif pid == -9000
+      mut ej: Array[String] = []
+      if sqlite.is_open sess.store.db
+        rows = sqlite.query sess.store.db "SELECT kind, path, COALESCE(entry, ''), COALESCE(fragment, '') FROM plays ORDER BY played_at DESC LIMIT 500;"
+        for r in rows
+          if r.length >= 4
+            rk = if r[0].is_empty or r[0] == "file" then "local" else r[0]
+            ej.push (_entry_json_str rk r[1] r[2] r[3])
+      return http.http_json 200 (json.obj [json.kv_int "id" -9000, "\"entries\":${json.arr ej}"])
+    elif pid < 0
+      mix_id = _mix_from_playlist_id pid
+      if not mix_id.is_empty
+        (found, _, ents_json) = _find_mix_in_home sess.store mix_id
+        if found
+          return http.http_json 200 (json.obj [json.kv_int "id" pid, "\"entries\":${ents_json}"])
+      return http.http_json 200 (json.obj [json.kv_int "id" pid, "\"entries\":[]"])
+    else
+      mut ej: Array[String] = []
+      if sqlite.is_open sess.store.db
+        rows = sqlite.query sess.store.db "SELECT kind, path, COALESCE(entry, ''), COALESCE(fragment, '') FROM playlist_entries WHERE playlist_id = $pid ORDER BY position, id;"
+        for r in rows
+          if r.length >= 4
+            rk = if r[0].is_empty or r[0] == "file" then "local" else r[0]
+            ej.push (_entry_json_str rk r[1] r[2] r[3])
+      return http.http_json 200 (json.obj [json.kv_int "id" pid, "\"entries\":${json.arr ej}"])
+  elif sub.is_empty and method == "DELETE"
+    if pid <= 0
+      return http.http_json 400 (json.obj [json.kv_bool "ok" false, json.kv "error" "cannot delete built-in playlist"])
+    if sqlite.is_open sess.store.db
+      _ = sqlite.exec sess.store.db "DELETE FROM playlist_entries WHERE playlist_id = $pid;"
+      _ = sqlite.exec sess.store.db "DELETE FROM playlists WHERE id = $pid;"
+    return http.http_json 200 (json.obj [json.kv_bool "ok" true])
+  elif sub == "rename" and method == "POST"
+    j = json.parse body
+    nm = (j.s "name").trim
+    if nm.is_empty or pid <= 0
+      return http.http_json 400 (json.obj [json.kv_bool "ok" false, json.kv "error" "invalid rename"])
+    if sqlite.is_open sess.store.db
+      esc = _sql_esc nm
+      _ = sqlite.exec sess.store.db "UPDATE playlists SET name = '$esc' WHERE id = $pid;"
+    return http.http_json 200 (json.obj [json.kv_int "id" pid, json.kv "name" nm])
+  elif sub == "entries" and (method == "POST" or method == "PUT")
+    if pid <= 0
+      return http.http_json 400 (json.obj [json.kv_bool "ok" false, json.kv "error" "Favorites are managed through /api/stars"])
+    j = json.parse body
+    ents = j.get "entries"
+    if not ents.is_array
+      return http.http_json 400 (json.obj [json.kv_bool "ok" false, json.kv "error" "entries array required"])
+    ent_items = ents.items
+    if sqlite.is_open sess.store.db
+      mut base_pos: i64 = 0
+      if method == "PUT"
+        _ = sqlite.exec sess.store.db "DELETE FROM playlist_entries WHERE playlist_id = $pid;"
+      else
+        mr = sqlite.query sess.store.db "SELECT COALESCE(MAX(position), -1) + 1 FROM playlist_entries WHERE playlist_id = $pid;"
+        if mr.length > 0 and mr[0].length > 0
+          base_pos = mr[0][0].to_i64 ?? 0
+      mut i: i64 = 0
+      for it in ent_items
+        ek = _sql_esc (it.s "kind")
+        ep = _sql_esc (it.s "path")
+        ee = _sql_esc (it.s "entry")
+        mut frag_sql = "NULL"
+        if it.has "fragment"
+          fv = it.get "fragment"
+          if not fv.is_null and not fv.to_str.is_empty
+            frag_sql = "'${_sql_esc fv.to_str}'"
+        pos_i = base_pos + i
+        _ = sqlite.exec sess.store.db "INSERT INTO playlist_entries (playlist_id, position, kind, path, entry, fragment) VALUES ($pid, $pos_i, '$ek', '$ep', '$ee', $frag_sql);"
+        i += 1
+    return http.http_json 200 (json.obj [json.kv_bool "ok" true, json.kv_int "id" pid, json.kv_int "added" ent_items.length])
+  elif sub == "move" and method == "POST"
+    return http.http_json 200 (json.obj [json.kv_bool "ok" true])
+  elif sub == "prune-missing" and method == "POST"
+    return http.http_json 200 (json.obj [json.kv_bool "ok" true, json.kv_int "removed" 0])
+  http.http_json 404 (json.obj [json.kv_bool "ok" false, json.kv "error" "not_found"])
+
+## ── Stars (/api/stars) ───────────────────────────────────────────────────────
+
+pub def _handle_stars inout sess:ServerSession method:String body:String -> HttpResponse
+  if method == "GET"
+    mut ej: Array[String] = []
+    if sqlite.is_open sess.store.db
+      rows = sqlite.query sess.store.db "SELECT kind, path, COALESCE(entry, ''), COALESCE(fragment, '') FROM stars ORDER BY starred_at DESC;"
+      for r in rows
+        if r.length >= 4
+          rk = if r[0].is_empty or r[0] == "file" then "local" else r[0]
+          ej.push (_entry_json_str rk r[1] r[2] r[3])
+    return http.http_json 200 (json.obj ["\"entries\":${json.arr ej}"])
+  elif method == "POST"
+    j = json.parse body
+    k = j.s "kind"
+    p = j.s "path"
+    e = j.s "entry"
+    mut f = ""
+    if j.has "fragment"
+      fv = j.get "fragment"
+      if not fv.is_null
+        f = fv.to_str
+    starred = (j.get "starred").is_truthy
+    loc = _locator_for k p e f
+    if sqlite.is_open sess.store.db
+      eloc = _sql_esc loc
+      if starred
+        ek = _sql_esc k
+        ep = _sql_esc p
+        ee = _sql_esc e
+        frag_sql = if f.is_empty then "NULL" else "'${_sql_esc f}'"
+        now = prefs_store.wall_time_ms
+        _ = sqlite.exec sess.store.db "INSERT OR REPLACE INTO stars (locator, kind, path, entry, fragment, starred_at) VALUES ('$eloc', '$ek', '$ep', '$ee', $frag_sql, $now);"
+      else
+        _ = sqlite.exec sess.store.db "DELETE FROM stars WHERE locator = '$eloc' OR path = '${_sql_esc p}';"
+    return http.http_json 200 (json.obj [json.kv_bool "ok" true, json.kv_bool "starred" starred, json.kv "locator" loc])
+  http.http_json 405 (json.obj [json.kv_bool "ok" false, json.kv "error" "method not allowed"])
+
+## ── Cover Art & Thumbnails (/api/art/*) ──────────────────────────────────────
+
+pub def _resolve_cover_for_query query:String -> String
+  kind = _query_param query "kind"
+  path = _query_param query "path"
+  album = _query_param query "album"
+  entry = _query_param query "entry"
+  artist = _query_param query "artist"
+  if path.is_empty
+    return ""
+  mut lookup_path = path
+  if kind == "archive" and not entry.is_empty
+    pdir = fs.parent_dir path
+    ebase = fs.basename entry
+    lookup_path = if pdir.is_empty then ebase else "${pdir}/${ebase}"
+  (fast_p, _) = cover_art.resolve_cached_cover_fast lookup_path artist album
+  if not fast_p.is_empty and (fs.path_exists fast_p)
+    return fast_p
+  ## Also try with original archive path if archive cover wasn't found under entry name
+  if lookup_path != path
+    (fast_p2, _) = cover_art.resolve_cached_cover_fast path artist album
+    if not fast_p2.is_empty and (fs.path_exists fast_p2)
+      return fast_p2
+  ## Fallback: check local folder cover.jpg / folder.jpg without audio decoding
+  if kind != "archive"
+    p = cover_art.resolve_cover_path path artist album false
+    if not p.is_empty and (fs.path_exists p)
+      return p
+  ""
+
+pub def _handle_art_thumb query:String -> HttpResponse
+  kind = _query_param query "kind"
+  path = _query_param query "path"
+  album = _query_param query "album"
+  entry = _query_param query "entry"
+  size = _query_param query "size"
+  cache_k = "${size}|${kind}|${path}|${entry}|${album}"
+  if G_THUMB_KEY_CACHE.contains cache_k
+    cached = G_THUMB_KEY_CACHE[cache_k]
+    if cached.is_empty
+      return http.with_header (http.http_json 200 "{\"image\":null}") "Cache-Control" "no-cache"
+    return http.with_header (http.http_json 200 (json.obj [json.kv "image" cached])) "Cache-Control" "no-cache"
+  cover_p = _resolve_cover_for_query query
+  if cover_p.is_empty
+    G_THUMB_KEY_CACHE[cache_k] = ""
+    return http.with_header (http.http_json 200 "{\"image\":null}") "Cache-Control" "no-cache"
+  hex_id = cover_art.hex16_u64 (prefs_store.fnv1a64 cover_p)
+  G_THUMB_MAP[hex_id] = cover_p
+  G_THUMB_KEY_CACHE[cache_k] = hex_id
+  http.with_header (http.http_json 200 (json.obj [json.kv "image" hex_id])) "Cache-Control" "no-cache"
+
+## ── Discover / Home / History (/api/discover/*, /api/history) ────────────────
+
+pub def _handle_discover sess:ServerSession -> HttpResponse
+  _ensure_discover_counts
+  home_raw = library.load_home_json_raw sess.store
+  home_field = if home_raw.is_empty then "\"home\":null" else "\"home\":${home_raw}"
+  status_obj = json.obj [
+    json.kv_int "songs" G_DISCOVER_SONGS,
+    json.kv_int "analysed" G_DISCOVER_ANALYSED,
+    json.kv_int "files" G_DISCOVER_FILES,
+    json.kv_bool "crawling" false,
+    json.kv_int "embedded" G_DISCOVER_EMBEDDED,
+    json.kv_int "folders_left" 0,
+    json.kv "crawl_activity" "",
+    json.kv_int "crawl_at" 0,
+    json.kv "embed_activity" "",
+    json.kv_int "embed_at" 0,
+    json.kv "embedding" ""
+  ]
+  http.http_json 200 (json.obj [
+    json.kv_int "generation" 1,
+    home_field,
+    "\"status\":${status_obj}",
+    json.kv_bool "refreshing" false
+  ])
+
+pub def _handle_discover_album query:String -> HttpResponse
+  album = (_query_param query "album").trim
+  artist_q = (_query_param query "artist").trim
+  mut songs_json: Array[String] = []
+  mut total_ms: i64 = 0
+  mut year_i: i64 = 0
+  mut disp_album = album
+  mut disp_artist = artist_q
+  if not album.is_empty
+    if let Some(ddb) = _discover_db
+      ea = _sql_esc album
+      rows = sqlite.query ddb "SELECT kind, path, entry, COALESCE(fragment, ''), title, artist, album, album_artist, COALESCE(year, 0), genre, duration_ms, system FROM songs WHERE album = '$ea' COLLATE NOCASE ORDER BY path, entry, fragment LIMIT 500;"
+      for r in rows
+        if r.length >= 12
+          aa = r[7].trim
+          if not artist_q.is_empty and not aa.is_empty and aa.to_ascii_lower != artist_q.to_ascii_lower and r[5].trim.to_ascii_lower != artist_q.to_ascii_lower
+            continue
+          if songs_json.is_empty
+            if not r[6].is_empty
+              disp_album = r[6]
+            if disp_artist.is_empty
+              disp_artist = if not aa.is_empty then aa else r[5]
+          ry = r[8].to_i64 ?? 0
+          if year_i == 0 and ry > 0
+            year_i = ry
+          dms = r[10].to_i64 ?? 0
+          total_ms += dms
+          ent_j = _entry_json_str (if r[0].is_empty then "local" else r[0]) r[1] r[2] r[3]
+          ykv = if ry > 0 then json.kv_int "year" ry else "\"year\":null"
+          songs_json.push (json.obj [
+            "\"entry\":${ent_j}",
+            json.kv "title" r[4],
+            json.kv "artist" r[5],
+            json.kv "album" r[6],
+            json.kv "albumArtist" r[7],
+            ykv,
+            json.kv "genre" r[9],
+            json.kv_int "durationMs" dms,
+            json.kv "system" r[11]
+          ])
+  ykv_top = if year_i > 0 then json.kv_int "year" year_i else "\"year\":null"
+  http.http_json 200 (json.obj [
+    json.kv "album" disp_album,
+    json.kv "artist" disp_artist,
+    json.kv "albumArtist" artist_q,
+    ykv_top,
+    json.kv_int "lengthMs" total_ms,
+    "\"songs\":${json.arr songs_json}"
+  ])
+
+pub def _handle_history inout sess:ServerSession method:String body:String -> HttpResponse
+  if method == "DELETE"
+    if sqlite.is_open sess.store.db
+      _ = sqlite.exec sess.store.db "DELETE FROM plays;"
+    return http.http_json 200 (json.obj [json.kv_bool "ok" true])
+  elif method == "POST"
+    j = json.parse body
+    if j.is_array and (sqlite.is_open sess.store.db)
+      now = prefs_store.wall_time_ms
+      for it in j.items
+        ent = it.get "entry"
+        meta = it.get "metadata"
+        k = ent.s "kind"
+        p = ent.s "path"
+        e = ent.s "entry"
+        mut f = ""
+        if ent.has "fragment"
+          fv = ent.get "fragment"
+          if not fv.is_null
+            f = fv.to_str
+        if not p.is_empty
+          loc = _locator_for k p e f
+          eloc = _sql_esc loc
+          ek = _sql_esc k
+          ep = _sql_esc p
+          ee = _sql_esc e
+          frag_sql = if f.is_empty then "NULL" else "'${_sql_esc f}'"
+          et = _sql_esc (meta.s "title")
+          ea = _sql_esc (meta.s "artist")
+          ealb = _sql_esc (meta.s "album")
+          ec = _sql_esc (meta.s "codec")
+          fin = if (it.get "finished").is_truthy then 1 else 0
+          _ = sqlite.exec sess.store.db "INSERT INTO plays (locator, kind, path, entry, fragment, played_at, listened_ms, length_ms, finished, title, artist, album, codec) VALUES ('$eloc', '$ek', '$ep', '$ee', $frag_sql, $now, 0, 0, $fin, '$et', '$ea', '$ealb', '$ec');"
+    return http.http_json 200 (json.obj [json.kv_bool "ok" true])
+  http.http_json 405 (json.obj [json.kv_bool "ok" false, json.kv "error" "method not allowed"])
+
+## ── Columns & Settings (/api/columns, /api/settings/*) ───────────────────────
+
+pub def _handle_columns inout sess:ServerSession method:String body:String -> HttpResponse
+  if method == "GET"
+    layout = prefs_store.load_pref sess.store "preferences" "playlist-column-layout" ?? ""
+    return http.http_json 200 (json.obj [json.kv "layout" layout])
+  elif method == "POST"
+    j = json.parse body
+    layout = j.s "layout"
+    _ = prefs_store.save_pref sess.store "preferences" "playlist-column-layout" layout
+    return http.http_json 200 (json.obj [json.kv_bool "ok" true])
+  http.http_json 405 (json.obj [json.kv_bool "ok" false, json.kv "error" "method not allowed"])
+
+pub def _handle_settings_midi inout sess:ServerSession method:String body:String -> HttpResponse
+  if method == "POST"
+    j = json.parse body
+    eng = (j.s "engine").trim
+    if eng.is_empty
+      return http.http_json 400 (json.obj [json.kv_bool "ok" false, json.kv "error" "an engine value is required"])
+    _ = prefs_store.save_pref sess.store "preferences" "midi-engine" eng
+    return http.http_json 200 (json.obj [json.kv "engine" eng])
+  cur = (prefs_store.load_pref sess.store "preferences" "midi-engine" ?? "rustysynth").trim
+  eng = if cur.is_empty then "rustysynth" else cur
+  opts = json.arr [
+    json.obj [json.kv "value" "rustysynth", json.kv "label" "RustySynth (SF2)"],
+    json.obj [json.kv "value" "opl3windows", json.kv "label" "OPL3Windows (Nuked OPL3)"],
+    json.obj [json.kv "value" "sc55", json.kv "label" "Nuked SC-55"],
+    json.obj [json.kv "value" "mt32", json.kv "label" "Munt (MT-32 / CM-32L)"]
+  ]
+  http.http_json 200 (json.obj [json.kv "engine" eng, "\"options\":${opts}"])
+
+pub def _handle_settings_looping inout sess:ServerSession method:String body:String -> HttpResponse
+  if method == "POST"
+    j = json.parse body
+    pol = (j.s "policy").trim
+    if pol.is_empty
+      return http.http_json 400 (json.obj [json.kv_bool "ok" false, json.kv "error" "a policy value is required"])
+    _ = prefs_store.save_pref sess.store "preferences" "loop-policy" pol
+    return http.http_json 200 (json.obj [json.kv "policy" pol])
+  cur = (prefs_store.load_pref sess.store "preferences" "loop-policy" ?? "twice").trim
+  pol = if cur.is_empty then "twice" else cur
+  opts = json.arr [
+    json.obj [json.kv "value" "once", json.kv "label" "Play once"],
+    json.obj [json.kv "value" "twice", json.kv "label" "Loop twice"],
+    json.obj [json.kv "value" "2min", json.kv "label" "Play for 2 minutes"],
+    json.obj [json.kv "value" "3min", json.kv "label" "Play for 3 minutes"],
+    json.obj [json.kv "value" "5min", json.kv "label" "Play for 5 minutes"]
+  ]
+  http.http_json 200 (json.obj [json.kv "policy" pol, "\"options\":${opts}"])
+
+pub def _handle_settings_leveling inout sess:ServerSession method:String body:String -> HttpResponse
+  if method == "POST"
+    j = json.parse body
+    en = (j.get "enabled").is_truthy
+    _ = prefs_store.save_pref sess.store "preferences" "volume-leveling" (if en then "1" else "0")
+    return http.http_json 200 (json.obj [json.kv_bool "enabled" en])
+  cur = (prefs_store.load_pref sess.store "preferences" "volume-leveling" ?? "0").trim
+  en = cur == "1" or cur == "true"
+  http.http_json 200 (json.obj [json.kv_bool "enabled" en])
+
+## ── Radio Web API (/api/radio*) ──────────────────────────────────────────────
+
+pub def _radio_entries_json sess:ServerSession seed:i64 limit:i64 -> String
+  bl = prefs_store.load_blacklist_rows sess.store
+  picked = prefs_store.radio_shuffle_tracks sess.st.tracks bl seed limit
+  root = sess.store.music_dir
+  mut out: Array[String] = []
+  for t in picked
+    rel = _relative_from root t.path
+    out.push (json.obj [
+      json.kv "kind" "local",
+      json.kv "path" t.path,
+      json.kv "entry" "",
+      "\"fragment\":null",
+      json.kv "relative" rel
+    ])
+  json.arr out
+
+pub def _handle_radio_web inout sess:ServerSession path:String query:String body:String -> HttpResponse
+  ## Preserve legacy query format (`?seed=...&limit=...` or `?reshuffle=1`) if called by tools/tests
+  if path == "/api/radio" and ((_has_query_param query "seed") or (_has_query_param query "reshuffle") or (_has_query_param query "limit"))
+    return handle_radio_api sess query
+  if sess.radio_seed == 0
+    saved = prefs_store.load_pref sess.store "radio" "seed" ?? ""
+    sess.radio_seed = (string.try_parse_i64 saved.trim) ?? (_next_radio_seed 1337)
+  if path == "/api/radio/enabled"
+    j = json.parse body
+    en = (j.get "enabled").is_truthy
+    _ = prefs_store.save_pref sess.store "preferences" "radio-enabled" (if en then "true" else "false")
+    ents = if en then _radio_entries_json sess sess.radio_seed 25 else "[]"
+    return http.http_json 200 (json.obj [
+      json.kv_bool "enabled" en,
+      json.kv "root" sess.store.music_dir,
+      json.kv_int "seed" sess.radio_seed,
+      "\"entries\":${ents}"
+    ])
+  elif path == "/api/radio/reshuffle"
+    sess.radio_seed = _next_radio_seed sess.radio_seed
+    _ = prefs_store.save_pref sess.store "radio" "seed" "${sess.radio_seed}"
+    ents = _radio_entries_json sess sess.radio_seed 25
+    return http.http_json 200 (json.obj [
+      json.kv_bool "enabled" true,
+      json.kv "root" sess.store.music_dir,
+      json.kv_int "seed" sess.radio_seed,
+      "\"entries\":${ents}"
+    ])
+  elif path == "/api/radio/advance"
+    sess.radio_seed = _next_radio_seed sess.radio_seed
+    ents = _radio_entries_json sess sess.radio_seed 15
+    return http.http_json 200 (json.obj [
+      "\"entries\":${ents}",
+      json.kv_bool "exhausted" false
+    ])
+  en_s = (prefs_store.load_pref sess.store "preferences" "radio-enabled" ?? "false").trim
+  en = en_s == "true" or en_s == "1"
+  ents = if en then _radio_entries_json sess sess.radio_seed 25 else "[]"
+  http.http_json 200 (json.obj [
+    json.kv_bool "enabled" en,
+    json.kv "root" sess.store.music_dir,
+    json.kv_int "seed" sess.radio_seed,
+    "\"entries\":${ents}"
+  ])
+
+## ── Main API Router ──────────────────────────────────────────────────────────
+
+pub def _handle_api inout sess:ServerSession method:String path:String query:String body:String -> HttpResponse
   if path == "/api/health"
     return http.http_json 200 (json.obj [
+      json.kv_bool "ok" true,
       json.kv "status" "ok",
       json.kv "app" "kog-server",
       json.kv "version" "0.11.4",
-      json.kv "ui" "benui-html",
       json.kv "db" sess.store.db_path
     ])
+  elif path == "/api/version"
+    return http.http_json 200 (json.obj [
+      json.kv "name" "kog",
+      json.kv "version" "0.11.4",
+      json.kv_int "api" 1
+    ])
+  elif path == "/api/codecs"
+    codecs = json.arr [
+      json.obj [json.kv "id" "aac", json.kv "contentType" "audio/aac"],
+      json.obj [json.kv "id" "opus", json.kv "contentType" "audio/ogg; codecs=opus"],
+      json.obj [json.kv "id" "flac", json.kv "contentType" "audio/flac"]
+    ]
+    return http.http_json 200 (json.obj ["\"codecs\":${codecs}"])
+  elif path == "/api/config"
+    return http.http_json 200 (json.obj [
+      json.kv_bool "enabled" true,
+      json.kv "address" "0.0.0.0",
+      json.kv_int "port" 8425,
+      json.kv "auth" "none",
+      json.kv "defaultCodec" "aac",
+      json.kv "tls" "off"
+    ])
+  elif path == "/api/devices"
+    return http.http_json 200 "{\"devices\":[]}"
+  elif path == "/api/devices/block"
+    return http.http_json 200 "{\"ok\":true}"
+  elif path.starts_with "/api/state/"
+    return _handle_state sess method path body
+  elif path == "/api/library"
+    return _handle_library_browse sess query
+  elif path == "/api/library/collect"
+    return _handle_library_collect sess query
+  elif path == "/api/library/search"
+    return _handle_library_search sess query
+  elif path == "/api/library/search/more"
+    return _handle_library_search_more query
+  elif path == "/api/library/search/pause"
+    j = json.parse body
+    G_SEARCH_PAUSED = (j.get "paused").is_truthy
+    return http.http_json 200 (json.obj [json.kv_bool "ok" true, json.kv_bool "paused" G_SEARCH_PAUSED])
+  elif path == "/api/library/search/cancel"
+    return http.http_json 200 (json.obj [json.kv_bool "ok" true])
+  elif path == "/api/metadata"
+    return _handle_metadata sess method query body
+  elif path == "/api/expand"
+    return _handle_expand sess body
+  elif path == "/api/playlists"
+    if method == "POST"
+      return _handle_playlist_create sess body
+    return _handle_playlists_list sess
+  elif path == "/api/playlists/covers"
+    return http.http_json 200 _build_playlist_covers_json
+  elif path.starts_with "/api/playlists/"
+    return _handle_playlist_by_id sess method path[15:] body
+  elif path == "/api/stars"
+    return _handle_stars sess method body
+  elif path == "/api/art/changes"
+    return http.with_header (http.http_json 200 "{\"revision\":0}") "Cache-Control" "no-store"
+  elif path == "/api/art/thumb"
+    return _handle_art_thumb query
+  elif path == "/api/art/reject"
+    return http.http_json 200 "{\"ok\":true}"
+  elif path == "/api/discover"
+    return _handle_discover sess
+  elif path == "/api/discover/refresh"
+    return http.http_json 200 "{\"ok\":true}"
+  elif path == "/api/discover/mix"
+    mid = _query_param query "id"
+    (_, mtitle, ments) = _find_mix_in_home sess.store mid
+    return http.http_json 200 (json.obj [json.kv "title" mtitle, "\"entries\":${ments}"])
+  elif path == "/api/discover/album"
+    return _handle_discover_album query
+  elif path == "/api/history"
+    return _handle_history sess method body
+  elif path == "/api/columns"
+    return _handle_columns sess method body
+  elif path == "/api/settings/midi"
+    return _handle_settings_midi sess method body
+  elif path == "/api/settings/looping"
+    return _handle_settings_looping sess method body
+  elif path == "/api/settings/leveling"
+    return _handle_settings_leveling sess method body
+  elif path == "/api/radio" or path.starts_with "/api/radio/"
+    return _handle_radio_web sess path query body
+  elif path == "/api/levels"
+    mut hdrs: Array[HttpHeader] = []
+    hdrs.push (HttpHeader { name: "Cache-Control", value: "no-store" })
+    hdrs.push (HttpHeader { name: "x-kog-complete", value: "1" })
+    return http.response_with_headers 200 "application/octet-stream" hdrs ""
+  elif path == "/api/mml"
+    return http.with_header (http.http_json 200 (json.obj [json.kv "status" "unavailable"])) "Cache-Control" "no-store"
+  elif path == "/api/inspection"
+    return http.http_json 200 (json.obj [
+      json.kv "status" "unavailable",
+      json.kv "detail" "Channel inspection is unavailable for this stream."
+    ])
+  ## Legacy / auxiliary endpoints
   elif path == "/api/action"
     mut act = ""
     if not body.trim.is_empty
@@ -339,50 +1744,11 @@ def _handle_api inout sess:ServerSession path:String query:String body:String ->
       json.kv "streamUrl" "/api/stream/${sess.st.selected_track_idx}",
       json.kv "html" html
     ])
-  elif path == "/api/playlists"
-    pls = library.load_playlists sess.store
-    mut pj: Array[String] = []
-    for p in pls
-      pj.push (json.obj [
-        json.kv_int "id" p.id,
-        json.kv "key" p.key,
-        json.kv "name" p.name,
-        json.kv_int "count" p.count,
-        json.kv "kind" p.kind
-      ])
-    return http.http_json 200 (json.arr pj)
-  elif path == "/api/radio"
-    return handle_radio_api sess query
-  elif path == "/api/library" or path == "/api/tracks"
+  elif path == "/api/tracks"
     trs = sess.st.tracks
     return http.http_json 200 (json.obj [
       json.kv "musicDir" sess.store.music_dir,
       "\"tracks\":${_tracks_json trs}"
-    ])
-  elif path == "/api/discover"
-    trs = sess.st.tracks
-    albs = library.group_albums trs
-    mut aj: Array[String] = []
-    mut ai: i64 = 0
-    while ai < albs.length and ai < 24
-      ag = albs[ai]
-      aj.push (json.obj [
-        json.kv "title" ag.title,
-        json.kv "subtitle" ag.subtitle,
-        json.kv "codec" ag.codec,
-        json.kv_int "count" ag.count,
-        json.kv "coverUrl" "/api/cover/${app_state._url_safe_seed ag.seed}.svg"
-      ])
-      ai += 1
-    mixes = [
-      json.obj [json.kv "id" "nes", json.kv "title" "8-Bit NES & GB", json.kv "subtitle" "2A03 · DMG"],
-      json.obj [json.kv "id" "genesis", json.kv "title" "16-Bit FM Genesis", json.kv "subtitle" "YM2612 · SN76489"],
-      json.obj [json.kv "id" "snes", json.kv "title" "SNES SPC700", json.kv "subtitle" "BRR Echo · Mitsuda"],
-      json.obj [json.kv "id" "c64", json.kv "title" "C64 SID & Demo", json.kv "subtitle" "6581 · Hubbard"]
-    ]
-    return http.http_json 200 (json.obj [
-      "\"mixes\":${json.arr mixes}",
-      "\"albums\":${json.arr aj}"
     ])
   elif path == "/api/stream/meta"
     t = _active_track sess.st 0
@@ -410,16 +1776,6 @@ def _handle_api inout sess:ServerSession path:String query:String body:String ->
       json.kv "preset" sess.st.ps.eq_preset,
       "\"bands\":${json.arr bj}"
     ])
-  elif path == "/api/mml"
-    t = _active_track sess.st 0
-    mut mlines: Array[String] = []
-    for ln in (player.mml_lines t)
-      mlines.push (json.quote ln)
-    return http.http_json 200 (json.obj [
-      json.kv "title" t.title,
-      json.kv "codec" t.codec,
-      "\"lines\":${json.arr mlines}"
-    ])
   elif path == "/api/albums"
     albs = library.group_albums sess.st.tracks
     mut aj: Array[String] = []
@@ -432,27 +1788,28 @@ def _handle_api inout sess:ServerSession path:String query:String body:String ->
         json.kv "coverUrl" "/api/cover/${app_state._url_safe_seed ag.seed}.svg"
       ])
     return http.http_json 200 (json.arr aj)
-  elif path == "/api/inspection"
-    return http.http_json 200 (inspection.channel_snapshot_json true)
   http.http_json 404 (json.obj [json.kv "error" "not_found", json.kv "path" path])
 
-def _read_http_request cfd:i64 -> String
-  mut raw = net.net_read cfd 32768
+## ── HTTP Request Reader & Connection Handler ─────────────────────────────────
+
+pub def _read_http_request cfd:i64 -> String
+  mut raw = net.net_read cfd 65536
   if raw.is_empty
     return ""
   mut tries: i64 = 0
-  while (raw.index_of "\r\n\r\n") < 0 and (raw.index_of "\n\n") < 0 and tries < 16
-    more = net.net_read cfd 16384
+  while (raw.index_of "\r\n\r\n") < 0 and (raw.index_of "\n\n") < 0 and tries < 32
+    more = net.net_read cfd 32768
     if more.is_empty
       break
     raw += more
     tries += 1
   req0 = http.http_parse_request raw
-  if req0.content_length > req0.body.length and req0.content_length < 1048576
+  if req0.content_length > req0.body.length and req0.content_length < 8388608
     mut rem = req0.content_length - req0.body.length
     mut b_tries: i64 = 0
-    while rem > 0 and b_tries < 32
-      more = net.net_read cfd rem
+    while rem > 0 and b_tries < 512
+      want = if rem > 65536 then 65536 else rem
+      more = net.net_read cfd want
       if more.is_empty
         break
       raw += more
@@ -460,7 +1817,7 @@ def _read_http_request cfd:i64 -> String
       b_tries += 1
   raw
 
-def _header_value raw_req:String want_lower:String -> String
+pub def _header_value raw_req:String want_lower:String -> String
   hdr_end = raw_req.index_of "\r\n\r\n"
   hdr_block = if hdr_end > 0 then raw_req[0:hdr_end] else raw_req
   for line in (hdr_block.split "\n")
@@ -471,33 +1828,85 @@ def _header_value raw_req:String want_lower:String -> String
         return line[(col + 1):].trim
   ""
 
-def _handle_conn inout sess:ServerSession cfd:i64 require_token:String -> ()
+pub def _serve_static_asset cfd:i64 web_dir:String req_path:String method:String accept_enc:String range_hdr:String -> bool
+  head_only = method == "HEAD"
+  mut rel = req_path
+  if rel.starts_with "/"
+    rel = rel[1:]
+  rel = url.percent_decode rel
+  if rel.is_empty
+    rel = "index.html"
+  if not (_is_safe_rel_path rel)
+    return false
+  ## Dedicated /favicon.ico handling so browsers never get a 404
+  if rel == "favicon.ico"
+    cands = [
+      "${web_dir}/favicon.ico",
+      "${web_dir}/icons/icon-192.png",
+      "${web_dir}/icons/kog.svg"
+    ]
+    for cp in cands
+      if fs.path_exists cp and not (fs_is_dir cp)
+        ct = if cp.ends_with ".svg" then "image/svg+xml" else "image/png"
+        return _send_file_http cfd cp ct "Cache-Control: public, max-age=86400\r\n" head_only range_hdr
+    return false
+
+  full = "${web_dir}/${rel}"
+  if not (fs.path_exists full) or (fs_is_dir full)
+    ## SPA fallback for client-side routes without a file extension
+    base = fs.basename rel
+    if not (base.contains ".")
+      idx_p = "${web_dir}/index.html"
+      if fs.path_exists idx_p and not (fs_is_dir idx_p)
+        return _send_file_http cfd idx_p "text/html; charset=utf-8" "Cache-Control: no-cache\r\n" head_only range_hdr
+    return false
+
+  ct = _mime_for_path rel
+  cc = if rel == "index.html" or rel == "manifest.webmanifest" then "no-cache" else "public, max-age=300"
+  accepts_gz = accept_enc.to_ascii_lower.contains "gzip"
+  gz_full = "${full}.gz"
+  if accepts_gz and rel != "index.html" and rel != "kog_web.js" and range_hdr.is_empty and (fs.path_exists gz_full) and not (fs_is_dir gz_full)
+    extra = "Content-Encoding: gzip\r\nVary: Accept-Encoding\r\nCache-Control: ${cc}\r\nETag: W/\"kog-0.11.4\"\r\n"
+    return _send_file_http cfd gz_full ct extra head_only ""
+  extra = "Cache-Control: ${cc}\r\nETag: W/\"kog-0.11.4\"\r\n"
+  _send_file_http cfd full ct extra head_only range_hdr
+
+pub def _handle_conn inout sess:ServerSession cfd:i64 require_token:String web_dir:String -> ()
+  _set_sock_timeouts cfd 3 15
   raw = _read_http_request cfd
   if raw.is_empty
     net.net_close cfd
     return ()
   req = http.http_parse_request raw
+  method = req.method.to_ascii_upper
   mut path = req.path
-  mut query = ""
-  qsplit = path.split "?"
-  path = qsplit[0]
-  if qsplit.length >= 2
-    query = qsplit[1]
+  mut query = req.query
+  if query.is_empty and (path.contains "?")
+    qsplit = path.split "?"
+    path = qsplit[0]
+    if qsplit.length >= 2
+      query = qsplit[1]
+  head_only = method == "HEAD"
+  accept_enc = _header_value raw "accept-encoding"
+  range_hdr = _header_value raw "range"
 
-  ua = _header_value raw "user-agent"
-  dev_id = if not ua.is_empty then "dev:${prefs_store.fnv1a64 ua}" else "dev:unknown"
-  if path.starts_with "/api/" and path != "/api/health"
-    blocked = prefs_store.record_device_hit dev_id ua "local" prefs_store.wall_time_ms
-    if blocked
-      _ = net.net_write cfd (http.http_format_response (http.http_json 403 (json.obj [json.kv "error" "device_blocked"])))
-      net.net_close cfd
-      return ()
+  ## CORS / preflight
+  if method == "OPTIONS"
+    mut oh: Array[HttpHeader] = []
+    oh.push (HttpHeader { name: "Allow", value: "GET, POST, PUT, DELETE, HEAD, OPTIONS" })
+    oresp = http.response_with_headers 204 "" oh ""
+    _ = net.net_write cfd (http.http_format_response oresp)
+    net.net_close cfd
+    return ()
+
+  ## Auth check for /api/* (open: /api/health, /api/version)
+  if path.starts_with "/api/" and path != "/api/health" and path != "/api/version"
     if not require_token.is_empty
       auth_hdr = _header_value raw "authorization"
       q_tok = _query_param query "token"
       ok_tok = (auth_hdr == "Bearer ${require_token}") or (q_tok == require_token)
       if not ok_tok
-        _ = net.net_write cfd (http.http_format_response (http.http_json 401 (json.obj [json.kv "error" "unauthorized"])))
+        _ = net.net_write cfd (http.http_format_response (http.http_json 401 (json.obj [json.kv_bool "ok" false, json.kv "error" "unauthorized"])))
         net.net_close cfd
         return ()
 
@@ -507,33 +1916,114 @@ def _handle_conn inout sess:ServerSession cfd:i64 require_token:String -> ()
     net.net_close cfd
     return ()
 
+  ## Binary / streaming API routes (bypass String body serialization)
+  if path.starts_with "/api/playlist-covers/"
+    img = path[21:]
+    if _is_hex16 img
+      tp = "${cover_art.cover_cache_base}/playlist-tiles/${img}"
+      if fs.path_exists tp and not (fs_is_dir tp)
+        ct = _sniff_image_mime tp
+        _ = _send_file_http cfd tp ct "Cache-Control: private, max-age=31536000, immutable\r\n" head_only range_hdr
+        net.net_close cfd
+        return ()
+    _ = net.net_write cfd (http.http_format_response (http.http_text 404 "Not Found"))
+    net.net_close cfd
+    return ()
+  elif path.starts_with "/api/art/thumbs/"
+    img = path[16:]
+    if _is_hex16 img
+      mut fp = ""
+      if G_THUMB_MAP.contains img
+        fp = G_THUMB_MAP[img]
+      if fp.is_empty or not (fs.path_exists fp)
+        cand = "${cover_art.cover_cache_base}/cover-thumbs/${img}"
+        if fs.path_exists cand and not (fs_is_dir cand)
+          fp = cand
+      if not fp.is_empty and (fs.path_exists fp) and not (fs_is_dir fp)
+        ct = _sniff_image_mime fp
+        _ = _send_file_http cfd fp ct "Cache-Control: private, max-age=31536000, immutable\r\n" head_only range_hdr
+        net.net_close cfd
+        return ()
+    _ = net.net_write cfd (http.http_format_response (http.http_text 404 "Not Found"))
+    net.net_close cfd
+    return ()
+  elif path == "/api/art"
+    cp = _resolve_cover_for_query query
+    if not cp.is_empty and (fs.path_exists cp) and not (fs_is_dir cp)
+      ct = _sniff_image_mime cp
+      _ = _send_file_http cfd cp ct "Cache-Control: private, max-age=86400\r\n" head_only range_hdr
+      net.net_close cfd
+      return ()
+    ## Return 204 No Content when no cover art exists (artwork.rs renders cover-placeholder.svg cleanly with zero 404 errors)
+    mut empty_h: Array[HttpHeader] = []
+    _ = net.net_write cfd (http.http_format_response (http.response_with_headers 204 "" empty_h ""))
+    net.net_close cfd
+    return ()
+  elif path == "/api/media/download"
+    p = _query_param query "path"
+    resolved = _resolve_in_root sess.store.music_dir p
+    if not resolved.is_empty and (fs.path_exists resolved) and not (fs_is_dir resolved)
+      bn = (fs.basename resolved).replace "\"" ""
+      extra = "Content-Disposition: attachment; filename=\"${bn}\"\r\n"
+      _ = _send_file_http cfd resolved (_mime_for_audio resolved) extra head_only range_hdr
+      net.net_close cfd
+      return ()
+    _ = net.net_write cfd (http.http_format_response (http.http_json 404 (json.obj [json.kv_bool "ok" false, json.kv "error" "file unavailable"])))
+    net.net_close cfd
+    return ()
+  elif path == "/api/stream" or (path.starts_with "/api/stream/" and path != "/api/stream/meta")
+    mut stream_p = ""
+    if path == "/api/stream"
+      qp = _query_param query "path"
+      stream_p = _resolve_in_root sess.store.music_dir qp
+    else
+      idx = path[12:].to_i64 ?? 0
+      t = _active_track sess.st idx
+      stream_p = t.path
+    if not stream_p.is_empty and (fs.path_exists stream_p) and not (fs_is_dir stream_p)
+      _ = _send_file_http cfd stream_p (_mime_for_audio stream_p) "Cache-Control: no-store\r\n" head_only range_hdr
+      net.net_close cfd
+      return ()
+    _ = net.net_write cfd (http.http_format_response (http.http_json 404 (json.obj [json.kv_bool "ok" false, json.kv "error" "stream_unavailable"])))
+    net.net_close cfd
+    return ()
+
+  ## Non-API routes -> real static kog-web frontend assets from KOG_WEB_DIR
+  if not (path.starts_with "/api/")
+    served = _serve_static_asset cfd web_dir path method accept_enc range_hdr
+    if served
+      net.net_close cfd
+      return ()
+    ## Fallback to BenUI HTML only if KOG_WEB_DIR has no index.html at all
+    if path == "/" or path == "/index.html"
+      resp_fb = http.http_html 200 (render_web_page sess.st)
+      _ = net.net_write cfd (http.http_format_response resp_fb)
+      net.net_close cfd
+      return ()
+    _ = net.net_write cfd (http.http_format_response (http.http_text 404 "Not Found"))
+    net.net_close cfd
+    return ()
+
+  ## Legacy /api/ui, /api/icon/*, /api/cover/*
   mut resp = http.http_text 404 "Not Found"
-  if path == "/" or path == "/index.html" or path == "/api/ui"
+  if path == "/api/ui"
     resp = http.http_html 200 (render_web_page sess.st)
   elif path.starts_with "/api/icon/"
     ico_p = _resolve_icon_svg path[10:]
     if not ico_p.is_empty
       svg = (fs.read_text ico_p) ?? ""
-      resp = HttpResponse { status: 200, content_type: "image/svg+xml; charset=utf-8", body: svg }
+      resp = http.response_with_headers 200 "image/svg+xml; charset=utf-8" [] svg
   elif path.starts_with "/api/cover/"
     seed = path[11:].replace ".svg" ""
-    resp = HttpResponse { status: 200, content_type: "image/svg+xml; charset=utf-8", body: _cover_svg seed }
-  elif path == "/api/stream" or (path.starts_with "/api/stream/" and path != "/api/stream/meta")
-    mut idx: i64 = 0
-    if path.starts_with "/api/stream/"
-      idx = path[12:].to_i64 ?? 0
-    t = _active_track sess.st idx
-    mut streamed = false
-    if fs.path_exists t.path
-      streamed = _send_binary_file cfd t.path (_mime_for_audio t.path)
-    if streamed
-      net.net_close cfd
-      return ()
-    resp = http.http_json 404 (json.obj [json.kv "error" "stream_unavailable"])
-  elif path.starts_with "/api/"
-    resp = _handle_api sess path query req.body
+    resp = http.response_with_headers 200 "image/svg+xml; charset=utf-8" [] (_cover_svg seed)
+  else
+    resp = _handle_api sess method path query req.body
 
-  _ = net.net_write cfd (http.http_format_response resp)
+  if head_only
+    hdr_resp = http.response_with_headers resp.status resp.content_type resp.headers ""
+    _ = net.net_write cfd (http.http_format_response hdr_resp)
+  else
+    _ = net.net_write cfd (http.http_format_response resp)
   net.net_close cfd
 
 pub def embedded_server_running -> bool
@@ -561,14 +2051,16 @@ pub def start_embedded_server store:LibraryStore -> String
     if bp > 0
       actual_port = bp
   scheme = if cfg.tls == "off" then "http" else "https"
-  url = "${scheme}://${cfg.address}:${actual_port}"
+  url_s = "${scheme}://${cfg.address}:${actual_port}"
   G_EMBED_STOP = false
   G_EMBED_RUNNING = true
   G_EMBED_LFD = lfd
-  G_EMBED_URL = url
+  G_EMBED_URL = url_s
   G_EMBED_CERT = cfg.certificate_path
   req_tok = if cfg.auth == "token" then cfg.token else ""
+  web_dir = find_web_dir
   _ = spawn fn () -> ()
+    _ignore_sigpipe
     bg_store = library.open_library
     bg_st = actions.init_app_state bg_store [] "web"
     mut bg_sess = ServerSession { store: bg_store, st: bg_st, radio_seed: 0 }
@@ -579,11 +2071,11 @@ pub def start_embedded_server store:LibraryStore -> String
       if G_EMBED_STOP
         net.net_close cfd
         break
-      _handle_conn bg_sess cfd req_tok
+      _handle_conn bg_sess cfd req_tok web_dir
     G_EMBED_RUNNING = false
   json.stringify (json.from_entries [
     ("ok", json.from_bool true),
-    ("url", json.from_str url)
+    ("url", json.from_str url_s)
   ])
 
 pub def stop_embedded_server -> String
@@ -596,7 +2088,8 @@ pub def stop_embedded_server -> String
   G_EMBED_CERT = ""
   "{\"ok\":true,\"running\":false}"
 
-def run_server listen_addr:String -> i64
+pub def run_server listen_addr:String -> i64
+  _ignore_sigpipe
   env.set_env "KOG_NO_AUDIO" "1"
   store = library.open_library
   st = actions.init_app_state store [] "web"
@@ -630,6 +2123,10 @@ def run_server listen_addr:String -> i64
     if bp > 0
       actual_port = bp
 
+  ## Warm playlist cover tiles + discover counts once at startup
+  _ = _build_playlist_covers_json
+  _ensure_discover_counts
+
   print "kog-server: listening on http://${host}:${actual_port} (web=${web_dir}, db=${store.db_path})"
 
   hold = env.get "KOG_SERVER_HOLD" ?? ""
@@ -641,6 +2138,6 @@ def run_server listen_addr:String -> i64
     cfd = (net.net_accept lfd) ?? -1
     if cfd < 0
       break
-    _handle_conn sess cfd ""
+    _handle_conn sess cfd "" web_dir
   net.net_close lfd
   0

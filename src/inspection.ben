@@ -6,12 +6,12 @@ import json
 import string
 import native_audio
 
-struct GuideChapter
-  title: String
-  markdown: String
+pub struct GuideChapter
+  pub title: String
+  pub markdown: String
 
-static mut G_MML_BARS_PER_LINE: i64 = 4
-static mut G_MML_GUIDE_JSON_CACHE: String = ""
+pub static mut G_MML_BARS_PER_LINE: i64 = 4
+pub static mut G_MML_GUIDE_JSON_CACHE: String = ""
 
 ## Enable or disable native voice capture explicitly (also auto-enabled on snapshot queries).
 pub def set_inspection_enabled enabled:bool -> ()
@@ -46,7 +46,7 @@ pub def set_mml_bars_per_line bars:i64 -> ()
 pub def mml_text -> String
   native_audio.kog_dec_mml_export_text
 
-def _hex_digit b:i64 -> i64
+pub def _hex_digit b:i64 -> i64
   if b >= 48 and b <= 57
     return b - 48
   if b >= 65 and b <= 70
@@ -55,7 +55,7 @@ def _hex_digit b:i64 -> i64
     return b - 87
   -1
 
-def _decode_file_url raw:String -> String
+pub def _decode_file_url raw:String -> String
   mut p = raw.trim
   if p.starts_with "file://"
     p = p[7:]
@@ -105,13 +105,13 @@ pub def export_mml_error path:String -> String
 
 ## ── Kog MML Guide (Ported from main:crates/kog-inspection/src/guide.rs) ──
 
-def _guide_escape text:String -> String
+pub def _guide_escape text:String -> String
   mut out = text.replace "&" "&amp;"
   out = out.replace "<" "&lt;"
   out = out.replace ">" "&gt;"
   out
 
-def _find_char_from s:String ch:String start:i64 -> i64
+pub def _find_char_from s:String ch:String start:i64 -> i64
   if start >= s.length
     return -1
   sub = s[start:]
@@ -120,7 +120,7 @@ def _find_char_from s:String ch:String start:i64 -> i64
     return -1
   start + rel
 
-def _trim_start s:String -> String
+pub def _trim_start s:String -> String
   mut i: i64 = 0
   n = s.length
   while i < n
@@ -132,7 +132,7 @@ def _trim_start s:String -> String
     return s
   s[i:]
 
-def _guide_inline text:String -> String
+pub def _guide_inline text:String -> String
   mut out = ""
   mut pos: i64 = 0
   n = text.length
@@ -173,7 +173,7 @@ def _guide_inline text:String -> String
     pos += step
   out
 
-def _guide_ordered_rest line:String -> String
+pub def _guide_ordered_rest line:String -> String
   mut d: i64 = 0
   n = line.length
   while d < n
@@ -185,7 +185,7 @@ def _guide_ordered_rest line:String -> String
     return line[(d + 2):]
   ""
 
-def _guide_is_ordered line:String -> bool
+pub def _guide_is_ordered line:String -> bool
   mut d: i64 = 0
   n = line.length
   while d < n
@@ -195,7 +195,7 @@ def _guide_is_ordered line:String -> bool
     d += 1
   d > 0 and d + 2 <= n and line[d:(d + 2)] == ". "
 
-def _guide_table_cells line:String -> Array[String]
+pub def _guide_table_cells line:String -> Array[String]
   mut inner = line.trim
   if inner.starts_with "|"
     inner = inner[1:]
@@ -208,7 +208,7 @@ def _guide_table_cells line:String -> Array[String]
     out.push ((cell.trim).replace "__KOG_PIPE__" "|")
   out
 
-def _guide_heading_level trimmed:String -> i64
+pub def _guide_heading_level trimmed:String -> i64
   if trimmed.starts_with "#### "
     return 4
   if trimmed.starts_with "### "
@@ -219,7 +219,7 @@ def _guide_heading_level trimmed:String -> i64
     return 1
   0
 
-def _guide_html markdown:String -> String
+pub def _guide_html markdown:String -> String
   lines = str_split markdown "\n"
   mut out = ""
   mut para: Array[String] = []
@@ -299,7 +299,7 @@ def _guide_html markdown:String -> String
     out += "<p>" + (_guide_inline (str_join para " ")) + "</p>\n"
   out
 
-def _guide_qt_style -> String
+pub def _guide_qt_style -> String
   rules = [
     "body { color: #dce3e8; font-size: 15px; line-height: 140%; }",
     "h1 { color: #edf4f7; font-size: 28px; font-weight: 600; margin-top: 4px; margin-bottom: 18px; }",
@@ -317,7 +317,7 @@ def _guide_qt_style -> String
   ]
   str_join rules "\n"
 
-def _guide_rich_text markdown:String -> String
+pub def _guide_rich_text markdown:String -> String
   mut body = _guide_html markdown
   body = body.replace "\n</code></pre>" "</code></pre>"
   body = body.replace "<pre>" "<table width=\"100%\" cellspacing=\"0\" cellpadding=\"14\" bgcolor=\"#0b1216\" style=\"margin-top: 4px; margin-bottom: 18px; border-color: #1f2f38; border-style: solid;\" border=\"1\"><tr><td><pre>"
@@ -340,7 +340,7 @@ pub def mml_guide_json -> String
   G_MML_GUIDE_JSON_CACHE = json.stringify (json.from_array arr)
   G_MML_GUIDE_JSON_CACHE
 
-def _mml_guide_chapters -> Array[GuideChapter]
+pub def _mml_guide_chapters -> Array[GuideChapter]
   [
     GuideChapter { title: "1. Introduction", markdown: "# 1. Introduction\n\nKog MML is a text notation for the music Kog plays. It describes MIDI files,\ntracker modules, FM synthesis, and the sound chips of game consoles and home\ncomputers in one language. Every song Kog can show in its Channel Inspector\ncan also be read as Kog MML.\n\nMML, short for Music Macro Language, is a family of notations that began on\n1980s home computers and lives on in chiptune composition tools. A line of MML\nreads like a melody: `o4 l8 c d e f g4 > c4` plays a C major scale run in\neighth notes and ends on two quarter notes, the last one an octave higher.\nKog MML keeps that style and adds what is needed to describe a recording\nexactly: tracks for every voice, bar lines, chip registers, envelopes,\ndetuning, triplets, and a timing map for songs whose tempo drifts.\n\n## What a score is\n\nKog does not read the song file to produce MML. It plays the song once more,\nsilently, with the same decoder and synth settings used for playback, and\nwatches what the sound hardware does: which voices start and stop, at which\npitch, with which instrument and parameters. The result is a *score*: every\nvoice's notes on a beat grid, and the parameters that changed while they\nplayed.\n\nThe score is then written as MML. Writing and reading are exact inverses: the\ntext Kog writes reads back into the identical score, event for event. You can\nsave the text, edit it, or compare two recordings without losing anything the\nscore holds.\n\nThe score is a careful recording, not the composer's source file. Chapter 13,\n\"How Kog records a score\", explains what is kept, what is placed on the beat,\nand what is left out.\n\n## How this guide is organised\n\n- Chapter 2 shows where to find the MML view and how to use it.\n- Chapters 3 to 5 describe the shape of a file: its headers, tracks and bars.\n- Chapters 6 to 9 cover everything that can appear on a track line: notes,\n  lengths, rests, and commands.\n- Chapters 10 to 12 cover the tables that keep the text short: macros, pitch\n  and tuning tables, and transposition for sample-based chips.\n- Chapter 13 explains timing and how recordings are made, and chapter 14 goes\n  through each family of formats.\n- Chapter 15 is a complete grammar, chapter 16 walks through an example, and\n  chapter 17 answers common questions.\n\nExamples in this guide are real Kog MML. Text after `;` is a comment.\n" },
     GuideChapter { title: "2. The MML view", markdown: "# 2. The MML view\n\n## Opening it\n\nThe MML view is part of the Channel Inspector, and has its own entry in the\nView menu. Inside the inspector, the tabs along the top switch between the\nkeyboards, the tracker and the MML score.\n\n| Player | How to open it |\n| --- | --- |\n| Desktop (Qt) | **View → MML Score** |\n| Web player | **View → MML Score** in the menu |\n| Terminal | **View → MML Score…**, or press **4** in the Channel Inspector |\n| Android and iOS | Open **Channel Inspector** from Now Playing, then choose **MML** |\n\nThe **Guide** button next to the score opens this book.\n\n## Recording\n\nWhen you open the view for a song, Kog starts recording its score in the\nbackground. Recording runs faster than playback: from a few times real time\nfor PlayStation music to hundreds of times for NES music. The first bars appear\nafter a few seconds of audio have been recorded, and the score grows while\nrecording continues. A status line shows how far recording has got, for\nexample `Still recording… 1:12 of 2:38`.\n\nSongs without a known length (some chip music loops forever) are recorded for\nten minutes.\n\n## Following playback\n\nThe block of bars that is playing is outlined, and every note that is sounding\nis highlighted. A note that runs across a bar line is highlighted in each\npiece, so held chords stay lit until they end.\n\nWith **Follow playback** on, the view scrolls so the playing block stays in\nsight. Scroll away and turn following off to read ahead or back; the\nhighlighting continues wherever you are.\n\n## Bars per line\n\nBy default each line holds four bars of one track. Change it with:\n\n| Player | Control |\n| --- | --- |\n| Desktop | the **Bars per line** box in the toolbar |\n| Web player | the **Bars per line** selector (remembered in your browser) |\n| Terminal | **+** and **-** |\n| Android and iOS | the **Bars per line** stepper |\n\nChanging it rearranges the recorded score; it does not record the song again.\n\n## Copying and saving\n\n**Copy** puts the whole score on the clipboard, and **Export** saves it as a\n`.mml` file named after the song's title. Both take the full text, headers\nincluded, laid out with the current bars per line; a score that is still\nrecording is copied as far as it has got.\n\n| Player | Copy | Export |\n| --- | --- | --- |\n| Desktop | **Copy** | **Export…**, then choose where to save |\n| Web player | **Copy** | **Export** downloads the file |\n| Terminal | **Y** (through the terminal's clipboard, OSC 52) | **E** saves into the folder Kog was started from |\n| Android and iOS | **Copy** | **Export**, then choose where to save |\n\nThe file can be read back exactly: see chapter 17.\n\n## Colours\n\nTokens are coloured by what they are:\n\n| Colour | Tokens |\n| --- | --- |\n| White, bold | note names (`c`, `f+`) |\n| Light blue | lengths and ties (`8.`, `^16`) |\n| Purple | octave changes (`o4`, `<`, `>`) and macros (`~3`) |\n| Grey | rests (`r`) and comments |\n| Orange | unpitched hits (`x`) and detune (`(+12)`) |\n| Blue and green | parameter names and values (`Period=253`) |\n| Gold | track labels and instruments (`@\"Pulse duty 1\"`) |\n| Cyan | velocity, level, pan and bend (`V100`, `v750`) |\n| Red | legato marks (`&`) |\n" },

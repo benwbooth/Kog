@@ -11,9 +11,9 @@ import tui_view
 from tui_types import Inspector
 from tui_view import cell, paint
 
-def line y:i64 -> String = "${ansi.esc}[${y};2H"
+pub def line y:i64 -> String = "${ansi.esc}[${y};2H"
 
-def command inout v:Inspector c:String dy:i64 title:String -> ()
+pub def command inout v:Inspector c:String dy:i64 title:String -> ()
   v.notice = ""
   if c == "g"
     v.chapter = 0
@@ -46,7 +46,7 @@ def command inout v:Inspector c:String dy:i64 title:String -> ()
         n += 1
       v.notice = if (fs.write_text path text).is_ok then "Saved $path" else "Could not save $path"
 
-def guide inout v:Inspector w:i64 h:i64 -> String
+pub def guide inout v:Inspector w:i64 h:i64 -> String
   chapters = inspection._mml_guide_chapters
   ch = chapters[v.chapter]
   mut out = (line 1) + (paint "icon") + (cell "Kog MML Guide" w)
@@ -92,7 +92,7 @@ def guide inout v:Inspector w:i64 h:i64 -> String
     i += 1
   out + (line (h + 4)) + (paint "muted") + (cell "Chapter ${v.chapter + 1} of ${chapters.length} · ←/→ chapters · ↑↓ PgUp/PgDn scroll · G or Esc close" w)
 
-def color hex:String -> String
+pub def color hex:String -> String
   mut rgb = ""
   for i in [0,2,4]
     a = inspection._hex_digit (str_byte_at hex i)
@@ -101,7 +101,7 @@ def color hex:String -> String
   "${ansi.esc}[38;2${rgb}m"
 
 ## Consume only the decoder's fixed style tags. Metadata stays printable text.
-def score_lines inout lines:Array[String] html:String w:i64 -> ()
+pub def score_lines inout lines:Array[String] html:String w:i64 -> ()
   e = ansi.esc
   for raw in (html.split "<br/>")
     mut text = paint "main"
@@ -141,7 +141,7 @@ def score_lines inout lines:Array[String] html:String w:i64 -> ()
         i += cp[1]
     lines.push text
 
-def score inout v:Inspector w:i64 h:i64 -> String
+pub def score inout v:Inspector w:i64 h:i64 -> String
   state = json.parse inspection.mml_state_json
   current = state.i "current"
   total = state.i "bars"
@@ -177,7 +177,7 @@ def score inout v:Inspector w:i64 h:i64 -> String
   hint = if v.notice.is_empty then "Highlighted notes are sounding · G guide · +/- bars per line (${v.bars}) · Y copy · E export · ↑↓ scroll · F follow · Space play/pause" else v.notice
   out + (line (h + 4)) + (paint "muted") + (cell hint w)
 
-def hue angle:f64 -> String
+pub def hue angle:f64 -> String
   sector = angle / 60.0
   n = (sector as i64) % 6
   t = sector - (math.floor sector)
@@ -185,11 +185,11 @@ def hue angle:f64 -> String
   rgb = ["230;$mid;77","$mid;230;77","77;230;$mid","77;$mid;230","$mid;77;230","230;77;$mid"]
   "${ansi.esc}[38;2;" + rgb[math.max_i64 0 n] + "m"
 
-def pitch high:i64 low:i64 rows:i64 key:f64 -> i64
+pub def pitch high:i64 low:i64 rows:i64 key:f64 -> i64
   r = (((high as f64) - key) * (rows as f64) / ((high - low + 1) as f64)) as i64
   math.max_i64 0 (math.min_i64 (rows - 1) r)
 
-def roll separate:bool w:i64 h:i64 -> String
+pub def roll separate:bool w:i64 h:i64 -> String
   data = json.parse inspection.piano_roll_json
   lanes = (data.get "lanes").items
   bars = (data.get "bars").items

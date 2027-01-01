@@ -11,17 +11,17 @@ import ui_anim
 import ui_core
 import ui_js
 
-struct SkinWorkerMsg
-  kind: String
-  catalog_json: String
-  installed_json: String
-  active_json: String
-  total: i64
-  status: String
+pub struct SkinWorkerMsg
+  pub kind: String
+  pub catalog_json: String
+  pub installed_json: String
+  pub active_json: String
+  pub total: i64
+  pub status: String
 
-static mut G_SKIN_CH: Dict[i64, Channel[SkinWorkerMsg]] = Dict.new
-static mut G_SKIN_INSTALLED: Dict[i64, Array[json.Json]] = Dict.new
-static mut G_SKIN_BUSY: Dict[i64, bool] = Dict.new
+pub static mut G_SKIN_CH: Dict[i64, Channel[SkinWorkerMsg]] = Dict.new
+pub static mut G_SKIN_INSTALLED: Dict[i64, Array[json.Json]] = Dict.new
+pub static mut G_SKIN_BUSY: Dict[i64, bool] = Dict.new
 
 pub def skins_data_dir -> String
   custom = env.get "KOG_DATA_DIR" ?? ""
@@ -33,7 +33,7 @@ pub def skins_data_dir -> String
   home = env.get "HOME" ?? "/home/ben"
   "${home}/.local/share/kog/skins"
 
-def _valid_archive_id id:String -> bool
+pub def _valid_archive_id id:String -> bool
   if id.is_empty or id.length > 256
     return false
   mut i: i64 = 0
@@ -45,7 +45,7 @@ def _valid_archive_id id:String -> bool
     i += 1
   true
 
-def _url_encode s:String -> String
+pub def _url_encode s:String -> String
   mut out = ""
   mut i: i64 = 0
   while i < s.length
@@ -62,7 +62,7 @@ def _url_encode s:String -> String
     i += 1
   out
 
-def _sanitize_slug raw:String -> String
+pub def _sanitize_slug raw:String -> String
   mut out = ""
   mut i: i64 = 0
   while i < raw.length and out.length < 64
@@ -92,7 +92,7 @@ pub def scan_installed_skins -> Array[json.Json]
           out.push j
   out
 
-def _find_asset_in_dir dir:String target_lower:String -> String
+pub def _find_asset_in_dir dir:String target_lower:String -> String
   if not (fs.path_exists dir)
     return ""
   names = fs.list_dir dir
@@ -108,7 +108,7 @@ def _find_asset_in_dir dir:String target_lower:String -> String
       return full
   ""
 
-def _parse_pledit_txt path:String -> json.Json
+pub def _parse_pledit_txt path:String -> json.Json
   mut normal = "#00ff00"
   mut current = "#ffffff"
   mut normalbg = "#000000"
@@ -222,7 +222,7 @@ pub def install_skin_archive archive_path:String title:String source_url:String 
     return Ok skin_j
   Err "Archive does not contain a Winamp classic (main.bmp) or modern (skin.xml) skin"
 
-def _search_archive_org query:String page:i64 modern:bool -> SkinWorkerMsg
+pub def _search_archive_org query:String page:i64 modern:bool -> SkinWorkerMsg
   mut q = if modern then "collection:winampskinsmodern AND mediatype:software" else "collection:winampskins AND NOT collection:winampskinsmodern AND mediatype:software"
   mut word_cnt: i64 = 0
   for w in (query.trim.split " ")
@@ -258,7 +258,7 @@ def _search_archive_org query:String page:i64 modern:bool -> SkinWorkerMsg
     status: "Showing ${items.length} of ${total} skins"
   }
 
-def _install_archive_org id:String -> SkinWorkerMsg
+pub def _install_archive_org id:String -> SkinWorkerMsg
   if not (_valid_archive_id id)
     return SkinWorkerMsg { kind: "error", catalog_json: "", installed_json: "", active_json: "", total: 0, status: "Invalid Internet Archive identifier" }
   meta_resp = http_client.get "https://archive.org/metadata/${id}" ["User-Agent: Kog/0.11.4"] 15000

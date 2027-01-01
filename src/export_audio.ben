@@ -14,18 +14,18 @@ from library import Track
 
 ## ── Audio Export (matches ExportDialog.qml + main:crates/kog-audio/src/export.rs) ──
 
-struct ExportMsg
-  done: bool
-  done_ms: i64
-  total_ms: i64
-  message: String
+pub struct ExportMsg
+  pub done: bool
+  pub done_ms: i64
+  pub total_ms: i64
+  pub message: String
 
-static mut G_EXPORT_RUNNING: bool = false
-static mut G_EXPORT_CANCEL: bool = false
-static mut G_EXPORT_DONE_MS: i64 = 0
-static mut G_EXPORT_TOTAL_MS: i64 = 0
-static mut G_EXPORT_MSG: String = ""
-static mut G_EXPORT_CH: Array[Channel[ExportMsg]] = []
+pub static mut G_EXPORT_RUNNING: bool = false
+pub static mut G_EXPORT_CANCEL: bool = false
+pub static mut G_EXPORT_DONE_MS: i64 = 0
+pub static mut G_EXPORT_TOTAL_MS: i64 = 0
+pub static mut G_EXPORT_MSG: String = ""
+pub static mut G_EXPORT_CH: Array[Channel[ExportMsg]] = []
 
 pub def export_formats_json -> String
   formats = [
@@ -67,7 +67,7 @@ pub def export_formats_json -> String
   ]
   json.stringify (json.from_array formats)
 
-def _safe_filename raw:String -> String
+pub def _safe_filename raw:String -> String
   mut out = ""
   mut i: i64 = 0
   while i < raw.length and out.length < 120
@@ -80,12 +80,12 @@ def _safe_filename raw:String -> String
   tr = out.trim
   if tr.is_empty then "track" else tr
 
-def _ext_for_fmt fmt:String -> String
+pub def _ext_for_fmt fmt:String -> String
   if fmt == "wav" or fmt == "flac" or fmt == "mp3" or fmt == "ogg" or fmt == "opus"
     return fmt
   ""
 
-def _export_one_track src_path:String dst_path:String fmt:String bitrate:i64 eq_enabled:bool eq_bands:Array[i64] t:Track -> Result[(), String]
+pub def _export_one_track src_path:String dst_path:String fmt:String bitrate:i64 eq_enabled:bool eq_bands:Array[i64] t:Track -> Result[(), String]
   clean = library.strip_fragment src_path
   if clean.contains " :: "
     return Err "Archive member export requires extraction first: ${fs.basename clean}"
@@ -249,16 +249,16 @@ pub def cancel_export -> ()
 
 ## ── Offline Remote Track Cache ──
 
-struct OfflineMsg
-  done: bool
-  completed: i64
-  total: i64
-  saved: i64
-  error: String
+pub struct OfflineMsg
+  pub done: bool
+  pub completed: i64
+  pub total: i64
+  pub saved: i64
+  pub error: String
 
-static mut G_OFFLINE_RUNNING: bool = false
-static mut G_OFFLINE_CH: Array[Channel[OfflineMsg]] = []
-static mut G_OFFLINE_STATUS: String = ""
+pub static mut G_OFFLINE_RUNNING: bool = false
+pub static mut G_OFFLINE_CH: Array[Channel[OfflineMsg]] = []
+pub static mut G_OFFLINE_STATUS: String = ""
 
 pub def offline_cache_dir -> String
   xdg = env.get "XDG_CACHE_HOME" ?? ""
@@ -363,19 +363,19 @@ pub def poll_offline_download -> (bool, String)
 ## ── Off-Thread Tree Delete (Trash or Permanent) ──
 
 pub struct TreeDeleteMsg
-  done_all: bool
-  done_count: i64
-  total_count: i64
-  current_path: String
-  error: String
-  deleted_paths: Array[String]
-  cancelled: bool
+  pub done_all: bool
+  pub done_count: i64
+  pub total_count: i64
+  pub current_path: String
+  pub error: String
+  pub deleted_paths: Array[String]
+  pub cancelled: bool
 
-static mut G_DEL_ACTIVE: bool = false
-static mut G_DEL_CANCEL: bool = false
-static mut G_DEL_CH: Array[Channel[TreeDeleteMsg]] = []
+pub static mut G_DEL_ACTIVE: bool = false
+pub static mut G_DEL_CANCEL: bool = false
+pub static mut G_DEL_CH: Array[Channel[TreeDeleteMsg]] = []
 
-def _move_to_trash p:String -> Result[(), String]
+pub def _move_to_trash p:String -> Result[(), String]
   if not (process.which "gio").is_empty
     match process.run_cmd "gio" ["trash", p]
       Ok(_) -> return Ok ()
@@ -401,7 +401,7 @@ def _move_to_trash p:String -> Result[(), String]
     Ok(_) -> Ok ()
     Err(e) -> Err "Could not trash ${p}: $e"
 
-def _delete_permanent p:String -> Result[(), String]
+pub def _delete_permanent p:String -> Result[(), String]
   if fs_is_dir p and not (fs_is_symlink p)
     match fs.remove_tree p
       Ok(_) -> Ok ()

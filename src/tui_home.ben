@@ -7,7 +7,7 @@ from tui_types import HomeRow, Tab, Snapshot
 from app_state import AppState
 from library import LibraryStore, Track
 
-def load inout st:AppState -> ()
+pub def load inout st:AppState -> ()
   mut rows: Array[HomeRow] = []
   st.edit.home_cursor = -1
   st.edit.home_top = 0
@@ -22,7 +22,7 @@ def load inout st:AppState -> ()
     rows.push (HomeRow { title: "Listening to music helps it learn what you like." })
   st.edit.home = rows
 
-def move inout st:AppState delta:i64 -> ()
+pub def move inout st:AppState delta:i64 -> ()
   step = if delta > 0 then 1 else -1
   mut left = delta
   mut i = st.edit.home_cursor
@@ -40,7 +40,7 @@ def move inout st:AppState delta:i64 -> ()
   elif cursor >= st.edit.home_top + page
     st.edit.home_top = cursor + 1 - page
 
-def open_mix inout st:AppState store:LibraryStore play:bool -> ()
+pub def open_mix inout st:AppState store:LibraryStore play:bool -> ()
   i = st.edit.home_cursor
   if i < 0 or i >= st.edit.home.length
     return ()

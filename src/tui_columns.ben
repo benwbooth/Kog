@@ -9,23 +9,23 @@ import string
 from app_state import AppState
 from library import Track
 
-struct Job
-  version: i64
-  tracks: Array[Track]
+pub struct Job
+  pub version: i64
+  pub tracks: Array[Track]
 
-struct ResultSet
-  version: i64
-  tracks: Array[Track]
-  widths: Array[i64]
-  seconds: i64
-  changed: bool
+pub struct ResultSet
+  pub version: i64
+  pub tracks: Array[Track]
+  pub widths: Array[i64]
+  pub seconds: i64
+  pub changed: bool
 
-struct Worker
-  requests: Channel[Job]
-  replies: Channel[ResultSet]
-  sent: i64
+pub struct Worker
+  pub requests: Channel[Job]
+  pub replies: Channel[ResultSet]
+  pub sent: i64
 
-def size_text n:i64 -> String
+pub def size_text n:i64 -> String
   if n <= 0
     return ""
   mut scale: i64 = 1
@@ -39,7 +39,7 @@ def size_text n:i64 -> String
   ""
 
 ## Match the filename fallback for numbered sequencer defaults.
-def descriptive title:String -> bool
+pub def descriptive title:String -> bool
   name = title.trim.to_ascii_lower
   if name.is_empty or name == "untitled" or name == "no name" or name == "unnamed"
     return false
@@ -50,7 +50,7 @@ def descriptive title:String -> bool
         return false
   true
 
-def measure job:Job -> ResultSet
+pub def measure job:Job -> ResultSet
   mut widths = [2,7,5,5,6,6,4]
   mut tracks: Array[Track] = []
   mut seconds: i64 = 0
@@ -79,7 +79,7 @@ def measure job:Job -> ResultSet
     widths.set 0 (math.max_i64 3 (2 + tracks.length.to_str.length))
   ResultSet { version: job.version, tracks, widths, seconds, changed }
 
-def start -> Worker
+pub def start -> Worker
   requests = make_chan[Job] 1
   replies = make_chan[ResultSet] 4
   _ = spawn fn () -> ()
@@ -93,7 +93,7 @@ def start -> Worker
       _ = replies.try_send (measure job)
   Worker { requests, replies, sent: -1 }
 
-def poll inout worker:Worker inout st:AppState -> bool
+pub def poll inout worker:Worker inout st:AppState -> bool
   version = st.edit.table_version
   if worker.sent != version
     if worker.requests.try_send (Job { version, tracks: st.tracks })
@@ -112,7 +112,7 @@ def poll inout worker:Worker inout st:AppState -> bool
       return true
   false
 
-def icon path:String -> String
+pub def icon path:String -> String
   if path.contains " :: "
     return "▣"
   if path.starts_with "http"
@@ -129,7 +129,7 @@ def icon path:String -> String
   "♫"
 
 ## Natural widths belong to the playlist, independent of viewport size.
-def widths st:AppState -> Array[i64]
+pub def widths st:AppState -> Array[i64]
   mut widths = st.edit.fitted
   for col in st.edit.column_order
     if st.edit.column_widths[col] > 0
@@ -141,7 +141,7 @@ def widths st:AppState -> Array[i64]
         widths.set col 0
   widths
 
-def scroll_limit sizes:Array[i64] viewport:i64 -> i64
+pub def scroll_limit sizes:Array[i64] viewport:i64 -> i64
   mut full: i64 = -1
   for size in sizes
     if size > 0

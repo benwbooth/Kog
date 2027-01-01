@@ -9,10 +9,10 @@ import tui_edit
 from app_state import AppState
 from tui_types import Menu
 
-def engines -> Array[String]
+pub def engines -> Array[String]
   ["rustysynth-sf2","opl3windows","nuked-sc55","munt-mt32"]
 
-def engine_name value:String -> String
+pub def engine_name value:String -> String
   if value == "rustysynth-sf2"
     return "RustySynth (SF2)"
   if value == "opl3windows"
@@ -21,7 +21,7 @@ def engine_name value:String -> String
     return "Munt (MT-32 / CM-32L)"
   "Nuked SC-55"
 
-def entries st:AppState page:String -> Array[String]
+pub def entries st:AppState page:String -> Array[String]
   if page == "Kog"
     return ["Add Files or Folder…|ask:Add Files or Folder", "Add URL…|ask:Add URL", "Choose Music Folder…|ask:Music Folder", "-", "Save Current Playlist…|save", "Save Selection As…|ask:Save Selection As", "-", "Edit|sub:Edit", "View|sub:View", "Playback|sub:Playback", "Preferences|sub:Preferences", "-", "Keyboard Shortcuts|sub:Keys", "About Kog|sub:About Kog", "Quit|quit"]
   if page == "Edit Tags"
@@ -73,7 +73,7 @@ def entries st:AppState page:String -> Array[String]
     return ["Tab / Shift+Tab   Change pane","N / 4   Channel Inspector","B   Album cover","Shift+←/→   Scroll table","M   Item menu","F   Search playlist","/   Search files","v   Extend range","x   Toggle selection","Ctrl+A   Select all","Ctrl+Z / Y   Undo / redo","Ctrl+S   Save","Delete   Remove selection","{ / }   Resize sidebar","Space   Play / pause","< / >   Previous / next","+ / -   Volume","G   Seek to time","Close|close"]
   ["Kog 0.11.4", "BenLang / BenUI", "Close|close"]
 
-def open_page inout st:AppState page:String x:i64 y:i64 target:String -> ()
+pub def open_page inout st:AppState page:String x:i64 y:i64 target:String -> ()
   st.focus_input = ""
   mut cursor: i64 = 0
   if page == "MIDI Backend"
@@ -85,7 +85,7 @@ def open_page inout st:AppState page:String x:i64 y:i64 target:String -> ()
       cursor = 0
   st.edit.menus.push (Menu { page, x, y, cursor, target })
 
-def geometry st:AppState menu:Menu count:i64 -> Array[i64]
+pub def geometry st:AppState menu:Menu count:i64 -> Array[i64]
   w = math.min_i64 41 st.tui_cols
   h = math.min_i64 (count + 2) st.tui_rows
   x = math.max_i64 0 (math.min_i64 menu.x (st.tui_cols - w))
@@ -93,13 +93,13 @@ def geometry st:AppState menu:Menu count:i64 -> Array[i64]
   top = math.max_i64 0 (menu.cursor - h + 3)
   [x,y,w,h,top]
 
-def item_action line:String -> String
+pub def item_action line:String -> String
   parts = line.split "|"
   if parts.length > 1
     return parts[1]
   ""
 
-def choose inout st:AppState index:i64 -> String
+pub def choose inout st:AppState index:i64 -> String
   if st.edit.menus.is_empty
     return ""
   menu = st.edit.menus.pop
@@ -120,7 +120,7 @@ def choose inout st:AppState index:i64 -> String
   st.edit.menus = []
   act
 
-def move inout st:AppState delta:i64 -> ()
+pub def move inout st:AppState delta:i64 -> ()
   mut menu = st.edit.menus.pop
   items = entries st menu.page
   mut n: i64 = 0
@@ -131,7 +131,7 @@ def move inout st:AppState delta:i64 -> ()
     n += 1
   st.edit.menus.push menu
 
-def click inout st:AppState x:i64 y:i64 right:bool -> String
+pub def click inout st:AppState x:i64 y:i64 right:bool -> String
   while not st.edit.menus.is_empty
     menu = st.edit.menus[st.edit.menus.length - 1]
     items = entries st menu.page
@@ -145,14 +145,14 @@ def click inout st:AppState x:i64 y:i64 right:bool -> String
     _ = st.edit.menus.pop
   ""
 
-def bounds st:AppState -> String
+pub def bounds st:AppState -> String
   mut key = ""
   for menu in st.edit.menus
     g = geometry st menu (entries st menu.page).length
     key += "${g[0]},${g[1]},${g[2]},${g[3]}|"
   key
 
-def overlay st:AppState -> String
+pub def overlay st:AppState -> String
   e = ansi.esc
   title = "${e}[0;1;38;2;255;237;171;48;2;39;68;128m"
   body = "${e}[0;38;2;27;42;78;48;2;212;221;236m"
@@ -241,7 +241,7 @@ def overlay st:AppState -> String
     out += "${e}[${y + g[3] - 1};${x}H${body}╰$stripe╯"
   out
 
-def fit s:String width:i64 mark:bool=true -> String
+pub def fit s:String width:i64 mark:bool=true -> String
   mut text = ""
   mut used: i64 = 0
   mut i: i64 = 0
@@ -258,7 +258,7 @@ def fit s:String width:i64 mark:bool=true -> String
     return (fit s (width - 1) false) + "…"
   text + (string.repeat " " (width - used))
 
-def hover inout st:AppState x:i64 y:i64 -> bool
+pub def hover inout st:AppState x:i64 y:i64 -> bool
   mut level = st.edit.menus.length
   while level > 0
     level -= 1

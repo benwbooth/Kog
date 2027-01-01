@@ -2,7 +2,7 @@
 import path
 import string
 
-const METADATA_LOWER: Array[String] = [".ds_store", "__macosx", ".appledouble", ".lsoverride", ".spotlight-v100", ".trashes", ".fseventsd", ".temporaryitems", "thumbs.db", "ehthumbs.db", "desktop.ini", "\$recycle.bin", "system volume information"]
+pub const METADATA_LOWER: Array[String] = [".ds_store", "__macosx", ".appledouble", ".lsoverride", ".spotlight-v100", ".trashes", ".fseventsd", ".temporaryitems", "thumbs.db", "ehthumbs.db", "desktop.ini", "\$recycle.bin", "system volume information"]
 
 pub def is_metadata_name name:String -> bool
   low = name.to_ascii_lower
@@ -21,7 +21,7 @@ pub def is_metadata p:Path -> bool
   false
 
 @test
-def test_skips_metadata_and_descendants_without_hiding_other_dotfiles -> ()
+pub def test_skips_metadata_and_descendants_without_hiding_other_dotfiles -> ()
   for p in ["._song.flac", "Album/._song.mp3", "__MACOSX/Album/song.flac", "Album/.AppleDouble/song", "Album/Thumbs.db", "Album/DESKTOP.INI", ".Spotlight-V100/index", "\$RECYCLE.BIN/song.mp3"]
     assert (is_metadata (Path { raw: p }))
   for p in ["Album/song.flac", ".music/song.mp3", "Album/.song.flac", "Album/Thumbs.db.flac", "MACOSX/song.mp3"]

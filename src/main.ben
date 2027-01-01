@@ -32,7 +32,7 @@ import ui_scene
 from library import LibraryStore, Track, Playlist
 from app_state import AppState
 
-def _print_help -> ()
+pub def _print_help -> ()
   print "Kog 0.11.4"
   print ""
   print "Usage: kog [--gui | --tui | --server] [FILE...]"
@@ -47,7 +47,7 @@ def _print_help -> ()
   print ""
   print "  FILE...       Audio files (paths or file:// URIs) to play in the desktop app"
 
-def _decode_file_uri arg:String -> String
+pub def _decode_file_uri arg:String -> String
   mut p = arg
   if p.starts_with "file://"
     p = p[7:]
@@ -56,7 +56,7 @@ def _decode_file_uri arg:String -> String
   p = p.replace "%25" "%"
   p
 
-def _click_node inout st:AppState store:LibraryStore tree:UiTree action:String -> String
+pub def _click_node inout st:AppState store:LibraryStore tree:UiTree action:String -> String
   r = actions.node_rect tree action
   if r.w <= 0 or r.h <= 0
     return "MISS:$action"
@@ -66,7 +66,7 @@ def _click_node inout st:AppState store:LibraryStore tree:UiTree action:String -
   _ = actions.dispatch_action st store tree hit mx my
   hit
 
-def _remove_dir_all path:String -> ()
+pub def _remove_dir_all path:String -> ()
   if path.is_empty or not (fs.path_exists path)
     return ()
   if not (fs_is_dir path) or (fs_is_symlink path)
@@ -97,7 +97,7 @@ def _remove_dir_all path:String -> ()
     if fn_rmdir != 0
       _ = ffi.call1 fn_rmdir (ffi.cstr path)
 
-def _test_little value:i64 bytes:i64 -> String
+pub def _test_little value:i64 bytes:i64 -> String
   mut out = ""
   mut remaining = value
   mut index: i64 = 0
@@ -107,7 +107,7 @@ def _test_little value:i64 bytes:i64 -> String
     index += 1
   out
 
-def _run_dispatch_tests -> i64
+pub def _run_dispatch_tests -> i64
   env.set_env "KOG_NO_AUDIO" "1"
   test_db_dir = (fs.mkdtemp "kog-dispatch-") ?? ""
   if test_db_dir.is_empty
@@ -315,14 +315,14 @@ def _run_dispatch_tests -> i64
     return 1
   0
 
-def _run_background_tray store:LibraryStore -> i64
+pub def _run_background_tray store:LibraryStore -> i64
   env.set_env "KOG_START_HIDDEN" "1"
   _ = dbus.dbus_ping_session "org.kde.StatusNotifierWatcher" "/StatusNotifierWatcher"
   pls = library.load_playlists store
   print "kog: started hidden in tray (${pls.length} playlist(s), db=${store.db_path})"
   0
 
-def _run_tui_self_test -> i64
+pub def _run_tui_self_test -> i64
   env.set_env "KOG_NO_AUDIO" "1"
   test_dir = (fs.mkdtemp "kog-tui-") ?? ""
   if test_dir.is_empty
@@ -344,7 +344,7 @@ def _run_tui_self_test -> i64
   print "tui_test: ok"
   0
 
-def _run_server_self_test -> i64
+pub def _run_server_self_test -> i64
   env.set_env "KOG_NO_AUDIO" "1"
   test_dir = (fs.mkdtemp "kog-server-") ?? ""
   if test_dir.is_empty
@@ -365,11 +365,11 @@ def _run_server_self_test -> i64
   print "FAIL server_test"
   1
 
-def _kog_session_key st:AppState -> String
+pub def _kog_session_key st:AppState -> String
   cur_id = if st.has_current then st.current_track.id else ""
   "${st.active_tab}|${st.active_playlist_key}|${st.view_mode}|${st.sort_field}|${st.sort_asc}|${st.theme_mode}|${st.sidebar_visible}|${st.mini_mode}|${st.insp_mode}|${st.playlist_search}|${st.file_search}|${st.selected_track_idx}|${st.opened_album_idx}|${cur_id}|${st.ps.playing}|${st.ps.volume_pct}|${st.ps.muted}|${st.ps.shuffle_mode}|${st.ps.repeat_mode}|${st.ps.eq_enabled}|${st.ps.eq_preset}"
 
-def _kog_save_session st:AppState -> ()
+pub def _kog_save_session st:AppState -> ()
   cur_id = if st.has_current then st.current_track.id else ""
   j = json.from_entries [
     ("active_tab", json.from_str st.active_tab),
@@ -403,7 +403,7 @@ def _kog_save_session st:AppState -> ()
   ]
   _ = ui.session_save "kog" (json.stringify j)
 
-def _kog_restore_session inout st:AppState store:LibraryStore restore_track:bool -> ()
+pub def _kog_restore_session inout st:AppState store:LibraryStore restore_track:bool -> ()
   raw = ui.session_load "kog"
   if raw.is_empty
     return ()
@@ -521,7 +521,7 @@ def _kog_restore_session inout st:AppState store:LibraryStore restore_track:bool
     if ssy >= 0
       st.sidebar_scroll_y = ssy
 
-def main_run -> i64
+pub def main_run -> i64
   args = cli_args
   mut want_gui = false
   mut want_tui = false

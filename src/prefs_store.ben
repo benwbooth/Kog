@@ -109,7 +109,7 @@ pub def is_path_blacklisted bl_rows:Array[Array[String]] full_path:String -> boo
 
 ## ── Audio Effects Catalog & Settings (matches main:crates/kog-core/src/effects.rs) ──
 
-def _param_j id:String label:String mn:f64 mx:f64 defv:f64 step:f64 unit:String -> json.Json
+pub def _param_j id:String label:String mn:f64 mx:f64 defv:f64 step:f64 unit:String -> json.Json
   json.from_entries [
     ("id", json.from_str id),
     ("label", json.from_str label),
@@ -120,7 +120,7 @@ def _param_j id:String label:String mn:f64 mx:f64 defv:f64 step:f64 unit:String 
     ("unit", json.from_str unit)
   ]
 
-def _slot_j kind:String enabled:bool params:Array[(String, f64)] -> json.Json
+pub def _slot_j kind:String enabled:bool params:Array[(String, f64)] -> json.Json
   mut p_entries: Array[(String, json.Json)] = []
   for kv in params
     p_entries.push (kv.0, json.from_f64 kv.1)
@@ -131,7 +131,7 @@ def _slot_j kind:String enabled:bool params:Array[(String, f64)] -> json.Json
     ("patch", json.null_val)
   ]
 
-def _preset_j name:String chain:Array[json.Json] -> json.Json
+pub def _preset_j name:String chain:Array[json.Json] -> json.Json
   json.from_entries [
     ("version", json.from_i64 1),
     ("enabled", json.from_bool true),
@@ -140,7 +140,7 @@ def _preset_j name:String chain:Array[json.Json] -> json.Json
     ("patches", json.from_array [])
   ]
 
-def _default_effects_settings_json -> json.Json
+pub def _default_effects_settings_json -> json.Json
   json.from_entries [
     ("version", json.from_i64 1),
     ("enabled", json.from_bool false),
@@ -467,7 +467,7 @@ pub def pick_save_file title:String initial_path:String filter_label:String filt
 
 ## ── Cryptographic Token Generation (/dev/urandom) & API Server Settings ──
 
-def _hex_digit n:i64 -> String
+pub def _hex_digit n:i64 -> String
   tbl = "0123456789abcdef"
   idx = n & 15
   tbl[idx : idx + 1]
@@ -504,18 +504,18 @@ pub def generate_api_token_json -> String
   ])
 
 pub struct ServerConfig
-  enabled: bool
-  address: String
-  port: i64
-  auth: String
-  token: String
-  username: String
-  password_hash: String
-  tls: String
-  certificate_path: String
-  private_key_path: String
-  default_codec: String
-  cache_bytes: i64
+  pub enabled: bool
+  pub address: String
+  pub port: i64
+  pub auth: String
+  pub token: String
+  pub username: String
+  pub password_hash: String
+  pub tls: String
+  pub certificate_path: String
+  pub private_key_path: String
+  pub default_codec: String
+  pub cache_bytes: i64
 
 pub def default_server_config -> ServerConfig
   ServerConfig
@@ -542,7 +542,7 @@ pub def fnv1a64 s:String -> i64
     i += 1
   h
 
-def _hash_password pw:String -> String
+pub def _hash_password pw:String -> String
   h1 = fnv1a64 "kog-pw-v1:${pw}"
   h2 = fnv1a64 "${pw}:kog-salt-v1"
   "v1:${h1}:${h2}"
@@ -730,7 +730,7 @@ pub def import_server_certificate store:LibraryStore cert_url:String key_url:Str
     ("certificatePath", json.from_str dst_cert)
   ])
 
-def _is_ipv4_addr s:String -> bool
+pub def _is_ipv4_addr s:String -> bool
   parts = s.split "."
   if parts.length != 4
     return false
@@ -802,14 +802,14 @@ pub def server_addresses_json store:LibraryStore -> String
 ## ── Connected Devices Registry (persisted/live) ──
 
 pub struct ConnectedDevice
-  id: String
-  agent: String
-  addr: String
-  last_seen: i64
-  requests: i64
-  blocked: bool
+  pub id: String
+  pub agent: String
+  pub addr: String
+  pub last_seen: i64
+  pub requests: i64
+  pub blocked: bool
 
-static mut G_DEVICES: Array[ConnectedDevice] = []
+pub static mut G_DEVICES: Array[ConnectedDevice] = []
 
 pub def record_device_hit dev_id:String agent:String addr:String now_ms:i64 -> bool
   mut i: i64 = 0
@@ -864,7 +864,7 @@ pub def connected_devices_json -> String
 
 ## ── Playlist Export (M3U8 / PLS / XSPF) & Import (M3U / M3U8 / PLS / XSPF) ──
 
-def _xml_esc s:String -> String
+pub def _xml_esc s:String -> String
   s1 = s.replace "&" "&amp;"
   s2 = s1.replace "<" "&lt;"
   s3 = s2.replace ">" "&gt;"
@@ -926,7 +926,7 @@ pub def write_playlist_file path:String name:String tracks:Array[Track] -> Resul
     Ok(_) -> Ok ()
     Err(e) -> Err "Could not write playlist: $e"
 
-def _resolve_playlist_entry base_dir:String raw:String -> String
+pub def _resolve_playlist_entry base_dir:String raw:String -> String
   mut p = raw.trim
   if p.is_empty
     return ""

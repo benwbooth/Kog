@@ -33,208 +33,208 @@ import ui_scene
 from library import LibraryStore, Track, Playlist, DirEntry
 from player import PlayerState
 
-struct KogBridgeState
-  store: LibraryStore
-  ps: PlayerState
-  tracks: Array[Track]
-  visible_indices: Array[i64]
-  playlists: Array[Playlist]
-  tabs: Array[TabData]
-  active_tab: String
-  current_index: i64
-  filter_query: String
-  sort_column: String
-  sort_ascending: bool
-  directory_path: String
-  music_directory_path: String
-  column_layout: String
-  session_expanded_json: String
-  playlist_revision: i64
-  playlists_revision: i64
-  workspace_revision: i64
-  workspace_metadata_revision: i64
-  desktop_art_revision: i64
-  equalizer_revision: i64
-  session_dirty_gen: i64
-  discover_gen: i64
-  next_ticket: i64
-  album_tickets: Dict[i64, String]
-  ui_settings: Dict[String, String]
-  queue_indices: Array[i64]
-  stop_after_indices: Array[i64]
-  tick_ms: i64
-  obj: i64
+pub struct KogBridgeState
+  pub store: LibraryStore
+  pub ps: PlayerState
+  pub tracks: Array[Track]
+  pub visible_indices: Array[i64]
+  pub playlists: Array[Playlist]
+  pub tabs: Array[TabData]
+  pub active_tab: String
+  pub current_index: i64
+  pub filter_query: String
+  pub sort_column: String
+  pub sort_ascending: bool
+  pub directory_path: String
+  pub music_directory_path: String
+  pub column_layout: String
+  pub session_expanded_json: String
+  pub playlist_revision: i64
+  pub playlists_revision: i64
+  pub workspace_revision: i64
+  pub workspace_metadata_revision: i64
+  pub desktop_art_revision: i64
+  pub equalizer_revision: i64
+  pub session_dirty_gen: i64
+  pub discover_gen: i64
+  pub next_ticket: i64
+  pub album_tickets: Dict[i64, String]
+  pub ui_settings: Dict[String, String]
+  pub queue_indices: Array[i64]
+  pub stop_after_indices: Array[i64]
+  pub tick_ms: i64
+  pub obj: i64
 
-static mut G_STATE: Array[KogBridgeState] = []
-static mut G_REGISTERED: bool = false
-static mut G_ICONS_REGISTERED: bool = false
-static mut G_TREE_DIRS: Dict[i64, String] = Dict.new
-static mut G_TREE_SEARCH: Dict[i64, String] = Dict.new
-static mut G_TREE_ENTRIES: Dict[i64, Array[DirEntry]] = Dict.new
-static mut G_TREE_EXPANDED: Dict[i64, Array[String]] = Dict.new
-static mut G_TREE_SELECTED: Dict[i64, Dict[String, bool]] = Dict.new
-static mut G_TREE_VIEWS: Array[i64] = []
-static mut G_TREE_SCANNED: Dict[i64, bool] = Dict.new
-static mut G_TREE_SCAN_GEN: Dict[i64, i64] = Dict.new
+pub static mut G_STATE: Array[KogBridgeState] = []
+pub static mut G_REGISTERED: bool = false
+pub static mut G_ICONS_REGISTERED: bool = false
+pub static mut G_TREE_DIRS: Dict[i64, String] = Dict.new
+pub static mut G_TREE_SEARCH: Dict[i64, String] = Dict.new
+pub static mut G_TREE_ENTRIES: Dict[i64, Array[DirEntry]] = Dict.new
+pub static mut G_TREE_EXPANDED: Dict[i64, Array[String]] = Dict.new
+pub static mut G_TREE_SELECTED: Dict[i64, Dict[String, bool]] = Dict.new
+pub static mut G_TREE_VIEWS: Array[i64] = []
+pub static mut G_TREE_SCANNED: Dict[i64, bool] = Dict.new
+pub static mut G_TREE_SCAN_GEN: Dict[i64, i64] = Dict.new
 
-struct TreeScanReq
-  obj: i64
-  gen: i64
-  dir: String
-  q: String
-  expanded: Array[String]
+pub struct TreeScanReq
+  pub obj: i64
+  pub gen: i64
+  pub dir: String
+  pub q: String
+  pub expanded: Array[String]
 
-struct TreeScanRes
-  obj: i64
-  gen: i64
-  dir: String
-  entries: Array[DirEntry]
+pub struct TreeScanRes
+  pub obj: i64
+  pub gen: i64
+  pub dir: String
+  pub entries: Array[DirEntry]
 
-static mut G_TREE_SCAN_REQ_CH: Array[Channel[TreeScanReq]] = []
-static mut G_TREE_SCAN_RES_CH: Array[Channel[TreeScanRes]] = []
-static mut G_TREE_WORKER_STARTED: bool = false
-static mut G_LAST_DUR_REV: i64 = -1
-static mut G_LAST_DUR_CNT: i64 = -1
-static mut G_LAST_DUR_STR: String = "0:00"
-struct CoverDiskReq
-  key: String
-  op: String
-  path: String
-  artist: String
-  album: String
-  fs_path: String
-  covers_dir: String
-  allow_fb: bool
+pub static mut G_TREE_SCAN_REQ_CH: Array[Channel[TreeScanReq]] = []
+pub static mut G_TREE_SCAN_RES_CH: Array[Channel[TreeScanRes]] = []
+pub static mut G_TREE_WORKER_STARTED: bool = false
+pub static mut G_LAST_DUR_REV: i64 = -1
+pub static mut G_LAST_DUR_CNT: i64 = -1
+pub static mut G_LAST_DUR_STR: String = "0:00"
+pub struct CoverDiskReq
+  pub key: String
+  pub op: String
+  pub path: String
+  pub artist: String
+  pub album: String
+  pub fs_path: String
+  pub covers_dir: String
+  pub allow_fb: bool
 
-struct CoverOnlineReq
-  album_key: String
-  path: String
-  artist: String
-  album: String
-  covers_dir: String
-  gen: i64
+pub struct CoverOnlineReq
+  pub album_key: String
+  pub path: String
+  pub artist: String
+  pub album: String
+  pub covers_dir: String
+  pub gen: i64
 
-const COVER_DISK_QUEUE_CAP: i64 = 64
-const COVER_ONLINE_QUEUE_CAP: i64 = 64
-const COVER_ONLINE_SEARCHERS: i64 = 2
+pub const COVER_DISK_QUEUE_CAP: i64 = 64
+pub const COVER_ONLINE_QUEUE_CAP: i64 = 64
+pub const COVER_ONLINE_SEARCHERS: i64 = 2
 
-static mut G_PENDING_COVER_KEYS: Dict[String, bool] = Dict.new
-static mut G_DISK_Q_MTX: Array[Mutex[i64]] = []
-static mut G_DISK_Q_CV: Array[Condvar] = []
-static mut G_DISK_Q_ITEMS: Array[CoverDiskReq] = []
-static mut G_DISK_WORKER_EPOCH: i64 = 0
-static mut G_COVER_RES_CH: Array[Channel[String]] = []
-static mut G_COVER_WORKER_STARTED: bool = false
-static mut G_COVER_INFLIGHT: i64 = 0
-static mut G_ONLINE_Q_MTX: Array[Mutex[i64]] = []
-static mut G_ONLINE_Q_CV: Array[Condvar] = []
-static mut G_ONLINE_Q_ITEMS: Array[CoverOnlineReq] = []
-static mut G_ONLINE_WORKER_EPOCH: i64 = 0
-static mut G_ONLINE_RES_CH: Array[Channel[String]] = []
-static mut G_ONLINE_WORKERS_STARTED: bool = false
-static mut G_ONLINE_SEARCH_GEN: i64 = 1
-static mut G_ONLINE_SEARCHING_ALBUMS: Dict[String, bool] = Dict.new
-static mut G_PROVISIONAL_COVER_KEYS: Dict[String, bool] = Dict.new
-static mut G_NOW_PLAYING_ONLINE_TRIED: String = ""
-static mut G_ART_REV_DIRTY: bool = false
-static mut G_ART_REV_LAST_BUMP_MS: i64 = 0
-static mut G_SESS_UI_FLUSHED: bool = false
-static mut G_SESS_LAST_UI_DIR: String = ""
-static mut G_SESS_LAST_UI_EXP: String = ""
-static mut G_SESS_LAST_Q_REV: i64 = -1
-static mut G_SESS_LAST_Q_CUR: i64 = -2
-static mut G_SESS_LAST_Q_LEN: i64 = -1
-static mut G_SESS_LAST_Q_GEN: i64 = -1
-static mut G_SESS_INFLIGHT: bool = false
-static mut G_SESS_ACTIVE_JOB_ID: i64 = 0
-static mut G_SESS_PENDING_DIRTY: bool = false
-static mut G_SESS_PENDING_EXP: String = ""
-static mut G_SESS_DONE_CH: Array[Channel[i64]] = []
-static mut G_COVER_JOB_GEN: i64 = 0
-static mut G_COVER_DL_CH: Array[Channel[String]] = []
-static mut G_COVER_CAND_GEN: i64 = 0
-static mut G_COVER_CAND_CH: Array[Channel[String]] = []
-static mut G_COVER_CHOOSE_GEN: i64 = 0
-static mut G_COVER_CHOOSE_CH: Array[Channel[String]] = []
-static mut G_DOWNLOAD_COVER_ART: bool = true
-static mut G_LAST_COVER_TRACK: String = ""
-struct CoverDirIndex
-  dir: String
-  files: Array[String]
+pub static mut G_PENDING_COVER_KEYS: Dict[String, bool] = Dict.new
+pub static mut G_DISK_Q_MTX: Array[Mutex[i64]] = []
+pub static mut G_DISK_Q_CV: Array[Condvar] = []
+pub static mut G_DISK_Q_ITEMS: Array[CoverDiskReq] = []
+pub static mut G_DISK_WORKER_EPOCH: i64 = 0
+pub static mut G_COVER_RES_CH: Array[Channel[String]] = []
+pub static mut G_COVER_WORKER_STARTED: bool = false
+pub static mut G_COVER_INFLIGHT: i64 = 0
+pub static mut G_ONLINE_Q_MTX: Array[Mutex[i64]] = []
+pub static mut G_ONLINE_Q_CV: Array[Condvar] = []
+pub static mut G_ONLINE_Q_ITEMS: Array[CoverOnlineReq] = []
+pub static mut G_ONLINE_WORKER_EPOCH: i64 = 0
+pub static mut G_ONLINE_RES_CH: Array[Channel[String]] = []
+pub static mut G_ONLINE_WORKERS_STARTED: bool = false
+pub static mut G_ONLINE_SEARCH_GEN: i64 = 1
+pub static mut G_ONLINE_SEARCHING_ALBUMS: Dict[String, bool] = Dict.new
+pub static mut G_PROVISIONAL_COVER_KEYS: Dict[String, bool] = Dict.new
+pub static mut G_NOW_PLAYING_ONLINE_TRIED: String = ""
+pub static mut G_ART_REV_DIRTY: bool = false
+pub static mut G_ART_REV_LAST_BUMP_MS: i64 = 0
+pub static mut G_SESS_UI_FLUSHED: bool = false
+pub static mut G_SESS_LAST_UI_DIR: String = ""
+pub static mut G_SESS_LAST_UI_EXP: String = ""
+pub static mut G_SESS_LAST_Q_REV: i64 = -1
+pub static mut G_SESS_LAST_Q_CUR: i64 = -2
+pub static mut G_SESS_LAST_Q_LEN: i64 = -1
+pub static mut G_SESS_LAST_Q_GEN: i64 = -1
+pub static mut G_SESS_INFLIGHT: bool = false
+pub static mut G_SESS_ACTIVE_JOB_ID: i64 = 0
+pub static mut G_SESS_PENDING_DIRTY: bool = false
+pub static mut G_SESS_PENDING_EXP: String = ""
+pub static mut G_SESS_DONE_CH: Array[Channel[i64]] = []
+pub static mut G_COVER_JOB_GEN: i64 = 0
+pub static mut G_COVER_DL_CH: Array[Channel[String]] = []
+pub static mut G_COVER_CAND_GEN: i64 = 0
+pub static mut G_COVER_CAND_CH: Array[Channel[String]] = []
+pub static mut G_COVER_CHOOSE_GEN: i64 = 0
+pub static mut G_COVER_CHOOSE_CH: Array[Channel[String]] = []
+pub static mut G_DOWNLOAD_COVER_ART: bool = true
+pub static mut G_LAST_COVER_TRACK: String = ""
+pub struct CoverDirIndex
+  pub dir: String
+  pub files: Array[String]
 
-struct MixTracksEntry
-  id: String
-  title: String
-  tracks: Array[Track]
+pub struct MixTracksEntry
+  pub id: String
+  pub title: String
+  pub tracks: Array[Track]
 
-struct DiscoverPrewarmRes
-  gen: i64
-  covers_dir: String
-  rej_sig: String
-  rej_hashes: Array[String]
-  cover_dirs: Array[CoverDirIndex]
-  discover_json: String
-  status_json: String
-  mixes: Array[MixTracksEntry]
+pub struct DiscoverPrewarmRes
+  pub gen: i64
+  pub covers_dir: String
+  pub rej_sig: String
+  pub rej_hashes: Array[String]
+  pub cover_dirs: Array[CoverDirIndex]
+  pub discover_json: String
+  pub status_json: String
+  pub mixes: Array[MixTracksEntry]
 
-static mut G_DISCOVER_JSON_CACHE: String = ""
-static mut G_DISCOVER_STATUS_CACHE: String = ""
-static mut G_DISCOVER_JSON_GEN: i64 = -1
-static mut G_DISCOVER_PREWARM_CH: Array[Channel[DiscoverPrewarmRes]] = []
-static mut G_DISCOVER_PREWARM_GEN: i64 = -1
-static mut G_MIX_CACHE_GEN: i64 = -1
-static mut G_MIX_TRACKS: Dict[String, Array[Track]] = Dict.new
-static mut G_MIX_TITLES: Dict[String, String] = Dict.new
-static mut G_AUDIO_DEV_RES_CH: Array[Channel[String]] = []
-static mut G_AUDIO_DEV_REFRESHING: bool = false
-static mut G_AUDIO_DEV_ID: String = ""
-static mut G_AUDIO_DEV_STATUS: String = "Using system default audio output device"
-static mut G_LAST_SYNCED_POS_SEC: i64 = -1
-static mut G_LAST_SYNCED_POS_F: f64 = -1.0
-static mut G_LAST_LV: Array[f64] = [-1.0, -1.0, -1.0, -1.0, -1.0, -1.0]
-static mut G_MPRIS: Array[mpris.MprisService] = []
-static mut G_MPRIS_TRACK_ID: String = "/org/mpris/MediaPlayer2/TrackList/NoTrack"
+pub static mut G_DISCOVER_JSON_CACHE: String = ""
+pub static mut G_DISCOVER_STATUS_CACHE: String = ""
+pub static mut G_DISCOVER_JSON_GEN: i64 = -1
+pub static mut G_DISCOVER_PREWARM_CH: Array[Channel[DiscoverPrewarmRes]] = []
+pub static mut G_DISCOVER_PREWARM_GEN: i64 = -1
+pub static mut G_MIX_CACHE_GEN: i64 = -1
+pub static mut G_MIX_TRACKS: Dict[String, Array[Track]] = Dict.new
+pub static mut G_MIX_TITLES: Dict[String, String] = Dict.new
+pub static mut G_AUDIO_DEV_RES_CH: Array[Channel[String]] = []
+pub static mut G_AUDIO_DEV_REFRESHING: bool = false
+pub static mut G_AUDIO_DEV_ID: String = ""
+pub static mut G_AUDIO_DEV_STATUS: String = "Using system default audio output device"
+pub static mut G_LAST_SYNCED_POS_SEC: i64 = -1
+pub static mut G_LAST_SYNCED_POS_F: f64 = -1.0
+pub static mut G_LAST_LV: Array[f64] = [-1.0, -1.0, -1.0, -1.0, -1.0, -1.0]
+pub static mut G_MPRIS: Array[mpris.MprisService] = []
+pub static mut G_MPRIS_TRACK_ID: String = "/org/mpris/MediaPlayer2/TrackList/NoTrack"
 
-struct AlbumResolveRes
-  ticket: i64
-  tracks: Array[Track]
+pub struct AlbumResolveRes
+  pub ticket: i64
+  pub tracks: Array[Track]
 
-static mut G_ALBUM_RES_CH: Array[Channel[AlbumResolveRes]] = []
-static mut G_ALBUM_PENDING: Dict[i64, bool] = Dict.new
-static mut G_ALBUM_META: Dict[i64, Array[String]] = Dict.new
+pub static mut G_ALBUM_RES_CH: Array[Channel[AlbumResolveRes]] = []
+pub static mut G_ALBUM_PENDING: Dict[i64, bool] = Dict.new
+pub static mut G_ALBUM_META: Dict[i64, Array[String]] = Dict.new
 
-struct PickerResult
-  action: String
-  paths: Array[String]
-  extra: String
-  error: String
+pub struct PickerResult
+  pub action: String
+  pub paths: Array[String]
+  pub extra: String
+  pub error: String
 
-static mut G_PICKER_CH: Array[Channel[PickerResult]] = []
-static mut G_MISSING_CACHE: Dict[String, bool] = Dict.new
-static mut G_TAB_FIRST_VISIBLE: Dict[String, i64] = Dict.new
-static mut G_EQ_BANDS_31: Array[f64] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-static mut G_EQ_PREAMP_DB: f64 = 0.0
-static mut G_NOTIFICATION_SERIAL: i64 = 0
-static mut G_RADIO_SEED: i64 = 0
-static mut G_DIR_SCAN_CANCEL: bool = false
-static mut G_BUILD_TS_MS: i64 = 0
-static mut G_SOUNDFONT_PATH: String = ""
-static mut G_SC55_ROM_PATH: String = ""
-static mut G_MT32_ROM_PATH: String = ""
-static mut G_MT32_GM_MAP: bool = true
-static mut G_MIDI_ENGINE: String = "nuked-sc55"
-static mut G_OPENING_BEHAVIOR: String = "clearAndPlay"
-static mut G_LOOP_POLICY_STR: String = "once"
-static mut G_VOLUME_LEVELING: bool = false
-static mut G_FOLDER_CUE: bool = true
-static mut G_FOLDER_PLAYLIST: bool = true
-static mut G_SHOW_TRAY: bool = true
-static mut G_CLOSE_TO_TRAY: bool = true
-static mut G_MINIMIZE_TO_TRAY: bool = false
-static mut G_TRACK_NOTIFS: bool = false
-static mut G_EMBEDDING_BACKEND: String = "auto"
+pub static mut G_PICKER_CH: Array[Channel[PickerResult]] = []
+pub static mut G_MISSING_CACHE: Dict[String, bool] = Dict.new
+pub static mut G_TAB_FIRST_VISIBLE: Dict[String, i64] = Dict.new
+pub static mut G_EQ_BANDS_31: Array[f64] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+pub static mut G_EQ_PREAMP_DB: f64 = 0.0
+pub static mut G_NOTIFICATION_SERIAL: i64 = 0
+pub static mut G_RADIO_SEED: i64 = 0
+pub static mut G_DIR_SCAN_CANCEL: bool = false
+pub static mut G_BUILD_TS_MS: i64 = 0
+pub static mut G_SOUNDFONT_PATH: String = ""
+pub static mut G_SC55_ROM_PATH: String = ""
+pub static mut G_MT32_ROM_PATH: String = ""
+pub static mut G_MT32_GM_MAP: bool = true
+pub static mut G_MIDI_ENGINE: String = "nuked-sc55"
+pub static mut G_OPENING_BEHAVIOR: String = "clearAndPlay"
+pub static mut G_LOOP_POLICY_STR: String = "once"
+pub static mut G_VOLUME_LEVELING: bool = false
+pub static mut G_FOLDER_CUE: bool = true
+pub static mut G_FOLDER_PLAYLIST: bool = true
+pub static mut G_SHOW_TRAY: bool = true
+pub static mut G_CLOSE_TO_TRAY: bool = true
+pub static mut G_MINIMIZE_TO_TRAY: bool = false
+pub static mut G_TRACK_NOTIFS: bool = false
+pub static mut G_EMBEDDING_BACKEND: String = "auto"
 
-def _qml_dir -> String
+pub def _qml_dir -> String
   d = env.get "KOG_QML_DIR" ?? ""
   if not d.is_empty and (fs.path_exists d)
     return d
@@ -242,7 +242,7 @@ def _qml_dir -> String
     return "/home/ben/src/Kog/qml"
   "qml"
 
-def _register_icon_dir base_dir:String rel_prefix:String -> ()
+pub def _register_icon_dir base_dir:String rel_prefix:String -> ()
   if not (fs.path_exists base_dir)
     return ()
   names = fs.list_dir base_dir
@@ -256,7 +256,7 @@ def _register_icon_dir base_dir:String rel_prefix:String -> ()
     if low.ends_with ".svg" or low.ends_with ".png"
       ui_canvas.register_image_alias "${rel_prefix}${nm}" full
 
-def _register_icons -> ()
+pub def _register_icons -> ()
   if G_ICONS_REGISTERED
     return ()
   G_ICONS_REGISTERED = true
@@ -265,7 +265,7 @@ def _register_icons -> ()
   if fs.path_exists idir
     _register_icon_dir idir "icons/"
 
-def _fmt_mmss secs:i64 -> String
+pub def _fmt_mmss secs:i64 -> String
   s = if secs < 0 then 0 else secs
   h = s / 3600
   m = (s % 3600) / 60
@@ -277,10 +277,10 @@ def _fmt_mmss secs:i64 -> String
   else
     "${m}:${rs}"
 
-def _sql_esc s:String -> String
+pub def _sql_esc s:String -> String
   s.replace "'" "''"
 
-def _load_db_pref store:LibraryStore ns:String key:String -> Option[String]
+pub def _load_db_pref store:LibraryStore ns:String key:String -> Option[String]
   if not (sqlite.is_open store.db)
     return None
   rows = sqlite.query store.db "SELECT value FROM app_state WHERE namespace = '${_sql_esc ns}' AND key = '${_sql_esc key}' LIMIT 1;"
@@ -288,13 +288,13 @@ def _load_db_pref store:LibraryStore ns:String key:String -> Option[String]
     return Some rows[0][0]
   None
 
-def _save_db_pref store:LibraryStore ns:String key:String val:String -> bool
+pub def _save_db_pref store:LibraryStore ns:String key:String val:String -> bool
   if not (sqlite.is_open store.db)
     return false
   _ = sqlite.exec store.db "INSERT INTO app_state(namespace, key, value, revision, updated_at) VALUES('${_sql_esc ns}', '${_sql_esc key}', '${_sql_esc val}', 1, 0) ON CONFLICT(namespace, key) DO UPDATE SET value = excluded.value, revision = revision + 1;"
   true
 
-def _recompute_visible inout st:KogBridgeState -> ()
+pub def _recompute_visible inout st:KogBridgeState -> ()
   st.visible_indices = []
   G_LAST_DUR_REV = -1
   G_LAST_DUR_CNT = -1
@@ -306,20 +306,20 @@ def _recompute_visible inout st:KogBridgeState -> ()
       st.visible_indices.push i
     i += 1
 
-def _total_duration_str tracks:Array[Track] vis:Array[i64] -> String
+pub def _total_duration_str tracks:Array[Track] vis:Array[i64] -> String
   mut tot: i64 = 0
   for idx in vis
     if idx >= 0 and idx < tracks.length
       tot += tracks[idx].duration
   _fmt_mmss tot
 
-def _total_duration_tracks tracks:Array[Track] -> String
+pub def _total_duration_tracks tracks:Array[Track] -> String
   mut tot: i64 = 0
   for t in tracks
     tot += t.duration
   _fmt_mmss tot
 
-def _format_icon_for_codec codec:String -> String
+pub def _format_icon_for_codec codec:String -> String
   c = codec.to_ascii_upper
   if c == "NSF" or c == "NSFE"
     return "kog-format-nes"
@@ -359,13 +359,13 @@ def _format_icon_for_codec codec:String -> String
     return "kog-format-audio"
   "kog-format-chip"
 
-def _track_value_from t:Track row_num:i64 col:String -> String
+pub def _track_value_from t:Track row_num:i64 col:String -> String
   controller.track_value t row_num col
 
-def _album_groups_json tracks:Array[Track] vis:Array[i64] -> String
+pub def _album_groups_json tracks:Array[Track] vis:Array[i64] -> String
   controller.grouped_rows tracks vis
 
-def _zero_audio_levels obj:i64 -> ()
+pub def _zero_audio_levels obj:i64 -> ()
   if G_LAST_LV[0] != 0.0
     G_LAST_LV[0] = 0.0
     ui_core.write_raw obj "audio_level_low" (ui_js.num 0.0)
@@ -385,7 +385,7 @@ def _zero_audio_levels obj:i64 -> ()
     G_LAST_LV[5] = 0.0
     ui_core.write_raw obj "audio_level_air" (ui_js.num 0.0)
 
-def _backend_display_pair raw_dec:String -> (String, String)
+pub def _backend_display_pair raw_dec:String -> (String, String)
   d = raw_dec.trim.to_ascii_lower
   if d == "libvgm"
     return ("libvgm", "libvgm")
@@ -443,7 +443,7 @@ def _backend_display_pair raw_dec:String -> (String, String)
     return (raw_dec.trim, raw_dec.trim)
   ("", "")
 
-def _active_backend_label st:KogBridgeState -> String
+pub def _active_backend_label st:KogBridgeState -> String
   if st.ps.active_decoder == "kog-native"
     nd = native_audio.kog_dec_active_decoder
     if not nd.trim.is_empty
@@ -453,7 +453,7 @@ def _active_backend_label st:KogBridgeState -> String
     return st.ps.active_decoder
   ""
 
-def _playing_status_label st:KogBridgeState -> String
+pub def _playing_status_label st:KogBridgeState -> String
   raw = _active_backend_label st
   (dname, did) = _backend_display_pair raw
   if st.ps.playing
@@ -468,7 +468,7 @@ def _playing_status_label st:KogBridgeState -> String
     return "Paused"
   "Ready"
 
-def _sync_controller obj:i64 -> ()
+pub def _sync_controller obj:i64 -> ()
   if G_STATE.is_empty or not (ui_core.alive obj)
     return ()
   st = G_STATE[0]
@@ -551,7 +551,7 @@ def _sync_controller obj:i64 -> ()
   ui_core.write_raw obj "equalizer_revision" (ui_js.num (st.equalizer_revision as f64))
   _publish_mpris_snapshot
 
-def _load_real_playlists store:LibraryStore -> Array[Playlist]
+pub def _load_real_playlists store:LibraryStore -> Array[Playlist]
   mut out: Array[Playlist] = []
   mut fav_cnt: i64 = 0
   mut hist_cnt: i64 = 0
@@ -574,7 +574,7 @@ def _load_real_playlists store:LibraryStore -> Array[Playlist]
         out.push (Playlist { id: pid, key: "pl:$pid", name: nm, count: cnt, kind: "user" })
   out
 
-def _init_state obj:i64 -> ()
+pub def _init_state obj:i64 -> ()
   store = library.open_library
   pls = _load_real_playlists store
   demo = (env.get "KOG_DEMO" ?? "") == "1"
@@ -729,7 +729,7 @@ def _init_state obj:i64 -> ()
   _sync_controller obj
 
 ## ── Kog Earshot OLED Dark Palette (matches native/kog_desktop_integration.cpp) ──
-def init_kog_system_palette o:i64 -> ()
+pub def init_kog_system_palette o:i64 -> ()
   dark = (env.get "KOG_COLORS" ?? "dark") != "light" and (env.get "BENUI_DARK" ?? "1") != "0"
   if dark
     ui_core.write_raw o "window" (ui_js.color (ui_js.parse_color "#000000"))
@@ -775,10 +775,10 @@ def init_kog_system_palette o:i64 -> ()
     ui_core.write_raw o "link" (ui_js.color (ui_js.parse_color "#1f66c8"))
 
 ## ── AppController native methods ──
-def ac_init obj:i64 -> ()
+pub def ac_init obj:i64 -> ()
   _init_state obj
 
-def ac_load_ui_setting r:ui_js.HostReq -> ui_js.Val
+pub def ac_load_ui_setting r:ui_js.HostReq -> ui_js.Val
   key = ui_js.to_str (ui_js.arg r.args 0)
   legacy = ui_js.to_str (ui_js.arg r.args 1)
   if G_STATE.is_empty
@@ -797,7 +797,7 @@ def ac_load_ui_setting r:ui_js.HostReq -> ui_js.Val
       return ui_js.str "${(max_ph as i64)}"
   ui_js.str res
 
-def ac_save_ui_setting r:ui_js.HostReq -> ui_js.Val
+pub def ac_save_ui_setting r:ui_js.HostReq -> ui_js.Val
   key = ui_js.to_str (ui_js.arg r.args 0)
   val = ui_js.to_str (ui_js.arg r.args 1)
   if G_STATE.is_empty
@@ -806,12 +806,12 @@ def ac_save_ui_setting r:ui_js.HostReq -> ui_js.Val
   ok = _save_db_pref G_STATE[0].store "preferences" key val
   ui_js.bool ok
 
-def ac_playlists_json _r:ui_js.HostReq -> ui_js.Val
+pub def ac_playlists_json _r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.str "{\"ok\":true,\"playlists\":[]}"
   ui_js.str (json.stringify (controller.playlist_snapshot G_STATE[0].playlists))
 
-def _tab_by_key key:String -> i64
+pub def _tab_by_key key:String -> i64
   if G_STATE.is_empty
     return -1
   mut i: i64 = 0
@@ -821,17 +821,17 @@ def _tab_by_key key:String -> i64
     i += 1
   -1
 
-def ac_workspace_json_for_selection r:ui_js.HostReq -> ui_js.Val
+pub def ac_workspace_json_for_selection r:ui_js.HostReq -> ui_js.Val
   sel_n = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   if G_STATE.is_empty
     return ui_js.str "{\"active\":\"queue\",\"tabs\":[],\"entries\":[],\"entry_count\":0,\"selected\":[],\"actions\":{}}"
   state = G_STATE[0]
   ui_js.str (json.stringify (controller.workspace state.tabs state.active_tab state.visible_indices.length state.current_index sel_n))
 
-def ac_workspace_json r:ui_js.HostReq -> ui_js.Val
+pub def ac_workspace_json r:ui_js.HostReq -> ui_js.Val
   ac_workspace_json_for_selection r
 
-def _play_tab_index obj:i64 tab_key:String row_idx:i64 -> ()
+pub def _play_tab_index obj:i64 tab_key:String row_idx:i64 -> ()
   if G_STATE.is_empty
     return ()
   if tab_key == "queue"
@@ -857,7 +857,7 @@ def _play_tab_index obj:i64 tab_key:String row_idx:i64 -> ()
   G_STATE[0].workspace_revision += 1
   _sync_controller obj
 
-def ac_workspace_command r:ui_js.HostReq -> ui_js.Val
+pub def ac_workspace_command r:ui_js.HostReq -> ui_js.Val
   raw = ui_js.to_str (ui_js.arg r.args 0)
   if G_STATE.is_empty
     return ui_js.Val.Undef
@@ -1027,7 +1027,7 @@ def ac_workspace_command r:ui_js.HostReq -> ui_js.Val
       _sync_controller r.h
   ui_js.Val.Undef
 
-def ac_open_playlist_tab r:ui_js.HostReq -> ui_js.Val
+pub def ac_open_playlist_tab r:ui_js.HostReq -> ui_js.Val
   pid = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   name = ui_js.to_str (ui_js.arg r.args 1)
   if G_STATE.is_empty
@@ -1048,7 +1048,7 @@ def ac_open_playlist_tab r:ui_js.HostReq -> ui_js.Val
   _sync_controller r.h
   ui_js.Val.Undef
 
-def ac_load_playlist_into_pane r:ui_js.HostReq -> ui_js.Val
+pub def ac_load_playlist_into_pane r:ui_js.HostReq -> ui_js.Val
   pid = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   if G_STATE.is_empty
     return ui_js.Val.Undef
@@ -1063,7 +1063,7 @@ def ac_load_playlist_into_pane r:ui_js.HostReq -> ui_js.Val
   _sync_controller r.h
   ui_js.Val.Undef
 
-def ac_enqueue_playlist r:ui_js.HostReq -> ui_js.Val
+pub def ac_enqueue_playlist r:ui_js.HostReq -> ui_js.Val
   pid = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   start_play = ui_js.truthy (ui_js.arg r.args 1)
   if G_STATE.is_empty
@@ -1082,7 +1082,7 @@ def ac_enqueue_playlist r:ui_js.HostReq -> ui_js.Val
   _sync_controller r.h
   ui_js.Val.Undef
 
-def ac_shown_total_time _r:ui_js.HostReq -> ui_js.Val
+pub def ac_shown_total_time _r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.str "0:00"
   st = G_STATE[0]
@@ -1093,7 +1093,7 @@ def ac_shown_total_time _r:ui_js.HostReq -> ui_js.Val
     return ui_js.str (_total_duration_tracks st.tabs[idx].tracks)
   ui_js.str "0:00"
 
-def _parse_loop_policy s:String -> looping.LoopPolicy
+pub def _parse_loop_policy s:String -> looping.LoopPolicy
   k = s.trim.to_ascii_lower
   if k == "twice"
     return looping.loop_policy_twice
@@ -1105,7 +1105,7 @@ def _parse_loop_policy s:String -> looping.LoopPolicy
     return looping.loop_policy_minutes 5
   looping.loop_policy_once
 
-def _queue_position_of source_idx:i64 -> i64
+pub def _queue_position_of source_idx:i64 -> i64
   if G_STATE.is_empty
     return -1
   mut i: i64 = 0
@@ -1115,7 +1115,7 @@ def _queue_position_of source_idx:i64 -> i64
     i += 1
   -1
 
-def _is_stop_after_idx source_idx:i64 -> bool
+pub def _is_stop_after_idx source_idx:i64 -> bool
   if G_STATE.is_empty
     return false
   for si in G_STATE[0].stop_after_indices
@@ -1123,7 +1123,7 @@ def _is_stop_after_idx source_idx:i64 -> bool
       return true
   false
 
-def _parse_row_indices_csv raw:String max_n:i64 -> Array[i64]
+pub def _parse_row_indices_csv raw:String max_n:i64 -> Array[i64]
   mut out: Array[i64] = []
   mut seen: Dict[i64, bool] = Dict.new
   for tok in (raw.split ",")
@@ -1135,7 +1135,7 @@ def _parse_row_indices_csv raw:String max_n:i64 -> Array[i64]
           out.push v
   out
 
-def _selected_source_indices raw:String -> Array[i64]
+pub def _selected_source_indices raw:String -> Array[i64]
   mut out: Array[i64] = []
   if G_STATE.is_empty
     return out
@@ -1146,13 +1146,13 @@ def _selected_source_indices raw:String -> Array[i64]
       out.push si
   out
 
-def _encode_indices_csv arr:Array[i64] -> String
+pub def _encode_indices_csv arr:Array[i64] -> String
   mut parts: Array[String] = []
   for v in arr
     parts.push "$v"
   parts.join ","
 
-def ac_track_value_at r:ui_js.HostReq -> ui_js.Val
+pub def ac_track_value_at r:ui_js.HostReq -> ui_js.Val
   row = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   col = ui_js.to_str (ui_js.arg r.args 1)
   if G_STATE.is_empty or row < 0 or row >= G_STATE[0].visible_indices.length
@@ -1169,28 +1169,28 @@ def ac_track_value_at r:ui_js.HostReq -> ui_js.Val
     return ui_js.str ""
   ui_js.str (_track_value_from G_STATE[0].tracks[si] (si + 1) col)
 
-def ac_track_title_at r:ui_js.HostReq -> ui_js.Val
+pub def ac_track_title_at r:ui_js.HostReq -> ui_js.Val
   ac_track_value_at (ui_js.HostReq { h: r.h, args: [(ui_js.arg r.args 0), (ui_js.str "title")] })
 
-def ac_track_artist_at r:ui_js.HostReq -> ui_js.Val
+pub def ac_track_artist_at r:ui_js.HostReq -> ui_js.Val
   ac_track_value_at (ui_js.HostReq { h: r.h, args: [(ui_js.arg r.args 0), (ui_js.str "artist")] })
 
-def ac_track_album_at r:ui_js.HostReq -> ui_js.Val
+pub def ac_track_album_at r:ui_js.HostReq -> ui_js.Val
   ac_track_value_at (ui_js.HostReq { h: r.h, args: [(ui_js.arg r.args 0), (ui_js.str "album")] })
 
-def ac_track_length_at r:ui_js.HostReq -> ui_js.Val
+pub def ac_track_length_at r:ui_js.HostReq -> ui_js.Val
   ac_track_value_at (ui_js.HostReq { h: r.h, args: [(ui_js.arg r.args 0), (ui_js.str "length")] })
 
-def ac_track_genre_at r:ui_js.HostReq -> ui_js.Val
+pub def ac_track_genre_at r:ui_js.HostReq -> ui_js.Val
   ac_track_value_at (ui_js.HostReq { h: r.h, args: [(ui_js.arg r.args 0), (ui_js.str "genre")] })
 
-def ac_track_number_at r:ui_js.HostReq -> ui_js.Val
+pub def ac_track_number_at r:ui_js.HostReq -> ui_js.Val
   ac_track_value_at (ui_js.HostReq { h: r.h, args: [(ui_js.arg r.args 0), (ui_js.str "index")] })
 
-def ac_track_status_at r:ui_js.HostReq -> ui_js.Val
+pub def ac_track_status_at r:ui_js.HostReq -> ui_js.Val
   ac_track_value_at (ui_js.HostReq { h: r.h, args: [(ui_js.arg r.args 0), (ui_js.str "status")] })
 
-def ac_track_status_message_at r:ui_js.HostReq -> ui_js.Val
+pub def ac_track_status_message_at r:ui_js.HostReq -> ui_js.Val
   row = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   if G_STATE.is_empty or row < 0 or row >= G_STATE[0].visible_indices.length
     return ui_js.str ""
@@ -1211,7 +1211,7 @@ def ac_track_status_message_at r:ui_js.HostReq -> ui_js.Val
     return ui_js.str "File is missing"
   ui_js.str ""
 
-def ac_track_missing_at r:ui_js.HostReq -> ui_js.Val
+pub def ac_track_missing_at r:ui_js.HostReq -> ui_js.Val
   row = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   if G_STATE.is_empty or row < 0 or row >= G_STATE[0].visible_indices.length
     return ui_js.bool false
@@ -1223,7 +1223,7 @@ def ac_track_missing_at r:ui_js.HostReq -> ui_js.Val
     return ui_js.bool G_MISSING_CACHE[tp]
   ui_js.bool false
 
-def ac_workspace_track_value_at r:ui_js.HostReq -> ui_js.Val
+pub def ac_workspace_track_value_at r:ui_js.HostReq -> ui_js.Val
   row = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   col = ui_js.to_str (ui_js.arg r.args 1)
   if G_STATE.is_empty
@@ -1235,7 +1235,7 @@ def ac_workspace_track_value_at r:ui_js.HostReq -> ui_js.Val
     return ui_js.str ""
   ui_js.str (_track_value_from G_STATE[0].tabs[idx].tracks[row] (row + 1) col)
 
-def ac_workspace_tab_value_at r:ui_js.HostReq -> ui_js.Val
+pub def ac_workspace_tab_value_at r:ui_js.HostReq -> ui_js.Val
   key = ui_js.to_str (ui_js.arg r.args 0)
   row = (ui_js.to_num (ui_js.arg r.args 1)) as i64
   col = ui_js.to_str (ui_js.arg r.args 2)
@@ -1248,24 +1248,24 @@ def ac_workspace_tab_value_at r:ui_js.HostReq -> ui_js.Val
     return ui_js.str ""
   ui_js.str (_track_value_from G_STATE[0].tabs[idx].tracks[row] (row + 1) col)
 
-def ac_workspace_tab_generation r:ui_js.HostReq -> ui_js.Val
+pub def ac_workspace_tab_generation r:ui_js.HostReq -> ui_js.Val
   key = ui_js.to_str (ui_js.arg r.args 0)
   idx = _tab_by_key key
   if idx >= 0
     return ui_js.num (G_STATE[0].tabs[idx].generation as f64)
   ui_js.num 1.0
 
-def ac_workspace_current_index _r:ui_js.HostReq -> ui_js.Val
+pub def ac_workspace_current_index _r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.num -1.0
   ui_js.num (G_STATE[0].current_index as f64)
 
-def ac_album_groups _r:ui_js.HostReq -> ui_js.Val
+pub def ac_album_groups _r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.str "[]"
   ui_js.str (_album_groups_json G_STATE[0].tracks G_STATE[0].visible_indices)
 
-def ac_workspace_tab_album_groups r:ui_js.HostReq -> ui_js.Val
+pub def ac_workspace_tab_album_groups r:ui_js.HostReq -> ui_js.Val
   key = ui_js.to_str (ui_js.arg r.args 0)
   rows_raw = if r.args.length > 1 then (ui_js.to_str (ui_js.arg r.args 1)).trim else ""
   if G_STATE.is_empty
@@ -1295,7 +1295,7 @@ def ac_workspace_tab_album_groups r:ui_js.HostReq -> ui_js.Val
       return ui_js.str (_album_groups_json src_tracks vis)
   ui_js.str (_album_groups_json src_tracks default_vis)
 
-def _ensure_cover_worker -> ()
+pub def _ensure_cover_worker -> ()
   if G_COVER_WORKER_STARTED
     return ()
   G_COVER_WORKER_STARTED = true
@@ -1370,7 +1370,7 @@ def _ensure_cover_worker -> ()
             ui_anim.wake_ui
     wi += 1
 
-def _ensure_online_cover_workers -> ()
+pub def _ensure_online_cover_workers -> ()
   if G_ONLINE_WORKERS_STARTED
     return ()
   G_ONLINE_WORKERS_STARTED = true
@@ -1436,13 +1436,13 @@ def _ensure_online_cover_workers -> ()
           ui_anim.wake_ui
     wi += 1
 
-def _clear_disk_cover_queue -> ()
+pub def _clear_disk_cover_queue -> ()
   if not G_DISK_Q_MTX.is_empty
     _ = G_DISK_Q_MTX[0].lock
     G_DISK_Q_ITEMS = []
     G_DISK_Q_MTX[0].unlock
 
-def _clear_online_cover_queue -> ()
+pub def _clear_online_cover_queue -> ()
   G_ONLINE_SEARCH_GEN += 1
   if not G_ONLINE_Q_MTX.is_empty
     _ = G_ONLINE_Q_MTX[0].lock
@@ -1450,7 +1450,7 @@ def _clear_online_cover_queue -> ()
     G_ONLINE_Q_MTX[0].unlock
   G_ONLINE_SEARCHING_ALBUMS = Dict.new
 
-def _push_disk_req req:CoverDiskReq -> ()
+pub def _push_disk_req req:CoverDiskReq -> ()
   _ensure_cover_worker
   if G_DISK_Q_MTX.is_empty
     return ()
@@ -1477,7 +1477,7 @@ def _push_disk_req req:CoverDiskReq -> ()
     if G_COVER_INFLIGHT > 0
       G_COVER_INFLIGHT -= 1
 
-def _enqueue_cover_resolve path:String artist:String album:String -> ()
+pub def _enqueue_cover_resolve path:String artist:String album:String -> ()
   if path.is_empty
     return ()
   key = "r|${path}|${artist}|${album}"
@@ -1496,7 +1496,7 @@ def _enqueue_cover_resolve path:String artist:String album:String -> ()
     allow_fb: allow_fb
   })
 
-def _enqueue_cover_verify path:String artist:String album:String fs_path:String -> ()
+pub def _enqueue_cover_verify path:String artist:String album:String fs_path:String -> ()
   if fs_path.is_empty
     return ()
   key = "v|${fs_path}"
@@ -1514,7 +1514,7 @@ def _enqueue_cover_verify path:String artist:String album:String fs_path:String 
     allow_fb: false
   })
 
-def _enqueue_online_cover_search path:String artist:String album:String -> ()
+pub def _enqueue_online_cover_search path:String artist:String album:String -> ()
   if (not G_DOWNLOAD_COVER_ART) or path.is_empty
     return ()
   (_, may_dl) = cover_art.may_download_for_track path artist album
@@ -1554,7 +1554,7 @@ def _enqueue_online_cover_search path:String artist:String album:String -> ()
       G_ONLINE_SEARCHING_ALBUMS.delete ev.album_key
     cover_art.forget_empty_cover_url ev.path ev.artist ev.album
 
-def _drain_pending_covers budget:i64 -> bool
+pub def _drain_pending_covers budget:i64 -> bool
   mut any_changed = false
   mut cur_clean_p = ""
   mut cur_obj: i64 = -1
@@ -1659,7 +1659,7 @@ def _drain_pending_covers budget:i64 -> bool
 
   any_changed
 
-def _cover_url_for_track t:Track check_known_only:bool -> String
+pub def _cover_url_for_track t:Track check_known_only:bool -> String
   if t.path.is_empty
     return ""
   clean_p = library.strip_fragment t.path
@@ -1697,7 +1697,7 @@ def _cover_url_for_track t:Track check_known_only:bool -> String
     return "?"
   ""
 
-def ac_track_known_image_at r:ui_js.HostReq -> ui_js.Val
+pub def ac_track_known_image_at r:ui_js.HostReq -> ui_js.Val
   row = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   if G_STATE.is_empty or row < 0 or row >= G_STATE[0].visible_indices.length
     return ui_js.str ""
@@ -1706,7 +1706,7 @@ def ac_track_known_image_at r:ui_js.HostReq -> ui_js.Val
     return ui_js.str ""
   ui_js.str (_cover_url_for_track G_STATE[0].tracks[si] true)
 
-def ac_track_cover_at r:ui_js.HostReq -> ui_js.Val
+pub def ac_track_cover_at r:ui_js.HostReq -> ui_js.Val
   row = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   if G_STATE.is_empty or row < 0 or row >= G_STATE[0].visible_indices.length
     return ui_js.str ""
@@ -1715,7 +1715,7 @@ def ac_track_cover_at r:ui_js.HostReq -> ui_js.Val
     return ui_js.str ""
   ui_js.str (_cover_url_for_track G_STATE[0].tracks[si] false)
 
-def ac_workspace_tab_known_image_at r:ui_js.HostReq -> ui_js.Val
+pub def ac_workspace_tab_known_image_at r:ui_js.HostReq -> ui_js.Val
   key = ui_js.to_str (ui_js.arg r.args 0)
   row = (ui_js.to_num (ui_js.arg r.args 1)) as i64
   if G_STATE.is_empty
@@ -1727,7 +1727,7 @@ def ac_workspace_tab_known_image_at r:ui_js.HostReq -> ui_js.Val
     return ui_js.str ""
   ui_js.str (_cover_url_for_track G_STATE[0].tabs[idx].tracks[row] true)
 
-def ac_workspace_tab_cover_at r:ui_js.HostReq -> ui_js.Val
+pub def ac_workspace_tab_cover_at r:ui_js.HostReq -> ui_js.Val
   key = ui_js.to_str (ui_js.arg r.args 0)
   row = (ui_js.to_num (ui_js.arg r.args 1)) as i64
   if G_STATE.is_empty
@@ -1739,7 +1739,7 @@ def ac_workspace_tab_cover_at r:ui_js.HostReq -> ui_js.Val
     return ui_js.str ""
   ui_js.str (_cover_url_for_track G_STATE[0].tabs[idx].tracks[row] false)
 
-def ac_play_index r:ui_js.HostReq -> ui_js.Val
+pub def ac_play_index r:ui_js.HostReq -> ui_js.Val
   row = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   if G_STATE.is_empty or row < 0 or row >= G_STATE[0].visible_indices.length
     return ui_js.Val.Undef
@@ -1750,7 +1750,7 @@ def ac_play_index r:ui_js.HostReq -> ui_js.Val
     _sync_controller r.h
   ui_js.Val.Undef
 
-def _do_play_pause obj:i64 -> ()
+pub def _do_play_pause obj:i64 -> ()
   if G_STATE.is_empty
     return ()
   ## When idle (not playing or paused mid-song) on a populated playlist/mix tab, play that tab's selected row (or row 0).
@@ -1770,11 +1770,11 @@ def _do_play_pause obj:i64 -> ()
     player.toggle_play G_STATE[0].ps G_STATE[0].tracks[G_STATE[0].current_index] true
     _sync_controller obj
 
-def ac_play_pause r:ui_js.HostReq -> ui_js.Val
+pub def ac_play_pause r:ui_js.HostReq -> ui_js.Val
   _do_play_pause r.h
   ui_js.Val.Undef
 
-def _do_stop obj:i64 -> ()
+pub def _do_stop obj:i64 -> ()
   if G_STATE.is_empty
     return ()
   player.stop_audio_proc G_STATE[0].ps
@@ -1784,11 +1784,11 @@ def _do_stop obj:i64 -> ()
   G_STATE[0].ps.play_base_ms = 0
   _sync_controller obj
 
-def ac_stop r:ui_js.HostReq -> ui_js.Val
+pub def ac_stop r:ui_js.HostReq -> ui_js.Val
   _do_stop r.h
   ui_js.Val.Undef
 
-def _do_previous obj:i64 -> ()
+pub def _do_previous obj:i64 -> ()
   if G_STATE.is_empty or G_STATE[0].tracks.is_empty
     return ()
   nxt = player.next_track_index G_STATE[0].current_index G_STATE[0].tracks.length -1 false G_STATE[0].ps
@@ -1797,11 +1797,11 @@ def _do_previous obj:i64 -> ()
     player.start_track_audio G_STATE[0].ps G_STATE[0].tracks[nxt] true
     _sync_controller obj
 
-def ac_previous r:ui_js.HostReq -> ui_js.Val
+pub def ac_previous r:ui_js.HostReq -> ui_js.Val
   _do_previous r.h
   ui_js.Val.Undef
 
-def _do_next obj:i64 -> ()
+pub def _do_next obj:i64 -> ()
   if G_STATE.is_empty or G_STATE[0].tracks.is_empty
     return ()
   mut nxt: i64 = -1
@@ -1821,11 +1821,11 @@ def _do_next obj:i64 -> ()
     player.start_track_audio G_STATE[0].ps G_STATE[0].tracks[nxt] true
     _sync_controller obj
 
-def ac_next r:ui_js.HostReq -> ui_js.Val
+pub def ac_next r:ui_js.HostReq -> ui_js.Val
   _do_next r.h
   ui_js.Val.Undef
 
-def _do_seek obj:i64 secs:i64 -> ()
+pub def _do_seek obj:i64 secs:i64 -> ()
   if G_STATE.is_empty
     return ()
   if G_STATE[0].current_index >= 0 and G_STATE[0].current_index < G_STATE[0].tracks.length
@@ -1836,12 +1836,12 @@ def _do_seek obj:i64 secs:i64 -> ()
   _sync_controller obj
   _emit_mpris_seeked (G_STATE[0].ps.position_ms * 1000)
 
-def ac_seek r:ui_js.HostReq -> ui_js.Val
+pub def ac_seek r:ui_js.HostReq -> ui_js.Val
   secs = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   _do_seek r.h secs
   ui_js.Val.Undef
 
-def _do_set_volume obj:i64 vol:f64 -> ()
+pub def _do_set_volume obj:i64 vol:f64 -> ()
   if G_STATE.is_empty
     return ()
   pct = math.max_i64 0 (math.min_i64 100 ((vol * 100.0 + 0.5) as i64))
@@ -1850,53 +1850,53 @@ def _do_set_volume obj:i64 vol:f64 -> ()
   player.apply_live_volume G_STATE[0].ps
   _sync_controller obj
 
-def ac_set_volume_level r:ui_js.HostReq -> ui_js.Val
+pub def ac_set_volume_level r:ui_js.HostReq -> ui_js.Val
   vol = ui_js.to_num (ui_js.arg r.args 0)
   _do_set_volume r.h vol
   ui_js.Val.Undef
 
-def ac_cycle_shuffle_mode r:ui_js.HostReq -> ui_js.Val
+pub def ac_cycle_shuffle_mode r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.Val.Undef
   player.cycle_shuffle G_STATE[0].ps
   _sync_controller r.h
   ui_js.Val.Undef
 
-def _do_select_shuffle obj:i64 m:String -> ()
+pub def _do_select_shuffle obj:i64 m:String -> ()
   if not G_STATE.is_empty
     G_STATE[0].ps.shuffle_mode = m
     _sync_controller obj
 
-def ac_select_shuffle_mode r:ui_js.HostReq -> ui_js.Val
+pub def ac_select_shuffle_mode r:ui_js.HostReq -> ui_js.Val
   m = ui_js.to_str (ui_js.arg r.args 0)
   _do_select_shuffle r.h m
   ui_js.Val.Undef
 
-def ac_cycle_repeat_mode r:ui_js.HostReq -> ui_js.Val
+pub def ac_cycle_repeat_mode r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.Val.Undef
   player.cycle_repeat G_STATE[0].ps
   _sync_controller r.h
   ui_js.Val.Undef
 
-def _do_select_repeat obj:i64 m:String -> ()
+pub def _do_select_repeat obj:i64 m:String -> ()
   if not G_STATE.is_empty
     G_STATE[0].ps.repeat_mode = m
     _sync_controller obj
 
-def ac_select_repeat_mode r:ui_js.HostReq -> ui_js.Val
+pub def ac_select_repeat_mode r:ui_js.HostReq -> ui_js.Val
   m = ui_js.to_str (ui_js.arg r.args 0)
   _do_select_repeat r.h m
   ui_js.Val.Undef
 
-def ac_set_radio_enabled r:ui_js.HostReq -> ui_js.Val
+pub def ac_set_radio_enabled r:ui_js.HostReq -> ui_js.Val
   en = ui_js.truthy (ui_js.arg r.args 0)
   if not G_STATE.is_empty
     G_STATE[0].ps.radio_active = en
     _sync_controller r.h
   ui_js.Val.Undef
 
-def ac_filter_playlist r:ui_js.HostReq -> ui_js.Val
+pub def ac_filter_playlist r:ui_js.HostReq -> ui_js.Val
   q = ui_js.to_str (ui_js.arg r.args 0)
   if not G_STATE.is_empty
     G_STATE[0].filter_query = q
@@ -1905,7 +1905,7 @@ def ac_filter_playlist r:ui_js.HostReq -> ui_js.Val
     _sync_controller r.h
   ui_js.Val.Undef
 
-def _track_sort_key t:Track col:String -> String
+pub def _track_sort_key t:Track col:String -> String
   c = col.to_ascii_lower
   if c == "artist" or c == "albumartist"
     return t.artist.to_ascii_lower
@@ -1923,7 +1923,7 @@ def _track_sort_key t:Track col:String -> String
     return if t.starred then "0" else "1"
   t.title.to_ascii_lower
 
-def _sort_tracks_indices trs:Array[Track] col:String asc:bool -> Array[i64]
+pub def _sort_tracks_indices trs:Array[Track] col:String asc:bool -> Array[i64]
   n = trs.length
   mut perm: Array[i64] = []
   mut i: i64 = 0
@@ -1988,7 +1988,7 @@ def _sort_tracks_indices trs:Array[Track] col:String asc:bool -> Array[i64]
     width = width * 2
   perm
 
-def _remap_index_list old_list:Array[i64] old_to_new:Array[i64] -> Array[i64]
+pub def _remap_index_list old_list:Array[i64] old_to_new:Array[i64] -> Array[i64]
   mut out: Array[i64] = []
   for oi in old_list
     if oi >= 0 and oi < old_to_new.length
@@ -1997,7 +1997,7 @@ def _remap_index_list old_list:Array[i64] old_to_new:Array[i64] -> Array[i64]
         out.push ni
   out
 
-def ac_sort_playlist r:ui_js.HostReq -> ui_js.Val
+pub def ac_sort_playlist r:ui_js.HostReq -> ui_js.Val
   col = ui_js.to_str (ui_js.arg r.args 0)
   sel_raw = ui_js.to_str (ui_js.arg r.args 1)
   if G_STATE.is_empty
@@ -2047,7 +2047,7 @@ def ac_sort_playlist r:ui_js.HostReq -> ui_js.Val
   _sync_controller r.h
   ui_js.str (_encode_indices_csv new_vis_sel)
 
-def ac_clear_playlist r:ui_js.HostReq -> ui_js.Val
+pub def ac_clear_playlist r:ui_js.HostReq -> ui_js.Val
   if not G_STATE.is_empty
     G_STATE[0].tracks = []
     G_STATE[0].visible_indices = []
@@ -2056,7 +2056,7 @@ def ac_clear_playlist r:ui_js.HostReq -> ui_js.Val
     _sync_controller r.h
   ui_js.Val.Undef
 
-def ac_toggle_stars r:ui_js.HostReq -> ui_js.Val
+pub def ac_toggle_stars r:ui_js.HostReq -> ui_js.Val
   raw = ui_js.to_str (ui_js.arg r.args 0)
   if G_STATE.is_empty
     return ui_js.Val.Undef
@@ -2072,7 +2072,7 @@ def ac_toggle_stars r:ui_js.HostReq -> ui_js.Val
   _sync_controller r.h
   ui_js.Val.Undef
 
-def ac_create_playlist r:ui_js.HostReq -> ui_js.Val
+pub def ac_create_playlist r:ui_js.HostReq -> ui_js.Val
   name = ui_js.to_str (ui_js.arg r.args 0)
   if G_STATE.is_empty or name.trim.is_empty
     return ui_js.str "{\"ok\":false,\"error\":\"Name required\"}"
@@ -2082,7 +2082,7 @@ def ac_create_playlist r:ui_js.HostReq -> ui_js.Val
   _sync_controller r.h
   ui_js.str "{\"ok\":true,\"id\":${pl.id}}"
 
-def _extract_json_int_field raw:String key:String -> i64
+pub def _extract_json_int_field raw:String key:String -> i64
   needle = "\"${key}\":"
   idx = raw.index_of needle
   if idx < 0
@@ -2103,7 +2103,7 @@ def _extract_json_int_field raw:String key:String -> i64
       break
   if any_d then acc else 0
 
-def _compact_song_json s:json.Json -> json.Json
+pub def _compact_song_json s:json.Json -> json.Json
   kind = s.s "kind"
   json.from_entries [
     ("kind", json.from_str (if kind.is_empty then "local" else kind)),
@@ -2114,7 +2114,7 @@ def _compact_song_json s:json.Json -> json.Json
     ("title", json.from_str (s.s "title"))
   ]
 
-def _build_discover_digest raw:String cache_dirs:Array[String] cover_indices:Dict[String, Dict[String, bool]] use_ui_cover_cache:bool -> (String, String, Array[MixTracksEntry])
+pub def _build_discover_digest raw:String cache_dirs:Array[String] cover_indices:Dict[String, Dict[String, bool]] use_ui_cover_cache:bool -> (String, String, Array[MixTracksEntry])
   mut mixes_out: Array[MixTracksEntry] = []
   if not raw.is_empty and (raw.starts_with "{")
     root_j = json.parse raw
@@ -2251,7 +2251,7 @@ def _build_discover_digest raw:String cache_dirs:Array[String] cover_indices:Dic
   fallback_j = "{\"status\":${status_s},\"home\":{\"sections\":[{\"title\":\"Retro Mixes\",\"mixes\":[{\"id\":\"daily-1\",\"kind\":\"mix\",\"title\":\"NES & Famicom\",\"subtitle\":\"8-bit 2A03 classics\",\"album_artist\":\"\",\"artist\":\"\",\"songs\":[]},{\"id\":\"daily-2\",\"kind\":\"mix\",\"title\":\"FM Synth Arcade\",\"subtitle\":\"YM2151 / OPL3 coins\",\"album_artist\":\"\",\"artist\":\"\",\"songs\":[]},{\"id\":\"daily-3\",\"kind\":\"mix\",\"title\":\"16-Bit Consoles\",\"subtitle\":\"SPC700 & Mega Drive\",\"album_artist\":\"\",\"artist\":\"\",\"songs\":[]},{\"id\":\"daily-4\",\"kind\":\"mix\",\"title\":\"C64 & Amiga Scene\",\"subtitle\":\"SID & MOD tracker hits\",\"album_artist\":\"\",\"artist\":\"\",\"songs\":[]}]}]}}"
   (fallback_j, status_s, mixes_out)
 
-def _install_discover_digest dgen:i64 disc_j:String stat_j:String mixes:Array[MixTracksEntry] -> ()
+pub def _install_discover_digest dgen:i64 disc_j:String stat_j:String mixes:Array[MixTracksEntry] -> ()
   G_DISCOVER_JSON_GEN = dgen
   G_DISCOVER_JSON_CACHE = disc_j
   G_DISCOVER_STATUS_CACHE = stat_j
@@ -2265,7 +2265,7 @@ def _install_discover_digest dgen:i64 disc_j:String stat_j:String mixes:Array[Mi
 
 ## Spawns a background worker to pre-scan ~/.cache/kog/covers + rejected-covers.txt and
 ## pre-parse SQLite discover/home so the user's first click on Home is instant (~5-7ms).
-def _start_discover_prewarm -> ()
+pub def _start_discover_prewarm -> ()
   if G_STATE.is_empty
     return ()
   ## Skip in single-frame headless screenshot mode (no interactive Home click)
@@ -2315,7 +2315,7 @@ def _start_discover_prewarm -> ()
     })
     ui_anim.wake_ui
 
-def _drain_discover_prewarm -> ()
+pub def _drain_discover_prewarm -> ()
   if G_DISCOVER_PREWARM_CH.is_empty
     return ()
   res_ch = G_DISCOVER_PREWARM_CH[0]
@@ -2335,7 +2335,7 @@ pub def discover_cache_warm -> bool
     return false
   G_DISCOVER_JSON_GEN == G_STATE[0].discover_gen and not G_DISCOVER_JSON_CACHE.is_empty
 
-def _ensure_discover_cache -> ()
+pub def _ensure_discover_cache -> ()
   if G_STATE.is_empty
     return ()
   _drain_discover_prewarm
@@ -2348,18 +2348,18 @@ def _ensure_discover_cache -> ()
   (disc_j, stat_j, mixes) = _build_discover_digest raw empty_dirs empty_idx true
   _install_discover_digest dgen disc_j stat_j mixes
 
-def ac_discover_json _r:ui_js.HostReq -> ui_js.Val
+pub def ac_discover_json _r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.str "{\"status\":{},\"home\":{\"sections\":[]}}"
   _ensure_discover_cache
   ui_js.str G_DISCOVER_JSON_CACHE
 
-def ac_discover_generation _r:ui_js.HostReq -> ui_js.Val
+pub def ac_discover_generation _r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.num 1.0
   ui_js.num (G_STATE[0].discover_gen as f64)
 
-def ac_discover_status_json _r:ui_js.HostReq -> ui_js.Val
+pub def ac_discover_status_json _r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.str "{\"status\":{\"songs\":0,\"analysed\":0,\"embedded\":0,\"folders_left\":0,\"embedding\":\"\"},\"refreshing\":false}"
   _drain_discover_prewarm
@@ -2367,7 +2367,7 @@ def ac_discover_status_json _r:ui_js.HostReq -> ui_js.Val
     return ui_js.str "{\"status\":{\"songs\":0,\"analysed\":0,\"embedded\":0,\"folders_left\":0,\"embedding\":\"\"},\"refreshing\":false}"
   ui_js.str "{\"status\":${G_DISCOVER_STATUS_CACHE},\"refreshing\":false}"
 
-def ac_discover_refresh _r:ui_js.HostReq -> ui_js.Val
+pub def ac_discover_refresh _r:ui_js.HostReq -> ui_js.Val
   if not G_STATE.is_empty
     G_STATE[0].discover_gen += 1
     G_DISCOVER_JSON_GEN = -1
@@ -2375,7 +2375,7 @@ def ac_discover_refresh _r:ui_js.HostReq -> ui_js.Val
     G_MIX_CACHE_GEN = -1
   ui_js.Val.Undef
 
-def _ensure_mix_cache -> ()
+pub def _ensure_mix_cache -> ()
   if G_STATE.is_empty
     return ()
   _drain_discover_prewarm
@@ -2437,13 +2437,13 @@ def _ensure_mix_cache -> ()
           mtrs.push (Track { id: full_p, title: ttl, artist: art, album: alb, composer: cmp, codec: cod, duration: dur, path: full_p, starred: false })
       G_MIX_TRACKS[mid] = mtrs
 
-def _mix_tracks_for_id mid:String -> Array[Track]
+pub def _mix_tracks_for_id mid:String -> Array[Track]
   _ensure_mix_cache
   if G_MIX_TRACKS.contains mid and not G_MIX_TRACKS[mid].is_empty
     return G_MIX_TRACKS[mid]
   []
 
-def ac_open_mix r:ui_js.HostReq -> ui_js.Val
+pub def ac_open_mix r:ui_js.HostReq -> ui_js.Val
   mid = ui_js.to_str (ui_js.arg r.args 0)
   title_arg = ui_js.to_str (ui_js.arg r.args 1)
   if G_STATE.is_empty or mid.is_empty
@@ -2469,7 +2469,7 @@ def ac_open_mix r:ui_js.HostReq -> ui_js.Val
   _sync_controller r.h
   ui_js.Val.Undef
 
-def ac_play_mix r:ui_js.HostReq -> ui_js.Val
+pub def ac_play_mix r:ui_js.HostReq -> ui_js.Val
   mid = ui_js.to_str (ui_js.arg r.args 0)
   start_idx = (ui_js.to_num (ui_js.arg r.args 1)) as i64
   if G_STATE.is_empty or mid.is_empty
@@ -2490,7 +2490,7 @@ def ac_play_mix r:ui_js.HostReq -> ui_js.Val
   _sync_controller r.h
   ui_js.Val.Undef
 
-def ac_mix_cover r:ui_js.HostReq -> ui_js.Val
+pub def ac_mix_cover r:ui_js.HostReq -> ui_js.Val
   path = ui_js.to_str (ui_js.arg r.args 1)
   entry = ui_js.to_str (ui_js.arg r.args 2)
   album = ui_js.to_str (ui_js.arg r.args 3)
@@ -2501,7 +2501,7 @@ def ac_mix_cover r:ui_js.HostReq -> ui_js.Val
   tr = Track { id: full_p, title: "", artist: artist, album: album, composer: "", codec: "", duration: 0, path: full_p, starred: false }
   ui_js.str (_cover_url_for_track tr false)
 
-def _sync_eq_31_to_10 -> ()
+pub def _sync_eq_31_to_10 -> ()
   if G_STATE.is_empty
     return ()
   ## Map 31-band ISO graphic EQ to 10-band live audio EQ (averaging neighboring bands)
@@ -2527,18 +2527,18 @@ def _sync_eq_31_to_10 -> ()
     i += 1
   G_STATE[0].ps.eq_bands = b10
 
-def _sync_eq_10_to_31 -> ()
+pub def _sync_eq_10_to_31 -> ()
   if G_STATE.is_empty
     return ()
   G_EQ_BANDS_31 = controller.expand_bands G_STATE[0].ps.eq_bands
 
-def ac_equalizer_band_gain r:ui_js.HostReq -> ui_js.Val
+pub def ac_equalizer_band_gain r:ui_js.HostReq -> ui_js.Val
   idx = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   if G_STATE.is_empty or idx < 0 or idx >= G_EQ_BANDS_31.length
     return ui_js.num 0.0
   ui_js.num G_EQ_BANDS_31[idx]
 
-def ac_update_equalizer_enabled r:ui_js.HostReq -> ui_js.Val
+pub def ac_update_equalizer_enabled r:ui_js.HostReq -> ui_js.Val
   en = ui_js.truthy (ui_js.arg r.args 0)
   if not G_STATE.is_empty
     G_STATE[0].ps.eq_enabled = en
@@ -2548,7 +2548,7 @@ def ac_update_equalizer_enabled r:ui_js.HostReq -> ui_js.Val
     _sync_controller r.h
   ui_js.Val.Undef
 
-def ac_update_equalizer_tracking r:ui_js.HostReq -> ui_js.Val
+pub def ac_update_equalizer_tracking r:ui_js.HostReq -> ui_js.Val
   en = ui_js.truthy (ui_js.arg r.args 0)
   if not G_STATE.is_empty
     G_STATE[0].ps.eq_track_genre = en
@@ -2568,7 +2568,7 @@ def ac_update_equalizer_tracking r:ui_js.HostReq -> ui_js.Val
     ui_core.write_raw r.h "status" (ui_js.str (if en then "Equalizer will track genre tags" else "Equalizer genre tracking disabled"))
   ui_js.Val.Undef
 
-def ac_update_equalizer_preamp r:ui_js.HostReq -> ui_js.Val
+pub def ac_update_equalizer_preamp r:ui_js.HostReq -> ui_js.Val
   db = ui_js.to_num (ui_js.arg r.args 0)
   if G_STATE.is_empty
     return ui_js.Val.Undef
@@ -2584,7 +2584,7 @@ def ac_update_equalizer_preamp r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "status" (ui_js.str "Equalizer preamp adjusted")
   ui_js.Val.Undef
 
-def ac_level_equalizer_preamp r:ui_js.HostReq -> ui_js.Val
+pub def ac_level_equalizer_preamp r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.Val.Undef
   mut mx: f64 = 0.0
@@ -2603,7 +2603,7 @@ def ac_level_equalizer_preamp r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "status" (ui_js.str "Equalizer preamp leveled")
   ui_js.Val.Undef
 
-def ac_update_equalizer_band r:ui_js.HostReq -> ui_js.Val
+pub def ac_update_equalizer_band r:ui_js.HostReq -> ui_js.Val
   idx = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   db_f = ui_js.to_num (ui_js.arg r.args 1)
   if not G_STATE.is_empty and idx >= 0 and idx < G_EQ_BANDS_31.length
@@ -2620,7 +2620,7 @@ def ac_update_equalizer_band r:ui_js.HostReq -> ui_js.Val
     _sync_controller r.h
   ui_js.Val.Undef
 
-def ac_select_equalizer_preset r:ui_js.HostReq -> ui_js.Val
+pub def ac_select_equalizer_preset r:ui_js.HostReq -> ui_js.Val
   name = ui_js.to_str (ui_js.arg r.args 0)
   if not G_STATE.is_empty
     player.apply_eq_preset G_STATE[0].ps name
@@ -2630,7 +2630,7 @@ def ac_select_equalizer_preset r:ui_js.HostReq -> ui_js.Val
     _sync_controller r.h
   ui_js.Val.Undef
 
-def ac_flatten_equalizer r:ui_js.HostReq -> ui_js.Val
+pub def ac_flatten_equalizer r:ui_js.HostReq -> ui_js.Val
   if not G_STATE.is_empty
     player.apply_eq_preset G_STATE[0].ps "Flat"
     _sync_eq_10_to_31
@@ -2641,7 +2641,7 @@ def ac_flatten_equalizer r:ui_js.HostReq -> ui_js.Val
     _sync_controller r.h
   ui_js.Val.Undef
 
-def ac_skin_state r:ui_js.HostReq -> ui_js.Val
+pub def ac_skin_state r:ui_js.HostReq -> ui_js.Val
   include_tracks = ui_js.truthy (ui_js.arg r.args 0)
   if G_STATE.is_empty
     return ui_js.str "{\"playback\":\"stopped\",\"position\":0,\"duration\":0,\"volume\":0.75,\"songInfo\":\"\",\"currentIndex\":-1,\"revision\":0,\"shuffle\":\"off\",\"repeat\":\"off\",\"eqEnabled\":false,\"eqPreamp\":0,\"eq\":[0,0,0,0,0,0,0,0,0,0],\"visualization\":{}}"
@@ -2696,7 +2696,7 @@ def ac_skin_state r:ui_js.HostReq -> ui_js.Val
     entries.push ("tracks", json.from_array tr_arr)
   ui_js.str (json.stringify (json.from_entries entries))
 
-def ac_update_skin_equalizer_band r:ui_js.HostReq -> ui_js.Val
+pub def ac_update_skin_equalizer_band r:ui_js.HostReq -> ui_js.Val
   idx = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   db_f = ui_js.to_num (ui_js.arg r.args 1)
   if G_STATE.is_empty or idx < 0 or idx >= 10
@@ -2719,43 +2719,43 @@ def ac_update_skin_equalizer_band r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "status" (ui_js.str "Modern skin equalizer updated")
   ui_js.Val.Undef
 
-def ac_channel_snapshot r:ui_js.HostReq -> ui_js.Val
+pub def ac_channel_snapshot r:ui_js.HostReq -> ui_js.Val
   arg0 = ui_js.arg r.args 0
   include_tracker = if ui_js.is_undef arg0 then true else (ui_js.truthy arg0)
   ui_js.str (inspection.channel_snapshot_json include_tracker)
 
-def ac_piano_roll _r:ui_js.HostReq -> ui_js.Val
+pub def ac_piano_roll _r:ui_js.HostReq -> ui_js.Val
   ui_js.str inspection.piano_roll_json
 
-def ac_mml_state _r:ui_js.HostReq -> ui_js.Val
+pub def ac_mml_state _r:ui_js.HostReq -> ui_js.Val
   ui_js.str inspection.mml_state_json
 
-def ac_mml_bar r:ui_js.HostReq -> ui_js.Val
+pub def ac_mml_bar r:ui_js.HostReq -> ui_js.Val
   idx = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   ui_js.str (inspection.mml_bar_html idx)
 
-def ac_set_mml_bars_per_line r:ui_js.HostReq -> ui_js.Val
+pub def ac_set_mml_bars_per_line r:ui_js.HostReq -> ui_js.Val
   bars = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   inspection.set_mml_bars_per_line bars
   ui_js.Val.Undef
 
-def ac_mml_guide _r:ui_js.HostReq -> ui_js.Val
+pub def ac_mml_guide _r:ui_js.HostReq -> ui_js.Val
   ui_js.str inspection.mml_guide_json
 
-def ac_mml_text _r:ui_js.HostReq -> ui_js.Val
+pub def ac_mml_text _r:ui_js.HostReq -> ui_js.Val
   ui_js.str inspection.mml_text
 
-def ac_export_mml r:ui_js.HostReq -> ui_js.Val
+pub def ac_export_mml r:ui_js.HostReq -> ui_js.Val
   dest = ui_js.to_str (ui_js.arg r.args 0)
   ui_js.str (inspection.export_mml_error dest)
 
-def ac_visualizer_frame _r:ui_js.HostReq -> ui_js.Val
+pub def ac_visualizer_frame _r:ui_js.HostReq -> ui_js.Val
   raw = native_audio.kog_dec_visualizer_json
   if raw.is_empty
     return ui_js.str "{\"wave\":[],\"spectrum\":[]}"
   ui_js.str raw
 
-def ac_parent_directory r:ui_js.HostReq -> ui_js.Val
+pub def ac_parent_directory r:ui_js.HostReq -> ui_js.Val
   if not G_STATE.is_empty
     p = fs.parent_dir G_STATE[0].directory_path
     if not p.is_empty and (fs.path_exists p)
@@ -2763,7 +2763,7 @@ def ac_parent_directory r:ui_js.HostReq -> ui_js.Val
       _sync_controller r.h
   ui_js.Val.Undef
 
-def ac_choose_directory r:ui_js.HostReq -> ui_js.Val
+pub def ac_choose_directory r:ui_js.HostReq -> ui_js.Val
   u = ui_js.to_str (ui_js.arg r.args 0)
   mut p = u
   if p.starts_with "file://"
@@ -2773,7 +2773,7 @@ def ac_choose_directory r:ui_js.HostReq -> ui_js.Val
     _sync_controller r.h
   ui_js.Val.Undef
 
-def ac_selection_json r:ui_js.HostReq -> ui_js.Val
+pub def ac_selection_json r:ui_js.HostReq -> ui_js.Val
   state_raw = ui_js.to_str (ui_js.arg r.args 0)
   cmd_raw = ui_js.to_str (ui_js.arg r.args 1)
   count = (ui_js.to_num (ui_js.arg r.args 2)) as i64
@@ -2782,7 +2782,7 @@ def ac_selection_json r:ui_js.HostReq -> ui_js.Val
   res = selection.apply_selection_json state_raw cmd_raw count vis_raw
   ui_js.str res
 
-def _parse_wpctl_sinks raw:String -> String
+pub def _parse_wpctl_sinks raw:String -> String
   mut devices: Array[json.Json] = []
   mut def_label = ""
   mut in_audio = false
@@ -2845,7 +2845,7 @@ def _parse_wpctl_sinks raw:String -> String
   ]
   json.stringify out
 
-def _is_digits_only s:String -> bool
+pub def _is_digits_only s:String -> bool
   if s.is_empty
     return false
   mut i: i64 = 0
@@ -2856,7 +2856,7 @@ def _is_digits_only s:String -> bool
     i += 1
   true
 
-def ac_refresh_output_devices r:ui_js.HostReq -> ui_js.Val
+pub def ac_refresh_output_devices r:ui_js.HostReq -> ui_js.Val
   if G_AUDIO_DEV_REFRESHING
     return ui_js.Val.Undef
   G_AUDIO_DEV_REFRESHING = true
@@ -2875,7 +2875,7 @@ def ac_refresh_output_devices r:ui_js.HostReq -> ui_js.Val
   _ = r
   ui_js.Val.Undef
 
-def _drain_audio_devices obj:i64 -> ()
+pub def _drain_audio_devices obj:i64 -> ()
   if G_AUDIO_DEV_RES_CH.is_empty
     return ()
   got = G_AUDIO_DEV_RES_CH[0].try_recv
@@ -2905,7 +2905,7 @@ def _drain_audio_devices obj:i64 -> ()
   G_AUDIO_DEV_STATUS = status_txt
   ui_core.write_raw obj "output_device_status" (ui_js.str status_txt)
 
-def ac_select_output_device r:ui_js.HostReq -> ui_js.Val
+pub def ac_select_output_device r:ui_js.HostReq -> ui_js.Val
   dev_id = (ui_js.to_str (ui_js.arg r.args 0)).trim
   G_AUDIO_DEV_ID = dev_id
   if not G_STATE.is_empty
@@ -2925,12 +2925,12 @@ def ac_select_output_device r:ui_js.HostReq -> ui_js.Val
     _ = ac_refresh_output_devices r
   ui_js.Val.Undef
 
-def ac_effects_state _r:ui_js.HostReq -> ui_js.Val
+pub def ac_effects_state _r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.str "{\"settings\":{\"enabled\":false,\"preset\":\"\",\"chain\":[],\"patches\":[]},\"effects\":[],\"presets\":[],\"custom\":{\"templates\":[],\"blocks\":[]}}"
   ui_js.str (prefs_store.effects_state_json G_STATE[0].store)
 
-def ac_set_effects r:ui_js.HostReq -> ui_js.Val
+pub def ac_set_effects r:ui_js.HostReq -> ui_js.Val
   raw = ui_js.to_str (ui_js.arg r.args 0)
   if G_STATE.is_empty
     return ui_js.str "App not initialized"
@@ -2939,31 +2939,31 @@ def ac_set_effects r:ui_js.HostReq -> ui_js.Val
     ui_core.write_raw r.h "status" (ui_js.str "Audio effects updated")
   ui_js.str err
 
-def ac_noop _r:ui_js.HostReq -> ui_js.Val
+pub def ac_noop _r:ui_js.HostReq -> ui_js.Val
   ui_js.Val.Undef
 
-def ac_empty_str _r:ui_js.HostReq -> ui_js.Val
+pub def ac_empty_str _r:ui_js.HostReq -> ui_js.Val
   ui_js.str ""
 
-def ac_empty_obj _r:ui_js.HostReq -> ui_js.Val
+pub def ac_empty_obj _r:ui_js.HostReq -> ui_js.Val
   ui_js.str "{}"
 
-def ac_build_rev _r:ui_js.HostReq -> ui_js.Val
+pub def ac_build_rev _r:ui_js.HostReq -> ui_js.Val
   ui_js.str "0.11.4"
 
-def ac_build_timestamp _r:ui_js.HostReq -> ui_js.Val
+pub def ac_build_timestamp _r:ui_js.HostReq -> ui_js.Val
   if G_BUILD_TS_MS == 0
     G_BUILD_TS_MS = prefs_store.wall_time_ms
   ui_js.num (G_BUILD_TS_MS as f64)
 
 ## ── Async Off-Thread File/Folder Picker Queue & Dispatcher ──
 
-def _ensure_picker_ch -> Channel[PickerResult]
+pub def _ensure_picker_ch -> Channel[PickerResult]
   if G_PICKER_CH.is_empty
     G_PICKER_CH.push (make_chan[PickerResult] 16)
   G_PICKER_CH[0]
 
-def _reload_playlists_list obj:i64 -> ()
+pub def _reload_playlists_list obj:i64 -> ()
   if G_STATE.is_empty
     return ()
   has_custom_data = not (env.get "KOG_DATA_DIR" ?? "").is_empty
@@ -2972,7 +2972,7 @@ def _reload_playlists_list obj:i64 -> ()
   G_STATE[0].playlists_revision += 1
   _sync_controller obj
 
-def _insert_playlist_entries_db store:LibraryStore pid:i64 tracks:Array[Track] -> ()
+pub def _insert_playlist_entries_db store:LibraryStore pid:i64 tracks:Array[Track] -> ()
   if not (sqlite.is_open store.db)
     return ()
   mut pos: i64 = 1
@@ -2986,7 +2986,7 @@ def _insert_playlist_entries_db store:LibraryStore pid:i64 tracks:Array[Track] -
     _ = sqlite.exec store.db "INSERT INTO playlist_entries (playlist_id, position, kind, path, entry, fragment) VALUES (${pid}, ${pos}, '${kind}', '${_sql_esc p_disk}', '${_sql_esc p_ent}', ${frag_sql});"
     pos += 1
 
-def _drain_picker_results obj:i64 -> ()
+pub def _drain_picker_results obj:i64 -> ()
   if G_STATE.is_empty or G_PICKER_CH.is_empty
     return ()
   while true
@@ -3061,7 +3061,7 @@ def _drain_picker_results obj:i64 -> ()
 
 ## ── Preferences, MIDI/ROMs, & Settings Handlers ──
 
-def ac_choose_soundfont_file _r:ui_js.HostReq -> ui_js.Val
+pub def ac_choose_soundfont_file _r:ui_js.HostReq -> ui_js.Val
   ch = _ensure_picker_ch
   init_d = if not G_SOUNDFONT_PATH.is_empty then (fs.parent_dir G_SOUNDFONT_PATH) else (if not G_STATE.is_empty then G_STATE[0].directory_path else "")
   _ = spawn fn () -> ()
@@ -3071,7 +3071,7 @@ def ac_choose_soundfont_file _r:ui_js.HostReq -> ui_js.Val
       ui_anim.wake_ui
   ui_js.Val.Undef
 
-def ac_clear_soundfont r:ui_js.HostReq -> ui_js.Val
+pub def ac_clear_soundfont r:ui_js.HostReq -> ui_js.Val
   G_SOUNDFONT_PATH = ""
   if not G_STATE.is_empty
     _ = _save_db_pref G_STATE[0].store "preferences" "soundfont-path" ""
@@ -3080,7 +3080,7 @@ def ac_clear_soundfont r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "status" (ui_js.str "SoundFont cleared")
   ui_js.Val.Undef
 
-def ac_choose_sc55_rom_folder _r:ui_js.HostReq -> ui_js.Val
+pub def ac_choose_sc55_rom_folder _r:ui_js.HostReq -> ui_js.Val
   ch = _ensure_picker_ch
   init_d = if not G_SC55_ROM_PATH.is_empty then G_SC55_ROM_PATH else (if not G_STATE.is_empty then G_STATE[0].directory_path else "")
   _ = spawn fn () -> ()
@@ -3090,7 +3090,7 @@ def ac_choose_sc55_rom_folder _r:ui_js.HostReq -> ui_js.Val
       ui_anim.wake_ui
   ui_js.Val.Undef
 
-def ac_choose_sc55_rom_archive _r:ui_js.HostReq -> ui_js.Val
+pub def ac_choose_sc55_rom_archive _r:ui_js.HostReq -> ui_js.Val
   ch = _ensure_picker_ch
   init_d = if not G_STATE.is_empty then G_STATE[0].directory_path else ""
   _ = spawn fn () -> ()
@@ -3102,7 +3102,7 @@ def ac_choose_sc55_rom_archive _r:ui_js.HostReq -> ui_js.Val
       ui_anim.wake_ui
   ui_js.Val.Undef
 
-def ac_clear_sc55_rom_directory r:ui_js.HostReq -> ui_js.Val
+pub def ac_clear_sc55_rom_directory r:ui_js.HostReq -> ui_js.Val
   G_SC55_ROM_PATH = ""
   if not G_STATE.is_empty
     _ = _save_db_pref G_STATE[0].store "preferences" "sc55-rom-path" ""
@@ -3111,7 +3111,7 @@ def ac_clear_sc55_rom_directory r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "status" (ui_js.str "SC-55 ROM directory cleared")
   ui_js.Val.Undef
 
-def ac_choose_mt32_rom_folder _r:ui_js.HostReq -> ui_js.Val
+pub def ac_choose_mt32_rom_folder _r:ui_js.HostReq -> ui_js.Val
   ch = _ensure_picker_ch
   init_d = if not G_MT32_ROM_PATH.is_empty then G_MT32_ROM_PATH else (if not G_STATE.is_empty then G_STATE[0].directory_path else "")
   _ = spawn fn () -> ()
@@ -3121,7 +3121,7 @@ def ac_choose_mt32_rom_folder _r:ui_js.HostReq -> ui_js.Val
       ui_anim.wake_ui
   ui_js.Val.Undef
 
-def ac_choose_mt32_rom_archive _r:ui_js.HostReq -> ui_js.Val
+pub def ac_choose_mt32_rom_archive _r:ui_js.HostReq -> ui_js.Val
   ch = _ensure_picker_ch
   init_d = if not G_STATE.is_empty then G_STATE[0].directory_path else ""
   _ = spawn fn () -> ()
@@ -3133,7 +3133,7 @@ def ac_choose_mt32_rom_archive _r:ui_js.HostReq -> ui_js.Val
       ui_anim.wake_ui
   ui_js.Val.Undef
 
-def ac_clear_mt32_rom_directory r:ui_js.HostReq -> ui_js.Val
+pub def ac_clear_mt32_rom_directory r:ui_js.HostReq -> ui_js.Val
   G_MT32_ROM_PATH = ""
   if not G_STATE.is_empty
     _ = _save_db_pref G_STATE[0].store "preferences" "mt32-rom-path" ""
@@ -3142,7 +3142,7 @@ def ac_clear_mt32_rom_directory r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "status" (ui_js.str "MT-32 ROM directory cleared")
   ui_js.Val.Undef
 
-def ac_update_mt32_gm_program_mapping r:ui_js.HostReq -> ui_js.Val
+pub def ac_update_mt32_gm_program_mapping r:ui_js.HostReq -> ui_js.Val
   en = ui_js.truthy (ui_js.arg r.args 0)
   G_MT32_GM_MAP = en
   if not G_STATE.is_empty
@@ -3151,7 +3151,7 @@ def ac_update_mt32_gm_program_mapping r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "status" (ui_js.str (if en then "General MIDI programs will be mapped to compatible MT-32 patches" else "MT-32 MIDI will use its original program numbers"))
   ui_js.Val.Undef
 
-def ac_select_midi_engine r:ui_js.HostReq -> ui_js.Val
+pub def ac_select_midi_engine r:ui_js.HostReq -> ui_js.Val
   eng = (ui_js.to_str (ui_js.arg r.args 0)).trim
   if eng != "rustysynth-sf2" and eng != "opl3windows" and eng != "nuked-sc55" and eng != "munt-mt32"
     ui_core.write_raw r.h "midi_status" (ui_js.str "Unknown MIDI engine: ${eng}")
@@ -3164,7 +3164,7 @@ def ac_select_midi_engine r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "status" (ui_js.str "MIDI engine set to ${eng}")
   ui_js.Val.Undef
 
-def ac_select_opening_files_behavior r:ui_js.HostReq -> ui_js.Val
+pub def ac_select_opening_files_behavior r:ui_js.HostReq -> ui_js.Val
   beh = (ui_js.to_str (ui_js.arg r.args 0)).trim
   if beh != "clearAndPlay" and beh != "enqueue" and beh != "enqueueAndPlay"
     return ui_js.Val.Undef
@@ -3174,7 +3174,7 @@ def ac_select_opening_files_behavior r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "opening_files_behavior" (ui_js.str beh)
   ui_js.Val.Undef
 
-def ac_select_loop_policy r:ui_js.HostReq -> ui_js.Val
+pub def ac_select_loop_policy r:ui_js.HostReq -> ui_js.Val
   pol = (ui_js.to_str (ui_js.arg r.args 0)).trim
   if pol != "once" and pol != "twice" and pol != "2min" and pol != "3min" and pol != "5min"
     return ui_js.Val.Undef
@@ -3186,7 +3186,7 @@ def ac_select_loop_policy r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "status" (ui_js.str "Loop policy set to ${pol}")
   ui_js.Val.Undef
 
-def ac_update_volume_leveling r:ui_js.HostReq -> ui_js.Val
+pub def ac_update_volume_leveling r:ui_js.HostReq -> ui_js.Val
   en = ui_js.truthy (ui_js.arg r.args 0)
   G_VOLUME_LEVELING = en
   if not G_STATE.is_empty
@@ -3194,7 +3194,7 @@ def ac_update_volume_leveling r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "volume_leveling" (ui_js.bool en)
   ui_js.Val.Undef
 
-def ac_set_folder_cue_mode r:ui_js.HostReq -> ui_js.Val
+pub def ac_set_folder_cue_mode r:ui_js.HostReq -> ui_js.Val
   en = ui_js.truthy (ui_js.arg r.args 0)
   G_FOLDER_CUE = en
   if not G_STATE.is_empty
@@ -3202,7 +3202,7 @@ def ac_set_folder_cue_mode r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "read_cue_sheets_in_folders" (ui_js.bool en)
   ui_js.Val.Undef
 
-def ac_set_folder_playlist_mode r:ui_js.HostReq -> ui_js.Val
+pub def ac_set_folder_playlist_mode r:ui_js.HostReq -> ui_js.Val
   en = ui_js.truthy (ui_js.arg r.args 0)
   G_FOLDER_PLAYLIST = en
   if not G_STATE.is_empty
@@ -3210,7 +3210,7 @@ def ac_set_folder_playlist_mode r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "read_playlists_in_folders" (ui_js.bool en)
   ui_js.Val.Undef
 
-def ac_update_show_tray_icon r:ui_js.HostReq -> ui_js.Val
+pub def ac_update_show_tray_icon r:ui_js.HostReq -> ui_js.Val
   en = ui_js.truthy (ui_js.arg r.args 0)
   G_SHOW_TRAY = en
   if not G_STATE.is_empty
@@ -3218,7 +3218,7 @@ def ac_update_show_tray_icon r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "show_tray_icon" (ui_js.bool en)
   ui_js.Val.Undef
 
-def ac_update_close_to_tray r:ui_js.HostReq -> ui_js.Val
+pub def ac_update_close_to_tray r:ui_js.HostReq -> ui_js.Val
   en = ui_js.truthy (ui_js.arg r.args 0)
   G_CLOSE_TO_TRAY = en
   if not G_STATE.is_empty
@@ -3226,7 +3226,7 @@ def ac_update_close_to_tray r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "close_to_tray" (ui_js.bool en)
   ui_js.Val.Undef
 
-def ac_update_minimize_to_tray r:ui_js.HostReq -> ui_js.Val
+pub def ac_update_minimize_to_tray r:ui_js.HostReq -> ui_js.Val
   en = ui_js.truthy (ui_js.arg r.args 0)
   G_MINIMIZE_TO_TRAY = en
   if not G_STATE.is_empty
@@ -3234,7 +3234,7 @@ def ac_update_minimize_to_tray r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "minimize_to_tray" (ui_js.bool en)
   ui_js.Val.Undef
 
-def ac_update_track_notifications r:ui_js.HostReq -> ui_js.Val
+pub def ac_update_track_notifications r:ui_js.HostReq -> ui_js.Val
   en = ui_js.truthy (ui_js.arg r.args 0)
   G_TRACK_NOTIFS = en
   if not G_STATE.is_empty
@@ -3243,10 +3243,10 @@ def ac_update_track_notifications r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "status" (ui_js.str (if en then "Track change notifications enabled" else "Track change notifications disabled"))
   ui_js.Val.Undef
 
-def ac_embedding_backend _r:ui_js.HostReq -> ui_js.Val
+pub def ac_embedding_backend _r:ui_js.HostReq -> ui_js.Val
   ui_js.str G_EMBEDDING_BACKEND
 
-def ac_set_embedding_backend r:ui_js.HostReq -> ui_js.Val
+pub def ac_set_embedding_backend r:ui_js.HostReq -> ui_js.Val
   be = (ui_js.to_str (ui_js.arg r.args 0)).trim.to_ascii_lower
   valid = if be == "auto" or be == "rocm" or be == "webgpu" or be == "cpu" or be == "off" then be else "auto"
   G_EMBEDDING_BACKEND = valid
@@ -3255,7 +3255,7 @@ def ac_set_embedding_backend r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "status" (ui_js.str "Sound model backend set to ${valid}")
   ui_js.Val.Undef
 
-def ac_choose_music_folder _r:ui_js.HostReq -> ui_js.Val
+pub def ac_choose_music_folder _r:ui_js.HostReq -> ui_js.Val
   ch = _ensure_picker_ch
   init_d = if not G_STATE.is_empty then G_STATE[0].directory_path else ""
   _ = spawn fn () -> ()
@@ -3265,7 +3265,7 @@ def ac_choose_music_folder _r:ui_js.HostReq -> ui_js.Val
       ui_anim.wake_ui
   ui_js.Val.Undef
 
-def ac_choose_server_music_folder _r:ui_js.HostReq -> ui_js.Val
+pub def ac_choose_server_music_folder _r:ui_js.HostReq -> ui_js.Val
   ch = _ensure_picker_ch
   init_d = if not G_STATE.is_empty then G_STATE[0].music_directory_path else ""
   _ = spawn fn () -> ()
@@ -3277,14 +3277,14 @@ def ac_choose_server_music_folder _r:ui_js.HostReq -> ui_js.Val
 
 ## ── Playlists, Queue, Stop-After, Blacklist & Workspace Management ──
 
-def ac_workspace_tab_first_visible r:ui_js.HostReq -> ui_js.Val
+pub def ac_workspace_tab_first_visible r:ui_js.HostReq -> ui_js.Val
   key = ui_js.to_str (ui_js.arg r.args 0)
   row = (ui_js.to_num (ui_js.arg r.args 1)) as i64
   if not key.is_empty
     G_TAB_FIRST_VISIBLE[key] = row
   ui_js.Val.Undef
 
-def ac_workspace_sort r:ui_js.HostReq -> ui_js.Val
+pub def ac_workspace_sort r:ui_js.HostReq -> ui_js.Val
   col = ui_js.to_str (ui_js.arg r.args 0)
   desc = ui_js.truthy (ui_js.arg r.args 1)
   if G_STATE.is_empty
@@ -3306,7 +3306,7 @@ def ac_workspace_sort r:ui_js.HostReq -> ui_js.Val
   _sync_controller r.h
   ui_js.Val.Undef
 
-def ac_workspace_move r:ui_js.HostReq -> ui_js.Val
+pub def ac_workspace_move r:ui_js.HostReq -> ui_js.Val
   target = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   if G_STATE.is_empty
     return ui_js.Val.Undef
@@ -3351,7 +3351,7 @@ def ac_workspace_move r:ui_js.HostReq -> ui_js.Val
   _sync_controller r.h
   ui_js.Val.Undef
 
-def ac_workspace_tab_tags_pending r:ui_js.HostReq -> ui_js.Val
+pub def ac_workspace_tab_tags_pending r:ui_js.HostReq -> ui_js.Val
   key = ui_js.to_str (ui_js.arg r.args 0)
   if G_STATE.is_empty
     return ui_js.num 0.0
@@ -3364,7 +3364,7 @@ def ac_workspace_tab_tags_pending r:ui_js.HostReq -> ui_js.Val
       pending += 1
   ui_js.num (pending as f64)
 
-def ac_rename_playlist r:ui_js.HostReq -> ui_js.Val
+pub def ac_rename_playlist r:ui_js.HostReq -> ui_js.Val
   pid = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   name = (ui_js.to_str (ui_js.arg r.args 1)).trim
   if G_STATE.is_empty
@@ -3383,7 +3383,7 @@ def ac_rename_playlist r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "status" (ui_js.str "Renamed playlist to ${name}")
   ui_js.str (json.stringify (json.from_entries [("ok", json.from_bool true), ("id", json.from_i64 pid), ("name", json.from_str name)]))
 
-def ac_duplicate_playlist r:ui_js.HostReq -> ui_js.Val
+pub def ac_duplicate_playlist r:ui_js.HostReq -> ui_js.Val
   pid = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   name = (ui_js.to_str (ui_js.arg r.args 1)).trim
   if G_STATE.is_empty
@@ -3399,7 +3399,7 @@ def ac_duplicate_playlist r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "status" (ui_js.str "Duplicated playlist as ${name}")
   ui_js.str (json.stringify (json.from_entries [("ok", json.from_bool true), ("id", json.from_i64 pl.id), ("name", json.from_str name)]))
 
-def ac_delete_playlist r:ui_js.HostReq -> ui_js.Val
+pub def ac_delete_playlist r:ui_js.HostReq -> ui_js.Val
   pid = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   if G_STATE.is_empty
     return ui_js.Val.Undef
@@ -3422,7 +3422,7 @@ def ac_delete_playlist r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "status" (ui_js.str "Deleted playlist")
   ui_js.Val.Undef
 
-def ac_move_playlist r:ui_js.HostReq -> ui_js.Val
+pub def ac_move_playlist r:ui_js.HostReq -> ui_js.Val
   pid = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   to_pos = (ui_js.to_num (ui_js.arg r.args 1)) as i64
   if G_STATE.is_empty or pid <= 0
@@ -3453,7 +3453,7 @@ def ac_move_playlist r:ui_js.HostReq -> ui_js.Val
   _reload_playlists_list r.h
   ui_js.Val.Undef
 
-def ac_clear_history r:ui_js.HostReq -> ui_js.Val
+pub def ac_clear_history r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.Val.Undef
   if sqlite.is_open G_STATE[0].store.db
@@ -3468,7 +3468,7 @@ def ac_clear_history r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "status" (ui_js.str "Play history cleared")
   ui_js.Val.Undef
 
-def _add_remote_url obj:i64 raw_url:String replace_and_play:bool auto_play:bool -> ()
+pub def _add_remote_url obj:i64 raw_url:String replace_and_play:bool auto_play:bool -> ()
   u = raw_url.trim
   if G_STATE.is_empty or u.is_empty
     return ()
@@ -3500,17 +3500,17 @@ def _add_remote_url obj:i64 raw_url:String replace_and_play:bool auto_play:bool 
   G_STATE[0].workspace_revision += 1
   _sync_controller obj
 
-def ac_add_url r:ui_js.HostReq -> ui_js.Val
+pub def ac_add_url r:ui_js.HostReq -> ui_js.Val
   u = ui_js.to_str (ui_js.arg r.args 0)
   _add_remote_url r.h u (G_OPENING_BEHAVIOR == "clearAndPlay") (G_OPENING_BEHAVIOR == "enqueueAndPlay")
   ui_js.Val.Undef
 
-def ac_enqueue_url r:ui_js.HostReq -> ui_js.Val
+pub def ac_enqueue_url r:ui_js.HostReq -> ui_js.Val
   u = ui_js.to_str (ui_js.arg r.args 0)
   _add_remote_url r.h u false false
   ui_js.Val.Undef
 
-def ac_enqueue_urls_json r:ui_js.HostReq -> ui_js.Val
+pub def ac_enqueue_urls_json r:ui_js.HostReq -> ui_js.Val
   raw = ui_js.to_str (ui_js.arg r.args 0)
   j = json.parse raw
   mut locals: Array[String] = []
@@ -3526,7 +3526,7 @@ def ac_enqueue_urls_json r:ui_js.HostReq -> ui_js.Val
     _ingest_local_paths r.h locals false
   ui_js.Val.Undef
 
-def ac_open_audio_files _r:ui_js.HostReq -> ui_js.Val
+pub def ac_open_audio_files _r:ui_js.HostReq -> ui_js.Val
   ch = _ensure_picker_ch
   init_d = if not G_STATE.is_empty then G_STATE[0].directory_path else ""
   _ = spawn fn () -> ()
@@ -3536,7 +3536,7 @@ def ac_open_audio_files _r:ui_js.HostReq -> ui_js.Val
       ui_anim.wake_ui
   ui_js.Val.Undef
 
-def _save_tracks_with_picker title:String init_name:String trs:Array[Track] -> ()
+pub def _save_tracks_with_picker title:String init_name:String trs:Array[Track] -> ()
   if trs.is_empty
     return ()
   ch = _ensure_picker_ch
@@ -3551,13 +3551,13 @@ def _save_tracks_with_picker title:String init_name:String trs:Array[Track] -> (
         Err(e) -> _ = ch.try_send (PickerResult { action: "save_err", paths: [], extra: "", error: e })
       ui_anim.wake_ui
 
-def ac_save_playlist _r:ui_js.HostReq -> ui_js.Val
+pub def ac_save_playlist _r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty or G_STATE[0].tracks.is_empty
     return ui_js.Val.Undef
   _save_tracks_with_picker "Save Playlist" "playlist" G_STATE[0].tracks
   ui_js.Val.Undef
 
-def ac_save_playlist_selection r:ui_js.HostReq -> ui_js.Val
+pub def ac_save_playlist_selection r:ui_js.HostReq -> ui_js.Val
   raw = ui_js.to_str (ui_js.arg r.args 0)
   if G_STATE.is_empty
     return ui_js.Val.Undef
@@ -3568,7 +3568,7 @@ def ac_save_playlist_selection r:ui_js.HostReq -> ui_js.Val
   _save_tracks_with_picker "Save Selected Tracks as Playlist" "selection" picked
   ui_js.Val.Undef
 
-def ac_remove_tracks r:ui_js.HostReq -> ui_js.Val
+pub def ac_remove_tracks r:ui_js.HostReq -> ui_js.Val
   raw = ui_js.to_str (ui_js.arg r.args 0)
   if G_STATE.is_empty
     return ui_js.num -1.0
@@ -3608,7 +3608,7 @@ def ac_remove_tracks r:ui_js.HostReq -> ui_js.Val
   nxt_row = if first_row >= cnt then (cnt - 1) else first_row
   ui_js.num (nxt_row as f64)
 
-def ac_move_tracks r:ui_js.HostReq -> ui_js.Val
+pub def ac_move_tracks r:ui_js.HostReq -> ui_js.Val
   raw = ui_js.to_str (ui_js.arg r.args 0)
   target_vis = (ui_js.to_num (ui_js.arg r.args 1)) as i64
   if G_STATE.is_empty
@@ -3679,7 +3679,7 @@ def ac_move_tracks r:ui_js.HostReq -> ui_js.Val
   _sync_controller r.h
   ui_js.str (_encode_indices_csv out_vis)
 
-def ac_append_playlists_to_tab r:ui_js.HostReq -> ui_js.Val
+pub def ac_append_playlists_to_tab r:ui_js.HostReq -> ui_js.Val
   ids_raw = ui_js.to_str (ui_js.arg r.args 0)
   key = ui_js.to_str (ui_js.arg r.args 1)
   if G_STATE.is_empty
@@ -3711,7 +3711,7 @@ def ac_append_playlists_to_tab r:ui_js.HostReq -> ui_js.Val
       _sync_controller r.h
   ui_js.Val.Undef
 
-def ac_workspace_add_queue_selection r:ui_js.HostReq -> ui_js.Val
+pub def ac_workspace_add_queue_selection r:ui_js.HostReq -> ui_js.Val
   raw = (ui_js.to_str (ui_js.arg r.args 0)).trim
   if G_STATE.is_empty
     return ui_js.Val.Undef
@@ -3732,7 +3732,7 @@ def ac_workspace_add_queue_selection r:ui_js.HostReq -> ui_js.Val
     _sync_controller r.h
   ui_js.Val.Undef
 
-def ac_prune_missing_playlist_entries r:ui_js.HostReq -> ui_js.Val
+pub def ac_prune_missing_playlist_entries r:ui_js.HostReq -> ui_js.Val
   pid = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   if G_STATE.is_empty or pid <= 0 or not (sqlite.is_open G_STATE[0].store.db)
     return ui_js.str "{\"ok\":false,\"error\":\"Invalid playlist\"}"
@@ -3758,7 +3758,7 @@ def ac_prune_missing_playlist_entries r:ui_js.HostReq -> ui_js.Val
     ("checked", json.from_i64 checked)
   ]))
 
-def ac_blacklist_tree_paths r:ui_js.HostReq -> ui_js.Val
+pub def ac_blacklist_tree_paths r:ui_js.HostReq -> ui_js.Val
   raw = ui_js.to_str (ui_js.arg r.args 0)
   folders = ui_js.truthy (ui_js.arg r.args 1)
   if G_STATE.is_empty
@@ -3792,7 +3792,7 @@ def ac_blacklist_tree_paths r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "status" (ui_js.str "Blacklisted ${added} item(s) from Random Radio")
   ui_js.str (json.stringify (json.from_entries [("ok", json.from_bool true), ("added", json.from_i64 added), ("skipped", json.from_i64 skipped)]))
 
-def ac_blacklist_pane_selection r:ui_js.HostReq -> ui_js.Val
+pub def ac_blacklist_pane_selection r:ui_js.HostReq -> ui_js.Val
   raw = ui_js.to_str (ui_js.arg r.args 0)
   folders = ui_js.truthy (ui_js.arg r.args 1)
   if G_STATE.is_empty
@@ -3817,18 +3817,18 @@ def ac_blacklist_pane_selection r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "status" (ui_js.str "Blacklisted ${added} item(s) from Random Radio")
   ui_js.str (json.stringify (json.from_entries [("ok", json.from_bool true), ("added", json.from_i64 added)]))
 
-def ac_blacklist_json _r:ui_js.HostReq -> ui_js.Val
+pub def ac_blacklist_json _r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.str "{\"ok\":true,\"entries\":[]}"
   ui_js.str (prefs_store.list_blacklist_json G_STATE[0].store)
 
-def ac_remove_blacklist_entry r:ui_js.HostReq -> ui_js.Val
+pub def ac_remove_blacklist_entry r:ui_js.HostReq -> ui_js.Val
   eid = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   if G_STATE.is_empty
     return ui_js.str "{\"ok\":false,\"error\":\"Not initialized\"}"
   ui_js.str (prefs_store.remove_blacklist_entry G_STATE[0].store eid)
 
-def ac_save_pane_as_playlist r:ui_js.HostReq -> ui_js.Val
+pub def ac_save_pane_as_playlist r:ui_js.HostReq -> ui_js.Val
   name = (ui_js.to_str (ui_js.arg r.args 0)).trim
   if G_STATE.is_empty or name.is_empty
     return ui_js.str "{\"ok\":false,\"error\":\"Playlist name required\"}"
@@ -3840,7 +3840,7 @@ def ac_save_pane_as_playlist r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "status" (ui_js.str "Saved ${name} as a new playlist")
   ui_js.str (json.stringify (json.from_entries [("ok", json.from_bool true), ("id", json.from_i64 pl.id), ("name", json.from_str name)]))
 
-def ac_save_selection_as_playlist r:ui_js.HostReq -> ui_js.Val
+pub def ac_save_selection_as_playlist r:ui_js.HostReq -> ui_js.Val
   raw = ui_js.to_str (ui_js.arg r.args 0)
   name = (ui_js.to_str (ui_js.arg r.args 1)).trim
   if G_STATE.is_empty or name.is_empty
@@ -3857,7 +3857,7 @@ def ac_save_selection_as_playlist r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "status" (ui_js.str "Saved ${name} as a new playlist")
   ui_js.str (json.stringify (json.from_entries [("ok", json.from_bool true), ("id", json.from_i64 pl.id), ("name", json.from_str name)]))
 
-def ac_export_playlist r:ui_js.HostReq -> ui_js.Val
+pub def ac_export_playlist r:ui_js.HostReq -> ui_js.Val
   pid = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   if G_STATE.is_empty
     return ui_js.Val.Undef
@@ -3871,7 +3871,7 @@ def ac_export_playlist r:ui_js.HostReq -> ui_js.Val
   _save_tracks_with_picker "Export Playlist" pname trs
   ui_js.Val.Undef
 
-def ac_import_playlists _r:ui_js.HostReq -> ui_js.Val
+pub def ac_import_playlists _r:ui_js.HostReq -> ui_js.Val
   ch = _ensure_picker_ch
   init_d = if not G_STATE.is_empty then G_STATE[0].directory_path else ""
   _ = spawn fn () -> ()
@@ -3881,7 +3881,7 @@ def ac_import_playlists _r:ui_js.HostReq -> ui_js.Val
       ui_anim.wake_ui
   ui_js.Val.Undef
 
-def ac_toggle_queue r:ui_js.HostReq -> ui_js.Val
+pub def ac_toggle_queue r:ui_js.HostReq -> ui_js.Val
   raw = ui_js.to_str (ui_js.arg r.args 0)
   if G_STATE.is_empty
     return ui_js.Val.Undef
@@ -3893,21 +3893,21 @@ def ac_toggle_queue r:ui_js.HostReq -> ui_js.Val
   _sync_controller r.h
   ui_js.Val.Undef
 
-def ac_clear_queue r:ui_js.HostReq -> ui_js.Val
+pub def ac_clear_queue r:ui_js.HostReq -> ui_js.Val
   if not G_STATE.is_empty
     G_STATE[0].queue_indices = []
     G_STATE[0].playlist_revision += 1
     _sync_controller r.h
   ui_js.Val.Undef
 
-def ac_queue_selection_state r:ui_js.HostReq -> ui_js.Val
+pub def ac_queue_selection_state r:ui_js.HostReq -> ui_js.Val
   raw = ui_js.to_str (ui_js.arg r.args 0)
   if G_STATE.is_empty
     return ui_js.str "none"
   sels = _selected_source_indices raw
   ui_js.str (selection.mark_state sels G_STATE[0].queue_indices)
 
-def ac_toggle_stop_after r:ui_js.HostReq -> ui_js.Val
+pub def ac_toggle_stop_after r:ui_js.HostReq -> ui_js.Val
   raw = ui_js.to_str (ui_js.arg r.args 0)
   if G_STATE.is_empty
     return ui_js.Val.Undef
@@ -3919,7 +3919,7 @@ def ac_toggle_stop_after r:ui_js.HostReq -> ui_js.Val
   _sync_controller r.h
   ui_js.Val.Undef
 
-def ac_stop_after_selection_state r:ui_js.HostReq -> ui_js.Val
+pub def ac_stop_after_selection_state r:ui_js.HostReq -> ui_js.Val
   raw = ui_js.to_str (ui_js.arg r.args 0)
   if G_STATE.is_empty
     return ui_js.str "none"
@@ -3928,48 +3928,48 @@ def ac_stop_after_selection_state r:ui_js.HostReq -> ui_js.Val
 
 ## ── API Server Control & Connected Devices ──
 
-def ac_server_settings_json _r:ui_js.HostReq -> ui_js.Val
+pub def ac_server_settings_json _r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.str "{\"ok\":false}"
   ui_js.str (prefs_store.server_settings_json G_STATE[0].store G_STATE[0].music_directory_path server.embedded_server_running server.embedded_server_url server.embedded_server_cert)
 
-def ac_save_server_settings r:ui_js.HostReq -> ui_js.Val
+pub def ac_save_server_settings r:ui_js.HostReq -> ui_js.Val
   raw = ui_js.to_str (ui_js.arg r.args 0)
   if G_STATE.is_empty
     return ui_js.str "{\"ok\":false,\"error\":\"Not initialized\"}"
   ui_js.str (prefs_store.apply_and_save_server_settings G_STATE[0].store raw)
 
-def ac_generate_api_token _r:ui_js.HostReq -> ui_js.Val
+pub def ac_generate_api_token _r:ui_js.HostReq -> ui_js.Val
   ui_js.str prefs_store.generate_api_token_json
 
-def ac_import_server_certificate r:ui_js.HostReq -> ui_js.Val
+pub def ac_import_server_certificate r:ui_js.HostReq -> ui_js.Val
   cert = ui_js.to_str (ui_js.arg r.args 0)
   key = ui_js.to_str (ui_js.arg r.args 1)
   if G_STATE.is_empty
     return ui_js.str "{\"ok\":false,\"error\":\"Not initialized\"}"
   ui_js.str (prefs_store.import_server_certificate G_STATE[0].store cert key)
 
-def ac_start_api_server r:ui_js.HostReq -> ui_js.Val
+pub def ac_start_api_server r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.str "{\"ok\":false,\"error\":\"Not initialized\"}"
   res = server.start_embedded_server G_STATE[0].store
   ui_core.write_raw r.h "status" (ui_js.str (if server.embedded_server_running then "API server running at ${server.embedded_server_url}" else "Could not start API server"))
   ui_js.str res
 
-def ac_stop_api_server r:ui_js.HostReq -> ui_js.Val
+pub def ac_stop_api_server r:ui_js.HostReq -> ui_js.Val
   res = server.stop_embedded_server
   ui_core.write_raw r.h "status" (ui_js.str "API server stopped")
   ui_js.str res
 
-def ac_server_addresses_json _r:ui_js.HostReq -> ui_js.Val
+pub def ac_server_addresses_json _r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.str "{\"ok\":true,\"addresses\":[],\"port\":8420,\"shared\":false}"
   ui_js.str (prefs_store.server_addresses_json G_STATE[0].store)
 
-def ac_connected_devices_json _r:ui_js.HostReq -> ui_js.Val
+pub def ac_connected_devices_json _r:ui_js.HostReq -> ui_js.Val
   ui_js.str prefs_store.connected_devices_json
 
-def ac_set_device_blocked r:ui_js.HostReq -> ui_js.Val
+pub def ac_set_device_blocked r:ui_js.HostReq -> ui_js.Val
   id = ui_js.to_str (ui_js.arg r.args 0)
   blocked = ui_js.truthy (ui_js.arg r.args 1)
   prefs_store.set_device_blocked id blocked
@@ -3977,10 +3977,10 @@ def ac_set_device_blocked r:ui_js.HostReq -> ui_js.Val
 
 ## ── Audio Export & Offline Cache ──
 
-def ac_export_formats _r:ui_js.HostReq -> ui_js.Val
+pub def ac_export_formats _r:ui_js.HostReq -> ui_js.Val
   ui_js.str export_audio.export_formats_json
 
-def ac_start_export r:ui_js.HostReq -> ui_js.Val
+pub def ac_start_export r:ui_js.HostReq -> ui_js.Val
   idx_raw = ui_js.to_str (ui_js.arg r.args 0)
   opts_raw = ui_js.to_str (ui_js.arg r.args 1)
   if G_STATE.is_empty
@@ -3992,14 +3992,14 @@ def ac_start_export r:ui_js.HostReq -> ui_js.Val
   err = export_audio.start_export trs opts_raw G_STATE[0].ps.eq_enabled G_STATE[0].ps.eq_bands
   ui_js.str err
 
-def ac_export_state _r:ui_js.HostReq -> ui_js.Val
+pub def ac_export_state _r:ui_js.HostReq -> ui_js.Val
   ui_js.str export_audio.export_state_json
 
-def ac_cancel_export _r:ui_js.HostReq -> ui_js.Val
+pub def ac_cancel_export _r:ui_js.HostReq -> ui_js.Val
   export_audio.cancel_export
   ui_js.Val.Undef
 
-def ac_offline_rows r:ui_js.HostReq -> ui_js.Val
+pub def ac_offline_rows r:ui_js.HostReq -> ui_js.Val
   idx_raw = ui_js.to_str (ui_js.arg r.args 0)
   if G_STATE.is_empty
     return ui_js.str "{\"remote\":0,\"saved\":0}"
@@ -4008,7 +4008,7 @@ def ac_offline_rows r:ui_js.HostReq -> ui_js.Val
     urls.push G_STATE[0].tracks[si].path
   ui_js.str (export_audio.offline_rows_json urls)
 
-def ac_download_offline r:ui_js.HostReq -> ui_js.Val
+pub def ac_download_offline r:ui_js.HostReq -> ui_js.Val
   idx_raw = ui_js.to_str (ui_js.arg r.args 0)
   if G_STATE.is_empty
     return ui_js.Val.Undef
@@ -4019,7 +4019,7 @@ def ac_download_offline r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "status" (ui_js.str msg)
   ui_js.Val.Undef
 
-def ac_remove_offline r:ui_js.HostReq -> ui_js.Val
+pub def ac_remove_offline r:ui_js.HostReq -> ui_js.Val
   idx_raw = ui_js.to_str (ui_js.arg r.args 0)
   if G_STATE.is_empty
     return ui_js.Val.Undef
@@ -4030,7 +4030,7 @@ def ac_remove_offline r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "status" (ui_js.str "Removed ${rem} offline copies")
   ui_js.Val.Undef
 
-def ac_offline_poll r:ui_js.HostReq -> ui_js.Val
+pub def ac_offline_poll r:ui_js.HostReq -> ui_js.Val
   (running, msg) = export_audio.poll_offline_download
   if not msg.is_empty
     ui_core.write_raw r.h "status" (ui_js.str msg)
@@ -4038,17 +4038,17 @@ def ac_offline_poll r:ui_js.HostReq -> ui_js.Val
 
 ## ── Tag Editor ──
 
-def ac_tag_editor_data r:ui_js.HostReq -> ui_js.Val
+pub def ac_tag_editor_data r:ui_js.HostReq -> ui_js.Val
   idx_raw = ui_js.to_str (ui_js.arg r.args 0)
   if G_STATE.is_empty
     return ui_js.str "{\"ok\":false,\"error\":\"Not initialized\"}"
   ui_js.str (tag_writer.tag_editor_data_json G_STATE[0].store G_STATE[0].tracks G_STATE[0].visible_indices idx_raw)
 
-def ac_choose_tag_artwork _r:ui_js.HostReq -> ui_js.Val
+pub def ac_choose_tag_artwork _r:ui_js.HostReq -> ui_js.Val
   init_d = if not G_STATE.is_empty then G_STATE[0].directory_path else ""
   ui_js.str (tag_writer.choose_tag_artwork_json init_d)
 
-def ac_save_tags r:ui_js.HostReq -> ui_js.Val
+pub def ac_save_tags r:ui_js.HostReq -> ui_js.Val
   idx_raw = ui_js.to_str (ui_js.arg r.args 0)
   edits_raw = ui_js.to_str (ui_js.arg r.args 1)
   if G_STATE.is_empty
@@ -4065,7 +4065,7 @@ def ac_save_tags r:ui_js.HostReq -> ui_js.Val
 
 ## ── Radio, Notifications, Tree Delete, Directory Scan & Session Lifecycle ──
 
-def ac_reshuffle_radio r:ui_js.HostReq -> ui_js.Val
+pub def ac_reshuffle_radio r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.Val.Undef
   now = prefs_store.wall_time_ms
@@ -4088,11 +4088,11 @@ def ac_reshuffle_radio r:ui_js.HostReq -> ui_js.Val
   ui_core.write_raw r.h "status" (ui_js.str "Random Radio reshuffled")
   ui_js.Val.Undef
 
-def ac_poll_radio r:ui_js.HostReq -> ui_js.Val
+pub def ac_poll_radio r:ui_js.HostReq -> ui_js.Val
   _drain_picker_results r.h
   ui_js.Val.Undef
 
-def ac_show_now_playing_notification r:ui_js.HostReq -> ui_js.Val
+pub def ac_show_now_playing_notification r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.Val.Undef
   if G_STATE[0].current_index >= 0 and G_STATE[0].current_index < G_STATE[0].tracks.length
@@ -4100,7 +4100,7 @@ def ac_show_now_playing_notification r:ui_js.HostReq -> ui_js.Val
     ui_core.write_raw r.h "notification_serial" (ui_js.num (G_NOTIFICATION_SERIAL as f64))
   ui_js.Val.Undef
 
-def ac_start_tree_delete r:ui_js.HostReq -> ui_js.Val
+pub def ac_start_tree_delete r:ui_js.HostReq -> ui_js.Val
   raw = ui_js.to_str (ui_js.arg r.args 0)
   perm = ui_js.truthy (ui_js.arg r.args 1)
   j = json.parse raw
@@ -4122,12 +4122,12 @@ def ac_start_tree_delete r:ui_js.HostReq -> ui_js.Val
     ui_core.write_raw r.h "status" (ui_js.str (if perm then "Deleting files permanently…" else "Moving files to trash…"))
   ui_js.bool started
 
-def ac_cancel_tree_delete r:ui_js.HostReq -> ui_js.Val
+pub def ac_cancel_tree_delete r:ui_js.HostReq -> ui_js.Val
   export_audio.cancel_tree_delete
   ui_core.write_raw r.h "status" (ui_js.str "Cancelling file delete…")
   ui_js.Val.Undef
 
-def _drain_tree_delete obj:i64 -> ()
+pub def _drain_tree_delete obj:i64 -> ()
   if let Some(m) = export_audio.poll_tree_delete
     ui_core.write_raw obj "tree_delete_done" (ui_js.num (m.done_count as f64))
     ui_core.write_raw obj "tree_delete_total" (ui_js.num (m.total_count as f64))
@@ -4161,45 +4161,45 @@ def _drain_tree_delete obj:i64 -> ()
       msg = if m.cancelled then "File delete cancelled (${m.deleted_paths.length} deleted)" else "Deleted ${m.deleted_paths.length} item(s)"
       ui_core.write_raw obj "status" (ui_js.str msg)
 
-def ac_poll_tree_delete r:ui_js.HostReq -> ui_js.Val
+pub def ac_poll_tree_delete r:ui_js.HostReq -> ui_js.Val
   _drain_tree_delete r.h
   ui_js.Val.Undef
 
-def ac_poll_playback r:ui_js.HostReq -> ui_js.Val
+pub def ac_poll_playback r:ui_js.HostReq -> ui_js.Val
   _ = ac_poll_audio_levels r
   _drain_picker_results r.h
   _drain_tree_scans
   _drain_discover_prewarm
   ui_js.Val.Undef
 
-def ac_poll_workspace r:ui_js.HostReq -> ui_js.Val
+pub def ac_poll_workspace r:ui_js.HostReq -> ui_js.Val
   _drain_picker_results r.h
   _drain_album_results
   _drain_discover_prewarm
   ui_js.Val.Undef
 
-def ac_poll_library_changes r:ui_js.HostReq -> ui_js.Val
+pub def ac_poll_library_changes r:ui_js.HostReq -> ui_js.Val
   _drain_picker_results r.h
   ui_js.Val.Undef
 
-def ac_poll_directory_scan r:ui_js.HostReq -> ui_js.Val
+pub def ac_poll_directory_scan r:ui_js.HostReq -> ui_js.Val
   if G_DIR_SCAN_CANCEL
     G_DIR_SCAN_CANCEL = false
     ui_core.write_raw r.h "directory_scan_active" (ui_js.bool false)
   ui_js.Val.Undef
 
-def ac_cancel_directory_scan r:ui_js.HostReq -> ui_js.Val
+pub def ac_cancel_directory_scan r:ui_js.HostReq -> ui_js.Val
   G_DIR_SCAN_CANCEL = true
   ui_core.write_raw r.h "directory_scan_active" (ui_js.bool false)
   ui_core.write_raw r.h "status" (ui_js.str "Directory scan cancelled")
   ui_js.Val.Undef
 
-def ac_shutdown_synth_helpers _r:ui_js.HostReq -> ui_js.Val
+pub def ac_shutdown_synth_helpers _r:ui_js.HostReq -> ui_js.Val
   if not G_STATE.is_empty
     player.shutdown_audio G_STATE[0].ps
   ui_js.Val.Undef
 
-def ac_prewarm_synths _r:ui_js.HostReq -> ui_js.Val
+pub def ac_prewarm_synths _r:ui_js.HostReq -> ui_js.Val
   sf2 = G_SOUNDFONT_PATH
   sc55 = G_SC55_ROM_PATH
   _ = spawn fn () -> ()
@@ -4210,7 +4210,7 @@ def ac_prewarm_synths _r:ui_js.HostReq -> ui_js.Val
   _start_discover_prewarm
   ui_js.Val.Undef
 
-def _build_session_ui_json dir_path:String exp_raw:String -> (String, String)
+pub def _build_session_ui_json dir_path:String exp_raw:String -> (String, String)
   mut exp_j = json.from_array []
   if not exp_raw.trim.is_empty
     parsed = json.parse exp_raw
@@ -4223,7 +4223,7 @@ def _build_session_ui_json dir_path:String exp_raw:String -> (String, String)
   ]
   (json.stringify sui, exp_s)
 
-def _build_session_queue_json cur_idx:i64 tracks:Array[Track] -> String
+pub def _build_session_queue_json cur_idx:i64 tracks:Array[Track] -> String
   mut q_arr: Array[json.Json] = []
   mut m_arr: Array[json.Json] = []
   mut i: i64 = 0
@@ -4252,7 +4252,7 @@ def _build_session_queue_json cur_idx:i64 tracks:Array[Track] -> String
   ]
   json.stringify sess_j
 
-def _snapshot_tracks_bounded tracks:Array[Track] lim:i64 -> Array[Track]
+pub def _snapshot_tracks_bounded tracks:Array[Track] lim:i64 -> Array[Track]
   mut snap: Array[Track] = []
   mut i: i64 = 0
   while i < tracks.length and i < lim
@@ -4271,7 +4271,7 @@ def _snapshot_tracks_bounded tracks:Array[Track] lim:i64 -> Array[Track]
     i += 1
   snap
 
-def _wait_session_flush_inflight -> ()
+pub def _wait_session_flush_inflight -> ()
   if not G_SESS_INFLIGHT or G_SESS_DONE_CH.is_empty
     return ()
   done_ch = G_SESS_DONE_CH[0]
@@ -4283,7 +4283,7 @@ def _wait_session_flush_inflight -> ()
     if got.unwrap == G_SESS_ACTIVE_JOB_ID
       G_SESS_INFLIGHT = false
 
-def _dispatch_session_flush_async exp_raw:String -> ()
+pub def _dispatch_session_flush_async exp_raw:String -> ()
   if G_STATE.is_empty
     return ()
   st = G_STATE[0]
@@ -4340,7 +4340,7 @@ def _dispatch_session_flush_async exp_raw:String -> ()
     _ = done_ch.try_send my_job_id
     ui_anim.wake_ui
 
-def _drain_session_flush -> ()
+pub def _drain_session_flush -> ()
   if G_SESS_DONE_CH.is_empty
     return ()
   done_ch = G_SESS_DONE_CH[0]
@@ -4403,7 +4403,7 @@ pub def flush_session_sync -> ()
     return ()
   flush_session_sync_with G_STATE[0].session_expanded_json
 
-def ac_flush_session r:ui_js.HostReq -> ui_js.Val
+pub def ac_flush_session r:ui_js.HostReq -> ui_js.Val
   exp_raw = ui_js.to_str (ui_js.arg r.args 0)
   if G_STATE.is_empty
     return ui_js.Val.Undef
@@ -4411,19 +4411,19 @@ def ac_flush_session r:ui_js.HostReq -> ui_js.Val
   _dispatch_session_flush_async exp_raw
   ui_js.Val.Undef
 
-def ac_flush_session_sync r:ui_js.HostReq -> ui_js.Val
+pub def ac_flush_session_sync r:ui_js.HostReq -> ui_js.Val
   exp_raw = ui_js.to_str (ui_js.arg r.args 0)
   if G_STATE.is_empty
     return ui_js.Val.Undef
   flush_session_sync_with exp_raw
   ui_js.Val.Undef
 
-def ac_current_album_artist _r:ui_js.HostReq -> ui_js.Val
+pub def ac_current_album_artist _r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty or G_STATE[0].current_index < 0 or G_STATE[0].current_index >= G_STATE[0].tracks.length
     return ui_js.str ""
   ui_js.str G_STATE[0].tracks[G_STATE[0].current_index].artist
 
-def _append_album_match tr:Track want_alb:String inout seen:Dict[String, bool] inout out:Array[Track] -> ()
+pub def _append_album_match tr:Track want_alb:String inout seen:Dict[String, bool] inout out:Array[Track] -> ()
   if tr.path.is_empty or (seen.contains tr.path)
     return ()
   if tr.album.trim.to_ascii_lower != want_alb
@@ -4431,16 +4431,16 @@ def _append_album_match tr:Track want_alb:String inout seen:Dict[String, bool] i
   seen[tr.path] = true
   out.push tr
 
-def _album_sql_esc s:String -> String
+pub def _album_sql_esc s:String -> String
   s.replace "'" "''"
 
-def _song_info_db_path -> String
+pub def _song_info_db_path -> String
   xdg_c = env.get "XDG_CACHE_HOME" ?? ""
   home = env.get "HOME" ?? "/home/ben"
   cdir = if not xdg_c.is_empty then "${xdg_c}/kog" else "${home}/.cache/kog"
   "${cdir}/song-info.db"
 
-def _track_from_local_bg sidb_opt:Option[sqlite.Db] path:String -> Track
+pub def _track_from_local_bg sidb_opt:Option[sqlite.Db] path:String -> Track
   clean_file_part = library.strip_fragment path
   base = fs.basename clean_file_part
   mut title = base
@@ -4491,7 +4491,7 @@ def _track_from_local_bg sidb_opt:Option[sqlite.Db] path:String -> Track
           dur = (st_dms + 500) / 1000
   Track { id: path, title: title, artist: artist, album: album, composer: composer, codec: codec, duration: dur, path: path, starred: false }
 
-def _resolve_album_tracks_bg req_album:String req_artist:String seed:Array[Track] db_path:String song_info_path:String -> Array[Track]
+pub def _resolve_album_tracks_bg req_album:String req_artist:String seed:Array[Track] db_path:String song_info_path:String -> Array[Track]
   want_alb = req_album.trim.to_ascii_lower
   want_art = req_artist.trim.to_ascii_lower
   mut all_matches: Array[Track] = []
@@ -4618,7 +4618,7 @@ def _resolve_album_tracks_bg req_album:String req_artist:String seed:Array[Track
       return art_filtered
   all_matches
 
-def _format_album_json req_album:String req_artist:String trs:Array[Track] -> String
+pub def _format_album_json req_album:String req_artist:String trs:Array[Track] -> String
   mut songs_arr: Array[json.Json] = []
   mut total_ms: i64 = 0
   mut resolved_artist = req_artist
@@ -4672,7 +4672,7 @@ def _format_album_json req_album:String req_artist:String trs:Array[Track] -> St
   ]
   json.stringify res_j
 
-def _drain_album_results -> ()
+pub def _drain_album_results -> ()
   if G_STATE.is_empty or G_ALBUM_RES_CH.is_empty
     return ()
   res_ch = G_ALBUM_RES_CH[0]
@@ -4693,7 +4693,7 @@ def _drain_album_results -> ()
       G_ALBUM_PENDING.delete res.ticket
     G_STATE[0].album_tickets[res.ticket] = _format_album_json req_alb req_art res.tracks
 
-def ac_request_album r:ui_js.HostReq -> ui_js.Val
+pub def ac_request_album r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.num 0.0
   req_album = (ui_js.to_str (ui_js.arg r.args 0)).trim
@@ -4767,7 +4767,7 @@ def ac_request_album r:ui_js.HostReq -> ui_js.Val
     ui_anim.wake_ui
   ui_js.num (t as f64)
 
-def ac_album_result r:ui_js.HostReq -> ui_js.Val
+pub def ac_album_result r:ui_js.HostReq -> ui_js.Val
   _drain_album_results
   t = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   if not G_STATE.is_empty and G_STATE[0].album_tickets.contains t
@@ -4776,17 +4776,17 @@ def ac_album_result r:ui_js.HostReq -> ui_js.Val
     return ui_js.str ""
   ui_js.str "{\"ready\":true,\"songs\":[]}"
 
-def ac_playlist_icon r:ui_js.HostReq -> ui_js.Val
+pub def ac_playlist_icon r:ui_js.HostReq -> ui_js.Val
   pid = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   ui_js.str (cover_art.playlist_icon_url pid)
 
-def _clean_local_path raw:String -> String
+pub def _clean_local_path raw:String -> String
   mut p = raw.trim
   if p.starts_with "file://"
     p = ui_js.uri_decode p[7:]
   p
 
-def _ingest_local_paths obj:i64 raw_paths:Array[String] replace_and_play:bool -> ()
+pub def _ingest_local_paths obj:i64 raw_paths:Array[String] replace_and_play:bool -> ()
   if G_STATE.is_empty or raw_paths.is_empty
     return ()
   mut added: Array[Track] = []
@@ -4819,17 +4819,17 @@ pub def open_cli_files file_args:Array[String] -> ()
     return ()
   _ingest_local_paths G_STATE[0].obj file_args true
 
-def ac_add_file r:ui_js.HostReq -> ui_js.Val
+pub def ac_add_file r:ui_js.HostReq -> ui_js.Val
   p = ui_js.to_str (ui_js.arg r.args 0)
   _ingest_local_paths r.h [p] false
   ui_js.Val.Undef
 
-def ac_activate_file r:ui_js.HostReq -> ui_js.Val
+pub def ac_activate_file r:ui_js.HostReq -> ui_js.Val
   p = ui_js.to_str (ui_js.arg r.args 0)
   _ingest_local_paths r.h [p] true
   ui_js.Val.Undef
 
-def ac_add_local_paths_json r:ui_js.HostReq -> ui_js.Val
+pub def ac_add_local_paths_json r:ui_js.HostReq -> ui_js.Val
   raw = ui_js.to_str (ui_js.arg r.args 0)
   j = json.parse raw
   mut ps: Array[String] = []
@@ -4840,7 +4840,7 @@ def ac_add_local_paths_json r:ui_js.HostReq -> ui_js.Val
   _ingest_local_paths r.h ps false
   ui_js.Val.Undef
 
-def ac_activate_local_paths_json r:ui_js.HostReq -> ui_js.Val
+pub def ac_activate_local_paths_json r:ui_js.HostReq -> ui_js.Val
   raw = ui_js.to_str (ui_js.arg r.args 0)
   j = json.parse raw
   mut ps: Array[String] = []
@@ -4851,7 +4851,7 @@ def ac_activate_local_paths_json r:ui_js.HostReq -> ui_js.Val
   _ingest_local_paths r.h ps true
   ui_js.Val.Undef
 
-def ac_add_tree_paths_json r:ui_js.HostReq -> ui_js.Val
+pub def ac_add_tree_paths_json r:ui_js.HostReq -> ui_js.Val
   raw = ui_js.to_str (ui_js.arg r.args 0)
   activate = ui_js.truthy (ui_js.arg r.args 3)
   j = json.parse raw
@@ -4863,7 +4863,7 @@ def ac_add_tree_paths_json r:ui_js.HostReq -> ui_js.Val
   _ingest_local_paths r.h ps activate
   ui_js.Val.Undef
 
-def ac_play_entries r:ui_js.HostReq -> ui_js.Val
+pub def ac_play_entries r:ui_js.HostReq -> ui_js.Val
   raw = ui_js.to_str (ui_js.arg r.args 0)
   start_idx = (ui_js.to_num (ui_js.arg r.args 1)) as i64
   if G_STATE.is_empty
@@ -4907,7 +4907,7 @@ def ac_play_entries r:ui_js.HostReq -> ui_js.Val
   _sync_controller r.h
   ui_js.Val.Undef
 
-def ac_save_playlist_column_layout r:ui_js.HostReq -> ui_js.Val
+pub def ac_save_playlist_column_layout r:ui_js.HostReq -> ui_js.Val
   layout = ui_js.to_str (ui_js.arg r.args 0)
   if not G_STATE.is_empty and not layout.is_empty
     G_STATE[0].column_layout = layout
@@ -4915,7 +4915,7 @@ def ac_save_playlist_column_layout r:ui_js.HostReq -> ui_js.Val
     _save_db_pref G_STATE[0].store "preferences" "playlist-column-layout" layout
   ui_js.Val.Undef
 
-def _drain_and_publish_desktop_art obj:i64 -> ()
+pub def _drain_and_publish_desktop_art obj:i64 -> ()
   if G_STATE.is_empty
     return ()
   if _drain_pending_covers 32
@@ -4935,7 +4935,7 @@ def _drain_and_publish_desktop_art obj:i64 -> ()
       ui_core.write_raw obj "current_artwork_path" (ui_js.str art_clean)
       _publish_mpris_snapshot
 
-def ac_poll_desktop_art r:ui_js.HostReq -> ui_js.Val
+pub def ac_poll_desktop_art r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.Val.Undef
   _drain_and_publish_desktop_art r.h
@@ -4943,7 +4943,7 @@ def ac_poll_desktop_art r:ui_js.HostReq -> ui_js.Val
 
 ## ── Async Online Cover Art Actions (Reject, Candidates, Choose, Poll) ──
 
-def _evict_canvas_cover_path fs_path:String -> ()
+pub def _evict_canvas_cover_path fs_path:String -> ()
   if fs_path.is_empty
     return ()
   dec = cover_art.file_url_to_path fs_path
@@ -4951,7 +4951,7 @@ def _evict_canvas_cover_path fs_path:String -> ()
     ui_canvas.unregister_image_rgba dec
     ui_canvas.unregister_image_rgba (cover_art.path_to_file_url dec)
 
-def _set_current_artwork_path obj:i64 fs_path:String force_reload:bool -> ()
+pub def _set_current_artwork_path obj:i64 fs_path:String force_reload:bool -> ()
   if not (ui_core.alive obj)
     return ()
   prev = ui_core.peek_str obj "current_artwork_path"
@@ -4970,7 +4970,7 @@ def _set_current_artwork_path obj:i64 fs_path:String force_reload:bool -> ()
     ui_core.write_raw obj "current_artwork_path" (ui_js.str art_clean)
   _publish_mpris_snapshot
 
-def _start_online_cover_search obj:i64 track_path:String artist:String tagged_album:String is_manual:bool=true -> ()
+pub def _start_online_cover_search obj:i64 track_path:String artist:String tagged_album:String is_manual:bool=true -> ()
   if not G_DOWNLOAD_COVER_ART or track_path.is_empty
     return ()
   clean_p = library.strip_fragment track_path
@@ -5034,7 +5034,7 @@ def _start_online_cover_search obj:i64 track_path:String artist:String tagged_al
     _ = ch.try_send done_msg
     ui_anim.wake_ui
 
-def ac_reject_current_cover r:ui_js.HostReq -> ui_js.Val
+pub def ac_reject_current_cover r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.Val.Undef
   shown_raw = ui_core.peek_str r.h "current_artwork_path"
@@ -5090,7 +5090,7 @@ def ac_reject_current_cover r:ui_js.HostReq -> ui_js.Val
   _start_online_cover_search r.h clean_p artist tagged_alb true
   ui_js.Val.Undef
 
-def ac_find_cover_candidates r:ui_js.HostReq -> ui_js.Val
+pub def ac_find_cover_candidates r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.Val.Undef
   ui_core.write_raw r.h "cover_candidates_json" (ui_js.str "{}")
@@ -5118,7 +5118,7 @@ def ac_find_cover_candidates r:ui_js.HostReq -> ui_js.Val
     ui_anim.wake_ui
   ui_js.Val.Undef
 
-def ac_choose_cover r:ui_js.HostReq -> ui_js.Val
+pub def ac_choose_cover r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.Val.Undef
   url = ui_js.to_str (ui_js.arg r.args 0)
@@ -5156,7 +5156,7 @@ def ac_choose_cover r:ui_js.HostReq -> ui_js.Val
     ui_anim.wake_ui
   ui_js.Val.Undef
 
-def _drain_cover_art_jobs obj:i64 -> ()
+pub def _drain_cover_art_jobs obj:i64 -> ()
   if G_STATE.is_empty or not (ui_core.alive obj)
     return ()
   ## 1. Candidate listing results
@@ -5245,11 +5245,11 @@ def _drain_cover_art_jobs obj:i64 -> ()
           cover_art.record_cover_url dp da dl ""
         break
 
-def ac_poll_cover_art r:ui_js.HostReq -> ui_js.Val
+pub def ac_poll_cover_art r:ui_js.HostReq -> ui_js.Val
   _drain_cover_art_jobs r.h
   ui_js.Val.Undef
 
-def ac_update_download_cover_art r:ui_js.HostReq -> ui_js.Val
+pub def ac_update_download_cover_art r:ui_js.HostReq -> ui_js.Val
   en = ui_js.truthy (ui_js.arg r.args 0)
   G_DOWNLOAD_COVER_ART = en
   if not G_STATE.is_empty
@@ -5285,7 +5285,7 @@ def ac_update_download_cover_art r:ui_js.HostReq -> ui_js.Val
   ui_js.Val.Undef
 
 ## ── FileTreeModel native methods ──
-def _normalize_tree_path raw:String -> String
+pub def _normalize_tree_path raw:String -> String
   mut p = raw.trim
   if p.starts_with "file://"
     p = p[7:]
@@ -5297,12 +5297,12 @@ def _normalize_tree_path raw:String -> String
     p = p[0:(p.length - 1)]
   p
 
-def _tree_is_path_selected m:i64 p:String -> bool
+pub def _tree_is_path_selected m:i64 p:String -> bool
   if G_TREE_SELECTED.contains m
     return G_TREE_SELECTED[m].contains p
   false
 
-def _sync_tree_delegate_selection tv:i64 m:i64 -> ()
+pub def _sync_tree_delegate_selection tv:i64 m:i64 -> ()
   if tv < 0 or not (ui_core.alive tv)
     return ()
   ci = ui_core.peek_ref tv "contentItem"
@@ -5321,7 +5321,7 @@ def _sync_tree_delegate_selection tv:i64 m:i64 -> ()
   if any_changed
     ui_core.mark_dirty
 
-def _sync_tree_views_for_model m:i64 row_cnt:i64 -> ()
+pub def _sync_tree_views_for_model m:i64 row_cnt:i64 -> ()
   mut alive_tvs: Array[i64] = []
   for tv in G_TREE_VIEWS
     if tv >= 0 and ui_core.alive tv
@@ -5331,7 +5331,7 @@ def _sync_tree_views_for_model m:i64 row_cnt:i64 -> ()
         _sync_tree_delegate_selection tv m
   G_TREE_VIEWS = alive_tvs
 
-def _apply_tree_entries obj:i64 dir:String entries:Array[DirEntry] -> ()
+pub def _apply_tree_entries obj:i64 dir:String entries:Array[DirEntry] -> ()
   if not (ui_core.alive obj)
     return ()
   G_TREE_ENTRIES[obj] = entries
@@ -5366,7 +5366,7 @@ def _apply_tree_entries obj:i64 dir:String entries:Array[DirEntry] -> ()
   _sync_tree_views_for_model obj rows_arr.length
   ui_core.mark_dirty
 
-def _ensure_tree_worker -> ()
+pub def _ensure_tree_worker -> ()
   if G_TREE_WORKER_STARTED
     return ()
   G_TREE_WORKER_STARTED = true
@@ -5404,7 +5404,7 @@ def _ensure_tree_worker -> ()
         _ = res_ch.try_send (TreeScanRes { obj: r.obj, gen: r.gen, dir: r.dir, entries: entries })
         ui_anim.wake_ui
 
-def _drain_tree_scans -> ()
+pub def _drain_tree_scans -> ()
   if G_TREE_SCAN_RES_CH.is_empty
     return ()
   while true
@@ -5416,7 +5416,7 @@ def _drain_tree_scans -> ()
     if res.gen == cur_gen and (ui_core.alive res.obj)
       _apply_tree_entries res.obj res.dir res.entries
 
-def _refresh_tree_model obj:i64 -> ()
+pub def _refresh_tree_model obj:i64 -> ()
   dir = if G_TREE_DIRS.contains obj then G_TREE_DIRS[obj] else library.default_music_dir
   q = if G_TREE_SEARCH.contains obj then G_TREE_SEARCH[obj] else ""
   exp = if G_TREE_EXPANDED.contains obj then G_TREE_EXPANDED[obj] else []
@@ -5438,7 +5438,7 @@ def _refresh_tree_model obj:i64 -> ()
   if not G_TREE_SCAN_REQ_CH.is_empty
     _ = G_TREE_SCAN_REQ_CH[0].try_send (TreeScanReq { obj: obj, gen: next_gen, dir: dir, q: q, expanded: exp })
 
-def _ft_on_search_changed obj:i64 -> ui_js.Val
+pub def _ft_on_search_changed obj:i64 -> ui_js.Val
   nxt = ui_core.peek_str obj "searchText"
   prev = if G_TREE_SEARCH.contains obj then G_TREE_SEARCH[obj] else ""
   if prev == nxt and (G_TREE_SCANNED.contains obj) and G_TREE_SCANNED[obj]
@@ -5447,7 +5447,7 @@ def _ft_on_search_changed obj:i64 -> ui_js.Val
   _refresh_tree_model obj
   ui_js.Val.Undef
 
-def ft_init obj:i64 -> ()
+pub def ft_init obj:i64 -> ()
   has_custom_data = not (env.get "KOG_DATA_DIR" ?? "").is_empty
   is_isolated = ((not (env.get "XDG_DATA_HOME" ?? "").is_empty) or (not (env.get "UIPROBE_SCRIPT" ?? "").is_empty)) and (not has_custom_data)
   home_dir = env.get "HOME" ?? "/home/ben"
@@ -5465,12 +5465,12 @@ def ft_init obj:i64 -> ()
   ## Do NOT eagerly scan at construction (avoids scanning modernLibraryModel on startup before Modern skin opens).
   _ = ui_core.connect obj "searchTextChanged" (fn (_a:Array[ui_js.Val]) -> ui_js.Val = _ft_on_search_changed obj) false
 
-def ft_highlighted_name r:ui_js.HostReq -> ui_js.Val
+pub def ft_highlighted_name r:ui_js.HostReq -> ui_js.Val
   src = ui_js.to_str (ui_js.arg r.args 0)
   elided = ui_js.to_str (ui_js.arg r.args 2)
   ui_js.str (controller.highlighted_name src elided)
 
-def ft_set_root_path_text r:ui_js.HostReq -> ui_js.Val
+pub def ft_set_root_path_text r:ui_js.HostReq -> ui_js.Val
   p = _normalize_tree_path (ui_js.to_str (ui_js.arg r.args 0))
   if not p.is_empty and (fs.path_exists p)
     prev = if G_TREE_DIRS.contains r.h then G_TREE_DIRS[r.h] else ""
@@ -5484,7 +5484,7 @@ def ft_set_root_path_text r:ui_js.HostReq -> ui_js.Val
     _refresh_tree_model r.h
   ui_js.Val.Undef
 
-def ft_set_root_url r:ui_js.HostReq -> ui_js.Val
+pub def ft_set_root_url r:ui_js.HostReq -> ui_js.Val
   p = _normalize_tree_path (ui_js.to_str (ui_js.arg r.args 0))
   if not p.is_empty and (fs.path_exists p)
     prev = if G_TREE_DIRS.contains r.h then G_TREE_DIRS[r.h] else ""
@@ -5498,7 +5498,7 @@ def ft_set_root_url r:ui_js.HostReq -> ui_js.Val
     _refresh_tree_model r.h
   ui_js.Val.Undef
 
-def ft_loaded_index r:ui_js.HostReq -> ui_js.Val
+pub def ft_loaded_index r:ui_js.HostReq -> ui_js.Val
   raw_p = ui_js.to_str (ui_js.arg r.args 0)
   if raw_p.is_empty or not (G_TREE_ENTRIES.contains r.h)
     return ui_js.num -1.0
@@ -5512,21 +5512,21 @@ def ft_loaded_index r:ui_js.HostReq -> ui_js.Val
     vi += 1
   ui_js.num -1.0
 
-def ft_refresh_tree r:ui_js.HostReq -> ui_js.Val
+pub def ft_refresh_tree r:ui_js.HostReq -> ui_js.Val
   _refresh_tree_model r.h
   ui_js.Val.Undef
 
-def ft_is_path_directory r:ui_js.HostReq -> ui_js.Val
+pub def ft_is_path_directory r:ui_js.HostReq -> ui_js.Val
   p = ui_js.to_str (ui_js.arg r.args 0)
   if p.is_empty
     return ui_js.bool false
   ui_js.bool (fs_is_dir p)
 
-def ft_path_url r:ui_js.HostReq -> ui_js.Val
+pub def ft_path_url r:ui_js.HostReq -> ui_js.Val
   p = ui_js.to_str (ui_js.arg r.args 0)
   ui_js.str "file://$p"
 
-def ft_path_for_index r:ui_js.HostReq -> ui_js.Val
+pub def ft_path_for_index r:ui_js.HostReq -> ui_js.Val
   idx = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   if G_TREE_ENTRIES.contains r.h
     mut vi: i64 = 0
@@ -5538,15 +5538,15 @@ def ft_path_for_index r:ui_js.HostReq -> ui_js.Val
       vi += 1
   ui_js.str ""
 
-def ft_display_name r:ui_js.HostReq -> ui_js.Val
+pub def ft_display_name r:ui_js.HostReq -> ui_js.Val
   p = ui_js.to_str (ui_js.arg r.args 0)
   ui_js.str (fs.basename p)
 
-def _is_known_archive_ext path:String -> bool
+pub def _is_known_archive_ext path:String -> bool
   low = path.to_ascii_lower
   low.ends_with ".zip" or low.ends_with ".7z" or low.ends_with ".rar" or low.ends_with ".rsn" or low.ends_with ".gz" or low.ends_with ".tar" or low.ends_with ".tgz" or low.ends_with ".bz2" or low.ends_with ".xz" or low.ends_with ".iso"
 
-def ft_icon_name r:ui_js.HostReq -> ui_js.Val
+pub def ft_icon_name r:ui_js.HostReq -> ui_js.Val
   p = ui_js.to_str (ui_js.arg r.args 0)
   if p.is_empty
     return ui_js.str "kog-format-audio"
@@ -5557,7 +5557,7 @@ def ft_icon_name r:ui_js.HostReq -> ui_js.Val
     return ui_js.str "folder"
   ui_js.str (_format_icon_for_codec (library.codec_for_path p))
 
-def ft_row_count r:ui_js.HostReq -> ui_js.Val
+pub def ft_row_count r:ui_js.HostReq -> ui_js.Val
   if G_TREE_ENTRIES.contains r.h
     mut cnt: i64 = 0
     for e in G_TREE_ENTRIES[r.h]
@@ -5568,7 +5568,7 @@ def ft_row_count r:ui_js.HostReq -> ui_js.Val
   ui_js.num 0.0
 
 ## ── TreeView / ItemSelectionModel lightweight registration ──
-def ft_is_directory r:ui_js.HostReq -> ui_js.Val
+pub def ft_is_directory r:ui_js.HostReq -> ui_js.Val
   idx = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   if G_TREE_ENTRIES.contains r.h
     arr = G_TREE_ENTRIES[r.h]
@@ -5582,10 +5582,10 @@ def ft_is_directory r:ui_js.HostReq -> ui_js.Val
       vi += 1
   ui_js.bool false
 
-def _tv_model_obj tv:i64 -> i64
+pub def _tv_model_obj tv:i64 -> i64
   ui_core.peek_ref tv "model"
 
-def _tv_visible_count m:i64 -> i64
+pub def _tv_visible_count m:i64 -> i64
   if m < 0 or not (G_TREE_ENTRIES.contains m)
     return 0
   mut cnt: i64 = 0
@@ -5595,7 +5595,7 @@ def _tv_visible_count m:i64 -> i64
     cnt += 1
   cnt
 
-def _tv_any_path_at m:i64 row:i64 -> String
+pub def _tv_any_path_at m:i64 row:i64 -> String
   if m >= 0 and row >= 0 and G_TREE_ENTRIES.contains m
     mut vi: i64 = 0
     for e in G_TREE_ENTRIES[m]
@@ -5606,7 +5606,7 @@ def _tv_any_path_at m:i64 row:i64 -> String
       vi += 1
   ""
 
-def _tv_entry_info tv:i64 row:i64 -> (String, i64)
+pub def _tv_entry_info tv:i64 row:i64 -> (String, i64)
   m = _tv_model_obj tv
   if m >= 0 and row >= 0 and G_TREE_ENTRIES.contains m
     mut vi: i64 = 0
@@ -5618,20 +5618,20 @@ def _tv_entry_info tv:i64 row:i64 -> (String, i64)
       vi += 1
   ("", 0)
 
-def _tv_path_at tv:i64 row:i64 -> String
+pub def _tv_path_at tv:i64 row:i64 -> String
   (_tv_entry_info tv row).0
 
-def tv_init obj:i64 -> ()
+pub def tv_init obj:i64 -> ()
   G_TREE_VIEWS.push obj
 
-def tv_index r:ui_js.HostReq -> ui_js.Val
+pub def tv_index r:ui_js.HostReq -> ui_js.Val
   v = ui_js.arg r.args 0
   if not (ui_js.is_num v)
     return ui_js.num -1.0
   row = ui_js.to_num v
   ui_js.num row
 
-def tv_row_at_index r:ui_js.HostReq -> ui_js.Val
+pub def tv_row_at_index r:ui_js.HostReq -> ui_js.Val
   v = ui_js.arg r.args 0
   if not (ui_js.is_num v)
     return ui_js.num -1.0
@@ -5642,7 +5642,7 @@ def tv_row_at_index r:ui_js.HostReq -> ui_js.Val
     return ui_js.num -1.0
   ui_js.num (row as f64)
 
-def tv_position_view_at_row r:ui_js.HostReq -> ui_js.Val
+pub def tv_position_view_at_row r:ui_js.HostReq -> ui_js.Val
   row_v = ui_js.arg r.args 0
   mode_v = ui_js.arg r.args 1
   if not (ui_js.is_num row_v)
@@ -5652,7 +5652,7 @@ def tv_position_view_at_row r:ui_js.HostReq -> ui_js.Val
   _ = ui_js.call_method (ui_js.ref r.h) "positionViewAtIndex" [ui_js.num (row_i as f64), ui_js.num (mode_i as f64)]
   ui_js.Val.Undef
 
-def tv_is_expanded r:ui_js.HostReq -> ui_js.Val
+pub def tv_is_expanded r:ui_js.HostReq -> ui_js.Val
   v = ui_js.arg r.args 0
   if not (ui_js.is_num v)
     return ui_js.bool false
@@ -5665,7 +5665,7 @@ def tv_is_expanded r:ui_js.HostReq -> ui_js.Val
         return ui_js.bool true
   ui_js.bool false
 
-def tv_toggle_expanded r:ui_js.HostReq -> ui_js.Val
+pub def tv_toggle_expanded r:ui_js.HostReq -> ui_js.Val
   row = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   m = _tv_model_obj r.h
   info = _tv_entry_info r.h row
@@ -5690,7 +5690,7 @@ def tv_toggle_expanded r:ui_js.HostReq -> ui_js.Val
       ui_core.emit r.h "expanded" [ui_js.num (row as f64), ui_js.num (depth as f64)]
   ui_js.Val.Undef
 
-def tv_expand r:ui_js.HostReq -> ui_js.Val
+pub def tv_expand r:ui_js.HostReq -> ui_js.Val
   row = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   m = _tv_model_obj r.h
   info = _tv_entry_info r.h row
@@ -5710,7 +5710,7 @@ def tv_expand r:ui_js.HostReq -> ui_js.Val
       ui_core.emit r.h "expanded" [ui_js.num (row as f64), ui_js.num (depth as f64)]
   ui_js.Val.Undef
 
-def tv_collapse r:ui_js.HostReq -> ui_js.Val
+pub def tv_collapse r:ui_js.HostReq -> ui_js.Val
   row = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   m = _tv_model_obj r.h
   p = _tv_path_at r.h row
@@ -5728,7 +5728,7 @@ def tv_collapse r:ui_js.HostReq -> ui_js.Val
       ui_core.emit r.h "collapsed" [ui_js.num (row as f64), ui_js.bool false]
   ui_js.Val.Undef
 
-def _ism_sync_selection ism:i64 m:i64 -> ()
+pub def _ism_sync_selection ism:i64 m:i64 -> ()
   if m < 0 or not (ui_core.alive m)
     return ()
   rows_v = ui_core.peek m "@rows"
@@ -5753,7 +5753,7 @@ def _ism_sync_selection ism:i64 m:i64 -> ()
   if p_tv >= 0 and ui_core.alive p_tv and (ui_core.peek_ref p_tv "model") == m
     _sync_tree_delegate_selection p_tv m
 
-def ism_clear r:ui_js.HostReq -> ui_js.Val
+pub def ism_clear r:ui_js.HostReq -> ui_js.Val
   m = ui_core.peek_ref r.h "model"
   if m >= 0
     G_TREE_SELECTED[m] = Dict.new
@@ -5761,14 +5761,14 @@ def ism_clear r:ui_js.HostReq -> ui_js.Val
     _ism_sync_selection r.h m
   ui_js.Val.Undef
 
-def ism_clear_selection r:ui_js.HostReq -> ui_js.Val
+pub def ism_clear_selection r:ui_js.HostReq -> ui_js.Val
   m = ui_core.peek_ref r.h "model"
   if m >= 0
     G_TREE_SELECTED[m] = Dict.new
     _ism_sync_selection r.h m
   ui_js.Val.Undef
 
-def ism_select r:ui_js.HostReq -> ui_js.Val
+pub def ism_select r:ui_js.HostReq -> ui_js.Val
   m = ui_core.peek_ref r.h "model"
   if m < 0
     return ui_js.Val.Undef
@@ -5798,7 +5798,7 @@ def ism_select r:ui_js.HostReq -> ui_js.Val
   _ism_sync_selection r.h m
   ui_js.Val.Undef
 
-def ism_set_current_index r:ui_js.HostReq -> ui_js.Val
+pub def ism_set_current_index r:ui_js.HostReq -> ui_js.Val
   idx_v = ui_js.arg r.args 0
   if ui_js.is_num idx_v
     ui_core.write_raw r.h "currentIndex" idx_v
@@ -5808,8 +5808,8 @@ def ism_set_current_index r:ui_js.HostReq -> ui_js.Val
     return ism_select r
   ui_js.Val.Undef
 
-static mut G_MAIN_WIN: i64 = -1
-static mut G_FIRST_PUMP: bool = true
+pub static mut G_MAIN_WIN: i64 = -1
+pub static mut G_FIRST_PUMP: bool = true
 
 pub def set_main_window win:i64 -> ()
   if win >= 0 and ui_core.alive win
@@ -5821,7 +5821,7 @@ pub def layout_window win:i64 -> ()
 
 ## ── MPRIS2 Media Player Integration (Zero UI-Thread Blocking) ──
 
-def _kog_mpris_config -> mpris.MprisConfig
+pub def _kog_mpris_config -> mpris.MprisConfig
   mpris.MprisConfig
     bus_name_suffix: "kog"
     identity: "Kog"
@@ -5847,7 +5847,7 @@ def _kog_mpris_config -> mpris.MprisConfig
     can_open_uri: true
     wake_ui: true
 
-def _mpris_art_url_from_raw raw_art:String -> String
+pub def _mpris_art_url_from_raw raw_art:String -> String
   a = raw_art.trim
   if a.is_empty
     return ""
@@ -5855,7 +5855,7 @@ def _mpris_art_url_from_raw raw_art:String -> String
     return a
   cover_art.path_to_file_url (cover_art.file_url_to_path a)
 
-def _mpris_uri_to_local_path raw_uri:String -> String
+pub def _mpris_uri_to_local_path raw_uri:String -> String
   u = raw_uri.trim
   if u.is_empty
     return ""
@@ -5946,12 +5946,12 @@ pub def build_mpris_snapshot -> mpris.MprisSnapshot
     can_seek: can_seek
     can_control: true
 
-def _publish_mpris_snapshot -> ()
+pub def _publish_mpris_snapshot -> ()
   snap = build_mpris_snapshot
   if not G_MPRIS.is_empty
     mpris.publish G_MPRIS[0] snap
 
-def _emit_mpris_seeked pos_us:i64 -> ()
+pub def _emit_mpris_seeked pos_us:i64 -> ()
   if not G_MPRIS.is_empty
     mpris.emit_seeked G_MPRIS[0] pos_us
 
@@ -6049,14 +6049,14 @@ pub def drain_mpris -> ()
       None -> break
       Some(cmd) -> handle_mpris_command cmd
 
-def tv_force_layout r:ui_js.HostReq -> ui_js.Val
+pub def tv_force_layout r:ui_js.HostReq -> ui_js.Val
   m = _tv_model_obj r.h
   if m >= 0
     _sync_tree_delegate_selection r.h m
   ui_core.mark_dirty
   ui_js.Val.Undef
 
-def _handle_track_eof obj:i64 -> ()
+pub def _handle_track_eof obj:i64 -> ()
   if G_STATE.is_empty
     return ()
   cur_i = G_STATE[0].current_index
@@ -6100,7 +6100,7 @@ def _handle_track_eof obj:i64 -> ()
     G_STATE[0].ps.playing = false
     _sync_controller obj
 
-def ac_poll_audio_levels r:ui_js.HostReq -> ui_js.Val
+pub def ac_poll_audio_levels r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.Val.Undef
   if G_STATE[0].ps.playing
@@ -6235,7 +6235,7 @@ pub def shutdown -> ()
   if not G_STATE.is_empty
     player.shutdown_audio G_STATE[0].ps
 
-def init_kog_palette o:i64 -> ()
+pub def init_kog_palette o:i64 -> ()
   init_kog_system_palette o
   dis = ui_js.new_obj
   dark = (env.get "KOG_COLORS" ?? "dark") != "light" and (env.get "BENUI_DARK" ?? "1") != "0"
