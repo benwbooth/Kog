@@ -56,8 +56,9 @@ def refresh inout st:AppState cursor:i64 -> ()
   st.edit.selected = []
   st.edit.anchor = -1
   st.selected_track_idx = math.max_i64 0 (math.min_i64 cursor (st.tracks.length - 1))
-  if st.edit.playing_key == st.active_playlist_key
+  if st.active_playlist_key == "queue" and st.edit.playing_key == "queue"
     st.edit.playback = st.tracks
+    st.edit.queue_current = st.edit.playing_index
 
 def remember inout st:AppState -> ()
   if st.edit.undo.length >= 32
@@ -215,6 +216,40 @@ def switch inout st:AppState store:LibraryStore key:String reload:bool=false -> 
       st.tui_sel_pl = i
     i += 1
 
+## A draft plays from an immutable segment of the queue. Reuse that
+## segment until the draft or queue changes, including for duplicate paths.
+def queue_segment inout st:AppState -> i64
+  if st.active_playlist_key == "queue"
+    return 0
+  mut index: i64 = 0
+  for item in st.edit.tabs
+    if item.key == "queue"
+      mut tab = item
+      mut tracks = tab.state.tracks
+      start = st.edit.queue_start
+      mut same = st.edit.playing_key == st.active_playlist_key and start >= 0 and start + st.tracks.length <= tracks.length and st.edit.playback.length == st.tracks.length
+      mut i: i64 = 0
+      while same and i < st.tracks.length
+        same = tracks[start + i].path == st.tracks[i].path
+        i += 1
+      if same
+        return start
+      offset = tracks.length
+      tab.undo.push tab.state
+      tab.redo = []
+      for tr in st.tracks
+        tracks.push tr
+      tab.state = Snapshot { tracks, cursor: offset, dirty: false }
+      st.edit.tabs.set index tab
+      return offset
+    index += 1
+  -1
+
+def current_row st:AppState row:i64 -> bool
+  if st.active_playlist_key == "queue"
+    return st.edit.queue_current == row
+  st.edit.playing_key == st.active_playlist_key and st.edit.playing_index == row
+
 def play inout st:AppState row:i64 -> ()
   idx = source st row
   if idx < 0 or idx >= st.tracks.length
@@ -222,6 +257,9 @@ def play inout st:AppState row:i64 -> ()
   if st.edit.playing_key == st.active_playlist_key and st.edit.playing_index == idx and st.ps.active_decoder != "idle"
     player.toggle_play st.ps st.current_track st.has_current
     return ()
+  start = queue_segment st
+  st.edit.queue_start = start
+  st.edit.queue_current = start + idx
   st.edit.playback = st.tracks
   st.edit.playing_key = st.active_playlist_key
   st.edit.playing_index = idx
@@ -232,11 +270,14 @@ def step inout st:AppState delta:i64 auto:bool -> ()
     st.edit.playing_key = st.active_playlist_key
     st.edit.playback = st.tracks
     st.edit.playing_index = 0
-  idx = player.next_track_index st.edit.playing_index st.edit.playback.length delta auto st.ps
+  current = if st.edit.queue_start >= 0 then (st.edit.queue_current - st.edit.queue_start) else st.edit.playing_index
+  idx = player.next_track_index current st.edit.playback.length delta auto st.ps
   if idx < 0 or idx >= st.edit.playback.length
     player.stop_audio_proc st.ps
     st.ps.playing = false
     return ()
+  if st.edit.queue_start >= 0
+    st.edit.queue_current = st.edit.queue_start + idx
   st.edit.playing_index = idx
   st.current_track = st.edit.playback[idx]
   st.has_current = true

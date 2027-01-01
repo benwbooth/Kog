@@ -1,5 +1,7 @@
 ## Terminal layout using Kog's Rust surface colours and the shared playback state.
 import ansi
+import json
+import native_audio
 import tui_edit
 import tui_menu
 import tui_cover
@@ -177,6 +179,49 @@ def tabs inout hits:Array[Hit] st:AppState x:i64 w:i64 -> String
       used += size
   line + (button hits (x + used) 1 (w - used) "tabs" "" "toolbar")
 
+## Peak amplitude per terminal column, sampled from the native decoder tap.
+def waveform w:i64 height:i64 -> Array[String]
+  frame = json.parse native_audio.kog_dec_visualizer_json
+  samples = (frame.get "wave").items
+  levels = ["⠀","⣀","⣤","⣶","⣿"]
+  mut peaks: Array[i64] = []
+  mut x: i64 = 0
+  while x < w
+    mut i = x * samples.length / w
+    mut peak = 0.0
+    while i < (x + 1) * samples.length / w
+      sample = samples[i].to_f64
+      if sample > peak
+        peak = sample
+      if 0.0 - sample > peak
+        peak = 0.0 - sample
+      i += 1
+    peaks.push ((peak * ((height * 4) as f64) + 0.5) as i64)
+    x += 1
+  mut lines: Array[String] = []
+  mut row = height
+  while row > 0
+    row -= 1
+    mut line = ""
+    for peak in peaks
+      line += levels[math.max_i64 0 (math.min_i64 4 (peak - row * 4))]
+    lines.push line
+  lines
+
+def visualizer st:AppState -> String
+  if not st.edit.visualizer
+    return ""
+  e = ansi.esc
+  w = math.min_i64 (st.tui_cols - 6) 80
+  h = math.min_i64 (st.tui_rows - 5) 16
+  x = (st.tui_cols - w) / 2
+  mut y = (st.tui_rows - h) / 2
+  mut out = "${e}[${y};${x}H" + (paint "selected") + (cell " [1 Waveform]   Esc close" (w + 2))
+  for line in (waveform w h)
+    y += 1
+    out += "${e}[${y};${x}H" + (paint "accent") + " $line "
+  out
+
 def table_row inout hits:Array[Hit] st:AppState x:i64 y:i64 w:i64 values:Array[String] -> String
   mut used: i64 = 0
   mut line = ""
@@ -196,6 +241,8 @@ def table_row inout hits:Array[Hit] st:AppState x:i64 y:i64 w:i64 values:Array[S
       break
     if y == 2
       region hits (x + used) y size "column:$col"
+    elif col == 1 and (values[col].starts_with "▶" or values[col].starts_with " ❚❚")
+      region hits (x + used) y size "waveform"
     line += cell values[col] size
     used += size
     if used < w
@@ -397,12 +444,11 @@ def render st:AppState inout hits:Array[Hit] -> String
           i -= 1
         mut values = ["","","","","",""]
         if i < tracks.length
-          region hits side (y + 2) (w - 1) "track:$i"
           tr = tracks[i]
-          current = st.edit.playing_key == st.active_playlist_key and st.edit.playing_index == (tui_edit.source st i)
+          current = tui_edit.current_row st (tui_edit.source st i)
           mut status = if tr.starred then " ★" else ""
           if current
-            status = if st.ps.playing then " ▶" else " ❚❚"
+            status = if st.ps.playing then ("▶ " + (waveform 4 1)[0]) else " ❚❚"
           if (tui_edit.contains st.edit.selected i) or (st.edit.selected.is_empty and i == st.selected_track_idx and st.edit.pane == "tracks")
             role = "selected"
           mark = if i == st.selected_track_idx then "›" else " "
@@ -411,6 +457,8 @@ def render st:AppState inout hits:Array[Hit] -> String
         else
           region hits side (y + 2) (w - 1) "empty"
         line = table_row hits st side (y + 2) (w - 1) values
+        if i < tracks.length
+          region hits side (y + 2) (w - 1) "track:$i"
         thumb = (start * (capacity - 1)) / (math.max_i64 1 (tracks.length - capacity))
         glyph = if tracks.length <= capacity then " " else (if y - 1 == thumb then "┃" else "│")
         region hits (cols - 1) (y + 2) 1 "scroll"
@@ -425,4 +473,4 @@ def render st:AppState inout hits:Array[Hit] -> String
   for line in lines
     out += "${e}[${row};1H$line"
     row += 1
-  out + (tui_cover.overlay st) + (tui_menu.overlay st) + "${e}[0m"
+  out + (visualizer st) + (tui_cover.overlay st) + (tui_menu.overlay st) + "${e}[0m"

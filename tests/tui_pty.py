@@ -45,21 +45,24 @@ def read_frame(fd, marker, width, height):
     return parts
 
 
-def check(binary, home, native=False):
+def check(binary, home, native=False, burst=False):
     env = dict(os.environ, BEN_NO_CRASH_UI="1", BEN_CRASH_DIR=home, HOME=home, KOG_DATA_DIR=home, KOG_NO_AUDIO="1",
                DBUS_SESSION_BUS_ADDRESS="unix:path=" + home + "/bus")
     env.pop("KOG_TUI_DUMP", None)
+    env.pop("KOG_SESSION_ID", None)
     music = Path(home) / "Music"
     music.mkdir()
     config = Path(home) / ".config/kog"
     config.mkdir(parents=True)
+    env["XDG_CONFIG_HOME"] = str(config.parent)
     (config / "music-directory").write_text(str(music))
     (music / "Subfolder" / "Nested").mkdir(parents=True)
     (music / "Subfolder" / "Nested" / "Leaf.flac").touch()
     items = [dict(path=f"/test/{n}.flac", title=f"Track {n:02d} 界界\x1b[2J" + "x" * 60,
-                  duration=120, artist="Quartet", album="Test Album") for n in range(40)]
+                  duration=120, artist="Quartet", album="Test Album") for n in range(5000 if burst else 40)]
     if native:
         env.pop("KOG_NO_AUDIO")
+        (config / "output-volume").write_text("0.32")
         def chunk(tag, data):
             return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
         (music / "cover.png").write_bytes(
@@ -103,11 +106,27 @@ def check(binary, home, native=False):
             os.write(fd, keys)
             return read_frame(fd, marker, 112, 24)
 
+        if burst:
+            # A burst can complete earlier searches while the last is pending.
+            start = time.monotonic()
+            rows = key(b"FTrack 4999\r", "1 song ")
+            elapsed = time.monotonic() - start
+            assert "Track 4999" in rows[3], rows[3]
+            print(f"Kog 5000-track search burst to final match in {elapsed:.3f}s")
+            os.write(fd, b"q")
+            assert proc.wait(timeout=10) == 0
+            return
+
         if native:
+            assert "32%" in rows[-4]
             os.write(fd, (mouse(45, 3) + mouse(45, 3, end="m")) * 2)
-            assert "❚❚" in read_frame(fd, "0:01", 112, 24)[-4]
+            rows = read_frame(fd, "0:01", 112, 24)
+            assert "❚❚" in rows[-4]
+            assert re.search(r"▶ [\u2800-\u28ff]{4}", rows[3]), rows[3]
             color = "\x1b[38;2;200;50;100;48;2;200;50;100m▀"
             assert ("\x1b[21;2H" + color).encode() in read_frame.raw, read_frame.raw[-350:]
+            click(rows[2].index("Status") + 2, 3, "[1 Waveform]")
+            key(b"\x1b", "Track 00")
             click(3, 22, "\x1b[3;37H" + color)
             key(b"\x1b", "\x1b[21;2H" + color)
             assert "0:15" in click(63, 21, "0:15")[-3]
@@ -295,6 +314,13 @@ def check(binary, home, native=False):
         os.write(fd, b"q")
         assert proc.wait(timeout=5) == 0
         assert select.select([fd], [], [], 1)[0]
+        with sqlite3.connect(Path(home) / "kog.db") as conn:
+            saved = json.loads(conn.execute(
+                "SELECT value FROM app_state WHERE namespace='sessions' AND key='tui:default'").fetchone()[0])
+            assert len(saved["queue"]) == 40
+            assert saved["workspace"]["queue_position"] == 1
+            assert saved["workspace"]["tabs"][0]["key"] == "local:1"
+            assert saved["sidebar_width"] == 37
         cleanup = os.read(fd, 4096)
         assert b"\x1b[?1006l" in cleanup and b"\x1b[?1049l" in cleanup
     finally:
@@ -308,6 +334,8 @@ def check(binary, home, native=False):
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as directory:
         check(sys.argv[1], directory)
+    with tempfile.TemporaryDirectory() as directory:
+        check(sys.argv[1], directory, burst=True)
     if "--native" in sys.argv[2:]:
         with tempfile.TemporaryDirectory() as directory:
             check(sys.argv[1], directory, native=True)

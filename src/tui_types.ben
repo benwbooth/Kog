@@ -47,6 +47,9 @@ struct Editor
   value: String = ""
   notice: String = ""
   pane: String = "tracks"
+  visualizer: bool = false
+  queue_start: i64 = -1
+  queue_current: i64 = -1
   playback: Array[Track] = []
   playing_key: String = ""
   playing_index: i64 = -1

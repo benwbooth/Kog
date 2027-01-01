@@ -409,6 +409,8 @@ def command inout st:AppState store:LibraryStore tree:UiTree act:String -> bool
   elif act == "help" or act == "info" or act == "tabs"
     page = if act == "help" then "Keys" else (if act == "tabs" then "Tabs" else "Track Info")
     tui_menu.open_page st page ((st.tui_cols - 41) / 2) 1 ""
+  elif act == "waveform"
+    st.edit.visualizer = true
   elif act == "cover"
     st.edit.enlarged = true
   elif act == "mute"
@@ -618,6 +620,7 @@ def run_tui -> i64
   tree = ui.ui_tree_new ui.breeze_theme
   mut redraw = true
   mut last_frame = ""
+  mut next_wave: i64 = 0
   mut last_second: i64 = -1
   mut art = tui_cover.start
   mut file_worker = tui_search.start true
@@ -733,6 +736,9 @@ def run_tui -> i64
       break
     sz = _term_size
     live_inspector = st.ps.playing and st.active_tab == "inspector"
+    if st.ps.playing and tick >= next_wave and (st.edit.visualizer or st.active_tab == "queue")
+      next_wave = tick + (if st.edit.visualizer then 75 else 180)
+      redraw = true
     if redraw or live_inspector or last_second != st.ps.position_sec or st.tui_cols != sz[0] or st.tui_rows != sz[1]
       last_second = st.ps.position_sec
       resized = st.tui_cols != sz[0] or st.tui_rows != sz[1]
@@ -796,7 +802,10 @@ def run_tui -> i64
                 hit = h
                 act = h.action
                 break
-            if st.edit.enlarged
+            if st.edit.visualizer
+              if down or right
+                st.edit.visualizer = false
+            elif st.edit.enlarged
               if down or right
                 st.edit.enlarged = false
             elif not st.edit.prompt.is_empty
@@ -975,7 +984,9 @@ def run_tui -> i64
           st.edit.tab_marker = ""
           st.edit.tab_edge = 0
           mut act = ""
-          if st.edit.enlarged
+          if st.edit.visualizer
+            st.edit.visualizer = false
+          elif st.edit.enlarged
             st.edit.enlarged = false
           elif not dragging.is_empty
             dragging = ""
