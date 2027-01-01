@@ -44,7 +44,7 @@ pub def request context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> 
       _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope1 "root") "statusText" (dataValue.call_method (dataValue.invoke context scopeObject callbackScope1 "qsTr" [(dataValue.str "Request failed (%1)")]) "arg" [(dataValue.get (dataValue.lookup context scopeObject callbackScope1 "xhr") "status")]))
       return dataValue.undefined
     dataValue.obj_put callbackScope1 "@try_ft" (dataValue.bool false)
-    _q_t1 = _q_try_3 context scopeObject locals
+    _q_t1 = _q_try_3 context scopeObject callbackScope1
     mut _q_t2 = false
     if dataValue.throwing
       _q_t3 = dataValue.catch_value
