@@ -9,6 +9,7 @@ from http import HttpHeader, HttpResponse
 import inspection
 import json
 import net
+import native_audio
 import sqlite
 from sqlite import Db
 import string
@@ -276,6 +277,35 @@ pub def _parse_byte_range range_hdr:String total:i64 -> (bool, i64, i64)
   if r_start > r_end or r_start >= total
     return (false, 0, 0)
   (true, r_start, r_end)
+
+pub def _send_browser_audio cfd:i64 path:String head_only:bool range_hdr:String -> bool
+  unsafe
+    decoders = native_audio._open_kog_decoders
+    if decoders == 0
+      return false
+    open_wav = ffi.dlsym decoders "kog_dec_open_wav"
+    send_wav = ffi.dlsym decoders "kog_dec_send_wav"
+    if open_wav == 0 or send_wav == 0
+      return false
+    size_ptr = ffi.alloc 8
+    if size_ptr == 0
+      return false
+    decoder = ffi.call2 open_wav (ffi.cstr path) size_ptr
+    if decoder == 0
+      ffi.free size_ptr
+      return false
+    size = ffi.read_i64 size_ptr 0
+    ffi.free size_ptr
+    (partial, first, last) = _parse_byte_range range_hdr size
+    start = if partial then first else 0
+    end = if partial then last + 1 else size
+    status = if partial then "206 Partial Content" else "200 OK"
+    extra = if partial then "Content-Range: bytes ${first}-${last}/${size}\r\n" else ""
+    length = end - start
+    _ = net.net_write cfd "HTTP/1.1 ${status}\r\nContent-Type: audio/wav\r\nContent-Length: ${length}\r\nAccept-Ranges: bytes\r\n${extra}Cache-Control: no-store\r\nConnection: close\r\n\r\n"
+    body_end = if head_only then start else end
+    _ = ffi.call5 send_wav decoder cfd size start body_end
+    return true
 
 pub def _send_file_http cfd:i64 path:String ctype:String extra_hdrs:String head_only:bool range_hdr:String -> bool
   mut ok = false
@@ -1981,6 +2011,11 @@ pub def _handle_conn inout sess:ServerSession cfd:i64 require_token:String web_d
       t = _active_track sess.st idx
       stream_p = t.path
     if not stream_p.is_empty and (fs.path_exists stream_p) and not (fs_is_dir stream_p)
+      if (_query_param query "browser") == "1" and (_mime_for_audio stream_p) == "application/octet-stream"
+        if not (_send_browser_audio cfd stream_p head_only range_hdr)
+          _ = net.net_write cfd (http.http_format_response (http.http_json 415 (json.obj [json.kv "error" "Audio decoding failed"])))
+        net.net_close cfd
+        return ()
       _ = _send_file_http cfd stream_p (_mime_for_audio stream_p) "Cache-Control: no-store\r\n" head_only range_hdr
       net.net_close cfd
       return ()

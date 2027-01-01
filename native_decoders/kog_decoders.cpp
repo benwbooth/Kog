@@ -5377,6 +5377,90 @@ void kog_dec_visualizer_spectrum(const float *mono_2048, uint32_t sample_rate, f
 }
 
 /* ── Probe & Direct PCM RMS Verification ── */
+// Each request owns a decoder independent of desktop playback.
+void *kog_dec_open_wav(const char *path, uint64_t *length) {
+    if (!path || !length) return nullptr;
+    kog_dec_init();
+    InspSuppressGuard guard;
+    std::string error;
+    auto decoder = open_any_decoder(path, 2, 180, 0, error);
+    if (!decoder || !decoder->meta.sample_rate) return nullptr;
+    auto frames = decoder->meta.total_frames;
+    if (!frames) frames = uint64_t(decoder->meta.sample_rate) * 180;
+    if (frames > (UINT32_MAX - 36) / 4) return nullptr;
+    *length = 44 + frames * 4;
+    return decoder.release();
+}
+
+static bool write_audio(int fd, const unsigned char *data, size_t length) {
+    while (length) {
+        auto written = ::write(fd, data, length);
+        if (written <= 0) return false;
+        length -= written;
+        data += written;
+    }
+    return true;
+}
+
+static void stream_wav(DecoderBase &decoder, int fd, uint64_t length, uint64_t start, uint64_t end) {
+    InspSuppressGuard guard;
+    const uint32_t frames = (length - 44) / 4;
+    const uint32_t rate = decoder.meta.sample_rate;
+    unsigned char header[44] = "RIFF    WAVEfmt ";
+    auto put = [&](int offset, uint32_t value) {
+        for (int i = 0; i < 4; ++i) header[offset+i] = value >> (8*i);
+    };
+    put(4, 36 + frames * 4);
+    put(16, 16);
+    put(20, 1 | (2 << 16));
+    put(24, rate);
+    put(28, rate * 4);
+    put(32, 4 | (16 << 16));
+    std::memcpy(header + 36, "data", 4);
+    put(40, frames * 4);
+    if (start < 44) {
+        if (!write_audio(fd, header + start, std::min<uint64_t>(44, end) - start)) return;
+        start = 44;
+    }
+    if (start >= end) return;
+    uint64_t frame = (start - 44) / 4;
+    if (frame && !decoder.seek_frame(frame)) return;
+    std::array<float, 8192> samples{};
+    std::array<unsigned char, 16384> bytes{};
+    while (start < end) {
+        auto want = std::min<uint64_t>(4096, (end - 44 + 3) / 4 - frame);
+        auto got = decoder.render_stereo(samples.data(), want);
+        if (got < 0 || uint64_t(got) > want) return;
+        if (!got) {
+            // Some emulators stop on silence before their declared duration.
+            bytes.fill(0);
+            got = want;
+        } else {
+            for (int64_t i = 0; i < got * 2; ++i) {
+                auto value = static_cast<uint16_t>(std::lrint(std::clamp(samples[i], -1.f, 1.f) * 32767));
+                bytes[2*i] = value;
+                bytes[2*i+1] = value >> 8;
+            }
+        }
+        auto skip = (start - 44) % 4;
+        auto count = std::min<uint64_t>(end - start, got * 4 - skip);
+        if (!write_audio(fd, bytes.data() + skip, count)) return;
+        start += count;
+        frame += got;
+    }
+}
+
+void kog_dec_send_wav(DecoderBase *decoder, int socket, uint64_t length, uint64_t start, uint64_t end) {
+    std::unique_ptr<DecoderBase> owner(decoder);
+    if (start >= end || end > length) return;
+    int fd = ::dup(socket);
+    if (fd < 0) return;
+    std::thread([owner = std::move(owner), fd, length, start, end]() {
+        stream_wav(*owner, fd, length, start, end);
+        ::close(fd);
+    }).detach();
+}
+
 int32_t kog_dec_decode_rms(const char *path,
                            int32_t max_frames,
                            double *out_rms_db,

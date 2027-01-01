@@ -1,0 +1,4 @@
+import env
+import server
+
+exit (server.run_server (env.get "KOG_LISTEN" ?? ""))

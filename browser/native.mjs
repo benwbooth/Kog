@@ -87,7 +87,7 @@ export async function register(runtime,renderer,options={}) {
   const play=async(method,args)=>{
     await command(method,args);const path=currentPath();
     if(!path)throw new Error('The selected Kog track has no playable path.');
-    await media.load(`/api/stream?path=${encodeURIComponent(path)}`,{autoplay:true});
+    await media.load(`/api/stream?browser=1&path=${encodeURIComponent(path)}`,{autoplay:true});
     app.set('status','Playing');
   };
   const reflectAudio=()=>{
