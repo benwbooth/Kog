@@ -1,353 +1,308 @@
 ## Generated from ui/AudioVisualization.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def handle_updateFrame_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_set qmlContext scopeObject locals "frame" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "JSON") "parse" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "app") "visualizer_frame" [])]))
-  ui_js.obj_put locals "next" (ui_js.arr [])
-  ui_js.obj_put locals "i" (ui_js.num 0.0)
+pub def updateFrame context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  _ = (dataValue.assign context scopeObject locals "frame" (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [(dataValue.call_method (dataValue.lookup context scopeObject locals "app") "visualizer_frame" [])]))
+  dataValue.obj_put locals "next" (dataValue.arr [])
+  dataValue.obj_put locals "i" (dataValue.num 0.0)
   mut _q_t0 = true
   while true
     if not _q_t0
-      _q_t1 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "i"))
-      _q_t2 = ui_js.add _q_t1 (ui_js.num 1.0)
-      _ = ui_qml.env_set qmlContext scopeObject locals "i" _q_t2
+      _q_t1 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "i"))
+      _q_t2 = dataValue.add _q_t1 (dataValue.num 1.0)
+      _ = dataValue.assign context scopeObject locals "i" _q_t2
       _ = _q_t2
     _q_t0 = false
-    if not (ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "i") (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "frame") "spectrum") "length")))
+    if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "i") (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "frame") "spectrum") "length")))
       break
-    mut _q_t3 = (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "displayed") (ui_qml.env_get qmlContext scopeObject locals "i"))
-    if not (ui_js.truthy _q_t3)
-      _q_t3 = (ui_js.num 0.0)
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "next") "push" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "frame") "spectrum") (ui_qml.env_get qmlContext scopeObject locals "i")), (ui_js.mul _q_t3 (ui_js.num 0.86))])])
-  _ = (ui_qml.env_set qmlContext scopeObject locals "displayed" (ui_qml.env_get qmlContext scopeObject locals "next"))
-  if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "mode") (ui_js.str "spectrogram"))
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "spectrumHistory") "push" [(ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "frame") "spectrum") "slice" [])])
-    if ui_js.truthy (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "spectrumHistory") "length") (ui_qml.env_get qmlContext scopeObject locals "historyLimit"))
-      _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "spectrumHistory") "shift" [])
+    mut _q_t3 = (dataValue.get_idx (dataValue.lookup context scopeObject locals "displayed") (dataValue.lookup context scopeObject locals "i"))
+    if not (dataValue.truthy _q_t3)
+      _q_t3 = (dataValue.num 0.0)
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "next") "push" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.get_idx (dataValue.get (dataValue.lookup context scopeObject locals "frame") "spectrum") (dataValue.lookup context scopeObject locals "i")), (dataValue.mul _q_t3 (dataValue.num 0.86))])])
+  _ = (dataValue.assign context scopeObject locals "displayed" (dataValue.lookup context scopeObject locals "next"))
+  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "mode") (dataValue.str "spectrogram"))
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "spectrumHistory") "push" [(dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "frame") "spectrum") "slice" [])])
+    if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "spectrumHistory") "length") (dataValue.lookup context scopeObject locals "historyLimit"))
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "spectrumHistory") "shift" [])
   else
-    if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "mode") (ui_js.str "trails"))
-      _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "waveHistory") "push" [(ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "frame") "wave") "slice" [])])
-      if ui_js.truthy (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "waveHistory") "length") (ui_js.num 10.0))
-        _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "waveHistory") "shift" [])
-  _ = (ui_qml.env_call qmlContext scopeObject locals "requestPaint" [])
-  ui_js.Val.Undef
+    if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "mode") (dataValue.str "trails"))
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "waveHistory") "push" [(dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "frame") "wave") "slice" [])])
+      if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "waveHistory") "length") (dataValue.num 10.0))
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "waveHistory") "shift" [])
+  _ = (dataValue.invoke context scopeObject locals "requestPaint" [])
+  dataValue.undefined
 
-pub def handle_clearHistory_1 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_set qmlContext scopeObject locals "spectrumHistory" (ui_js.arr []))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "waveHistory" (ui_js.arr []))
-  ui_js.Val.Undef
-
-pub def bind_active_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "visible")
-
-pub def bind_mode_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t4 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "waveform")
-    _q_t4 = (ui_js.str "waveform")
-  else
-    _q_t4 = (ui_js.str "spectrum")
-  _q_t4
-
-pub def bind_frame_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t5 = ui_js.new_obj
-  ui_js.obj_put _q_t5 "wave" (ui_js.arr [])
-  ui_js.obj_put _q_t5 "spectrum" (ui_js.arr [])
-  (ui_js.Val.Obj _q_t5)
-
-pub def bind_displayed_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.arr [])
-
-pub def bind_spectrumHistory_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.arr [])
-
-pub def bind_waveHistory_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.arr [])
-
-pub def _q_fn_9 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.obj_put locals "colors" (ui_js.arr [])
-  ui_js.obj_put locals "i" (ui_js.num 0.0)
+pub def root_heatColorsCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.childScope parentEnv
+  dataValue.obj_put locals "colors" (dataValue.arr [])
+  dataValue.obj_put locals "i" (dataValue.num 0.0)
   mut _q_t6 = true
   while true
     if not _q_t6
-      _q_t7 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "i"))
-      _q_t8 = ui_js.add _q_t7 (ui_js.num 1.0)
-      _ = ui_qml.env_set qmlContext scopeObject locals "i" _q_t8
+      _q_t7 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "i"))
+      _q_t8 = dataValue.add _q_t7 (dataValue.num 1.0)
+      _ = dataValue.assign context scopeObject locals "i" _q_t8
       _ = _q_t8
     _q_t6 = false
-    if not (ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "i") (ui_js.num 64.0)))
+    if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "i") (dataValue.num 64.0)))
       break
-    ui_js.obj_put locals "t" (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "i") (ui_js.num 63.0))
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "colors") "push" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.add (ui_js.num 0.03) (ui_js.mul (ui_js.num 0.22) (ui_qml.env_get qmlContext scopeObject locals "t"))), (ui_js.add (ui_js.num 0.09) (ui_js.mul (ui_js.num 0.78) (ui_qml.env_get qmlContext scopeObject locals "t"))), (ui_js.add (ui_js.num 0.14) (ui_js.mul (ui_js.num 0.68) (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "sin" [(ui_js.div (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "t") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Math") "PI")) (ui_js.num 2.0))]))), (ui_js.num 1.0)])])
-  return (ui_qml.env_get qmlContext scopeObject locals "colors")
-  ui_js.Val.Undef
+    dataValue.obj_put locals "t" (dataValue.div (dataValue.lookup context scopeObject locals "i") (dataValue.num 63.0))
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "colors") "push" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "rgba" [(dataValue.add (dataValue.num 0.03) (dataValue.mul (dataValue.num 0.22) (dataValue.lookup context scopeObject locals "t"))), (dataValue.add (dataValue.num 0.09) (dataValue.mul (dataValue.num 0.78) (dataValue.lookup context scopeObject locals "t"))), (dataValue.add (dataValue.num 0.14) (dataValue.mul (dataValue.num 0.68) (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "sin" [(dataValue.div (dataValue.mul (dataValue.lookup context scopeObject locals "t") (dataValue.get (dataValue.lookup context scopeObject locals "Math") "PI")) (dataValue.num 2.0))]))), (dataValue.num 1.0)])])
+  return (dataValue.lookup context scopeObject locals "colors")
+  dataValue.undefined
 
-pub def bind_heatColors_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (_q_fn_9 qmlContext scopeObject locals [])
-
-pub def handle_modeChanged_10 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_call qmlContext scopeObject locals "clearHistory" [])
-  _ = (ui_qml.env_call qmlContext scopeObject locals "requestPaint" [])
-  ui_js.Val.Undef
-
-pub def handle_activeChanged_11 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "active"))
-    _ = (ui_qml.env_call qmlContext scopeObject locals "clearHistory" [])
-  ui_js.Val.Undef
-
-pub def handle_widthChanged_12 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_call qmlContext scopeObject locals "requestPaint" [])
-  ui_js.Val.Undef
-
-pub def handle_heightChanged_13 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_call qmlContext scopeObject locals "requestPaint" [])
-  ui_js.Val.Undef
-
-pub def handle_paint_14 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "ctx" (ui_qml.env_call qmlContext scopeObject locals "getContext" [(ui_js.str "2d")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "reset" [])
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "ctx") "fillStyle" (ui_qml.env_get qmlContext scopeObject locals "backgroundColor"))
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "fillRect" [(ui_js.num 0.0), (ui_js.num 0.0), (ui_qml.env_get qmlContext scopeObject locals "width"), (ui_qml.env_get qmlContext scopeObject locals "height")])
-  ui_js.obj_put locals "padding" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.num 24.0), (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 0.08))])
-  ui_js.obj_put locals "w" (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "padding") (ui_js.num 2.0)))
-  ui_js.obj_put locals "h" (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "padding") (ui_js.num 2.0)))
-  if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "mode") (ui_js.str "spectrogram"))
-    ui_js.obj_put locals "columns" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "spectrumHistory") "length")
-    ui_js.obj_put locals "bands" (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "frame") "spectrum") "length")
-    ui_js.obj_put locals "dx" (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "w") (ui_qml.env_get qmlContext scopeObject locals "historyLimit"))
-    ui_js.obj_put locals "dy" (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "h") (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 1.0), (ui_qml.env_get qmlContext scopeObject locals "bands")]))
-    ui_js.obj_put locals "column" (ui_js.num 0.0)
+pub def root_paint context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "ctx" (dataValue.invoke context scopeObject locals "getContext" [(dataValue.str "2d")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "reset" [])
+  _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "fillStyle" (dataValue.lookup context scopeObject locals "backgroundColor"))
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "fillRect" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.lookup context scopeObject locals "width"), (dataValue.lookup context scopeObject locals "height")])
+  dataValue.obj_put locals "padding" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.num 24.0), (dataValue.mul (dataValue.lookup context scopeObject locals "height") (dataValue.num 0.08))])
+  dataValue.obj_put locals "w" (dataValue.sub (dataValue.lookup context scopeObject locals "width") (dataValue.mul (dataValue.lookup context scopeObject locals "padding") (dataValue.num 2.0)))
+  dataValue.obj_put locals "h" (dataValue.sub (dataValue.lookup context scopeObject locals "height") (dataValue.mul (dataValue.lookup context scopeObject locals "padding") (dataValue.num 2.0)))
+  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "mode") (dataValue.str "spectrogram"))
+    dataValue.obj_put locals "columns" (dataValue.get (dataValue.lookup context scopeObject locals "spectrumHistory") "length")
+    dataValue.obj_put locals "bands" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "frame") "spectrum") "length")
+    dataValue.obj_put locals "dx" (dataValue.div (dataValue.lookup context scopeObject locals "w") (dataValue.lookup context scopeObject locals "historyLimit"))
+    dataValue.obj_put locals "dy" (dataValue.div (dataValue.lookup context scopeObject locals "h") (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 1.0), (dataValue.lookup context scopeObject locals "bands")]))
+    dataValue.obj_put locals "column" (dataValue.num 0.0)
     mut _q_t9 = true
     while true
       if not _q_t9
-        _q_t10 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "column"))
-        _q_t11 = ui_js.add _q_t10 (ui_js.num 1.0)
-        _ = ui_qml.env_set qmlContext scopeObject locals "column" _q_t11
+        _q_t10 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "column"))
+        _q_t11 = dataValue.add _q_t10 (dataValue.num 1.0)
+        _ = dataValue.assign context scopeObject locals "column" _q_t11
         _ = _q_t11
       _q_t9 = false
-      if not (ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "column") (ui_qml.env_get qmlContext scopeObject locals "columns")))
+      if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "column") (dataValue.lookup context scopeObject locals "columns")))
         break
-      ui_js.obj_put locals "values" (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "spectrumHistory") (ui_qml.env_get qmlContext scopeObject locals "column"))
-      ui_js.obj_put locals "band" (ui_js.num 0.0)
+      dataValue.obj_put locals "values" (dataValue.get_idx (dataValue.lookup context scopeObject locals "spectrumHistory") (dataValue.lookup context scopeObject locals "column"))
+      dataValue.obj_put locals "band" (dataValue.num 0.0)
       mut _q_t12 = true
       while true
         if not _q_t12
-          _q_t13 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "band"))
-          _q_t14 = ui_js.add _q_t13 (ui_js.num 1.0)
-          _ = ui_qml.env_set qmlContext scopeObject locals "band" _q_t14
+          _q_t13 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "band"))
+          _q_t14 = dataValue.add _q_t13 (dataValue.num 1.0)
+          _ = dataValue.assign context scopeObject locals "band" _q_t14
           _ = _q_t14
         _q_t12 = false
-        if not (ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "band") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "values") "length")))
+        if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "band") (dataValue.get (dataValue.lookup context scopeObject locals "values") "length")))
           break
-        _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "ctx") "fillStyle" (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "heatColors") (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.mul (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.num 1.0), (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "values") (ui_qml.env_get qmlContext scopeObject locals "band"))])]) (ui_js.num 63.0))])))
-        _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "fillRect" [(ui_js.add (ui_qml.env_get qmlContext scopeObject locals "padding") (ui_js.mul (ui_js.add (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "historyLimit") (ui_qml.env_get qmlContext scopeObject locals "columns")) (ui_qml.env_get qmlContext scopeObject locals "column")) (ui_qml.env_get qmlContext scopeObject locals "dx"))), (ui_js.sub (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "height") (ui_qml.env_get qmlContext scopeObject locals "padding")) (ui_js.mul (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "band") (ui_js.num 1.0)) (ui_qml.env_get qmlContext scopeObject locals "dy"))), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "ceil" [(ui_qml.env_get qmlContext scopeObject locals "dx")]), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "ceil" [(ui_qml.env_get qmlContext scopeObject locals "dy")])])
-    return ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "mode") (ui_js.str "radial"))
-    ui_js.obj_put locals "cx" (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 2.0))
-    ui_js.obj_put locals "cy" (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 2.0))
-    ui_js.obj_put locals "radius" (ui_js.mul (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_qml.env_get qmlContext scopeObject locals "w"), (ui_qml.env_get qmlContext scopeObject locals "h")]) (ui_js.num 0.21))
-    ui_js.obj_put locals "extension" (ui_js.mul (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_qml.env_get qmlContext scopeObject locals "w"), (ui_qml.env_get qmlContext scopeObject locals "h")]) (ui_js.num 0.25))
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "ctx") "lineCap" (ui_js.str "round"))
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "ctx") "lineWidth" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 1.0), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.num 6.0), (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "radius") (ui_js.num 0.07))])]))
-    ui_js.obj_put locals "count" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "displayed") "length")
-    ui_js.obj_put locals "i" (ui_js.num 0.0)
+        _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "fillStyle" (dataValue.get_idx (dataValue.lookup context scopeObject locals "heatColors") (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.mul (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.num 1.0), (dataValue.get_idx (dataValue.lookup context scopeObject locals "values") (dataValue.lookup context scopeObject locals "band"))])]) (dataValue.num 63.0))])))
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "fillRect" [(dataValue.add (dataValue.lookup context scopeObject locals "padding") (dataValue.mul (dataValue.add (dataValue.sub (dataValue.lookup context scopeObject locals "historyLimit") (dataValue.lookup context scopeObject locals "columns")) (dataValue.lookup context scopeObject locals "column")) (dataValue.lookup context scopeObject locals "dx"))), (dataValue.sub (dataValue.sub (dataValue.lookup context scopeObject locals "height") (dataValue.lookup context scopeObject locals "padding")) (dataValue.mul (dataValue.add (dataValue.lookup context scopeObject locals "band") (dataValue.num 1.0)) (dataValue.lookup context scopeObject locals "dy"))), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "ceil" [(dataValue.lookup context scopeObject locals "dx")]), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "ceil" [(dataValue.lookup context scopeObject locals "dy")])])
+    return dataValue.undefined
+  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "mode") (dataValue.str "radial"))
+    dataValue.obj_put locals "cx" (dataValue.div (dataValue.lookup context scopeObject locals "width") (dataValue.num 2.0))
+    dataValue.obj_put locals "cy" (dataValue.div (dataValue.lookup context scopeObject locals "height") (dataValue.num 2.0))
+    dataValue.obj_put locals "radius" (dataValue.mul (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.lookup context scopeObject locals "w"), (dataValue.lookup context scopeObject locals "h")]) (dataValue.num 0.21))
+    dataValue.obj_put locals "extension" (dataValue.mul (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.lookup context scopeObject locals "w"), (dataValue.lookup context scopeObject locals "h")]) (dataValue.num 0.25))
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "lineCap" (dataValue.str "round"))
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "lineWidth" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 1.0), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.num 6.0), (dataValue.mul (dataValue.lookup context scopeObject locals "radius") (dataValue.num 0.07))])]))
+    dataValue.obj_put locals "count" (dataValue.get (dataValue.lookup context scopeObject locals "displayed") "length")
+    dataValue.obj_put locals "i" (dataValue.num 0.0)
     mut _q_t15 = true
     while true
       if not _q_t15
-        _q_t16 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "i"))
-        _q_t17 = ui_js.add _q_t16 (ui_js.num 1.0)
-        _ = ui_qml.env_set qmlContext scopeObject locals "i" _q_t17
+        _q_t16 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "i"))
+        _q_t17 = dataValue.add _q_t16 (dataValue.num 1.0)
+        _ = dataValue.assign context scopeObject locals "i" _q_t17
         _ = _q_t17
       _q_t15 = false
-      if not (ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "i") (ui_qml.env_get qmlContext scopeObject locals "count")))
+      if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "i") (dataValue.lookup context scopeObject locals "count")))
         break
-      ui_js.obj_put locals "angle" (ui_js.sub (ui_js.div (ui_js.mul (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "i") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Math") "PI")) (ui_js.num 2.0)) (ui_qml.env_get qmlContext scopeObject locals "count")) (ui_js.div (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Math") "PI") (ui_js.num 2.0)))
-      ui_js.obj_put locals "strength" (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "displayed") (ui_qml.env_get qmlContext scopeObject locals "i"))
-      if ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "strength") (ui_js.num 0.004))
+      dataValue.obj_put locals "angle" (dataValue.sub (dataValue.div (dataValue.mul (dataValue.mul (dataValue.lookup context scopeObject locals "i") (dataValue.get (dataValue.lookup context scopeObject locals "Math") "PI")) (dataValue.num 2.0)) (dataValue.lookup context scopeObject locals "count")) (dataValue.div (dataValue.get (dataValue.lookup context scopeObject locals "Math") "PI") (dataValue.num 2.0)))
+      dataValue.obj_put locals "strength" (dataValue.get_idx (dataValue.lookup context scopeObject locals "displayed") (dataValue.lookup context scopeObject locals "i"))
+      if dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "strength") (dataValue.num 0.004))
         continue
-      ui_js.obj_put locals "t" (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "i") (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 1.0), (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "count") (ui_js.num 1.0))]))
-      _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "ctx") "strokeStyle" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.add (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "lowColor") "r") (ui_js.sub (ui_js.num 1.0) (ui_qml.env_get qmlContext scopeObject locals "t"))) (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "highColor") "r") (ui_qml.env_get qmlContext scopeObject locals "t"))), (ui_js.add (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "lowColor") "g") (ui_js.sub (ui_js.num 1.0) (ui_qml.env_get qmlContext scopeObject locals "t"))) (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "highColor") "g") (ui_qml.env_get qmlContext scopeObject locals "t"))), (ui_js.add (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "lowColor") "b") (ui_js.sub (ui_js.num 1.0) (ui_qml.env_get qmlContext scopeObject locals "t"))) (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "highColor") "b") (ui_qml.env_get qmlContext scopeObject locals "t"))), (ui_js.num 1.0)]))
-      _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "beginPath" [])
-      _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "moveTo" [(ui_js.add (ui_qml.env_get qmlContext scopeObject locals "cx") (ui_js.mul (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "cos" [(ui_qml.env_get qmlContext scopeObject locals "angle")]) (ui_qml.env_get qmlContext scopeObject locals "radius"))), (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "cy") (ui_js.mul (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "sin" [(ui_qml.env_get qmlContext scopeObject locals "angle")]) (ui_qml.env_get qmlContext scopeObject locals "radius")))])
-      _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "lineTo" [(ui_js.add (ui_qml.env_get qmlContext scopeObject locals "cx") (ui_js.mul (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "cos" [(ui_qml.env_get qmlContext scopeObject locals "angle")]) (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "radius") (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "extension") (ui_qml.env_get qmlContext scopeObject locals "strength"))))), (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "cy") (ui_js.mul (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "sin" [(ui_qml.env_get qmlContext scopeObject locals "angle")]) (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "radius") (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "extension") (ui_qml.env_get qmlContext scopeObject locals "strength")))))])
-      _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "stroke" [])
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "ctx") "strokeStyle" (ui_js.str "#24323b"))
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "ctx") "lineWidth" (ui_js.num 1.0))
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "beginPath" [])
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "arc" [(ui_qml.env_get qmlContext scopeObject locals "cx"), (ui_qml.env_get qmlContext scopeObject locals "cy"), (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "radius") (ui_js.num 0.82)), (ui_js.num 0.0), (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Math") "PI") (ui_js.num 2.0))])
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "stroke" [])
-    return ui_js.Val.Undef
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "ctx") "strokeStyle" (ui_js.str "#24323b"))
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "ctx") "lineWidth" (ui_js.num 1.0))
-  ui_js.obj_put locals "i" (ui_js.num 1.0)
+      dataValue.obj_put locals "t" (dataValue.div (dataValue.lookup context scopeObject locals "i") (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 1.0), (dataValue.sub (dataValue.lookup context scopeObject locals "count") (dataValue.num 1.0))]))
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "strokeStyle" (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "rgba" [(dataValue.add (dataValue.mul (dataValue.get (dataValue.lookup context scopeObject locals "lowColor") "r") (dataValue.sub (dataValue.num 1.0) (dataValue.lookup context scopeObject locals "t"))) (dataValue.mul (dataValue.get (dataValue.lookup context scopeObject locals "highColor") "r") (dataValue.lookup context scopeObject locals "t"))), (dataValue.add (dataValue.mul (dataValue.get (dataValue.lookup context scopeObject locals "lowColor") "g") (dataValue.sub (dataValue.num 1.0) (dataValue.lookup context scopeObject locals "t"))) (dataValue.mul (dataValue.get (dataValue.lookup context scopeObject locals "highColor") "g") (dataValue.lookup context scopeObject locals "t"))), (dataValue.add (dataValue.mul (dataValue.get (dataValue.lookup context scopeObject locals "lowColor") "b") (dataValue.sub (dataValue.num 1.0) (dataValue.lookup context scopeObject locals "t"))) (dataValue.mul (dataValue.get (dataValue.lookup context scopeObject locals "highColor") "b") (dataValue.lookup context scopeObject locals "t"))), (dataValue.num 1.0)]))
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "beginPath" [])
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "moveTo" [(dataValue.add (dataValue.lookup context scopeObject locals "cx") (dataValue.mul (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "cos" [(dataValue.lookup context scopeObject locals "angle")]) (dataValue.lookup context scopeObject locals "radius"))), (dataValue.add (dataValue.lookup context scopeObject locals "cy") (dataValue.mul (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "sin" [(dataValue.lookup context scopeObject locals "angle")]) (dataValue.lookup context scopeObject locals "radius")))])
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "lineTo" [(dataValue.add (dataValue.lookup context scopeObject locals "cx") (dataValue.mul (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "cos" [(dataValue.lookup context scopeObject locals "angle")]) (dataValue.add (dataValue.lookup context scopeObject locals "radius") (dataValue.mul (dataValue.lookup context scopeObject locals "extension") (dataValue.lookup context scopeObject locals "strength"))))), (dataValue.add (dataValue.lookup context scopeObject locals "cy") (dataValue.mul (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "sin" [(dataValue.lookup context scopeObject locals "angle")]) (dataValue.add (dataValue.lookup context scopeObject locals "radius") (dataValue.mul (dataValue.lookup context scopeObject locals "extension") (dataValue.lookup context scopeObject locals "strength")))))])
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "stroke" [])
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "strokeStyle" (dataValue.str "#24323b"))
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "lineWidth" (dataValue.num 1.0))
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "beginPath" [])
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "arc" [(dataValue.lookup context scopeObject locals "cx"), (dataValue.lookup context scopeObject locals "cy"), (dataValue.mul (dataValue.lookup context scopeObject locals "radius") (dataValue.num 0.82)), (dataValue.num 0.0), (dataValue.mul (dataValue.get (dataValue.lookup context scopeObject locals "Math") "PI") (dataValue.num 2.0))])
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "stroke" [])
+    return dataValue.undefined
+  _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "strokeStyle" (dataValue.str "#24323b"))
+  _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "lineWidth" (dataValue.num 1.0))
+  dataValue.obj_put locals "i" (dataValue.num 1.0)
   mut _q_t18 = true
   while true
     if not _q_t18
-      _q_t19 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "i"))
-      _q_t20 = ui_js.add _q_t19 (ui_js.num 1.0)
-      _ = ui_qml.env_set qmlContext scopeObject locals "i" _q_t20
+      _q_t19 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "i"))
+      _q_t20 = dataValue.add _q_t19 (dataValue.num 1.0)
+      _ = dataValue.assign context scopeObject locals "i" _q_t20
       _ = _q_t20
     _q_t18 = false
-    if not (ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "i") (ui_js.num 4.0)))
+    if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "i") (dataValue.num 4.0)))
       break
-    ui_js.obj_put locals "y" (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "padding") (ui_js.div (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "h") (ui_qml.env_get qmlContext scopeObject locals "i")) (ui_js.num 4.0)))
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "beginPath" [])
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "moveTo" [(ui_qml.env_get qmlContext scopeObject locals "padding"), (ui_qml.env_get qmlContext scopeObject locals "y")])
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "lineTo" [(ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "width") (ui_qml.env_get qmlContext scopeObject locals "padding")), (ui_qml.env_get qmlContext scopeObject locals "y")])
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "stroke" [])
-  ui_js.obj_put locals "gradient" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "createLinearGradient" [(ui_js.num 0.0), (ui_qml.env_get qmlContext scopeObject locals "height"), (ui_qml.env_get qmlContext scopeObject locals "width"), (ui_js.num 0.0)])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "gradient") "addColorStop" [(ui_js.num 0.0), (ui_qml.env_get qmlContext scopeObject locals "lowColor")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "gradient") "addColorStop" [(ui_js.num 1.0), (ui_qml.env_get qmlContext scopeObject locals "highColor")])
-  mut _q_t21 = (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "mode") (ui_js.str "waveform"))
-  if not (ui_js.truthy _q_t21)
-    _q_t21 = (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "mode") (ui_js.str "trails"))
-  if ui_js.truthy _q_t21
-    ui_js.obj_put locals "wave" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "frame") "wave")
-    if ui_js.truthy (ui_js.lt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "wave") "length") (ui_js.num 2.0))
-      return ui_js.Val.Undef
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "ctx") "strokeStyle" (ui_qml.env_get qmlContext scopeObject locals "gradient"))
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "ctx") "lineWidth" (ui_js.num 2.0))
-    mut _q_t22 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "mode") (ui_js.str "trails"))
-      _q_t22 = (ui_qml.env_get qmlContext scopeObject locals "waveHistory")
+    dataValue.obj_put locals "y" (dataValue.add (dataValue.lookup context scopeObject locals "padding") (dataValue.div (dataValue.mul (dataValue.lookup context scopeObject locals "h") (dataValue.lookup context scopeObject locals "i")) (dataValue.num 4.0)))
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "beginPath" [])
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "moveTo" [(dataValue.lookup context scopeObject locals "padding"), (dataValue.lookup context scopeObject locals "y")])
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "lineTo" [(dataValue.sub (dataValue.lookup context scopeObject locals "width") (dataValue.lookup context scopeObject locals "padding")), (dataValue.lookup context scopeObject locals "y")])
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "stroke" [])
+  dataValue.obj_put locals "gradient" (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "createLinearGradient" [(dataValue.num 0.0), (dataValue.lookup context scopeObject locals "height"), (dataValue.lookup context scopeObject locals "width"), (dataValue.num 0.0)])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "gradient") "addColorStop" [(dataValue.num 0.0), (dataValue.lookup context scopeObject locals "lowColor")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "gradient") "addColorStop" [(dataValue.num 1.0), (dataValue.lookup context scopeObject locals "highColor")])
+  mut _q_t21 = (dataValue.seq (dataValue.lookup context scopeObject locals "mode") (dataValue.str "waveform"))
+  if not (dataValue.truthy _q_t21)
+    _q_t21 = (dataValue.seq (dataValue.lookup context scopeObject locals "mode") (dataValue.str "trails"))
+  if dataValue.truthy _q_t21
+    dataValue.obj_put locals "wave" (dataValue.get (dataValue.lookup context scopeObject locals "frame") "wave")
+    if dataValue.truthy (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "wave") "length") (dataValue.num 2.0))
+      return dataValue.undefined
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "strokeStyle" (dataValue.lookup context scopeObject locals "gradient"))
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "lineWidth" (dataValue.num 2.0))
+    mut _q_t22 = dataValue.undefined
+    if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "mode") (dataValue.str "trails"))
+      _q_t22 = (dataValue.lookup context scopeObject locals "waveHistory")
     else
-      _q_t22 = (ui_js.arr [(ui_qml.env_get qmlContext scopeObject locals "wave")])
-    ui_js.obj_put locals "traces" _q_t22
-    ui_js.obj_put locals "age" (ui_js.num 0.0)
+      _q_t22 = (dataValue.arr [(dataValue.lookup context scopeObject locals "wave")])
+    dataValue.obj_put locals "traces" _q_t22
+    dataValue.obj_put locals "age" (dataValue.num 0.0)
     mut _q_t23 = true
     while true
       if not _q_t23
-        _q_t24 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "age"))
-        _q_t25 = ui_js.add _q_t24 (ui_js.num 1.0)
-        _ = ui_qml.env_set qmlContext scopeObject locals "age" _q_t25
+        _q_t24 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "age"))
+        _q_t25 = dataValue.add _q_t24 (dataValue.num 1.0)
+        _ = dataValue.assign context scopeObject locals "age" _q_t25
         _ = _q_t25
       _q_t23 = false
-      if not (ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "age") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "traces") "length")))
+      if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "age") (dataValue.get (dataValue.lookup context scopeObject locals "traces") "length")))
         break
-      ui_js.obj_put locals "trace" (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "traces") (ui_qml.env_get qmlContext scopeObject locals "age"))
-      mut _q_t26 = ui_js.Val.Undef
-      if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "age") (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "traces") "length") (ui_js.num 1.0)))
-        _q_t26 = (ui_js.num 1.0)
+      dataValue.obj_put locals "trace" (dataValue.get_idx (dataValue.lookup context scopeObject locals "traces") (dataValue.lookup context scopeObject locals "age"))
+      mut _q_t26 = dataValue.undefined
+      if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "age") (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "traces") "length") (dataValue.num 1.0)))
+        _q_t26 = (dataValue.num 1.0)
       else
-        _q_t26 = (ui_js.num 0.4)
-      _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "ctx") "globalAlpha" (ui_js.mul (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "pow" [(ui_js.div (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "age") (ui_js.num 1.0)) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "traces") "length")), (ui_js.num 2.0)]) _q_t26))
-      _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "beginPath" [])
-      ui_js.obj_put locals "i" (ui_js.num 0.0)
+        _q_t26 = (dataValue.num 0.4)
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "globalAlpha" (dataValue.mul (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "pow" [(dataValue.div (dataValue.add (dataValue.lookup context scopeObject locals "age") (dataValue.num 1.0)) (dataValue.get (dataValue.lookup context scopeObject locals "traces") "length")), (dataValue.num 2.0)]) _q_t26))
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "beginPath" [])
+      dataValue.obj_put locals "i" (dataValue.num 0.0)
       mut _q_t27 = true
       while true
         if not _q_t27
-          _q_t28 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "i"))
-          _q_t29 = ui_js.add _q_t28 (ui_js.num 1.0)
-          _ = ui_qml.env_set qmlContext scopeObject locals "i" _q_t29
+          _q_t28 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "i"))
+          _q_t29 = dataValue.add _q_t28 (dataValue.num 1.0)
+          _ = dataValue.assign context scopeObject locals "i" _q_t29
           _ = _q_t29
         _q_t27 = false
-        if not (ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "i") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "trace") "length")))
+        if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "i") (dataValue.get (dataValue.lookup context scopeObject locals "trace") "length")))
           break
-        ui_js.obj_put locals "x" (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "padding") (ui_js.div (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "w") (ui_qml.env_get qmlContext scopeObject locals "i")) (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "trace") "length") (ui_js.num 1.0))))
-        ui_js.obj_put locals "y" (ui_js.sub (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 2.0)) (ui_js.mul (ui_js.mul (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "trace") (ui_qml.env_get qmlContext scopeObject locals "i")) (ui_qml.env_get qmlContext scopeObject locals "h")) (ui_js.num 0.48)))
-        if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "i") (ui_js.num 0.0))
-          _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "moveTo" [(ui_qml.env_get qmlContext scopeObject locals "x"), (ui_qml.env_get qmlContext scopeObject locals "y")])
+        dataValue.obj_put locals "x" (dataValue.add (dataValue.lookup context scopeObject locals "padding") (dataValue.div (dataValue.mul (dataValue.lookup context scopeObject locals "w") (dataValue.lookup context scopeObject locals "i")) (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "trace") "length") (dataValue.num 1.0))))
+        dataValue.obj_put locals "y" (dataValue.sub (dataValue.div (dataValue.lookup context scopeObject locals "height") (dataValue.num 2.0)) (dataValue.mul (dataValue.mul (dataValue.get_idx (dataValue.lookup context scopeObject locals "trace") (dataValue.lookup context scopeObject locals "i")) (dataValue.lookup context scopeObject locals "h")) (dataValue.num 0.48)))
+        if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "i") (dataValue.num 0.0))
+          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "moveTo" [(dataValue.lookup context scopeObject locals "x"), (dataValue.lookup context scopeObject locals "y")])
         else
-          _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "lineTo" [(ui_qml.env_get qmlContext scopeObject locals "x"), (ui_qml.env_get qmlContext scopeObject locals "y")])
-      _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "stroke" [])
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "ctx") "globalAlpha" (ui_js.num 1.0))
+          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "lineTo" [(dataValue.lookup context scopeObject locals "x"), (dataValue.lookup context scopeObject locals "y")])
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "stroke" [])
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "globalAlpha" (dataValue.num 1.0))
   else
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "ctx") "fillStyle" (ui_qml.env_get qmlContext scopeObject locals "gradient"))
-    ui_js.obj_put locals "stride" (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "w") (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 1.0), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "displayed") "length")]))
-    ui_js.obj_put locals "i" (ui_js.num 0.0)
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "fillStyle" (dataValue.lookup context scopeObject locals "gradient"))
+    dataValue.obj_put locals "stride" (dataValue.div (dataValue.lookup context scopeObject locals "w") (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 1.0), (dataValue.get (dataValue.lookup context scopeObject locals "displayed") "length")]))
+    dataValue.obj_put locals "i" (dataValue.num 0.0)
     mut _q_t30 = true
     while true
       if not _q_t30
-        _q_t31 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "i"))
-        _q_t32 = ui_js.add _q_t31 (ui_js.num 1.0)
-        _ = ui_qml.env_set qmlContext scopeObject locals "i" _q_t32
+        _q_t31 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "i"))
+        _q_t32 = dataValue.add _q_t31 (dataValue.num 1.0)
+        _ = dataValue.assign context scopeObject locals "i" _q_t32
         _ = _q_t32
       _q_t30 = false
-      if not (ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "i") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "displayed") "length")))
+      if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "i") (dataValue.get (dataValue.lookup context scopeObject locals "displayed") "length")))
         break
-      ui_js.obj_put locals "bar" (ui_js.mul (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "displayed") (ui_qml.env_get qmlContext scopeObject locals "i")) (ui_qml.env_get qmlContext scopeObject locals "h"))
-      ui_js.obj_put locals "barWidth" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 1.0), (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "stride") (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.num 3.0), (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "stride") (ui_js.num 0.22))]))])
-      if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "mode") (ui_js.str "mirrored"))
-        _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "fillRect" [(ui_js.add (ui_qml.env_get qmlContext scopeObject locals "padding") (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "i") (ui_qml.env_get qmlContext scopeObject locals "stride"))), (ui_js.sub (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 2.0)) (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "bar") (ui_js.num 2.0))), (ui_qml.env_get qmlContext scopeObject locals "barWidth"), (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "bar") (ui_js.num 2.0))])
-        _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "ctx") "globalAlpha" (ui_js.num 0.3))
-        _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "fillRect" [(ui_js.add (ui_qml.env_get qmlContext scopeObject locals "padding") (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "i") (ui_qml.env_get qmlContext scopeObject locals "stride"))), (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 2.0)), (ui_qml.env_get qmlContext scopeObject locals "barWidth"), (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "bar") (ui_js.num 2.0))])
-        _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "ctx") "globalAlpha" (ui_js.num 1.0))
+      dataValue.obj_put locals "bar" (dataValue.mul (dataValue.get_idx (dataValue.lookup context scopeObject locals "displayed") (dataValue.lookup context scopeObject locals "i")) (dataValue.lookup context scopeObject locals "h"))
+      dataValue.obj_put locals "barWidth" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 1.0), (dataValue.sub (dataValue.lookup context scopeObject locals "stride") (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.num 3.0), (dataValue.mul (dataValue.lookup context scopeObject locals "stride") (dataValue.num 0.22))]))])
+      if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "mode") (dataValue.str "mirrored"))
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "fillRect" [(dataValue.add (dataValue.lookup context scopeObject locals "padding") (dataValue.mul (dataValue.lookup context scopeObject locals "i") (dataValue.lookup context scopeObject locals "stride"))), (dataValue.sub (dataValue.div (dataValue.lookup context scopeObject locals "height") (dataValue.num 2.0)) (dataValue.div (dataValue.lookup context scopeObject locals "bar") (dataValue.num 2.0))), (dataValue.lookup context scopeObject locals "barWidth"), (dataValue.div (dataValue.lookup context scopeObject locals "bar") (dataValue.num 2.0))])
+        _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "globalAlpha" (dataValue.num 0.3))
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "fillRect" [(dataValue.add (dataValue.lookup context scopeObject locals "padding") (dataValue.mul (dataValue.lookup context scopeObject locals "i") (dataValue.lookup context scopeObject locals "stride"))), (dataValue.div (dataValue.lookup context scopeObject locals "height") (dataValue.num 2.0)), (dataValue.lookup context scopeObject locals "barWidth"), (dataValue.div (dataValue.lookup context scopeObject locals "bar") (dataValue.num 2.0))])
+        _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "globalAlpha" (dataValue.num 1.0))
       else
-        _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "fillRect" [(ui_js.add (ui_qml.env_get qmlContext scopeObject locals "padding") (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "i") (ui_qml.env_get qmlContext scopeObject locals "stride"))), (ui_js.sub (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "height") (ui_qml.env_get qmlContext scopeObject locals "padding")) (ui_qml.env_get qmlContext scopeObject locals "bar")), (ui_qml.env_get qmlContext scopeObject locals "barWidth"), (ui_qml.env_get qmlContext scopeObject locals "bar")])
-  ui_js.Val.Undef
-
-pub def bind_running_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "active")
-
-pub def handle_triggered_16 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "updateFrame" [])
-  ui_js.Val.Undef
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "fillRect" [(dataValue.add (dataValue.lookup context scopeObject locals "padding") (dataValue.mul (dataValue.lookup context scopeObject locals "i") (dataValue.lookup context scopeObject locals "stride"))), (dataValue.sub (dataValue.sub (dataValue.lookup context scopeObject locals "height") (dataValue.lookup context scopeObject locals "padding")) (dataValue.lookup context scopeObject locals "bar")), (dataValue.lookup context scopeObject locals "barWidth"), (dataValue.lookup context scopeObject locals "bar")])
+  dataValue.undefined
 
 pub def build_AudioVisualization buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_AudioVisualization_0 = ui_core.begin_root "AudioVisualization" "Canvas" buildRequest
-  ui_core.set_ctx_root qmlContext item_AudioVisualization_0
-  ui_core.set_id qmlContext "root" item_AudioVisualization_0
-  _ = ui_core.declare_required item_AudioVisualization_0 "app" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_AudioVisualization_0 "active" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_AudioVisualization_0 "waveform" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_AudioVisualization_0 "mode" "string" (ui_js.str "")
-  _ = ui_core.declare item_AudioVisualization_0 "frame" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_AudioVisualization_0 "displayed" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_AudioVisualization_0 "spectrumHistory" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_AudioVisualization_0 "waveHistory" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_readonly item_AudioVisualization_0 "historyLimit" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_AudioVisualization_0 "heatColors" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_AudioVisualization_0 "backgroundColor" "color" (ui_js.color 0)
-  _ = ui_core.declare item_AudioVisualization_0 "lowColor" "color" (ui_js.color 0)
-  _ = ui_core.declare item_AudioVisualization_0 "highColor" "color" (ui_js.color 0)
-  ui_core.declare_method item_AudioVisualization_0 "updateFrame" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_updateFrame_0 qmlContext item_AudioVisualization_0 invocation.args)
-  ui_core.declare_method item_AudioVisualization_0 "clearHistory" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_clearHistory_1 qmlContext item_AudioVisualization_0 invocation.args)
-  item_Timer_1 = ui_core.child "Timer" qmlContext item_AudioVisualization_0
-  ui_core.defer_bindings_begin
-  ui_core.bind item_AudioVisualization_0 "active" (fn () -> ui_js.Val = bind_active_2 qmlContext item_AudioVisualization_0)
-  ui_core.set_value item_AudioVisualization_0 "waveform" (ui_js.bool false)
-  ui_core.bind item_AudioVisualization_0 "mode" (fn () -> ui_js.Val = bind_mode_3 qmlContext item_AudioVisualization_0)
-  ui_core.bind item_AudioVisualization_0 "frame" (fn () -> ui_js.Val = bind_frame_4 qmlContext item_AudioVisualization_0)
-  ui_core.bind item_AudioVisualization_0 "displayed" (fn () -> ui_js.Val = bind_displayed_5 qmlContext item_AudioVisualization_0)
-  ui_core.bind item_AudioVisualization_0 "spectrumHistory" (fn () -> ui_js.Val = bind_spectrumHistory_6 qmlContext item_AudioVisualization_0)
-  ui_core.bind item_AudioVisualization_0 "waveHistory" (fn () -> ui_js.Val = bind_waveHistory_7 qmlContext item_AudioVisualization_0)
-  ui_core.set_value item_AudioVisualization_0 "historyLimit" (ui_js.num 96.0)
-  ui_core.bind item_AudioVisualization_0 "heatColors" (fn () -> ui_js.Val = bind_heatColors_8 qmlContext item_AudioVisualization_0)
-  ui_core.set_value item_AudioVisualization_0 "backgroundColor" (ui_js.str "#10191f")
-  ui_core.set_value item_AudioVisualization_0 "lowColor" (ui_js.str "#42dfa3")
-  ui_core.set_value item_AudioVisualization_0 "highColor" (ui_js.str "#45baff")
-  ui_core.on item_AudioVisualization_0 "modeChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_modeChanged_10 qmlContext item_AudioVisualization_0 arguments)
-  ui_core.on item_AudioVisualization_0 "activeChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_activeChanged_11 qmlContext item_AudioVisualization_0 arguments)
-  ui_core.on item_AudioVisualization_0 "widthChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_widthChanged_12 qmlContext item_AudioVisualization_0 arguments)
-  ui_core.on item_AudioVisualization_0 "heightChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_heightChanged_13 qmlContext item_AudioVisualization_0 arguments)
-  ui_core.on item_AudioVisualization_0 "paint" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_paint_14 qmlContext item_AudioVisualization_0 arguments)
-  ui_core.set_value item_Timer_1 "interval" (ui_js.num 33.0)
-  ui_core.set_value item_Timer_1 "repeat" (ui_js.bool true)
-  ui_core.bind item_Timer_1 "running" (fn () -> ui_js.Val = bind_running_15 qmlContext item_Timer_1)
-  ui_core.on item_Timer_1 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_16 qmlContext item_Timer_1 arguments)
-  ui_core.defer_bindings_end
-  item_AudioVisualization_0
+  ui.mount "AudioVisualization" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "Canvas"
+    ui.id "root"
+    ui.required "app" "var" (dataValue.undefined)
+    ui.property "active" "bool" (dataValue.bool false)
+    ui.property "waveform" "bool" (dataValue.bool false)
+    ui.property "mode" "string" (dataValue.str "")
+    ui.property "frame" "var" (dataValue.undefined)
+    ui.property "displayed" "var" (dataValue.undefined)
+    ui.property "spectrumHistory" "var" (dataValue.undefined)
+    ui.property "waveHistory" "var" (dataValue.undefined)
+    ui.readonly "historyLimit" "int" (dataValue.num 0.0)
+    ui.readonly "heatColors" "var" (dataValue.undefined)
+    ui.property "backgroundColor" "color" (dataValue.color 0)
+    ui.property "lowColor" "color" (dataValue.color 0)
+    ui.property "highColor" "color" (dataValue.color 0)
+    ui.method "updateFrame" updateFrame
+    ui.method "clearHistory" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _ = (dataValue.assign context scopeObject locals "spectrumHistory" (dataValue.arr []))
+      _ = (dataValue.assign context scopeObject locals "waveHistory" (dataValue.arr []))
+      dataValue.undefined
+    ui.live "active" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "visible")
+    ui.flag "waveform" false
+    ui.live "mode" fn (s:ui.Scope) -> ui.Value
+      mut _q_t4 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "waveform")
+        _q_t4 = (dataValue.str "waveform")
+      else
+        _q_t4 = (dataValue.str "spectrum")
+      _q_t4
+    ui.live "frame" fn (s:ui.Scope) -> ui.Value
+      _q_t5 = dataValue.new_obj
+      dataValue.obj_put _q_t5 "wave" (dataValue.arr [])
+      dataValue.obj_put _q_t5 "spectrum" (dataValue.arr [])
+      (dataValue.object _q_t5)
+    ui.live "displayed" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
+    ui.live "spectrumHistory" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
+    ui.live "waveHistory" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
+    ui.num "historyLimit" 96.0
+    ui.bind "heatColors" fn (context:i64, scopeObject:i64) -> ui.Value
+      locals = dataValue.rootScope
+      (root_heatColorsCallback context scopeObject locals [])
+    ui.text "backgroundColor" "#10191f"
+    ui.text "lowColor" "#42dfa3"
+    ui.text "highColor" "#45baff"
+    ui.on "modeChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _ = (dataValue.invoke context scopeObject locals "clearHistory" [])
+      _ = (dataValue.invoke context scopeObject locals "requestPaint" [])
+      dataValue.undefined
+    ui.on "activeChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "active"))
+        _ = (dataValue.invoke context scopeObject locals "clearHistory" [])
+      dataValue.undefined
+    ui.on "widthChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _ = (dataValue.invoke context scopeObject locals "requestPaint" [])
+      dataValue.undefined
+    ui.on "heightChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _ = (dataValue.invoke context scopeObject locals "requestPaint" [])
+      dataValue.undefined
+    ui.on "paint" root_paint
+    ui.Widget "Timer"
+      ui.num "interval" 33.0
+      ui.flag "repeat" true
+      ui.live "running" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "active")
+      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "updateFrame" []))
 
 pub def register -> ()
   ui_items.init

@@ -1,324 +1,215 @@
 ## Generated from ui/MmlGuide.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def bind_width_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "contents") "width")
+pub def buildItemDelegate_delegate buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view1
 
-pub def bind_text_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "chapters") (ui_qml.env_get qmlContext scopeObject locals "index")) "title")
+def view1 -> ui.Entry
+  ui.Widget "ItemDelegate"
+    ui.required "index" "int" (dataValue.num 0.0)
+    ui.explicit "width"
+    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "contents") "width")
+    ui.live "text" fn (s:ui.Scope) -> ui.Value
+      (dataValue.get (dataValue.get_idx (dataValue.get (ui.lookup s "root") "chapters") (ui.lookup s "index")) "title")
+    ui.live "highlighted" fn (s:ui.Scope) -> ui.Value
+      (dataValue.seq (ui.lookup s "index") (dataValue.get (ui.lookup s "root") "chapter"))
+    ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "root") "chapter" (ui.lookup s "index")))
 
-pub def bind_highlighted_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "index") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "chapter"))
+pub def handle_visibleChanged_7Attempt context:i64 scopeObject:i64 locals:Arc[dataValue.Object] -> dataValue.Value
+  _ = (dataValue.assign context scopeObject locals "chapters" (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [(dataValue.call_method (dataValue.lookup context scopeObject locals "app") "mml_guide" [])]))
+  dataValue.obj_put locals "@try_ft" (dataValue.bool true)
+  dataValue.undefined
 
-pub def handle_clicked_4 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "root") "chapter" (ui_qml.env_get qmlContext scopeObject locals "index"))
-  ui_js.Val.Undef
-
-pub def _q_comp_0 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_ItemDelegate_8 = ui_core.create "ItemDelegate" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_ItemDelegate_8
-  _ = ui_core.declare_required item_ItemDelegate_8 "index" "int" (ui_js.num 0.0)
-  ui_core.defer_bindings_begin
-  ui_items.mark_explicit_w item_ItemDelegate_8
-  ui_core.bind item_ItemDelegate_8 "width" (fn () -> ui_js.Val = bind_width_1 qmlContext item_ItemDelegate_8)
-  ui_core.bind item_ItemDelegate_8 "text" (fn () -> ui_js.Val = bind_text_2 qmlContext item_ItemDelegate_8)
-  ui_core.bind item_ItemDelegate_8 "highlighted" (fn () -> ui_js.Val = bind_highlighted_3 qmlContext item_ItemDelegate_8)
-  ui_core.on item_ItemDelegate_8 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_4 qmlContext item_ItemDelegate_8 arguments)
-  ui_core.defer_bindings_end
-  item_ItemDelegate_8
-
-pub def bind_chapters_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.arr [])
-
-pub def bind_title_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Kog MML Guide")])
-
-pub def _q_try_8 qmlContext:i64 scopeObject:i64 locals:Arc[ui_js.JsObj] -> ui_js.Val
-  _ = (ui_qml.env_set qmlContext scopeObject locals "chapters" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "JSON") "parse" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "app") "mml_guide" [])]))
-  ui_js.obj_put locals "@try_ft" (ui_js.bool true)
-  ui_js.Val.Undef
-
-pub def handle_visibleChanged_7 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t1 = (ui_qml.env_get qmlContext scopeObject locals "visible")
-  if ui_js.truthy _q_t1
-    _q_t1 = (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "chapters") "length") (ui_js.num 0.0))
-  if ui_js.truthy _q_t1
-    ui_js.obj_put locals "@try_ft" (ui_js.bool false)
-    _q_t2 = _q_try_8 qmlContext scopeObject locals
+pub def root_visibleChanged context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t1 = (dataValue.lookup context scopeObject locals "visible")
+  if dataValue.truthy _q_t1
+    _q_t1 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "chapters") "length") (dataValue.num 0.0))
+  if dataValue.truthy _q_t1
+    dataValue.obj_put locals "@try_ft" (dataValue.bool false)
+    _q_t2 = handle_visibleChanged_7Attempt context scopeObject locals
     mut _q_t3 = false
-    if ui_js.throwing
-      _q_t4 = ui_js.catch_value
-      ui_js.obj_put locals "_" _q_t4
-      _ = (ui_qml.env_set qmlContext scopeObject locals "chapters" (ui_js.arr []))
-    elif not (ui_js.truthy (ui_js.obj_get locals "@try_ft"))
+    if dataValue.throwing
+      _q_t4 = dataValue.catch_value
+      dataValue.obj_put locals "_" _q_t4
+      _ = (dataValue.assign context scopeObject locals "chapters" (dataValue.arr []))
+    elif not (dataValue.truthy (dataValue.obj_get locals "@try_ft"))
       _q_t3 = true
     if _q_t3
       return _q_t2
-  ui_js.Val.Undef
-
-pub def handle_activated_9 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "hide" [])
-  ui_js.Val.Undef
-
-pub def bind_sequences_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.arr [(ui_js.str "Ctrl+PgDown"), (ui_js.str "Alt+Right")])
-
-pub def handle_activated_11 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "root") "chapter" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.sub (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "chapters") "length") (ui_js.num 1.0)), (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "chapter") (ui_js.num 1.0))]))
-  ui_js.Val.Undef
-
-pub def bind_sequences_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.arr [(ui_js.str "Ctrl+PgUp"), (ui_js.str "Alt+Left")])
-
-pub def handle_activated_13 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "root") "chapter" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "chapter") (ui_js.num 1.0))]))
-  ui_js.Val.Undef
-
-pub def bind_anchors_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_model_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "chapters") "length")
-
-pub def bind_currentIndex_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "chapter")
-
-pub def bind_width_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "contents") "width")
-
-pub def bind_text_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Kog MML")])
-
-pub def bind_view_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "contents")
-
-pub def bind_orientation_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "Vertical")
-
-pub def bind_contentWidth_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "availableWidth")
-
-pub def bind_width_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "page") "availableWidth"), (ui_js.num 920.0)])
-
-pub def bind_wrapMode_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "TextEdit") "Wrap")
-
-pub def bind_textFormat_24 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "TextEdit") "RichText")
-
-pub def bind_text_25 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t13 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "chapters") "length")
-    _q_t13 = (ui_js.get (ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "chapters") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "chapter")) "html")
-  else
-    _q_t13 = (ui_js.str "")
-  _q_t13
-
-pub def handle_textChanged_26 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.set (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "page") "ScrollBar") "vertical") "position" (ui_js.num 0.0))
-  ui_js.Val.Undef
-
-pub def bind_text_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "‹ Previous")])
-
-pub def bind_enabled_28 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "chapter") (ui_js.num 0.0))
-
-pub def handle_clicked_29 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t17 = (ui_qml.env_get qmlContext scopeObject locals "root")
-  mut _q_t16 = ui_js.get _q_t17 "chapter"
-  _q_t16 = ui_js.set _q_t17 "chapter" (ui_js.sub _q_t16 (ui_js.num 1.0))
-  _ = _q_t16
-  ui_js.Val.Undef
-
-pub def bind_text_30 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t19 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "chapters") "length")
-    _q_t19 = (ui_js.call_method (ui_js.call_method (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "%1 of %2")]) "arg" [(ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "chapter") (ui_js.num 1.0))]) "arg" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "chapters") "length")])
-  else
-    _q_t19 = (ui_js.str "")
-  _q_t19
-
-pub def bind_text_31 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Next ›")])
-
-pub def bind_enabled_32 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "chapter") (ui_js.sub (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "chapters") "length") (ui_js.num 1.0)))
-
-pub def handle_clicked_33 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t22 = (ui_qml.env_get qmlContext scopeObject locals "root")
-  mut _q_t21 = ui_js.get _q_t22 "chapter"
-  _q_t21 = ui_js.set _q_t22 "chapter" (ui_js.add _q_t21 (ui_js.num 1.0))
-  _ = _q_t21
-  ui_js.Val.Undef
+  dataValue.undefined
 
 pub def build_MmlGuide buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_MmlGuide_0 = ui_core.begin_root "MmlGuide" "ApplicationWindow" buildRequest
-  ui_core.set_ctx_root qmlContext item_MmlGuide_0
-  ui_core.set_id qmlContext "root" item_MmlGuide_0
-  _ = ui_core.declare_required item_MmlGuide_0 "app" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_MmlGuide_0 "chapters" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_MmlGuide_0 "chapter" "int" (ui_js.num 0.0)
-  item_KogPalette_1 = ui_core.child "KogPalette" qmlContext item_MmlGuide_0
-  _q_t0 = ui_core.peek_ref item_MmlGuide_0 "contentItem"
-  item_Shortcut_2 = ui_core.child "Shortcut" qmlContext item_MmlGuide_0
-  item_Shortcut_3 = ui_core.child "Shortcut" qmlContext item_MmlGuide_0
-  item_Shortcut_4 = ui_core.child "Shortcut" qmlContext item_MmlGuide_0
-  item_RowLayout_5 = ui_core.child "RowLayout" qmlContext _q_t0
-  item_ListView_6 = ui_core.child "ListView" qmlContext item_RowLayout_5
-  ui_core.set_id qmlContext "contents" item_ListView_6
-  item_Label_7 = ui_core.child "Label" qmlContext item_ListView_6
-  _q_o9 = ui_js.raw_ref (ui_core.component "ItemDelegate" qmlContext _q_comp_0)
-  item_ScrollBar_10 = ui_core.child "ScrollBar" qmlContext item_ListView_6
-  item_KineticWheelHandler_11 = ui_core.child "KineticWheelHandler" qmlContext item_ListView_6
-  item_Rectangle_12 = ui_core.child "Rectangle" qmlContext item_RowLayout_5
-  item_ColumnLayout_13 = ui_core.child "ColumnLayout" qmlContext item_RowLayout_5
-  item_ScrollView_14 = ui_core.child "ScrollView" qmlContext item_ColumnLayout_13
-  ui_core.set_id qmlContext "page" item_ScrollView_14
-  item_TextEdit_15 = ui_core.child "TextEdit" qmlContext item_ScrollView_14
-  ui_core.set_id qmlContext "body" item_TextEdit_15
-  item_RowLayout_16 = ui_core.child "RowLayout" qmlContext item_ColumnLayout_13
-  item_Button_17 = ui_core.child "Button" qmlContext item_RowLayout_16
-  item_Item_18 = ui_core.child "Item" qmlContext item_RowLayout_16
-  item_Label_19 = ui_core.child "Label" qmlContext item_RowLayout_16
-  item_Item_20 = ui_core.child "Item" qmlContext item_RowLayout_16
-  item_Button_21 = ui_core.child "Button" qmlContext item_RowLayout_16
-  ui_core.defer_bindings_begin
-  ui_core.bind item_MmlGuide_0 "chapters" (fn () -> ui_js.Val = bind_chapters_5 qmlContext item_MmlGuide_0)
-  ui_core.set_value item_MmlGuide_0 "chapter" (ui_js.num 0.0)
-  ui_core.bind item_MmlGuide_0 "title" (fn () -> ui_js.Val = bind_title_6 qmlContext item_MmlGuide_0)
-  ui_items.mark_explicit_w item_MmlGuide_0
-  ui_core.set_value item_MmlGuide_0 "width" (ui_js.num 1100.0)
-  ui_items.mark_explicit_h item_MmlGuide_0
-  ui_core.set_value item_MmlGuide_0 "height" (ui_js.num 760.0)
-  ui_core.set_value item_MmlGuide_0 "minimumWidth" (ui_js.num 560.0)
-  ui_core.set_value item_MmlGuide_0 "minimumHeight" (ui_js.num 360.0)
-  ui_core.set_value item_MmlGuide_0 "color" (ui_js.str "#10191f")
-  ui_core.set_value item_MmlGuide_0 "palette" (ui_js.ref item_KogPalette_1)
-  ui_core.set_value item_KogPalette_1 "window" (ui_js.str "#10191f")
-  ui_core.set_value item_KogPalette_1 "windowText" (ui_js.str "#d7e6ed")
-  ui_core.set_value item_KogPalette_1 "text" (ui_js.str "#d7e6ed")
-  ui_core.set_value item_KogPalette_1 "base" (ui_js.str "#192832")
-  ui_core.set_value item_KogPalette_1 "highlight" (ui_js.str "#50c8ef")
-  ui_core.on item_MmlGuide_0 "visibleChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_visibleChanged_7 qmlContext item_MmlGuide_0 arguments)
-  ui_core.set_value item_Shortcut_2 "sequence" (ui_js.str "Escape")
-  ui_core.on item_Shortcut_2 "activated" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_activated_9 qmlContext item_Shortcut_2 arguments)
-  ui_core.bind item_Shortcut_3 "sequences" (fn () -> ui_js.Val = bind_sequences_10 qmlContext item_Shortcut_3)
-  ui_core.on item_Shortcut_3 "activated" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_activated_11 qmlContext item_Shortcut_3 arguments)
-  ui_core.bind item_Shortcut_4 "sequences" (fn () -> ui_js.Val = bind_sequences_12 qmlContext item_Shortcut_4)
-  ui_core.on item_Shortcut_4 "activated" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_activated_13 qmlContext item_Shortcut_4 arguments)
-  ui_core.bind_sub item_RowLayout_5 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_14 qmlContext item_RowLayout_5)
-  ui_core.set_value item_RowLayout_5 "spacing" (ui_js.num 0.0)
-  ui_core.set_value item_ListView_6 "objectName" (ui_js.str "mmlGuideChapters")
-  _q_t5 = ui_core.attached item_ListView_6 "Layout"
-  ui_core.set_value _q_t5 "preferredWidth" (ui_js.num 260.0)
-  _q_t6 = ui_core.attached item_ListView_6 "Layout"
-  ui_core.set_value _q_t6 "fillHeight" (ui_js.bool true)
-  ui_core.set_value item_ListView_6 "clip" (ui_js.bool true)
-  ui_core.bind item_ListView_6 "model" (fn () -> ui_js.Val = bind_model_15 qmlContext item_ListView_6)
-  ui_core.bind item_ListView_6 "currentIndex" (fn () -> ui_js.Val = bind_currentIndex_16 qmlContext item_ListView_6)
-  ui_core.set_value item_ListView_6 "header" (ui_js.ref item_Label_7)
-  ui_items.mark_explicit_w item_Label_7
-  ui_core.bind item_Label_7 "width" (fn () -> ui_js.Val = bind_width_17 qmlContext item_Label_7)
-  ui_core.bind item_Label_7 "text" (fn () -> ui_js.Val = bind_text_18 qmlContext item_Label_7)
-  ui_core.set_sub item_Label_7 "font" "pixelSize" (ui_js.num 20.0)
-  ui_core.set_sub item_Label_7 "font" "bold" (ui_js.bool true)
-  ui_core.set_value item_Label_7 "color" (ui_js.str "#edf4f7")
-  ui_core.set_value item_Label_7 "padding" (ui_js.num 16.0)
-  ui_core.set_value item_ListView_6 "delegate" (ui_js.ref _q_o9)
-  _q_t7 = ui_core.attached item_ListView_6 "ScrollBar"
-  ui_core.set_value _q_t7 "vertical" (ui_js.ref item_ScrollBar_10)
-  ui_core.bind item_KineticWheelHandler_11 "view" (fn () -> ui_js.Val = bind_view_19 qmlContext item_KineticWheelHandler_11)
-  ui_core.bind item_KineticWheelHandler_11 "orientation" (fn () -> ui_js.Val = bind_orientation_20 qmlContext item_KineticWheelHandler_11)
-  _q_t8 = ui_core.attached item_Rectangle_12 "Layout"
-  ui_core.set_value _q_t8 "fillHeight" (ui_js.bool true)
-  ui_items.mark_explicit_w item_Rectangle_12
-  ui_core.set_value item_Rectangle_12 "width" (ui_js.num 1.0)
-  ui_core.set_value item_Rectangle_12 "color" (ui_js.str "#253944")
-  _q_t9 = ui_core.attached item_ColumnLayout_13 "Layout"
-  ui_core.set_value _q_t9 "fillWidth" (ui_js.bool true)
-  _q_t10 = ui_core.attached item_ColumnLayout_13 "Layout"
-  ui_core.set_value _q_t10 "fillHeight" (ui_js.bool true)
-  ui_core.set_value item_ColumnLayout_13 "spacing" (ui_js.num 0.0)
-  ui_core.set_value item_ScrollView_14 "clip" (ui_js.bool true)
-  _q_t11 = ui_core.attached item_ScrollView_14 "Layout"
-  ui_core.set_value _q_t11 "fillWidth" (ui_js.bool true)
-  _q_t12 = ui_core.attached item_ScrollView_14 "Layout"
-  ui_core.set_value _q_t12 "fillHeight" (ui_js.bool true)
-  ui_core.bind item_ScrollView_14 "contentWidth" (fn () -> ui_js.Val = bind_contentWidth_21 qmlContext item_ScrollView_14)
-  ui_core.set_value item_TextEdit_15 "objectName" (ui_js.str "mmlGuideText")
-  ui_items.mark_explicit_w item_TextEdit_15
-  ui_core.bind item_TextEdit_15 "width" (fn () -> ui_js.Val = bind_width_22 qmlContext item_TextEdit_15)
-  ui_core.set_value item_TextEdit_15 "leftPadding" (ui_js.num 36.0)
-  ui_core.set_value item_TextEdit_15 "rightPadding" (ui_js.num 36.0)
-  ui_core.set_value item_TextEdit_15 "topPadding" (ui_js.num 24.0)
-  ui_core.set_value item_TextEdit_15 "bottomPadding" (ui_js.num 36.0)
-  ui_core.set_value item_TextEdit_15 "readOnly" (ui_js.bool true)
-  ui_core.set_value item_TextEdit_15 "selectByMouse" (ui_js.bool true)
-  ui_core.bind item_TextEdit_15 "wrapMode" (fn () -> ui_js.Val = bind_wrapMode_23 qmlContext item_TextEdit_15)
-  ui_core.bind item_TextEdit_15 "textFormat" (fn () -> ui_js.Val = bind_textFormat_24 qmlContext item_TextEdit_15)
-  ui_core.set_value item_TextEdit_15 "color" (ui_js.str "#dce3e8")
-  ui_core.set_value item_TextEdit_15 "selectionColor" (ui_js.str "#2e6f86")
-  ui_core.set_sub item_TextEdit_15 "font" "pixelSize" (ui_js.num 15.0)
-  ui_core.bind item_TextEdit_15 "text" (fn () -> ui_js.Val = bind_text_25 qmlContext item_TextEdit_15)
-  ui_core.on item_TextEdit_15 "textChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_textChanged_26 qmlContext item_TextEdit_15 arguments)
-  _q_t14 = ui_core.attached item_RowLayout_16 "Layout"
-  ui_core.set_value _q_t14 "fillWidth" (ui_js.bool true)
-  _q_t15 = ui_core.attached item_RowLayout_16 "Layout"
-  ui_core.set_value _q_t15 "margins" (ui_js.num 10.0)
-  ui_core.bind item_Button_17 "text" (fn () -> ui_js.Val = bind_text_27 qmlContext item_Button_17)
-  ui_core.bind item_Button_17 "enabled" (fn () -> ui_js.Val = bind_enabled_28 qmlContext item_Button_17)
-  ui_core.on item_Button_17 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_29 qmlContext item_Button_17 arguments)
-  _q_t18 = ui_core.attached item_Item_18 "Layout"
-  ui_core.set_value _q_t18 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Label_19 "text" (fn () -> ui_js.Val = bind_text_30 qmlContext item_Label_19)
-  ui_core.set_value item_Label_19 "color" (ui_js.str "#a8bdc9")
-  _q_t20 = ui_core.attached item_Item_20 "Layout"
-  ui_core.set_value _q_t20 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Button_21 "text" (fn () -> ui_js.Val = bind_text_31 qmlContext item_Button_21)
-  ui_core.bind item_Button_21 "enabled" (fn () -> ui_js.Val = bind_enabled_32 qmlContext item_Button_21)
-  ui_core.on item_Button_21 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_33 qmlContext item_Button_21 arguments)
-  ui_core.defer_bindings_end
-  item_MmlGuide_0
+  ui.mount "MmlGuide" buildRequest view2
+
+def view2 -> ui.Entry
+  ui.Widget "ApplicationWindow"
+    ui.id "root"
+    ui.required "app" "var" (dataValue.undefined)
+    ui.property "chapters" "var" (dataValue.undefined)
+    ui.property "chapter" "int" (dataValue.num 0.0)
+    ui.live "chapters" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
+    ui.num "chapter" 0.0
+    ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
+      locals = dataValue.rootScope
+      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Kog MML Guide")])
+    ui.explicit "width"
+    ui.num "width" 1100.0
+    ui.explicit "height"
+    ui.num "height" 760.0
+    ui.num "minimumWidth" 560.0
+    ui.num "minimumHeight" 360.0
+    ui.text "color" "#10191f"
+    ui.reference "palette" 1
+    ui.on "visibleChanged" root_visibleChanged
+    ui.Widget "KogPalette"
+      ui.text "window" "#10191f"
+      ui.text "windowText" "#d7e6ed"
+      ui.text "text" "#d7e6ed"
+      ui.text "base" "#192832"
+      ui.text "highlight" "#50c8ef"
+    ui.Widget "Shortcut"
+      ui.text "sequence" "Escape"
+      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "hide" []))
+    ui.Widget "Shortcut"
+      ui.live "sequences" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [(dataValue.str "Ctrl+PgDown"), (dataValue.str "Alt+Right")])
+      ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "chapter" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.sub (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "chapters") "length") (dataValue.num 1.0)), (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "root") "chapter") (dataValue.num 1.0))]))
+        dataValue.undefined
+    ui.Widget "Shortcut"
+      ui.live "sequences" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [(dataValue.str "Ctrl+PgUp"), (dataValue.str "Alt+Left")])
+      ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "chapter" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "root") "chapter") (dataValue.num 1.0))]))
+        dataValue.undefined
+    ui.Content "contentItem"
+      ui.Widget "RowLayout"
+        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+        ui.num "spacing" 0.0
+        ui.Widget "ListView"
+          ui.id "contents"
+          ui.text "objectName" "mmlGuideChapters"
+          ui.Attached "Layout"
+            ui.num "preferredWidth" 260.0
+          ui.Attached "Layout"
+            ui.flag "fillHeight" true
+          ui.flag "clip" true
+          ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "chapters") "length")
+          ui.live "currentIndex" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "chapter")
+          ui.reference "header" 7
+          ui.delegate "delegate" "ItemDelegate" buildItemDelegate_delegate
+          ui.Attached "ScrollBar"
+            ui.reference "vertical" 8
+          ui.Widget "Label"
+            ui.explicit "width"
+            ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "contents") "width")
+            ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+              locals = dataValue.rootScope
+              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Kog MML")])
+            ui.value "pixelSize" (dataValue.num 20.0) "font"
+            ui.value "bold" (dataValue.bool true) "font"
+            ui.text "color" "#edf4f7"
+            ui.num "padding" 16.0
+          ui.leaf "ScrollBar"
+          ui.Widget "KineticWheelHandler"
+            ui.live "view" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "contents")
+            ui.live "orientation" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "Vertical")
+        ui.Widget "Rectangle"
+          ui.Attached "Layout"
+            ui.flag "fillHeight" true
+          ui.explicit "width"
+          ui.num "width" 1.0
+          ui.text "color" "#253944"
+        ui.Widget "ColumnLayout"
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+          ui.Attached "Layout"
+            ui.flag "fillHeight" true
+          ui.num "spacing" 0.0
+          ui.Widget "ScrollView"
+            ui.id "page"
+            ui.flag "clip" true
+            ui.Attached "Layout"
+              ui.flag "fillWidth" true
+            ui.Attached "Layout"
+              ui.flag "fillHeight" true
+            ui.live "contentWidth" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "availableWidth")
+            ui.Widget "TextEdit"
+              ui.id "body"
+              ui.text "objectName" "mmlGuideText"
+              ui.explicit "width"
+              ui.live "width" fn (s:ui.Scope) -> ui.Value
+                (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.get (ui.lookup s "page") "availableWidth"), (dataValue.num 920.0)])
+              ui.num "leftPadding" 36.0
+              ui.num "rightPadding" 36.0
+              ui.num "topPadding" 24.0
+              ui.num "bottomPadding" 36.0
+              ui.flag "readOnly" true
+              ui.flag "selectByMouse" true
+              ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "TextEdit") "Wrap")
+              ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "TextEdit") "RichText")
+              ui.text "color" "#dce3e8"
+              ui.text "selectionColor" "#2e6f86"
+              ui.value "pixelSize" (dataValue.num 15.0) "font"
+              ui.live "text" fn (s:ui.Scope) -> ui.Value
+                mut _q_t13 = dataValue.undefined
+                if dataValue.truthy (dataValue.get (dataValue.get (ui.lookup s "root") "chapters") "length")
+                  _q_t13 = (dataValue.get (dataValue.get_idx (dataValue.get (ui.lookup s "root") "chapters") (dataValue.get (ui.lookup s "root") "chapter")) "html")
+                else
+                  _q_t13 = (dataValue.str "")
+                _q_t13
+              ui.action "textChanged" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (dataValue.get (dataValue.get (ui.lookup s "page") "ScrollBar") "vertical") "position" (dataValue.num 0.0)))
+          ui.Widget "RowLayout"
+            ui.Attached "Layout"
+              ui.flag "fillWidth" true
+            ui.Attached "Layout"
+              ui.num "margins" 10.0
+            ui.Widget "Button"
+              ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+                locals = dataValue.rootScope
+                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "‹ Previous")])
+              ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (dataValue.get (ui.lookup s "root") "chapter") (dataValue.num 0.0))
+              ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+                locals = dataValue.rootScope
+                _q_t17 = (dataValue.lookup context scopeObject locals "root")
+                mut _q_t16 = dataValue.get _q_t17 "chapter"
+                _q_t16 = dataValue.set _q_t17 "chapter" (dataValue.sub _q_t16 (dataValue.num 1.0))
+                _ = _q_t16
+                dataValue.undefined
+            ui.Widget "Item"
+              ui.Attached "Layout"
+                ui.flag "fillWidth" true
+            ui.Widget "Label"
+              ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+                locals = dataValue.rootScope
+                mut _q_t19 = dataValue.undefined
+                if dataValue.truthy (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "chapters") "length")
+                  _q_t19 = (dataValue.call_method (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "%1 of %2")]) "arg" [(dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "root") "chapter") (dataValue.num 1.0))]) "arg" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "chapters") "length")])
+                else
+                  _q_t19 = (dataValue.str "")
+                _q_t19
+              ui.text "color" "#a8bdc9"
+            ui.Widget "Item"
+              ui.Attached "Layout"
+                ui.flag "fillWidth" true
+            ui.Widget "Button"
+              ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+                locals = dataValue.rootScope
+                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Next ›")])
+              ui.live "enabled" fn (s:ui.Scope) -> ui.Value
+                (dataValue.lt (dataValue.get (ui.lookup s "root") "chapter") (dataValue.sub (dataValue.get (dataValue.get (ui.lookup s "root") "chapters") "length") (dataValue.num 1.0)))
+              ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+                locals = dataValue.rootScope
+                _q_t22 = (dataValue.lookup context scopeObject locals "root")
+                mut _q_t21 = dataValue.get _q_t22 "chapter"
+                _q_t21 = dataValue.set _q_t22 "chapter" (dataValue.add _q_t21 (dataValue.num 1.0))
+                _ = _q_t21
+                dataValue.undefined
 
 pub def register -> ()
   ui_items.init

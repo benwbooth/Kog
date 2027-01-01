@@ -1,146 +1,90 @@
 ## Generated from ui/WaveformMeter.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def bind_slot_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.div (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "area") "width") (ui_js.num 6.0))
+pub def buildRectangle_delegate buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view1
 
-pub def bind_base_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "slot") (ui_js.num 2.0))
-
-pub def bind_level_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.num 1.0), (ui_js.mul (ui_js.num 1.2) (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "pow" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.num 1.0), (ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "meter") "levels") (ui_qml.env_get qmlContext scopeObject locals "index"))])]), (ui_js.num 0.8)]))])
-
-pub def bind_shown_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.num 1.0), (ui_qml.env_get qmlContext scopeObject locals "level")])])
-
-pub def bind_bounce_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.num 1.15), (ui_qml.env_get qmlContext scopeObject locals "level")])])
-
-pub def bind_width_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "base") (ui_js.mul (ui_js.mul (ui_js.num 0.66) (ui_qml.env_get qmlContext scopeObject locals "shown")) (ui_qml.env_get qmlContext scopeObject locals "base")))
-
-pub def bind_height_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "bounce") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "area") "height")), (ui_qml.env_get qmlContext scopeObject locals "base")])
-
-pub def bind_x_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "slot") (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "index") (ui_js.num 0.5))) (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 2.0)))
-
-pub def bind_y_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.div (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "area") "height") (ui_qml.env_get qmlContext scopeObject locals "height")) (ui_js.num 2.0))
-
-pub def bind_radius_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 2.0))
-
-pub def bind_color_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t0 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "meter") "highlighted")
-    _q_t0 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "meter") "highlightColor")
-  else
-    mut _q_t1 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "meter") "dark")
-      _q_t1 = (ui_js.num 0.68)
-    else
-      _q_t1 = (ui_js.num 0.5)
-    _q_t0 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "hsla" [(ui_js.div (ui_js.sub (ui_js.num 262.0) (ui_js.mul (ui_js.num 50.0) (ui_qml.env_get qmlContext scopeObject locals "shown"))) (ui_js.num 360.0)), (ui_js.num 0.95), _q_t1, (ui_js.num 1.0)])
-  _q_t0
-
-pub def _q_comp_0 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_Rectangle_3 = ui_core.create "Rectangle" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_Rectangle_3
-  _ = ui_core.declare_required item_Rectangle_3 "index" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_Rectangle_3 "slot" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_Rectangle_3 "base" "real" (ui_js.num 0.0)
-  _ = ui_core.declare item_Rectangle_3 "level" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_Rectangle_3 "shown" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_Rectangle_3 "bounce" "real" (ui_js.num 0.0)
-  item_Behavior_4 = ui_core.child "Behavior" qmlContext item_Rectangle_3
-  item_SpringAnimation_5 = ui_core.child "SpringAnimation" qmlContext item_Behavior_4
-  ui_core.defer_bindings_begin
-  ui_core.bind item_Rectangle_3 "slot" (fn () -> ui_js.Val = bind_slot_1 qmlContext item_Rectangle_3)
-  ui_core.bind item_Rectangle_3 "base" (fn () -> ui_js.Val = bind_base_2 qmlContext item_Rectangle_3)
-  ui_core.bind item_Rectangle_3 "level" (fn () -> ui_js.Val = bind_level_3 qmlContext item_Rectangle_3)
-  ui_core.bind item_Rectangle_3 "shown" (fn () -> ui_js.Val = bind_shown_4 qmlContext item_Rectangle_3)
-  ui_core.bind item_Rectangle_3 "bounce" (fn () -> ui_js.Val = bind_bounce_5 qmlContext item_Rectangle_3)
-  ui_items.mark_explicit_w item_Rectangle_3
-  ui_core.bind item_Rectangle_3 "width" (fn () -> ui_js.Val = bind_width_6 qmlContext item_Rectangle_3)
-  ui_items.mark_explicit_h item_Rectangle_3
-  ui_core.bind item_Rectangle_3 "height" (fn () -> ui_js.Val = bind_height_7 qmlContext item_Rectangle_3)
-  ui_core.bind item_Rectangle_3 "x" (fn () -> ui_js.Val = bind_x_8 qmlContext item_Rectangle_3)
-  ui_core.bind item_Rectangle_3 "y" (fn () -> ui_js.Val = bind_y_9 qmlContext item_Rectangle_3)
-  ui_core.bind item_Rectangle_3 "radius" (fn () -> ui_js.Val = bind_radius_10 qmlContext item_Rectangle_3)
-  ui_core.set_value item_Rectangle_3 "antialiasing" (ui_js.bool true)
-  ui_core.bind item_Rectangle_3 "color" (fn () -> ui_js.Val = bind_color_11 qmlContext item_Rectangle_3)
-  ui_core.set_value item_SpringAnimation_5 "spring" (ui_js.num 15.0)
-  ui_core.set_value item_SpringAnimation_5 "damping" (ui_js.num 0.45)
-  ui_core.set_value item_SpringAnimation_5 "epsilon" (ui_js.num 0.005)
-  ui_core.set_value item_Behavior_4 "animation" (ui_js.ref item_SpringAnimation_5)
-  ui_core.set_value item_SpringAnimation_5 "target" (ui_js.ref item_Rectangle_3)
-  ui_core.set_value item_SpringAnimation_5 "property" (ui_js.str "level")
-  ui_core.defer_bindings_end
-  item_Rectangle_3
-
-pub def bind_levels_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.arr [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "app") "audio_level_low"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "app") "audio_level_low_mid"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "app") "audio_level_mid"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "app") "audio_level_high_mid"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "app") "audio_level_high"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "app") "audio_level_air")])
-
-pub def bind_anchors_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_width_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "meter") "width") (ui_js.num 4.0))
-
-pub def bind_height_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "meter") "height")
+def view1 -> ui.Entry
+  ui.Widget "Rectangle"
+    ui.required "index" "int" (dataValue.num 0.0)
+    ui.readonly "slot" "real" (dataValue.num 0.0)
+    ui.readonly "base" "real" (dataValue.num 0.0)
+    ui.property "level" "real" (dataValue.num 0.0)
+    ui.readonly "shown" "real" (dataValue.num 0.0)
+    ui.readonly "bounce" "real" (dataValue.num 0.0)
+    ui.live "slot" (fn (s:ui.Scope) -> ui.Value = dataValue.div (dataValue.get (ui.lookup s "area") "width") (dataValue.num 6.0))
+    ui.live "base" (fn (s:ui.Scope) -> ui.Value = dataValue.div (ui.lookup s "slot") (dataValue.num 2.0))
+    ui.live "level" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.num 1.0), (dataValue.mul (dataValue.num 1.2) (dataValue.call_method (ui.lookup s "Math") "pow" [(dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.num 1.0), (dataValue.get_idx (dataValue.get (ui.lookup s "meter") "levels") (ui.lookup s "index"))])]), (dataValue.num 0.8)]))])
+    ui.live "shown" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.num 1.0), (ui.lookup s "level")])])
+    ui.live "bounce" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.num 1.15), (ui.lookup s "level")])])
+    ui.explicit "width"
+    ui.live "width" fn (s:ui.Scope) -> ui.Value
+      (dataValue.add (ui.lookup s "base") (dataValue.mul (dataValue.mul (dataValue.num 0.66) (ui.lookup s "shown")) (ui.lookup s "base")))
+    ui.explicit "height"
+    ui.live "height" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.mul (ui.lookup s "bounce") (dataValue.get (ui.lookup s "area") "height")), (ui.lookup s "base")])
+    ui.live "x" fn (s:ui.Scope) -> ui.Value
+      (dataValue.sub (dataValue.mul (ui.lookup s "slot") (dataValue.add (ui.lookup s "index") (dataValue.num 0.5))) (dataValue.div (ui.lookup s "width") (dataValue.num 2.0)))
+    ui.live "y" fn (s:ui.Scope) -> ui.Value
+      (dataValue.div (dataValue.sub (dataValue.get (ui.lookup s "area") "height") (ui.lookup s "height")) (dataValue.num 2.0))
+    ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.div (ui.lookup s "width") (dataValue.num 2.0))
+    ui.flag "antialiasing" true
+    ui.live "color" fn (s:ui.Scope) -> ui.Value
+      mut _q_t0 = dataValue.undefined
+      if dataValue.truthy (dataValue.get (ui.lookup s "meter") "highlighted")
+        _q_t0 = (dataValue.get (ui.lookup s "meter") "highlightColor")
+      else
+        mut _q_t1 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "meter") "dark")
+          _q_t1 = (dataValue.num 0.68)
+        else
+          _q_t1 = (dataValue.num 0.5)
+        _q_t0 = (dataValue.call_method (ui.lookup s "Qt") "hsla" [(dataValue.div (dataValue.sub (dataValue.num 262.0) (dataValue.mul (dataValue.num 50.0) (ui.lookup s "shown"))) (dataValue.num 360.0)), (dataValue.num 0.95), _q_t1, (dataValue.num 1.0)])
+      _q_t0
+    ui.Widget "Behavior"
+      ui.reference "animation" 2
+      ui.Widget "SpringAnimation"
+        ui.num "spring" 15.0
+        ui.num "damping" 0.45
+        ui.num "epsilon" 0.005
+        ui.reference "target" 0
+        ui.text "property" "level"
 
 pub def build_WaveformMeter buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_WaveformMeter_0 = ui_core.begin_root "WaveformMeter" "Item" buildRequest
-  ui_core.set_ctx_root qmlContext item_WaveformMeter_0
-  ui_core.set_id qmlContext "meter" item_WaveformMeter_0
-  _ = ui_core.declare_required item_WaveformMeter_0 "app" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_WaveformMeter_0 "highlighted" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_WaveformMeter_0 "highlightColor" "color" (ui_js.color 0)
-  _ = ui_core.declare item_WaveformMeter_0 "dark" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_WaveformMeter_0 "levels" "var" (ui_js.Val.Undef)
-  item_Item_1 = ui_core.child "Item" qmlContext item_WaveformMeter_0
-  ui_core.set_id qmlContext "area" item_Item_1
-  item_Repeater_2 = ui_core.child "Repeater" qmlContext item_Item_1
-  _q_o6 = ui_js.raw_ref (ui_core.component "Rectangle" qmlContext _q_comp_0)
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_WaveformMeter_0 "highlighted" (ui_js.bool false)
-  ui_core.set_value item_WaveformMeter_0 "highlightColor" (ui_js.str "white")
-  ui_core.set_value item_WaveformMeter_0 "dark" (ui_js.bool true)
-  ui_core.bind item_WaveformMeter_0 "levels" (fn () -> ui_js.Val = bind_levels_12 qmlContext item_WaveformMeter_0)
-  ui_core.set_value item_WaveformMeter_0 "implicitWidth" (ui_js.num 24.0)
-  ui_core.set_value item_WaveformMeter_0 "implicitHeight" (ui_js.num 22.0)
-  ui_core.bind_sub item_Item_1 "anchors" "centerIn" (fn () -> ui_js.Val = bind_anchors_13 qmlContext item_Item_1)
-  ui_items.mark_explicit_w item_Item_1
-  ui_core.bind item_Item_1 "width" (fn () -> ui_js.Val = bind_width_14 qmlContext item_Item_1)
-  ui_items.mark_explicit_h item_Item_1
-  ui_core.bind item_Item_1 "height" (fn () -> ui_js.Val = bind_height_15 qmlContext item_Item_1)
-  ui_core.set_value item_Repeater_2 "model" (ui_js.num 6.0)
-  ui_core.set_value item_Repeater_2 "delegate" (ui_js.ref _q_o6)
-  ui_core.defer_bindings_end
-  item_WaveformMeter_0
+  ui.mount "WaveformMeter" buildRequest view2
+
+def view2 -> ui.Entry
+  ui.Widget "Item"
+    ui.id "meter"
+    ui.required "app" "var" (dataValue.undefined)
+    ui.property "highlighted" "bool" (dataValue.bool false)
+    ui.property "highlightColor" "color" (dataValue.color 0)
+    ui.property "dark" "bool" (dataValue.bool false)
+    ui.readonly "levels" "var" (dataValue.undefined)
+    ui.flag "highlighted" false
+    ui.text "highlightColor" "white"
+    ui.flag "dark" true
+    ui.live "levels" fn (s:ui.Scope) -> ui.Value
+      (dataValue.arr [(dataValue.get (ui.lookup s "app") "audio_level_low"), (dataValue.get (ui.lookup s "app") "audio_level_low_mid"), (dataValue.get (ui.lookup s "app") "audio_level_mid"), (dataValue.get (ui.lookup s "app") "audio_level_high_mid"), (dataValue.get (ui.lookup s "app") "audio_level_high"), (dataValue.get (ui.lookup s "app") "audio_level_air")])
+    ui.num "implicitWidth" 24.0
+    ui.num "implicitHeight" 22.0
+    ui.Widget "Item"
+      ui.id "area"
+      ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.explicit "width"
+      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.get (ui.lookup s "meter") "width") (dataValue.num 4.0))
+      ui.explicit "height"
+      ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "meter") "height")
+      ui.Widget "Repeater"
+        ui.num "model" 6.0
+        ui.delegate "delegate" "Rectangle" buildRectangle_delegate
 
 pub def register -> ()
   ui_items.init

@@ -1,186 +1,165 @@
 ## Generated from ui/TreeSearchLayout.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def handle_prepare_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "reset" (ui_js.arg arguments 0)
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "reset")
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "work") "stop" [])
-    _ = (ui_qml.env_set qmlContext scopeObject locals "busy" (ui_js.bool false))
-    _ = (ui_qml.env_set qmlContext scopeObject locals "nextRow" (ui_js.neg (ui_js.num 1.0)))
-    _ = (ui_qml.env_set qmlContext scopeObject locals "ready" (ui_js.bool false))
-    _q_t0 = ui_js.new_obj
-    _ = (ui_qml.env_set qmlContext scopeObject locals "openedAncestors" (ui_js.Val.Obj _q_t0))
-    _ = (ui_qml.env_set qmlContext scopeObject locals "settlingFrames" (ui_js.num 0.0))
-  mut _q_t1 = (ui_qml.env_get qmlContext scopeObject locals "reset")
-  if ui_js.truthy _q_t1
-    _q_t1 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "model") "searching")
-  if ui_js.truthy _q_t1
-    return ui_js.Val.Undef
-  _ = (ui_qml.env_set qmlContext scopeObject locals "anotherPass" (ui_js.bool true))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "busy" (ui_js.bool true))
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "work") "start" [])
-  ui_js.Val.Undef
+pub def prepare context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "reset" (dataValue.arg arguments 0)
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "reset")
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "work") "stop" [])
+    _ = (dataValue.assign context scopeObject locals "busy" (dataValue.bool false))
+    _ = (dataValue.assign context scopeObject locals "nextRow" (dataValue.neg (dataValue.num 1.0)))
+    _ = (dataValue.assign context scopeObject locals "ready" (dataValue.bool false))
+    _q_t0 = dataValue.new_obj
+    _ = (dataValue.assign context scopeObject locals "openedAncestors" (dataValue.object _q_t0))
+    _ = (dataValue.assign context scopeObject locals "settlingFrames" (dataValue.num 0.0))
+  mut _q_t1 = (dataValue.lookup context scopeObject locals "reset")
+  if dataValue.truthy _q_t1
+    _q_t1 = (dataValue.get (dataValue.lookup context scopeObject locals "model") "searching")
+  if dataValue.truthy _q_t1
+    return dataValue.undefined
+  _ = (dataValue.assign context scopeObject locals "anotherPass" (dataValue.bool true))
+  _ = (dataValue.assign context scopeObject locals "busy" (dataValue.bool true))
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "work") "start" [])
+  dataValue.undefined
 
-pub def handle_expandBatch_1 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "view") "forceLayout" [])
-  if ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "nextRow") (ui_js.num 0.0))
-    _ = (ui_qml.env_set qmlContext scopeObject locals "nextRow" (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "rows") (ui_js.num 1.0)))
-    _ = (ui_qml.env_set qmlContext scopeObject locals "anotherPass" (ui_js.bool false))
-  ui_js.obj_put locals "started" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Date") "now" [])
-  if ui_js.truthy (ui_js.lnot (ui_js.get (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "model") "searchText") "trim" []) "length"))
-    _ = (ui_qml.env_set qmlContext scopeObject locals "nextRow" (ui_js.neg (ui_js.num 1.0)))
-    _ = (ui_qml.env_set qmlContext scopeObject locals "anotherPass" (ui_js.bool false))
-  ui_js.obj_put locals "count" (ui_js.num 0.0)
+pub def expandBatch context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "view") "forceLayout" [])
+  if dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "nextRow") (dataValue.num 0.0))
+    _ = (dataValue.assign context scopeObject locals "nextRow" (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "view") "rows") (dataValue.num 1.0)))
+    _ = (dataValue.assign context scopeObject locals "anotherPass" (dataValue.bool false))
+  dataValue.obj_put locals "started" (dataValue.call_method (dataValue.lookup context scopeObject locals "Date") "now" [])
+  if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "model") "searchText") "trim" []) "length"))
+    _ = (dataValue.assign context scopeObject locals "nextRow" (dataValue.neg (dataValue.num 1.0)))
+    _ = (dataValue.assign context scopeObject locals "anotherPass" (dataValue.bool false))
+  dataValue.obj_put locals "count" (dataValue.num 0.0)
   mut _q_t2 = true
   while true
     if not _q_t2
-      _q_t3 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "count"))
-      _q_t4 = ui_js.add _q_t3 (ui_js.num 1.0)
-      _ = ui_qml.env_set qmlContext scopeObject locals "count" _q_t4
+      _q_t3 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "count"))
+      _q_t4 = dataValue.add _q_t3 (dataValue.num 1.0)
+      _ = dataValue.assign context scopeObject locals "count" _q_t4
       _ = _q_t4
     _q_t2 = false
-    mut _q_t6 = (ui_js.ge (ui_qml.env_get qmlContext scopeObject locals "nextRow") (ui_js.num 0.0))
-    if ui_js.truthy _q_t6
-      _q_t6 = (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "count") (ui_js.num 512.0))
+    mut _q_t6 = (dataValue.ge (dataValue.lookup context scopeObject locals "nextRow") (dataValue.num 0.0))
+    if dataValue.truthy _q_t6
+      _q_t6 = (dataValue.lt (dataValue.lookup context scopeObject locals "count") (dataValue.num 512.0))
     mut _q_t5 = _q_t6
-    if ui_js.truthy _q_t5
-      _q_t5 = (ui_js.lt (ui_js.sub (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Date") "now" []) (ui_qml.env_get qmlContext scopeObject locals "started")) (ui_js.num 3.0))
-    if not (ui_js.truthy _q_t5)
+    if dataValue.truthy _q_t5
+      _q_t5 = (dataValue.lt (dataValue.sub (dataValue.call_method (dataValue.lookup context scopeObject locals "Date") "now" []) (dataValue.lookup context scopeObject locals "started")) (dataValue.num 3.0))
+    if not (dataValue.truthy _q_t5)
       break
-    _q_t7 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "nextRow"))
-    _q_t8 = ui_js.add _q_t7 (ui_js.num -1.0)
-    _ = ui_qml.env_set qmlContext scopeObject locals "nextRow" _q_t8
-    ui_js.obj_put locals "row" _q_t7
-    if ui_js.truthy (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "model") "isSearchAncestor" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "view") "index" [(ui_qml.env_get qmlContext scopeObject locals "row"), (ui_js.num 0.0)])])
-      ui_js.obj_put locals "key" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "model") "filePath" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "view") "index" [(ui_qml.env_get qmlContext scopeObject locals "row"), (ui_js.num 0.0)])])
-      if ui_js.truthy (ui_js.lnot (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "openedAncestors") (ui_qml.env_get qmlContext scopeObject locals "key")))
-        _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "view") "expand" [(ui_qml.env_get qmlContext scopeObject locals "row")])
-        if ui_js.truthy (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "view") "isExpanded" [(ui_qml.env_get qmlContext scopeObject locals "row")])
-          _ = (ui_js.set_idx (ui_qml.env_get qmlContext scopeObject locals "openedAncestors") (ui_qml.env_get qmlContext scopeObject locals "key") (ui_js.bool true))
-          _ = (ui_qml.env_set qmlContext scopeObject locals "anotherPass" (ui_js.bool true))
-  ui_js.obj_put locals "window" (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "Window") "window")
-  mut _q_t11 = (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "ready"))
-  if ui_js.truthy _q_t11
-    _q_t11 = (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "settlingFrames") (ui_js.num 0.0))
+    _q_t7 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "nextRow"))
+    _q_t8 = dataValue.add _q_t7 (dataValue.num -1.0)
+    _ = dataValue.assign context scopeObject locals "nextRow" _q_t8
+    dataValue.obj_put locals "row" _q_t7
+    if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "model") "isSearchAncestor" [(dataValue.call_method (dataValue.lookup context scopeObject locals "view") "index" [(dataValue.lookup context scopeObject locals "row"), (dataValue.num 0.0)])])
+      dataValue.obj_put locals "key" (dataValue.call_method (dataValue.lookup context scopeObject locals "model") "filePath" [(dataValue.call_method (dataValue.lookup context scopeObject locals "view") "index" [(dataValue.lookup context scopeObject locals "row"), (dataValue.num 0.0)])])
+      if dataValue.truthy (dataValue.lnot (dataValue.get_idx (dataValue.lookup context scopeObject locals "openedAncestors") (dataValue.lookup context scopeObject locals "key")))
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "view") "expand" [(dataValue.lookup context scopeObject locals "row")])
+        if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "view") "isExpanded" [(dataValue.lookup context scopeObject locals "row")])
+          _ = (dataValue.set_idx (dataValue.lookup context scopeObject locals "openedAncestors") (dataValue.lookup context scopeObject locals "key") (dataValue.bool true))
+          _ = (dataValue.assign context scopeObject locals "anotherPass" (dataValue.bool true))
+  dataValue.obj_put locals "window" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "view") "Window") "window")
+  mut _q_t11 = (dataValue.lnot (dataValue.lookup context scopeObject locals "ready"))
+  if dataValue.truthy _q_t11
+    _q_t11 = (dataValue.seq (dataValue.lookup context scopeObject locals "settlingFrames") (dataValue.num 0.0))
   mut _q_t10 = _q_t11
-  if ui_js.truthy _q_t10
-    _q_t10 = (ui_qml.env_get qmlContext scopeObject locals "window")
+  if dataValue.truthy _q_t10
+    _q_t10 = (dataValue.lookup context scopeObject locals "window")
   mut _q_t9 = _q_t10
-  if ui_js.truthy _q_t9
-    _q_t9 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "window") "visible")
-  if ui_js.truthy _q_t9
-    _ = (ui_qml.env_set qmlContext scopeObject locals "settlingFrames" (ui_js.num 2.0))
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "window") "update" [])
+  if dataValue.truthy _q_t9
+    _q_t9 = (dataValue.get (dataValue.lookup context scopeObject locals "window") "visible")
+  if dataValue.truthy _q_t9
+    _ = (dataValue.assign context scopeObject locals "settlingFrames" (dataValue.num 2.0))
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "window") "update" [])
   else
-    mut _q_t12 = (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "window"))
-    if not (ui_js.truthy _q_t12)
-      _q_t12 = (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "window") "visible"))
-    if ui_js.truthy _q_t12
-      _ = (ui_qml.env_set qmlContext scopeObject locals "ready" (ui_js.bool true))
-  mut _q_t13 = (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "nextRow") (ui_js.num 0.0))
-  if ui_js.truthy _q_t13
-    _q_t13 = (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "anotherPass"))
-  if ui_js.truthy _q_t13
-    _ = (ui_qml.env_set qmlContext scopeObject locals "busy" (ui_js.bool false))
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "work") "stop" [])
-  ui_js.Val.Undef
+    mut _q_t12 = (dataValue.lnot (dataValue.lookup context scopeObject locals "window"))
+    if not (dataValue.truthy _q_t12)
+      _q_t12 = (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "window") "visible"))
+    if dataValue.truthy _q_t12
+      _ = (dataValue.assign context scopeObject locals "ready" (dataValue.bool true))
+  mut _q_t13 = (dataValue.lt (dataValue.lookup context scopeObject locals "nextRow") (dataValue.num 0.0))
+  if dataValue.truthy _q_t13
+    _q_t13 = (dataValue.lnot (dataValue.lookup context scopeObject locals "anotherPass"))
+  if dataValue.truthy _q_t13
+    _ = (dataValue.assign context scopeObject locals "busy" (dataValue.bool false))
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "work") "stop" [])
+  dataValue.undefined
 
-pub def bind_nextRow_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.neg (ui_js.num 1.0))
+pub def layout_value_openedAncestors context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  _q_t14 = dataValue.new_obj
+  (dataValue.object _q_t14)
 
-pub def bind_openedAncestors_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t14 = ui_js.new_obj
-  (ui_js.Val.Obj _q_t14)
-
-pub def handle_triggered_4 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "layout") "expandBatch" [])
-  ui_js.Val.Undef
-
-pub def bind_target_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "layout") "model")
-
-pub def handle_searchResultsChanged_6 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "layout") "prepare" [(ui_js.bool true)])
-  ui_js.Val.Undef
-
-pub def handle_searchBatchChanged_7 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "layout") "prepare" [(ui_js.bool false)])
-  ui_js.Val.Undef
-
-pub def bind_target_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t15 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "layout") "view")
-    _q_t15 = (ui_js.get (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "layout") "view") "Window") "window")
+pub def Connections_value_target context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t15 = dataValue.undefined
+  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "layout") "view")
+    _q_t15 = (dataValue.get (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "layout") "view") "Window") "window")
   else
-    _q_t15 = ui_js.Val.Null
+    _q_t15 = dataValue.nullValue
   _q_t15
 
-pub def handle_afterAnimating_9 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  if ui_js.truthy (ui_js.le (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "layout") "settlingFrames") (ui_js.num 0.0))
-    return ui_js.Val.Undef
-  _q_t18 = (ui_qml.env_get qmlContext scopeObject locals "layout")
-  _q_t16 = ui_js.num (ui_js.to_num (ui_js.get _q_t18 "settlingFrames"))
-  _q_t17 = ui_js.add _q_t16 (ui_js.num -1.0)
-  _ = ui_js.set _q_t18 "settlingFrames" _q_t17
-  if ui_js.truthy (ui_js.seq _q_t17 (ui_js.num 0.0))
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "layout") "ready" (ui_js.bool true))
-  else
-    _ = (ui_js.call_method (ui_js.get (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "layout") "view") "Window") "window") "update" [])
-  ui_js.Val.Undef
-
 pub def build_TreeSearchLayout buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_TreeSearchLayout_0 = ui_core.begin_root "TreeSearchLayout" "QtObject" buildRequest
-  ui_core.set_ctx_root qmlContext item_TreeSearchLayout_0
-  ui_core.set_id qmlContext "layout" item_TreeSearchLayout_0
-  _ = ui_core.declare_required item_TreeSearchLayout_0 "view" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_required item_TreeSearchLayout_0 "model" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_TreeSearchLayout_0 "ready" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_TreeSearchLayout_0 "busy" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_TreeSearchLayout_0 "nextRow" "int" (ui_js.num 0.0)
-  _ = ui_core.declare item_TreeSearchLayout_0 "anotherPass" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_TreeSearchLayout_0 "settlingFrames" "int" (ui_js.num 0.0)
-  _ = ui_core.declare item_TreeSearchLayout_0 "openedAncestors" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_TreeSearchLayout_0 "work" "var" (ui_js.Val.Undef)
-  item_FrameAnimation_1 = ui_core.child "FrameAnimation" qmlContext item_TreeSearchLayout_0
-  _ = ui_core.declare item_TreeSearchLayout_0 "results" "var" (ui_js.Val.Undef)
-  item_Connections_2 = ui_core.child "Connections" qmlContext item_TreeSearchLayout_0
-  _ = ui_core.declare item_TreeSearchLayout_0 "frames" "var" (ui_js.Val.Undef)
-  item_Connections_3 = ui_core.child "Connections" qmlContext item_TreeSearchLayout_0
-  ui_core.declare_method item_TreeSearchLayout_0 "prepare" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_prepare_0 qmlContext item_TreeSearchLayout_0 invocation.args)
-  ui_core.declare_method item_TreeSearchLayout_0 "expandBatch" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_expandBatch_1 qmlContext item_TreeSearchLayout_0 invocation.args)
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_TreeSearchLayout_0 "ready" (ui_js.bool true)
-  ui_core.set_value item_TreeSearchLayout_0 "busy" (ui_js.bool false)
-  ui_core.bind item_TreeSearchLayout_0 "nextRow" (fn () -> ui_js.Val = bind_nextRow_2 qmlContext item_TreeSearchLayout_0)
-  ui_core.set_value item_TreeSearchLayout_0 "anotherPass" (ui_js.bool false)
-  ui_core.set_value item_TreeSearchLayout_0 "settlingFrames" (ui_js.num 0.0)
-  ui_core.bind item_TreeSearchLayout_0 "openedAncestors" (fn () -> ui_js.Val = bind_openedAncestors_3 qmlContext item_TreeSearchLayout_0)
-  ui_core.set_value item_TreeSearchLayout_0 "work" (ui_js.ref item_FrameAnimation_1)
-  ui_core.on item_FrameAnimation_1 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_4 qmlContext item_FrameAnimation_1 arguments)
-  ui_core.set_value item_TreeSearchLayout_0 "results" (ui_js.ref item_Connections_2)
-  ui_core.bind item_Connections_2 "target" (fn () -> ui_js.Val = bind_target_5 qmlContext item_Connections_2)
-  ui_items.register_connection item_Connections_2 "searchResultsChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_searchResultsChanged_6 qmlContext item_Connections_2 arguments)
-  ui_items.register_connection item_Connections_2 "searchBatchChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_searchBatchChanged_7 qmlContext item_Connections_2 arguments)
-  ui_core.set_value item_TreeSearchLayout_0 "frames" (ui_js.ref item_Connections_3)
-  ui_core.bind item_Connections_3 "target" (fn () -> ui_js.Val = bind_target_8 qmlContext item_Connections_3)
-  ui_items.register_connection item_Connections_3 "afterAnimating" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_afterAnimating_9 qmlContext item_Connections_3 arguments)
-  ui_core.defer_bindings_end
-  item_TreeSearchLayout_0
+  ui.mount "TreeSearchLayout" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "QtObject"
+    ui.id "layout"
+    ui.required "view" "var" (dataValue.undefined)
+    ui.required "model" "var" (dataValue.undefined)
+    ui.property "ready" "bool" (dataValue.bool false)
+    ui.property "busy" "bool" (dataValue.bool false)
+    ui.property "nextRow" "int" (dataValue.num 0.0)
+    ui.property "anotherPass" "bool" (dataValue.bool false)
+    ui.property "settlingFrames" "int" (dataValue.num 0.0)
+    ui.property "openedAncestors" "var" (dataValue.undefined)
+    ui.property "work" "var" (dataValue.undefined)
+    ui.property "results" "var" (dataValue.undefined)
+    ui.property "frames" "var" (dataValue.undefined)
+    ui.method "prepare" prepare
+    ui.method "expandBatch" expandBatch
+    ui.flag "ready" true
+    ui.flag "busy" false
+    ui.live "nextRow" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 1.0))
+    ui.flag "anotherPass" false
+    ui.num "settlingFrames" 0.0
+    ui.bind "openedAncestors" layout_value_openedAncestors
+    ui.reference "work" 1
+    ui.reference "results" 2
+    ui.reference "frames" 3
+    ui.Widget "FrameAnimation"
+      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "layout") "expandBatch" []))
+    ui.Widget "Connections"
+      ui.live "target" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "layout") "model")
+      ui.connection "searchResultsChanged" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "layout") "prepare" [(dataValue.bool true)])
+        dataValue.undefined
+      ui.connection "searchBatchChanged" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "layout") "prepare" [(dataValue.bool false)])
+        dataValue.undefined
+    ui.Widget "Connections"
+      ui.bind "target" Connections_value_target
+      ui.connection "afterAnimating" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        if dataValue.truthy (dataValue.le (dataValue.get (dataValue.lookup context scopeObject locals "layout") "settlingFrames") (dataValue.num 0.0))
+          return dataValue.undefined
+        _q_t18 = (dataValue.lookup context scopeObject locals "layout")
+        _q_t16 = dataValue.num (dataValue.to_num (dataValue.get _q_t18 "settlingFrames"))
+        _q_t17 = dataValue.add _q_t16 (dataValue.num -1.0)
+        _ = dataValue.set _q_t18 "settlingFrames" _q_t17
+        if dataValue.truthy (dataValue.seq _q_t17 (dataValue.num 0.0))
+          _ = (dataValue.set (dataValue.lookup context scopeObject locals "layout") "ready" (dataValue.bool true))
+        else
+          _ = (dataValue.call_method (dataValue.get (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "layout") "view") "Window") "window") "update" [])
+        dataValue.undefined
 
 pub def register -> ()
   ui_items.init

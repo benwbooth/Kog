@@ -1,73 +1,49 @@
 ## Generated from ui/Lyrics.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
-
-pub def bind_title_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Lyrics")])
-
-pub def bind_color_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "palette") "window")
-
-pub def bind_anchors_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_text_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "current_lyrics")
-
-pub def bind_placeholderText_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "No lyrics available for this track.")])
-
-pub def bind_wrapMode_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "TextEdit") "Wrap")
-
-pub def bind_name_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Lyrics for the current track")])
 
 pub def build_Lyrics buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_Lyrics_0 = ui_core.begin_root "Lyrics" "Window" buildRequest
-  ui_core.set_ctx_root qmlContext item_Lyrics_0
-  ui_core.set_id qmlContext "root" item_Lyrics_0
-  _ = ui_core.declare_required item_Lyrics_0 "app" "var" (ui_js.Val.Undef)
-  item_KogPalette_1 = ui_core.child "KogPalette" qmlContext item_Lyrics_0
-  _q_t0 = ui_core.peek_ref item_Lyrics_0 "contentItem"
-  item_ScrollView_2 = ui_core.child "ScrollView" qmlContext _q_t0
-  item_TextArea_3 = ui_core.child "TextArea" qmlContext item_ScrollView_2
-  ui_core.set_id qmlContext "lyricsText" item_TextArea_3
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_Lyrics_0 "palette" (ui_js.ref item_KogPalette_1)
-  ui_items.mark_explicit_w item_Lyrics_0
-  ui_core.set_value item_Lyrics_0 "width" (ui_js.num 480.0)
-  ui_items.mark_explicit_h item_Lyrics_0
-  ui_core.set_value item_Lyrics_0 "height" (ui_js.num 270.0)
-  ui_core.set_value item_Lyrics_0 "minimumWidth" (ui_js.num 320.0)
-  ui_core.set_value item_Lyrics_0 "minimumHeight" (ui_js.num 180.0)
-  ui_core.bind item_Lyrics_0 "title" (fn () -> ui_js.Val = bind_title_0 qmlContext item_Lyrics_0)
-  ui_core.bind item_Lyrics_0 "color" (fn () -> ui_js.Val = bind_color_1 qmlContext item_Lyrics_0)
-  ui_core.bind_sub item_ScrollView_2 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_2 qmlContext item_ScrollView_2)
-  ui_core.set_value item_ScrollView_2 "clip" (ui_js.bool true)
-  ui_core.bind item_TextArea_3 "text" (fn () -> ui_js.Val = bind_text_3 qmlContext item_TextArea_3)
-  ui_core.bind item_TextArea_3 "placeholderText" (fn () -> ui_js.Val = bind_placeholderText_4 qmlContext item_TextArea_3)
-  ui_core.set_value item_TextArea_3 "readOnly" (ui_js.bool true)
-  ui_core.set_value item_TextArea_3 "selectByMouse" (ui_js.bool true)
-  ui_core.set_value item_TextArea_3 "persistentSelection" (ui_js.bool true)
-  ui_core.bind item_TextArea_3 "wrapMode" (fn () -> ui_js.Val = bind_wrapMode_5 qmlContext item_TextArea_3)
-  ui_core.set_value item_TextArea_3 "padding" (ui_js.num 12.0)
-  ui_core.set_sub item_TextArea_3 "font" "pixelSize" (ui_js.num 14.0)
-  _q_t1 = ui_core.attached item_TextArea_3 "Accessible"
-  ui_core.bind _q_t1 "name" (fn () -> ui_js.Val = bind_name_6 qmlContext item_TextArea_3)
-  ui_core.defer_bindings_end
-  item_Lyrics_0
+  ui.mount "Lyrics" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "Window"
+    ui.id "root"
+    ui.required "app" "var" (dataValue.undefined)
+    ui.reference "palette" 1
+    ui.explicit "width"
+    ui.num "width" 480.0
+    ui.explicit "height"
+    ui.num "height" 270.0
+    ui.num "minimumWidth" 320.0
+    ui.num "minimumHeight" 180.0
+    ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
+      locals = dataValue.rootScope
+      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Lyrics")])
+    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "palette") "window")
+    ui.leaf "KogPalette"
+    ui.Content "contentItem"
+      ui.Widget "ScrollView"
+        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+        ui.flag "clip" true
+        ui.Widget "TextArea"
+          ui.id "lyricsText"
+          ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "current_lyrics")
+          ui.bind "placeholderText" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "No lyrics available for this track.")])
+          ui.flag "readOnly" true
+          ui.flag "selectByMouse" true
+          ui.flag "persistentSelection" true
+          ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "TextEdit") "Wrap")
+          ui.num "padding" 12.0
+          ui.value "pixelSize" (dataValue.num 14.0) "font"
+          ui.Attached "Accessible"
+            ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
+              locals = dataValue.rootScope
+              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Lyrics for the current track")])
 
 pub def register -> ()
   ui_items.init

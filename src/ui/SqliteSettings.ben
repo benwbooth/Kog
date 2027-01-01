@@ -1,119 +1,94 @@
 ## Generated from ui/SqliteSettings.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def handle_key_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "name" (ui_js.arg arguments 0)
-  return (ui_js.add (ui_js.add (ui_js.add (ui_js.add (ui_js.add (ui_js.str "qml/") (ui_qml.env_get qmlContext scopeObject locals "fileName")) (ui_js.str "/")) (ui_qml.env_get qmlContext scopeObject locals "category")) (ui_js.str "/")) (ui_qml.env_get qmlContext scopeObject locals "name"))
-  ui_js.Val.Undef
+pub def key context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "name" (dataValue.arg arguments 0)
+  return (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.str "qml/") (dataValue.lookup context scopeObject locals "fileName")) (dataValue.str "/")) (dataValue.lookup context scopeObject locals "category")) (dataValue.str "/")) (dataValue.lookup context scopeObject locals "name"))
+  dataValue.undefined
 
-pub def handle_setValue_1 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "name" (ui_js.arg arguments 0)
-  ui_js.obj_put locals "value" (ui_js.arg arguments 1)
-  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "ready"))
-    return ui_js.Val.Undef
-  ui_js.obj_put locals "encoded" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "JSON") "stringify" [(ui_qml.env_get qmlContext scopeObject locals "value")])
-  if ui_js.truthy (ui_js.seq (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "saved") (ui_qml.env_get qmlContext scopeObject locals "name")) (ui_qml.env_get qmlContext scopeObject locals "encoded"))
-    return ui_js.Val.Undef
-  if ui_js.truthy (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "app") "save_ui_setting" [(ui_qml.env_call qmlContext scopeObject locals "key" [(ui_qml.env_get qmlContext scopeObject locals "name")]), (ui_qml.env_get qmlContext scopeObject locals "encoded")])
-    _ = (ui_js.set_idx (ui_qml.env_get qmlContext scopeObject locals "saved") (ui_qml.env_get qmlContext scopeObject locals "name") (ui_qml.env_get qmlContext scopeObject locals "encoded"))
-  ui_js.Val.Undef
+pub def setValue context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "name" (dataValue.arg arguments 0)
+  dataValue.obj_put locals "value" (dataValue.arg arguments 1)
+  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "ready"))
+    return dataValue.undefined
+  dataValue.obj_put locals "encoded" (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "stringify" [(dataValue.lookup context scopeObject locals "value")])
+  if dataValue.truthy (dataValue.seq (dataValue.get_idx (dataValue.lookup context scopeObject locals "saved") (dataValue.lookup context scopeObject locals "name")) (dataValue.lookup context scopeObject locals "encoded"))
+    return dataValue.undefined
+  if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "app") "save_ui_setting" [(dataValue.invoke context scopeObject locals "key" [(dataValue.lookup context scopeObject locals "name")]), (dataValue.lookup context scopeObject locals "encoded")])
+    _ = (dataValue.set_idx (dataValue.lookup context scopeObject locals "saved") (dataValue.lookup context scopeObject locals "name") (dataValue.lookup context scopeObject locals "encoded"))
+  dataValue.undefined
 
-pub def handle_saveChanges_2 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "ready"))
-    return ui_js.Val.Undef
-  ui_js.obj_put locals "current" (ui_qml.env_get qmlContext scopeObject locals "values")
-  for _q_t0 in ui_js.for_of_values (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Object") "keys" [(ui_qml.env_get qmlContext scopeObject locals "current")])
-    ui_js.obj_put locals "name" _q_t0
-    _ = (ui_qml.env_call qmlContext scopeObject locals "setValue" [(ui_qml.env_get qmlContext scopeObject locals "name"), (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "current") (ui_qml.env_get qmlContext scopeObject locals "name"))])
-  ui_js.Val.Undef
-
-pub def bind_location_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t1 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "fileName") "length")
-    _q_t1 = (ui_js.add (ui_js.str "file://") (ui_qml.env_get qmlContext scopeObject locals "fileName"))
-  else
-    _q_t1 = (ui_js.str "")
-  _q_t1
-
-pub def bind_values_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t2 = ui_js.new_obj
-  (ui_js.Val.Obj _q_t2)
-
-pub def bind_saved_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t3 = ui_js.new_obj
-  (ui_js.Val.Obj _q_t3)
-
-pub def bind_category_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "category")
-
-pub def bind_location_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "location")
-
-pub def handle_valuesChanged_8 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_call qmlContext scopeObject locals "saveChanges" [])
-  ui_js.Val.Undef
-
-pub def handle_completed_9 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  for _q_t4 in ui_js.for_of_values (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Object") "keys" [(ui_qml.env_get qmlContext scopeObject locals "values")])
-    ui_js.obj_put locals "name" _q_t4
-    ui_js.obj_put locals "fallback" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "JSON") "stringify" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "legacy") "value" [(ui_qml.env_get qmlContext scopeObject locals "name"), (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "values") (ui_qml.env_get qmlContext scopeObject locals "name"))])])
-    ui_js.obj_put locals "encoded" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "app") "load_ui_setting" [(ui_qml.env_call qmlContext scopeObject locals "key" [(ui_qml.env_get qmlContext scopeObject locals "name")]), (ui_qml.env_get qmlContext scopeObject locals "fallback")])
-    _ = (ui_js.set_idx (ui_qml.env_get qmlContext scopeObject locals "root") (ui_qml.env_get qmlContext scopeObject locals "name") (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "JSON") "parse" [(ui_qml.env_get qmlContext scopeObject locals "encoded")]))
-    _ = (ui_js.set_idx (ui_qml.env_get qmlContext scopeObject locals "saved") (ui_qml.env_get qmlContext scopeObject locals "name") (ui_qml.env_get qmlContext scopeObject locals "encoded"))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "ready" (ui_js.bool true))
-  ui_js.Val.Undef
-
-pub def handle_destruction_10 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_call qmlContext scopeObject locals "saveChanges" [])
-  ui_js.Val.Undef
+pub def saveChanges context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "ready"))
+    return dataValue.undefined
+  dataValue.obj_put locals "current" (dataValue.lookup context scopeObject locals "values")
+  for _q_t0 in dataValue.for_of_values (dataValue.call_method (dataValue.lookup context scopeObject locals "Object") "keys" [(dataValue.lookup context scopeObject locals "current")])
+    dataValue.obj_put locals "name" _q_t0
+    _ = (dataValue.invoke context scopeObject locals "setValue" [(dataValue.lookup context scopeObject locals "name"), (dataValue.get_idx (dataValue.lookup context scopeObject locals "current") (dataValue.lookup context scopeObject locals "name"))])
+  dataValue.undefined
 
 pub def build_SqliteSettings buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_SqliteSettings_0 = ui_core.begin_root "SqliteSettings" "QtObject" buildRequest
-  ui_core.set_ctx_root qmlContext item_SqliteSettings_0
-  ui_core.set_id qmlContext "root" item_SqliteSettings_0
-  _ = ui_core.declare_required item_SqliteSettings_0 "app" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_SqliteSettings_0 "category" "string" (ui_js.str "")
-  _ = ui_core.declare item_SqliteSettings_0 "fileName" "string" (ui_js.str "")
-  _ = ui_core.declare item_SqliteSettings_0 "location" "url" (ui_js.str "")
-  _ = ui_core.declare item_SqliteSettings_0 "values" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_SqliteSettings_0 "ready" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_SqliteSettings_0 "saved" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_SqliteSettings_0 "legacy" "var" (ui_js.Val.Undef)
-  item_Settings_1 = ui_core.child "Settings" qmlContext item_SqliteSettings_0
-  ui_core.declare_method item_SqliteSettings_0 "key" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_key_0 qmlContext item_SqliteSettings_0 invocation.args)
-  ui_core.declare_method item_SqliteSettings_0 "setValue" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_setValue_1 qmlContext item_SqliteSettings_0 invocation.args)
-  ui_core.declare_method item_SqliteSettings_0 "saveChanges" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_saveChanges_2 qmlContext item_SqliteSettings_0 invocation.args)
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_SqliteSettings_0 "category" (ui_js.str "")
-  ui_core.set_value item_SqliteSettings_0 "fileName" (ui_js.str "")
-  ui_core.bind item_SqliteSettings_0 "location" (fn () -> ui_js.Val = bind_location_3 qmlContext item_SqliteSettings_0)
-  ui_core.bind item_SqliteSettings_0 "values" (fn () -> ui_js.Val = bind_values_4 qmlContext item_SqliteSettings_0)
-  ui_core.set_value item_SqliteSettings_0 "ready" (ui_js.bool false)
-  ui_core.bind item_SqliteSettings_0 "saved" (fn () -> ui_js.Val = bind_saved_5 qmlContext item_SqliteSettings_0)
-  ui_core.set_value item_SqliteSettings_0 "legacy" (ui_js.ref item_Settings_1)
-  ui_core.bind item_Settings_1 "category" (fn () -> ui_js.Val = bind_category_6 qmlContext item_Settings_1)
-  ui_core.bind item_Settings_1 "location" (fn () -> ui_js.Val = bind_location_7 qmlContext item_Settings_1)
-  ui_core.on item_SqliteSettings_0 "valuesChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_valuesChanged_8 qmlContext item_SqliteSettings_0 arguments)
-  ui_core.on item_SqliteSettings_0 "completed" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_completed_9 qmlContext item_SqliteSettings_0 arguments)
-  ui_core.on item_SqliteSettings_0 "destruction" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_destruction_10 qmlContext item_SqliteSettings_0 arguments)
-  ui_core.defer_bindings_end
-  item_SqliteSettings_0
+  ui.mount "SqliteSettings" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "QtObject"
+    ui.id "root"
+    ui.required "app" "var" (dataValue.undefined)
+    ui.property "category" "string" (dataValue.str "")
+    ui.property "fileName" "string" (dataValue.str "")
+    ui.property "location" "url" (dataValue.str "")
+    ui.property "values" "var" (dataValue.undefined)
+    ui.property "ready" "bool" (dataValue.bool false)
+    ui.property "saved" "var" (dataValue.undefined)
+    ui.property "legacy" "var" (dataValue.undefined)
+    ui.method "key" key
+    ui.method "setValue" setValue
+    ui.method "saveChanges" saveChanges
+    ui.text "category" ""
+    ui.text "fileName" ""
+    ui.live "location" fn (s:ui.Scope) -> ui.Value
+      mut _q_t1 = dataValue.undefined
+      if dataValue.truthy (dataValue.get (ui.lookup s "fileName") "length")
+        _q_t1 = (dataValue.add (dataValue.str "file://") (ui.lookup s "fileName"))
+      else
+        _q_t1 = (dataValue.str "")
+      _q_t1
+    ui.live "values" fn (s:ui.Scope) -> ui.Value
+      _q_t2 = dataValue.new_obj
+      (dataValue.object _q_t2)
+    ui.flag "ready" false
+    ui.live "saved" fn (s:ui.Scope) -> ui.Value
+      _q_t3 = dataValue.new_obj
+      (dataValue.object _q_t3)
+    ui.reference "legacy" 1
+    ui.on "valuesChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _ = (dataValue.invoke context scopeObject locals "saveChanges" [])
+      dataValue.undefined
+    ui.on "completed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      for _q_t4 in dataValue.for_of_values (dataValue.call_method (dataValue.lookup context scopeObject locals "Object") "keys" [(dataValue.lookup context scopeObject locals "values")])
+        dataValue.obj_put locals "name" _q_t4
+        dataValue.obj_put locals "fallback" (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "stringify" [(dataValue.call_method (dataValue.lookup context scopeObject locals "legacy") "value" [(dataValue.lookup context scopeObject locals "name"), (dataValue.get_idx (dataValue.lookup context scopeObject locals "values") (dataValue.lookup context scopeObject locals "name"))])])
+        dataValue.obj_put locals "encoded" (dataValue.call_method (dataValue.lookup context scopeObject locals "app") "load_ui_setting" [(dataValue.invoke context scopeObject locals "key" [(dataValue.lookup context scopeObject locals "name")]), (dataValue.lookup context scopeObject locals "fallback")])
+        _ = (dataValue.set_idx (dataValue.lookup context scopeObject locals "root") (dataValue.lookup context scopeObject locals "name") (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [(dataValue.lookup context scopeObject locals "encoded")]))
+        _ = (dataValue.set_idx (dataValue.lookup context scopeObject locals "saved") (dataValue.lookup context scopeObject locals "name") (dataValue.lookup context scopeObject locals "encoded"))
+      _ = (dataValue.assign context scopeObject locals "ready" (dataValue.bool true))
+      dataValue.undefined
+    ui.on "destruction" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _ = (dataValue.invoke context scopeObject locals "saveChanges" [])
+      dataValue.undefined
+    ui.Widget "Settings"
+      ui.live "category" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "category")
+      ui.live "location" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "location")
 
 pub def register -> ()
   ui_items.init

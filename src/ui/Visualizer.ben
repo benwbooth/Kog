@@ -1,320 +1,210 @@
 ## Generated from ui/Visualizer.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
-
-pub def handle_openWaveform_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "mode") "currentIndex" (ui_js.num 1.0))
-  _ = (ui_qml.env_call qmlContext scopeObject locals "show" [])
-  _ = (ui_qml.env_call qmlContext scopeObject locals "raise" [])
-  _ = (ui_qml.env_call qmlContext scopeObject locals "requestActivate" [])
-  ui_js.Val.Undef
-
-pub def bind_modeIds_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.arr [(ui_js.str "spectrum"), (ui_js.str "waveform"), (ui_js.str "spectrogram"), (ui_js.str "radial"), (ui_js.str "mirrored"), (ui_js.str "trails")])
-
-pub def bind_modeDescriptions_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.arr [(ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "40 logarithmic frequency bands • bass to treble")]), (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Oscilloscope • recent decoded PCM samples")]), (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Spectrogram • recent time left to right, bass to treble bottom to top")]), (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Radial spectrum • frequency bands clockwise from the top")]), (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Mirrored spectrum • frequency bands with a reflected display")]), (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Waveform trails • ten recent PCM traces")])])
-
-pub def bind_title_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Kog — Visualizer")])
-
-pub def bind_anchors_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_text_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Visualizations")])
-
-pub def bind_elide_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "ElideRight")
-
-pub def bind_model_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.arr [(ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Spectrum")]), (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Oscilloscope")]), (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Spectrogram")]), (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Radial spectrum")]), (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Mirrored spectrum")]), (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Waveform trails")])])
-
-pub def bind_preferredWidth_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t4 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.lt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "width") (ui_js.num 560.0))
-    _q_t4 = (ui_js.num 160.0)
-  else
-    _q_t4 = (ui_js.num 190.0)
-  _q_t4
-
-pub def handle_currentIndexChanged_9 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t5 = (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "currentIndex") (ui_js.num 0.0))
-  if not (ui_js.truthy _q_t5)
-    _q_t5 = (ui_js.ge (ui_qml.env_get qmlContext scopeObject locals "currentIndex") (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "modeIds") "length"))
-  if ui_js.truthy _q_t5
-    _ = (ui_qml.env_set qmlContext scopeObject locals "currentIndex" (ui_js.num 0.0))
-  ui_js.Val.Undef
-
-pub def bind_text_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Full screen")])
-
-pub def handle_clicked_11 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t6 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "visibility") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Window") "FullScreen"))
-    _q_t6 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "showNormal" [])
-  else
-    _q_t6 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "showFullScreen" [])
-  _ = _q_t6
-  ui_js.Val.Undef
-
-pub def bind_app_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app")
-
-pub def bind_fileName_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "settingsFile")
-
-pub def bind_values_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t7 = ui_js.new_obj
-  ui_js.obj_put _q_t7 "mode" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "visualizerSettings") "mode")
-  (ui_js.Val.Obj _q_t7)
-
-pub def handle_activated_15 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t8 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "visibility") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Window") "FullScreen"))
-    _q_t8 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "showNormal" [])
-  else
-    _q_t8 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "hide" [])
-  _ = _q_t8
-  ui_js.Val.Undef
-
-pub def handle_activated_16 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t9 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "visibility") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Window") "FullScreen"))
-    _q_t9 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "showNormal" [])
-  else
-    _q_t9 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "showFullScreen" [])
-  _ = _q_t9
-  ui_js.Val.Undef
-
-pub def bind_anchors_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_app_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app")
-
-pub def bind_active_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t10 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "visible")
-  if ui_js.truthy _q_t10
-    _q_t10 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "visibility") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Window") "Minimized"))
-  _q_t10
-
-pub def bind_waveform_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mode") "currentIndex") (ui_js.num 1.0))
-
-pub def bind_mode_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t11 = (ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "modeIds") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mode") "currentIndex"))
-  if not (ui_js.truthy _q_t11)
-    _q_t11 = (ui_js.str "spectrum")
-  _q_t11
-
-pub def bind_text_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t14 = (ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "modeDescriptions") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mode") "currentIndex"))
-  if not (ui_js.truthy _q_t14)
-    _q_t14 = (ui_js.str "")
-  _q_t14
-
-pub def bind_wrapMode_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "WordWrap")
-
-pub def bind_text_24 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "now_title")
-
-pub def bind_textFormat_25 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "PlainText")
-
-pub def bind_elide_26 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "ElideRight")
-
-pub def bind_text_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t22 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "now_artist")
-  if not (ui_js.truthy _q_t22)
-    _q_t22 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Live audio • 40-band spectrum / PCM oscilloscope")])
-  _q_t22
-
-pub def bind_textFormat_28 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "PlainText")
-
-pub def bind_elide_29 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "ElideRight")
-
-pub def bind_text_30 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t24 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "playback_state") (ui_js.str "playing"))
-    _q_t24 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Pause")])
-  else
-    _q_t24 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Play")])
-  _q_t24
-
-pub def handle_clicked_31 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "play_pause" [])
-  ui_js.Val.Undef
-
-pub def bind_text_32 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Next")])
-
-pub def handle_clicked_33 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "next" [])
-  ui_js.Val.Undef
 
 pub def build_Visualizer buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_Visualizer_0 = ui_core.begin_root "Visualizer" "ApplicationWindow" buildRequest
-  ui_core.set_ctx_root qmlContext item_Visualizer_0
-  ui_core.set_id qmlContext "root" item_Visualizer_0
-  _ = ui_core.declare_required item_Visualizer_0 "app" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_Visualizer_0 "settingsFile" "string" (ui_js.str "")
-  _ = ui_core.declare_readonly item_Visualizer_0 "modeIds" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_readonly item_Visualizer_0 "modeDescriptions" "var" (ui_js.Val.Undef)
-  ui_core.declare_method item_Visualizer_0 "openWaveform" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_openWaveform_0 qmlContext item_Visualizer_0 invocation.args)
-  item_KogPalette_1 = ui_core.child "KogPalette" qmlContext item_Visualizer_0
-  item_ToolBar_2 = ui_core.child "ToolBar" qmlContext item_Visualizer_0
-  item_RowLayout_3 = ui_core.child "RowLayout" qmlContext item_ToolBar_2
-  item_Label_4 = ui_core.child "Label" qmlContext item_RowLayout_3
-  item_MacComboBox_5 = ui_core.child "MacComboBox" qmlContext item_RowLayout_3
-  ui_core.set_id qmlContext "mode" item_MacComboBox_5
-  item_ToolButton_6 = ui_core.child "ToolButton" qmlContext item_RowLayout_3
-  _q_t0 = ui_core.peek_ref item_Visualizer_0 "contentItem"
-  item_SqliteSettings_7 = ui_core.child "SqliteSettings" qmlContext _q_t0
-  ui_core.set_id qmlContext "visualizerSettings" item_SqliteSettings_7
-  item_Shortcut_8 = ui_core.child "Shortcut" qmlContext item_Visualizer_0
-  item_Shortcut_9 = ui_core.child "Shortcut" qmlContext item_Visualizer_0
-  item_ColumnLayout_10 = ui_core.child "ColumnLayout" qmlContext _q_t0
-  item_AudioVisualization_11 = ui_core.child "AudioVisualization" qmlContext item_ColumnLayout_10
-  ui_core.set_id qmlContext "visualization" item_AudioVisualization_11
-  item_Label_12 = ui_core.child "Label" qmlContext item_ColumnLayout_10
-  item_RowLayout_13 = ui_core.child "RowLayout" qmlContext item_ColumnLayout_10
-  item_ColumnLayout_14 = ui_core.child "ColumnLayout" qmlContext item_RowLayout_13
-  item_Label_15 = ui_core.child "Label" qmlContext item_ColumnLayout_14
-  item_Label_16 = ui_core.child "Label" qmlContext item_ColumnLayout_14
-  item_Button_17 = ui_core.child "Button" qmlContext item_RowLayout_13
-  item_Button_18 = ui_core.child "Button" qmlContext item_RowLayout_13
-  _q_t1 = ui_js.raw_ref (ui_core.id_of qmlContext "mode")
-  if _q_t1 < 0
-    ui_core.alias item_SqliteSettings_7 "mode" (ui_core.peek_ref item_SqliteSettings_7 "mode") "currentIndex"
-  else
-    ui_core.alias item_SqliteSettings_7 "mode" _q_t1 "currentIndex"
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_Visualizer_0 "settingsFile" (ui_js.str "")
-  ui_core.bind item_Visualizer_0 "modeIds" (fn () -> ui_js.Val = bind_modeIds_1 qmlContext item_Visualizer_0)
-  ui_core.bind item_Visualizer_0 "modeDescriptions" (fn () -> ui_js.Val = bind_modeDescriptions_2 qmlContext item_Visualizer_0)
-  ui_core.set_value item_Visualizer_0 "palette" (ui_js.ref item_KogPalette_1)
-  ui_core.bind item_Visualizer_0 "title" (fn () -> ui_js.Val = bind_title_3 qmlContext item_Visualizer_0)
-  ui_items.mark_explicit_w item_Visualizer_0
-  ui_core.set_value item_Visualizer_0 "width" (ui_js.num 760.0)
-  ui_items.mark_explicit_h item_Visualizer_0
-  ui_core.set_value item_Visualizer_0 "height" (ui_js.num 480.0)
-  ui_core.set_value item_Visualizer_0 "minimumWidth" (ui_js.num 440.0)
-  ui_core.set_value item_Visualizer_0 "minimumHeight" (ui_js.num 300.0)
-  ui_core.set_value item_Visualizer_0 "color" (ui_js.str "#10191f")
-  ui_core.set_value item_Visualizer_0 "header" (ui_js.ref item_ToolBar_2)
-  ui_core.bind_sub item_RowLayout_3 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_4 qmlContext item_RowLayout_3)
-  ui_core.set_sub item_RowLayout_3 "anchors" "leftMargin" (ui_js.num 12.0)
-  ui_core.set_sub item_RowLayout_3 "anchors" "rightMargin" (ui_js.num 12.0)
-  ui_core.bind item_Label_4 "text" (fn () -> ui_js.Val = bind_text_5 qmlContext item_Label_4)
-  ui_core.set_sub item_Label_4 "font" "bold" (ui_js.bool true)
-  _q_t2 = ui_core.attached item_Label_4 "Layout"
-  ui_core.set_value _q_t2 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Label_4 "elide" (fn () -> ui_js.Val = bind_elide_6 qmlContext item_Label_4)
-  ui_core.set_value item_MacComboBox_5 "objectName" (ui_js.str "visualizerMode")
-  ui_core.bind item_MacComboBox_5 "model" (fn () -> ui_js.Val = bind_model_7 qmlContext item_MacComboBox_5)
-  _q_t3 = ui_core.attached item_MacComboBox_5 "Layout"
-  ui_core.bind _q_t3 "preferredWidth" (fn () -> ui_js.Val = bind_preferredWidth_8 qmlContext item_MacComboBox_5)
-  ui_core.on item_MacComboBox_5 "currentIndexChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_currentIndexChanged_9 qmlContext item_MacComboBox_5 arguments)
-  ui_core.bind item_ToolButton_6 "text" (fn () -> ui_js.Val = bind_text_10 qmlContext item_ToolButton_6)
-  ui_core.set_sub item_ToolButton_6 "icon" "name" (ui_js.str "view-fullscreen")
-  ui_core.on item_ToolButton_6 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_11 qmlContext item_ToolButton_6 arguments)
-  ui_core.bind item_SqliteSettings_7 "app" (fn () -> ui_js.Val = bind_app_12 qmlContext item_SqliteSettings_7)
-  ui_core.set_value item_SqliteSettings_7 "category" (ui_js.str "Visualizer")
-  ui_core.bind item_SqliteSettings_7 "fileName" (fn () -> ui_js.Val = bind_fileName_13 qmlContext item_SqliteSettings_7)
-  ui_core.bind item_SqliteSettings_7 "values" (fn () -> ui_js.Val = bind_values_14 qmlContext item_SqliteSettings_7)
-  ui_core.set_value item_Shortcut_8 "sequence" (ui_js.str "Escape")
-  ui_core.on item_Shortcut_8 "activated" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_activated_15 qmlContext item_Shortcut_8 arguments)
-  ui_core.set_value item_Shortcut_9 "sequence" (ui_js.str "F11")
-  ui_core.on item_Shortcut_9 "activated" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_activated_16 qmlContext item_Shortcut_9 arguments)
-  ui_core.bind_sub item_ColumnLayout_10 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_17 qmlContext item_ColumnLayout_10)
-  ui_core.set_value item_ColumnLayout_10 "spacing" (ui_js.num 0.0)
-  ui_core.set_value item_AudioVisualization_11 "objectName" (ui_js.str "audioVisualization")
-  ui_core.bind item_AudioVisualization_11 "app" (fn () -> ui_js.Val = bind_app_18 qmlContext item_AudioVisualization_11)
-  ui_core.bind item_AudioVisualization_11 "active" (fn () -> ui_js.Val = bind_active_19 qmlContext item_AudioVisualization_11)
-  ui_core.bind item_AudioVisualization_11 "waveform" (fn () -> ui_js.Val = bind_waveform_20 qmlContext item_AudioVisualization_11)
-  ui_core.bind item_AudioVisualization_11 "mode" (fn () -> ui_js.Val = bind_mode_21 qmlContext item_AudioVisualization_11)
-  _q_t12 = ui_core.attached item_AudioVisualization_11 "Layout"
-  ui_core.set_value _q_t12 "fillWidth" (ui_js.bool true)
-  _q_t13 = ui_core.attached item_AudioVisualization_11 "Layout"
-  ui_core.set_value _q_t13 "fillHeight" (ui_js.bool true)
-  ui_core.bind item_Label_12 "text" (fn () -> ui_js.Val = bind_text_22 qmlContext item_Label_12)
-  ui_core.set_value item_Label_12 "color" (ui_js.str "#98afb9")
-  ui_core.set_sub item_Label_12 "font" "pixelSize" (ui_js.num 11.0)
-  ui_core.bind item_Label_12 "wrapMode" (fn () -> ui_js.Val = bind_wrapMode_23 qmlContext item_Label_12)
-  _q_t15 = ui_core.attached item_Label_12 "Layout"
-  ui_core.set_value _q_t15 "fillWidth" (ui_js.bool true)
-  _q_t16 = ui_core.attached item_Label_12 "Layout"
-  ui_core.set_value _q_t16 "leftMargin" (ui_js.num 20.0)
-  _q_t17 = ui_core.attached item_Label_12 "Layout"
-  ui_core.set_value _q_t17 "rightMargin" (ui_js.num 20.0)
-  _q_t18 = ui_core.attached item_RowLayout_13 "Layout"
-  ui_core.set_value _q_t18 "fillWidth" (ui_js.bool true)
-  _q_t19 = ui_core.attached item_RowLayout_13 "Layout"
-  ui_core.set_value _q_t19 "margins" (ui_js.num 20.0)
-  _q_t20 = ui_core.attached item_ColumnLayout_14 "Layout"
-  ui_core.set_value _q_t20 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Label_15 "text" (fn () -> ui_js.Val = bind_text_24 qmlContext item_Label_15)
-  ui_core.bind item_Label_15 "textFormat" (fn () -> ui_js.Val = bind_textFormat_25 qmlContext item_Label_15)
-  ui_core.set_value item_Label_15 "color" (ui_js.str "#e6f0f5")
-  ui_core.set_sub item_Label_15 "font" "pixelSize" (ui_js.num 18.0)
-  ui_core.bind item_Label_15 "elide" (fn () -> ui_js.Val = bind_elide_26 qmlContext item_Label_15)
-  _q_t21 = ui_core.attached item_Label_15 "Layout"
-  ui_core.set_value _q_t21 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Label_16 "text" (fn () -> ui_js.Val = bind_text_27 qmlContext item_Label_16)
-  ui_core.bind item_Label_16 "textFormat" (fn () -> ui_js.Val = bind_textFormat_28 qmlContext item_Label_16)
-  ui_core.set_value item_Label_16 "color" (ui_js.str "#98afb9")
-  ui_core.bind item_Label_16 "elide" (fn () -> ui_js.Val = bind_elide_29 qmlContext item_Label_16)
-  _q_t23 = ui_core.attached item_Label_16 "Layout"
-  ui_core.set_value _q_t23 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Button_17 "text" (fn () -> ui_js.Val = bind_text_30 qmlContext item_Button_17)
-  ui_core.on item_Button_17 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_31 qmlContext item_Button_17 arguments)
-  ui_core.bind item_Button_18 "text" (fn () -> ui_js.Val = bind_text_32 qmlContext item_Button_18)
-  ui_core.on item_Button_18 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_33 qmlContext item_Button_18 arguments)
-  ui_core.defer_bindings_end
-  item_Visualizer_0
+  ui.mount "Visualizer" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "ApplicationWindow"
+    ui.id "root"
+    ui.required "app" "var" (dataValue.undefined)
+    ui.property "settingsFile" "string" (dataValue.str "")
+    ui.readonly "modeIds" "var" (dataValue.undefined)
+    ui.readonly "modeDescriptions" "var" (dataValue.undefined)
+    ui.method "openWaveform" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "mode") "currentIndex" (dataValue.num 1.0))
+      _ = (dataValue.invoke context scopeObject locals "show" [])
+      _ = (dataValue.invoke context scopeObject locals "raise" [])
+      _ = (dataValue.invoke context scopeObject locals "requestActivate" [])
+      dataValue.undefined
+    ui.text "settingsFile" ""
+    ui.live "modeIds" fn (s:ui.Scope) -> ui.Value
+      (dataValue.arr [(dataValue.str "spectrum"), (dataValue.str "waveform"), (dataValue.str "spectrogram"), (dataValue.str "radial"), (dataValue.str "mirrored"), (dataValue.str "trails")])
+    ui.bind "modeDescriptions" fn (context:i64, scopeObject:i64) -> ui.Value
+      locals = dataValue.rootScope
+      (dataValue.arr [(dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "40 logarithmic frequency bands • bass to treble")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Oscilloscope • recent decoded PCM samples")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Spectrogram • recent time left to right, bass to treble bottom to top")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Radial spectrum • frequency bands clockwise from the top")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Mirrored spectrum • frequency bands with a reflected display")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Waveform trails • ten recent PCM traces")])])
+    ui.reference "palette" 1
+    ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
+      locals = dataValue.rootScope
+      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Kog — Visualizer")])
+    ui.explicit "width"
+    ui.num "width" 760.0
+    ui.explicit "height"
+    ui.num "height" 480.0
+    ui.num "minimumWidth" 440.0
+    ui.num "minimumHeight" 300.0
+    ui.text "color" "#10191f"
+    ui.reference "header" 2
+    ui.leaf "KogPalette"
+    ui.Widget "ToolBar"
+      ui.Widget "RowLayout"
+        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+        ui.value "leftMargin" (dataValue.num 12.0) "anchors"
+        ui.value "rightMargin" (dataValue.num 12.0) "anchors"
+        ui.Widget "Label"
+          ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Visualizations")])
+          ui.value "bold" (dataValue.bool true) "font"
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+          ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
+        ui.Widget "MacComboBox"
+          ui.id "mode"
+          ui.text "objectName" "visualizerMode"
+          ui.bind "model" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.arr [(dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Spectrum")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Oscilloscope")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Spectrogram")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Radial spectrum")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Mirrored spectrum")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Waveform trails")])])
+          ui.Attached "Layout"
+            ui.live "preferredWidth" fn (s:ui.Scope) -> ui.Value
+              mut _q_t4 = dataValue.undefined
+              if dataValue.truthy (dataValue.lt (dataValue.get (ui.lookup s "root") "width") (dataValue.num 560.0))
+                _q_t4 = (dataValue.num 160.0)
+              else
+                _q_t4 = (dataValue.num 190.0)
+              _q_t4
+          ui.on "currentIndexChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+            locals = dataValue.rootScope
+            mut _q_t5 = (dataValue.lt (dataValue.lookup context scopeObject locals "currentIndex") (dataValue.num 0.0))
+            if not (dataValue.truthy _q_t5)
+              _q_t5 = (dataValue.ge (dataValue.lookup context scopeObject locals "currentIndex") (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "modeIds") "length"))
+            if dataValue.truthy _q_t5
+              _ = (dataValue.assign context scopeObject locals "currentIndex" (dataValue.num 0.0))
+            dataValue.undefined
+        ui.Widget "ToolButton"
+          ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Full screen")])
+          ui.value "name" (dataValue.str "view-fullscreen") "icon"
+          ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+            locals = dataValue.rootScope
+            mut _q_t6 = dataValue.undefined
+            if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "root") "visibility") (dataValue.get (dataValue.lookup context scopeObject locals "Window") "FullScreen"))
+              _q_t6 = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "showNormal" [])
+            else
+              _q_t6 = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "showFullScreen" [])
+            _ = _q_t6
+            dataValue.undefined
+    ui.Content "contentItem"
+      ui.Widget "SqliteSettings"
+        ui.id "visualizerSettings"
+        ui.alias "mode" "mode" "currentIndex"
+        ui.live "app" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "app")
+        ui.text "category" "Visualizer"
+        ui.live "fileName" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "settingsFile")
+        ui.live "values" fn (s:ui.Scope) -> ui.Value
+          _q_t7 = dataValue.new_obj
+          dataValue.obj_put _q_t7 "mode" (dataValue.get (ui.lookup s "visualizerSettings") "mode")
+          (dataValue.object _q_t7)
+    ui.Widget "Shortcut"
+      ui.text "sequence" "Escape"
+      ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        mut _q_t8 = dataValue.undefined
+        if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "root") "visibility") (dataValue.get (dataValue.lookup context scopeObject locals "Window") "FullScreen"))
+          _q_t8 = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "showNormal" [])
+        else
+          _q_t8 = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "hide" [])
+        _ = _q_t8
+        dataValue.undefined
+    ui.Widget "Shortcut"
+      ui.text "sequence" "F11"
+      ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        mut _q_t9 = dataValue.undefined
+        if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "root") "visibility") (dataValue.get (dataValue.lookup context scopeObject locals "Window") "FullScreen"))
+          _q_t9 = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "showNormal" [])
+        else
+          _q_t9 = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "showFullScreen" [])
+        _ = _q_t9
+        dataValue.undefined
+    ui.Content "contentItem"
+      ui.Widget "ColumnLayout"
+        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+        ui.num "spacing" 0.0
+        ui.Widget "AudioVisualization"
+          ui.id "visualization"
+          ui.text "objectName" "audioVisualization"
+          ui.live "app" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "app")
+          ui.live "active" fn (s:ui.Scope) -> ui.Value
+            mut _q_t10 = (dataValue.get (ui.lookup s "root") "visible")
+            if dataValue.truthy _q_t10
+              _q_t10 = (dataValue.sne (dataValue.get (ui.lookup s "root") "visibility") (dataValue.get (ui.lookup s "Window") "Minimized"))
+            _q_t10
+          ui.live "waveform" fn (s:ui.Scope) -> ui.Value
+            (dataValue.seq (dataValue.get (ui.lookup s "mode") "currentIndex") (dataValue.num 1.0))
+          ui.live "mode" fn (s:ui.Scope) -> ui.Value
+            mut _q_t11 = (dataValue.get_idx (dataValue.get (ui.lookup s "root") "modeIds") (dataValue.get (ui.lookup s "mode") "currentIndex"))
+            if not (dataValue.truthy _q_t11)
+              _q_t11 = (dataValue.str "spectrum")
+            _q_t11
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+          ui.Attached "Layout"
+            ui.flag "fillHeight" true
+        ui.Widget "Label"
+          ui.live "text" fn (s:ui.Scope) -> ui.Value
+            mut _q_t14 = (dataValue.get_idx (dataValue.get (ui.lookup s "root") "modeDescriptions") (dataValue.get (ui.lookup s "mode") "currentIndex"))
+            if not (dataValue.truthy _q_t14)
+              _q_t14 = (dataValue.str "")
+            _q_t14
+          ui.text "color" "#98afb9"
+          ui.value "pixelSize" (dataValue.num 11.0) "font"
+          ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+          ui.Attached "Layout"
+            ui.num "leftMargin" 20.0
+          ui.Attached "Layout"
+            ui.num "rightMargin" 20.0
+        ui.Widget "RowLayout"
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+          ui.Attached "Layout"
+            ui.num "margins" 20.0
+          ui.Widget "ColumnLayout"
+            ui.Attached "Layout"
+              ui.flag "fillWidth" true
+            ui.Widget "Label"
+              ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "now_title")
+              ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
+              ui.text "color" "#e6f0f5"
+              ui.value "pixelSize" (dataValue.num 18.0) "font"
+              ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
+              ui.Attached "Layout"
+                ui.flag "fillWidth" true
+            ui.Widget "Label"
+              ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+                locals = dataValue.rootScope
+                mut _q_t22 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "now_artist")
+                if not (dataValue.truthy _q_t22)
+                  _q_t22 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Live audio • 40-band spectrum / PCM oscilloscope")])
+                _q_t22
+              ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
+              ui.text "color" "#98afb9"
+              ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
+              ui.Attached "Layout"
+                ui.flag "fillWidth" true
+          ui.Widget "Button"
+            ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+              locals = dataValue.rootScope
+              mut _q_t24 = dataValue.undefined
+              if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "playback_state") (dataValue.str "playing"))
+                _q_t24 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Pause")])
+              else
+                _q_t24 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Play")])
+              _q_t24
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "play_pause" []))
+          ui.Widget "Button"
+            ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+              locals = dataValue.rootScope
+              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Next")])
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "next" []))
 
 pub def register -> ()
   ui_items.init

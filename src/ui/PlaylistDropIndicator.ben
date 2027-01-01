@@ -1,108 +1,83 @@
 ## Generated from ui/PlaylistDropIndicator.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def bind_parent_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "view")
-
-pub def bind_width_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "width")
-
-pub def bind_height_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "height") (ui_qml.env_get qmlContext scopeObject locals "bottomInset"))])
-
-pub def bind_visible_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t1 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "visible")
-  if ui_js.truthy _q_t1
-    _q_t1 = (ui_js.ge (ui_qml.env_get qmlContext scopeObject locals "target") (ui_js.num 0.0))
-  mut _q_t0 = _q_t1
-  if ui_js.truthy _q_t0
-    _q_t0 = (ui_js.le (ui_qml.env_get qmlContext scopeObject locals "target") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "count"))
-  _q_t0
-
-pub def _q_fn_5 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  if ui_js.truthy (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "indicator") "visible"))
-    return (ui_js.num 0.0)
-  ui_js.obj_put locals "view" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "indicator") "view")
-  ui_js.obj_put locals "count" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "count")
-  mut _q_t2 = (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "count") (ui_js.num 0.0))
-  if ui_js.truthy _q_t2
-    _q_t2 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "itemAtIndex")
-  mut _q_t3 = ui_js.Val.Undef
-  if ui_js.truthy _q_t2
-    _q_t3 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "view") "itemAtIndex" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "indicator") "target"), (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "count") (ui_js.num 1.0))])])
+pub def Rectangle_yCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.childScope parentEnv
+  if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "indicator") "visible"))
+    return (dataValue.num 0.0)
+  dataValue.obj_put locals "view" (dataValue.get (dataValue.lookup context scopeObject locals "indicator") "view")
+  dataValue.obj_put locals "count" (dataValue.get (dataValue.lookup context scopeObject locals "view") "count")
+  mut _q_t2 = (dataValue.gt (dataValue.lookup context scopeObject locals "count") (dataValue.num 0.0))
+  if dataValue.truthy _q_t2
+    _q_t2 = (dataValue.get (dataValue.lookup context scopeObject locals "view") "itemAtIndex")
+  mut _q_t3 = dataValue.undefined
+  if dataValue.truthy _q_t2
+    _q_t3 = (dataValue.call_method (dataValue.lookup context scopeObject locals "view") "itemAtIndex" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.get (dataValue.lookup context scopeObject locals "indicator") "target"), (dataValue.sub (dataValue.lookup context scopeObject locals "count") (dataValue.num 1.0))])])
   else
-    _q_t3 = ui_js.Val.Null
-  ui_js.obj_put locals "item" _q_t3
-  mut _q_t4 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "item")
-    mut _q_t5 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.lt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "indicator") "target") (ui_qml.env_get qmlContext scopeObject locals "count"))
-      _q_t5 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "item") "y")
+    _q_t3 = dataValue.nullValue
+  dataValue.obj_put locals "item" _q_t3
+  mut _q_t4 = dataValue.undefined
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "item")
+    mut _q_t5 = dataValue.undefined
+    if dataValue.truthy (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "indicator") "target") (dataValue.lookup context scopeObject locals "count"))
+      _q_t5 = (dataValue.get (dataValue.lookup context scopeObject locals "item") "y")
     else
-      _q_t5 = (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "item") "y") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "item") "height"))
+      _q_t5 = (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "item") "y") (dataValue.get (dataValue.lookup context scopeObject locals "item") "height"))
     _q_t4 = _q_t5
   else
-    _q_t4 = (ui_js.add (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "indicator") "target") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "indicator") "rowHeight")) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "originY"))
-  ui_js.obj_put locals "edge" _q_t4
-  return (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "indicator") "height") (ui_qml.env_get qmlContext scopeObject locals "height")), (ui_js.sub (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "edge") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "contentY")) (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 2.0)))])])
-  ui_js.Val.Undef
-
-pub def bind_y_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (_q_fn_5 qmlContext scopeObject locals [])
-
-pub def bind_width_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "indicator") "width") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "indicator") "rightInset")) (ui_js.num 8.0))])
-
-pub def bind_color_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "indicator") "color")
+    _q_t4 = (dataValue.add (dataValue.mul (dataValue.get (dataValue.lookup context scopeObject locals "indicator") "target") (dataValue.get (dataValue.lookup context scopeObject locals "indicator") "rowHeight")) (dataValue.get (dataValue.lookup context scopeObject locals "view") "originY"))
+  dataValue.obj_put locals "edge" _q_t4
+  return (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "indicator") "height") (dataValue.lookup context scopeObject locals "height")), (dataValue.sub (dataValue.sub (dataValue.lookup context scopeObject locals "edge") (dataValue.get (dataValue.lookup context scopeObject locals "view") "contentY")) (dataValue.div (dataValue.lookup context scopeObject locals "height") (dataValue.num 2.0)))])])
+  dataValue.undefined
 
 pub def build_PlaylistDropIndicator buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_PlaylistDropIndicator_0 = ui_core.begin_root "PlaylistDropIndicator" "Item" buildRequest
-  ui_core.set_ctx_root qmlContext item_PlaylistDropIndicator_0
-  ui_core.set_id qmlContext "indicator" item_PlaylistDropIndicator_0
-  _ = ui_core.declare_required item_PlaylistDropIndicator_0 "view" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_required item_PlaylistDropIndicator_0 "target" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_required item_PlaylistDropIndicator_0 "color" "color" (ui_js.color 0)
-  _ = ui_core.declare item_PlaylistDropIndicator_0 "rowHeight" "real" (ui_js.num 0.0)
-  _ = ui_core.declare item_PlaylistDropIndicator_0 "rightInset" "real" (ui_js.num 0.0)
-  _ = ui_core.declare item_PlaylistDropIndicator_0 "bottomInset" "real" (ui_js.num 0.0)
-  item_Rectangle_1 = ui_core.child "Rectangle" qmlContext item_PlaylistDropIndicator_0
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_PlaylistDropIndicator_0 "rowHeight" (ui_js.num 24.0)
-  ui_core.set_value item_PlaylistDropIndicator_0 "rightInset" (ui_js.num 0.0)
-  ui_core.set_value item_PlaylistDropIndicator_0 "bottomInset" (ui_js.num 0.0)
-  ui_core.bind item_PlaylistDropIndicator_0 "parent" (fn () -> ui_js.Val = bind_parent_0 qmlContext item_PlaylistDropIndicator_0)
-  ui_items.mark_explicit_w item_PlaylistDropIndicator_0
-  ui_core.bind item_PlaylistDropIndicator_0 "width" (fn () -> ui_js.Val = bind_width_1 qmlContext item_PlaylistDropIndicator_0)
-  ui_items.mark_explicit_h item_PlaylistDropIndicator_0
-  ui_core.bind item_PlaylistDropIndicator_0 "height" (fn () -> ui_js.Val = bind_height_2 qmlContext item_PlaylistDropIndicator_0)
-  ui_core.set_value item_PlaylistDropIndicator_0 "z" (ui_js.num 50.0)
-  ui_core.set_value item_PlaylistDropIndicator_0 "clip" (ui_js.bool true)
-  ui_core.bind item_PlaylistDropIndicator_0 "visible" (fn () -> ui_js.Val = bind_visible_3 qmlContext item_PlaylistDropIndicator_0)
-  ui_core.set_value item_Rectangle_1 "objectName" (ui_js.str "insertionLine")
-  ui_core.set_value item_Rectangle_1 "x" (ui_js.num 4.0)
-  ui_core.bind item_Rectangle_1 "y" (fn () -> ui_js.Val = bind_y_4 qmlContext item_Rectangle_1)
-  ui_items.mark_explicit_w item_Rectangle_1
-  ui_core.bind item_Rectangle_1 "width" (fn () -> ui_js.Val = bind_width_6 qmlContext item_Rectangle_1)
-  ui_items.mark_explicit_h item_Rectangle_1
-  ui_core.set_value item_Rectangle_1 "height" (ui_js.num 3.0)
-  ui_core.set_value item_Rectangle_1 "radius" (ui_js.num 1.0)
-  ui_core.bind item_Rectangle_1 "color" (fn () -> ui_js.Val = bind_color_7 qmlContext item_Rectangle_1)
-  ui_core.defer_bindings_end
-  item_PlaylistDropIndicator_0
+  ui.mount "PlaylistDropIndicator" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "Item"
+    ui.id "indicator"
+    ui.required "view" "var" (dataValue.undefined)
+    ui.required "target" "int" (dataValue.num 0.0)
+    ui.required "color" "color" (dataValue.color 0)
+    ui.property "rowHeight" "real" (dataValue.num 0.0)
+    ui.property "rightInset" "real" (dataValue.num 0.0)
+    ui.property "bottomInset" "real" (dataValue.num 0.0)
+    ui.num "rowHeight" 24.0
+    ui.num "rightInset" 0.0
+    ui.num "bottomInset" 0.0
+    ui.live "parent" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "view")
+    ui.explicit "width"
+    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "view") "width")
+    ui.explicit "height"
+    ui.live "height" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), (dataValue.sub (dataValue.get (ui.lookup s "view") "height") (ui.lookup s "bottomInset"))])
+    ui.num "z" 50.0
+    ui.flag "clip" true
+    ui.live "visible" fn (s:ui.Scope) -> ui.Value
+      mut _q_t1 = (dataValue.get (ui.lookup s "view") "visible")
+      if dataValue.truthy _q_t1
+        _q_t1 = (dataValue.ge (ui.lookup s "target") (dataValue.num 0.0))
+      mut _q_t0 = _q_t1
+      if dataValue.truthy _q_t0
+        _q_t0 = (dataValue.le (ui.lookup s "target") (dataValue.get (ui.lookup s "view") "count"))
+      _q_t0
+    ui.Widget "Rectangle"
+      ui.text "objectName" "insertionLine"
+      ui.num "x" 4.0
+      ui.bind "y" fn (context:i64, scopeObject:i64) -> ui.Value
+        locals = dataValue.rootScope
+        (Rectangle_yCallback context scopeObject locals [])
+      ui.explicit "width"
+      ui.live "width" fn (s:ui.Scope) -> ui.Value
+        (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), (dataValue.sub (dataValue.sub (dataValue.get (ui.lookup s "indicator") "width") (dataValue.get (ui.lookup s "indicator") "rightInset")) (dataValue.num 8.0))])
+      ui.explicit "height"
+      ui.num "height" 3.0
+      ui.num "radius" 1.0
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "indicator") "color")
 
 pub def register -> ()
   ui_items.init

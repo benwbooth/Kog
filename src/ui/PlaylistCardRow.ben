@@ -1,1329 +1,963 @@
 ## Generated from ui/PlaylistCardRow.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def handle_value_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "column" (ui_js.arg arguments 0)
-  _ = (ui_qml.env_get qmlContext scopeObject locals "revision")
-  return (ui_qml.env_call qmlContext scopeObject locals "String" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "app") "track_value_at" [(ui_qml.env_get qmlContext scopeObject locals "rowIndex"), (ui_qml.env_get qmlContext scopeObject locals "column")])])
-  ui_js.Val.Undef
+pub def value context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "column" (dataValue.arg arguments 0)
+  _ = (dataValue.lookup context scopeObject locals "revision")
+  return (dataValue.invoke context scopeObject locals "String" [(dataValue.call_method (dataValue.lookup context scopeObject locals "app") "track_value_at" [(dataValue.lookup context scopeObject locals "rowIndex"), (dataValue.lookup context scopeObject locals "column")])])
+  dataValue.undefined
 
-pub def handle_shows_1 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "field" (ui_js.arg arguments 0)
-  mut _q_t0 = (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "field") (ui_js.str "title"))
-  if not (ui_js.truthy _q_t0)
-    mut _q_t1 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Array") "isArray" [(ui_qml.env_get qmlContext scopeObject locals "lines")])
-    if ui_js.truthy _q_t1
-      _q_t1 = (ui_js.ge (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "lines") "indexOf" [(ui_qml.env_get qmlContext scopeObject locals "field")]) (ui_js.num 0.0))
+pub def shows context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "field" (dataValue.arg arguments 0)
+  mut _q_t0 = (dataValue.seq (dataValue.lookup context scopeObject locals "field") (dataValue.str "title"))
+  if not (dataValue.truthy _q_t0)
+    mut _q_t1 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Array") "isArray" [(dataValue.lookup context scopeObject locals "lines")])
+    if dataValue.truthy _q_t1
+      _q_t1 = (dataValue.ge (dataValue.call_method (dataValue.lookup context scopeObject locals "lines") "indexOf" [(dataValue.lookup context scopeObject locals "field")]) (dataValue.num 0.0))
     _q_t0 = _q_t1
   return _q_t0
-  ui_js.Val.Undef
+  dataValue.undefined
 
-pub def handle_refreshCover_2 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "allowLookup" (ui_js.arg arguments 0)
-  ui_js.obj_put locals "path" (ui_qml.env_get qmlContext scopeObject locals "trackPath")
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "path") "length") (ui_js.num 0.0))
-    _ = (ui_qml.env_set qmlContext scopeObject locals "resolvedCoverPath" (ui_js.str ""))
-    _ = (ui_qml.env_set qmlContext scopeObject locals "resolvedCoverUrl" (ui_js.str ""))
-    _ = (ui_qml.env_set qmlContext scopeObject locals "coverKnown" (ui_js.bool true))
-    return ui_js.Val.Undef
-  mut _q_t2 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "app") "track_known_image_at")
-    _q_t2 = (ui_qml.env_call qmlContext scopeObject locals "String" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "app") "track_known_image_at" [(ui_qml.env_get qmlContext scopeObject locals "rowIndex"), (ui_js.bool false)])])
+pub def refreshCover context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "allowLookup" (dataValue.arg arguments 0)
+  dataValue.obj_put locals "path" (dataValue.lookup context scopeObject locals "trackPath")
+  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "path") "length") (dataValue.num 0.0))
+    _ = (dataValue.assign context scopeObject locals "resolvedCoverPath" (dataValue.str ""))
+    _ = (dataValue.assign context scopeObject locals "resolvedCoverUrl" (dataValue.str ""))
+    _ = (dataValue.assign context scopeObject locals "coverKnown" (dataValue.bool true))
+    return dataValue.undefined
+  mut _q_t2 = dataValue.undefined
+  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "app") "track_known_image_at")
+    _q_t2 = (dataValue.invoke context scopeObject locals "String" [(dataValue.call_method (dataValue.lookup context scopeObject locals "app") "track_known_image_at" [(dataValue.lookup context scopeObject locals "rowIndex"), (dataValue.bool false)])])
   else
-    _q_t2 = (ui_js.str "?")
-  ui_js.obj_put locals "known" _q_t2
-  if ui_js.truthy (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "known") (ui_js.str "?"))
-    _ = (ui_qml.env_set qmlContext scopeObject locals "resolvedCoverPath" (ui_qml.env_get qmlContext scopeObject locals "path"))
-    _ = (ui_qml.env_set qmlContext scopeObject locals "resolvedCoverUrl" (ui_qml.env_get qmlContext scopeObject locals "known"))
-    _ = (ui_qml.env_set qmlContext scopeObject locals "coverKnown" (ui_js.bool true))
-    return ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "allowLookup")
-    ui_js.obj_put locals "url" (ui_qml.env_call qmlContext scopeObject locals "String" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "app") "track_cover_at" [(ui_qml.env_get qmlContext scopeObject locals "rowIndex")])])
-    if ui_js.truthy (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "url") "length") (ui_js.num 0.0))
-      _ = (ui_qml.env_set qmlContext scopeObject locals "resolvedCoverPath" (ui_qml.env_get qmlContext scopeObject locals "path"))
-      _ = (ui_qml.env_set qmlContext scopeObject locals "resolvedCoverUrl" (ui_qml.env_get qmlContext scopeObject locals "url"))
-      _ = (ui_qml.env_set qmlContext scopeObject locals "coverKnown" (ui_js.bool true))
-      return ui_js.Val.Undef
-  _ = (ui_qml.env_set qmlContext scopeObject locals "resolvedCoverPath" (ui_qml.env_get qmlContext scopeObject locals "path"))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "resolvedCoverUrl" (ui_js.str ""))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "coverKnown" (ui_js.bool false))
-  ui_js.Val.Undef
+    _q_t2 = (dataValue.str "?")
+  dataValue.obj_put locals "known" _q_t2
+  if dataValue.truthy (dataValue.sne (dataValue.lookup context scopeObject locals "known") (dataValue.str "?"))
+    _ = (dataValue.assign context scopeObject locals "resolvedCoverPath" (dataValue.lookup context scopeObject locals "path"))
+    _ = (dataValue.assign context scopeObject locals "resolvedCoverUrl" (dataValue.lookup context scopeObject locals "known"))
+    _ = (dataValue.assign context scopeObject locals "coverKnown" (dataValue.bool true))
+    return dataValue.undefined
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "allowLookup")
+    dataValue.obj_put locals "url" (dataValue.invoke context scopeObject locals "String" [(dataValue.call_method (dataValue.lookup context scopeObject locals "app") "track_cover_at" [(dataValue.lookup context scopeObject locals "rowIndex")])])
+    if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "url") "length") (dataValue.num 0.0))
+      _ = (dataValue.assign context scopeObject locals "resolvedCoverPath" (dataValue.lookup context scopeObject locals "path"))
+      _ = (dataValue.assign context scopeObject locals "resolvedCoverUrl" (dataValue.lookup context scopeObject locals "url"))
+      _ = (dataValue.assign context scopeObject locals "coverKnown" (dataValue.bool true))
+      return dataValue.undefined
+  _ = (dataValue.assign context scopeObject locals "resolvedCoverPath" (dataValue.lookup context scopeObject locals "path"))
+  _ = (dataValue.assign context scopeObject locals "resolvedCoverUrl" (dataValue.str ""))
+  _ = (dataValue.assign context scopeObject locals "coverKnown" (dataValue.bool false))
+  dataValue.undefined
 
-pub def handle_lineTip_3 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "x" (ui_js.arg arguments 0)
-  ui_js.obj_put locals "y" (ui_js.arg arguments 1)
-  if ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "x") (ui_js.num 0.0))
-    return (ui_js.str "")
-  for _q_t3 in ui_js.for_of_values (ui_js.arr [(ui_qml.env_get qmlContext scopeObject locals "titleLabel"), (ui_qml.env_get qmlContext scopeObject locals "artistLabel"), (ui_qml.env_get qmlContext scopeObject locals "detailLabel"), (ui_qml.env_get qmlContext scopeObject locals "pathLabel")])
-    ui_js.obj_put locals "line" _q_t3
-    if ui_js.truthy (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "line") "visible"))
+pub def lineTip context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "x" (dataValue.arg arguments 0)
+  dataValue.obj_put locals "y" (dataValue.arg arguments 1)
+  if dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "x") (dataValue.num 0.0))
+    return (dataValue.str "")
+  for _q_t3 in dataValue.for_of_values (dataValue.arr [(dataValue.lookup context scopeObject locals "titleLabel"), (dataValue.lookup context scopeObject locals "artistLabel"), (dataValue.lookup context scopeObject locals "detailLabel"), (dataValue.lookup context scopeObject locals "pathLabel")])
+    dataValue.obj_put locals "line" _q_t3
+    if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "line") "visible"))
       continue
-    ui_js.obj_put locals "point" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "line") "mapFromItem" [(ui_qml.env_get qmlContext scopeObject locals "root"), (ui_qml.env_get qmlContext scopeObject locals "x"), (ui_qml.env_get qmlContext scopeObject locals "y")])
-    mut _q_t6 = (ui_js.ge (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "point") "x") (ui_js.num 0.0))
-    if ui_js.truthy _q_t6
-      _q_t6 = (ui_js.lt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "point") "x") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "line") "width"))
+    dataValue.obj_put locals "point" (dataValue.call_method (dataValue.lookup context scopeObject locals "line") "mapFromItem" [(dataValue.lookup context scopeObject locals "root"), (dataValue.lookup context scopeObject locals "x"), (dataValue.lookup context scopeObject locals "y")])
+    mut _q_t6 = (dataValue.ge (dataValue.get (dataValue.lookup context scopeObject locals "point") "x") (dataValue.num 0.0))
+    if dataValue.truthy _q_t6
+      _q_t6 = (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "point") "x") (dataValue.get (dataValue.lookup context scopeObject locals "line") "width"))
     mut _q_t5 = _q_t6
-    if ui_js.truthy _q_t5
-      _q_t5 = (ui_js.ge (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "point") "y") (ui_js.num 0.0))
+    if dataValue.truthy _q_t5
+      _q_t5 = (dataValue.ge (dataValue.get (dataValue.lookup context scopeObject locals "point") "y") (dataValue.num 0.0))
     mut _q_t4 = _q_t5
-    if ui_js.truthy _q_t4
-      _q_t4 = (ui_js.lt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "point") "y") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "line") "height"))
-    if ui_js.truthy _q_t4
-      mut _q_t7 = ui_js.Val.Undef
-      if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "line") "elided")
-        _q_t7 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "line") "sourceText")
+    if dataValue.truthy _q_t4
+      _q_t4 = (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "point") "y") (dataValue.get (dataValue.lookup context scopeObject locals "line") "height"))
+    if dataValue.truthy _q_t4
+      mut _q_t7 = dataValue.undefined
+      if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "line") "elided")
+        _q_t7 = (dataValue.get (dataValue.lookup context scopeObject locals "line") "sourceText")
       else
-        _q_t7 = (ui_js.str "")
+        _q_t7 = (dataValue.str "")
       return _q_t7
-  return (ui_js.str "")
-  ui_js.Val.Undef
+  return (dataValue.str "")
+  dataValue.undefined
 
-pub def bind_app_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app")
+pub def buildWaveformMeter_sourceComponent buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view1
 
-pub def bind_highlighted_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "selected")
+def view1 -> ui.Entry
+  ui.Widget "WaveformMeter"
+    ui.live "app" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "app")
+    ui.live "highlighted" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "selected")
+    ui.live "highlightColor" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "theme") "highlightedText")
+    ui.live "dark" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "darkRows")
 
-pub def bind_highlightColor_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "theme") "highlightedText")
-
-pub def bind_dark_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "darkRows")
-
-pub def _q_comp_4 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_WaveformMeter_11 = ui_core.create "WaveformMeter" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_WaveformMeter_11
-  ui_core.defer_bindings_begin
-  ui_core.bind item_WaveformMeter_11 "app" (fn () -> ui_js.Val = bind_app_5 qmlContext item_WaveformMeter_11)
-  ui_core.bind item_WaveformMeter_11 "highlighted" (fn () -> ui_js.Val = bind_highlighted_6 qmlContext item_WaveformMeter_11)
-  ui_core.bind item_WaveformMeter_11 "highlightColor" (fn () -> ui_js.Val = bind_highlightColor_7 qmlContext item_WaveformMeter_11)
-  ui_core.bind item_WaveformMeter_11 "dark" (fn () -> ui_js.Val = bind_dark_8 qmlContext item_WaveformMeter_11)
-  ui_core.defer_bindings_end
-  item_WaveformMeter_11
-
-pub def handle_albumHit_9 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "x" (ui_js.arg arguments 0)
-  ui_js.obj_put locals "y" (ui_js.arg arguments 1)
-  mut _q_t8 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "shows" [(ui_js.str "album")])
-    _q_t8 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "value" [(ui_js.str "album")])
+pub def albumHit context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "x" (dataValue.arg arguments 0)
+  dataValue.obj_put locals "y" (dataValue.arg arguments 1)
+  mut _q_t8 = dataValue.undefined
+  if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "shows" [(dataValue.str "album")])
+    _q_t8 = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "value" [(dataValue.str "album")])
   else
-    _q_t8 = (ui_js.str "")
-  ui_js.obj_put locals "album" _q_t8
-  ui_js.obj_put locals "m" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "albumMetrics")
-  mut _q_t12 = (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "album") "length") (ui_js.num 0.0))
-  if not (ui_js.truthy _q_t12)
-    _q_t12 = (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "m"))
+    _q_t8 = (dataValue.str "")
+  dataValue.obj_put locals "album" _q_t8
+  dataValue.obj_put locals "m" (dataValue.get (dataValue.lookup context scopeObject locals "root") "albumMetrics")
+  mut _q_t12 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "album") "length") (dataValue.num 0.0))
+  if not (dataValue.truthy _q_t12)
+    _q_t12 = (dataValue.lnot (dataValue.lookup context scopeObject locals "m"))
   mut _q_t11 = _q_t12
-  if not (ui_js.truthy _q_t11)
-    _q_t11 = (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "detailLabel") "visible"))
+  if not (dataValue.truthy _q_t11)
+    _q_t11 = (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "detailLabel") "visible"))
   mut _q_t10 = _q_t11
-  if not (ui_js.truthy _q_t10)
-    _q_t10 = (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "ApplicationWindow") "window"))
+  if not (dataValue.truthy _q_t10)
+    _q_t10 = (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "ApplicationWindow") "window"))
   mut _q_t9 = _q_t10
-  if not (ui_js.truthy _q_t9)
-    _q_t9 = (ui_js.lnot (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "ApplicationWindow") "window") "openLibraryAlbum"))
-  if ui_js.truthy _q_t9
-    return (ui_js.bool false)
-  ui_js.obj_put locals "point" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "detailLabel") "mapFromItem" [(ui_qml.env_get qmlContext scopeObject locals "root"), (ui_qml.env_get qmlContext scopeObject locals "x"), (ui_qml.env_get qmlContext scopeObject locals "y")])
-  mut _q_t15 = (ui_js.lt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "point") "x") (ui_js.num 0.0))
-  if not (ui_js.truthy _q_t15)
-    _q_t15 = (ui_js.lt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "point") "y") (ui_js.num 0.0))
+  if not (dataValue.truthy _q_t9)
+    _q_t9 = (dataValue.lnot (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "ApplicationWindow") "window") "openLibraryAlbum"))
+  if dataValue.truthy _q_t9
+    return (dataValue.bool false)
+  dataValue.obj_put locals "point" (dataValue.call_method (dataValue.lookup context scopeObject locals "detailLabel") "mapFromItem" [(dataValue.lookup context scopeObject locals "root"), (dataValue.lookup context scopeObject locals "x"), (dataValue.lookup context scopeObject locals "y")])
+  mut _q_t15 = (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "point") "x") (dataValue.num 0.0))
+  if not (dataValue.truthy _q_t15)
+    _q_t15 = (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "point") "y") (dataValue.num 0.0))
   mut _q_t14 = _q_t15
-  if not (ui_js.truthy _q_t14)
-    _q_t14 = (ui_js.ge (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "point") "x") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "detailLabel") "width"))
+  if not (dataValue.truthy _q_t14)
+    _q_t14 = (dataValue.ge (dataValue.get (dataValue.lookup context scopeObject locals "point") "x") (dataValue.get (dataValue.lookup context scopeObject locals "detailLabel") "width"))
   mut _q_t13 = _q_t14
-  if not (ui_js.truthy _q_t13)
-    _q_t13 = (ui_js.ge (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "point") "y") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "detailLabel") "height"))
-  if ui_js.truthy _q_t13
-    return (ui_js.bool false)
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "m") "text" (ui_qml.env_get qmlContext scopeObject locals "album"))
-  ui_js.obj_put locals "lineHeight" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "m") "height")
-  if ui_js.truthy (ui_js.ge (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "m") "advanceWidth") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "detailLabel") "width"))
-    return (ui_js.lt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "point") "y") (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "lineHeight") (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "ceil" [(ui_js.div (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "m") "advanceWidth") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "detailLabel") "width"))])))
-  mut _q_t16 = (ui_js.lt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "point") "y") (ui_qml.env_get qmlContext scopeObject locals "lineHeight"))
-  if ui_js.truthy _q_t16
-    _q_t16 = (ui_js.lt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "point") "x") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "m") "advanceWidth"))
+  if not (dataValue.truthy _q_t13)
+    _q_t13 = (dataValue.ge (dataValue.get (dataValue.lookup context scopeObject locals "point") "y") (dataValue.get (dataValue.lookup context scopeObject locals "detailLabel") "height"))
+  if dataValue.truthy _q_t13
+    return (dataValue.bool false)
+  _ = (dataValue.set (dataValue.lookup context scopeObject locals "m") "text" (dataValue.lookup context scopeObject locals "album"))
+  dataValue.obj_put locals "lineHeight" (dataValue.get (dataValue.lookup context scopeObject locals "m") "height")
+  if dataValue.truthy (dataValue.ge (dataValue.get (dataValue.lookup context scopeObject locals "m") "advanceWidth") (dataValue.get (dataValue.lookup context scopeObject locals "detailLabel") "width"))
+    return (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "point") "y") (dataValue.mul (dataValue.lookup context scopeObject locals "lineHeight") (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "ceil" [(dataValue.div (dataValue.get (dataValue.lookup context scopeObject locals "m") "advanceWidth") (dataValue.get (dataValue.lookup context scopeObject locals "detailLabel") "width"))])))
+  mut _q_t16 = (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "point") "y") (dataValue.lookup context scopeObject locals "lineHeight"))
+  if dataValue.truthy _q_t16
+    _q_t16 = (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "point") "x") (dataValue.get (dataValue.lookup context scopeObject locals "m") "advanceWidth"))
   return _q_t16
-  ui_js.Val.Undef
+  dataValue.undefined
 
-pub def handle_starHit_10 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "x" (ui_js.arg arguments 0)
-  mut _q_t17 = (ui_js.ge (ui_qml.env_get qmlContext scopeObject locals "x") (ui_js.sub (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "trailing") "x") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "star") "x")) (ui_js.num 6.0)))
-  if ui_js.truthy _q_t17
-    _q_t17 = (ui_js.le (ui_qml.env_get qmlContext scopeObject locals "x") (ui_js.add (ui_js.add (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "trailing") "x") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "star") "x")) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "star") "width")) (ui_js.num 6.0)))
+pub def starHit context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "x" (dataValue.arg arguments 0)
+  mut _q_t17 = (dataValue.ge (dataValue.lookup context scopeObject locals "x") (dataValue.sub (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "trailing") "x") (dataValue.get (dataValue.lookup context scopeObject locals "star") "x")) (dataValue.num 6.0)))
+  if dataValue.truthy _q_t17
+    _q_t17 = (dataValue.le (dataValue.lookup context scopeObject locals "x") (dataValue.add (dataValue.add (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "trailing") "x") (dataValue.get (dataValue.lookup context scopeObject locals "star") "x")) (dataValue.get (dataValue.lookup context scopeObject locals "star") "width")) (dataValue.num 6.0)))
   return _q_t17
-  ui_js.Val.Undef
+  dataValue.undefined
 
-pub def handle_meterHit_11 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "x" (ui_js.arg arguments 0)
-  ui_js.obj_put locals "y" (ui_js.arg arguments 1)
-  if ui_js.truthy (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "isPlaying"))
-    return (ui_js.bool false)
-  ui_js.obj_put locals "point" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "playingMark") "mapFromItem" [(ui_qml.env_get qmlContext scopeObject locals "root"), (ui_qml.env_get qmlContext scopeObject locals "x"), (ui_qml.env_get qmlContext scopeObject locals "y")])
-  mut _q_t20 = (ui_js.ge (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "point") "x") (ui_js.neg (ui_js.num 4.0)))
-  if ui_js.truthy _q_t20
-    _q_t20 = (ui_js.lt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "point") "x") (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "playingMark") "width") (ui_js.num 4.0)))
+pub def meterHit context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "x" (dataValue.arg arguments 0)
+  dataValue.obj_put locals "y" (dataValue.arg arguments 1)
+  if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "root") "isPlaying"))
+    return (dataValue.bool false)
+  dataValue.obj_put locals "point" (dataValue.call_method (dataValue.lookup context scopeObject locals "playingMark") "mapFromItem" [(dataValue.lookup context scopeObject locals "root"), (dataValue.lookup context scopeObject locals "x"), (dataValue.lookup context scopeObject locals "y")])
+  mut _q_t20 = (dataValue.ge (dataValue.get (dataValue.lookup context scopeObject locals "point") "x") (dataValue.neg (dataValue.num 4.0)))
+  if dataValue.truthy _q_t20
+    _q_t20 = (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "point") "x") (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "playingMark") "width") (dataValue.num 4.0)))
   mut _q_t19 = _q_t20
-  if ui_js.truthy _q_t19
-    _q_t19 = (ui_js.ge (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "point") "y") (ui_js.neg (ui_js.num 4.0)))
+  if dataValue.truthy _q_t19
+    _q_t19 = (dataValue.ge (dataValue.get (dataValue.lookup context scopeObject locals "point") "y") (dataValue.neg (dataValue.num 4.0)))
   mut _q_t18 = _q_t19
-  if ui_js.truthy _q_t18
-    _q_t18 = (ui_js.lt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "point") "y") (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "playingMark") "height") (ui_js.num 4.0)))
+  if dataValue.truthy _q_t18
+    _q_t18 = (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "point") "y") (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "playingMark") "height") (dataValue.num 4.0)))
   return _q_t18
-  ui_js.Val.Undef
+  dataValue.undefined
 
-pub def bind_revision_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "app") "playlist_revision")
-
-pub def _q_fn_14 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  _ = (ui_qml.env_get qmlContext scopeObject locals "revision")
-  if ui_js.truthy (ui_js.ge (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "app") "current_index") (ui_js.num 0.0))
-    return (ui_js.seq (ui_qml.env_call qmlContext scopeObject locals "Number" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "app") "track_number_at" [(ui_qml.env_get qmlContext scopeObject locals "rowIndex")])]) (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "app") "current_index") (ui_js.num 1.0)))
-  mut _q_t21 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "app") "current_file")
-  if not (ui_js.truthy _q_t21)
-    _q_t21 = (ui_js.str "")
-  ui_js.obj_put locals "playing" (ui_qml.env_call qmlContext scopeObject locals "String" [_q_t21])
-  mut _q_t23 = (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "playing") "length") (ui_js.num 0.0))
-  if ui_js.truthy _q_t23
-    _q_t23 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "app") "playback_state") (ui_js.str "stopped"))
+pub def root_isCurrentTrackCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.childScope parentEnv
+  _ = (dataValue.lookup context scopeObject locals "revision")
+  if dataValue.truthy (dataValue.ge (dataValue.get (dataValue.lookup context scopeObject locals "app") "current_index") (dataValue.num 0.0))
+    return (dataValue.seq (dataValue.invoke context scopeObject locals "Number" [(dataValue.call_method (dataValue.lookup context scopeObject locals "app") "track_number_at" [(dataValue.lookup context scopeObject locals "rowIndex")])]) (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "app") "current_index") (dataValue.num 1.0)))
+  mut _q_t21 = (dataValue.get (dataValue.lookup context scopeObject locals "app") "current_file")
+  if not (dataValue.truthy _q_t21)
+    _q_t21 = (dataValue.str "")
+  dataValue.obj_put locals "playing" (dataValue.invoke context scopeObject locals "String" [_q_t21])
+  mut _q_t23 = (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "playing") "length") (dataValue.num 0.0))
+  if dataValue.truthy _q_t23
+    _q_t23 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "app") "playback_state") (dataValue.str "stopped"))
   mut _q_t22 = _q_t23
-  if ui_js.truthy _q_t22
-    _q_t22 = (ui_js.seq (ui_qml.env_call qmlContext scopeObject locals "value" [(ui_js.str "source")]) (ui_qml.env_get qmlContext scopeObject locals "playing"))
+  if dataValue.truthy _q_t22
+    _q_t22 = (dataValue.seq (dataValue.invoke context scopeObject locals "value" [(dataValue.str "source")]) (dataValue.lookup context scopeObject locals "playing"))
   return _q_t22
-  ui_js.Val.Undef
+  dataValue.undefined
 
-pub def bind_isCurrentTrack_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (_q_fn_14 qmlContext scopeObject locals [])
+pub def root_isMissingCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.childScope parentEnv
+  _ = (dataValue.lookup context scopeObject locals "revision")
+  return (dataValue.call_method (dataValue.lookup context scopeObject locals "app") "track_missing_at" [(dataValue.lookup context scopeObject locals "rowIndex")])
+  dataValue.undefined
 
-pub def bind_isPlaying_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t24 = (ui_qml.env_get qmlContext scopeObject locals "isCurrentTrack")
-  if ui_js.truthy _q_t24
-    _q_t24 = (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "app") "playback_state") (ui_js.str "playing"))
-  _q_t24
-
-pub def bind_isActiveTrack_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t25 = (ui_qml.env_get qmlContext scopeObject locals "isCurrentTrack")
-  if ui_js.truthy _q_t25
-    _q_t25 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "app") "playback_state") (ui_js.str "stopped"))
-  _q_t25
-
-pub def _q_fn_18 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  _ = (ui_qml.env_get qmlContext scopeObject locals "revision")
-  return (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "app") "track_missing_at" [(ui_qml.env_get qmlContext scopeObject locals "rowIndex")])
-  ui_js.Val.Undef
-
-pub def bind_isMissing_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (_q_fn_18 qmlContext scopeObject locals [])
-
-pub def bind_darkRows_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lt (ui_js.add (ui_js.add (ui_js.mul (ui_js.num 0.2126) (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "theme") "base") "r")) (ui_js.mul (ui_js.num 0.7152) (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "theme") "base") "g"))) (ui_js.mul (ui_js.num 0.0722) (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "theme") "base") "b"))) (ui_js.num 0.5))
-
-pub def bind_mutedText_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.add (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "theme") "base") "r") (ui_js.mul (ui_js.sub (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "theme") "text") "r") (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "theme") "base") "r")) (ui_js.num 0.66))), (ui_js.add (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "theme") "base") "g") (ui_js.mul (ui_js.sub (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "theme") "text") "g") (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "theme") "base") "g")) (ui_js.num 0.66))), (ui_js.add (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "theme") "base") "b") (ui_js.mul (ui_js.sub (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "theme") "text") "b") (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "theme") "base") "b")) (ui_js.num 0.66))), (ui_js.num 1.0)])
-
-pub def bind_textColor_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t26 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "selected")
-    _q_t26 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "theme") "highlightedText")
+pub def root_formatTextCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.childScope parentEnv
+  dataValue.obj_put locals "codec" (dataValue.invoke context scopeObject locals "value" [(dataValue.str "codec")])
+  if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "codec") "length") (dataValue.num 0.0))
+    return (dataValue.lookup context scopeObject locals "codec")
+  dataValue.obj_put locals "name" (dataValue.call_method (dataValue.lookup context scopeObject locals "trackPath") "slice" [(dataValue.add (dataValue.call_method (dataValue.lookup context scopeObject locals "trackPath") "lastIndexOf" [(dataValue.str "/")]) (dataValue.num 1.0))])
+  dataValue.obj_put locals "dot" (dataValue.call_method (dataValue.lookup context scopeObject locals "name") "lastIndexOf" [(dataValue.str ".")])
+  mut _q_t29 = dataValue.undefined
+  if dataValue.truthy (dataValue.gt (dataValue.lookup context scopeObject locals "dot") (dataValue.num 0.0))
+    _q_t29 = (dataValue.call_method (dataValue.call_method (dataValue.lookup context scopeObject locals "name") "slice" [(dataValue.add (dataValue.lookup context scopeObject locals "dot") (dataValue.num 1.0))]) "toUpperCase" [])
   else
-    mut _q_t27 = ui_js.Val.Undef
-    if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "isMissing")
-      _q_t27 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "theme") "placeholderText")
-    else
-      _q_t27 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "theme") "text")
-    _q_t26 = _q_t27
-  _q_t26
-
-pub def bind_quietColor_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t28 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "selected")
-    _q_t28 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "theme") "highlightedText") "r"), (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "theme") "highlightedText") "g"), (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "theme") "highlightedText") "b"), (ui_js.num 0.78)])
-  else
-    _q_t28 = (ui_qml.env_get qmlContext scopeObject locals "mutedText")
-  _q_t28
-
-pub def bind_trackPath_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "value" [(ui_js.str "path")])
-
-pub def bind_lines_24 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.arr [(ui_js.str "title"), (ui_js.str "artist"), (ui_js.str "album"), (ui_js.str "format"), (ui_js.str "length"), (ui_js.str "path")])
-
-pub def _q_fn_26 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.obj_put locals "codec" (ui_qml.env_call qmlContext scopeObject locals "value" [(ui_js.str "codec")])
-  if ui_js.truthy (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "codec") "length") (ui_js.num 0.0))
-    return (ui_qml.env_get qmlContext scopeObject locals "codec")
-  ui_js.obj_put locals "name" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "trackPath") "slice" [(ui_js.add (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "trackPath") "lastIndexOf" [(ui_js.str "/")]) (ui_js.num 1.0))])
-  ui_js.obj_put locals "dot" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "name") "lastIndexOf" [(ui_js.str ".")])
-  mut _q_t29 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "dot") (ui_js.num 0.0))
-    _q_t29 = (ui_js.call_method (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "name") "slice" [(ui_js.add (ui_qml.env_get qmlContext scopeObject locals "dot") (ui_js.num 1.0))]) "toUpperCase" [])
-  else
-    _q_t29 = (ui_js.str "")
+    _q_t29 = (dataValue.str "")
   return _q_t29
-  ui_js.Val.Undef
+  dataValue.undefined
 
-pub def bind_formatText_25 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (_q_fn_26 qmlContext scopeObject locals [])
-
-pub def _q_fn_29 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.obj_put locals "part" (ui_js.arg arguments 0)
-  (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "part") "length") (ui_js.num 0.0))
-
-pub def _q_fn_30 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.obj_put locals "part" (ui_js.arg arguments 0)
-  (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "part") "length") (ui_js.num 0.0))
-
-pub def _q_fn_28 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  _ = (ui_qml.env_get qmlContext scopeObject locals "revision")
-  ui_js.obj_put locals "artist" (ui_qml.env_call qmlContext scopeObject locals "value" [(ui_js.str "artist")])
-  ui_js.obj_put locals "albumArtist" (ui_qml.env_call qmlContext scopeObject locals "value" [(ui_js.str "albumartist")])
-  ui_js.obj_put locals "people" (ui_js.arr [])
-  if ui_js.truthy (ui_qml.env_call qmlContext scopeObject locals "shows" [(ui_js.str "artist")])
-    mut _q_t30 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "artist") "length") (ui_js.num 0.0))
-      _q_t30 = (ui_qml.env_get qmlContext scopeObject locals "artist")
+pub def root_lineTextsCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.childScope parentEnv
+  _ = (dataValue.lookup context scopeObject locals "revision")
+  dataValue.obj_put locals "artist" (dataValue.invoke context scopeObject locals "value" [(dataValue.str "artist")])
+  dataValue.obj_put locals "albumArtist" (dataValue.invoke context scopeObject locals "value" [(dataValue.str "albumartist")])
+  dataValue.obj_put locals "people" (dataValue.arr [])
+  if dataValue.truthy (dataValue.invoke context scopeObject locals "shows" [(dataValue.str "artist")])
+    mut _q_t30 = dataValue.undefined
+    if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "artist") "length") (dataValue.num 0.0))
+      _q_t30 = (dataValue.lookup context scopeObject locals "artist")
     else
-      _q_t30 = (ui_qml.env_get qmlContext scopeObject locals "albumArtist")
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "people") "push" [_q_t30])
-  mut _q_t32 = (ui_qml.env_call qmlContext scopeObject locals "shows" [(ui_js.str "albumartist")])
-  if ui_js.truthy _q_t32
-    _q_t32 = (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "albumArtist") "length") (ui_js.num 0.0))
+      _q_t30 = (dataValue.lookup context scopeObject locals "albumArtist")
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "people") "push" [_q_t30])
+  mut _q_t32 = (dataValue.invoke context scopeObject locals "shows" [(dataValue.str "albumartist")])
+  if dataValue.truthy _q_t32
+    _q_t32 = (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "albumArtist") "length") (dataValue.num 0.0))
   mut _q_t31 = _q_t32
-  if ui_js.truthy _q_t31
-    _q_t31 = (ui_js.lt (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "people") "indexOf" [(ui_qml.env_get qmlContext scopeObject locals "albumArtist")]) (ui_js.num 0.0))
-  if ui_js.truthy _q_t31
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "people") "push" [(ui_qml.env_get qmlContext scopeObject locals "albumArtist")])
-  ui_js.obj_put locals "track" (ui_qml.env_call qmlContext scopeObject locals "value" [(ui_js.str "track")])
-  mut _q_t33 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_call qmlContext scopeObject locals "shows" [(ui_js.str "album")])
-    _q_t33 = (ui_qml.env_call qmlContext scopeObject locals "value" [(ui_js.str "album")])
+  if dataValue.truthy _q_t31
+    _q_t31 = (dataValue.lt (dataValue.call_method (dataValue.lookup context scopeObject locals "people") "indexOf" [(dataValue.lookup context scopeObject locals "albumArtist")]) (dataValue.num 0.0))
+  if dataValue.truthy _q_t31
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "people") "push" [(dataValue.lookup context scopeObject locals "albumArtist")])
+  dataValue.obj_put locals "track" (dataValue.invoke context scopeObject locals "value" [(dataValue.str "track")])
+  mut _q_t33 = dataValue.undefined
+  if dataValue.truthy (dataValue.invoke context scopeObject locals "shows" [(dataValue.str "album")])
+    _q_t33 = (dataValue.invoke context scopeObject locals "value" [(dataValue.str "album")])
   else
-    _q_t33 = (ui_js.str "")
-  mut _q_t34 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_call qmlContext scopeObject locals "shows" [(ui_js.str "date")])
-    _q_t34 = (ui_qml.env_call qmlContext scopeObject locals "value" [(ui_js.str "date")])
+    _q_t33 = (dataValue.str "")
+  mut _q_t34 = dataValue.undefined
+  if dataValue.truthy (dataValue.invoke context scopeObject locals "shows" [(dataValue.str "date")])
+    _q_t34 = (dataValue.invoke context scopeObject locals "value" [(dataValue.str "date")])
   else
-    _q_t34 = (ui_js.str "")
-  mut _q_t35 = (ui_qml.env_call qmlContext scopeObject locals "shows" [(ui_js.str "track")])
-  if ui_js.truthy _q_t35
-    _q_t35 = (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "track") "length") (ui_js.num 0.0))
-  mut _q_t36 = ui_js.Val.Undef
-  if ui_js.truthy _q_t35
-    _q_t36 = (ui_js.add (ui_js.str "#") (ui_qml.env_get qmlContext scopeObject locals "track"))
+    _q_t34 = (dataValue.str "")
+  mut _q_t35 = (dataValue.invoke context scopeObject locals "shows" [(dataValue.str "track")])
+  if dataValue.truthy _q_t35
+    _q_t35 = (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "track") "length") (dataValue.num 0.0))
+  mut _q_t36 = dataValue.undefined
+  if dataValue.truthy _q_t35
+    _q_t36 = (dataValue.add (dataValue.str "#") (dataValue.lookup context scopeObject locals "track"))
   else
-    _q_t36 = (ui_js.str "")
-  mut _q_t37 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_call qmlContext scopeObject locals "shows" [(ui_js.str "genre")])
-    _q_t37 = (ui_qml.env_call qmlContext scopeObject locals "value" [(ui_js.str "genre")])
+    _q_t36 = (dataValue.str "")
+  mut _q_t37 = dataValue.undefined
+  if dataValue.truthy (dataValue.invoke context scopeObject locals "shows" [(dataValue.str "genre")])
+    _q_t37 = (dataValue.invoke context scopeObject locals "value" [(dataValue.str "genre")])
   else
-    _q_t37 = (ui_js.str "")
-  mut _q_t38 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_call qmlContext scopeObject locals "shows" [(ui_js.str "format")])
-    _q_t38 = (ui_qml.env_get qmlContext scopeObject locals "formatText")
+    _q_t37 = (dataValue.str "")
+  mut _q_t38 = dataValue.undefined
+  if dataValue.truthy (dataValue.invoke context scopeObject locals "shows" [(dataValue.str "format")])
+    _q_t38 = (dataValue.lookup context scopeObject locals "formatText")
   else
-    _q_t38 = (ui_js.str "")
-  mut _q_t39 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_call qmlContext scopeObject locals "shows" [(ui_js.str "length")])
-    _q_t39 = (ui_qml.env_call qmlContext scopeObject locals "value" [(ui_js.str "length")])
+    _q_t38 = (dataValue.str "")
+  mut _q_t39 = dataValue.undefined
+  if dataValue.truthy (dataValue.invoke context scopeObject locals "shows" [(dataValue.str "length")])
+    _q_t39 = (dataValue.invoke context scopeObject locals "value" [(dataValue.str "length")])
   else
-    _q_t39 = (ui_js.str "")
-  mut _q_t40 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_call qmlContext scopeObject locals "shows" [(ui_js.str "playcount")])
-    _q_t40 = (ui_qml.env_call qmlContext scopeObject locals "value" [(ui_js.str "playcount")])
+    _q_t39 = (dataValue.str "")
+  mut _q_t40 = dataValue.undefined
+  if dataValue.truthy (dataValue.invoke context scopeObject locals "shows" [(dataValue.str "playcount")])
+    _q_t40 = (dataValue.invoke context scopeObject locals "value" [(dataValue.str "playcount")])
   else
-    _q_t40 = (ui_js.str "")
-  ui_js.obj_put locals "details" (ui_js.arr [_q_t33, _q_t34, _q_t36, _q_t37, _q_t38, _q_t39, _q_t40])
-  mut _q_t41 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_call qmlContext scopeObject locals "shows" [(ui_js.str "path")])
-    _q_t41 = (ui_qml.env_get qmlContext scopeObject locals "trackPath")
+    _q_t40 = (dataValue.str "")
+  dataValue.obj_put locals "details" (dataValue.arr [_q_t33, _q_t34, _q_t36, _q_t37, _q_t38, _q_t39, _q_t40])
+  mut _q_t41 = dataValue.undefined
+  if dataValue.truthy (dataValue.invoke context scopeObject locals "shows" [(dataValue.str "path")])
+    _q_t41 = (dataValue.lookup context scopeObject locals "trackPath")
   else
-    mut _q_t42 = ui_js.Val.Undef
-    if ui_js.truthy (ui_qml.env_call qmlContext scopeObject locals "shows" [(ui_js.str "filename")])
-      _q_t42 = (ui_qml.env_call qmlContext scopeObject locals "value" [(ui_js.str "filename")])
+    mut _q_t42 = dataValue.undefined
+    if dataValue.truthy (dataValue.invoke context scopeObject locals "shows" [(dataValue.str "filename")])
+      _q_t42 = (dataValue.invoke context scopeObject locals "value" [(dataValue.str "filename")])
     else
-      _q_t42 = (ui_js.str "")
+      _q_t42 = (dataValue.str "")
     _q_t41 = _q_t42
-  ui_js.obj_put locals "file" _q_t41
-  return (ui_js.arr [(ui_qml.env_call qmlContext scopeObject locals "value" [(ui_js.str "title")]), (ui_js.call_method (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "people") "filter" [(ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_29 qmlContext scopeObject locals invocation.args))]) "join" [(ui_js.str "  ·  ")]), (ui_js.call_method (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "details") "filter" [(ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_30 qmlContext scopeObject locals invocation.args))]) "join" [(ui_js.str "  ·  ")]), (ui_qml.env_get qmlContext scopeObject locals "file")])
-  ui_js.Val.Undef
+  dataValue.obj_put locals "file" _q_t41
+  onResult1 = fn (inputs1:dataValue.Call) -> dataValue.Value
+    callbackScope1 = dataValue.childScope locals
+    dataValue.obj_put callbackScope1 "part" (dataValue.arg inputs1.args 0)
+    (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "part") "length") (dataValue.num 0.0))
+  onResult2 = fn (inputs2:dataValue.Call) -> dataValue.Value
+    callbackScope2 = dataValue.childScope locals
+    dataValue.obj_put callbackScope2 "part" (dataValue.arg inputs2.args 0)
+    (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject callbackScope2 "part") "length") (dataValue.num 0.0))
+  return (dataValue.arr [(dataValue.invoke context scopeObject locals "value" [(dataValue.str "title")]), (dataValue.call_method (dataValue.call_method (dataValue.lookup context scopeObject locals "people") "filter" [(dataValue.fun "" onResult1)]) "join" [(dataValue.str "  ·  ")]), (dataValue.call_method (dataValue.call_method (dataValue.lookup context scopeObject locals "details") "filter" [(dataValue.fun "" onResult2)]) "join" [(dataValue.str "  ·  ")]), (dataValue.lookup context scopeObject locals "file")])
+  dataValue.undefined
 
-pub def bind_lineTexts_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (_q_fn_28 qmlContext scopeObject locals [])
-
-pub def bind_starred_31 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.gt (ui_js.get (ui_qml.env_call qmlContext scopeObject locals "value" [(ui_js.str "star")]) "length") (ui_js.num 0.0))
-
-pub def _q_fn_33 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "trackPath") "length") (ui_js.num 0.0))
-    return (ui_js.str "kog-format-audio")
-  ui_js.obj_put locals "name" (ui_qml.env_call qmlContext scopeObject locals "String" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "searchModel") "icon_name" [(ui_qml.env_get qmlContext scopeObject locals "trackPath")])])
-  mut _q_t43 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "name") "startsWith" [(ui_js.str "kog-format-")])
-    _q_t43 = (ui_qml.env_get qmlContext scopeObject locals "name")
+pub def root_formatIconCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.childScope parentEnv
+  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "trackPath") "length") (dataValue.num 0.0))
+    return (dataValue.str "kog-format-audio")
+  dataValue.obj_put locals "name" (dataValue.invoke context scopeObject locals "String" [(dataValue.call_method (dataValue.lookup context scopeObject locals "searchModel") "icon_name" [(dataValue.lookup context scopeObject locals "trackPath")])])
+  mut _q_t43 = dataValue.undefined
+  if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "name") "startsWith" [(dataValue.str "kog-format-")])
+    _q_t43 = (dataValue.lookup context scopeObject locals "name")
   else
-    _q_t43 = (ui_js.str "kog-format-audio")
+    _q_t43 = (dataValue.str "kog-format-audio")
   return _q_t43
-  ui_js.Val.Undef
+  dataValue.undefined
 
-pub def bind_formatIcon_32 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (_q_fn_33 qmlContext scopeObject locals [])
+pub def root_hoverTipCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.childScope parentEnv
+  _ = (dataValue.lookup context scopeObject locals "revision")
+  return (dataValue.invoke context scopeObject locals "lineTip" [(dataValue.get (dataValue.lookup context scopeObject locals "pointer") "hoverX"), (dataValue.get (dataValue.lookup context scopeObject locals "pointer") "hoverY")])
+  dataValue.undefined
 
-pub def bind_coverUrl_34 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t44 = (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "resolvedCoverPath") (ui_qml.env_get qmlContext scopeObject locals "trackPath"))
-  if ui_js.truthy _q_t44
-    _q_t44 = (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "resolvedCoverUrl") "length") (ui_js.num 0.0))
-  mut _q_t45 = ui_js.Val.Undef
-  if ui_js.truthy _q_t44
-    _q_t45 = (ui_qml.env_get qmlContext scopeObject locals "resolvedCoverUrl")
+pub def root_reused context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t47 = (dataValue.seq (dataValue.lookup context scopeObject locals "resolvedCoverPath") (dataValue.lookup context scopeObject locals "trackPath"))
+  if dataValue.truthy _q_t47
+    _q_t47 = (dataValue.lookup context scopeObject locals "coverKnown")
+  if dataValue.truthy _q_t47
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "coverSettle") "stop" [])
+    return dataValue.undefined
+  _ = (dataValue.assign context scopeObject locals "coverWanted" (dataValue.bool false))
+  _ = (dataValue.invoke context scopeObject locals "refreshCover" [(dataValue.bool false)])
+  mut _q_t48 = (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "trackPath") "length") (dataValue.num 0.0))
+  if dataValue.truthy _q_t48
+    _q_t48 = (dataValue.lnot (dataValue.lookup context scopeObject locals "coverKnown"))
+  if dataValue.truthy _q_t48
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "coverSettle") "restart" [])
   else
-    _q_t45 = (ui_qml.env_get qmlContext scopeObject locals "fallbackCover")
-  _q_t45
-
-pub def _q_fn_36 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  _ = (ui_qml.env_get qmlContext scopeObject locals "revision")
-  return (ui_qml.env_call qmlContext scopeObject locals "lineTip" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pointer") "hoverX"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pointer") "hoverY")])
-  ui_js.Val.Undef
-
-pub def bind_hoverTip_35 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (_q_fn_36 qmlContext scopeObject locals [])
-
-pub def bind_implicitHeight_37 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 76.0), (ui_js.add (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "ceil" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "copy") "implicitHeight")]) (ui_js.num 14.0))])
-
-pub def bind_height_38 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "implicitHeight")
-
-pub def handle_pooled_39 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "root") "hovered" (ui_js.bool false))
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "pointer") "manualDragging" (ui_js.bool false))
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "pointer") "suppressNextClick" (ui_js.bool false))
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "pointer") "hoverX" (ui_js.neg (ui_js.num 1.0)))
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "pointer") "hoverY" (ui_js.neg (ui_js.num 1.0)))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "coverWanted" (ui_js.bool false))
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "coverSettle") "stop" [])
-  ui_js.Val.Undef
-
-pub def handle_reused_40 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t47 = (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "resolvedCoverPath") (ui_qml.env_get qmlContext scopeObject locals "trackPath"))
-  if ui_js.truthy _q_t47
-    _q_t47 = (ui_qml.env_get qmlContext scopeObject locals "coverKnown")
-  if ui_js.truthy _q_t47
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "coverSettle") "stop" [])
-    return ui_js.Val.Undef
-  _ = (ui_qml.env_set qmlContext scopeObject locals "coverWanted" (ui_js.bool false))
-  _ = (ui_qml.env_call qmlContext scopeObject locals "refreshCover" [(ui_js.bool false)])
-  mut _q_t48 = (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "trackPath") "length") (ui_js.num 0.0))
-  if ui_js.truthy _q_t48
-    _q_t48 = (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "coverKnown"))
-  if ui_js.truthy _q_t48
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "coverSettle") "restart" [])
-  else
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "coverSettle") "stop" [])
-  ui_js.Val.Undef
-
-pub def handle_trackPathChanged_41 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_set qmlContext scopeObject locals "coverWanted" (ui_js.bool false))
-  _ = (ui_qml.env_call qmlContext scopeObject locals "refreshCover" [(ui_js.bool false)])
-  mut _q_t50 = (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "trackPath") "length") (ui_js.num 0.0))
-  if ui_js.truthy _q_t50
-    _q_t50 = (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "coverKnown"))
-  if ui_js.truthy _q_t50
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "coverSettle") "restart" [])
-  else
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "coverSettle") "stop" [])
-  ui_js.Val.Undef
-
-pub def handle_revisionChanged_42 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  if ui_js.truthy (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "trackPath") "length") (ui_js.num 0.0))
-    _ = (ui_qml.env_set qmlContext scopeObject locals "coverKnown" (ui_js.bool false))
-    _ = (ui_qml.env_call qmlContext scopeObject locals "refreshCover" [(ui_qml.env_get qmlContext scopeObject locals "coverWanted")])
-    mut _q_t51 = (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "coverKnown"))
-    if ui_js.truthy _q_t51
-      _q_t51 = (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "coverWanted"))
-    if ui_js.truthy _q_t51
-      _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "coverSettle") "restart" [])
-  ui_js.Val.Undef
-
-pub def handle_completed_43 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_call qmlContext scopeObject locals "refreshCover" [(ui_js.bool false)])
-  mut _q_t52 = (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "trackPath") "length") (ui_js.num 0.0))
-  if ui_js.truthy _q_t52
-    _q_t52 = (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "coverKnown"))
-  if ui_js.truthy _q_t52
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "coverSettle") "restart" [])
-  ui_js.Val.Undef
-
-pub def bind_anchors_44 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_color_45 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t53 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "selected")
-    _q_t53 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "theme") "highlight")
-  else
-    mut _q_t54 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "hovered")
-      _q_t54 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "theme") "button")
-    else
-      mut _q_t55 = ui_js.Val.Undef
-      if ui_js.truthy (ui_js.mod (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "rowIndex") (ui_js.num 2.0))
-        _q_t55 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "theme") "alternateBase")
-      else
-        _q_t55 = (ui_js.str "transparent")
-      _q_t54 = _q_t55
-    _q_t53 = _q_t54
-  _q_t53
-
-pub def handle_triggered_46 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "root") "coverWanted" (ui_js.bool true))
-  mut _q_t56 = (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "coverKnown"))
-  if not (ui_js.truthy _q_t56)
-    _q_t56 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "resolvedCoverPath") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "trackPath"))
-  if ui_js.truthy _q_t56
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "refreshCover" [(ui_js.bool true)])
-  ui_js.Val.Undef
-
-pub def bind_target_47 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app")
-
-pub def bind_enabled_48 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t57 = (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "coverKnown"))
-  if ui_js.truthy _q_t57
-    _q_t57 = (ui_js.gt (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "trackPath") "length") (ui_js.num 0.0))
-  _q_t57
-
-pub def handle_desktop_art_revisionChanged_49 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t59 = (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "resolvedCoverPath") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "trackPath"))
-  if ui_js.truthy _q_t59
-    _q_t59 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "coverKnown")
-  mut _q_t58 = _q_t59
-  if ui_js.truthy _q_t58
-    _q_t58 = (ui_js.gt (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "resolvedCoverUrl") "length") (ui_js.num 0.0))
-  if ui_js.truthy _q_t58
-    return ui_js.Val.Undef
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "refreshCover" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "coverWanted")])
-  ui_js.Val.Undef
-
-pub def bind_anchors_50 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "verticalCenter")
-
-pub def bind_anchors_51 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.neg (ui_js.num 10.0))
-
-pub def bind_anchors_52 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_visible_53 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "cover") "visible"))
-
-pub def bind_color_54 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t60 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "selected")
-    _q_t60 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.get (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "theme") "highlightedText") "r"), (ui_js.get (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "theme") "highlightedText") "g"), (ui_js.get (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "theme") "highlightedText") "b"), (ui_js.num 0.14)])
-  else
-    mut _q_t61 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "darkRows")
-      _q_t61 = (ui_js.num 0.07)
-    else
-      _q_t61 = (ui_js.num 0.06)
-    _q_t60 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.get (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "theme") "text") "r"), (ui_js.get (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "theme") "text") "g"), (ui_js.get (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "theme") "text") "b"), _q_t61])
-  _q_t60
-
-pub def bind_anchors_55 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_source_56 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t62 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "selected")
-  if not (ui_js.truthy _q_t62)
-    _q_t62 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "darkRows")
-  mut _q_t63 = ui_js.Val.Undef
-  if ui_js.truthy _q_t62
-    _q_t63 = (ui_js.str "-light")
-  else
-    _q_t63 = (ui_js.str "")
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "resolvedUrl" [(ui_js.add (ui_js.add (ui_js.add (ui_js.str "icons/") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "formatIcon")) _q_t63) (ui_js.str ".svg"))])
-
-pub def bind_fillMode_57 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Image") "PreserveAspectFit")
-
-pub def bind_anchors_58 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_source_59 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "coverUrl")
-
-pub def bind_visible_60 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "status") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Image") "Ready"))
-
-pub def bind_fillMode_61 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Image") "PreserveAspectFit")
-
-pub def bind_anchors_62 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "art") "horizontalCenter")
-
-pub def bind_anchors_63 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "art") "bottom")
-
-pub def bind_visible_64 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "isActiveTrack")
-
-pub def bind_anchors_65 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "left")
-
-pub def bind_anchors_66 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "verticalCenter")
-
-pub def bind_name_67 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t64 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "isPlaying")
-    _q_t64 = (ui_js.str "media-playback-start")
-  else
-    _q_t64 = (ui_js.str "media-playback-pause")
-  _q_t64
-
-pub def bind_color_68 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t65 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "selected")
-    _q_t65 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "theme") "highlightedText")
-  else
-    _q_t65 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "theme") "accent")
-  _q_t65
-
-pub def bind_anchors_69 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "right")
-
-pub def bind_anchors_70 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "verticalCenter")
-
-pub def bind_active_71 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "isPlaying")
-
-pub def bind_anchors_72 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "right")
-
-pub def bind_anchors_73 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "verticalCenter")
-
-pub def bind_anchors_74 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "right")
-
-pub def bind_anchors_75 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "verticalCenter")
-
-pub def bind_source_76 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t66 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "starred")
-    _q_t66 = (ui_js.str "icons/star-filled.svg")
-  else
-    _q_t66 = (ui_js.str "icons/star-outline.svg")
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "resolvedUrl" [_q_t66])
-
-pub def bind_opacity_77 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t67 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "starred")
-    _q_t67 = (ui_js.num 1.0)
-  else
-    mut _q_t68 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pointer") "overStar")
-      _q_t68 = (ui_js.num 0.9)
-    else
-      mut _q_t69 = ui_js.Val.Undef
-      if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "hovered")
-        _q_t69 = (ui_js.num 0.45)
-      else
-        _q_t69 = (ui_js.num 0.0)
-      _q_t68 = _q_t69
-    _q_t67 = _q_t68
-  _q_t67
-
-pub def bind_fillMode_78 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Image") "PreserveAspectFit")
-
-pub def bind_name_79 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t71 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "starred")
-    _q_t71 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Unstar")])
-  else
-    _q_t71 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Star")])
-  _q_t71
-
-pub def bind_role_80 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Accessible") "Button")
-
-pub def bind_anchors_81 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "art") "right")
-
-pub def bind_anchors_82 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "trailing") "left")
-
-pub def bind_anchors_83 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "verticalCenter")
-
-pub def bind_visible_84 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.gt (ui_js.get (ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "lineTexts") (ui_js.num 0.0)) "length") (ui_js.num 0.0))
-
-pub def bind_width_85 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "copy") "width")
-
-pub def bind_sourceText_86 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "lineTexts") (ui_js.num 0.0))
-
-pub def bind_query_87 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "searchQuery")
-
-pub def bind_searchModel_88 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "searchModel")
-
-pub def bind_color_89 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t73 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "isActiveTrack")
-  if ui_js.truthy _q_t73
-    _q_t73 = (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "selected"))
-  mut _q_t74 = ui_js.Val.Undef
-  if ui_js.truthy _q_t73
-    _q_t74 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "theme") "accent")
-  else
-    _q_t74 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "textColor")
-  _q_t74
-
-pub def bind_visible_90 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.gt (ui_js.get (ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "lineTexts") (ui_js.num 1.0)) "length") (ui_js.num 0.0))
-
-pub def bind_width_91 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "copy") "width")
-
-pub def bind_sourceText_92 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "lineTexts") (ui_js.num 1.0))
-
-pub def bind_query_93 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "searchQuery")
-
-pub def bind_searchModel_94 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "searchModel")
-
-pub def bind_color_95 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "textColor")
-
-pub def bind_visible_96 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.gt (ui_js.get (ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "lineTexts") (ui_js.num 2.0)) "length") (ui_js.num 0.0))
-
-pub def bind_width_97 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "copy") "width")
-
-pub def bind_sourceText_98 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "lineTexts") (ui_js.num 2.0))
-
-pub def bind_query_99 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "searchQuery")
-
-pub def bind_searchModel_100 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "searchModel")
-
-pub def bind_color_101 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "quietColor")
-
-pub def bind_visible_102 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.gt (ui_js.get (ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "lineTexts") (ui_js.num 3.0)) "length") (ui_js.num 0.0))
-
-pub def bind_width_103 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "copy") "width")
-
-pub def bind_sourceText_104 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "lineTexts") (ui_js.num 3.0))
-
-pub def bind_query_105 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "searchQuery")
-
-pub def bind_searchModel_106 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "searchModel")
-
-pub def bind_color_107 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "quietColor")
-
-pub def bind_opacity_108 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t75 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "selected")
-    _q_t75 = (ui_js.num 1.0)
-  else
-    _q_t75 = (ui_js.num 0.85)
-  _q_t75
-
-pub def bind_hoverX_109 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.neg (ui_js.num 1.0))
-
-pub def bind_hoverY_110 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.neg (ui_js.num 1.0))
-
-pub def bind_overAlbum_111 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t76 = (ui_js.ge (ui_qml.env_get qmlContext scopeObject locals "hoverX") (ui_js.num 0.0))
-  if ui_js.truthy _q_t76
-    _q_t76 = (ui_qml.env_call qmlContext scopeObject locals "albumHit" [(ui_qml.env_get qmlContext scopeObject locals "hoverX"), (ui_qml.env_get qmlContext scopeObject locals "hoverY")])
-  _q_t76
-
-pub def bind_overStar_112 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t78 = (ui_js.ge (ui_qml.env_get qmlContext scopeObject locals "hoverX") (ui_js.num 0.0))
-  if ui_js.truthy _q_t78
-    _q_t78 = (ui_js.ge (ui_qml.env_get qmlContext scopeObject locals "hoverX") (ui_js.sub (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "trailing") "x") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "star") "x")) (ui_js.num 6.0)))
-  mut _q_t77 = _q_t78
-  if ui_js.truthy _q_t77
-    _q_t77 = (ui_js.le (ui_qml.env_get qmlContext scopeObject locals "hoverX") (ui_js.add (ui_js.add (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "trailing") "x") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "star") "x")) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "star") "width")) (ui_js.num 6.0)))
-  _q_t77
-
-pub def bind_anchors_113 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_acceptedButtons_114 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.bor (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "LeftButton") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "RightButton"))
-
-pub def bind_cursorShape_115 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t79 = (ui_qml.env_get qmlContext scopeObject locals "overStar")
-  if not (ui_js.truthy _q_t79)
-    _q_t79 = (ui_qml.env_get qmlContext scopeObject locals "overAlbum")
-  mut _q_t80 = ui_js.Val.Undef
-  if ui_js.truthy _q_t79
-    _q_t80 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "PointingHandCursor")
-  else
-    _q_t80 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "ArrowCursor")
-  _q_t80
-
-pub def handle_entered_116 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "root") "hovered" (ui_js.bool true))
-  ui_js.Val.Undef
-
-pub def handle_exited_117 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "root") "hovered" (ui_js.bool false))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "hoverX" (ui_js.neg (ui_js.num 1.0)))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "hoverY" (ui_js.neg (ui_js.num 1.0)))
-  ui_js.Val.Undef
-
-pub def handle_pressed_118 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "mouse" (ui_js.arg arguments 0)
-  _ = (ui_qml.env_set qmlContext scopeObject locals "pressX" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "x"))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "pressY" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "y"))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "manualDragging" (ui_js.bool false))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "suppressNextClick" (ui_js.bool false))
-  ui_js.Val.Undef
-
-pub def handle_positionChanged_119 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "mouse" (ui_js.arg arguments 0)
-  _ = (ui_qml.env_set qmlContext scopeObject locals "hoverX" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "x"))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "hoverY" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "y"))
-  if ui_js.truthy (ui_js.seq (ui_js.band (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "buttons") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "LeftButton")) (ui_js.num 0.0))
-    return ui_js.Val.Undef
-  mut _q_t81 = (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "manualDragging"))
-  if ui_js.truthy _q_t81
-    mut _q_t82 = (ui_js.ge (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "abs" [(ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "x") (ui_qml.env_get qmlContext scopeObject locals "pressX"))]) (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Application") "styleHints") "startDragDistance"))
-    if not (ui_js.truthy _q_t82)
-      _q_t82 = (ui_js.ge (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "abs" [(ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "y") (ui_qml.env_get qmlContext scopeObject locals "pressY"))]) (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Application") "styleHints") "startDragDistance"))
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "coverSettle") "stop" [])
+  dataValue.undefined
+
+pub def pointer_positionChanged context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
+  _ = (dataValue.assign context scopeObject locals "hoverX" (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x"))
+  _ = (dataValue.assign context scopeObject locals "hoverY" (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y"))
+  if dataValue.truthy (dataValue.seq (dataValue.band (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "buttons") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "LeftButton")) (dataValue.num 0.0))
+    return dataValue.undefined
+  mut _q_t81 = (dataValue.lnot (dataValue.lookup context scopeObject locals "manualDragging"))
+  if dataValue.truthy _q_t81
+    mut _q_t82 = (dataValue.ge (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x") (dataValue.lookup context scopeObject locals "pressX"))]) (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "Application") "styleHints") "startDragDistance"))
+    if not (dataValue.truthy _q_t82)
+      _q_t82 = (dataValue.ge (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y") (dataValue.lookup context scopeObject locals "pressY"))]) (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "Application") "styleHints") "startDragDistance"))
     _q_t81 = _q_t82
-  if ui_js.truthy _q_t81
-    _ = (ui_qml.env_set qmlContext scopeObject locals "manualDragging" (ui_js.bool true))
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "dragStarted" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "rowIndex")])
-  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "manualDragging"))
-    return ui_js.Val.Undef
-  ui_js.obj_put locals "point" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "mapToItem" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "ListView") "view"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "x"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "y")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "dragMoved" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "point") "x"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "point") "y")])
-  ui_js.Val.Undef
+  if dataValue.truthy _q_t81
+    _ = (dataValue.assign context scopeObject locals "manualDragging" (dataValue.bool true))
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "dragStarted" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "rowIndex")])
+  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "manualDragging"))
+    return dataValue.undefined
+  dataValue.obj_put locals "point" (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "mapToItem" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "ListView") "view"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "dragMoved" [(dataValue.get (dataValue.lookup context scopeObject locals "point") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "point") "y")])
+  dataValue.undefined
 
-pub def handle_clicked_120 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "mouse" (ui_js.arg arguments 0)
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "suppressNextClick")
-    _ = (ui_qml.env_set qmlContext scopeObject locals "suppressNextClick" (ui_js.bool false))
-    return ui_js.Val.Undef
-  mut _q_t83 = (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "button") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "LeftButton"))
-  if ui_js.truthy _q_t83
-    _q_t83 = (ui_qml.env_call qmlContext scopeObject locals "meterHit" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "x"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "y")])
-  if ui_js.truthy _q_t83
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "openVisualizer" [])
-    return ui_js.Val.Undef
-  mut _q_t84 = (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "button") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "LeftButton"))
-  if ui_js.truthy _q_t84
-    _q_t84 = (ui_qml.env_call qmlContext scopeObject locals "starHit" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "x")])
-  if ui_js.truthy _q_t84
-    _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "toggle_stars" [(ui_qml.env_call qmlContext scopeObject locals "String" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "rowIndex")])])
-    return ui_js.Val.Undef
-  mut _q_t86 = (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "button") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "LeftButton"))
-  if ui_js.truthy _q_t86
-    _q_t86 = (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "modifiers") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "NoModifier"))
+pub def pointer_clicked context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "suppressNextClick")
+    _ = (dataValue.assign context scopeObject locals "suppressNextClick" (dataValue.bool false))
+    return dataValue.undefined
+  mut _q_t83 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "button") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "LeftButton"))
+  if dataValue.truthy _q_t83
+    _q_t83 = (dataValue.invoke context scopeObject locals "meterHit" [(dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y")])
+  if dataValue.truthy _q_t83
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "openVisualizer" [])
+    return dataValue.undefined
+  mut _q_t84 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "button") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "LeftButton"))
+  if dataValue.truthy _q_t84
+    _q_t84 = (dataValue.invoke context scopeObject locals "starHit" [(dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x")])
+  if dataValue.truthy _q_t84
+    _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "toggle_stars" [(dataValue.invoke context scopeObject locals "String" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "rowIndex")])])
+    return dataValue.undefined
+  mut _q_t86 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "button") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "LeftButton"))
+  if dataValue.truthy _q_t86
+    _q_t86 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "modifiers") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "NoModifier"))
   mut _q_t85 = _q_t86
-  if ui_js.truthy _q_t85
-    _q_t85 = (ui_qml.env_call qmlContext scopeObject locals "albumHit" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "x"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "y")])
-  if ui_js.truthy _q_t85
-    _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "ApplicationWindow") "window") "openLibraryAlbum" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "value" [(ui_js.str "album")]), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "value" [(ui_js.str "albumartist")])])
-    return ui_js.Val.Undef
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "pressed" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "rowIndex"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "modifiers"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "button")])
-  ui_js.Val.Undef
+  if dataValue.truthy _q_t85
+    _q_t85 = (dataValue.invoke context scopeObject locals "albumHit" [(dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y")])
+  if dataValue.truthy _q_t85
+    _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "ApplicationWindow") "window") "openLibraryAlbum" [(dataValue.call_method (dataValue.lookup context scopeObject locals "root") "value" [(dataValue.str "album")]), (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "value" [(dataValue.str "albumartist")])])
+    return dataValue.undefined
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "pressed" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "rowIndex"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "modifiers"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "button")])
+  dataValue.undefined
 
-pub def handle_doubleClicked_121 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "mouse" (ui_js.arg arguments 0)
-  if ui_js.truthy (ui_qml.env_call qmlContext scopeObject locals "meterHit" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "x"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "y")])
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "openVisualizer" [])
-    return ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_call qmlContext scopeObject locals "starHit" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "x")])
-    return ui_js.Val.Undef
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "activated" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "rowIndex")])
-  ui_js.Val.Undef
-
-pub def handle_released_122 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "mouse" (ui_js.arg arguments 0)
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "manualDragging")
-    ui_js.obj_put locals "point" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "mapToItem" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "ListView") "view"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "x"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "y")])
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "dragFinished" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "point") "x"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "point") "y")])
-    _ = (ui_qml.env_set qmlContext scopeObject locals "suppressNextClick" (ui_js.bool true))
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "mouse") "accepted" (ui_js.bool true))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "manualDragging" (ui_js.bool false))
-  ui_js.Val.Undef
-
-pub def handle_canceled_123 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_set qmlContext scopeObject locals "manualDragging" (ui_js.bool false))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "suppressNextClick" (ui_js.bool false))
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "dragCanceled" [])
-  ui_js.Val.Undef
-
-pub def bind_x_124 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pointer") "hoverX") (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 2.0))), (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "width") (ui_qml.env_get qmlContext scopeObject locals "width"))])])])
-
-pub def bind_y_125 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.sub (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pointer") "hoverY") (ui_qml.env_get qmlContext scopeObject locals "height")) (ui_js.num 10.0))])
-
-pub def bind_visible_126 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t88 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "hovered")
-  if ui_js.truthy _q_t88
-    _q_t88 = (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pointer") "manualDragging"))
-  mut _q_t87 = _q_t88
-  if ui_js.truthy _q_t87
-    _q_t87 = (ui_js.gt (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "hoverTip") "length") (ui_js.num 0.0))
-  _q_t87
-
-pub def bind_text_127 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "hoverTip")
+pub def pointer_doubleClicked context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
+  if dataValue.truthy (dataValue.invoke context scopeObject locals "meterHit" [(dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y")])
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "openVisualizer" [])
+    return dataValue.undefined
+  if dataValue.truthy (dataValue.invoke context scopeObject locals "starHit" [(dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x")])
+    return dataValue.undefined
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "activated" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "rowIndex")])
+  dataValue.undefined
 
 pub def build_PlaylistCardRow buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_PlaylistCardRow_0 = ui_core.begin_root "PlaylistCardRow" "Item" buildRequest
-  ui_core.set_ctx_root qmlContext item_PlaylistCardRow_0
-  ui_core.set_id qmlContext "root" item_PlaylistCardRow_0
-  _ = ui_core.declare_required item_PlaylistCardRow_0 "app" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_required item_PlaylistCardRow_0 "rowIndex" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_required item_PlaylistCardRow_0 "theme" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_required item_PlaylistCardRow_0 "searchModel" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_PlaylistCardRow_0 "searchQuery" "string" (ui_js.str "")
-  _ = ui_core.declare item_PlaylistCardRow_0 "selected" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_PlaylistCardRow_0 "hovered" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_PlaylistCardRow_0 "revision" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_PlaylistCardRow_0 "isCurrentTrack" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_PlaylistCardRow_0 "isPlaying" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_PlaylistCardRow_0 "isActiveTrack" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_PlaylistCardRow_0 "isMissing" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_PlaylistCardRow_0 "darkRows" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_PlaylistCardRow_0 "mutedText" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_PlaylistCardRow_0 "textColor" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_PlaylistCardRow_0 "quietColor" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_PlaylistCardRow_0 "trackPath" "string" (ui_js.str "")
-  _ = ui_core.declare item_PlaylistCardRow_0 "lines" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_readonly item_PlaylistCardRow_0 "formatText" "string" (ui_js.str "")
-  _ = ui_core.declare_readonly item_PlaylistCardRow_0 "lineTexts" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_readonly item_PlaylistCardRow_0 "starred" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_PlaylistCardRow_0 "formatIcon" "string" (ui_js.str "")
-  _ = ui_core.declare item_PlaylistCardRow_0 "coverWanted" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_PlaylistCardRow_0 "resolvedCoverPath" "string" (ui_js.str "")
-  _ = ui_core.declare item_PlaylistCardRow_0 "resolvedCoverUrl" "string" (ui_js.str "")
-  _ = ui_core.declare item_PlaylistCardRow_0 "coverKnown" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_PlaylistCardRow_0 "fallbackCover" "string" (ui_js.str "")
-  _ = ui_core.declare_readonly item_PlaylistCardRow_0 "coverUrl" "string" (ui_js.str "")
-  _ = ui_core.declare item_PlaylistCardRow_0 "albumMetrics" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_readonly item_PlaylistCardRow_0 "hoverTip" "string" (ui_js.str "")
-  ui_core.declare_signal item_PlaylistCardRow_0 "pressed" ["rowIndex", "modifiers", "button"]
-  ui_core.declare_signal item_PlaylistCardRow_0 "activated" ["rowIndex"]
-  ui_core.declare_signal item_PlaylistCardRow_0 "openVisualizer" []
-  ui_core.declare_signal item_PlaylistCardRow_0 "dragStarted" ["rowIndex"]
-  ui_core.declare_signal item_PlaylistCardRow_0 "dragMoved" ["viewX", "viewY"]
-  ui_core.declare_signal item_PlaylistCardRow_0 "dragFinished" ["viewX", "viewY"]
-  ui_core.declare_signal item_PlaylistCardRow_0 "dragCanceled" []
-  ui_core.declare_method item_PlaylistCardRow_0 "value" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_value_0 qmlContext item_PlaylistCardRow_0 invocation.args)
-  ui_core.declare_method item_PlaylistCardRow_0 "shows" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_shows_1 qmlContext item_PlaylistCardRow_0 invocation.args)
-  ui_core.declare_method item_PlaylistCardRow_0 "refreshCover" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_refreshCover_2 qmlContext item_PlaylistCardRow_0 invocation.args)
-  ui_core.declare_method item_PlaylistCardRow_0 "lineTip" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_lineTip_3 qmlContext item_PlaylistCardRow_0 invocation.args)
-  item_Rectangle_1 = ui_core.child "Rectangle" qmlContext item_PlaylistCardRow_0
-  item_Timer_2 = ui_core.child "Timer" qmlContext item_PlaylistCardRow_0
-  ui_core.set_id qmlContext "coverSettle" item_Timer_2
-  item_Connections_3 = ui_core.child "Connections" qmlContext item_PlaylistCardRow_0
-  item_Item_4 = ui_core.child "Item" qmlContext item_PlaylistCardRow_0
-  ui_core.set_id qmlContext "art" item_Item_4
-  item_Rectangle_5 = ui_core.child "Rectangle" qmlContext item_Item_4
-  item_Image_6 = ui_core.child "Image" qmlContext item_Rectangle_5
-  item_Image_7 = ui_core.child "Image" qmlContext item_Item_4
-  ui_core.set_id qmlContext "cover" item_Image_7
-  item_Item_8 = ui_core.child "Item" qmlContext item_PlaylistCardRow_0
-  ui_core.set_id qmlContext "playingMark" item_Item_8
-  _q_o9 = ui_core.child "ControlsImpl.IconImage" qmlContext item_Item_8
-  item_Loader_10 = ui_core.child "Loader" qmlContext item_Item_8
-  _q_o12 = ui_js.raw_ref (ui_core.component "WaveformMeter" qmlContext _q_comp_4)
-  item_Item_13 = ui_core.child "Item" qmlContext item_PlaylistCardRow_0
-  ui_core.set_id qmlContext "trailing" item_Item_13
-  item_Image_14 = ui_core.child "Image" qmlContext item_Item_13
-  ui_core.set_id qmlContext "star" item_Image_14
-  item_Column_15 = ui_core.child "Column" qmlContext item_PlaylistCardRow_0
-  ui_core.set_id qmlContext "copy" item_Column_15
-  item_SearchHighlightLabel_16 = ui_core.child "SearchHighlightLabel" qmlContext item_Column_15
-  ui_core.set_id qmlContext "titleLabel" item_SearchHighlightLabel_16
-  item_SearchHighlightLabel_17 = ui_core.child "SearchHighlightLabel" qmlContext item_Column_15
-  ui_core.set_id qmlContext "artistLabel" item_SearchHighlightLabel_17
-  item_SearchHighlightLabel_18 = ui_core.child "SearchHighlightLabel" qmlContext item_Column_15
-  ui_core.set_id qmlContext "detailLabel" item_SearchHighlightLabel_18
-  item_SearchHighlightLabel_19 = ui_core.child "SearchHighlightLabel" qmlContext item_Column_15
-  ui_core.set_id qmlContext "pathLabel" item_SearchHighlightLabel_19
-  item_MouseArea_20 = ui_core.child "MouseArea" qmlContext item_PlaylistCardRow_0
-  ui_core.set_id qmlContext "pointer" item_MouseArea_20
-  _ = ui_core.declare item_MouseArea_20 "pressX" "real" (ui_js.num 0.0)
-  _ = ui_core.declare item_MouseArea_20 "pressY" "real" (ui_js.num 0.0)
-  _ = ui_core.declare item_MouseArea_20 "manualDragging" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_MouseArea_20 "suppressNextClick" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_MouseArea_20 "hoverX" "real" (ui_js.num 0.0)
-  _ = ui_core.declare item_MouseArea_20 "hoverY" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_MouseArea_20 "overAlbum" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_MouseArea_20 "overStar" "bool" (ui_js.bool false)
-  ui_core.declare_method item_MouseArea_20 "albumHit" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_albumHit_9 qmlContext item_MouseArea_20 invocation.args)
-  ui_core.declare_method item_MouseArea_20 "starHit" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_starHit_10 qmlContext item_MouseArea_20 invocation.args)
-  ui_core.declare_method item_MouseArea_20 "meterHit" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_meterHit_11 qmlContext item_MouseArea_20 invocation.args)
-  item_ToolTip_21 = ui_core.child "ToolTip" qmlContext item_PlaylistCardRow_0
-  ui_core.set_id qmlContext "lineToolTip" item_ToolTip_21
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_PlaylistCardRow_0 "searchQuery" (ui_js.str "")
-  ui_core.set_value item_PlaylistCardRow_0 "selected" (ui_js.bool false)
-  ui_core.set_value item_PlaylistCardRow_0 "hovered" (ui_js.bool false)
-  ui_core.bind item_PlaylistCardRow_0 "revision" (fn () -> ui_js.Val = bind_revision_12 qmlContext item_PlaylistCardRow_0)
-  ui_core.bind item_PlaylistCardRow_0 "isCurrentTrack" (fn () -> ui_js.Val = bind_isCurrentTrack_13 qmlContext item_PlaylistCardRow_0)
-  ui_core.bind item_PlaylistCardRow_0 "isPlaying" (fn () -> ui_js.Val = bind_isPlaying_15 qmlContext item_PlaylistCardRow_0)
-  ui_core.bind item_PlaylistCardRow_0 "isActiveTrack" (fn () -> ui_js.Val = bind_isActiveTrack_16 qmlContext item_PlaylistCardRow_0)
-  ui_core.bind item_PlaylistCardRow_0 "isMissing" (fn () -> ui_js.Val = bind_isMissing_17 qmlContext item_PlaylistCardRow_0)
-  ui_core.bind item_PlaylistCardRow_0 "darkRows" (fn () -> ui_js.Val = bind_darkRows_19 qmlContext item_PlaylistCardRow_0)
-  ui_core.bind item_PlaylistCardRow_0 "mutedText" (fn () -> ui_js.Val = bind_mutedText_20 qmlContext item_PlaylistCardRow_0)
-  ui_core.bind item_PlaylistCardRow_0 "textColor" (fn () -> ui_js.Val = bind_textColor_21 qmlContext item_PlaylistCardRow_0)
-  ui_core.bind item_PlaylistCardRow_0 "quietColor" (fn () -> ui_js.Val = bind_quietColor_22 qmlContext item_PlaylistCardRow_0)
-  ui_core.bind item_PlaylistCardRow_0 "trackPath" (fn () -> ui_js.Val = bind_trackPath_23 qmlContext item_PlaylistCardRow_0)
-  ui_core.bind item_PlaylistCardRow_0 "lines" (fn () -> ui_js.Val = bind_lines_24 qmlContext item_PlaylistCardRow_0)
-  ui_core.bind item_PlaylistCardRow_0 "formatText" (fn () -> ui_js.Val = bind_formatText_25 qmlContext item_PlaylistCardRow_0)
-  ui_core.bind item_PlaylistCardRow_0 "lineTexts" (fn () -> ui_js.Val = bind_lineTexts_27 qmlContext item_PlaylistCardRow_0)
-  ui_core.bind item_PlaylistCardRow_0 "starred" (fn () -> ui_js.Val = bind_starred_31 qmlContext item_PlaylistCardRow_0)
-  ui_core.bind item_PlaylistCardRow_0 "formatIcon" (fn () -> ui_js.Val = bind_formatIcon_32 qmlContext item_PlaylistCardRow_0)
-  ui_core.set_value item_PlaylistCardRow_0 "coverWanted" (ui_js.bool false)
-  ui_core.set_value item_PlaylistCardRow_0 "resolvedCoverPath" (ui_js.str "")
-  ui_core.set_value item_PlaylistCardRow_0 "resolvedCoverUrl" (ui_js.str "")
-  ui_core.set_value item_PlaylistCardRow_0 "coverKnown" (ui_js.bool false)
-  ui_core.set_value item_PlaylistCardRow_0 "fallbackCover" (ui_js.str "")
-  ui_core.bind item_PlaylistCardRow_0 "coverUrl" (fn () -> ui_js.Val = bind_coverUrl_34 qmlContext item_PlaylistCardRow_0)
-  ui_core.set_value item_PlaylistCardRow_0 "albumMetrics" (ui_js.Val.Null)
-  ui_core.bind item_PlaylistCardRow_0 "hoverTip" (fn () -> ui_js.Val = bind_hoverTip_35 qmlContext item_PlaylistCardRow_0)
-  ui_core.bind item_PlaylistCardRow_0 "implicitHeight" (fn () -> ui_js.Val = bind_implicitHeight_37 qmlContext item_PlaylistCardRow_0)
-  ui_items.mark_explicit_h item_PlaylistCardRow_0
-  ui_core.bind item_PlaylistCardRow_0 "height" (fn () -> ui_js.Val = bind_height_38 qmlContext item_PlaylistCardRow_0)
-  _q_t46 = ui_core.attached item_PlaylistCardRow_0 "ListView"
-  ui_core.on _q_t46 "pooled" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_pooled_39 qmlContext item_PlaylistCardRow_0 arguments)
-  _q_t49 = ui_core.attached item_PlaylistCardRow_0 "ListView"
-  ui_core.on _q_t49 "reused" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_reused_40 qmlContext item_PlaylistCardRow_0 arguments)
-  ui_core.on item_PlaylistCardRow_0 "trackPathChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_trackPathChanged_41 qmlContext item_PlaylistCardRow_0 arguments)
-  ui_core.on item_PlaylistCardRow_0 "revisionChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_revisionChanged_42 qmlContext item_PlaylistCardRow_0 arguments)
-  ui_core.on item_PlaylistCardRow_0 "completed" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_completed_43 qmlContext item_PlaylistCardRow_0 arguments)
-  ui_core.bind_sub item_Rectangle_1 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_44 qmlContext item_Rectangle_1)
-  ui_core.set_sub item_Rectangle_1 "anchors" "leftMargin" (ui_js.num 6.0)
-  ui_core.set_sub item_Rectangle_1 "anchors" "rightMargin" (ui_js.num 6.0)
-  ui_core.set_sub item_Rectangle_1 "anchors" "topMargin" (ui_js.num 2.0)
-  ui_core.set_sub item_Rectangle_1 "anchors" "bottomMargin" (ui_js.num 2.0)
-  ui_core.set_value item_Rectangle_1 "radius" (ui_js.num 6.0)
-  ui_core.bind item_Rectangle_1 "color" (fn () -> ui_js.Val = bind_color_45 qmlContext item_Rectangle_1)
-  ui_core.set_value item_Timer_2 "interval" (ui_js.num 150.0)
-  ui_core.on item_Timer_2 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_46 qmlContext item_Timer_2 arguments)
-  ui_core.bind item_Connections_3 "target" (fn () -> ui_js.Val = bind_target_47 qmlContext item_Connections_3)
-  ui_core.bind item_Connections_3 "enabled" (fn () -> ui_js.Val = bind_enabled_48 qmlContext item_Connections_3)
-  ui_items.register_connection item_Connections_3 "desktop_art_revisionChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_desktop_art_revisionChanged_49 qmlContext item_Connections_3 arguments)
-  ui_core.set_value item_Item_4 "x" (ui_js.num 14.0)
-  ui_core.bind_sub item_Item_4 "anchors" "verticalCenter" (fn () -> ui_js.Val = bind_anchors_50 qmlContext item_Item_4)
-  ui_core.bind_sub item_Item_4 "anchors" "verticalCenterOffset" (fn () -> ui_js.Val = bind_anchors_51 qmlContext item_Item_4)
-  ui_items.mark_explicit_w item_Item_4
-  ui_core.set_value item_Item_4 "width" (ui_js.num 42.0)
-  ui_items.mark_explicit_h item_Item_4
-  ui_core.set_value item_Item_4 "height" (ui_js.num 42.0)
-  ui_core.bind_sub item_Rectangle_5 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_52 qmlContext item_Rectangle_5)
-  ui_core.set_value item_Rectangle_5 "radius" (ui_js.num 6.0)
-  ui_core.bind item_Rectangle_5 "visible" (fn () -> ui_js.Val = bind_visible_53 qmlContext item_Rectangle_5)
-  ui_core.bind item_Rectangle_5 "color" (fn () -> ui_js.Val = bind_color_54 qmlContext item_Rectangle_5)
-  ui_core.bind_sub item_Image_6 "anchors" "centerIn" (fn () -> ui_js.Val = bind_anchors_55 qmlContext item_Image_6)
-  ui_items.mark_explicit_w item_Image_6
-  ui_core.set_value item_Image_6 "width" (ui_js.num 22.0)
-  ui_items.mark_explicit_h item_Image_6
-  ui_core.set_value item_Image_6 "height" (ui_js.num 22.0)
-  ui_core.bind item_Image_6 "source" (fn () -> ui_js.Val = bind_source_56 qmlContext item_Image_6)
-  ui_core.set_sub item_Image_6 "sourceSize" "width" (ui_js.num 44.0)
-  ui_core.set_sub item_Image_6 "sourceSize" "height" (ui_js.num 44.0)
-  ui_core.bind item_Image_6 "fillMode" (fn () -> ui_js.Val = bind_fillMode_57 qmlContext item_Image_6)
-  ui_core.set_value item_Image_6 "opacity" (ui_js.num 0.8)
-  ui_core.bind_sub item_Image_7 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_58 qmlContext item_Image_7)
-  ui_core.bind item_Image_7 "source" (fn () -> ui_js.Val = bind_source_59 qmlContext item_Image_7)
-  ui_core.set_sub item_Image_7 "sourceSize" "width" (ui_js.num 84.0)
-  ui_core.set_sub item_Image_7 "sourceSize" "height" (ui_js.num 84.0)
-  ui_core.bind item_Image_7 "visible" (fn () -> ui_js.Val = bind_visible_60 qmlContext item_Image_7)
-  ui_core.set_value item_Image_7 "asynchronous" (ui_js.bool true)
-  ui_core.set_value item_Image_7 "cache" (ui_js.bool true)
-  ui_core.set_value item_Image_7 "smooth" (ui_js.bool true)
-  ui_core.set_value item_Image_7 "mipmap" (ui_js.bool true)
-  ui_core.bind item_Image_7 "fillMode" (fn () -> ui_js.Val = bind_fillMode_61 qmlContext item_Image_7)
-  ui_core.bind_sub item_Item_8 "anchors" "horizontalCenter" (fn () -> ui_js.Val = bind_anchors_62 qmlContext item_Item_8)
-  ui_core.bind_sub item_Item_8 "anchors" "top" (fn () -> ui_js.Val = bind_anchors_63 qmlContext item_Item_8)
-  ui_core.set_sub item_Item_8 "anchors" "topMargin" (ui_js.num 3.0)
-  ui_items.mark_explicit_w item_Item_8
-  ui_core.set_value item_Item_8 "width" (ui_js.num 36.0)
-  ui_items.mark_explicit_h item_Item_8
-  ui_core.set_value item_Item_8 "height" (ui_js.num 16.0)
-  ui_core.bind item_Item_8 "visible" (fn () -> ui_js.Val = bind_visible_64 qmlContext item_Item_8)
-  ui_core.bind_sub _q_o9 "anchors" "left" (fn () -> ui_js.Val = bind_anchors_65 qmlContext _q_o9)
-  ui_core.bind_sub _q_o9 "anchors" "verticalCenter" (fn () -> ui_js.Val = bind_anchors_66 qmlContext _q_o9)
-  ui_items.mark_explicit_w _q_o9
-  ui_core.set_value _q_o9 "width" (ui_js.num 10.0)
-  ui_items.mark_explicit_h _q_o9
-  ui_core.set_value _q_o9 "height" (ui_js.num 10.0)
-  ui_core.set_sub _q_o9 "sourceSize" "width" (ui_js.num 10.0)
-  ui_core.set_sub _q_o9 "sourceSize" "height" (ui_js.num 10.0)
-  ui_core.bind _q_o9 "name" (fn () -> ui_js.Val = bind_name_67 qmlContext _q_o9)
-  ui_core.bind _q_o9 "color" (fn () -> ui_js.Val = bind_color_68 qmlContext _q_o9)
-  ui_core.bind_sub item_Loader_10 "anchors" "right" (fn () -> ui_js.Val = bind_anchors_69 qmlContext item_Loader_10)
-  ui_core.bind_sub item_Loader_10 "anchors" "verticalCenter" (fn () -> ui_js.Val = bind_anchors_70 qmlContext item_Loader_10)
-  ui_items.mark_explicit_w item_Loader_10
-  ui_core.set_value item_Loader_10 "width" (ui_js.num 22.0)
-  ui_items.mark_explicit_h item_Loader_10
-  ui_core.set_value item_Loader_10 "height" (ui_js.num 16.0)
-  ui_core.bind item_Loader_10 "active" (fn () -> ui_js.Val = bind_active_71 qmlContext item_Loader_10)
-  ui_core.set_value item_Loader_10 "sourceComponent" (ui_js.ref _q_o12)
-  ui_core.bind_sub item_Item_13 "anchors" "right" (fn () -> ui_js.Val = bind_anchors_72 qmlContext item_Item_13)
-  ui_core.set_sub item_Item_13 "anchors" "rightMargin" (ui_js.num 14.0)
-  ui_core.bind_sub item_Item_13 "anchors" "verticalCenter" (fn () -> ui_js.Val = bind_anchors_73 qmlContext item_Item_13)
-  ui_items.mark_explicit_w item_Item_13
-  ui_core.set_value item_Item_13 "width" (ui_js.num 22.0)
-  ui_items.mark_explicit_h item_Item_13
-  ui_core.set_value item_Item_13 "height" (ui_js.num 24.0)
-  ui_core.bind_sub item_Image_14 "anchors" "right" (fn () -> ui_js.Val = bind_anchors_74 qmlContext item_Image_14)
-  ui_core.bind_sub item_Image_14 "anchors" "verticalCenter" (fn () -> ui_js.Val = bind_anchors_75 qmlContext item_Image_14)
-  ui_items.mark_explicit_w item_Image_14
-  ui_core.set_value item_Image_14 "width" (ui_js.num 16.0)
-  ui_items.mark_explicit_h item_Image_14
-  ui_core.set_value item_Image_14 "height" (ui_js.num 16.0)
-  ui_core.bind item_Image_14 "source" (fn () -> ui_js.Val = bind_source_76 qmlContext item_Image_14)
-  ui_core.bind item_Image_14 "opacity" (fn () -> ui_js.Val = bind_opacity_77 qmlContext item_Image_14)
-  ui_core.bind item_Image_14 "fillMode" (fn () -> ui_js.Val = bind_fillMode_78 qmlContext item_Image_14)
-  ui_core.set_value item_Image_14 "mipmap" (ui_js.bool true)
-  _q_t70 = ui_core.attached item_Image_14 "Accessible"
-  ui_core.bind _q_t70 "name" (fn () -> ui_js.Val = bind_name_79 qmlContext item_Image_14)
-  _q_t72 = ui_core.attached item_Image_14 "Accessible"
-  ui_core.bind _q_t72 "role" (fn () -> ui_js.Val = bind_role_80 qmlContext item_Image_14)
-  ui_core.bind_sub item_Column_15 "anchors" "left" (fn () -> ui_js.Val = bind_anchors_81 qmlContext item_Column_15)
-  ui_core.set_sub item_Column_15 "anchors" "leftMargin" (ui_js.num 12.0)
-  ui_core.bind_sub item_Column_15 "anchors" "right" (fn () -> ui_js.Val = bind_anchors_82 qmlContext item_Column_15)
-  ui_core.set_sub item_Column_15 "anchors" "rightMargin" (ui_js.num 10.0)
-  ui_core.bind_sub item_Column_15 "anchors" "verticalCenter" (fn () -> ui_js.Val = bind_anchors_83 qmlContext item_Column_15)
-  ui_core.set_value item_Column_15 "spacing" (ui_js.num 1.0)
-  ui_core.bind item_SearchHighlightLabel_16 "visible" (fn () -> ui_js.Val = bind_visible_84 qmlContext item_SearchHighlightLabel_16)
-  ui_items.mark_explicit_w item_SearchHighlightLabel_16
-  ui_core.bind item_SearchHighlightLabel_16 "width" (fn () -> ui_js.Val = bind_width_85 qmlContext item_SearchHighlightLabel_16)
-  ui_core.bind item_SearchHighlightLabel_16 "sourceText" (fn () -> ui_js.Val = bind_sourceText_86 qmlContext item_SearchHighlightLabel_16)
-  ui_core.set_value item_SearchHighlightLabel_16 "wrap" (ui_js.bool true)
-  ui_core.bind item_SearchHighlightLabel_16 "query" (fn () -> ui_js.Val = bind_query_87 qmlContext item_SearchHighlightLabel_16)
-  ui_core.bind item_SearchHighlightLabel_16 "searchModel" (fn () -> ui_js.Val = bind_searchModel_88 qmlContext item_SearchHighlightLabel_16)
-  ui_core.set_value item_SearchHighlightLabel_16 "wholeQuery" (ui_js.bool true)
-  ui_core.set_sub item_SearchHighlightLabel_16 "font" "pixelSize" (ui_js.num 13.0)
-  ui_core.set_sub item_SearchHighlightLabel_16 "font" "bold" (ui_js.bool true)
-  ui_core.bind item_SearchHighlightLabel_16 "color" (fn () -> ui_js.Val = bind_color_89 qmlContext item_SearchHighlightLabel_16)
-  ui_core.bind item_SearchHighlightLabel_17 "visible" (fn () -> ui_js.Val = bind_visible_90 qmlContext item_SearchHighlightLabel_17)
-  ui_items.mark_explicit_w item_SearchHighlightLabel_17
-  ui_core.bind item_SearchHighlightLabel_17 "width" (fn () -> ui_js.Val = bind_width_91 qmlContext item_SearchHighlightLabel_17)
-  ui_core.bind item_SearchHighlightLabel_17 "sourceText" (fn () -> ui_js.Val = bind_sourceText_92 qmlContext item_SearchHighlightLabel_17)
-  ui_core.set_value item_SearchHighlightLabel_17 "wrap" (ui_js.bool true)
-  ui_core.bind item_SearchHighlightLabel_17 "query" (fn () -> ui_js.Val = bind_query_93 qmlContext item_SearchHighlightLabel_17)
-  ui_core.bind item_SearchHighlightLabel_17 "searchModel" (fn () -> ui_js.Val = bind_searchModel_94 qmlContext item_SearchHighlightLabel_17)
-  ui_core.set_value item_SearchHighlightLabel_17 "wholeQuery" (ui_js.bool true)
-  ui_core.set_sub item_SearchHighlightLabel_17 "font" "pixelSize" (ui_js.num 12.0)
-  ui_core.bind item_SearchHighlightLabel_17 "color" (fn () -> ui_js.Val = bind_color_95 qmlContext item_SearchHighlightLabel_17)
-  ui_core.bind item_SearchHighlightLabel_18 "visible" (fn () -> ui_js.Val = bind_visible_96 qmlContext item_SearchHighlightLabel_18)
-  ui_items.mark_explicit_w item_SearchHighlightLabel_18
-  ui_core.bind item_SearchHighlightLabel_18 "width" (fn () -> ui_js.Val = bind_width_97 qmlContext item_SearchHighlightLabel_18)
-  ui_core.bind item_SearchHighlightLabel_18 "sourceText" (fn () -> ui_js.Val = bind_sourceText_98 qmlContext item_SearchHighlightLabel_18)
-  ui_core.set_value item_SearchHighlightLabel_18 "wrap" (ui_js.bool true)
-  ui_core.bind item_SearchHighlightLabel_18 "query" (fn () -> ui_js.Val = bind_query_99 qmlContext item_SearchHighlightLabel_18)
-  ui_core.bind item_SearchHighlightLabel_18 "searchModel" (fn () -> ui_js.Val = bind_searchModel_100 qmlContext item_SearchHighlightLabel_18)
-  ui_core.set_value item_SearchHighlightLabel_18 "wholeQuery" (ui_js.bool true)
-  ui_core.set_sub item_SearchHighlightLabel_18 "font" "pixelSize" (ui_js.num 11.0)
-  ui_core.bind item_SearchHighlightLabel_18 "color" (fn () -> ui_js.Val = bind_color_101 qmlContext item_SearchHighlightLabel_18)
-  ui_core.bind item_SearchHighlightLabel_19 "visible" (fn () -> ui_js.Val = bind_visible_102 qmlContext item_SearchHighlightLabel_19)
-  ui_items.mark_explicit_w item_SearchHighlightLabel_19
-  ui_core.bind item_SearchHighlightLabel_19 "width" (fn () -> ui_js.Val = bind_width_103 qmlContext item_SearchHighlightLabel_19)
-  ui_core.bind item_SearchHighlightLabel_19 "sourceText" (fn () -> ui_js.Val = bind_sourceText_104 qmlContext item_SearchHighlightLabel_19)
-  ui_core.set_value item_SearchHighlightLabel_19 "wrap" (ui_js.bool true)
-  ui_core.bind item_SearchHighlightLabel_19 "query" (fn () -> ui_js.Val = bind_query_105 qmlContext item_SearchHighlightLabel_19)
-  ui_core.bind item_SearchHighlightLabel_19 "searchModel" (fn () -> ui_js.Val = bind_searchModel_106 qmlContext item_SearchHighlightLabel_19)
-  ui_core.set_value item_SearchHighlightLabel_19 "wholeQuery" (ui_js.bool true)
-  ui_core.set_sub item_SearchHighlightLabel_19 "font" "pixelSize" (ui_js.num 10.0)
-  ui_core.bind item_SearchHighlightLabel_19 "color" (fn () -> ui_js.Val = bind_color_107 qmlContext item_SearchHighlightLabel_19)
-  ui_core.bind item_SearchHighlightLabel_19 "opacity" (fn () -> ui_js.Val = bind_opacity_108 qmlContext item_SearchHighlightLabel_19)
-  ui_core.set_value item_MouseArea_20 "pressX" (ui_js.num 0.0)
-  ui_core.set_value item_MouseArea_20 "pressY" (ui_js.num 0.0)
-  ui_core.set_value item_MouseArea_20 "manualDragging" (ui_js.bool false)
-  ui_core.set_value item_MouseArea_20 "suppressNextClick" (ui_js.bool false)
-  ui_core.bind item_MouseArea_20 "hoverX" (fn () -> ui_js.Val = bind_hoverX_109 qmlContext item_MouseArea_20)
-  ui_core.bind item_MouseArea_20 "hoverY" (fn () -> ui_js.Val = bind_hoverY_110 qmlContext item_MouseArea_20)
-  ui_core.bind item_MouseArea_20 "overAlbum" (fn () -> ui_js.Val = bind_overAlbum_111 qmlContext item_MouseArea_20)
-  ui_core.bind item_MouseArea_20 "overStar" (fn () -> ui_js.Val = bind_overStar_112 qmlContext item_MouseArea_20)
-  ui_core.bind_sub item_MouseArea_20 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_113 qmlContext item_MouseArea_20)
-  ui_core.bind item_MouseArea_20 "acceptedButtons" (fn () -> ui_js.Val = bind_acceptedButtons_114 qmlContext item_MouseArea_20)
-  ui_core.set_value item_MouseArea_20 "hoverEnabled" (ui_js.bool true)
-  ui_core.set_value item_MouseArea_20 "preventStealing" (ui_js.bool true)
-  ui_core.set_value item_MouseArea_20 "scrollGestureEnabled" (ui_js.bool false)
-  ui_core.bind item_MouseArea_20 "cursorShape" (fn () -> ui_js.Val = bind_cursorShape_115 qmlContext item_MouseArea_20)
-  ui_core.on item_MouseArea_20 "entered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_entered_116 qmlContext item_MouseArea_20 arguments)
-  ui_core.on item_MouseArea_20 "exited" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_exited_117 qmlContext item_MouseArea_20 arguments)
-  ui_core.on item_MouseArea_20 "pressed" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_pressed_118 qmlContext item_MouseArea_20 arguments)
-  ui_core.on item_MouseArea_20 "positionChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_positionChanged_119 qmlContext item_MouseArea_20 arguments)
-  ui_core.on item_MouseArea_20 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_120 qmlContext item_MouseArea_20 arguments)
-  ui_core.on item_MouseArea_20 "doubleClicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_doubleClicked_121 qmlContext item_MouseArea_20 arguments)
-  ui_core.on item_MouseArea_20 "released" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_released_122 qmlContext item_MouseArea_20 arguments)
-  ui_core.on item_MouseArea_20 "canceled" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_canceled_123 qmlContext item_MouseArea_20 arguments)
-  ui_core.bind item_ToolTip_21 "x" (fn () -> ui_js.Val = bind_x_124 qmlContext item_ToolTip_21)
-  ui_core.bind item_ToolTip_21 "y" (fn () -> ui_js.Val = bind_y_125 qmlContext item_ToolTip_21)
-  ui_core.set_value item_ToolTip_21 "delay" (ui_js.num 650.0)
-  ui_core.bind item_ToolTip_21 "visible" (fn () -> ui_js.Val = bind_visible_126 qmlContext item_ToolTip_21)
-  ui_core.bind item_ToolTip_21 "text" (fn () -> ui_js.Val = bind_text_127 qmlContext item_ToolTip_21)
-  ui_core.defer_bindings_end
-  item_PlaylistCardRow_0
+  ui.mount "PlaylistCardRow" buildRequest view2
+
+def view2 -> ui.Entry
+  ui.Widget "Item"
+    ui.id "root"
+    ui.required "app" "var" (dataValue.undefined)
+    ui.required "rowIndex" "int" (dataValue.num 0.0)
+    ui.required "theme" "var" (dataValue.undefined)
+    ui.required "searchModel" "var" (dataValue.undefined)
+    ui.property "searchQuery" "string" (dataValue.str "")
+    ui.property "selected" "bool" (dataValue.bool false)
+    ui.property "hovered" "bool" (dataValue.bool false)
+    ui.property "revision" "int" (dataValue.num 0.0)
+    ui.readonly "isCurrentTrack" "bool" (dataValue.bool false)
+    ui.readonly "isPlaying" "bool" (dataValue.bool false)
+    ui.readonly "isActiveTrack" "bool" (dataValue.bool false)
+    ui.readonly "isMissing" "bool" (dataValue.bool false)
+    ui.readonly "darkRows" "bool" (dataValue.bool false)
+    ui.readonly "mutedText" "color" (dataValue.color 0)
+    ui.readonly "textColor" "color" (dataValue.color 0)
+    ui.readonly "quietColor" "color" (dataValue.color 0)
+    ui.readonly "trackPath" "string" (dataValue.str "")
+    ui.property "lines" "var" (dataValue.undefined)
+    ui.readonly "formatText" "string" (dataValue.str "")
+    ui.readonly "lineTexts" "var" (dataValue.undefined)
+    ui.readonly "starred" "bool" (dataValue.bool false)
+    ui.readonly "formatIcon" "string" (dataValue.str "")
+    ui.property "coverWanted" "bool" (dataValue.bool false)
+    ui.property "resolvedCoverPath" "string" (dataValue.str "")
+    ui.property "resolvedCoverUrl" "string" (dataValue.str "")
+    ui.property "coverKnown" "bool" (dataValue.bool false)
+    ui.property "fallbackCover" "string" (dataValue.str "")
+    ui.readonly "coverUrl" "string" (dataValue.str "")
+    ui.property "albumMetrics" "var" (dataValue.undefined)
+    ui.readonly "hoverTip" "string" (dataValue.str "")
+    ui.signal "pressed" ["rowIndex", "modifiers", "button"]
+    ui.signal "activated" ["rowIndex"]
+    ui.signal "openVisualizer" []
+    ui.signal "dragStarted" ["rowIndex"]
+    ui.signal "dragMoved" ["viewX", "viewY"]
+    ui.signal "dragFinished" ["viewX", "viewY"]
+    ui.signal "dragCanceled" []
+    ui.method "value" value
+    ui.method "shows" shows
+    ui.method "refreshCover" refreshCover
+    ui.method "lineTip" lineTip
+    ui.text "searchQuery" ""
+    ui.flag "selected" false
+    ui.flag "hovered" false
+    ui.live "revision" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "app") "playlist_revision")
+    ui.bind "isCurrentTrack" fn (context:i64, scopeObject:i64) -> ui.Value
+      locals = dataValue.rootScope
+      (root_isCurrentTrackCallback context scopeObject locals [])
+    ui.live "isPlaying" fn (s:ui.Scope) -> ui.Value
+      mut _q_t24 = (ui.lookup s "isCurrentTrack")
+      if dataValue.truthy _q_t24
+        _q_t24 = (dataValue.seq (dataValue.get (ui.lookup s "app") "playback_state") (dataValue.str "playing"))
+      _q_t24
+    ui.live "isActiveTrack" fn (s:ui.Scope) -> ui.Value
+      mut _q_t25 = (ui.lookup s "isCurrentTrack")
+      if dataValue.truthy _q_t25
+        _q_t25 = (dataValue.sne (dataValue.get (ui.lookup s "app") "playback_state") (dataValue.str "stopped"))
+      _q_t25
+    ui.bind "isMissing" fn (context:i64, scopeObject:i64) -> ui.Value
+      locals = dataValue.rootScope
+      (root_isMissingCallback context scopeObject locals [])
+    ui.live "darkRows" fn (s:ui.Scope) -> ui.Value
+      (dataValue.lt (dataValue.add (dataValue.add (dataValue.mul (dataValue.num 0.2126) (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "r")) (dataValue.mul (dataValue.num 0.7152) (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "g"))) (dataValue.mul (dataValue.num 0.0722) (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "b"))) (dataValue.num 0.5))
+    ui.live "mutedText" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.add (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "r") (dataValue.mul (dataValue.sub (dataValue.get (dataValue.get (ui.lookup s "theme") "text") "r") (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "r")) (dataValue.num 0.66))), (dataValue.add (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "g") (dataValue.mul (dataValue.sub (dataValue.get (dataValue.get (ui.lookup s "theme") "text") "g") (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "g")) (dataValue.num 0.66))), (dataValue.add (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "b") (dataValue.mul (dataValue.sub (dataValue.get (dataValue.get (ui.lookup s "theme") "text") "b") (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "b")) (dataValue.num 0.66))), (dataValue.num 1.0)])
+    ui.live "textColor" fn (s:ui.Scope) -> ui.Value
+      mut _q_t26 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "selected")
+        _q_t26 = (dataValue.get (ui.lookup s "theme") "highlightedText")
+      else
+        mut _q_t27 = dataValue.undefined
+        if dataValue.truthy (ui.lookup s "isMissing")
+          _q_t27 = (dataValue.get (ui.lookup s "theme") "placeholderText")
+        else
+          _q_t27 = (dataValue.get (ui.lookup s "theme") "text")
+        _q_t26 = _q_t27
+      _q_t26
+    ui.live "quietColor" fn (s:ui.Scope) -> ui.Value
+      mut _q_t28 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "selected")
+        _q_t28 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.get (dataValue.get (ui.lookup s "theme") "highlightedText") "r"), (dataValue.get (dataValue.get (ui.lookup s "theme") "highlightedText") "g"), (dataValue.get (dataValue.get (ui.lookup s "theme") "highlightedText") "b"), (dataValue.num 0.78)])
+      else
+        _q_t28 = (ui.lookup s "mutedText")
+      _q_t28
+    ui.bind "trackPath" fn (context:i64, scopeObject:i64) -> ui.Value
+      locals = dataValue.rootScope
+      (dataValue.invoke context scopeObject locals "value" [(dataValue.str "path")])
+    ui.live "lines" fn (s:ui.Scope) -> ui.Value
+      (dataValue.arr [(dataValue.str "title"), (dataValue.str "artist"), (dataValue.str "album"), (dataValue.str "format"), (dataValue.str "length"), (dataValue.str "path")])
+    ui.bind "formatText" fn (context:i64, scopeObject:i64) -> ui.Value
+      locals = dataValue.rootScope
+      (root_formatTextCallback context scopeObject locals [])
+    ui.bind "lineTexts" fn (context:i64, scopeObject:i64) -> ui.Value
+      locals = dataValue.rootScope
+      (root_lineTextsCallback context scopeObject locals [])
+    ui.bind "starred" fn (context:i64, scopeObject:i64) -> ui.Value
+      locals = dataValue.rootScope
+      (dataValue.gt (dataValue.get (dataValue.invoke context scopeObject locals "value" [(dataValue.str "star")]) "length") (dataValue.num 0.0))
+    ui.bind "formatIcon" fn (context:i64, scopeObject:i64) -> ui.Value
+      locals = dataValue.rootScope
+      (root_formatIconCallback context scopeObject locals [])
+    ui.flag "coverWanted" false
+    ui.text "resolvedCoverPath" ""
+    ui.text "resolvedCoverUrl" ""
+    ui.flag "coverKnown" false
+    ui.text "fallbackCover" ""
+    ui.live "coverUrl" fn (s:ui.Scope) -> ui.Value
+      mut _q_t44 = (dataValue.seq (ui.lookup s "resolvedCoverPath") (ui.lookup s "trackPath"))
+      if dataValue.truthy _q_t44
+        _q_t44 = (dataValue.gt (dataValue.get (ui.lookup s "resolvedCoverUrl") "length") (dataValue.num 0.0))
+      mut _q_t45 = dataValue.undefined
+      if dataValue.truthy _q_t44
+        _q_t45 = (ui.lookup s "resolvedCoverUrl")
+      else
+        _q_t45 = (ui.lookup s "fallbackCover")
+      _q_t45
+    ui.value "albumMetrics" (dataValue.nullValue)
+    ui.bind "hoverTip" fn (context:i64, scopeObject:i64) -> ui.Value
+      locals = dataValue.rootScope
+      (root_hoverTipCallback context scopeObject locals [])
+    ui.live "implicitHeight" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 76.0), (dataValue.add (dataValue.call_method (ui.lookup s "Math") "ceil" [(dataValue.get (ui.lookup s "copy") "implicitHeight")]) (dataValue.num 14.0))])
+    ui.explicit "height"
+    ui.live "height" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "implicitHeight")
+    ui.Attached "ListView"
+      ui.on "pooled" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "hovered" (dataValue.bool false))
+        _ = (dataValue.set (dataValue.lookup context scopeObject locals "pointer") "manualDragging" (dataValue.bool false))
+        _ = (dataValue.set (dataValue.lookup context scopeObject locals "pointer") "suppressNextClick" (dataValue.bool false))
+        _ = (dataValue.set (dataValue.lookup context scopeObject locals "pointer") "hoverX" (dataValue.neg (dataValue.num 1.0)))
+        _ = (dataValue.set (dataValue.lookup context scopeObject locals "pointer") "hoverY" (dataValue.neg (dataValue.num 1.0)))
+        _ = (dataValue.assign context scopeObject locals "coverWanted" (dataValue.bool false))
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "coverSettle") "stop" [])
+        dataValue.undefined
+    ui.Attached "ListView"
+      ui.on "reused" root_reused
+    ui.on "trackPathChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _ = (dataValue.assign context scopeObject locals "coverWanted" (dataValue.bool false))
+      _ = (dataValue.invoke context scopeObject locals "refreshCover" [(dataValue.bool false)])
+      mut _q_t50 = (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "trackPath") "length") (dataValue.num 0.0))
+      if dataValue.truthy _q_t50
+        _q_t50 = (dataValue.lnot (dataValue.lookup context scopeObject locals "coverKnown"))
+      if dataValue.truthy _q_t50
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "coverSettle") "restart" [])
+      else
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "coverSettle") "stop" [])
+      dataValue.undefined
+    ui.on "revisionChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "trackPath") "length") (dataValue.num 0.0))
+        _ = (dataValue.assign context scopeObject locals "coverKnown" (dataValue.bool false))
+        _ = (dataValue.invoke context scopeObject locals "refreshCover" [(dataValue.lookup context scopeObject locals "coverWanted")])
+        mut _q_t51 = (dataValue.lnot (dataValue.lookup context scopeObject locals "coverKnown"))
+        if dataValue.truthy _q_t51
+          _q_t51 = (dataValue.lnot (dataValue.lookup context scopeObject locals "coverWanted"))
+        if dataValue.truthy _q_t51
+          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "coverSettle") "restart" [])
+      dataValue.undefined
+    ui.on "completed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _ = (dataValue.invoke context scopeObject locals "refreshCover" [(dataValue.bool false)])
+      mut _q_t52 = (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "trackPath") "length") (dataValue.num 0.0))
+      if dataValue.truthy _q_t52
+        _q_t52 = (dataValue.lnot (dataValue.lookup context scopeObject locals "coverKnown"))
+      if dataValue.truthy _q_t52
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "coverSettle") "restart" [])
+      dataValue.undefined
+    ui.Widget "Rectangle"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.value "leftMargin" (dataValue.num 6.0) "anchors"
+      ui.value "rightMargin" (dataValue.num 6.0) "anchors"
+      ui.value "topMargin" (dataValue.num 2.0) "anchors"
+      ui.value "bottomMargin" (dataValue.num 2.0) "anchors"
+      ui.num "radius" 6.0
+      ui.live "color" fn (s:ui.Scope) -> ui.Value
+        mut _q_t53 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "root") "selected")
+          _q_t53 = (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "highlight")
+        else
+          mut _q_t54 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (ui.lookup s "root") "hovered")
+            _q_t54 = (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "button")
+          else
+            mut _q_t55 = dataValue.undefined
+            if dataValue.truthy (dataValue.mod (dataValue.get (ui.lookup s "root") "rowIndex") (dataValue.num 2.0))
+              _q_t55 = (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "alternateBase")
+            else
+              _q_t55 = (dataValue.str "transparent")
+            _q_t54 = _q_t55
+          _q_t53 = _q_t54
+        _q_t53
+    ui.Widget "Timer"
+      ui.id "coverSettle"
+      ui.num "interval" 150.0
+      ui.on "triggered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "coverWanted" (dataValue.bool true))
+        mut _q_t56 = (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "root") "coverKnown"))
+        if not (dataValue.truthy _q_t56)
+          _q_t56 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "root") "resolvedCoverPath") (dataValue.get (dataValue.lookup context scopeObject locals "root") "trackPath"))
+        if dataValue.truthy _q_t56
+          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "refreshCover" [(dataValue.bool true)])
+        dataValue.undefined
+    ui.Widget "Connections"
+      ui.live "target" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "app")
+      ui.live "enabled" fn (s:ui.Scope) -> ui.Value
+        mut _q_t57 = (dataValue.lnot (dataValue.get (ui.lookup s "root") "coverKnown"))
+        if dataValue.truthy _q_t57
+          _q_t57 = (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "root") "trackPath") "length") (dataValue.num 0.0))
+        _q_t57
+      ui.connection "desktop_art_revisionChanged" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        mut _q_t59 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "root") "resolvedCoverPath") (dataValue.get (dataValue.lookup context scopeObject locals "root") "trackPath"))
+        if dataValue.truthy _q_t59
+          _q_t59 = (dataValue.get (dataValue.lookup context scopeObject locals "root") "coverKnown")
+        mut _q_t58 = _q_t59
+        if dataValue.truthy _q_t58
+          _q_t58 = (dataValue.gt (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "resolvedCoverUrl") "length") (dataValue.num 0.0))
+        if dataValue.truthy _q_t58
+          return dataValue.undefined
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "refreshCover" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "coverWanted")])
+        dataValue.undefined
+    ui.Widget "Item"
+      ui.id "art"
+      ui.num "x" 14.0
+      ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
+      ui.live "verticalCenterOffset" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 10.0)) "anchors"
+      ui.explicit "width"
+      ui.num "width" 42.0
+      ui.explicit "height"
+      ui.num "height" 42.0
+      ui.Widget "Rectangle"
+        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+        ui.num "radius" 6.0
+        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "cover") "visible"))
+        ui.live "color" fn (s:ui.Scope) -> ui.Value
+          mut _q_t60 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (ui.lookup s "root") "selected")
+            _q_t60 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.get (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "highlightedText") "r"), (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "highlightedText") "g"), (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "highlightedText") "b"), (dataValue.num 0.14)])
+          else
+            mut _q_t61 = dataValue.undefined
+            if dataValue.truthy (dataValue.get (ui.lookup s "root") "darkRows")
+              _q_t61 = (dataValue.num 0.07)
+            else
+              _q_t61 = (dataValue.num 0.06)
+            _q_t60 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.get (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "text") "r"), (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "text") "g"), (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "text") "b"), _q_t61])
+          _q_t60
+        ui.Widget "Image"
+          ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+          ui.explicit "width"
+          ui.num "width" 22.0
+          ui.explicit "height"
+          ui.num "height" 22.0
+          ui.live "source" fn (s:ui.Scope) -> ui.Value
+            mut _q_t62 = (dataValue.get (ui.lookup s "root") "selected")
+            if not (dataValue.truthy _q_t62)
+              _q_t62 = (dataValue.get (ui.lookup s "root") "darkRows")
+            mut _q_t63 = dataValue.undefined
+            if dataValue.truthy _q_t62
+              _q_t63 = (dataValue.str "-light")
+            else
+              _q_t63 = (dataValue.str "")
+            (dataValue.call_method (ui.lookup s "Qt") "resolvedUrl" [(dataValue.add (dataValue.add (dataValue.add (dataValue.str "icons/") (dataValue.get (ui.lookup s "root") "formatIcon")) _q_t63) (dataValue.str ".svg"))])
+          ui.value "width" (dataValue.num 44.0) "sourceSize"
+          ui.value "height" (dataValue.num 44.0) "sourceSize"
+          ui.live "fillMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Image") "PreserveAspectFit")
+          ui.num "opacity" 0.8
+      ui.Widget "Image"
+        ui.id "cover"
+        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+        ui.live "source" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "coverUrl")
+        ui.value "width" (dataValue.num 84.0) "sourceSize"
+        ui.value "height" (dataValue.num 84.0) "sourceSize"
+        ui.live "visible" fn (s:ui.Scope) -> ui.Value
+          (dataValue.seq (ui.lookup s "status") (dataValue.get (ui.lookup s "Image") "Ready"))
+        ui.flag "asynchronous" true
+        ui.flag "cache" true
+        ui.flag "smooth" true
+        ui.flag "mipmap" true
+        ui.live "fillMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Image") "PreserveAspectFit")
+    ui.Widget "Item"
+      ui.id "playingMark"
+      ui.live "horizontalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "art") "horizontalCenter") "anchors"
+      ui.live "top" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "art") "bottom") "anchors"
+      ui.value "topMargin" (dataValue.num 3.0) "anchors"
+      ui.explicit "width"
+      ui.num "width" 36.0
+      ui.explicit "height"
+      ui.num "height" 16.0
+      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "isActiveTrack")
+      ui.Widget "ControlsImpl.IconImage"
+        ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "left") "anchors"
+        ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
+        ui.explicit "width"
+        ui.num "width" 10.0
+        ui.explicit "height"
+        ui.num "height" 10.0
+        ui.value "width" (dataValue.num 10.0) "sourceSize"
+        ui.value "height" (dataValue.num 10.0) "sourceSize"
+        ui.live "name" fn (s:ui.Scope) -> ui.Value
+          mut _q_t64 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (ui.lookup s "root") "isPlaying")
+            _q_t64 = (dataValue.str "media-playback-start")
+          else
+            _q_t64 = (dataValue.str "media-playback-pause")
+          _q_t64
+        ui.live "color" fn (s:ui.Scope) -> ui.Value
+          mut _q_t65 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (ui.lookup s "root") "selected")
+            _q_t65 = (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "highlightedText")
+          else
+            _q_t65 = (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "accent")
+          _q_t65
+      ui.Widget "Loader"
+        ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
+        ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
+        ui.explicit "width"
+        ui.num "width" 22.0
+        ui.explicit "height"
+        ui.num "height" 16.0
+        ui.live "active" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "isPlaying")
+        ui.delegate "sourceComponent" "WaveformMeter" buildWaveformMeter_sourceComponent
+    ui.Widget "Item"
+      ui.id "trailing"
+      ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
+      ui.value "rightMargin" (dataValue.num 14.0) "anchors"
+      ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
+      ui.explicit "width"
+      ui.num "width" 22.0
+      ui.explicit "height"
+      ui.num "height" 24.0
+      ui.Widget "Image"
+        ui.id "star"
+        ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
+        ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
+        ui.explicit "width"
+        ui.num "width" 16.0
+        ui.explicit "height"
+        ui.num "height" 16.0
+        ui.live "source" fn (s:ui.Scope) -> ui.Value
+          mut _q_t66 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (ui.lookup s "root") "starred")
+            _q_t66 = (dataValue.str "icons/star-filled.svg")
+          else
+            _q_t66 = (dataValue.str "icons/star-outline.svg")
+          (dataValue.call_method (ui.lookup s "Qt") "resolvedUrl" [_q_t66])
+        ui.live "opacity" fn (s:ui.Scope) -> ui.Value
+          mut _q_t67 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (ui.lookup s "root") "starred")
+            _q_t67 = (dataValue.num 1.0)
+          else
+            mut _q_t68 = dataValue.undefined
+            if dataValue.truthy (dataValue.get (ui.lookup s "pointer") "overStar")
+              _q_t68 = (dataValue.num 0.9)
+            else
+              mut _q_t69 = dataValue.undefined
+              if dataValue.truthy (dataValue.get (ui.lookup s "root") "hovered")
+                _q_t69 = (dataValue.num 0.45)
+              else
+                _q_t69 = (dataValue.num 0.0)
+              _q_t68 = _q_t69
+            _q_t67 = _q_t68
+          _q_t67
+        ui.live "fillMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Image") "PreserveAspectFit")
+        ui.flag "mipmap" true
+        ui.Attached "Accessible"
+          ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            mut _q_t71 = dataValue.undefined
+            if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "root") "starred")
+              _q_t71 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Unstar")])
+            else
+              _q_t71 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Star")])
+            _q_t71
+        ui.Attached "Accessible"
+          ui.live "role" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Accessible") "Button")
+    ui.Widget "Column"
+      ui.id "copy"
+      ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "art") "right") "anchors"
+      ui.value "leftMargin" (dataValue.num 12.0) "anchors"
+      ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "trailing") "left") "anchors"
+      ui.value "rightMargin" (dataValue.num 10.0) "anchors"
+      ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
+      ui.num "spacing" 1.0
+      ui.Widget "SearchHighlightLabel"
+        ui.id "titleLabel"
+        ui.live "visible" fn (s:ui.Scope) -> ui.Value
+          (dataValue.gt (dataValue.get (dataValue.get_idx (dataValue.get (ui.lookup s "root") "lineTexts") (dataValue.num 0.0)) "length") (dataValue.num 0.0))
+        ui.explicit "width"
+        ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "copy") "width")
+        ui.live "sourceText" fn (s:ui.Scope) -> ui.Value
+          (dataValue.get_idx (dataValue.get (ui.lookup s "root") "lineTexts") (dataValue.num 0.0))
+        ui.flag "wrap" true
+        ui.live "query" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "searchQuery")
+        ui.live "searchModel" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "searchModel")
+        ui.flag "wholeQuery" true
+        ui.value "pixelSize" (dataValue.num 13.0) "font"
+        ui.value "bold" (dataValue.bool true) "font"
+        ui.live "color" fn (s:ui.Scope) -> ui.Value
+          mut _q_t73 = (dataValue.get (ui.lookup s "root") "isActiveTrack")
+          if dataValue.truthy _q_t73
+            _q_t73 = (dataValue.lnot (dataValue.get (ui.lookup s "root") "selected"))
+          mut _q_t74 = dataValue.undefined
+          if dataValue.truthy _q_t73
+            _q_t74 = (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "accent")
+          else
+            _q_t74 = (dataValue.get (ui.lookup s "root") "textColor")
+          _q_t74
+      ui.Widget "SearchHighlightLabel"
+        ui.id "artistLabel"
+        ui.live "visible" fn (s:ui.Scope) -> ui.Value
+          (dataValue.gt (dataValue.get (dataValue.get_idx (dataValue.get (ui.lookup s "root") "lineTexts") (dataValue.num 1.0)) "length") (dataValue.num 0.0))
+        ui.explicit "width"
+        ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "copy") "width")
+        ui.live "sourceText" fn (s:ui.Scope) -> ui.Value
+          (dataValue.get_idx (dataValue.get (ui.lookup s "root") "lineTexts") (dataValue.num 1.0))
+        ui.flag "wrap" true
+        ui.live "query" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "searchQuery")
+        ui.live "searchModel" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "searchModel")
+        ui.flag "wholeQuery" true
+        ui.value "pixelSize" (dataValue.num 12.0) "font"
+        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "textColor")
+      ui.Widget "SearchHighlightLabel"
+        ui.id "detailLabel"
+        ui.live "visible" fn (s:ui.Scope) -> ui.Value
+          (dataValue.gt (dataValue.get (dataValue.get_idx (dataValue.get (ui.lookup s "root") "lineTexts") (dataValue.num 2.0)) "length") (dataValue.num 0.0))
+        ui.explicit "width"
+        ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "copy") "width")
+        ui.live "sourceText" fn (s:ui.Scope) -> ui.Value
+          (dataValue.get_idx (dataValue.get (ui.lookup s "root") "lineTexts") (dataValue.num 2.0))
+        ui.flag "wrap" true
+        ui.live "query" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "searchQuery")
+        ui.live "searchModel" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "searchModel")
+        ui.flag "wholeQuery" true
+        ui.value "pixelSize" (dataValue.num 11.0) "font"
+        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "quietColor")
+      ui.Widget "SearchHighlightLabel"
+        ui.id "pathLabel"
+        ui.live "visible" fn (s:ui.Scope) -> ui.Value
+          (dataValue.gt (dataValue.get (dataValue.get_idx (dataValue.get (ui.lookup s "root") "lineTexts") (dataValue.num 3.0)) "length") (dataValue.num 0.0))
+        ui.explicit "width"
+        ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "copy") "width")
+        ui.live "sourceText" fn (s:ui.Scope) -> ui.Value
+          (dataValue.get_idx (dataValue.get (ui.lookup s "root") "lineTexts") (dataValue.num 3.0))
+        ui.flag "wrap" true
+        ui.live "query" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "searchQuery")
+        ui.live "searchModel" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "searchModel")
+        ui.flag "wholeQuery" true
+        ui.value "pixelSize" (dataValue.num 10.0) "font"
+        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "quietColor")
+        ui.live "opacity" fn (s:ui.Scope) -> ui.Value
+          mut _q_t75 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (ui.lookup s "root") "selected")
+            _q_t75 = (dataValue.num 1.0)
+          else
+            _q_t75 = (dataValue.num 0.85)
+          _q_t75
+    ui.Widget "MouseArea"
+      ui.id "pointer"
+      ui.property "pressX" "real" (dataValue.num 0.0)
+      ui.property "pressY" "real" (dataValue.num 0.0)
+      ui.property "manualDragging" "bool" (dataValue.bool false)
+      ui.property "suppressNextClick" "bool" (dataValue.bool false)
+      ui.property "hoverX" "real" (dataValue.num 0.0)
+      ui.property "hoverY" "real" (dataValue.num 0.0)
+      ui.readonly "overAlbum" "bool" (dataValue.bool false)
+      ui.readonly "overStar" "bool" (dataValue.bool false)
+      ui.method "albumHit" albumHit
+      ui.method "starHit" starHit
+      ui.method "meterHit" meterHit
+      ui.num "pressX" 0.0
+      ui.num "pressY" 0.0
+      ui.flag "manualDragging" false
+      ui.flag "suppressNextClick" false
+      ui.live "hoverX" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 1.0))
+      ui.live "hoverY" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 1.0))
+      ui.bind "overAlbum" fn (context:i64, scopeObject:i64) -> ui.Value
+        locals = dataValue.rootScope
+        mut _q_t76 = (dataValue.ge (dataValue.lookup context scopeObject locals "hoverX") (dataValue.num 0.0))
+        if dataValue.truthy _q_t76
+          _q_t76 = (dataValue.invoke context scopeObject locals "albumHit" [(dataValue.lookup context scopeObject locals "hoverX"), (dataValue.lookup context scopeObject locals "hoverY")])
+        _q_t76
+      ui.live "overStar" fn (s:ui.Scope) -> ui.Value
+        mut _q_t78 = (dataValue.ge (ui.lookup s "hoverX") (dataValue.num 0.0))
+        if dataValue.truthy _q_t78
+          _q_t78 = (dataValue.ge (ui.lookup s "hoverX") (dataValue.sub (dataValue.add (dataValue.get (ui.lookup s "trailing") "x") (dataValue.get (ui.lookup s "star") "x")) (dataValue.num 6.0)))
+        mut _q_t77 = _q_t78
+        if dataValue.truthy _q_t77
+          _q_t77 = (dataValue.le (ui.lookup s "hoverX") (dataValue.add (dataValue.add (dataValue.add (dataValue.get (ui.lookup s "trailing") "x") (dataValue.get (ui.lookup s "star") "x")) (dataValue.get (ui.lookup s "star") "width")) (dataValue.num 6.0)))
+        _q_t77
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.live "acceptedButtons" fn (s:ui.Scope) -> ui.Value
+        (dataValue.bor (dataValue.get (ui.lookup s "Qt") "LeftButton") (dataValue.get (ui.lookup s "Qt") "RightButton"))
+      ui.flag "hoverEnabled" true
+      ui.flag "preventStealing" true
+      ui.flag "scrollGestureEnabled" false
+      ui.live "cursorShape" fn (s:ui.Scope) -> ui.Value
+        mut _q_t79 = (ui.lookup s "overStar")
+        if not (dataValue.truthy _q_t79)
+          _q_t79 = (ui.lookup s "overAlbum")
+        mut _q_t80 = dataValue.undefined
+        if dataValue.truthy _q_t79
+          _q_t80 = (dataValue.get (ui.lookup s "Qt") "PointingHandCursor")
+        else
+          _q_t80 = (dataValue.get (ui.lookup s "Qt") "ArrowCursor")
+        _q_t80
+      ui.action "entered" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "root") "hovered" (dataValue.bool true)))
+      ui.on "exited" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "hovered" (dataValue.bool false))
+        _ = (dataValue.assign context scopeObject locals "hoverX" (dataValue.neg (dataValue.num 1.0)))
+        _ = (dataValue.assign context scopeObject locals "hoverY" (dataValue.neg (dataValue.num 1.0)))
+        dataValue.undefined
+      ui.on "pressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
+        _ = (dataValue.assign context scopeObject locals "pressX" (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x"))
+        _ = (dataValue.assign context scopeObject locals "pressY" (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y"))
+        _ = (dataValue.assign context scopeObject locals "manualDragging" (dataValue.bool false))
+        _ = (dataValue.assign context scopeObject locals "suppressNextClick" (dataValue.bool false))
+        dataValue.undefined
+      ui.on "positionChanged" pointer_positionChanged
+      ui.on "clicked" pointer_clicked
+      ui.on "doubleClicked" pointer_doubleClicked
+      ui.on "released" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
+        if dataValue.truthy (dataValue.lookup context scopeObject locals "manualDragging")
+          dataValue.obj_put locals "point" (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "mapToItem" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "ListView") "view"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y")])
+          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "dragFinished" [(dataValue.get (dataValue.lookup context scopeObject locals "point") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "point") "y")])
+          _ = (dataValue.assign context scopeObject locals "suppressNextClick" (dataValue.bool true))
+          _ = (dataValue.set (dataValue.lookup context scopeObject locals "mouse") "accepted" (dataValue.bool true))
+        _ = (dataValue.assign context scopeObject locals "manualDragging" (dataValue.bool false))
+        dataValue.undefined
+      ui.on "canceled" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        _ = (dataValue.assign context scopeObject locals "manualDragging" (dataValue.bool false))
+        _ = (dataValue.assign context scopeObject locals "suppressNextClick" (dataValue.bool false))
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "dragCanceled" [])
+        dataValue.undefined
+    ui.Widget "ToolTip"
+      ui.id "lineToolTip"
+      ui.live "x" fn (s:ui.Scope) -> ui.Value
+        (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.sub (dataValue.get (ui.lookup s "pointer") "hoverX") (dataValue.div (ui.lookup s "width") (dataValue.num 2.0))), (dataValue.sub (dataValue.get (ui.lookup s "root") "width") (ui.lookup s "width"))])])])
+      ui.live "y" fn (s:ui.Scope) -> ui.Value
+        (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.sub (dataValue.sub (dataValue.get (ui.lookup s "pointer") "hoverY") (ui.lookup s "height")) (dataValue.num 10.0))])
+      ui.num "delay" 650.0
+      ui.live "visible" fn (s:ui.Scope) -> ui.Value
+        mut _q_t88 = (dataValue.get (ui.lookup s "root") "hovered")
+        if dataValue.truthy _q_t88
+          _q_t88 = (dataValue.lnot (dataValue.get (ui.lookup s "pointer") "manualDragging"))
+        mut _q_t87 = _q_t88
+        if dataValue.truthy _q_t87
+          _q_t87 = (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "root") "hoverTip") "length") (dataValue.num 0.0))
+        _q_t87
+      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "hoverTip")
 
 pub def register -> ()
   ui_items.init

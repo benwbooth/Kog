@@ -1,169 +1,97 @@
 ## Generated from ui/ChannelPads.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def bind_pad_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t0 = (ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "pads") (ui_qml.env_get qmlContext scopeObject locals "index"))
-  if not (ui_js.truthy _q_t0)
-    _q_t1 = ui_js.new_obj
-    ui_js.obj_put _q_t1 "label" (ui_js.str "")
-    ui_js.obj_put _q_t1 "level" (ui_js.num 0.0)
-    _q_t0 = (ui_js.Val.Obj _q_t1)
-  _q_t0
-
-pub def bind_width_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "padWidth")
-
-pub def bind_height_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "height"), (ui_js.num 44.0)])
-
-pub def bind_color_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t2 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pad") "level") (ui_js.num 0.0))
-    _q_t2 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "accent") "r"), (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "accent") "g"), (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "accent") "b"), (ui_js.add (ui_js.num 0.35) (ui_js.mul (ui_js.num 0.65) (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.num 1.0), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pad") "level")])))])
+pub def Rectangle_border_color context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t3 = dataValue.undefined
+  if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "pad") "level") (dataValue.num 0.0))
+    _q_t3 = (dataValue.get (dataValue.lookup context scopeObject locals "root") "accent")
   else
-    _q_t2 = (ui_js.str "#22323c")
-  _q_t2
-
-pub def bind_border_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t3 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pad") "level") (ui_js.num 0.0))
-    _q_t3 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "accent")
-  else
-    _q_t3 = (ui_js.str "#33434d")
+    _q_t3 = (dataValue.str "#33434d")
   _q_t3
 
-pub def bind_anchors_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
+pub def buildRectangle_delegate buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view1
 
-pub def bind_width_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "width") (ui_js.num 6.0))
-
-pub def bind_horizontalAlignment_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignHCenter")
-
-pub def bind_elide_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "ElideRight")
-
-pub def bind_text_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "pad") "label")
-
-pub def bind_color_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t4 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.gt (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "pad") "level") (ui_js.num 0.0))
-    _q_t4 = (ui_js.str "#0c141b")
-  else
-    _q_t4 = (ui_js.str "#91aab8")
-  _q_t4
-
-pub def _q_comp_0 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_Rectangle_3 = ui_core.create "Rectangle" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_Rectangle_3
-  _ = ui_core.declare_required item_Rectangle_3 "index" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_Rectangle_3 "pad" "var" (ui_js.Val.Undef)
-  item_Text_4 = ui_core.child "Text" qmlContext item_Rectangle_3
-  ui_core.defer_bindings_begin
-  ui_core.bind item_Rectangle_3 "pad" (fn () -> ui_js.Val = bind_pad_1 qmlContext item_Rectangle_3)
-  ui_core.set_value item_Rectangle_3 "objectName" (ui_js.str "channelPad")
-  ui_items.mark_explicit_w item_Rectangle_3
-  ui_core.bind item_Rectangle_3 "width" (fn () -> ui_js.Val = bind_width_2 qmlContext item_Rectangle_3)
-  ui_items.mark_explicit_h item_Rectangle_3
-  ui_core.bind item_Rectangle_3 "height" (fn () -> ui_js.Val = bind_height_3 qmlContext item_Rectangle_3)
-  ui_core.set_value item_Rectangle_3 "radius" (ui_js.num 5.0)
-  ui_core.bind item_Rectangle_3 "color" (fn () -> ui_js.Val = bind_color_4 qmlContext item_Rectangle_3)
-  ui_core.set_sub item_Rectangle_3 "border" "width" (ui_js.num 1.0)
-  ui_core.bind_sub item_Rectangle_3 "border" "color" (fn () -> ui_js.Val = bind_border_5 qmlContext item_Rectangle_3)
-  ui_core.bind_sub item_Text_4 "anchors" "centerIn" (fn () -> ui_js.Val = bind_anchors_6 qmlContext item_Text_4)
-  ui_items.mark_explicit_w item_Text_4
-  ui_core.bind item_Text_4 "width" (fn () -> ui_js.Val = bind_width_7 qmlContext item_Text_4)
-  ui_core.bind item_Text_4 "horizontalAlignment" (fn () -> ui_js.Val = bind_horizontalAlignment_8 qmlContext item_Text_4)
-  ui_core.bind item_Text_4 "elide" (fn () -> ui_js.Val = bind_elide_9 qmlContext item_Text_4)
-  ui_core.bind item_Text_4 "text" (fn () -> ui_js.Val = bind_text_10 qmlContext item_Text_4)
-  ui_core.bind item_Text_4 "color" (fn () -> ui_js.Val = bind_color_11 qmlContext item_Text_4)
-  ui_core.set_sub item_Text_4 "font" "pixelSize" (ui_js.num 11.0)
-  ui_core.set_sub item_Text_4 "font" "family" (ui_js.str "monospace")
-  ui_core.defer_bindings_end
-  item_Rectangle_3
-
-pub def bind_pads_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.arr [])
-
-pub def bind_padWidth_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.num 88.0), (ui_js.div (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.mul (ui_js.num 4.0) (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pads") "length") (ui_js.num 1.0))]))) (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 1.0), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pads") "length")]))])
-
-pub def bind_role_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Accessible") "Graphic")
-
-pub def _q_fn_16 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.obj_put locals "p" (ui_js.arg arguments 0)
-  (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "p") "level") (ui_js.num 0.0))
-
-pub def _q_fn_17 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.obj_put locals "p" (ui_js.arg arguments 0)
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "p") "label")
-
-pub def bind_name_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t7 = (ui_js.call_method (ui_js.call_method (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "pads") "filter" [(ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_16 qmlContext scopeObject locals invocation.args))]) "map" [(ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_17 qmlContext scopeObject locals invocation.args))]) "join" [(ui_js.str ", ")])
-  if not (ui_js.truthy _q_t7)
-    _q_t7 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "none")])
-  (ui_js.call_method (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Sounding: %1")]) "arg" [_q_t7])
-
-pub def bind_anchors_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_model_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "pads") "length")
+def view1 -> ui.Entry
+  ui.Widget "Rectangle"
+    ui.required "index" "int" (dataValue.num 0.0)
+    ui.readonly "pad" "var" (dataValue.undefined)
+    ui.live "pad" fn (s:ui.Scope) -> ui.Value
+      mut _q_t0 = (dataValue.get_idx (dataValue.get (ui.lookup s "root") "pads") (ui.lookup s "index"))
+      if not (dataValue.truthy _q_t0)
+        _q_t1 = dataValue.new_obj
+        dataValue.obj_put _q_t1 "label" (dataValue.str "")
+        dataValue.obj_put _q_t1 "level" (dataValue.num 0.0)
+        _q_t0 = (dataValue.object _q_t1)
+      _q_t0
+    ui.text "objectName" "channelPad"
+    ui.explicit "width"
+    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "padWidth")
+    ui.explicit "height"
+    ui.live "height" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.get (ui.lookup s "root") "height"), (dataValue.num 44.0)])
+    ui.num "radius" 5.0
+    ui.live "color" fn (s:ui.Scope) -> ui.Value
+      mut _q_t2 = dataValue.undefined
+      if dataValue.truthy (dataValue.gt (dataValue.get (ui.lookup s "pad") "level") (dataValue.num 0.0))
+        _q_t2 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.get (dataValue.get (ui.lookup s "root") "accent") "r"), (dataValue.get (dataValue.get (ui.lookup s "root") "accent") "g"), (dataValue.get (dataValue.get (ui.lookup s "root") "accent") "b"), (dataValue.add (dataValue.num 0.35) (dataValue.mul (dataValue.num 0.65) (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.num 1.0), (dataValue.get (ui.lookup s "pad") "level")])))])
+      else
+        _q_t2 = (dataValue.str "#22323c")
+      _q_t2
+    ui.value "width" (dataValue.num 1.0) "border"
+    ui.bind "color" Rectangle_border_color "border"
+    ui.Widget "Text"
+      ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.explicit "width"
+      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 6.0))
+      ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
+      ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
+      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "parent") "pad") "label")
+      ui.live "color" fn (s:ui.Scope) -> ui.Value
+        mut _q_t4 = dataValue.undefined
+        if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "parent") "pad") "level") (dataValue.num 0.0))
+          _q_t4 = (dataValue.str "#0c141b")
+        else
+          _q_t4 = (dataValue.str "#91aab8")
+        _q_t4
+      ui.value "pixelSize" (dataValue.num 11.0) "font"
+      ui.value "family" (dataValue.str "monospace") "font"
 
 pub def build_ChannelPads buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_ChannelPads_0 = ui_core.begin_root "ChannelPads" "Item" buildRequest
-  ui_core.set_ctx_root qmlContext item_ChannelPads_0
-  ui_core.set_id qmlContext "root" item_ChannelPads_0
-  _ = ui_core.declare item_ChannelPads_0 "pads" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_ChannelPads_0 "accent" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_ChannelPads_0 "padWidth" "real" (ui_js.num 0.0)
-  item_Row_1 = ui_core.child "Row" qmlContext item_ChannelPads_0
-  item_Repeater_2 = ui_core.child "Repeater" qmlContext item_Row_1
-  _q_o5 = ui_js.raw_ref (ui_core.component "Rectangle" qmlContext _q_comp_0)
-  ui_core.defer_bindings_begin
-  ui_core.bind item_ChannelPads_0 "pads" (fn () -> ui_js.Val = bind_pads_12 qmlContext item_ChannelPads_0)
-  ui_core.set_value item_ChannelPads_0 "accent" (ui_js.str "#50c8ef")
-  ui_core.bind item_ChannelPads_0 "padWidth" (fn () -> ui_js.Val = bind_padWidth_13 qmlContext item_ChannelPads_0)
-  ui_core.set_value item_ChannelPads_0 "implicitWidth" (ui_js.num 1520.0)
-  ui_core.set_value item_ChannelPads_0 "implicitHeight" (ui_js.num 64.0)
-  _q_t5 = ui_core.attached item_ChannelPads_0 "Accessible"
-  ui_core.bind _q_t5 "role" (fn () -> ui_js.Val = bind_role_14 qmlContext item_ChannelPads_0)
-  _q_t6 = ui_core.attached item_ChannelPads_0 "Accessible"
-  ui_core.bind _q_t6 "name" (fn () -> ui_js.Val = bind_name_15 qmlContext item_ChannelPads_0)
-  ui_core.bind_sub item_Row_1 "anchors" "centerIn" (fn () -> ui_js.Val = bind_anchors_18 qmlContext item_Row_1)
-  ui_core.set_value item_Row_1 "spacing" (ui_js.num 4.0)
-  ui_core.bind item_Repeater_2 "model" (fn () -> ui_js.Val = bind_model_19 qmlContext item_Repeater_2)
-  ui_core.set_value item_Repeater_2 "delegate" (ui_js.ref _q_o5)
-  ui_core.defer_bindings_end
-  item_ChannelPads_0
+  ui.mount "ChannelPads" buildRequest view2
+
+def view2 -> ui.Entry
+  ui.Widget "Item"
+    ui.id "root"
+    ui.property "pads" "var" (dataValue.undefined)
+    ui.property "accent" "color" (dataValue.color 0)
+    ui.readonly "padWidth" "real" (dataValue.num 0.0)
+    ui.live "pads" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
+    ui.text "accent" "#50c8ef"
+    ui.live "padWidth" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.num 88.0), (dataValue.div (dataValue.sub (ui.lookup s "width") (dataValue.mul (dataValue.num 4.0) (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), (dataValue.sub (dataValue.get (ui.lookup s "pads") "length") (dataValue.num 1.0))]))) (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 1.0), (dataValue.get (ui.lookup s "pads") "length")]))])
+    ui.num "implicitWidth" 1520.0
+    ui.num "implicitHeight" 64.0
+    ui.Attached "Accessible"
+      ui.live "role" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Accessible") "Graphic")
+    ui.Attached "Accessible"
+      ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
+        locals = dataValue.rootScope
+        mut _q_t7 = (dataValue.call_method (dataValue.call_method (dataValue.call_method (dataValue.lookup context scopeObject locals "pads") "filter" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.gt (dataValue.get (dataValue.arg invocation.args 0) "level") (dataValue.num 0.0))))]) "map" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.get (dataValue.arg invocation.args 0) "label")))]) "join" [(dataValue.str ", ")])
+        if not (dataValue.truthy _q_t7)
+          _q_t7 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "none")])
+        (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Sounding: %1")]) "arg" [_q_t7])
+    ui.Widget "Row"
+      ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.num "spacing" 4.0
+      ui.Widget "Repeater"
+        ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "pads") "length")
+        ui.delegate "delegate" "Rectangle" buildRectangle_delegate
 
 pub def register -> ()
   ui_items.init

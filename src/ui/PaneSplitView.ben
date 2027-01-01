@@ -1,32 +1,27 @@
 ## Generated from ui/PaneSplitView.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def _q_comp_0 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_Item_1 = ui_core.create "Item" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_Item_1
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_Item_1 "objectName" (ui_js.str "paneDivider")
-  ui_core.set_value item_Item_1 "implicitWidth" (ui_js.num 0.0)
-  ui_core.set_value item_Item_1 "implicitHeight" (ui_js.num 0.0)
-  ui_core.set_value item_Item_1 "visible" (ui_js.bool false)
-  ui_core.defer_bindings_end
-  item_Item_1
+pub def buildItem_handle buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "Item"
+    ui.text "objectName" "paneDivider"
+    ui.num "implicitWidth" 0.0
+    ui.num "implicitHeight" 0.0
+    ui.flag "visible" false
 
 pub def build_PaneSplitView buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_PaneSplitView_0 = ui_core.begin_root "PaneSplitView" "SplitView" buildRequest
-  ui_core.set_ctx_root qmlContext item_PaneSplitView_0
-  ui_core.set_id qmlContext "root" item_PaneSplitView_0
-  _q_o2 = ui_js.raw_ref (ui_core.component "Item" qmlContext _q_comp_0)
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_PaneSplitView_0 "handle" (ui_js.ref _q_o2)
-  ui_core.defer_bindings_end
-  item_PaneSplitView_0
+  ui.mount "PaneSplitView" buildRequest view2
+
+def view2 -> ui.Entry
+  ui.Widget "SplitView"
+    ui.id "root"
+    ui.delegate "handle" "Item" buildItem_handle
 
 pub def register -> ()
   ui_items.init

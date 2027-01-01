@@ -1,28 +1,23 @@
 ## Generated from ui/SkinSprite.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
-
-pub def bind_sourceClipRect_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rect" [(ui_qml.env_get qmlContext scopeObject locals "sheetX"), (ui_qml.env_get qmlContext scopeObject locals "sheetY"), (ui_qml.env_get qmlContext scopeObject locals "width"), (ui_qml.env_get qmlContext scopeObject locals "height")])
 
 pub def build_SkinSprite buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_SkinSprite_0 = ui_core.begin_root "SkinSprite" "Image" buildRequest
-  ui_core.set_ctx_root qmlContext item_SkinSprite_0
-  _ = ui_core.declare item_SkinSprite_0 "sheetX" "int" (ui_js.num 0.0)
-  _ = ui_core.declare item_SkinSprite_0 "sheetY" "int" (ui_js.num 0.0)
-  _ = ui_core.declare item_SkinSprite_0 "sourceClipRect" "var" (ui_js.Val.Undef)
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_SkinSprite_0 "sheetX" (ui_js.num 0.0)
-  ui_core.set_value item_SkinSprite_0 "sheetY" (ui_js.num 0.0)
-  ui_core.bind item_SkinSprite_0 "sourceClipRect" (fn () -> ui_js.Val = bind_sourceClipRect_0 qmlContext item_SkinSprite_0)
-  ui_core.set_value item_SkinSprite_0 "smooth" (ui_js.bool false)
-  ui_core.defer_bindings_end
-  item_SkinSprite_0
+  ui.mount "SkinSprite" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "Image"
+    ui.property "sheetX" "int" (dataValue.num 0.0)
+    ui.property "sheetY" "int" (dataValue.num 0.0)
+    ui.property "sourceClipRect" "var" (dataValue.undefined)
+    ui.num "sheetX" 0.0
+    ui.num "sheetY" 0.0
+    ui.live "sourceClipRect" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Qt") "rect" [(ui.lookup s "sheetX"), (ui.lookup s "sheetY"), (ui.lookup s "width"), (ui.lookup s "height")])
+    ui.flag "smooth" false
 
 pub def register -> ()
   ui_items.init

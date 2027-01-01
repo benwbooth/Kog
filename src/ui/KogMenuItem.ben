@@ -1,17 +1,15 @@
 ## Generated from ui/KogMenuItem.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
 pub def build_KogMenuItem buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_KogMenuItem_0 = ui_core.begin_root "KogMenuItem" "MacMenuItem" buildRequest
-  ui_core.set_ctx_root qmlContext item_KogMenuItem_0
-  ui_core.defer_bindings_begin
-  ui_core.defer_bindings_end
-  item_KogMenuItem_0
+  ui.mount "KogMenuItem" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.leaf "MacMenuItem"
 
 pub def register -> ()
   ui_items.init

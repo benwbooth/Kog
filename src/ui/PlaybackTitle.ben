@@ -1,53 +1,44 @@
 ## Generated from ui/PlaybackTitle.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
-
-pub def bind_active_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t1 = (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "playbackState") (ui_js.str "stopped"))
-  if ui_js.truthy _q_t1
-    _q_t1 = (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "trackTitle") "length") (ui_js.num 0.0))
-  mut _q_t0 = _q_t1
-  if ui_js.truthy _q_t0
-    _q_t0 = (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "trackTitle") (ui_js.str "Not Playing"))
-  _q_t0
-
-pub def bind_text_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t2 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "active")
-    _q_t2 = (ui_qml.env_get qmlContext scopeObject locals "trackTitle")
-  else
-    _q_t2 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Kog")])
-  _q_t2
-
-pub def bind_windowTitle_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t3 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "active")
-    _q_t3 = (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "trackTitle") (ui_js.str " — Kog"))
-  else
-    _q_t3 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Kog")])
-  _q_t3
 
 pub def build_PlaybackTitle buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_PlaybackTitle_0 = ui_core.begin_root "PlaybackTitle" "QtObject" buildRequest
-  ui_core.set_ctx_root qmlContext item_PlaybackTitle_0
-  _ = ui_core.declare_required item_PlaybackTitle_0 "playbackState" "string" (ui_js.str "")
-  _ = ui_core.declare_required item_PlaybackTitle_0 "trackTitle" "string" (ui_js.str "")
-  _ = ui_core.declare_readonly item_PlaybackTitle_0 "active" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_PlaybackTitle_0 "text" "string" (ui_js.str "")
-  _ = ui_core.declare_readonly item_PlaybackTitle_0 "windowTitle" "string" (ui_js.str "")
-  ui_core.defer_bindings_begin
-  ui_core.bind item_PlaybackTitle_0 "active" (fn () -> ui_js.Val = bind_active_0 qmlContext item_PlaybackTitle_0)
-  ui_core.bind item_PlaybackTitle_0 "text" (fn () -> ui_js.Val = bind_text_1 qmlContext item_PlaybackTitle_0)
-  ui_core.bind item_PlaybackTitle_0 "windowTitle" (fn () -> ui_js.Val = bind_windowTitle_2 qmlContext item_PlaybackTitle_0)
-  ui_core.defer_bindings_end
-  item_PlaybackTitle_0
+  ui.mount "PlaybackTitle" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "QtObject"
+    ui.required "playbackState" "string" (dataValue.str "")
+    ui.required "trackTitle" "string" (dataValue.str "")
+    ui.readonly "active" "bool" (dataValue.bool false)
+    ui.readonly "text" "string" (dataValue.str "")
+    ui.readonly "windowTitle" "string" (dataValue.str "")
+    ui.live "active" fn (s:ui.Scope) -> ui.Value
+      mut _q_t1 = (dataValue.sne (ui.lookup s "playbackState") (dataValue.str "stopped"))
+      if dataValue.truthy _q_t1
+        _q_t1 = (dataValue.gt (dataValue.get (ui.lookup s "trackTitle") "length") (dataValue.num 0.0))
+      mut _q_t0 = _q_t1
+      if dataValue.truthy _q_t0
+        _q_t0 = (dataValue.sne (ui.lookup s "trackTitle") (dataValue.str "Not Playing"))
+      _q_t0
+    ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+      locals = dataValue.rootScope
+      mut _q_t2 = dataValue.undefined
+      if dataValue.truthy (dataValue.lookup context scopeObject locals "active")
+        _q_t2 = (dataValue.lookup context scopeObject locals "trackTitle")
+      else
+        _q_t2 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Kog")])
+      _q_t2
+    ui.bind "windowTitle" fn (context:i64, scopeObject:i64) -> ui.Value
+      locals = dataValue.rootScope
+      mut _q_t3 = dataValue.undefined
+      if dataValue.truthy (dataValue.lookup context scopeObject locals "active")
+        _q_t3 = (dataValue.add (dataValue.lookup context scopeObject locals "trackTitle") (dataValue.str " — Kog"))
+      else
+        _q_t3 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Kog")])
+      _q_t3
 
 pub def register -> ()
   ui_items.init

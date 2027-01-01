@@ -1,366 +1,202 @@
 ## Generated from ui/InfoInspector.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def bind_visible_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "value") "length") (ui_js.num 0.0))
+pub def buildInfoInspector__InfoLine_InfoLine buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view1
 
-pub def bind_horizontalAlignment_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignRight")
+def view1 -> ui.Entry
+  ui.Widget "RowLayout"
+    ui.required "name" "string" (dataValue.str "")
+    ui.required "value" "string" (dataValue.str "")
+    ui.Attached "Layout"
+      ui.flag "fillWidth" true
+    ui.num "spacing" 12.0
+    ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (dataValue.get (ui.lookup s "value") "length") (dataValue.num 0.0))
+    ui.Widget "Label"
+      ui.Attached "Layout"
+        ui.num "preferredWidth" 112.0
+      ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignRight")
+      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.add (dataValue.get (ui.lookup s "parent") "name") (dataValue.str ":"))
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "windowText")
+      ui.value "bold" (dataValue.bool true) "font"
+    ui.Widget "Label"
+      ui.Attached "Layout"
+        ui.flag "fillWidth" true
+      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "value")
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "windowText")
+      ui.value "bold" (dataValue.bool true) "font"
+      ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideMiddle")
 
-pub def bind_text_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "name") (ui_js.str ":"))
-
-pub def bind_color_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "windowText")
-
-pub def bind_text_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "value")
-
-pub def bind_color_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "windowText")
-
-pub def bind_elide_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "ElideMiddle")
-
-pub def _q_comp_0 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_RowLayout_1 = ui_core.create "RowLayout" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_RowLayout_1
-  _ = ui_core.declare_required item_RowLayout_1 "name" "string" (ui_js.str "")
-  _ = ui_core.declare_required item_RowLayout_1 "value" "string" (ui_js.str "")
-  item_Label_2 = ui_core.child "Label" qmlContext item_RowLayout_1
-  item_Label_3 = ui_core.child "Label" qmlContext item_RowLayout_1
-  ui_core.defer_bindings_begin
-  _q_t0 = ui_core.attached item_RowLayout_1 "Layout"
-  ui_core.set_value _q_t0 "fillWidth" (ui_js.bool true)
-  ui_core.set_value item_RowLayout_1 "spacing" (ui_js.num 12.0)
-  ui_core.bind item_RowLayout_1 "visible" (fn () -> ui_js.Val = bind_visible_1 qmlContext item_RowLayout_1)
-  _q_t1 = ui_core.attached item_Label_2 "Layout"
-  ui_core.set_value _q_t1 "preferredWidth" (ui_js.num 112.0)
-  ui_core.bind item_Label_2 "horizontalAlignment" (fn () -> ui_js.Val = bind_horizontalAlignment_2 qmlContext item_Label_2)
-  ui_core.bind item_Label_2 "text" (fn () -> ui_js.Val = bind_text_3 qmlContext item_Label_2)
-  ui_core.bind item_Label_2 "color" (fn () -> ui_js.Val = bind_color_4 qmlContext item_Label_2)
-  ui_core.set_sub item_Label_2 "font" "bold" (ui_js.bool true)
-  _q_t2 = ui_core.attached item_Label_3 "Layout"
-  ui_core.set_value _q_t2 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Label_3 "text" (fn () -> ui_js.Val = bind_text_5 qmlContext item_Label_3)
-  ui_core.bind item_Label_3 "color" (fn () -> ui_js.Val = bind_color_6 qmlContext item_Label_3)
-  ui_core.set_sub item_Label_3 "font" "bold" (ui_js.bool true)
-  ui_core.bind item_Label_3 "elide" (fn () -> ui_js.Val = bind_elide_7 qmlContext item_Label_3)
-  ui_core.defer_bindings_end
-  item_RowLayout_1
-
-pub def handle_timeLabel_8 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "seconds" (ui_js.arg arguments 0)
-  ui_js.obj_put locals "value" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "floor" [(ui_qml.env_get qmlContext scopeObject locals "seconds")])])
-  ui_js.obj_put locals "hours" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "floor" [(ui_js.div (ui_qml.env_get qmlContext scopeObject locals "value") (ui_js.num 3600.0))])
-  ui_js.obj_put locals "minutes" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "floor" [(ui_js.div (ui_js.mod (ui_qml.env_get qmlContext scopeObject locals "value") (ui_js.num 3600.0)) (ui_js.num 60.0))])
-  ui_js.obj_put locals "remaining" (ui_js.mod (ui_qml.env_get qmlContext scopeObject locals "value") (ui_js.num 60.0))
-  mut _q_t3 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "hours") (ui_js.num 0.0))
-    _q_t3 = (ui_js.add (ui_js.add (ui_js.add (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "hours") (ui_js.str ":")) (ui_js.call_method (ui_qml.env_call qmlContext scopeObject locals "String" [(ui_qml.env_get qmlContext scopeObject locals "minutes")]) "padStart" [(ui_js.num 2.0), (ui_js.str "0")])) (ui_js.str ":")) (ui_js.call_method (ui_qml.env_call qmlContext scopeObject locals "String" [(ui_qml.env_get qmlContext scopeObject locals "remaining")]) "padStart" [(ui_js.num 2.0), (ui_js.str "0")]))
+pub def timeLabel context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "seconds" (dataValue.arg arguments 0)
+  dataValue.obj_put locals "value" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [(dataValue.lookup context scopeObject locals "seconds")])])
+  dataValue.obj_put locals "hours" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [(dataValue.div (dataValue.lookup context scopeObject locals "value") (dataValue.num 3600.0))])
+  dataValue.obj_put locals "minutes" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [(dataValue.div (dataValue.mod (dataValue.lookup context scopeObject locals "value") (dataValue.num 3600.0)) (dataValue.num 60.0))])
+  dataValue.obj_put locals "remaining" (dataValue.mod (dataValue.lookup context scopeObject locals "value") (dataValue.num 60.0))
+  mut _q_t3 = dataValue.undefined
+  if dataValue.truthy (dataValue.gt (dataValue.lookup context scopeObject locals "hours") (dataValue.num 0.0))
+    _q_t3 = (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.lookup context scopeObject locals "hours") (dataValue.str ":")) (dataValue.call_method (dataValue.invoke context scopeObject locals "String" [(dataValue.lookup context scopeObject locals "minutes")]) "padStart" [(dataValue.num 2.0), (dataValue.str "0")])) (dataValue.str ":")) (dataValue.call_method (dataValue.invoke context scopeObject locals "String" [(dataValue.lookup context scopeObject locals "remaining")]) "padStart" [(dataValue.num 2.0), (dataValue.str "0")]))
   else
-    _q_t3 = (ui_js.add (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "minutes") (ui_js.str ":")) (ui_js.call_method (ui_qml.env_call qmlContext scopeObject locals "String" [(ui_qml.env_get qmlContext scopeObject locals "remaining")]) "padStart" [(ui_js.num 2.0), (ui_js.str "0")]))
+    _q_t3 = (dataValue.add (dataValue.add (dataValue.lookup context scopeObject locals "minutes") (dataValue.str ":")) (dataValue.call_method (dataValue.invoke context scopeObject locals "String" [(dataValue.lookup context scopeObject locals "remaining")]) "padStart" [(dataValue.num 2.0), (dataValue.str "0")]))
   return _q_t3
-  ui_js.Val.Undef
+  dataValue.undefined
 
-pub def handle_fileName_9 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "path" (ui_js.arg arguments 0)
-  ui_js.obj_put locals "normalized" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "path") "replace" [(ui_js.new_regexp "\\\\" "g"), (ui_js.str "/")])
-  return (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "normalized") "substring" [(ui_js.add (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "normalized") "lastIndexOf" [(ui_js.str "/")]) (ui_js.num 1.0))])
-  ui_js.Val.Undef
-
-pub def bind_title_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Info Inspector")])
-
-pub def bind_color_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "palette") "window")
-
-pub def bind_anchors_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_alignment_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "AlignHCenter")
-
-pub def bind_text_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "now_title")
-
-pub def bind_color_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "windowText")
-
-pub def bind_elide_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "ElideRight")
-
-pub def bind_name_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Artist")])
-
-pub def bind_value_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "now_artist")
-
-pub def bind_name_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Album")])
-
-pub def bind_value_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "current_album")
-
-pub def bind_name_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Title")])
-
-pub def bind_value_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t7 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "now_title") (ui_js.str "Not Playing"))
-    _q_t7 = (ui_js.str "")
-  else
-    _q_t7 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "now_title")
-  _q_t7
-
-pub def bind_name_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Track")])
-
-pub def bind_value_24 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "current_track_number")
-
-pub def bind_name_25 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Length")])
-
-pub def bind_value_26 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t8 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.gt (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "duration_seconds") (ui_js.num 0.0))
-    _q_t8 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "timeLabel" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "duration_seconds")])
-  else
-    _q_t8 = (ui_js.str "")
-  _q_t8
-
-pub def bind_name_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Date")])
-
-pub def bind_value_28 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "current_year")
-
-pub def bind_name_29 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Genre")])
-
-pub def bind_value_30 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "current_genre")
-
-pub def bind_name_31 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Filename")])
-
-pub def bind_value_32 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "fileName" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "current_file")])
-
-pub def bind_name_33 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Format")])
-
-pub def bind_value_34 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "current_codec")
-
-pub def bind_name_35 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Sample Rate")])
-
-pub def bind_value_36 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "current_sample_rate")
-
-pub def bind_name_37 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Channels")])
-
-pub def bind_value_38 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "current_channels")
-
-pub def bind_name_39 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Bitrate")])
-
-pub def bind_value_40 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "current_bitrate")
-
-pub def bind_name_41 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Bits Per Sample")])
-
-pub def bind_value_42 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "current_bits_per_sample")
-
-pub def bind_alignment_43 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "AlignHCenter")
-
-pub def bind_color_44 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "alternateBase")
-
-pub def bind_border_45 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "mid")
-
-pub def bind_anchors_46 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_color_47 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "placeholderText")
-
-pub def bind_text_48 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "current_file")
-
-pub def bind_color_49 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "placeholderText")
-
-pub def bind_horizontalAlignment_50 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignHCenter")
+pub def fileName context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "path" (dataValue.arg arguments 0)
+  dataValue.obj_put locals "normalized" (dataValue.call_method (dataValue.lookup context scopeObject locals "path") "replace" [(dataValue.new_regexp "\\\\" "g"), (dataValue.str "/")])
+  return (dataValue.call_method (dataValue.lookup context scopeObject locals "normalized") "substring" [(dataValue.add (dataValue.call_method (dataValue.lookup context scopeObject locals "normalized") "lastIndexOf" [(dataValue.str "/")]) (dataValue.num 1.0))])
+  dataValue.undefined
 
 pub def build_InfoInspector buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_InfoInspector_0 = ui_core.begin_root "InfoInspector" "Window" buildRequest
-  ui_core.set_ctx_root qmlContext item_InfoInspector_0
-  ui_core.set_id qmlContext "root" item_InfoInspector_0
-  ui_core.set_extra qmlContext "InfoLine" (ui_core.component "InfoInspector__InfoLine" qmlContext _q_comp_0)
-  _ = ui_core.declare_required item_InfoInspector_0 "app" "var" (ui_js.Val.Undef)
-  ui_core.declare_method item_InfoInspector_0 "timeLabel" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_timeLabel_8 qmlContext item_InfoInspector_0 invocation.args)
-  ui_core.declare_method item_InfoInspector_0 "fileName" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_fileName_9 qmlContext item_InfoInspector_0 invocation.args)
-  item_KogPalette_4 = ui_core.child "KogPalette" qmlContext item_InfoInspector_0
-  _q_t4 = ui_core.peek_ref item_InfoInspector_0 "contentItem"
-  item_ColumnLayout_5 = ui_core.child "ColumnLayout" qmlContext _q_t4
-  item_Label_6 = ui_core.child "Label" qmlContext item_ColumnLayout_5
-  item_Item_7 = ui_core.child "Item" qmlContext item_ColumnLayout_5
-  item_InfoInspector__InfoLine_8 = ui_core.child "InfoInspector__InfoLine" qmlContext item_ColumnLayout_5
-  item_InfoInspector__InfoLine_9 = ui_core.child "InfoInspector__InfoLine" qmlContext item_ColumnLayout_5
-  item_InfoInspector__InfoLine_10 = ui_core.child "InfoInspector__InfoLine" qmlContext item_ColumnLayout_5
-  item_InfoInspector__InfoLine_11 = ui_core.child "InfoInspector__InfoLine" qmlContext item_ColumnLayout_5
-  item_InfoInspector__InfoLine_12 = ui_core.child "InfoInspector__InfoLine" qmlContext item_ColumnLayout_5
-  item_InfoInspector__InfoLine_13 = ui_core.child "InfoInspector__InfoLine" qmlContext item_ColumnLayout_5
-  item_InfoInspector__InfoLine_14 = ui_core.child "InfoInspector__InfoLine" qmlContext item_ColumnLayout_5
-  item_InfoInspector__InfoLine_15 = ui_core.child "InfoInspector__InfoLine" qmlContext item_ColumnLayout_5
-  item_InfoInspector__InfoLine_16 = ui_core.child "InfoInspector__InfoLine" qmlContext item_ColumnLayout_5
-  item_InfoInspector__InfoLine_17 = ui_core.child "InfoInspector__InfoLine" qmlContext item_ColumnLayout_5
-  item_InfoInspector__InfoLine_18 = ui_core.child "InfoInspector__InfoLine" qmlContext item_ColumnLayout_5
-  item_InfoInspector__InfoLine_19 = ui_core.child "InfoInspector__InfoLine" qmlContext item_ColumnLayout_5
-  item_InfoInspector__InfoLine_20 = ui_core.child "InfoInspector__InfoLine" qmlContext item_ColumnLayout_5
-  item_Item_21 = ui_core.child "Item" qmlContext item_ColumnLayout_5
-  item_Rectangle_22 = ui_core.child "Rectangle" qmlContext item_ColumnLayout_5
-  item_Text_23 = ui_core.child "Text" qmlContext item_Rectangle_22
-  item_Label_24 = ui_core.child "Label" qmlContext item_ColumnLayout_5
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_InfoInspector_0 "palette" (ui_js.ref item_KogPalette_4)
-  ui_items.mark_explicit_w item_InfoInspector_0
-  ui_core.set_value item_InfoInspector_0 "width" (ui_js.num 330.0)
-  ui_items.mark_explicit_h item_InfoInspector_0
-  ui_core.set_value item_InfoInspector_0 "height" (ui_js.num 570.0)
-  ui_core.set_value item_InfoInspector_0 "minimumWidth" (ui_js.num 280.0)
-  ui_core.set_value item_InfoInspector_0 "minimumHeight" (ui_js.num 420.0)
-  ui_core.bind item_InfoInspector_0 "title" (fn () -> ui_js.Val = bind_title_10 qmlContext item_InfoInspector_0)
-  ui_core.bind item_InfoInspector_0 "color" (fn () -> ui_js.Val = bind_color_11 qmlContext item_InfoInspector_0)
-  ui_core.bind_sub item_ColumnLayout_5 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_12 qmlContext item_ColumnLayout_5)
-  ui_core.set_sub item_ColumnLayout_5 "anchors" "margins" (ui_js.num 22.0)
-  ui_core.set_value item_ColumnLayout_5 "spacing" (ui_js.num 10.0)
-  _q_t5 = ui_core.attached item_Label_6 "Layout"
-  ui_core.bind _q_t5 "alignment" (fn () -> ui_js.Val = bind_alignment_13 qmlContext item_Label_6)
-  ui_core.bind item_Label_6 "text" (fn () -> ui_js.Val = bind_text_14 qmlContext item_Label_6)
-  ui_core.bind item_Label_6 "color" (fn () -> ui_js.Val = bind_color_15 qmlContext item_Label_6)
-  ui_core.set_sub item_Label_6 "font" "pixelSize" (ui_js.num 16.0)
-  ui_core.set_sub item_Label_6 "font" "bold" (ui_js.bool true)
-  ui_core.bind item_Label_6 "elide" (fn () -> ui_js.Val = bind_elide_16 qmlContext item_Label_6)
-  _q_t6 = ui_core.attached item_Item_7 "Layout"
-  ui_core.set_value _q_t6 "preferredHeight" (ui_js.num 4.0)
-  ui_core.bind item_InfoInspector__InfoLine_8 "name" (fn () -> ui_js.Val = bind_name_17 qmlContext item_InfoInspector__InfoLine_8)
-  ui_core.bind item_InfoInspector__InfoLine_8 "value" (fn () -> ui_js.Val = bind_value_18 qmlContext item_InfoInspector__InfoLine_8)
-  ui_core.bind item_InfoInspector__InfoLine_9 "name" (fn () -> ui_js.Val = bind_name_19 qmlContext item_InfoInspector__InfoLine_9)
-  ui_core.bind item_InfoInspector__InfoLine_9 "value" (fn () -> ui_js.Val = bind_value_20 qmlContext item_InfoInspector__InfoLine_9)
-  ui_core.bind item_InfoInspector__InfoLine_10 "name" (fn () -> ui_js.Val = bind_name_21 qmlContext item_InfoInspector__InfoLine_10)
-  ui_core.bind item_InfoInspector__InfoLine_10 "value" (fn () -> ui_js.Val = bind_value_22 qmlContext item_InfoInspector__InfoLine_10)
-  ui_core.bind item_InfoInspector__InfoLine_11 "name" (fn () -> ui_js.Val = bind_name_23 qmlContext item_InfoInspector__InfoLine_11)
-  ui_core.bind item_InfoInspector__InfoLine_11 "value" (fn () -> ui_js.Val = bind_value_24 qmlContext item_InfoInspector__InfoLine_11)
-  ui_core.bind item_InfoInspector__InfoLine_12 "name" (fn () -> ui_js.Val = bind_name_25 qmlContext item_InfoInspector__InfoLine_12)
-  ui_core.bind item_InfoInspector__InfoLine_12 "value" (fn () -> ui_js.Val = bind_value_26 qmlContext item_InfoInspector__InfoLine_12)
-  ui_core.bind item_InfoInspector__InfoLine_13 "name" (fn () -> ui_js.Val = bind_name_27 qmlContext item_InfoInspector__InfoLine_13)
-  ui_core.bind item_InfoInspector__InfoLine_13 "value" (fn () -> ui_js.Val = bind_value_28 qmlContext item_InfoInspector__InfoLine_13)
-  ui_core.bind item_InfoInspector__InfoLine_14 "name" (fn () -> ui_js.Val = bind_name_29 qmlContext item_InfoInspector__InfoLine_14)
-  ui_core.bind item_InfoInspector__InfoLine_14 "value" (fn () -> ui_js.Val = bind_value_30 qmlContext item_InfoInspector__InfoLine_14)
-  ui_core.bind item_InfoInspector__InfoLine_15 "name" (fn () -> ui_js.Val = bind_name_31 qmlContext item_InfoInspector__InfoLine_15)
-  ui_core.bind item_InfoInspector__InfoLine_15 "value" (fn () -> ui_js.Val = bind_value_32 qmlContext item_InfoInspector__InfoLine_15)
-  ui_core.bind item_InfoInspector__InfoLine_16 "name" (fn () -> ui_js.Val = bind_name_33 qmlContext item_InfoInspector__InfoLine_16)
-  ui_core.bind item_InfoInspector__InfoLine_16 "value" (fn () -> ui_js.Val = bind_value_34 qmlContext item_InfoInspector__InfoLine_16)
-  ui_core.bind item_InfoInspector__InfoLine_17 "name" (fn () -> ui_js.Val = bind_name_35 qmlContext item_InfoInspector__InfoLine_17)
-  ui_core.bind item_InfoInspector__InfoLine_17 "value" (fn () -> ui_js.Val = bind_value_36 qmlContext item_InfoInspector__InfoLine_17)
-  ui_core.bind item_InfoInspector__InfoLine_18 "name" (fn () -> ui_js.Val = bind_name_37 qmlContext item_InfoInspector__InfoLine_18)
-  ui_core.bind item_InfoInspector__InfoLine_18 "value" (fn () -> ui_js.Val = bind_value_38 qmlContext item_InfoInspector__InfoLine_18)
-  ui_core.bind item_InfoInspector__InfoLine_19 "name" (fn () -> ui_js.Val = bind_name_39 qmlContext item_InfoInspector__InfoLine_19)
-  ui_core.bind item_InfoInspector__InfoLine_19 "value" (fn () -> ui_js.Val = bind_value_40 qmlContext item_InfoInspector__InfoLine_19)
-  ui_core.bind item_InfoInspector__InfoLine_20 "name" (fn () -> ui_js.Val = bind_name_41 qmlContext item_InfoInspector__InfoLine_20)
-  ui_core.bind item_InfoInspector__InfoLine_20 "value" (fn () -> ui_js.Val = bind_value_42 qmlContext item_InfoInspector__InfoLine_20)
-  _q_t9 = ui_core.attached item_Item_21 "Layout"
-  ui_core.set_value _q_t9 "fillHeight" (ui_js.bool true)
-  _q_t10 = ui_core.attached item_Rectangle_22 "Layout"
-  ui_core.bind _q_t10 "alignment" (fn () -> ui_js.Val = bind_alignment_43 qmlContext item_Rectangle_22)
-  _q_t11 = ui_core.attached item_Rectangle_22 "Layout"
-  ui_core.set_value _q_t11 "preferredWidth" (ui_js.num 176.0)
-  _q_t12 = ui_core.attached item_Rectangle_22 "Layout"
-  ui_core.set_value _q_t12 "preferredHeight" (ui_js.num 176.0)
-  ui_core.bind item_Rectangle_22 "color" (fn () -> ui_js.Val = bind_color_44 qmlContext item_Rectangle_22)
-  ui_core.set_value item_Rectangle_22 "radius" (ui_js.num 8.0)
-  ui_core.bind_sub item_Rectangle_22 "border" "color" (fn () -> ui_js.Val = bind_border_45 qmlContext item_Rectangle_22)
-  ui_core.bind_sub item_Text_23 "anchors" "centerIn" (fn () -> ui_js.Val = bind_anchors_46 qmlContext item_Text_23)
-  ui_core.set_value item_Text_23 "text" (ui_js.str "♫")
-  ui_core.bind item_Text_23 "color" (fn () -> ui_js.Val = bind_color_47 qmlContext item_Text_23)
-  ui_core.set_sub item_Text_23 "font" "pixelSize" (ui_js.num 78.0)
-  _q_t13 = ui_core.attached item_Label_24 "Layout"
-  ui_core.set_value _q_t13 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Label_24 "text" (fn () -> ui_js.Val = bind_text_48 qmlContext item_Label_24)
-  ui_core.bind item_Label_24 "color" (fn () -> ui_js.Val = bind_color_49 qmlContext item_Label_24)
-  ui_core.bind item_Label_24 "horizontalAlignment" (fn () -> ui_js.Val = bind_horizontalAlignment_50 qmlContext item_Label_24)
-  ui_core.set_value item_Label_24 "clip" (ui_js.bool true)
-  ui_core.defer_bindings_end
-  item_InfoInspector_0
+  ui.mount "InfoInspector" buildRequest view2
+
+def view2 -> ui.Entry
+  ui.Widget "Window"
+    ui.id "root"
+    ui.component "InfoLine" "InfoInspector__InfoLine" buildInfoInspector__InfoLine_InfoLine
+    ui.required "app" "var" (dataValue.undefined)
+    ui.method "timeLabel" timeLabel
+    ui.method "fileName" fileName
+    ui.reference "palette" 1
+    ui.explicit "width"
+    ui.num "width" 330.0
+    ui.explicit "height"
+    ui.num "height" 570.0
+    ui.num "minimumWidth" 280.0
+    ui.num "minimumHeight" 420.0
+    ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
+      locals = dataValue.rootScope
+      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Info Inspector")])
+    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "palette") "window")
+    ui.leaf "KogPalette"
+    ui.Content "contentItem"
+      ui.Widget "ColumnLayout"
+        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+        ui.value "margins" (dataValue.num 22.0) "anchors"
+        ui.num "spacing" 10.0
+        ui.Widget "Label"
+          ui.Attached "Layout"
+            ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignHCenter")
+          ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "now_title")
+          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "windowText")
+          ui.value "pixelSize" (dataValue.num 16.0) "font"
+          ui.value "bold" (dataValue.bool true) "font"
+          ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
+        ui.Widget "Item"
+          ui.Attached "Layout"
+            ui.num "preferredHeight" 4.0
+        ui.Widget "InfoInspector__InfoLine"
+          ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Artist")])
+          ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "now_artist")
+        ui.Widget "InfoInspector__InfoLine"
+          ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Album")])
+          ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "current_album")
+        ui.Widget "InfoInspector__InfoLine"
+          ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Title")])
+          ui.live "value" fn (s:ui.Scope) -> ui.Value
+            mut _q_t7 = dataValue.undefined
+            if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "root") "app") "now_title") (dataValue.str "Not Playing"))
+              _q_t7 = (dataValue.str "")
+            else
+              _q_t7 = (dataValue.get (dataValue.get (ui.lookup s "root") "app") "now_title")
+            _q_t7
+        ui.Widget "InfoInspector__InfoLine"
+          ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Track")])
+          ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "current_track_number")
+        ui.Widget "InfoInspector__InfoLine"
+          ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Length")])
+          ui.live "value" fn (s:ui.Scope) -> ui.Value
+            mut _q_t8 = dataValue.undefined
+            if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "root") "app") "duration_seconds") (dataValue.num 0.0))
+              _q_t8 = (dataValue.call_method (ui.lookup s "root") "timeLabel" [(dataValue.get (dataValue.get (ui.lookup s "root") "app") "duration_seconds")])
+            else
+              _q_t8 = (dataValue.str "")
+            _q_t8
+        ui.Widget "InfoInspector__InfoLine"
+          ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Date")])
+          ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "current_year")
+        ui.Widget "InfoInspector__InfoLine"
+          ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Genre")])
+          ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "current_genre")
+        ui.Widget "InfoInspector__InfoLine"
+          ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Filename")])
+          ui.live "value" fn (s:ui.Scope) -> ui.Value
+            (dataValue.call_method (ui.lookup s "root") "fileName" [(dataValue.get (dataValue.get (ui.lookup s "root") "app") "current_file")])
+        ui.Widget "InfoInspector__InfoLine"
+          ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Format")])
+          ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "current_codec")
+        ui.Widget "InfoInspector__InfoLine"
+          ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Sample Rate")])
+          ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "current_sample_rate")
+        ui.Widget "InfoInspector__InfoLine"
+          ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Channels")])
+          ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "current_channels")
+        ui.Widget "InfoInspector__InfoLine"
+          ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Bitrate")])
+          ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "current_bitrate")
+        ui.Widget "InfoInspector__InfoLine"
+          ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Bits Per Sample")])
+          ui.live "value" fn (s:ui.Scope) -> ui.Value
+            (dataValue.get (dataValue.get (ui.lookup s "root") "app") "current_bits_per_sample")
+        ui.Widget "Item"
+          ui.Attached "Layout"
+            ui.flag "fillHeight" true
+        ui.Widget "Rectangle"
+          ui.Attached "Layout"
+            ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignHCenter")
+          ui.Attached "Layout"
+            ui.num "preferredWidth" 176.0
+          ui.Attached "Layout"
+            ui.num "preferredHeight" 176.0
+          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "alternateBase")
+          ui.num "radius" 8.0
+          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "mid") "border"
+          ui.Widget "Text"
+            ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+            ui.text "text" "♫"
+            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
+            ui.value "pixelSize" (dataValue.num 78.0) "font"
+        ui.Widget "Label"
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+          ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "current_file")
+          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
+          ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
+          ui.flag "clip" true
 
 pub def register -> ()
   ui_items.init
-  ui_core.register_component "InfoInspector__InfoLine" "RowLayout" _q_comp_0
+  ui_core.register_component "InfoInspector__InfoLine" "RowLayout" buildInfoInspector__InfoLine_InfoLine
   ui_core.register_component "InfoInspector" "Window" build_InfoInspector

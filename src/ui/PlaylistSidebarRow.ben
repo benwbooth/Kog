@@ -1,624 +1,401 @@
 ## Generated from ui/PlaylistSidebarRow.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def bind_text_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "name")
+pub def buildTextField_sourceComponent buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view1
 
-pub def handle_completed_2 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_call qmlContext scopeObject locals "forceActiveFocus" [])
-  _ = (ui_qml.env_call qmlContext scopeObject locals "selectAll" [])
-  ui_js.Val.Undef
+def view1 -> ui.Entry
+  ui.Widget "TextField"
+    ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "row") "name")
+    ui.value "pixelSize" (dataValue.num 12.0) "font"
+    ui.flag "selectByMouse" true
+    ui.num "maximumLength" 120.0
+    ui.reference "background" 1
+    ui.on "completed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _ = (dataValue.invoke context scopeObject locals "forceActiveFocus" [])
+      _ = (dataValue.invoke context scopeObject locals "selectAll" [])
+      dataValue.undefined
+    ui.action "accepted" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "row") "renameAccepted" [(ui.lookup s "text")]))
+    ui.Attached "Keys"
+      ui.action "escapePressed" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "row") "renameCancelled" []))
+    ui.on "activeFocusChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      mut _q_t1 = (dataValue.lnot (dataValue.lookup context scopeObject locals "activeFocus"))
+      if dataValue.truthy _q_t1
+        _q_t1 = (dataValue.get (dataValue.lookup context scopeObject locals "row") "renaming")
+      if dataValue.truthy _q_t1
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "row") "renameAccepted" [(dataValue.lookup context scopeObject locals "text")])
+      dataValue.undefined
+    ui.leaf "Item"
 
-pub def handle_accepted_3 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "row") "renameAccepted" [(ui_qml.env_get qmlContext scopeObject locals "text")])
-  ui_js.Val.Undef
+pub def buildToolButton_sourceComponent buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view2
 
-pub def handle_escapePressed_4 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "row") "renameCancelled" [])
-  ui_js.Val.Undef
+def view2 -> ui.Entry
+  ui.Widget "ToolButton"
+    ui.id "appendButton"
+    ui.text "objectName" "appendPlaylistButton"
+    ui.num "padding" 0.0
+    ui.live "enabled" fn (s:ui.Scope) -> ui.Value
+      mut _q_t2 = (dataValue.get (ui.lookup s "row") "canAppend")
+      if dataValue.truthy _q_t2
+        _q_t2 = (dataValue.gt (dataValue.get (ui.lookup s "row") "entryCount") (dataValue.num 0.0))
+      _q_t2
+    ui.text "text" "+"
+    ui.value "pixelSize" (dataValue.num 15.0) "font"
+    ui.live "display" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "AbstractButton") "TextOnly")
+    ui.flag "flat" true
+    ui.Attached "Accessible"
+      ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
+        locals = dataValue.rootScope
+        (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Append to “%1”")]) "arg" [(dataValue.get (dataValue.lookup context scopeObject locals "row") "destinationName")])
+    ui.Attached "ToolTip"
+      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "hovered")
+    ui.Attached "ToolTip"
+      ui.num "delay" 500.0
+    ui.Attached "ToolTip"
+      ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+        locals = dataValue.rootScope
+        mut _q_t7 = dataValue.undefined
+        if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "row") "entryCount") (dataValue.num 0.0))
+          _q_t7 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "This playlist is empty")])
+        else
+          mut _q_t8 = dataValue.undefined
+          if dataValue.truthy (dataValue.lookup context scopeObject locals "enabled")
+            _q_t8 = (dataValue.get (dataValue.lookup context scopeObject locals "Accessible") "name")
+          else
+            _q_t8 = (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "“%1” cannot be edited")]) "arg" [(dataValue.get (dataValue.lookup context scopeObject locals "row") "destinationName")])
+          _q_t7 = _q_t8
+        _q_t7
+    ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "row") "appendRequested" []))
 
-pub def handle_activeFocusChanged_5 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t1 = (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "activeFocus"))
-  if ui_js.truthy _q_t1
-    _q_t1 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "renaming")
-  if ui_js.truthy _q_t1
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "row") "renameAccepted" [(ui_qml.env_get qmlContext scopeObject locals "text")])
-  ui_js.Val.Undef
-
-pub def _q_comp_0 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_TextField_8 = ui_core.create "TextField" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_TextField_8
-  item_Item_9 = ui_core.child "Item" qmlContext item_TextField_8
-  ui_core.defer_bindings_begin
-  ui_core.bind item_TextField_8 "text" (fn () -> ui_js.Val = bind_text_1 qmlContext item_TextField_8)
-  ui_core.set_sub item_TextField_8 "font" "pixelSize" (ui_js.num 12.0)
-  ui_core.set_value item_TextField_8 "selectByMouse" (ui_js.bool true)
-  ui_core.set_value item_TextField_8 "maximumLength" (ui_js.num 120.0)
-  ui_core.set_value item_TextField_8 "background" (ui_js.ref item_Item_9)
-  ui_core.on item_TextField_8 "completed" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_completed_2 qmlContext item_TextField_8 arguments)
-  ui_core.on item_TextField_8 "accepted" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_accepted_3 qmlContext item_TextField_8 arguments)
-  _q_t0 = ui_core.attached item_TextField_8 "Keys"
-  ui_core.on _q_t0 "escapePressed" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_escapePressed_4 qmlContext item_TextField_8 arguments)
-  ui_core.on item_TextField_8 "activeFocusChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_activeFocusChanged_5 qmlContext item_TextField_8 arguments)
-  ui_core.defer_bindings_end
-  item_TextField_8
-
-pub def bind_enabled_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t2 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "canAppend")
-  if ui_js.truthy _q_t2
-    _q_t2 = (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "entryCount") (ui_js.num 0.0))
-  _q_t2
-
-pub def bind_display_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "AbstractButton") "TextOnly")
-
-pub def bind_name_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Append to “%1”")]) "arg" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "destinationName")])
-
-pub def bind_visible_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "hovered")
-
-pub def bind_text_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t7 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "entryCount") (ui_js.num 0.0))
-    _q_t7 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "This playlist is empty")])
+pub def Rectangle_border_width context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t22 = dataValue.undefined
+  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "row") "activeFocus")
+    _q_t22 = (dataValue.num 1.0)
   else
-    mut _q_t8 = ui_js.Val.Undef
-    if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "enabled")
-      _q_t8 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Accessible") "name")
-    else
-      _q_t8 = (ui_js.call_method (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "“%1” cannot be edited")]) "arg" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "destinationName")])
-    _q_t7 = _q_t8
-  _q_t7
-
-pub def handle_clicked_12 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "row") "appendRequested" [])
-  ui_js.Val.Undef
-
-pub def _q_comp_6 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_ToolButton_15 = ui_core.create "ToolButton" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_ToolButton_15
-  ui_core.set_id qmlContext "appendButton" item_ToolButton_15
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_ToolButton_15 "objectName" (ui_js.str "appendPlaylistButton")
-  ui_core.set_value item_ToolButton_15 "padding" (ui_js.num 0.0)
-  ui_core.bind item_ToolButton_15 "enabled" (fn () -> ui_js.Val = bind_enabled_7 qmlContext item_ToolButton_15)
-  ui_core.set_value item_ToolButton_15 "text" (ui_js.str "+")
-  ui_core.set_sub item_ToolButton_15 "font" "pixelSize" (ui_js.num 15.0)
-  ui_core.bind item_ToolButton_15 "display" (fn () -> ui_js.Val = bind_display_8 qmlContext item_ToolButton_15)
-  ui_core.set_value item_ToolButton_15 "flat" (ui_js.bool true)
-  _q_t3 = ui_core.attached item_ToolButton_15 "Accessible"
-  ui_core.bind _q_t3 "name" (fn () -> ui_js.Val = bind_name_9 qmlContext item_ToolButton_15)
-  _q_t4 = ui_core.attached item_ToolButton_15 "ToolTip"
-  ui_core.bind _q_t4 "visible" (fn () -> ui_js.Val = bind_visible_10 qmlContext item_ToolButton_15)
-  _q_t5 = ui_core.attached item_ToolButton_15 "ToolTip"
-  ui_core.set_value _q_t5 "delay" (ui_js.num 500.0)
-  _q_t6 = ui_core.attached item_ToolButton_15 "ToolTip"
-  ui_core.bind _q_t6 "text" (fn () -> ui_js.Val = bind_text_11 qmlContext item_ToolButton_15)
-  ui_core.on item_ToolButton_15 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_12 qmlContext item_ToolButton_15 arguments)
-  ui_core.defer_bindings_end
-  item_ToolButton_15
-
-pub def bind_destinationName_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Play Queue")])
-
-pub def bind_favorite_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "pid") (ui_js.num 0.0))
-
-pub def bind_history_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "pid") (ui_js.neg (ui_js.num 9000.0)))
-
-pub def bind_darkTheme_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lt (ui_js.add (ui_js.add (ui_js.mul (ui_js.num 0.2126) (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "theme") "base") "r")) (ui_js.mul (ui_js.num 0.7152) (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "theme") "base") "g"))) (ui_js.mul (ui_js.num 0.0722) (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "theme") "base") "b"))) (ui_js.num 0.5))
-
-pub def bind_dragging_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pointer") "dragging")
-
-pub def bind_role_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Accessible") "ListItem")
-
-pub def bind_name_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "name")
-
-pub def bind_selected_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "selected")
-
-pub def handle_returnPressed_21 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_call qmlContext scopeObject locals "opened" [])
-  ui_js.Val.Undef
-
-pub def handle_enterPressed_22 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_call qmlContext scopeObject locals "opened" [])
-  ui_js.Val.Undef
-
-pub def handle_upPressed_23 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "event" (ui_js.arg arguments 0)
-  _ = (ui_qml.env_call qmlContext scopeObject locals "navigationRequested" [(ui_js.neg (ui_js.num 1.0)), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "modifiers")])
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "event") "accepted" (ui_js.bool true))
-  ui_js.Val.Undef
-
-pub def handle_downPressed_24 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "event" (ui_js.arg arguments 0)
-  _ = (ui_qml.env_call qmlContext scopeObject locals "navigationRequested" [(ui_js.num 1.0), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "modifiers")])
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "event") "accepted" (ui_js.bool true))
-  ui_js.Val.Undef
-
-pub def handle_pressed_25 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "event" (ui_js.arg arguments 0)
-  mut _q_t16 = (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "key") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "Key_Menu"))
-  if not (ui_js.truthy _q_t16)
-    mut _q_t17 = (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "key") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "Key_F10"))
-    if ui_js.truthy _q_t17
-      _q_t17 = (ui_js.band (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "modifiers") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "ShiftModifier"))
-    _q_t16 = _q_t17
-  if ui_js.truthy _q_t16
-    _ = (ui_qml.env_call qmlContext scopeObject locals "contextRequested" [])
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "event") "accepted" (ui_js.bool true))
-  ui_js.Val.Undef
-
-pub def bind_anchors_26 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_visible_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t20 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "selected")
-  if not (ui_js.truthy _q_t20)
-    _q_t20 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "hover") "hovered")
-  mut _q_t19 = _q_t20
-  if not (ui_js.truthy _q_t19)
-    _q_t19 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "activeFocus")
-  _q_t19
-
-pub def bind_color_28 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t21 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "selected")
-    _q_t21 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "theme") "highlight")
-  else
-    _q_t21 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "theme") "button")
-  _q_t21
-
-pub def bind_border_29 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t22 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "activeFocus")
-    _q_t22 = (ui_js.num 1.0)
-  else
-    _q_t22 = (ui_js.num 0.0)
+    _q_t22 = (dataValue.num 0.0)
   _q_t22
 
-pub def bind_border_30 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "theme") "highlight")
-
-pub def bind_anchors_31 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_anchors_32 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_source_33 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "coverUrl")
-
-pub def bind_visible_34 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "status") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Image") "Ready"))
-
-pub def bind_fillMode_35 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Image") "PreserveAspectFit")
-
-pub def bind_visible_36 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "coverImage") "visible"))
-
-pub def bind_anchors_37 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_width_38 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t25 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "favorite")
-    _q_t25 = (ui_js.num 14.0)
-  else
-    _q_t25 = (ui_js.num 16.0)
-  _q_t25
-
-pub def bind_height_39 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "width")
-
-pub def bind_source_40 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t26 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "favorite")
-    _q_t26 = (ui_js.str "icons/star-filled.svg")
-  else
-    mut _q_t27 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "history")
-      _q_t27 = (ui_js.str "icons/history")
-    else
-      _q_t27 = (ui_js.str "icons/kog-format-playlist")
-    mut _q_t28 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "selected")
-    if not (ui_js.truthy _q_t28)
-      _q_t28 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "darkTheme")
-    mut _q_t29 = ui_js.Val.Undef
-    if ui_js.truthy _q_t28
-      _q_t29 = (ui_js.str "-light")
-    else
-      _q_t29 = (ui_js.str "")
-    _q_t26 = (ui_js.add (ui_js.add _q_t27 _q_t29) (ui_js.str ".svg"))
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "resolvedUrl" [_q_t26])
-
-pub def bind_sourceSize_41 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 2.0))
-
-pub def bind_sourceSize_42 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 2.0))
-
-pub def bind_fillMode_43 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Image") "PreserveAspectFit")
-
-pub def bind_visible_44 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "renaming"))
-
-pub def bind_text_45 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "name")
-
-pub def bind_color_46 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t31 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "selected")
-    _q_t31 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "theme") "highlightedText")
-  else
-    _q_t31 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "theme") "text")
-  _q_t31
-
-pub def bind_elide_47 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "ElideRight")
-
-pub def bind_visible_48 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t34 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "hover") "hovered")
-  if ui_js.truthy _q_t34
-    _q_t34 = (ui_qml.env_get qmlContext scopeObject locals "truncated")
-  mut _q_t33 = _q_t34
-  if ui_js.truthy _q_t33
-    _q_t33 = (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pointer") "dragging"))
-  _q_t33
-
-pub def bind_text_49 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "name")
-
-pub def bind_active_50 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "renaming")
-
-pub def bind_visible_51 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "active")
-
-pub def bind_visible_52 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "renaming"))
-
-pub def bind_text_53 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "String" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "entryCount")])
-
-pub def bind_color_54 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t38 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "selected")
-    _q_t38 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "theme") "highlightedText")
-  else
-    _q_t38 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "theme") "placeholderText")
-  _q_t38
-
-pub def bind_anchors_55 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_enabled_56 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "renaming"))
-
-pub def bind_acceptedButtons_57 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.bor (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "LeftButton") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "RightButton"))
-
-pub def bind_preventStealing_58 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "dragging")
-
-pub def handle_pressed_59 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "mouse" (ui_js.arg arguments 0)
-  _ = (ui_qml.env_set qmlContext scopeObject locals "pressX" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "x"))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "pressY" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "y"))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "dragging" (ui_js.bool false))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "dragged" (ui_js.bool false))
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "row") "forceActiveFocus" [])
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "button") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "RightButton"))
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "row") "contextRequested" [])
-  ui_js.Val.Undef
-
-pub def handle_positionChanged_60 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "mouse" (ui_js.arg arguments 0)
-  if ui_js.truthy (ui_js.lnot (ui_js.band (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "buttons") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "LeftButton")))
-    return ui_js.Val.Undef
-  mut _q_t39 = (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "dragging"))
-  if ui_js.truthy _q_t39
-    mut _q_t40 = (ui_js.ge (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "abs" [(ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "x") (ui_qml.env_get qmlContext scopeObject locals "pressX"))]) (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Application") "styleHints") "startDragDistance"))
-    if not (ui_js.truthy _q_t40)
-      _q_t40 = (ui_js.ge (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "abs" [(ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "y") (ui_qml.env_get qmlContext scopeObject locals "pressY"))]) (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Application") "styleHints") "startDragDistance"))
+pub def pointer_positionChanged context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
+  if dataValue.truthy (dataValue.lnot (dataValue.band (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "buttons") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "LeftButton")))
+    return dataValue.undefined
+  mut _q_t39 = (dataValue.lnot (dataValue.lookup context scopeObject locals "dragging"))
+  if dataValue.truthy _q_t39
+    mut _q_t40 = (dataValue.ge (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x") (dataValue.lookup context scopeObject locals "pressX"))]) (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "Application") "styleHints") "startDragDistance"))
+    if not (dataValue.truthy _q_t40)
+      _q_t40 = (dataValue.ge (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y") (dataValue.lookup context scopeObject locals "pressY"))]) (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "Application") "styleHints") "startDragDistance"))
     _q_t39 = _q_t40
-  if ui_js.truthy _q_t39
-    _ = (ui_qml.env_set qmlContext scopeObject locals "dragging" (ui_js.bool true))
-    _ = (ui_qml.env_set qmlContext scopeObject locals "dragged" (ui_js.bool true))
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "row") "dragStarted" [])
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "dragging")
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "row") "dragMoved" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "x"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "y")])
-  ui_js.Val.Undef
-
-pub def handle_clicked_61 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "mouse" (ui_js.arg arguments 0)
-  mut _q_t41 = (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "button") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "LeftButton"))
-  if ui_js.truthy _q_t41
-    _q_t41 = (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "dragged"))
-  if ui_js.truthy _q_t41
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "row") "selectedWithModifiers" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "modifiers")])
-  ui_js.Val.Undef
-
-pub def handle_doubleClicked_62 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "mouse" (ui_js.arg arguments 0)
-  mut _q_t42 = (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "button") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "LeftButton"))
-  if ui_js.truthy _q_t42
-    _q_t42 = (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "dragged"))
-  if ui_js.truthy _q_t42
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "row") "opened" [])
-  ui_js.Val.Undef
-
-pub def handle_released_63 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "mouse" (ui_js.arg arguments 0)
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "dragging")
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "row") "dragFinished" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "x"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "y")])
-  _ = (ui_qml.env_set qmlContext scopeObject locals "dragging" (ui_js.bool false))
-  ui_js.Val.Undef
-
-pub def handle_canceled_64 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_set qmlContext scopeObject locals "dragging" (ui_js.bool false))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "dragged" (ui_js.bool false))
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "row") "dragCancelled" [])
-  ui_js.Val.Undef
-
-pub def bind_anchors_65 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "right")
-
-pub def bind_anchors_66 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "verticalCenter")
-
-pub def bind_active_67 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t43 = (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "renaming"))
-  if ui_js.truthy _q_t43
-    mut _q_t45 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "hover") "hovered")
-    if not (ui_js.truthy _q_t45)
-      _q_t45 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "selected")
-    mut _q_t44 = _q_t45
-    if not (ui_js.truthy _q_t44)
-      _q_t44 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "row") "activeFocus")
-    _q_t43 = _q_t44
-  _q_t43
+  if dataValue.truthy _q_t39
+    _ = (dataValue.assign context scopeObject locals "dragging" (dataValue.bool true))
+    _ = (dataValue.assign context scopeObject locals "dragged" (dataValue.bool true))
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "row") "dragStarted" [])
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "dragging")
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "row") "dragMoved" [(dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y")])
+  dataValue.undefined
 
 pub def build_PlaylistSidebarRow buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_PlaylistSidebarRow_0 = ui_core.begin_root "PlaylistSidebarRow" "FocusScope" buildRequest
-  ui_core.set_ctx_root qmlContext item_PlaylistSidebarRow_0
-  ui_core.set_id qmlContext "row" item_PlaylistSidebarRow_0
-  _ = ui_core.declare_required item_PlaylistSidebarRow_0 "pid" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_required item_PlaylistSidebarRow_0 "name" "string" (ui_js.str "")
-  _ = ui_core.declare_required item_PlaylistSidebarRow_0 "entryCount" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_required item_PlaylistSidebarRow_0 "theme" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_PlaylistSidebarRow_0 "selected" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_PlaylistSidebarRow_0 "renaming" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_PlaylistSidebarRow_0 "canAppend" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_PlaylistSidebarRow_0 "destinationName" "string" (ui_js.str "")
-  _ = ui_core.declare item_PlaylistSidebarRow_0 "coverUrl" "string" (ui_js.str "")
-  _ = ui_core.declare_readonly item_PlaylistSidebarRow_0 "favorite" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_PlaylistSidebarRow_0 "history" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_PlaylistSidebarRow_0 "darkTheme" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_PlaylistSidebarRow_0 "dragging" "bool" (ui_js.bool false)
-  ui_core.declare_signal item_PlaylistSidebarRow_0 "selectedWithModifiers" ["modifiers"]
-  ui_core.declare_signal item_PlaylistSidebarRow_0 "opened" []
-  ui_core.declare_signal item_PlaylistSidebarRow_0 "appendRequested" []
-  ui_core.declare_signal item_PlaylistSidebarRow_0 "contextRequested" []
-  ui_core.declare_signal item_PlaylistSidebarRow_0 "renameAccepted" ["name"]
-  ui_core.declare_signal item_PlaylistSidebarRow_0 "renameCancelled" []
-  ui_core.declare_signal item_PlaylistSidebarRow_0 "navigationRequested" ["delta", "modifiers"]
-  ui_core.declare_signal item_PlaylistSidebarRow_0 "dragStarted" []
-  ui_core.declare_signal item_PlaylistSidebarRow_0 "dragMoved" ["x", "y"]
-  ui_core.declare_signal item_PlaylistSidebarRow_0 "dragFinished" ["x", "y"]
-  ui_core.declare_signal item_PlaylistSidebarRow_0 "dragCancelled" []
-  item_Rectangle_1 = ui_core.child "Rectangle" qmlContext item_PlaylistSidebarRow_0
-  item_RowLayout_2 = ui_core.child "RowLayout" qmlContext item_PlaylistSidebarRow_0
-  item_Item_3 = ui_core.child "Item" qmlContext item_RowLayout_2
-  item_Image_4 = ui_core.child "Image" qmlContext item_Item_3
-  ui_core.set_id qmlContext "coverImage" item_Image_4
-  item_Image_5 = ui_core.child "Image" qmlContext item_Item_3
-  item_Label_6 = ui_core.child "Label" qmlContext item_RowLayout_2
-  ui_core.set_id qmlContext "nameLabel" item_Label_6
-  item_Loader_7 = ui_core.child "Loader" qmlContext item_RowLayout_2
-  _q_o10 = ui_js.raw_ref (ui_core.component "TextField" qmlContext _q_comp_0)
-  item_Label_11 = ui_core.child "Label" qmlContext item_RowLayout_2
-  item_HoverHandler_12 = ui_core.child "HoverHandler" qmlContext item_PlaylistSidebarRow_0
-  ui_core.set_id qmlContext "hover" item_HoverHandler_12
-  item_MouseArea_13 = ui_core.child "MouseArea" qmlContext item_PlaylistSidebarRow_0
-  ui_core.set_id qmlContext "pointer" item_MouseArea_13
-  _ = ui_core.declare item_MouseArea_13 "pressX" "real" (ui_js.num 0.0)
-  _ = ui_core.declare item_MouseArea_13 "pressY" "real" (ui_js.num 0.0)
-  _ = ui_core.declare item_MouseArea_13 "dragging" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_MouseArea_13 "dragged" "bool" (ui_js.bool false)
-  item_Loader_14 = ui_core.child "Loader" qmlContext item_PlaylistSidebarRow_0
-  _q_o16 = ui_js.raw_ref (ui_core.component "ToolButton" qmlContext _q_comp_6)
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_PlaylistSidebarRow_0 "selected" (ui_js.bool false)
-  ui_core.set_value item_PlaylistSidebarRow_0 "renaming" (ui_js.bool false)
-  ui_core.set_value item_PlaylistSidebarRow_0 "canAppend" (ui_js.bool true)
-  ui_core.bind item_PlaylistSidebarRow_0 "destinationName" (fn () -> ui_js.Val = bind_destinationName_13 qmlContext item_PlaylistSidebarRow_0)
-  ui_core.set_value item_PlaylistSidebarRow_0 "coverUrl" (ui_js.str "")
-  ui_core.bind item_PlaylistSidebarRow_0 "favorite" (fn () -> ui_js.Val = bind_favorite_14 qmlContext item_PlaylistSidebarRow_0)
-  ui_core.bind item_PlaylistSidebarRow_0 "history" (fn () -> ui_js.Val = bind_history_15 qmlContext item_PlaylistSidebarRow_0)
-  ui_core.bind item_PlaylistSidebarRow_0 "darkTheme" (fn () -> ui_js.Val = bind_darkTheme_16 qmlContext item_PlaylistSidebarRow_0)
-  ui_core.bind item_PlaylistSidebarRow_0 "dragging" (fn () -> ui_js.Val = bind_dragging_17 qmlContext item_PlaylistSidebarRow_0)
-  ui_core.set_value item_PlaylistSidebarRow_0 "implicitHeight" (ui_js.num 21.0)
-  _q_t9 = ui_core.attached item_PlaylistSidebarRow_0 "Accessible"
-  ui_core.bind _q_t9 "role" (fn () -> ui_js.Val = bind_role_18 qmlContext item_PlaylistSidebarRow_0)
-  _q_t10 = ui_core.attached item_PlaylistSidebarRow_0 "Accessible"
-  ui_core.bind _q_t10 "name" (fn () -> ui_js.Val = bind_name_19 qmlContext item_PlaylistSidebarRow_0)
-  _q_t11 = ui_core.attached item_PlaylistSidebarRow_0 "Accessible"
-  ui_core.bind _q_t11 "selected" (fn () -> ui_js.Val = bind_selected_20 qmlContext item_PlaylistSidebarRow_0)
-  _q_t12 = ui_core.attached item_PlaylistSidebarRow_0 "Keys"
-  ui_core.on _q_t12 "returnPressed" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_returnPressed_21 qmlContext item_PlaylistSidebarRow_0 arguments)
-  _q_t13 = ui_core.attached item_PlaylistSidebarRow_0 "Keys"
-  ui_core.on _q_t13 "enterPressed" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_enterPressed_22 qmlContext item_PlaylistSidebarRow_0 arguments)
-  _q_t14 = ui_core.attached item_PlaylistSidebarRow_0 "Keys"
-  ui_core.on _q_t14 "upPressed" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_upPressed_23 qmlContext item_PlaylistSidebarRow_0 arguments)
-  _q_t15 = ui_core.attached item_PlaylistSidebarRow_0 "Keys"
-  ui_core.on _q_t15 "downPressed" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_downPressed_24 qmlContext item_PlaylistSidebarRow_0 arguments)
-  _q_t18 = ui_core.attached item_PlaylistSidebarRow_0 "Keys"
-  ui_core.on _q_t18 "pressed" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_pressed_25 qmlContext item_PlaylistSidebarRow_0 arguments)
-  ui_core.bind_sub item_Rectangle_1 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_26 qmlContext item_Rectangle_1)
-  ui_core.set_value item_Rectangle_1 "radius" (ui_js.num 4.0)
-  ui_core.bind item_Rectangle_1 "visible" (fn () -> ui_js.Val = bind_visible_27 qmlContext item_Rectangle_1)
-  ui_core.bind item_Rectangle_1 "color" (fn () -> ui_js.Val = bind_color_28 qmlContext item_Rectangle_1)
-  ui_core.bind_sub item_Rectangle_1 "border" "width" (fn () -> ui_js.Val = bind_border_29 qmlContext item_Rectangle_1)
-  ui_core.bind_sub item_Rectangle_1 "border" "color" (fn () -> ui_js.Val = bind_border_30 qmlContext item_Rectangle_1)
-  ui_core.bind_sub item_RowLayout_2 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_31 qmlContext item_RowLayout_2)
-  ui_core.set_sub item_RowLayout_2 "anchors" "leftMargin" (ui_js.num 8.0)
-  ui_core.set_sub item_RowLayout_2 "anchors" "rightMargin" (ui_js.num 42.0)
-  ui_core.set_value item_RowLayout_2 "spacing" (ui_js.num 6.0)
-  _q_t23 = ui_core.attached item_Item_3 "Layout"
-  ui_core.set_value _q_t23 "preferredWidth" (ui_js.num 16.0)
-  _q_t24 = ui_core.attached item_Item_3 "Layout"
-  ui_core.set_value _q_t24 "preferredHeight" (ui_js.num 16.0)
-  ui_core.bind_sub item_Image_4 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_32 qmlContext item_Image_4)
-  ui_core.bind item_Image_4 "source" (fn () -> ui_js.Val = bind_source_33 qmlContext item_Image_4)
-  ui_core.bind item_Image_4 "visible" (fn () -> ui_js.Val = bind_visible_34 qmlContext item_Image_4)
-  ui_core.set_value item_Image_4 "asynchronous" (ui_js.bool true)
-  ui_core.set_value item_Image_4 "cache" (ui_js.bool true)
-  ui_core.set_value item_Image_4 "smooth" (ui_js.bool true)
-  ui_core.set_value item_Image_4 "mipmap" (ui_js.bool true)
-  ui_core.bind item_Image_4 "fillMode" (fn () -> ui_js.Val = bind_fillMode_35 qmlContext item_Image_4)
-  ui_core.bind item_Image_5 "visible" (fn () -> ui_js.Val = bind_visible_36 qmlContext item_Image_5)
-  ui_core.bind_sub item_Image_5 "anchors" "centerIn" (fn () -> ui_js.Val = bind_anchors_37 qmlContext item_Image_5)
-  ui_items.mark_explicit_w item_Image_5
-  ui_core.bind item_Image_5 "width" (fn () -> ui_js.Val = bind_width_38 qmlContext item_Image_5)
-  ui_items.mark_explicit_h item_Image_5
-  ui_core.bind item_Image_5 "height" (fn () -> ui_js.Val = bind_height_39 qmlContext item_Image_5)
-  ui_core.bind item_Image_5 "source" (fn () -> ui_js.Val = bind_source_40 qmlContext item_Image_5)
-  ui_core.bind_sub item_Image_5 "sourceSize" "width" (fn () -> ui_js.Val = bind_sourceSize_41 qmlContext item_Image_5)
-  ui_core.bind_sub item_Image_5 "sourceSize" "height" (fn () -> ui_js.Val = bind_sourceSize_42 qmlContext item_Image_5)
-  ui_core.bind item_Image_5 "fillMode" (fn () -> ui_js.Val = bind_fillMode_43 qmlContext item_Image_5)
-  ui_core.set_value item_Image_5 "mipmap" (ui_js.bool true)
-  _q_t30 = ui_core.attached item_Label_6 "Layout"
-  ui_core.set_value _q_t30 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Label_6 "visible" (fn () -> ui_js.Val = bind_visible_44 qmlContext item_Label_6)
-  ui_core.bind item_Label_6 "text" (fn () -> ui_js.Val = bind_text_45 qmlContext item_Label_6)
-  ui_core.set_sub item_Label_6 "font" "family" (ui_js.str "Ubuntu Nerd Font Propo")
-  ui_core.set_sub item_Label_6 "font" "pixelSize" (ui_js.num 12.0)
-  ui_core.bind item_Label_6 "color" (fn () -> ui_js.Val = bind_color_46 qmlContext item_Label_6)
-  ui_core.bind item_Label_6 "elide" (fn () -> ui_js.Val = bind_elide_47 qmlContext item_Label_6)
-  _q_t32 = ui_core.attached item_Label_6 "ToolTip"
-  ui_core.bind _q_t32 "visible" (fn () -> ui_js.Val = bind_visible_48 qmlContext item_Label_6)
-  _q_t35 = ui_core.attached item_Label_6 "ToolTip"
-  ui_core.set_value _q_t35 "delay" (ui_js.num 600.0)
-  _q_t36 = ui_core.attached item_Label_6 "ToolTip"
-  ui_core.bind _q_t36 "text" (fn () -> ui_js.Val = bind_text_49 qmlContext item_Label_6)
-  _q_t37 = ui_core.attached item_Loader_7 "Layout"
-  ui_core.set_value _q_t37 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Loader_7 "active" (fn () -> ui_js.Val = bind_active_50 qmlContext item_Loader_7)
-  ui_core.bind item_Loader_7 "visible" (fn () -> ui_js.Val = bind_visible_51 qmlContext item_Loader_7)
-  ui_core.set_value item_Loader_7 "sourceComponent" (ui_js.ref _q_o10)
-  ui_core.bind item_Label_11 "visible" (fn () -> ui_js.Val = bind_visible_52 qmlContext item_Label_11)
-  ui_core.bind item_Label_11 "text" (fn () -> ui_js.Val = bind_text_53 qmlContext item_Label_11)
-  ui_core.set_sub item_Label_11 "font" "family" (ui_js.str "Ubuntu Nerd Font Propo")
-  ui_core.set_sub item_Label_11 "font" "pixelSize" (ui_js.num 11.0)
-  ui_core.bind item_Label_11 "color" (fn () -> ui_js.Val = bind_color_54 qmlContext item_Label_11)
-  ui_core.set_value item_MouseArea_13 "pressX" (ui_js.num 0.0)
-  ui_core.set_value item_MouseArea_13 "pressY" (ui_js.num 0.0)
-  ui_core.set_value item_MouseArea_13 "dragging" (ui_js.bool false)
-  ui_core.set_value item_MouseArea_13 "dragged" (ui_js.bool false)
-  ui_core.bind_sub item_MouseArea_13 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_55 qmlContext item_MouseArea_13)
-  ui_core.bind item_MouseArea_13 "enabled" (fn () -> ui_js.Val = bind_enabled_56 qmlContext item_MouseArea_13)
-  ui_core.bind item_MouseArea_13 "acceptedButtons" (fn () -> ui_js.Val = bind_acceptedButtons_57 qmlContext item_MouseArea_13)
-  ui_core.bind item_MouseArea_13 "preventStealing" (fn () -> ui_js.Val = bind_preventStealing_58 qmlContext item_MouseArea_13)
-  ui_core.on item_MouseArea_13 "pressed" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_pressed_59 qmlContext item_MouseArea_13 arguments)
-  ui_core.on item_MouseArea_13 "positionChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_positionChanged_60 qmlContext item_MouseArea_13 arguments)
-  ui_core.on item_MouseArea_13 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_61 qmlContext item_MouseArea_13 arguments)
-  ui_core.on item_MouseArea_13 "doubleClicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_doubleClicked_62 qmlContext item_MouseArea_13 arguments)
-  ui_core.on item_MouseArea_13 "released" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_released_63 qmlContext item_MouseArea_13 arguments)
-  ui_core.on item_MouseArea_13 "canceled" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_canceled_64 qmlContext item_MouseArea_13 arguments)
-  ui_core.bind_sub item_Loader_14 "anchors" "right" (fn () -> ui_js.Val = bind_anchors_65 qmlContext item_Loader_14)
-  ui_core.set_sub item_Loader_14 "anchors" "rightMargin" (ui_js.num 10.0)
-  ui_core.bind_sub item_Loader_14 "anchors" "verticalCenter" (fn () -> ui_js.Val = bind_anchors_66 qmlContext item_Loader_14)
-  ui_items.mark_explicit_w item_Loader_14
-  ui_core.set_value item_Loader_14 "width" (ui_js.num 20.0)
-  ui_items.mark_explicit_h item_Loader_14
-  ui_core.set_value item_Loader_14 "height" (ui_js.num 20.0)
-  ui_core.bind item_Loader_14 "active" (fn () -> ui_js.Val = bind_active_67 qmlContext item_Loader_14)
-  ui_core.set_value item_Loader_14 "sourceComponent" (ui_js.ref _q_o16)
-  ui_core.defer_bindings_end
-  item_PlaylistSidebarRow_0
+  ui.mount "PlaylistSidebarRow" buildRequest view3
+
+def view3 -> ui.Entry
+  ui.Widget "FocusScope"
+    ui.id "row"
+    ui.required "pid" "int" (dataValue.num 0.0)
+    ui.required "name" "string" (dataValue.str "")
+    ui.required "entryCount" "int" (dataValue.num 0.0)
+    ui.required "theme" "var" (dataValue.undefined)
+    ui.property "selected" "bool" (dataValue.bool false)
+    ui.property "renaming" "bool" (dataValue.bool false)
+    ui.property "canAppend" "bool" (dataValue.bool false)
+    ui.property "destinationName" "string" (dataValue.str "")
+    ui.property "coverUrl" "string" (dataValue.str "")
+    ui.readonly "favorite" "bool" (dataValue.bool false)
+    ui.readonly "history" "bool" (dataValue.bool false)
+    ui.readonly "darkTheme" "bool" (dataValue.bool false)
+    ui.readonly "dragging" "bool" (dataValue.bool false)
+    ui.signal "selectedWithModifiers" ["modifiers"]
+    ui.signal "opened" []
+    ui.signal "appendRequested" []
+    ui.signal "contextRequested" []
+    ui.signal "renameAccepted" ["name"]
+    ui.signal "renameCancelled" []
+    ui.signal "navigationRequested" ["delta", "modifiers"]
+    ui.signal "dragStarted" []
+    ui.signal "dragMoved" ["x", "y"]
+    ui.signal "dragFinished" ["x", "y"]
+    ui.signal "dragCancelled" []
+    ui.flag "selected" false
+    ui.flag "renaming" false
+    ui.flag "canAppend" true
+    ui.bind "destinationName" fn (context:i64, scopeObject:i64) -> ui.Value
+      locals = dataValue.rootScope
+      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Play Queue")])
+    ui.text "coverUrl" ""
+    ui.live "favorite" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (ui.lookup s "pid") (dataValue.num 0.0))
+    ui.live "history" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (ui.lookup s "pid") (dataValue.neg (dataValue.num 9000.0)))
+    ui.live "darkTheme" fn (s:ui.Scope) -> ui.Value
+      (dataValue.lt (dataValue.add (dataValue.add (dataValue.mul (dataValue.num 0.2126) (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "r")) (dataValue.mul (dataValue.num 0.7152) (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "g"))) (dataValue.mul (dataValue.num 0.0722) (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "b"))) (dataValue.num 0.5))
+    ui.live "dragging" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "pointer") "dragging")
+    ui.num "implicitHeight" 21.0
+    ui.Attached "Accessible"
+      ui.live "role" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Accessible") "ListItem")
+    ui.Attached "Accessible"
+      ui.live "name" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "name")
+    ui.Attached "Accessible"
+      ui.live "selected" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "selected")
+    ui.Attached "Keys"
+      ui.on "returnPressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        _ = (dataValue.invoke context scopeObject locals "opened" [])
+        dataValue.undefined
+    ui.Attached "Keys"
+      ui.on "enterPressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        _ = (dataValue.invoke context scopeObject locals "opened" [])
+        dataValue.undefined
+    ui.Attached "Keys"
+      ui.on "upPressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        dataValue.obj_put locals "event" (dataValue.arg arguments 0)
+        _ = (dataValue.invoke context scopeObject locals "navigationRequested" [(dataValue.neg (dataValue.num 1.0)), (dataValue.get (dataValue.lookup context scopeObject locals "event") "modifiers")])
+        _ = (dataValue.set (dataValue.lookup context scopeObject locals "event") "accepted" (dataValue.bool true))
+        dataValue.undefined
+    ui.Attached "Keys"
+      ui.on "downPressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        dataValue.obj_put locals "event" (dataValue.arg arguments 0)
+        _ = (dataValue.invoke context scopeObject locals "navigationRequested" [(dataValue.num 1.0), (dataValue.get (dataValue.lookup context scopeObject locals "event") "modifiers")])
+        _ = (dataValue.set (dataValue.lookup context scopeObject locals "event") "accepted" (dataValue.bool true))
+        dataValue.undefined
+    ui.Attached "Keys"
+      ui.on "pressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        dataValue.obj_put locals "event" (dataValue.arg arguments 0)
+        mut _q_t16 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "event") "key") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "Key_Menu"))
+        if not (dataValue.truthy _q_t16)
+          mut _q_t17 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "event") "key") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "Key_F10"))
+          if dataValue.truthy _q_t17
+            _q_t17 = (dataValue.band (dataValue.get (dataValue.lookup context scopeObject locals "event") "modifiers") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "ShiftModifier"))
+          _q_t16 = _q_t17
+        if dataValue.truthy _q_t16
+          _ = (dataValue.invoke context scopeObject locals "contextRequested" [])
+          _ = (dataValue.set (dataValue.lookup context scopeObject locals "event") "accepted" (dataValue.bool true))
+        dataValue.undefined
+    ui.Widget "Rectangle"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.num "radius" 4.0
+      ui.live "visible" fn (s:ui.Scope) -> ui.Value
+        mut _q_t20 = (dataValue.get (ui.lookup s "row") "selected")
+        if not (dataValue.truthy _q_t20)
+          _q_t20 = (dataValue.get (ui.lookup s "hover") "hovered")
+        mut _q_t19 = _q_t20
+        if not (dataValue.truthy _q_t19)
+          _q_t19 = (dataValue.get (ui.lookup s "row") "activeFocus")
+        _q_t19
+      ui.live "color" fn (s:ui.Scope) -> ui.Value
+        mut _q_t21 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "row") "selected")
+          _q_t21 = (dataValue.get (dataValue.get (ui.lookup s "row") "theme") "highlight")
+        else
+          _q_t21 = (dataValue.get (dataValue.get (ui.lookup s "row") "theme") "button")
+        _q_t21
+      ui.bind "width" Rectangle_border_width "border"
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "row") "theme") "highlight") "border"
+    ui.Widget "RowLayout"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.value "leftMargin" (dataValue.num 8.0) "anchors"
+      ui.value "rightMargin" (dataValue.num 42.0) "anchors"
+      ui.num "spacing" 6.0
+      ui.Widget "Item"
+        ui.Attached "Layout"
+          ui.num "preferredWidth" 16.0
+        ui.Attached "Layout"
+          ui.num "preferredHeight" 16.0
+        ui.Widget "Image"
+          ui.id "coverImage"
+          ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+          ui.live "source" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "row") "coverUrl")
+          ui.live "visible" fn (s:ui.Scope) -> ui.Value
+            (dataValue.seq (ui.lookup s "status") (dataValue.get (ui.lookup s "Image") "Ready"))
+          ui.flag "asynchronous" true
+          ui.flag "cache" true
+          ui.flag "smooth" true
+          ui.flag "mipmap" true
+          ui.live "fillMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Image") "PreserveAspectFit")
+        ui.Widget "Image"
+          ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "coverImage") "visible"))
+          ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+          ui.explicit "width"
+          ui.live "width" fn (s:ui.Scope) -> ui.Value
+            mut _q_t25 = dataValue.undefined
+            if dataValue.truthy (dataValue.get (ui.lookup s "row") "favorite")
+              _q_t25 = (dataValue.num 14.0)
+            else
+              _q_t25 = (dataValue.num 16.0)
+            _q_t25
+          ui.explicit "height"
+          ui.live "height" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "width")
+          ui.live "source" fn (s:ui.Scope) -> ui.Value
+            mut _q_t26 = dataValue.undefined
+            if dataValue.truthy (dataValue.get (ui.lookup s "row") "favorite")
+              _q_t26 = (dataValue.str "icons/star-filled.svg")
+            else
+              mut _q_t27 = dataValue.undefined
+              if dataValue.truthy (dataValue.get (ui.lookup s "row") "history")
+                _q_t27 = (dataValue.str "icons/history")
+              else
+                _q_t27 = (dataValue.str "icons/kog-format-playlist")
+              mut _q_t28 = (dataValue.get (ui.lookup s "row") "selected")
+              if not (dataValue.truthy _q_t28)
+                _q_t28 = (dataValue.get (ui.lookup s "row") "darkTheme")
+              mut _q_t29 = dataValue.undefined
+              if dataValue.truthy _q_t28
+                _q_t29 = (dataValue.str "-light")
+              else
+                _q_t29 = (dataValue.str "")
+              _q_t26 = (dataValue.add (dataValue.add _q_t27 _q_t29) (dataValue.str ".svg"))
+            (dataValue.call_method (ui.lookup s "Qt") "resolvedUrl" [_q_t26])
+          ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (ui.lookup s "width") (dataValue.num 2.0)) "sourceSize"
+          ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (ui.lookup s "height") (dataValue.num 2.0)) "sourceSize"
+          ui.live "fillMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Image") "PreserveAspectFit")
+          ui.flag "mipmap" true
+      ui.Widget "Label"
+        ui.id "nameLabel"
+        ui.Attached "Layout"
+          ui.flag "fillWidth" true
+        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "row") "renaming"))
+        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "row") "name")
+        ui.value "family" (dataValue.str "Ubuntu Nerd Font Propo") "font"
+        ui.value "pixelSize" (dataValue.num 12.0) "font"
+        ui.live "color" fn (s:ui.Scope) -> ui.Value
+          mut _q_t31 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (ui.lookup s "row") "selected")
+            _q_t31 = (dataValue.get (dataValue.get (ui.lookup s "row") "theme") "highlightedText")
+          else
+            _q_t31 = (dataValue.get (dataValue.get (ui.lookup s "row") "theme") "text")
+          _q_t31
+        ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
+        ui.Attached "ToolTip"
+          ui.live "visible" fn (s:ui.Scope) -> ui.Value
+            mut _q_t34 = (dataValue.get (ui.lookup s "hover") "hovered")
+            if dataValue.truthy _q_t34
+              _q_t34 = (ui.lookup s "truncated")
+            mut _q_t33 = _q_t34
+            if dataValue.truthy _q_t33
+              _q_t33 = (dataValue.lnot (dataValue.get (ui.lookup s "pointer") "dragging"))
+            _q_t33
+        ui.Attached "ToolTip"
+          ui.num "delay" 600.0
+        ui.Attached "ToolTip"
+          ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "row") "name")
+      ui.Widget "Loader"
+        ui.Attached "Layout"
+          ui.flag "fillWidth" true
+        ui.live "active" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "row") "renaming")
+        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "active")
+        ui.delegate "sourceComponent" "TextField" buildTextField_sourceComponent
+      ui.Widget "Label"
+        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "row") "renaming"))
+        ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+          locals = dataValue.rootScope
+          (dataValue.invoke context scopeObject locals "String" [(dataValue.get (dataValue.lookup context scopeObject locals "row") "entryCount")])
+        ui.value "family" (dataValue.str "Ubuntu Nerd Font Propo") "font"
+        ui.value "pixelSize" (dataValue.num 11.0) "font"
+        ui.live "color" fn (s:ui.Scope) -> ui.Value
+          mut _q_t38 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (ui.lookup s "row") "selected")
+            _q_t38 = (dataValue.get (dataValue.get (ui.lookup s "row") "theme") "highlightedText")
+          else
+            _q_t38 = (dataValue.get (dataValue.get (ui.lookup s "row") "theme") "placeholderText")
+          _q_t38
+    ui.Widget "HoverHandler"
+      ui.id "hover"
+    ui.Widget "MouseArea"
+      ui.id "pointer"
+      ui.property "pressX" "real" (dataValue.num 0.0)
+      ui.property "pressY" "real" (dataValue.num 0.0)
+      ui.property "dragging" "bool" (dataValue.bool false)
+      ui.property "dragged" "bool" (dataValue.bool false)
+      ui.num "pressX" 0.0
+      ui.num "pressY" 0.0
+      ui.flag "dragging" false
+      ui.flag "dragged" false
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "row") "renaming"))
+      ui.live "acceptedButtons" fn (s:ui.Scope) -> ui.Value
+        (dataValue.bor (dataValue.get (ui.lookup s "Qt") "LeftButton") (dataValue.get (ui.lookup s "Qt") "RightButton"))
+      ui.live "preventStealing" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "dragging")
+      ui.on "pressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
+        _ = (dataValue.assign context scopeObject locals "pressX" (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x"))
+        _ = (dataValue.assign context scopeObject locals "pressY" (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y"))
+        _ = (dataValue.assign context scopeObject locals "dragging" (dataValue.bool false))
+        _ = (dataValue.assign context scopeObject locals "dragged" (dataValue.bool false))
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "row") "forceActiveFocus" [])
+        if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "button") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "RightButton"))
+          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "row") "contextRequested" [])
+        dataValue.undefined
+      ui.on "positionChanged" pointer_positionChanged
+      ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
+        mut _q_t41 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "button") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "LeftButton"))
+        if dataValue.truthy _q_t41
+          _q_t41 = (dataValue.lnot (dataValue.lookup context scopeObject locals "dragged"))
+        if dataValue.truthy _q_t41
+          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "row") "selectedWithModifiers" [(dataValue.get (dataValue.lookup context scopeObject locals "mouse") "modifiers")])
+        dataValue.undefined
+      ui.on "doubleClicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
+        mut _q_t42 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "button") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "LeftButton"))
+        if dataValue.truthy _q_t42
+          _q_t42 = (dataValue.lnot (dataValue.lookup context scopeObject locals "dragged"))
+        if dataValue.truthy _q_t42
+          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "row") "opened" [])
+        dataValue.undefined
+      ui.on "released" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
+        if dataValue.truthy (dataValue.lookup context scopeObject locals "dragging")
+          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "row") "dragFinished" [(dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y")])
+        _ = (dataValue.assign context scopeObject locals "dragging" (dataValue.bool false))
+        dataValue.undefined
+      ui.on "canceled" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        _ = (dataValue.assign context scopeObject locals "dragging" (dataValue.bool false))
+        _ = (dataValue.assign context scopeObject locals "dragged" (dataValue.bool false))
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "row") "dragCancelled" [])
+        dataValue.undefined
+    ui.Widget "Loader"
+      ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
+      ui.value "rightMargin" (dataValue.num 10.0) "anchors"
+      ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
+      ui.explicit "width"
+      ui.num "width" 20.0
+      ui.explicit "height"
+      ui.num "height" 20.0
+      ui.live "active" fn (s:ui.Scope) -> ui.Value
+        mut _q_t43 = (dataValue.lnot (dataValue.get (ui.lookup s "row") "renaming"))
+        if dataValue.truthy _q_t43
+          mut _q_t45 = (dataValue.get (ui.lookup s "hover") "hovered")
+          if not (dataValue.truthy _q_t45)
+            _q_t45 = (dataValue.get (ui.lookup s "row") "selected")
+          mut _q_t44 = _q_t45
+          if not (dataValue.truthy _q_t44)
+            _q_t44 = (dataValue.get (ui.lookup s "row") "activeFocus")
+          _q_t43 = _q_t44
+        _q_t43
+      ui.delegate "sourceComponent" "ToolButton" buildToolButton_sourceComponent
 
 pub def register -> ()
   ui_items.init

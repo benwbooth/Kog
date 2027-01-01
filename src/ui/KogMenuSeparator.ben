@@ -1,17 +1,15 @@
 ## Generated from ui/KogMenuSeparator.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
 pub def build_KogMenuSeparator buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_KogMenuSeparator_0 = ui_core.begin_root "KogMenuSeparator" "MacMenuSeparator" buildRequest
-  ui_core.set_ctx_root qmlContext item_KogMenuSeparator_0
-  ui_core.defer_bindings_begin
-  ui_core.defer_bindings_end
-  item_KogMenuSeparator_0
+  ui.mount "KogMenuSeparator" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.leaf "MacMenuSeparator"
 
 pub def register -> ()
   ui_items.init

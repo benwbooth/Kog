@@ -1,300 +1,160 @@
 ## Generated from ui/ChromeResizeEdges.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def bind_acceptedButtons_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "LeftButton")
-
-pub def _q_fn_3 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.obj_put locals "l" (ui_js.band (ui_qml.env_get qmlContext scopeObject locals "edges") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "LeftEdge"))
-  ui_js.obj_put locals "r" (ui_js.band (ui_qml.env_get qmlContext scopeObject locals "edges") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "RightEdge"))
-  ui_js.obj_put locals "t" (ui_js.band (ui_qml.env_get qmlContext scopeObject locals "edges") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "TopEdge"))
-  ui_js.obj_put locals "b" (ui_js.band (ui_qml.env_get qmlContext scopeObject locals "edges") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "BottomEdge"))
-  mut _q_t1 = (ui_qml.env_get qmlContext scopeObject locals "l")
-  if ui_js.truthy _q_t1
-    _q_t1 = (ui_qml.env_get qmlContext scopeObject locals "t")
+pub def MouseArea_cursorShapeCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.childScope parentEnv
+  dataValue.obj_put locals "l" (dataValue.band (dataValue.lookup context scopeObject locals "edges") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "LeftEdge"))
+  dataValue.obj_put locals "r" (dataValue.band (dataValue.lookup context scopeObject locals "edges") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "RightEdge"))
+  dataValue.obj_put locals "t" (dataValue.band (dataValue.lookup context scopeObject locals "edges") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "TopEdge"))
+  dataValue.obj_put locals "b" (dataValue.band (dataValue.lookup context scopeObject locals "edges") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "BottomEdge"))
+  mut _q_t1 = (dataValue.lookup context scopeObject locals "l")
+  if dataValue.truthy _q_t1
+    _q_t1 = (dataValue.lookup context scopeObject locals "t")
   mut _q_t0 = _q_t1
-  if not (ui_js.truthy _q_t0)
-    mut _q_t2 = (ui_qml.env_get qmlContext scopeObject locals "r")
-    if ui_js.truthy _q_t2
-      _q_t2 = (ui_qml.env_get qmlContext scopeObject locals "b")
+  if not (dataValue.truthy _q_t0)
+    mut _q_t2 = (dataValue.lookup context scopeObject locals "r")
+    if dataValue.truthy _q_t2
+      _q_t2 = (dataValue.lookup context scopeObject locals "b")
     _q_t0 = _q_t2
-  if ui_js.truthy _q_t0
-    return (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "SizeFDiagCursor")
-  mut _q_t4 = (ui_qml.env_get qmlContext scopeObject locals "r")
-  if ui_js.truthy _q_t4
-    _q_t4 = (ui_qml.env_get qmlContext scopeObject locals "t")
+  if dataValue.truthy _q_t0
+    return (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "SizeFDiagCursor")
+  mut _q_t4 = (dataValue.lookup context scopeObject locals "r")
+  if dataValue.truthy _q_t4
+    _q_t4 = (dataValue.lookup context scopeObject locals "t")
   mut _q_t3 = _q_t4
-  if not (ui_js.truthy _q_t3)
-    mut _q_t5 = (ui_qml.env_get qmlContext scopeObject locals "l")
-    if ui_js.truthy _q_t5
-      _q_t5 = (ui_qml.env_get qmlContext scopeObject locals "b")
+  if not (dataValue.truthy _q_t3)
+    mut _q_t5 = (dataValue.lookup context scopeObject locals "l")
+    if dataValue.truthy _q_t5
+      _q_t5 = (dataValue.lookup context scopeObject locals "b")
     _q_t3 = _q_t5
-  if ui_js.truthy _q_t3
-    return (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "SizeBDiagCursor")
-  mut _q_t6 = (ui_qml.env_get qmlContext scopeObject locals "l")
-  if not (ui_js.truthy _q_t6)
-    _q_t6 = (ui_qml.env_get qmlContext scopeObject locals "r")
-  mut _q_t7 = ui_js.Val.Undef
-  if ui_js.truthy _q_t6
-    _q_t7 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "SizeHorCursor")
+  if dataValue.truthy _q_t3
+    return (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "SizeBDiagCursor")
+  mut _q_t6 = (dataValue.lookup context scopeObject locals "l")
+  if not (dataValue.truthy _q_t6)
+    _q_t6 = (dataValue.lookup context scopeObject locals "r")
+  mut _q_t7 = dataValue.undefined
+  if dataValue.truthy _q_t6
+    _q_t7 = (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "SizeHorCursor")
   else
-    _q_t7 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "SizeVerCursor")
+    _q_t7 = (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "SizeVerCursor")
   return _q_t7
-  ui_js.Val.Undef
+  dataValue.undefined
 
-pub def bind_cursorShape_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (_q_fn_3 qmlContext scopeObject locals [])
+pub def buildChromeResizeEdges__Edge_Edge buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view1
 
-pub def handle_pressed_4 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "window") "startSystemResize" [(ui_qml.env_get qmlContext scopeObject locals "edges")])
-  ui_js.Val.Undef
-
-pub def _q_comp_0 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_MouseArea_1 = ui_core.create "MouseArea" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_MouseArea_1
-  _ = ui_core.declare item_MouseArea_1 "edges" "int" (ui_js.num 0.0)
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_MouseArea_1 "hoverEnabled" (ui_js.bool true)
-  ui_core.bind item_MouseArea_1 "acceptedButtons" (fn () -> ui_js.Val = bind_acceptedButtons_1 qmlContext item_MouseArea_1)
-  ui_core.bind item_MouseArea_1 "cursorShape" (fn () -> ui_js.Val = bind_cursorShape_2 qmlContext item_MouseArea_1)
-  ui_core.on item_MouseArea_1 "pressed" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_pressed_4 qmlContext item_MouseArea_1 arguments)
-  ui_core.defer_bindings_end
-  item_MouseArea_1
-
-pub def bind_visible_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t9 = (ui_qml.env_get qmlContext scopeObject locals "window")
-  if ui_js.truthy _q_t9
-    _q_t9 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "window") "visibility") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Window") "Maximized"))
-  mut _q_t8 = _q_t9
-  if ui_js.truthy _q_t8
-    _q_t8 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "window") "visibility") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Window") "FullScreen"))
-  _q_t8
-
-pub def bind_edges_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "LeftEdge")
-
-pub def bind_y_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip") (ui_js.num 2.0))
-
-pub def bind_width_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip")
-
-pub def bind_height_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "height") (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip") (ui_js.num 4.0)))
-
-pub def bind_edges_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "RightEdge")
-
-pub def bind_x_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "width") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip"))
-
-pub def bind_y_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip") (ui_js.num 2.0))
-
-pub def bind_width_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip")
-
-pub def bind_height_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "height") (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip") (ui_js.num 4.0)))
-
-pub def bind_edges_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "TopEdge")
-
-pub def bind_x_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip") (ui_js.num 2.0))
-
-pub def bind_width_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "width") (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip") (ui_js.num 4.0)))
-
-pub def bind_height_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip")
-
-pub def bind_edges_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "BottomEdge")
-
-pub def bind_x_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip") (ui_js.num 2.0))
-
-pub def bind_y_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "height") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip"))
-
-pub def bind_width_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "width") (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip") (ui_js.num 4.0)))
-
-pub def bind_height_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip")
-
-pub def bind_edges_24 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.bor (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "LeftEdge") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "TopEdge"))
-
-pub def bind_width_25 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip") (ui_js.num 2.0))
-
-pub def bind_height_26 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip") (ui_js.num 2.0))
-
-pub def bind_edges_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.bor (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "RightEdge") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "TopEdge"))
-
-pub def bind_x_28 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "width") (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip") (ui_js.num 2.0)))
-
-pub def bind_width_29 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip") (ui_js.num 2.0))
-
-pub def bind_height_30 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip") (ui_js.num 2.0))
-
-pub def bind_edges_31 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.bor (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "LeftEdge") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "BottomEdge"))
-
-pub def bind_y_32 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "height") (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip") (ui_js.num 2.0)))
-
-pub def bind_width_33 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip") (ui_js.num 2.0))
-
-pub def bind_height_34 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip") (ui_js.num 2.0))
-
-pub def bind_edges_35 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.bor (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "RightEdge") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "BottomEdge"))
-
-pub def bind_x_36 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "width") (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip") (ui_js.num 2.0)))
-
-pub def bind_y_37 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "height") (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip") (ui_js.num 2.0)))
-
-pub def bind_width_38 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip") (ui_js.num 2.0))
-
-pub def bind_height_39 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "re") "grip") (ui_js.num 2.0))
+def view1 -> ui.Entry
+  ui.Widget "MouseArea"
+    ui.property "edges" "int" (dataValue.num 0.0)
+    ui.flag "hoverEnabled" true
+    ui.live "acceptedButtons" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "LeftButton")
+    ui.bind "cursorShape" fn (context:i64, scopeObject:i64) -> ui.Value
+      locals = dataValue.rootScope
+      (MouseArea_cursorShapeCallback context scopeObject locals [])
+    ui.action "pressed" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "re") "window") "startSystemResize" [(ui.lookup s "edges")]))
 
 pub def build_ChromeResizeEdges buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_ChromeResizeEdges_0 = ui_core.begin_root "ChromeResizeEdges" "Item" buildRequest
-  ui_core.set_ctx_root qmlContext item_ChromeResizeEdges_0
-  ui_core.set_id qmlContext "re" item_ChromeResizeEdges_0
-  ui_core.set_extra qmlContext "Edge" (ui_core.component "ChromeResizeEdges__Edge" qmlContext _q_comp_0)
-  _ = ui_core.declare_required item_ChromeResizeEdges_0 "window" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_ChromeResizeEdges_0 "grip" "int" (ui_js.num 0.0)
-  item_ChromeResizeEdges__Edge_2 = ui_core.child "ChromeResizeEdges__Edge" qmlContext item_ChromeResizeEdges_0
-  item_ChromeResizeEdges__Edge_3 = ui_core.child "ChromeResizeEdges__Edge" qmlContext item_ChromeResizeEdges_0
-  item_ChromeResizeEdges__Edge_4 = ui_core.child "ChromeResizeEdges__Edge" qmlContext item_ChromeResizeEdges_0
-  item_ChromeResizeEdges__Edge_5 = ui_core.child "ChromeResizeEdges__Edge" qmlContext item_ChromeResizeEdges_0
-  item_ChromeResizeEdges__Edge_6 = ui_core.child "ChromeResizeEdges__Edge" qmlContext item_ChromeResizeEdges_0
-  item_ChromeResizeEdges__Edge_7 = ui_core.child "ChromeResizeEdges__Edge" qmlContext item_ChromeResizeEdges_0
-  item_ChromeResizeEdges__Edge_8 = ui_core.child "ChromeResizeEdges__Edge" qmlContext item_ChromeResizeEdges_0
-  item_ChromeResizeEdges__Edge_9 = ui_core.child "ChromeResizeEdges__Edge" qmlContext item_ChromeResizeEdges_0
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_ChromeResizeEdges_0 "grip" (ui_js.num 6.0)
-  ui_core.bind item_ChromeResizeEdges_0 "visible" (fn () -> ui_js.Val = bind_visible_5 qmlContext item_ChromeResizeEdges_0)
-  ui_core.bind item_ChromeResizeEdges__Edge_2 "edges" (fn () -> ui_js.Val = bind_edges_6 qmlContext item_ChromeResizeEdges__Edge_2)
-  ui_core.set_value item_ChromeResizeEdges__Edge_2 "x" (ui_js.num 0.0)
-  ui_core.bind item_ChromeResizeEdges__Edge_2 "y" (fn () -> ui_js.Val = bind_y_7 qmlContext item_ChromeResizeEdges__Edge_2)
-  ui_items.mark_explicit_w item_ChromeResizeEdges__Edge_2
-  ui_core.bind item_ChromeResizeEdges__Edge_2 "width" (fn () -> ui_js.Val = bind_width_8 qmlContext item_ChromeResizeEdges__Edge_2)
-  ui_items.mark_explicit_h item_ChromeResizeEdges__Edge_2
-  ui_core.bind item_ChromeResizeEdges__Edge_2 "height" (fn () -> ui_js.Val = bind_height_9 qmlContext item_ChromeResizeEdges__Edge_2)
-  ui_core.bind item_ChromeResizeEdges__Edge_3 "edges" (fn () -> ui_js.Val = bind_edges_10 qmlContext item_ChromeResizeEdges__Edge_3)
-  ui_core.bind item_ChromeResizeEdges__Edge_3 "x" (fn () -> ui_js.Val = bind_x_11 qmlContext item_ChromeResizeEdges__Edge_3)
-  ui_core.bind item_ChromeResizeEdges__Edge_3 "y" (fn () -> ui_js.Val = bind_y_12 qmlContext item_ChromeResizeEdges__Edge_3)
-  ui_items.mark_explicit_w item_ChromeResizeEdges__Edge_3
-  ui_core.bind item_ChromeResizeEdges__Edge_3 "width" (fn () -> ui_js.Val = bind_width_13 qmlContext item_ChromeResizeEdges__Edge_3)
-  ui_items.mark_explicit_h item_ChromeResizeEdges__Edge_3
-  ui_core.bind item_ChromeResizeEdges__Edge_3 "height" (fn () -> ui_js.Val = bind_height_14 qmlContext item_ChromeResizeEdges__Edge_3)
-  ui_core.bind item_ChromeResizeEdges__Edge_4 "edges" (fn () -> ui_js.Val = bind_edges_15 qmlContext item_ChromeResizeEdges__Edge_4)
-  ui_core.bind item_ChromeResizeEdges__Edge_4 "x" (fn () -> ui_js.Val = bind_x_16 qmlContext item_ChromeResizeEdges__Edge_4)
-  ui_core.set_value item_ChromeResizeEdges__Edge_4 "y" (ui_js.num 0.0)
-  ui_items.mark_explicit_w item_ChromeResizeEdges__Edge_4
-  ui_core.bind item_ChromeResizeEdges__Edge_4 "width" (fn () -> ui_js.Val = bind_width_17 qmlContext item_ChromeResizeEdges__Edge_4)
-  ui_items.mark_explicit_h item_ChromeResizeEdges__Edge_4
-  ui_core.bind item_ChromeResizeEdges__Edge_4 "height" (fn () -> ui_js.Val = bind_height_18 qmlContext item_ChromeResizeEdges__Edge_4)
-  ui_core.bind item_ChromeResizeEdges__Edge_5 "edges" (fn () -> ui_js.Val = bind_edges_19 qmlContext item_ChromeResizeEdges__Edge_5)
-  ui_core.bind item_ChromeResizeEdges__Edge_5 "x" (fn () -> ui_js.Val = bind_x_20 qmlContext item_ChromeResizeEdges__Edge_5)
-  ui_core.bind item_ChromeResizeEdges__Edge_5 "y" (fn () -> ui_js.Val = bind_y_21 qmlContext item_ChromeResizeEdges__Edge_5)
-  ui_items.mark_explicit_w item_ChromeResizeEdges__Edge_5
-  ui_core.bind item_ChromeResizeEdges__Edge_5 "width" (fn () -> ui_js.Val = bind_width_22 qmlContext item_ChromeResizeEdges__Edge_5)
-  ui_items.mark_explicit_h item_ChromeResizeEdges__Edge_5
-  ui_core.bind item_ChromeResizeEdges__Edge_5 "height" (fn () -> ui_js.Val = bind_height_23 qmlContext item_ChromeResizeEdges__Edge_5)
-  ui_core.bind item_ChromeResizeEdges__Edge_6 "edges" (fn () -> ui_js.Val = bind_edges_24 qmlContext item_ChromeResizeEdges__Edge_6)
-  ui_core.set_value item_ChromeResizeEdges__Edge_6 "x" (ui_js.num 0.0)
-  ui_core.set_value item_ChromeResizeEdges__Edge_6 "y" (ui_js.num 0.0)
-  ui_items.mark_explicit_w item_ChromeResizeEdges__Edge_6
-  ui_core.bind item_ChromeResizeEdges__Edge_6 "width" (fn () -> ui_js.Val = bind_width_25 qmlContext item_ChromeResizeEdges__Edge_6)
-  ui_items.mark_explicit_h item_ChromeResizeEdges__Edge_6
-  ui_core.bind item_ChromeResizeEdges__Edge_6 "height" (fn () -> ui_js.Val = bind_height_26 qmlContext item_ChromeResizeEdges__Edge_6)
-  ui_core.bind item_ChromeResizeEdges__Edge_7 "edges" (fn () -> ui_js.Val = bind_edges_27 qmlContext item_ChromeResizeEdges__Edge_7)
-  ui_core.bind item_ChromeResizeEdges__Edge_7 "x" (fn () -> ui_js.Val = bind_x_28 qmlContext item_ChromeResizeEdges__Edge_7)
-  ui_core.set_value item_ChromeResizeEdges__Edge_7 "y" (ui_js.num 0.0)
-  ui_items.mark_explicit_w item_ChromeResizeEdges__Edge_7
-  ui_core.bind item_ChromeResizeEdges__Edge_7 "width" (fn () -> ui_js.Val = bind_width_29 qmlContext item_ChromeResizeEdges__Edge_7)
-  ui_items.mark_explicit_h item_ChromeResizeEdges__Edge_7
-  ui_core.bind item_ChromeResizeEdges__Edge_7 "height" (fn () -> ui_js.Val = bind_height_30 qmlContext item_ChromeResizeEdges__Edge_7)
-  ui_core.bind item_ChromeResizeEdges__Edge_8 "edges" (fn () -> ui_js.Val = bind_edges_31 qmlContext item_ChromeResizeEdges__Edge_8)
-  ui_core.set_value item_ChromeResizeEdges__Edge_8 "x" (ui_js.num 0.0)
-  ui_core.bind item_ChromeResizeEdges__Edge_8 "y" (fn () -> ui_js.Val = bind_y_32 qmlContext item_ChromeResizeEdges__Edge_8)
-  ui_items.mark_explicit_w item_ChromeResizeEdges__Edge_8
-  ui_core.bind item_ChromeResizeEdges__Edge_8 "width" (fn () -> ui_js.Val = bind_width_33 qmlContext item_ChromeResizeEdges__Edge_8)
-  ui_items.mark_explicit_h item_ChromeResizeEdges__Edge_8
-  ui_core.bind item_ChromeResizeEdges__Edge_8 "height" (fn () -> ui_js.Val = bind_height_34 qmlContext item_ChromeResizeEdges__Edge_8)
-  ui_core.bind item_ChromeResizeEdges__Edge_9 "edges" (fn () -> ui_js.Val = bind_edges_35 qmlContext item_ChromeResizeEdges__Edge_9)
-  ui_core.bind item_ChromeResizeEdges__Edge_9 "x" (fn () -> ui_js.Val = bind_x_36 qmlContext item_ChromeResizeEdges__Edge_9)
-  ui_core.bind item_ChromeResizeEdges__Edge_9 "y" (fn () -> ui_js.Val = bind_y_37 qmlContext item_ChromeResizeEdges__Edge_9)
-  ui_items.mark_explicit_w item_ChromeResizeEdges__Edge_9
-  ui_core.bind item_ChromeResizeEdges__Edge_9 "width" (fn () -> ui_js.Val = bind_width_38 qmlContext item_ChromeResizeEdges__Edge_9)
-  ui_items.mark_explicit_h item_ChromeResizeEdges__Edge_9
-  ui_core.bind item_ChromeResizeEdges__Edge_9 "height" (fn () -> ui_js.Val = bind_height_39 qmlContext item_ChromeResizeEdges__Edge_9)
-  ui_core.defer_bindings_end
-  item_ChromeResizeEdges_0
+  ui.mount "ChromeResizeEdges" buildRequest view2
+
+def view2 -> ui.Entry
+  ui.Widget "Item"
+    ui.id "re"
+    ui.component "Edge" "ChromeResizeEdges__Edge" buildChromeResizeEdges__Edge_Edge
+    ui.required "window" "var" (dataValue.undefined)
+    ui.property "grip" "int" (dataValue.num 0.0)
+    ui.num "grip" 6.0
+    ui.live "visible" fn (s:ui.Scope) -> ui.Value
+      mut _q_t9 = (ui.lookup s "window")
+      if dataValue.truthy _q_t9
+        _q_t9 = (dataValue.sne (dataValue.get (ui.lookup s "window") "visibility") (dataValue.get (ui.lookup s "Window") "Maximized"))
+      mut _q_t8 = _q_t9
+      if dataValue.truthy _q_t8
+        _q_t8 = (dataValue.sne (dataValue.get (ui.lookup s "window") "visibility") (dataValue.get (ui.lookup s "Window") "FullScreen"))
+      _q_t8
+    ui.Widget "ChromeResizeEdges__Edge"
+      ui.live "edges" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "LeftEdge")
+      ui.num "x" 0.0
+      ui.live "y" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0))
+      ui.explicit "width"
+      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "re") "grip")
+      ui.explicit "height"
+      ui.live "height" fn (s:ui.Scope) -> ui.Value
+        (dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 4.0)))
+    ui.Widget "ChromeResizeEdges__Edge"
+      ui.live "edges" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "RightEdge")
+      ui.live "x" fn (s:ui.Scope) -> ui.Value
+        (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.get (ui.lookup s "re") "grip"))
+      ui.live "y" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0))
+      ui.explicit "width"
+      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "re") "grip")
+      ui.explicit "height"
+      ui.live "height" fn (s:ui.Scope) -> ui.Value
+        (dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 4.0)))
+    ui.Widget "ChromeResizeEdges__Edge"
+      ui.live "edges" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "TopEdge")
+      ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0))
+      ui.num "y" 0.0
+      ui.explicit "width"
+      ui.live "width" fn (s:ui.Scope) -> ui.Value
+        (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 4.0)))
+      ui.explicit "height"
+      ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "re") "grip")
+    ui.Widget "ChromeResizeEdges__Edge"
+      ui.live "edges" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "BottomEdge")
+      ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0))
+      ui.live "y" fn (s:ui.Scope) -> ui.Value
+        (dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (dataValue.get (ui.lookup s "re") "grip"))
+      ui.explicit "width"
+      ui.live "width" fn (s:ui.Scope) -> ui.Value
+        (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 4.0)))
+      ui.explicit "height"
+      ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "re") "grip")
+    ui.Widget "ChromeResizeEdges__Edge"
+      ui.live "edges" fn (s:ui.Scope) -> ui.Value
+        (dataValue.bor (dataValue.get (ui.lookup s "Qt") "LeftEdge") (dataValue.get (ui.lookup s "Qt") "TopEdge"))
+      ui.num "x" 0.0
+      ui.num "y" 0.0
+      ui.explicit "width"
+      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0))
+      ui.explicit "height"
+      ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0))
+    ui.Widget "ChromeResizeEdges__Edge"
+      ui.live "edges" fn (s:ui.Scope) -> ui.Value
+        (dataValue.bor (dataValue.get (ui.lookup s "Qt") "RightEdge") (dataValue.get (ui.lookup s "Qt") "TopEdge"))
+      ui.live "x" fn (s:ui.Scope) -> ui.Value
+        (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0)))
+      ui.num "y" 0.0
+      ui.explicit "width"
+      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0))
+      ui.explicit "height"
+      ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0))
+    ui.Widget "ChromeResizeEdges__Edge"
+      ui.live "edges" fn (s:ui.Scope) -> ui.Value
+        (dataValue.bor (dataValue.get (ui.lookup s "Qt") "LeftEdge") (dataValue.get (ui.lookup s "Qt") "BottomEdge"))
+      ui.num "x" 0.0
+      ui.live "y" fn (s:ui.Scope) -> ui.Value
+        (dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0)))
+      ui.explicit "width"
+      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0))
+      ui.explicit "height"
+      ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0))
+    ui.Widget "ChromeResizeEdges__Edge"
+      ui.live "edges" fn (s:ui.Scope) -> ui.Value
+        (dataValue.bor (dataValue.get (ui.lookup s "Qt") "RightEdge") (dataValue.get (ui.lookup s "Qt") "BottomEdge"))
+      ui.live "x" fn (s:ui.Scope) -> ui.Value
+        (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0)))
+      ui.live "y" fn (s:ui.Scope) -> ui.Value
+        (dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0)))
+      ui.explicit "width"
+      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0))
+      ui.explicit "height"
+      ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0))
 
 pub def register -> ()
   ui_items.init
-  ui_core.register_component "ChromeResizeEdges__Edge" "MouseArea" _q_comp_0
+  ui_core.register_component "ChromeResizeEdges__Edge" "MouseArea" buildChromeResizeEdges__Edge_Edge
   ui_core.register_component "ChromeResizeEdges" "Item" build_ChromeResizeEdges

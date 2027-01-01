@@ -1,1143 +1,776 @@
 ## Generated from ui/TagEditor.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def handle_load_1 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "value" (ui_js.arg arguments 0)
-  _ = (ui_qml.env_set qmlContext scopeObject locals "changed" (ui_js.bool false))
-  mut _q_t0 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "value")
-    _q_t0 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "value") "mixed")
-  else
-    _q_t0 = (ui_js.bool false)
-  _ = (ui_qml.env_set qmlContext scopeObject locals "mixed" _q_t0)
-  mut _q_t1 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "value")
-    _q_t1 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "value") "value")
-  else
-    _q_t1 = (ui_js.str "")
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "input") "text" _q_t1)
-  ui_js.Val.Undef
+pub def buildTagEditor__EditorField_EditorField buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view1
 
-pub def handle_addEdit_2 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "target" (ui_js.arg arguments 0)
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "changed")
-    _ = (ui_js.set_idx (ui_qml.env_get qmlContext scopeObject locals "target") (ui_qml.env_get qmlContext scopeObject locals "fieldKey") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "input") "text"))
-  ui_js.Val.Undef
+def view1 -> ui.Entry
+  ui.Widget "RowLayout"
+    ui.id "editorField"
+    ui.required "label" "string" (dataValue.str "")
+    ui.required "fieldKey" "string" (dataValue.str "")
+    ui.property "numeric" "bool" (dataValue.bool false)
+    ui.property "mixed" "bool" (dataValue.bool false)
+    ui.property "changed" "bool" (dataValue.bool false)
+    ui.method "load" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      dataValue.obj_put locals "value" (dataValue.arg arguments 0)
+      _ = (dataValue.assign context scopeObject locals "changed" (dataValue.bool false))
+      mut _q_t0 = dataValue.undefined
+      if dataValue.truthy (dataValue.lookup context scopeObject locals "value")
+        _q_t0 = (dataValue.get (dataValue.lookup context scopeObject locals "value") "mixed")
+      else
+        _q_t0 = (dataValue.bool false)
+      _ = (dataValue.assign context scopeObject locals "mixed" _q_t0)
+      mut _q_t1 = dataValue.undefined
+      if dataValue.truthy (dataValue.lookup context scopeObject locals "value")
+        _q_t1 = (dataValue.get (dataValue.lookup context scopeObject locals "value") "value")
+      else
+        _q_t1 = (dataValue.str "")
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "input") "text" _q_t1)
+      dataValue.undefined
+    ui.method "addEdit" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      dataValue.obj_put locals "target" (dataValue.arg arguments 0)
+      if dataValue.truthy (dataValue.lookup context scopeObject locals "changed")
+        _ = (dataValue.set_idx (dataValue.lookup context scopeObject locals "target") (dataValue.lookup context scopeObject locals "fieldKey") (dataValue.get (dataValue.lookup context scopeObject locals "input") "text"))
+      dataValue.undefined
+    ui.alias "text" "input" "text"
+    ui.flag "numeric" false
+    ui.flag "mixed" false
+    ui.flag "changed" false
+    ui.Attached "Layout"
+      ui.flag "fillWidth" true
+    ui.num "spacing" 10.0
+    ui.Widget "Label"
+      ui.Attached "Layout"
+        ui.live "preferredWidth" fn (s:ui.Scope) -> ui.Value
+          mut _q_t5 = dataValue.undefined
+          if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "editorField") "label") "length") (dataValue.num 0.0))
+            _q_t5 = (dataValue.num 104.0)
+          else
+            _q_t5 = (dataValue.num 0.0)
+          _q_t5
+      ui.live "visible" fn (s:ui.Scope) -> ui.Value
+        (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "editorField") "label") "length") (dataValue.num 0.0))
+      ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignRight")
+      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "editorField") "label")
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "windowText")
+    ui.Widget "TextField"
+      ui.id "input"
+      ui.Attached "Layout"
+        ui.flag "fillWidth" true
+      ui.flag "selectByMouse" true
+      ui.bind "placeholderText" fn (context:i64, scopeObject:i64) -> ui.Value
+        locals = dataValue.rootScope
+        mut _q_t7 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "editorField") "mixed")
+          _q_t7 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Multiple values")])
+        else
+          _q_t7 = (dataValue.str "")
+        _q_t7
+      ui.live "inputMethodHints" fn (s:ui.Scope) -> ui.Value
+        mut _q_t8 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "editorField") "numeric")
+          _q_t8 = (dataValue.get (ui.lookup s "Qt") "ImhDigitsOnly")
+        else
+          _q_t8 = (dataValue.get (ui.lookup s "Qt") "ImhNoPredictiveText")
+        _q_t8
+      ui.reference "validator" 3
+      ui.Attached "Accessible"
+        ui.live "name" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "editorField") "label")
+      ui.on "textEdited" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        _ = (dataValue.set (dataValue.lookup context scopeObject locals "editorField") "changed" (dataValue.bool true))
+        _ = (dataValue.set (dataValue.lookup context scopeObject locals "editorField") "mixed" (dataValue.bool false))
+        _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "dirty" (dataValue.bool true))
+        _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "errorText" (dataValue.str ""))
+        dataValue.undefined
+      ui.Widget "RegularExpressionValidator"
+        ui.live "regularExpression" fn (s:ui.Scope) -> ui.Value
+          mut _q_t9 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (ui.lookup s "editorField") "numeric")
+            _q_t9 = (dataValue.new_regexp "^\$|^[1-9][0-9]{0,9}\$" "")
+          else
+            _q_t9 = (dataValue.new_regexp "^.*\$" "")
+          _q_t9
 
-pub def bind_preferredWidth_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t5 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.gt (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "editorField") "label") "length") (ui_js.num 0.0))
-    _q_t5 = (ui_js.num 104.0)
-  else
-    _q_t5 = (ui_js.num 0.0)
-  _q_t5
+pub def buildTagEditor__EditorArea_EditorArea buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view2
 
-pub def bind_visible_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.gt (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "editorField") "label") "length") (ui_js.num 0.0))
+def view2 -> ui.Entry
+  ui.Widget "ColumnLayout"
+    ui.id "editorArea"
+    ui.required "label" "string" (dataValue.str "")
+    ui.required "fieldKey" "string" (dataValue.str "")
+    ui.property "mixed" "bool" (dataValue.bool false)
+    ui.property "changed" "bool" (dataValue.bool false)
+    ui.method "load" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      dataValue.obj_put locals "value" (dataValue.arg arguments 0)
+      _ = (dataValue.assign context scopeObject locals "changed" (dataValue.bool false))
+      mut _q_t11 = dataValue.undefined
+      if dataValue.truthy (dataValue.lookup context scopeObject locals "value")
+        _q_t11 = (dataValue.get (dataValue.lookup context scopeObject locals "value") "mixed")
+      else
+        _q_t11 = (dataValue.bool false)
+      _ = (dataValue.assign context scopeObject locals "mixed" _q_t11)
+      mut _q_t12 = dataValue.undefined
+      if dataValue.truthy (dataValue.lookup context scopeObject locals "value")
+        _q_t12 = (dataValue.get (dataValue.lookup context scopeObject locals "value") "value")
+      else
+        _q_t12 = (dataValue.str "")
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "input") "text" _q_t12)
+      dataValue.undefined
+    ui.method "addEdit" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      dataValue.obj_put locals "target" (dataValue.arg arguments 0)
+      if dataValue.truthy (dataValue.lookup context scopeObject locals "changed")
+        _ = (dataValue.set_idx (dataValue.lookup context scopeObject locals "target") (dataValue.lookup context scopeObject locals "fieldKey") (dataValue.get (dataValue.lookup context scopeObject locals "input") "text"))
+      dataValue.undefined
+    ui.alias "text" "input" "text"
+    ui.flag "mixed" false
+    ui.flag "changed" false
+    ui.Attached "Layout"
+      ui.flag "fillWidth" true
+    ui.num "spacing" 5.0
+    ui.Widget "Label"
+      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "editorArea") "label")
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "windowText")
+      ui.value "bold" (dataValue.bool true) "font"
+    ui.Widget "ScrollView"
+      ui.Attached "Layout"
+        ui.flag "fillWidth" true
+      ui.Attached "Layout"
+        ui.num "preferredHeight" 112.0
+      ui.flag "clip" true
+      ui.Widget "TextArea"
+        ui.id "input"
+        ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "TextEdit") "Wrap")
+        ui.flag "selectByMouse" true
+        ui.bind "placeholderText" fn (context:i64, scopeObject:i64) -> ui.Value
+          locals = dataValue.rootScope
+          mut _q_t17 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "editorArea") "mixed")
+            _q_t17 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Multiple values")])
+          else
+            _q_t17 = (dataValue.str "")
+          _q_t17
+        ui.Attached "Accessible"
+          ui.live "name" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "editorArea") "label")
+        ui.on "textChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+          locals = dataValue.rootScope
+          if dataValue.truthy (dataValue.lookup context scopeObject locals "activeFocus")
+            _ = (dataValue.set (dataValue.lookup context scopeObject locals "editorArea") "changed" (dataValue.bool true))
+            _ = (dataValue.set (dataValue.lookup context scopeObject locals "editorArea") "mixed" (dataValue.bool false))
+            _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "dirty" (dataValue.bool true))
+            _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "errorText" (dataValue.str ""))
+          dataValue.undefined
 
-pub def bind_horizontalAlignment_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignRight")
+pub def errorResult context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "message" (dataValue.arg arguments 0)
+  _q_t19 = dataValue.new_obj
+  dataValue.obj_put _q_t19 "ok" (dataValue.bool false)
+  dataValue.obj_put _q_t19 "error" (dataValue.lookup context scopeObject locals "message")
+  return (dataValue.object _q_t19)
+  dataValue.undefined
 
-pub def bind_text_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "editorField") "label")
+pub def handle_parseResult_23Attempt context:i64 scopeObject:i64 locals:Arc[dataValue.Object] -> dataValue.Value
+  return (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [(dataValue.lookup context scopeObject locals "value")])
+  dataValue.obj_put locals "@try_ft" (dataValue.bool true)
+  dataValue.undefined
 
-pub def bind_color_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "windowText")
-
-pub def bind_placeholderText_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t7 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "editorField") "mixed")
-    _q_t7 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Multiple values")])
-  else
-    _q_t7 = (ui_js.str "")
-  _q_t7
-
-pub def bind_inputMethodHints_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t8 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "editorField") "numeric")
-    _q_t8 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "ImhDigitsOnly")
-  else
-    _q_t8 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "ImhNoPredictiveText")
-  _q_t8
-
-pub def bind_regularExpression_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t9 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "editorField") "numeric")
-    _q_t9 = (ui_js.new_regexp "^\$|^[1-9][0-9]{0,9}\$" "")
-  else
-    _q_t9 = (ui_js.new_regexp "^.*\$" "")
-  _q_t9
-
-pub def bind_name_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "editorField") "label")
-
-pub def handle_textEdited_12 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "editorField") "changed" (ui_js.bool true))
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "editorField") "mixed" (ui_js.bool false))
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "root") "dirty" (ui_js.bool true))
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "root") "errorText" (ui_js.str ""))
-  ui_js.Val.Undef
-
-pub def _q_comp_0 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_RowLayout_1 = ui_core.create "RowLayout" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_RowLayout_1
-  ui_core.set_id qmlContext "editorField" item_RowLayout_1
-  _ = ui_core.declare_required item_RowLayout_1 "label" "string" (ui_js.str "")
-  _ = ui_core.declare_required item_RowLayout_1 "fieldKey" "string" (ui_js.str "")
-  _ = ui_core.declare item_RowLayout_1 "numeric" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_RowLayout_1 "mixed" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_RowLayout_1 "changed" "bool" (ui_js.bool false)
-  ui_core.declare_method item_RowLayout_1 "load" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_load_1 qmlContext item_RowLayout_1 invocation.args)
-  ui_core.declare_method item_RowLayout_1 "addEdit" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_addEdit_2 qmlContext item_RowLayout_1 invocation.args)
-  item_Label_2 = ui_core.child "Label" qmlContext item_RowLayout_1
-  item_TextField_3 = ui_core.child "TextField" qmlContext item_RowLayout_1
-  ui_core.set_id qmlContext "input" item_TextField_3
-  item_RegularExpressionValidator_4 = ui_core.child "RegularExpressionValidator" qmlContext item_TextField_3
-  _q_t2 = ui_js.raw_ref (ui_core.id_of qmlContext "input")
-  if _q_t2 < 0
-    ui_core.alias item_RowLayout_1 "text" (ui_core.peek_ref item_RowLayout_1 "input") "text"
-  else
-    ui_core.alias item_RowLayout_1 "text" _q_t2 "text"
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_RowLayout_1 "numeric" (ui_js.bool false)
-  ui_core.set_value item_RowLayout_1 "mixed" (ui_js.bool false)
-  ui_core.set_value item_RowLayout_1 "changed" (ui_js.bool false)
-  _q_t3 = ui_core.attached item_RowLayout_1 "Layout"
-  ui_core.set_value _q_t3 "fillWidth" (ui_js.bool true)
-  ui_core.set_value item_RowLayout_1 "spacing" (ui_js.num 10.0)
-  _q_t4 = ui_core.attached item_Label_2 "Layout"
-  ui_core.bind _q_t4 "preferredWidth" (fn () -> ui_js.Val = bind_preferredWidth_3 qmlContext item_Label_2)
-  ui_core.bind item_Label_2 "visible" (fn () -> ui_js.Val = bind_visible_4 qmlContext item_Label_2)
-  ui_core.bind item_Label_2 "horizontalAlignment" (fn () -> ui_js.Val = bind_horizontalAlignment_5 qmlContext item_Label_2)
-  ui_core.bind item_Label_2 "text" (fn () -> ui_js.Val = bind_text_6 qmlContext item_Label_2)
-  ui_core.bind item_Label_2 "color" (fn () -> ui_js.Val = bind_color_7 qmlContext item_Label_2)
-  _q_t6 = ui_core.attached item_TextField_3 "Layout"
-  ui_core.set_value _q_t6 "fillWidth" (ui_js.bool true)
-  ui_core.set_value item_TextField_3 "selectByMouse" (ui_js.bool true)
-  ui_core.bind item_TextField_3 "placeholderText" (fn () -> ui_js.Val = bind_placeholderText_8 qmlContext item_TextField_3)
-  ui_core.bind item_TextField_3 "inputMethodHints" (fn () -> ui_js.Val = bind_inputMethodHints_9 qmlContext item_TextField_3)
-  ui_core.set_value item_TextField_3 "validator" (ui_js.ref item_RegularExpressionValidator_4)
-  ui_core.bind item_RegularExpressionValidator_4 "regularExpression" (fn () -> ui_js.Val = bind_regularExpression_10 qmlContext item_RegularExpressionValidator_4)
-  _q_t10 = ui_core.attached item_TextField_3 "Accessible"
-  ui_core.bind _q_t10 "name" (fn () -> ui_js.Val = bind_name_11 qmlContext item_TextField_3)
-  ui_core.on item_TextField_3 "textEdited" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_textEdited_12 qmlContext item_TextField_3 arguments)
-  ui_core.defer_bindings_end
-  item_RowLayout_1
-
-pub def handle_load_14 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "value" (ui_js.arg arguments 0)
-  _ = (ui_qml.env_set qmlContext scopeObject locals "changed" (ui_js.bool false))
-  mut _q_t11 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "value")
-    _q_t11 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "value") "mixed")
-  else
-    _q_t11 = (ui_js.bool false)
-  _ = (ui_qml.env_set qmlContext scopeObject locals "mixed" _q_t11)
-  mut _q_t12 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "value")
-    _q_t12 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "value") "value")
-  else
-    _q_t12 = (ui_js.str "")
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "input") "text" _q_t12)
-  ui_js.Val.Undef
-
-pub def handle_addEdit_15 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "target" (ui_js.arg arguments 0)
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "changed")
-    _ = (ui_js.set_idx (ui_qml.env_get qmlContext scopeObject locals "target") (ui_qml.env_get qmlContext scopeObject locals "fieldKey") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "input") "text"))
-  ui_js.Val.Undef
-
-pub def bind_text_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "editorArea") "label")
-
-pub def bind_color_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "windowText")
-
-pub def bind_wrapMode_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "TextEdit") "Wrap")
-
-pub def bind_placeholderText_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t17 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "editorArea") "mixed")
-    _q_t17 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Multiple values")])
-  else
-    _q_t17 = (ui_js.str "")
-  _q_t17
-
-pub def bind_name_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "editorArea") "label")
-
-pub def handle_textChanged_21 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "activeFocus")
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "editorArea") "changed" (ui_js.bool true))
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "editorArea") "mixed" (ui_js.bool false))
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "root") "dirty" (ui_js.bool true))
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "root") "errorText" (ui_js.str ""))
-  ui_js.Val.Undef
-
-pub def _q_comp_13 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_ColumnLayout_5 = ui_core.create "ColumnLayout" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_ColumnLayout_5
-  ui_core.set_id qmlContext "editorArea" item_ColumnLayout_5
-  _ = ui_core.declare_required item_ColumnLayout_5 "label" "string" (ui_js.str "")
-  _ = ui_core.declare_required item_ColumnLayout_5 "fieldKey" "string" (ui_js.str "")
-  _ = ui_core.declare item_ColumnLayout_5 "mixed" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_ColumnLayout_5 "changed" "bool" (ui_js.bool false)
-  ui_core.declare_method item_ColumnLayout_5 "load" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_load_14 qmlContext item_ColumnLayout_5 invocation.args)
-  ui_core.declare_method item_ColumnLayout_5 "addEdit" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_addEdit_15 qmlContext item_ColumnLayout_5 invocation.args)
-  item_Label_6 = ui_core.child "Label" qmlContext item_ColumnLayout_5
-  item_ScrollView_7 = ui_core.child "ScrollView" qmlContext item_ColumnLayout_5
-  item_TextArea_8 = ui_core.child "TextArea" qmlContext item_ScrollView_7
-  ui_core.set_id qmlContext "input" item_TextArea_8
-  _q_t13 = ui_js.raw_ref (ui_core.id_of qmlContext "input")
-  if _q_t13 < 0
-    ui_core.alias item_ColumnLayout_5 "text" (ui_core.peek_ref item_ColumnLayout_5 "input") "text"
-  else
-    ui_core.alias item_ColumnLayout_5 "text" _q_t13 "text"
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_ColumnLayout_5 "mixed" (ui_js.bool false)
-  ui_core.set_value item_ColumnLayout_5 "changed" (ui_js.bool false)
-  _q_t14 = ui_core.attached item_ColumnLayout_5 "Layout"
-  ui_core.set_value _q_t14 "fillWidth" (ui_js.bool true)
-  ui_core.set_value item_ColumnLayout_5 "spacing" (ui_js.num 5.0)
-  ui_core.bind item_Label_6 "text" (fn () -> ui_js.Val = bind_text_16 qmlContext item_Label_6)
-  ui_core.bind item_Label_6 "color" (fn () -> ui_js.Val = bind_color_17 qmlContext item_Label_6)
-  ui_core.set_sub item_Label_6 "font" "bold" (ui_js.bool true)
-  _q_t15 = ui_core.attached item_ScrollView_7 "Layout"
-  ui_core.set_value _q_t15 "fillWidth" (ui_js.bool true)
-  _q_t16 = ui_core.attached item_ScrollView_7 "Layout"
-  ui_core.set_value _q_t16 "preferredHeight" (ui_js.num 112.0)
-  ui_core.set_value item_ScrollView_7 "clip" (ui_js.bool true)
-  ui_core.bind item_TextArea_8 "wrapMode" (fn () -> ui_js.Val = bind_wrapMode_18 qmlContext item_TextArea_8)
-  ui_core.set_value item_TextArea_8 "selectByMouse" (ui_js.bool true)
-  ui_core.bind item_TextArea_8 "placeholderText" (fn () -> ui_js.Val = bind_placeholderText_19 qmlContext item_TextArea_8)
-  _q_t18 = ui_core.attached item_TextArea_8 "Accessible"
-  ui_core.bind _q_t18 "name" (fn () -> ui_js.Val = bind_name_20 qmlContext item_TextArea_8)
-  ui_core.on item_TextArea_8 "textChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_textChanged_21 qmlContext item_TextArea_8 arguments)
-  ui_core.defer_bindings_end
-  item_ColumnLayout_5
-
-pub def handle_errorResult_22 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "message" (ui_js.arg arguments 0)
-  _q_t19 = ui_js.new_obj
-  ui_js.obj_put _q_t19 "ok" (ui_js.bool false)
-  ui_js.obj_put _q_t19 "error" (ui_qml.env_get qmlContext scopeObject locals "message")
-  return (ui_js.Val.Obj _q_t19)
-  ui_js.Val.Undef
-
-pub def _q_try_24 qmlContext:i64 scopeObject:i64 locals:Arc[ui_js.JsObj] -> ui_js.Val
-  return (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "JSON") "parse" [(ui_qml.env_get qmlContext scopeObject locals "value")])
-  ui_js.obj_put locals "@try_ft" (ui_js.bool true)
-  ui_js.Val.Undef
-
-pub def handle_parseResult_23 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "value" (ui_js.arg arguments 0)
-  ui_js.obj_put locals "@try_ft" (ui_js.bool false)
-  _q_t20 = _q_try_24 qmlContext scopeObject locals
+pub def parseResult context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "value" (dataValue.arg arguments 0)
+  dataValue.obj_put locals "@try_ft" (dataValue.bool false)
+  _q_t20 = handle_parseResult_23Attempt context scopeObject locals
   mut _q_t21 = false
-  if ui_js.throwing
-    _q_t22 = ui_js.catch_value
-    ui_js.obj_put locals "error" _q_t22
-    return (ui_qml.env_call qmlContext scopeObject locals "errorResult" [(ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Kog returned an invalid tag response.")])])
-  elif not (ui_js.truthy (ui_js.obj_get locals "@try_ft"))
+  if dataValue.throwing
+    _q_t22 = dataValue.catch_value
+    dataValue.obj_put locals "error" _q_t22
+    return (dataValue.invoke context scopeObject locals "errorResult" [(dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Kog returned an invalid tag response.")])])
+  elif not (dataValue.truthy (dataValue.obj_get locals "@try_ft"))
     _q_t21 = true
   if _q_t21
     return _q_t20
-  ui_js.Val.Undef
-
-pub def handle_openForRows_25 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "rows" (ui_js.arg arguments 0)
-  _ = (ui_qml.env_set qmlContext scopeObject locals "rowIndices" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "rows") "join" [(ui_js.str ",")]))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "errorText" (ui_js.str ""))
-  ui_js.obj_put locals "result" (ui_qml.env_call qmlContext scopeObject locals "parseResult" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "app") "tag_editor_data" [(ui_qml.env_get qmlContext scopeObject locals "rowIndices")])])
-  if ui_js.truthy (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "ok"))
-    mut _q_t23 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "error")
-    if not (ui_js.truthy _q_t23)
-      _q_t23 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "These tracks cannot be edited.")])
-    _ = (ui_qml.env_set qmlContext scopeObject locals "errorText" _q_t23)
-    _q_t24 = ui_js.new_obj
-    ui_js.obj_put _q_t24 "ok" (ui_js.bool false)
-    ui_js.obj_put _q_t24 "summary" (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Tag editing unavailable")])
-    ui_js.obj_put _q_t24 "location" (ui_js.str "")
-    _q_t25 = ui_js.new_obj
-    ui_js.obj_put _q_t25 "state" (ui_js.str "none")
-    ui_js.obj_put _q_t24 "artwork" (ui_js.Val.Obj _q_t25)
-    _ = (ui_qml.env_set qmlContext scopeObject locals "snapshot" (ui_js.Val.Obj _q_t24))
-    _ = (ui_qml.env_set qmlContext scopeObject locals "dirty" (ui_js.bool false))
-    _ = (ui_qml.env_set qmlContext scopeObject locals "artworkAction" (ui_js.str "keep"))
-    _ = (ui_qml.env_set qmlContext scopeObject locals "artworkPath" (ui_js.str ""))
-    _ = (ui_qml.env_set qmlContext scopeObject locals "artworkUri" (ui_js.str ""))
-    _ = (ui_qml.env_set qmlContext scopeObject locals "artworkDescription" (ui_js.str ""))
-    _ = (ui_qml.env_call qmlContext scopeObject locals "show" [])
-    _ = (ui_qml.env_call qmlContext scopeObject locals "requestActivate" [])
-    return ui_js.Val.Undef
-  _ = (ui_qml.env_call qmlContext scopeObject locals "loadSnapshot" [(ui_qml.env_get qmlContext scopeObject locals "result")])
-  _ = (ui_qml.env_call qmlContext scopeObject locals "show" [])
-  _ = (ui_qml.env_call qmlContext scopeObject locals "raise" [])
-  _ = (ui_qml.env_call qmlContext scopeObject locals "requestActivate" [])
-  ui_js.Val.Undef
-
-pub def handle_loadSnapshot_26 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "result" (ui_js.arg arguments 0)
-  _ = (ui_qml.env_set qmlContext scopeObject locals "snapshot" (ui_qml.env_get qmlContext scopeObject locals "result"))
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "titleField") "load" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "fields") "title")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "artistField") "load" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "fields") "artist")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "albumArtistField") "load" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "fields") "albumArtist")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "albumField") "load" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "fields") "album")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "composerField") "load" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "fields") "composer")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "genreField") "load" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "fields") "genre")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "dateField") "load" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "fields") "year")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "trackField") "load" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "fields") "trackNumber")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "trackTotalField") "load" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "fields") "trackTotal")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "discField") "load" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "fields") "discNumber")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "discTotalField") "load" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "fields") "discTotal")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "commentField") "load" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "fields") "comment")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "lyricsField") "load" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "fields") "lyrics")])
-  _ = (ui_qml.env_set qmlContext scopeObject locals "artworkAction" (ui_js.str "keep"))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "artworkPath" (ui_js.str ""))
-  mut _q_t26 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "artwork") "uri")
-  if not (ui_js.truthy _q_t26)
-    _q_t26 = (ui_js.str "")
-  _ = (ui_qml.env_set qmlContext scopeObject locals "artworkUri" _q_t26)
-  mut _q_t27 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "artwork") "description")
-  if not (ui_js.truthy _q_t27)
-    _q_t27 = (ui_js.str "")
-  _ = (ui_qml.env_set qmlContext scopeObject locals "artworkDescription" _q_t27)
-  _ = (ui_qml.env_set qmlContext scopeObject locals "dirty" (ui_js.bool false))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "errorText" (ui_js.str ""))
-  ui_js.Val.Undef
-
-pub def handle_chooseArtwork_27 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "result" (ui_qml.env_call qmlContext scopeObject locals "parseResult" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "app") "choose_tag_artwork" [])])
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "cancelled")
-    return ui_js.Val.Undef
-  if ui_js.truthy (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "ok"))
-    mut _q_t28 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "error")
-    if not (ui_js.truthy _q_t28)
-      _q_t28 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "The artwork could not be loaded.")])
-    _ = (ui_qml.env_set qmlContext scopeObject locals "errorText" _q_t28)
-    return ui_js.Val.Undef
-  _ = (ui_qml.env_set qmlContext scopeObject locals "artworkAction" (ui_js.str "replace"))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "artworkPath" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "path"))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "artworkUri" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "uri"))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "artworkDescription" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "description"))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "errorText" (ui_js.str ""))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "dirty" (ui_js.bool true))
-  ui_js.Val.Undef
-
-pub def handle_removeArtwork_28 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_set qmlContext scopeObject locals "artworkAction" (ui_js.str "remove"))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "artworkPath" (ui_js.str ""))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "artworkUri" (ui_js.str ""))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "artworkDescription" (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Cover artwork will be removed")]))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "errorText" (ui_js.str ""))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "dirty" (ui_js.bool true))
-  ui_js.Val.Undef
-
-pub def handle_save_29 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t29 = ui_js.new_obj
-  ui_js.obj_put locals "fields" (ui_js.Val.Obj _q_t29)
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "titleField") "addEdit" [(ui_qml.env_get qmlContext scopeObject locals "fields")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "artistField") "addEdit" [(ui_qml.env_get qmlContext scopeObject locals "fields")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "albumArtistField") "addEdit" [(ui_qml.env_get qmlContext scopeObject locals "fields")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "albumField") "addEdit" [(ui_qml.env_get qmlContext scopeObject locals "fields")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "composerField") "addEdit" [(ui_qml.env_get qmlContext scopeObject locals "fields")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "genreField") "addEdit" [(ui_qml.env_get qmlContext scopeObject locals "fields")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "dateField") "addEdit" [(ui_qml.env_get qmlContext scopeObject locals "fields")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "trackField") "addEdit" [(ui_qml.env_get qmlContext scopeObject locals "fields")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "trackTotalField") "addEdit" [(ui_qml.env_get qmlContext scopeObject locals "fields")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "discField") "addEdit" [(ui_qml.env_get qmlContext scopeObject locals "fields")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "discTotalField") "addEdit" [(ui_qml.env_get qmlContext scopeObject locals "fields")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "commentField") "addEdit" [(ui_qml.env_get qmlContext scopeObject locals "fields")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "lyricsField") "addEdit" [(ui_qml.env_get qmlContext scopeObject locals "fields")])
-  _q_t30 = ui_js.new_obj
-  ui_js.obj_put _q_t30 "fields" (ui_qml.env_get qmlContext scopeObject locals "fields")
-  ui_js.obj_put locals "request" (ui_js.Val.Obj _q_t30)
-  if ui_js.truthy (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "artworkAction") (ui_js.str "keep"))
-    _q_t31 = ui_js.new_obj
-    ui_js.obj_put _q_t31 "action" (ui_qml.env_get qmlContext scopeObject locals "artworkAction")
-    ui_js.obj_put _q_t31 "path" (ui_qml.env_get qmlContext scopeObject locals "artworkPath")
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "request") "artwork" (ui_js.Val.Obj _q_t31))
-  ui_js.obj_put locals "result" (ui_qml.env_call qmlContext scopeObject locals "parseResult" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "app") "save_tags" [(ui_qml.env_get qmlContext scopeObject locals "rowIndices"), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "JSON") "stringify" [(ui_qml.env_get qmlContext scopeObject locals "request")])])])
-  if ui_js.truthy (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "ok"))
-    mut _q_t32 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "error")
-    if not (ui_js.truthy _q_t32)
-      _q_t32 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "The tags could not be saved.")])
-    _ = (ui_qml.env_set qmlContext scopeObject locals "errorText" _q_t32)
-    ui_js.obj_put locals "refreshed" (ui_qml.env_call qmlContext scopeObject locals "parseResult" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "app") "tag_editor_data" [(ui_qml.env_get qmlContext scopeObject locals "rowIndices")])])
-    if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "refreshed") "ok")
-      _ = (ui_qml.env_call qmlContext scopeObject locals "loadSnapshot" [(ui_qml.env_get qmlContext scopeObject locals "refreshed")])
-    mut _q_t33 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "result") "error")
-    if not (ui_js.truthy _q_t33)
-      _q_t33 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "The tags could not be saved.")])
-    _ = (ui_qml.env_set qmlContext scopeObject locals "errorText" _q_t33)
-    return ui_js.Val.Undef
-  _ = (ui_qml.env_set qmlContext scopeObject locals "dirty" (ui_js.bool false))
-  _ = (ui_qml.env_call qmlContext scopeObject locals "close" [])
-  ui_js.Val.Undef
-
-pub def bind_snapshot_30 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t35 = ui_js.new_obj
-  (ui_js.Val.Obj _q_t35)
-
-pub def bind_title_31 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Edit Tags — Kog")])
-
-pub def bind_color_32 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "palette") "window")
-
-pub def bind_sequence_33 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "StandardKey") "Save")
-
-pub def bind_enabled_34 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t37 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "visible")
-  if ui_js.truthy _q_t37
-    _q_t37 = (ui_js.seq (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "snapshot") "ok") (ui_js.bool true))
-  mut _q_t36 = _q_t37
-  if ui_js.truthy _q_t36
-    _q_t36 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "dirty")
-  _q_t36
-
-pub def handle_activated_35 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "save" [])
-  ui_js.Val.Undef
-
-pub def bind_enabled_36 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "visible")
-
-pub def handle_activated_37 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "close" [])
-  ui_js.Val.Undef
-
-pub def bind_anchors_38 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_anchors_39 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_color_40 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "alternateBase")
-
-pub def bind_border_41 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "mid")
-
-pub def bind_anchors_42 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_color_43 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "highlight")
-
-pub def bind_text_44 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t43 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "snapshot") "summary")
-  if not (ui_js.truthy _q_t43)
-    _q_t43 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Edit Tags")])
-  _q_t43
-
-pub def bind_elide_45 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "ElideRight")
-
-pub def bind_text_46 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t45 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "snapshot") "location")
-  if not (ui_js.truthy _q_t45)
-    _q_t45 = (ui_js.str "")
-  _q_t45
-
-pub def bind_color_47 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "placeholderText")
-
-pub def bind_elide_48 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "ElideMiddle")
-
-pub def bind_color_49 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "mid")
-
-pub def bind_contentWidth_50 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "availableWidth")
-
-pub def bind_width_51 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "width") (ui_js.num 44.0))
-
-pub def bind_visible_52 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.gt (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "errorText") "length") (ui_js.num 0.0))
-
-pub def bind_text_53 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "errorText")
-
-pub def bind_wrapMode_54 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "Wrap")
-
-pub def bind_color_55 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "brightText")
-
-pub def bind_color_56 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "tint" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "highlight"), (ui_js.str "#35ff3b30")])
-
-pub def bind_border_57 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "highlight")
-
-pub def bind_visible_58 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "snapshot") "ok") (ui_js.bool true))
-
-pub def bind_columns_59 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t52 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.ge (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "width") (ui_js.num 760.0))
-    _q_t52 = (ui_js.num 2.0)
-  else
-    _q_t52 = (ui_js.num 1.0)
-  _q_t52
-
-pub def bind_title_60 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Track")])
-
-pub def bind_alignment_61 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "AlignTop")
-
-pub def bind_anchors_62 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_label_63 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Title")])
-
-pub def bind_label_64 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Artist")])
-
-pub def bind_label_65 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Composer")])
-
-pub def bind_label_66 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Genre")])
-
-pub def bind_label_67 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Date")])
-
-pub def bind_horizontalAlignment_68 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignRight")
-
-pub def bind_text_69 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Track")])
-
-pub def bind_text_70 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "of")])
-
-pub def bind_horizontalAlignment_71 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignRight")
-
-pub def bind_text_72 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Disc")])
-
-pub def bind_text_73 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "of")])
-
-pub def bind_alignment_74 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "AlignTop")
-
-pub def bind_title_75 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Album")])
-
-pub def bind_anchors_76 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_label_77 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Album")])
-
-pub def bind_label_78 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Album Artist")])
-
-pub def bind_title_79 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Cover Artwork")])
-
-pub def bind_anchors_80 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_alignment_81 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "AlignHCenter")
-
-pub def bind_color_82 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "alternateBase")
-
-pub def bind_border_83 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "mid")
-
-pub def bind_anchors_84 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_source_85 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "artworkUri")
-
-pub def bind_fillMode_86 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Image") "PreserveAspectFit")
-
-pub def bind_visible_87 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.gt (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "artworkUri") "length") (ui_js.num 0.0))
-
-pub def bind_anchors_88 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_width_89 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "width") (ui_js.num 24.0))
-
-pub def bind_visible_90 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "artworkUri") "length") (ui_js.num 0.0))
-
-pub def bind_text_91 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t70 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "snapshot") "artwork")
-  if ui_js.truthy _q_t70
-    _q_t70 = (ui_js.seq (ui_js.get (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "snapshot") "artwork") "state") (ui_js.str "mixed"))
-  mut _q_t71 = ui_js.Val.Undef
-  if ui_js.truthy _q_t70
-    _q_t71 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Different covers")])
-  else
-    _q_t71 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "No cover")])
-  _q_t71
-
-pub def bind_horizontalAlignment_92 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignHCenter")
-
-pub def bind_color_93 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "placeholderText")
-
-pub def bind_text_94 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "artworkDescription")
-
-pub def bind_color_95 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "placeholderText")
-
-pub def bind_horizontalAlignment_96 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignHCenter")
-
-pub def bind_elide_97 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "ElideRight")
-
-pub def bind_alignment_98 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "AlignHCenter")
-
-pub def bind_text_99 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Choose…")])
-
-pub def handle_clicked_100 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "chooseArtwork" [])
-  ui_js.Val.Undef
-
-pub def bind_text_101 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Remove")])
-
-pub def bind_enabled_102 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t74 = (ui_js.gt (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "artworkUri") "length") (ui_js.num 0.0))
-  if not (ui_js.truthy _q_t74)
-    mut _q_t76 = (ui_js.sne (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "snapshot") "artwork") ui_js.Val.Undef)
-    if ui_js.truthy _q_t76
-      _q_t76 = (ui_js.sne (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "snapshot") "artwork") ui_js.Val.Null)
-    mut _q_t75 = _q_t76
-    if ui_js.truthy _q_t75
-      _q_t75 = (ui_js.sne (ui_js.get (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "snapshot") "artwork") "state") (ui_js.str "none"))
-    _q_t74 = _q_t75
-  _q_t74
-
-pub def handle_clicked_103 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "removeArtwork" [])
-  ui_js.Val.Undef
-
-pub def bind_visible_104 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "snapshot") "ok") (ui_js.bool true))
-
-pub def bind_label_105 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Comment")])
-
-pub def bind_visible_106 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "snapshot") "ok") (ui_js.bool true))
-
-pub def bind_label_107 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Lyrics")])
-
-pub def bind_color_108 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "mid")
-
-pub def bind_anchors_109 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_text_110 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t82 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "dirty")
-    _q_t82 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Unsaved changes")])
-  else
-    _q_t82 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Only fields you change are written")])
-  _q_t82
-
-pub def bind_color_111 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "placeholderText")
-
-pub def bind_text_112 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Cancel")])
-
-pub def handle_clicked_113 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "close" [])
-  ui_js.Val.Undef
-
-pub def bind_text_114 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Save")])
-
-pub def bind_enabled_115 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t84 = (ui_js.seq (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "snapshot") "ok") (ui_js.bool true))
-  if ui_js.truthy _q_t84
-    _q_t84 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "dirty")
-  mut _q_t83 = _q_t84
-  if ui_js.truthy _q_t83
-    _q_t83 = (ui_js.seq (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "errorText") "length") (ui_js.num 0.0))
-  _q_t83
-
-pub def handle_clicked_116 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "save" [])
-  ui_js.Val.Undef
+  dataValue.undefined
+
+pub def openForRows context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "rows" (dataValue.arg arguments 0)
+  _ = (dataValue.assign context scopeObject locals "rowIndices" (dataValue.call_method (dataValue.lookup context scopeObject locals "rows") "join" [(dataValue.str ",")]))
+  _ = (dataValue.assign context scopeObject locals "errorText" (dataValue.str ""))
+  dataValue.obj_put locals "result" (dataValue.invoke context scopeObject locals "parseResult" [(dataValue.call_method (dataValue.lookup context scopeObject locals "app") "tag_editor_data" [(dataValue.lookup context scopeObject locals "rowIndices")])])
+  if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "result") "ok"))
+    mut _q_t23 = (dataValue.get (dataValue.lookup context scopeObject locals "result") "error")
+    if not (dataValue.truthy _q_t23)
+      _q_t23 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "These tracks cannot be edited.")])
+    _ = (dataValue.assign context scopeObject locals "errorText" _q_t23)
+    _q_t24 = dataValue.new_obj
+    dataValue.obj_put _q_t24 "ok" (dataValue.bool false)
+    dataValue.obj_put _q_t24 "summary" (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Tag editing unavailable")])
+    dataValue.obj_put _q_t24 "location" (dataValue.str "")
+    _q_t25 = dataValue.new_obj
+    dataValue.obj_put _q_t25 "state" (dataValue.str "none")
+    dataValue.obj_put _q_t24 "artwork" (dataValue.object _q_t25)
+    _ = (dataValue.assign context scopeObject locals "snapshot" (dataValue.object _q_t24))
+    _ = (dataValue.assign context scopeObject locals "dirty" (dataValue.bool false))
+    _ = (dataValue.assign context scopeObject locals "artworkAction" (dataValue.str "keep"))
+    _ = (dataValue.assign context scopeObject locals "artworkPath" (dataValue.str ""))
+    _ = (dataValue.assign context scopeObject locals "artworkUri" (dataValue.str ""))
+    _ = (dataValue.assign context scopeObject locals "artworkDescription" (dataValue.str ""))
+    _ = (dataValue.invoke context scopeObject locals "show" [])
+    _ = (dataValue.invoke context scopeObject locals "requestActivate" [])
+    return dataValue.undefined
+  _ = (dataValue.invoke context scopeObject locals "loadSnapshot" [(dataValue.lookup context scopeObject locals "result")])
+  _ = (dataValue.invoke context scopeObject locals "show" [])
+  _ = (dataValue.invoke context scopeObject locals "raise" [])
+  _ = (dataValue.invoke context scopeObject locals "requestActivate" [])
+  dataValue.undefined
+
+pub def loadSnapshot context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "result" (dataValue.arg arguments 0)
+  _ = (dataValue.assign context scopeObject locals "snapshot" (dataValue.lookup context scopeObject locals "result"))
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "titleField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "title")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "artistField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "artist")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "albumArtistField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "albumArtist")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "albumField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "album")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "composerField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "composer")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "genreField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "genre")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "dateField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "year")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "trackField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "trackNumber")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "trackTotalField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "trackTotal")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "discField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "discNumber")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "discTotalField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "discTotal")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "commentField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "comment")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "lyricsField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "lyrics")])
+  _ = (dataValue.assign context scopeObject locals "artworkAction" (dataValue.str "keep"))
+  _ = (dataValue.assign context scopeObject locals "artworkPath" (dataValue.str ""))
+  mut _q_t26 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "artwork") "uri")
+  if not (dataValue.truthy _q_t26)
+    _q_t26 = (dataValue.str "")
+  _ = (dataValue.assign context scopeObject locals "artworkUri" _q_t26)
+  mut _q_t27 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "artwork") "description")
+  if not (dataValue.truthy _q_t27)
+    _q_t27 = (dataValue.str "")
+  _ = (dataValue.assign context scopeObject locals "artworkDescription" _q_t27)
+  _ = (dataValue.assign context scopeObject locals "dirty" (dataValue.bool false))
+  _ = (dataValue.assign context scopeObject locals "errorText" (dataValue.str ""))
+  dataValue.undefined
+
+pub def chooseArtwork context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "result" (dataValue.invoke context scopeObject locals "parseResult" [(dataValue.call_method (dataValue.lookup context scopeObject locals "app") "choose_tag_artwork" [])])
+  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "result") "cancelled")
+    return dataValue.undefined
+  if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "result") "ok"))
+    mut _q_t28 = (dataValue.get (dataValue.lookup context scopeObject locals "result") "error")
+    if not (dataValue.truthy _q_t28)
+      _q_t28 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "The artwork could not be loaded.")])
+    _ = (dataValue.assign context scopeObject locals "errorText" _q_t28)
+    return dataValue.undefined
+  _ = (dataValue.assign context scopeObject locals "artworkAction" (dataValue.str "replace"))
+  _ = (dataValue.assign context scopeObject locals "artworkPath" (dataValue.get (dataValue.lookup context scopeObject locals "result") "path"))
+  _ = (dataValue.assign context scopeObject locals "artworkUri" (dataValue.get (dataValue.lookup context scopeObject locals "result") "uri"))
+  _ = (dataValue.assign context scopeObject locals "artworkDescription" (dataValue.get (dataValue.lookup context scopeObject locals "result") "description"))
+  _ = (dataValue.assign context scopeObject locals "errorText" (dataValue.str ""))
+  _ = (dataValue.assign context scopeObject locals "dirty" (dataValue.bool true))
+  dataValue.undefined
+
+pub def save context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  _q_t29 = dataValue.new_obj
+  dataValue.obj_put locals "fields" (dataValue.object _q_t29)
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "titleField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "artistField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "albumArtistField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "albumField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "composerField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "genreField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "dateField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "trackField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "trackTotalField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "discField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "discTotalField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "commentField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "lyricsField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
+  _q_t30 = dataValue.new_obj
+  dataValue.obj_put _q_t30 "fields" (dataValue.lookup context scopeObject locals "fields")
+  dataValue.obj_put locals "request" (dataValue.object _q_t30)
+  if dataValue.truthy (dataValue.sne (dataValue.lookup context scopeObject locals "artworkAction") (dataValue.str "keep"))
+    _q_t31 = dataValue.new_obj
+    dataValue.obj_put _q_t31 "action" (dataValue.lookup context scopeObject locals "artworkAction")
+    dataValue.obj_put _q_t31 "path" (dataValue.lookup context scopeObject locals "artworkPath")
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "request") "artwork" (dataValue.object _q_t31))
+  dataValue.obj_put locals "result" (dataValue.invoke context scopeObject locals "parseResult" [(dataValue.call_method (dataValue.lookup context scopeObject locals "app") "save_tags" [(dataValue.lookup context scopeObject locals "rowIndices"), (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "stringify" [(dataValue.lookup context scopeObject locals "request")])])])
+  if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "result") "ok"))
+    mut _q_t32 = (dataValue.get (dataValue.lookup context scopeObject locals "result") "error")
+    if not (dataValue.truthy _q_t32)
+      _q_t32 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "The tags could not be saved.")])
+    _ = (dataValue.assign context scopeObject locals "errorText" _q_t32)
+    dataValue.obj_put locals "refreshed" (dataValue.invoke context scopeObject locals "parseResult" [(dataValue.call_method (dataValue.lookup context scopeObject locals "app") "tag_editor_data" [(dataValue.lookup context scopeObject locals "rowIndices")])])
+    if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "refreshed") "ok")
+      _ = (dataValue.invoke context scopeObject locals "loadSnapshot" [(dataValue.lookup context scopeObject locals "refreshed")])
+    mut _q_t33 = (dataValue.get (dataValue.lookup context scopeObject locals "result") "error")
+    if not (dataValue.truthy _q_t33)
+      _q_t33 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "The tags could not be saved.")])
+    _ = (dataValue.assign context scopeObject locals "errorText" _q_t33)
+    return dataValue.undefined
+  _ = (dataValue.assign context scopeObject locals "dirty" (dataValue.bool false))
+  _ = (dataValue.invoke context scopeObject locals "close" [])
+  dataValue.undefined
 
 pub def build_TagEditor buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_TagEditor_0 = ui_core.begin_root "TagEditor" "Window" buildRequest
-  ui_core.set_ctx_root qmlContext item_TagEditor_0
-  ui_core.set_id qmlContext "root" item_TagEditor_0
-  ui_core.set_extra qmlContext "EditorField" (ui_core.component "TagEditor__EditorField" qmlContext _q_comp_0)
-  ui_core.set_extra qmlContext "EditorArea" (ui_core.component "TagEditor__EditorArea" qmlContext _q_comp_13)
-  _ = ui_core.declare_required item_TagEditor_0 "app" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_TagEditor_0 "rowIndices" "string" (ui_js.str "")
-  _ = ui_core.declare item_TagEditor_0 "snapshot" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_TagEditor_0 "dirty" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_TagEditor_0 "artworkAction" "string" (ui_js.str "")
-  _ = ui_core.declare item_TagEditor_0 "artworkPath" "string" (ui_js.str "")
-  _ = ui_core.declare item_TagEditor_0 "artworkUri" "string" (ui_js.str "")
-  _ = ui_core.declare item_TagEditor_0 "artworkDescription" "string" (ui_js.str "")
-  _ = ui_core.declare item_TagEditor_0 "errorText" "string" (ui_js.str "")
-  ui_core.declare_method item_TagEditor_0 "errorResult" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_errorResult_22 qmlContext item_TagEditor_0 invocation.args)
-  ui_core.declare_method item_TagEditor_0 "parseResult" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_parseResult_23 qmlContext item_TagEditor_0 invocation.args)
-  ui_core.declare_method item_TagEditor_0 "openForRows" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_openForRows_25 qmlContext item_TagEditor_0 invocation.args)
-  ui_core.declare_method item_TagEditor_0 "loadSnapshot" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_loadSnapshot_26 qmlContext item_TagEditor_0 invocation.args)
-  ui_core.declare_method item_TagEditor_0 "chooseArtwork" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_chooseArtwork_27 qmlContext item_TagEditor_0 invocation.args)
-  ui_core.declare_method item_TagEditor_0 "removeArtwork" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_removeArtwork_28 qmlContext item_TagEditor_0 invocation.args)
-  ui_core.declare_method item_TagEditor_0 "save" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_save_29 qmlContext item_TagEditor_0 invocation.args)
-  item_KogPalette_9 = ui_core.child "KogPalette" qmlContext item_TagEditor_0
-  _q_t34 = ui_core.peek_ref item_TagEditor_0 "contentItem"
-  item_Shortcut_10 = ui_core.child "Shortcut" qmlContext item_TagEditor_0
-  item_Shortcut_11 = ui_core.child "Shortcut" qmlContext item_TagEditor_0
-  item_ColumnLayout_12 = ui_core.child "ColumnLayout" qmlContext _q_t34
-  item_Pane_13 = ui_core.child "Pane" qmlContext item_ColumnLayout_12
-  item_RowLayout_14 = ui_core.child "RowLayout" qmlContext item_Pane_13
-  item_Rectangle_15 = ui_core.child "Rectangle" qmlContext item_RowLayout_14
-  item_Label_16 = ui_core.child "Label" qmlContext item_Rectangle_15
-  item_ColumnLayout_17 = ui_core.child "ColumnLayout" qmlContext item_RowLayout_14
-  item_Label_18 = ui_core.child "Label" qmlContext item_ColumnLayout_17
-  item_Label_19 = ui_core.child "Label" qmlContext item_ColumnLayout_17
-  item_Rectangle_20 = ui_core.child "Rectangle" qmlContext item_ColumnLayout_12
-  item_ScrollView_21 = ui_core.child "ScrollView" qmlContext item_ColumnLayout_12
-  item_ColumnLayout_22 = ui_core.child "ColumnLayout" qmlContext item_ScrollView_21
-  item_Label_23 = ui_core.child "Label" qmlContext item_ColumnLayout_22
-  item_Rectangle_24 = ui_core.child "Rectangle" qmlContext item_Label_23
-  item_GridLayout_25 = ui_core.child "GridLayout" qmlContext item_ColumnLayout_22
-  item_GroupBox_26 = ui_core.child "GroupBox" qmlContext item_GridLayout_25
-  item_ColumnLayout_27 = ui_core.child "ColumnLayout" qmlContext item_GroupBox_26
-  item_TagEditor__EditorField_28 = ui_core.child "TagEditor__EditorField" qmlContext item_ColumnLayout_27
-  ui_core.set_id qmlContext "titleField" item_TagEditor__EditorField_28
-  item_TagEditor__EditorField_29 = ui_core.child "TagEditor__EditorField" qmlContext item_ColumnLayout_27
-  ui_core.set_id qmlContext "artistField" item_TagEditor__EditorField_29
-  item_TagEditor__EditorField_30 = ui_core.child "TagEditor__EditorField" qmlContext item_ColumnLayout_27
-  ui_core.set_id qmlContext "composerField" item_TagEditor__EditorField_30
-  item_TagEditor__EditorField_31 = ui_core.child "TagEditor__EditorField" qmlContext item_ColumnLayout_27
-  ui_core.set_id qmlContext "genreField" item_TagEditor__EditorField_31
-  item_TagEditor__EditorField_32 = ui_core.child "TagEditor__EditorField" qmlContext item_ColumnLayout_27
-  ui_core.set_id qmlContext "dateField" item_TagEditor__EditorField_32
-  item_RowLayout_33 = ui_core.child "RowLayout" qmlContext item_ColumnLayout_27
-  item_Label_34 = ui_core.child "Label" qmlContext item_RowLayout_33
-  item_TagEditor__EditorField_35 = ui_core.child "TagEditor__EditorField" qmlContext item_RowLayout_33
-  ui_core.set_id qmlContext "trackField" item_TagEditor__EditorField_35
-  item_Label_36 = ui_core.child "Label" qmlContext item_RowLayout_33
-  item_TagEditor__EditorField_37 = ui_core.child "TagEditor__EditorField" qmlContext item_RowLayout_33
-  ui_core.set_id qmlContext "trackTotalField" item_TagEditor__EditorField_37
-  item_RowLayout_38 = ui_core.child "RowLayout" qmlContext item_ColumnLayout_27
-  item_Label_39 = ui_core.child "Label" qmlContext item_RowLayout_38
-  item_TagEditor__EditorField_40 = ui_core.child "TagEditor__EditorField" qmlContext item_RowLayout_38
-  ui_core.set_id qmlContext "discField" item_TagEditor__EditorField_40
-  item_Label_41 = ui_core.child "Label" qmlContext item_RowLayout_38
-  item_TagEditor__EditorField_42 = ui_core.child "TagEditor__EditorField" qmlContext item_RowLayout_38
-  ui_core.set_id qmlContext "discTotalField" item_TagEditor__EditorField_42
-  item_ColumnLayout_43 = ui_core.child "ColumnLayout" qmlContext item_GridLayout_25
-  item_GroupBox_44 = ui_core.child "GroupBox" qmlContext item_ColumnLayout_43
-  item_ColumnLayout_45 = ui_core.child "ColumnLayout" qmlContext item_GroupBox_44
-  item_TagEditor__EditorField_46 = ui_core.child "TagEditor__EditorField" qmlContext item_ColumnLayout_45
-  ui_core.set_id qmlContext "albumField" item_TagEditor__EditorField_46
-  item_TagEditor__EditorField_47 = ui_core.child "TagEditor__EditorField" qmlContext item_ColumnLayout_45
-  ui_core.set_id qmlContext "albumArtistField" item_TagEditor__EditorField_47
-  item_GroupBox_48 = ui_core.child "GroupBox" qmlContext item_ColumnLayout_43
-  item_ColumnLayout_49 = ui_core.child "ColumnLayout" qmlContext item_GroupBox_48
-  item_Rectangle_50 = ui_core.child "Rectangle" qmlContext item_ColumnLayout_49
-  item_Image_51 = ui_core.child "Image" qmlContext item_Rectangle_50
-  item_Label_52 = ui_core.child "Label" qmlContext item_Rectangle_50
-  item_Label_53 = ui_core.child "Label" qmlContext item_ColumnLayout_49
-  item_RowLayout_54 = ui_core.child "RowLayout" qmlContext item_ColumnLayout_49
-  item_Button_55 = ui_core.child "Button" qmlContext item_RowLayout_54
-  item_Button_56 = ui_core.child "Button" qmlContext item_RowLayout_54
-  item_TagEditor__EditorArea_57 = ui_core.child "TagEditor__EditorArea" qmlContext item_ColumnLayout_22
-  ui_core.set_id qmlContext "commentField" item_TagEditor__EditorArea_57
-  item_TagEditor__EditorArea_58 = ui_core.child "TagEditor__EditorArea" qmlContext item_ColumnLayout_22
-  ui_core.set_id qmlContext "lyricsField" item_TagEditor__EditorArea_58
-  item_Item_59 = ui_core.child "Item" qmlContext item_ColumnLayout_22
-  item_Rectangle_60 = ui_core.child "Rectangle" qmlContext item_ColumnLayout_12
-  item_Pane_61 = ui_core.child "Pane" qmlContext item_ColumnLayout_12
-  item_RowLayout_62 = ui_core.child "RowLayout" qmlContext item_Pane_61
-  item_Label_63 = ui_core.child "Label" qmlContext item_RowLayout_62
-  item_Button_64 = ui_core.child "Button" qmlContext item_RowLayout_62
-  item_Button_65 = ui_core.child "Button" qmlContext item_RowLayout_62
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_TagEditor_0 "rowIndices" (ui_js.str "")
-  ui_core.bind item_TagEditor_0 "snapshot" (fn () -> ui_js.Val = bind_snapshot_30 qmlContext item_TagEditor_0)
-  ui_core.set_value item_TagEditor_0 "dirty" (ui_js.bool false)
-  ui_core.set_value item_TagEditor_0 "artworkAction" (ui_js.str "keep")
-  ui_core.set_value item_TagEditor_0 "artworkPath" (ui_js.str "")
-  ui_core.set_value item_TagEditor_0 "artworkUri" (ui_js.str "")
-  ui_core.set_value item_TagEditor_0 "artworkDescription" (ui_js.str "")
-  ui_core.set_value item_TagEditor_0 "errorText" (ui_js.str "")
-  ui_core.set_value item_TagEditor_0 "palette" (ui_js.ref item_KogPalette_9)
-  ui_items.mark_explicit_w item_TagEditor_0
-  ui_core.set_value item_TagEditor_0 "width" (ui_js.num 790.0)
-  ui_items.mark_explicit_h item_TagEditor_0
-  ui_core.set_value item_TagEditor_0 "height" (ui_js.num 690.0)
-  ui_core.set_value item_TagEditor_0 "minimumWidth" (ui_js.num 650.0)
-  ui_core.set_value item_TagEditor_0 "minimumHeight" (ui_js.num 560.0)
-  ui_core.bind item_TagEditor_0 "title" (fn () -> ui_js.Val = bind_title_31 qmlContext item_TagEditor_0)
-  ui_core.bind item_TagEditor_0 "color" (fn () -> ui_js.Val = bind_color_32 qmlContext item_TagEditor_0)
-  ui_core.bind item_Shortcut_10 "sequence" (fn () -> ui_js.Val = bind_sequence_33 qmlContext item_Shortcut_10)
-  ui_core.bind item_Shortcut_10 "enabled" (fn () -> ui_js.Val = bind_enabled_34 qmlContext item_Shortcut_10)
-  ui_core.on item_Shortcut_10 "activated" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_activated_35 qmlContext item_Shortcut_10 arguments)
-  ui_core.set_value item_Shortcut_11 "sequence" (ui_js.str "Escape")
-  ui_core.bind item_Shortcut_11 "enabled" (fn () -> ui_js.Val = bind_enabled_36 qmlContext item_Shortcut_11)
-  ui_core.on item_Shortcut_11 "activated" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_activated_37 qmlContext item_Shortcut_11 arguments)
-  ui_core.bind_sub item_ColumnLayout_12 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_38 qmlContext item_ColumnLayout_12)
-  ui_core.set_value item_ColumnLayout_12 "spacing" (ui_js.num 0.0)
-  _q_t38 = ui_core.attached item_Pane_13 "Layout"
-  ui_core.set_value _q_t38 "fillWidth" (ui_js.bool true)
-  ui_core.set_value item_Pane_13 "padding" (ui_js.num 18.0)
-  ui_core.bind_sub item_RowLayout_14 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_39 qmlContext item_RowLayout_14)
-  ui_core.set_value item_RowLayout_14 "spacing" (ui_js.num 14.0)
-  _q_t39 = ui_core.attached item_Rectangle_15 "Layout"
-  ui_core.set_value _q_t39 "preferredWidth" (ui_js.num 46.0)
-  _q_t40 = ui_core.attached item_Rectangle_15 "Layout"
-  ui_core.set_value _q_t40 "preferredHeight" (ui_js.num 46.0)
-  ui_core.set_value item_Rectangle_15 "radius" (ui_js.num 8.0)
-  ui_core.bind item_Rectangle_15 "color" (fn () -> ui_js.Val = bind_color_40 qmlContext item_Rectangle_15)
-  ui_core.bind_sub item_Rectangle_15 "border" "color" (fn () -> ui_js.Val = bind_border_41 qmlContext item_Rectangle_15)
-  ui_core.bind_sub item_Label_16 "anchors" "centerIn" (fn () -> ui_js.Val = bind_anchors_42 qmlContext item_Label_16)
-  ui_core.set_value item_Label_16 "text" (ui_js.str "♫")
-  ui_core.set_sub item_Label_16 "font" "pixelSize" (ui_js.num 25.0)
-  ui_core.bind item_Label_16 "color" (fn () -> ui_js.Val = bind_color_43 qmlContext item_Label_16)
-  _q_t41 = ui_core.attached item_ColumnLayout_17 "Layout"
-  ui_core.set_value _q_t41 "fillWidth" (ui_js.bool true)
-  ui_core.set_value item_ColumnLayout_17 "spacing" (ui_js.num 2.0)
-  _q_t42 = ui_core.attached item_Label_18 "Layout"
-  ui_core.set_value _q_t42 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Label_18 "text" (fn () -> ui_js.Val = bind_text_44 qmlContext item_Label_18)
-  ui_core.set_sub item_Label_18 "font" "pixelSize" (ui_js.num 20.0)
-  ui_core.set_sub item_Label_18 "font" "bold" (ui_js.bool true)
-  ui_core.bind item_Label_18 "elide" (fn () -> ui_js.Val = bind_elide_45 qmlContext item_Label_18)
-  _q_t44 = ui_core.attached item_Label_19 "Layout"
-  ui_core.set_value _q_t44 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Label_19 "text" (fn () -> ui_js.Val = bind_text_46 qmlContext item_Label_19)
-  ui_core.bind item_Label_19 "color" (fn () -> ui_js.Val = bind_color_47 qmlContext item_Label_19)
-  ui_core.bind item_Label_19 "elide" (fn () -> ui_js.Val = bind_elide_48 qmlContext item_Label_19)
-  _q_t46 = ui_core.attached item_Rectangle_20 "Layout"
-  ui_core.set_value _q_t46 "fillWidth" (ui_js.bool true)
-  _q_t47 = ui_core.attached item_Rectangle_20 "Layout"
-  ui_core.set_value _q_t47 "preferredHeight" (ui_js.num 1.0)
-  ui_core.bind item_Rectangle_20 "color" (fn () -> ui_js.Val = bind_color_49 qmlContext item_Rectangle_20)
-  _q_t48 = ui_core.attached item_ScrollView_21 "Layout"
-  ui_core.set_value _q_t48 "fillWidth" (ui_js.bool true)
-  _q_t49 = ui_core.attached item_ScrollView_21 "Layout"
-  ui_core.set_value _q_t49 "fillHeight" (ui_js.bool true)
-  ui_core.set_value item_ScrollView_21 "clip" (ui_js.bool true)
-  ui_core.bind item_ScrollView_21 "contentWidth" (fn () -> ui_js.Val = bind_contentWidth_50 qmlContext item_ScrollView_21)
-  ui_core.set_value item_ColumnLayout_22 "x" (ui_js.num 22.0)
-  ui_items.mark_explicit_w item_ColumnLayout_22
-  ui_core.bind item_ColumnLayout_22 "width" (fn () -> ui_js.Val = bind_width_51 qmlContext item_ColumnLayout_22)
-  ui_core.set_value item_ColumnLayout_22 "spacing" (ui_js.num 18.0)
-  _q_t50 = ui_core.attached item_Label_23 "Layout"
-  ui_core.set_value _q_t50 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Label_23 "visible" (fn () -> ui_js.Val = bind_visible_52 qmlContext item_Label_23)
-  ui_core.bind item_Label_23 "text" (fn () -> ui_js.Val = bind_text_53 qmlContext item_Label_23)
-  ui_core.bind item_Label_23 "wrapMode" (fn () -> ui_js.Val = bind_wrapMode_54 qmlContext item_Label_23)
-  ui_core.bind item_Label_23 "color" (fn () -> ui_js.Val = bind_color_55 qmlContext item_Label_23)
-  ui_core.set_value item_Label_23 "background" (ui_js.ref item_Rectangle_24)
-  ui_core.bind item_Rectangle_24 "color" (fn () -> ui_js.Val = bind_color_56 qmlContext item_Rectangle_24)
-  ui_core.set_value item_Rectangle_24 "radius" (ui_js.num 6.0)
-  ui_core.bind_sub item_Rectangle_24 "border" "color" (fn () -> ui_js.Val = bind_border_57 qmlContext item_Rectangle_24)
-  ui_core.set_value item_Label_23 "leftPadding" (ui_js.num 12.0)
-  ui_core.set_value item_Label_23 "rightPadding" (ui_js.num 12.0)
-  ui_core.set_value item_Label_23 "topPadding" (ui_js.num 9.0)
-  ui_core.set_value item_Label_23 "bottomPadding" (ui_js.num 9.0)
-  _q_t51 = ui_core.attached item_GridLayout_25 "Layout"
-  ui_core.set_value _q_t51 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_GridLayout_25 "visible" (fn () -> ui_js.Val = bind_visible_58 qmlContext item_GridLayout_25)
-  ui_core.bind item_GridLayout_25 "columns" (fn () -> ui_js.Val = bind_columns_59 qmlContext item_GridLayout_25)
-  ui_core.set_value item_GridLayout_25 "columnSpacing" (ui_js.num 18.0)
-  ui_core.set_value item_GridLayout_25 "rowSpacing" (ui_js.num 9.0)
-  ui_core.bind item_GroupBox_26 "title" (fn () -> ui_js.Val = bind_title_60 qmlContext item_GroupBox_26)
-  _q_t53 = ui_core.attached item_GroupBox_26 "Layout"
-  ui_core.set_value _q_t53 "fillWidth" (ui_js.bool true)
-  _q_t54 = ui_core.attached item_GroupBox_26 "Layout"
-  ui_core.bind _q_t54 "alignment" (fn () -> ui_js.Val = bind_alignment_61 qmlContext item_GroupBox_26)
-  ui_core.bind_sub item_ColumnLayout_27 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_62 qmlContext item_ColumnLayout_27)
-  ui_core.set_value item_ColumnLayout_27 "spacing" (ui_js.num 8.0)
-  ui_core.bind item_TagEditor__EditorField_28 "label" (fn () -> ui_js.Val = bind_label_63 qmlContext item_TagEditor__EditorField_28)
-  ui_core.set_value item_TagEditor__EditorField_28 "fieldKey" (ui_js.str "title")
-  ui_core.bind item_TagEditor__EditorField_29 "label" (fn () -> ui_js.Val = bind_label_64 qmlContext item_TagEditor__EditorField_29)
-  ui_core.set_value item_TagEditor__EditorField_29 "fieldKey" (ui_js.str "artist")
-  ui_core.bind item_TagEditor__EditorField_30 "label" (fn () -> ui_js.Val = bind_label_65 qmlContext item_TagEditor__EditorField_30)
-  ui_core.set_value item_TagEditor__EditorField_30 "fieldKey" (ui_js.str "composer")
-  ui_core.bind item_TagEditor__EditorField_31 "label" (fn () -> ui_js.Val = bind_label_66 qmlContext item_TagEditor__EditorField_31)
-  ui_core.set_value item_TagEditor__EditorField_31 "fieldKey" (ui_js.str "genre")
-  ui_core.bind item_TagEditor__EditorField_32 "label" (fn () -> ui_js.Val = bind_label_67 qmlContext item_TagEditor__EditorField_32)
-  ui_core.set_value item_TagEditor__EditorField_32 "fieldKey" (ui_js.str "year")
-  _q_t55 = ui_core.attached item_RowLayout_33 "Layout"
-  ui_core.set_value _q_t55 "fillWidth" (ui_js.bool true)
-  ui_core.set_value item_RowLayout_33 "spacing" (ui_js.num 10.0)
-  _q_t56 = ui_core.attached item_Label_34 "Layout"
-  ui_core.set_value _q_t56 "preferredWidth" (ui_js.num 104.0)
-  ui_core.bind item_Label_34 "horizontalAlignment" (fn () -> ui_js.Val = bind_horizontalAlignment_68 qmlContext item_Label_34)
-  ui_core.bind item_Label_34 "text" (fn () -> ui_js.Val = bind_text_69 qmlContext item_Label_34)
-  _q_t57 = ui_core.attached item_TagEditor__EditorField_35 "Layout"
-  ui_core.set_value _q_t57 "fillWidth" (ui_js.bool true)
-  ui_core.set_value item_TagEditor__EditorField_35 "label" (ui_js.str "")
-  ui_core.set_value item_TagEditor__EditorField_35 "fieldKey" (ui_js.str "trackNumber")
-  ui_core.set_value item_TagEditor__EditorField_35 "numeric" (ui_js.bool true)
-  ui_core.bind item_Label_36 "text" (fn () -> ui_js.Val = bind_text_70 qmlContext item_Label_36)
-  _q_t58 = ui_core.attached item_TagEditor__EditorField_37 "Layout"
-  ui_core.set_value _q_t58 "fillWidth" (ui_js.bool true)
-  ui_core.set_value item_TagEditor__EditorField_37 "label" (ui_js.str "")
-  ui_core.set_value item_TagEditor__EditorField_37 "fieldKey" (ui_js.str "trackTotal")
-  ui_core.set_value item_TagEditor__EditorField_37 "numeric" (ui_js.bool true)
-  _q_t59 = ui_core.attached item_RowLayout_38 "Layout"
-  ui_core.set_value _q_t59 "fillWidth" (ui_js.bool true)
-  ui_core.set_value item_RowLayout_38 "spacing" (ui_js.num 10.0)
-  _q_t60 = ui_core.attached item_Label_39 "Layout"
-  ui_core.set_value _q_t60 "preferredWidth" (ui_js.num 104.0)
-  ui_core.bind item_Label_39 "horizontalAlignment" (fn () -> ui_js.Val = bind_horizontalAlignment_71 qmlContext item_Label_39)
-  ui_core.bind item_Label_39 "text" (fn () -> ui_js.Val = bind_text_72 qmlContext item_Label_39)
-  _q_t61 = ui_core.attached item_TagEditor__EditorField_40 "Layout"
-  ui_core.set_value _q_t61 "fillWidth" (ui_js.bool true)
-  ui_core.set_value item_TagEditor__EditorField_40 "label" (ui_js.str "")
-  ui_core.set_value item_TagEditor__EditorField_40 "fieldKey" (ui_js.str "discNumber")
-  ui_core.set_value item_TagEditor__EditorField_40 "numeric" (ui_js.bool true)
-  ui_core.bind item_Label_41 "text" (fn () -> ui_js.Val = bind_text_73 qmlContext item_Label_41)
-  _q_t62 = ui_core.attached item_TagEditor__EditorField_42 "Layout"
-  ui_core.set_value _q_t62 "fillWidth" (ui_js.bool true)
-  ui_core.set_value item_TagEditor__EditorField_42 "label" (ui_js.str "")
-  ui_core.set_value item_TagEditor__EditorField_42 "fieldKey" (ui_js.str "discTotal")
-  ui_core.set_value item_TagEditor__EditorField_42 "numeric" (ui_js.bool true)
-  _q_t63 = ui_core.attached item_ColumnLayout_43 "Layout"
-  ui_core.set_value _q_t63 "fillWidth" (ui_js.bool true)
-  _q_t64 = ui_core.attached item_ColumnLayout_43 "Layout"
-  ui_core.bind _q_t64 "alignment" (fn () -> ui_js.Val = bind_alignment_74 qmlContext item_ColumnLayout_43)
-  ui_core.set_value item_ColumnLayout_43 "spacing" (ui_js.num 14.0)
-  ui_core.bind item_GroupBox_44 "title" (fn () -> ui_js.Val = bind_title_75 qmlContext item_GroupBox_44)
-  _q_t65 = ui_core.attached item_GroupBox_44 "Layout"
-  ui_core.set_value _q_t65 "fillWidth" (ui_js.bool true)
-  ui_core.bind_sub item_ColumnLayout_45 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_76 qmlContext item_ColumnLayout_45)
-  ui_core.set_value item_ColumnLayout_45 "spacing" (ui_js.num 8.0)
-  ui_core.bind item_TagEditor__EditorField_46 "label" (fn () -> ui_js.Val = bind_label_77 qmlContext item_TagEditor__EditorField_46)
-  ui_core.set_value item_TagEditor__EditorField_46 "fieldKey" (ui_js.str "album")
-  ui_core.bind item_TagEditor__EditorField_47 "label" (fn () -> ui_js.Val = bind_label_78 qmlContext item_TagEditor__EditorField_47)
-  ui_core.set_value item_TagEditor__EditorField_47 "fieldKey" (ui_js.str "albumArtist")
-  ui_core.bind item_GroupBox_48 "title" (fn () -> ui_js.Val = bind_title_79 qmlContext item_GroupBox_48)
-  _q_t66 = ui_core.attached item_GroupBox_48 "Layout"
-  ui_core.set_value _q_t66 "fillWidth" (ui_js.bool true)
-  ui_core.bind_sub item_ColumnLayout_49 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_80 qmlContext item_ColumnLayout_49)
-  ui_core.set_value item_ColumnLayout_49 "spacing" (ui_js.num 9.0)
-  _q_t67 = ui_core.attached item_Rectangle_50 "Layout"
-  ui_core.bind _q_t67 "alignment" (fn () -> ui_js.Val = bind_alignment_81 qmlContext item_Rectangle_50)
-  _q_t68 = ui_core.attached item_Rectangle_50 "Layout"
-  ui_core.set_value _q_t68 "preferredWidth" (ui_js.num 170.0)
-  _q_t69 = ui_core.attached item_Rectangle_50 "Layout"
-  ui_core.set_value _q_t69 "preferredHeight" (ui_js.num 170.0)
-  ui_core.set_value item_Rectangle_50 "radius" (ui_js.num 8.0)
-  ui_core.bind item_Rectangle_50 "color" (fn () -> ui_js.Val = bind_color_82 qmlContext item_Rectangle_50)
-  ui_core.bind_sub item_Rectangle_50 "border" "color" (fn () -> ui_js.Val = bind_border_83 qmlContext item_Rectangle_50)
-  ui_core.set_value item_Rectangle_50 "clip" (ui_js.bool true)
-  ui_core.bind_sub item_Image_51 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_84 qmlContext item_Image_51)
-  ui_core.set_sub item_Image_51 "anchors" "margins" (ui_js.num 1.0)
-  ui_core.bind item_Image_51 "source" (fn () -> ui_js.Val = bind_source_85 qmlContext item_Image_51)
-  ui_core.bind item_Image_51 "fillMode" (fn () -> ui_js.Val = bind_fillMode_86 qmlContext item_Image_51)
-  ui_core.set_value item_Image_51 "asynchronous" (ui_js.bool true)
-  ui_core.bind item_Image_51 "visible" (fn () -> ui_js.Val = bind_visible_87 qmlContext item_Image_51)
-  ui_core.bind_sub item_Label_52 "anchors" "centerIn" (fn () -> ui_js.Val = bind_anchors_88 qmlContext item_Label_52)
-  ui_items.mark_explicit_w item_Label_52
-  ui_core.bind item_Label_52 "width" (fn () -> ui_js.Val = bind_width_89 qmlContext item_Label_52)
-  ui_core.bind item_Label_52 "visible" (fn () -> ui_js.Val = bind_visible_90 qmlContext item_Label_52)
-  ui_core.bind item_Label_52 "text" (fn () -> ui_js.Val = bind_text_91 qmlContext item_Label_52)
-  ui_core.bind item_Label_52 "horizontalAlignment" (fn () -> ui_js.Val = bind_horizontalAlignment_92 qmlContext item_Label_52)
-  ui_core.bind item_Label_52 "color" (fn () -> ui_js.Val = bind_color_93 qmlContext item_Label_52)
-  ui_core.set_sub item_Label_52 "font" "pixelSize" (ui_js.num 15.0)
-  _q_t72 = ui_core.attached item_Label_53 "Layout"
-  ui_core.set_value _q_t72 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Label_53 "text" (fn () -> ui_js.Val = bind_text_94 qmlContext item_Label_53)
-  ui_core.bind item_Label_53 "color" (fn () -> ui_js.Val = bind_color_95 qmlContext item_Label_53)
-  ui_core.bind item_Label_53 "horizontalAlignment" (fn () -> ui_js.Val = bind_horizontalAlignment_96 qmlContext item_Label_53)
-  ui_core.bind item_Label_53 "elide" (fn () -> ui_js.Val = bind_elide_97 qmlContext item_Label_53)
-  _q_t73 = ui_core.attached item_RowLayout_54 "Layout"
-  ui_core.bind _q_t73 "alignment" (fn () -> ui_js.Val = bind_alignment_98 qmlContext item_RowLayout_54)
-  ui_core.bind item_Button_55 "text" (fn () -> ui_js.Val = bind_text_99 qmlContext item_Button_55)
-  ui_core.set_sub item_Button_55 "icon" "name" (ui_js.str "image-x-generic")
-  ui_core.on item_Button_55 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_100 qmlContext item_Button_55 arguments)
-  ui_core.bind item_Button_56 "text" (fn () -> ui_js.Val = bind_text_101 qmlContext item_Button_56)
-  ui_core.set_sub item_Button_56 "icon" "name" (ui_js.str "edit-delete")
-  ui_core.bind item_Button_56 "enabled" (fn () -> ui_js.Val = bind_enabled_102 qmlContext item_Button_56)
-  ui_core.on item_Button_56 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_103 qmlContext item_Button_56 arguments)
-  ui_core.bind item_TagEditor__EditorArea_57 "visible" (fn () -> ui_js.Val = bind_visible_104 qmlContext item_TagEditor__EditorArea_57)
-  ui_core.bind item_TagEditor__EditorArea_57 "label" (fn () -> ui_js.Val = bind_label_105 qmlContext item_TagEditor__EditorArea_57)
-  ui_core.set_value item_TagEditor__EditorArea_57 "fieldKey" (ui_js.str "comment")
-  ui_core.bind item_TagEditor__EditorArea_58 "visible" (fn () -> ui_js.Val = bind_visible_106 qmlContext item_TagEditor__EditorArea_58)
-  ui_core.bind item_TagEditor__EditorArea_58 "label" (fn () -> ui_js.Val = bind_label_107 qmlContext item_TagEditor__EditorArea_58)
-  ui_core.set_value item_TagEditor__EditorArea_58 "fieldKey" (ui_js.str "lyrics")
-  _q_t77 = ui_core.attached item_Item_59 "Layout"
-  ui_core.set_value _q_t77 "preferredHeight" (ui_js.num 4.0)
-  _q_t78 = ui_core.attached item_Rectangle_60 "Layout"
-  ui_core.set_value _q_t78 "fillWidth" (ui_js.bool true)
-  _q_t79 = ui_core.attached item_Rectangle_60 "Layout"
-  ui_core.set_value _q_t79 "preferredHeight" (ui_js.num 1.0)
-  ui_core.bind item_Rectangle_60 "color" (fn () -> ui_js.Val = bind_color_108 qmlContext item_Rectangle_60)
-  _q_t80 = ui_core.attached item_Pane_61 "Layout"
-  ui_core.set_value _q_t80 "fillWidth" (ui_js.bool true)
-  ui_core.set_value item_Pane_61 "padding" (ui_js.num 12.0)
-  ui_core.bind_sub item_RowLayout_62 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_109 qmlContext item_RowLayout_62)
-  _q_t81 = ui_core.attached item_Label_63 "Layout"
-  ui_core.set_value _q_t81 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Label_63 "text" (fn () -> ui_js.Val = bind_text_110 qmlContext item_Label_63)
-  ui_core.bind item_Label_63 "color" (fn () -> ui_js.Val = bind_color_111 qmlContext item_Label_63)
-  ui_core.bind item_Button_64 "text" (fn () -> ui_js.Val = bind_text_112 qmlContext item_Button_64)
-  ui_core.on item_Button_64 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_113 qmlContext item_Button_64 arguments)
-  ui_core.bind item_Button_65 "text" (fn () -> ui_js.Val = bind_text_114 qmlContext item_Button_65)
-  ui_core.set_sub item_Button_65 "icon" "name" (ui_js.str "document-save")
-  ui_core.bind item_Button_65 "enabled" (fn () -> ui_js.Val = bind_enabled_115 qmlContext item_Button_65)
-  ui_core.set_value item_Button_65 "highlighted" (ui_js.bool true)
-  ui_core.on item_Button_65 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_116 qmlContext item_Button_65 arguments)
-  ui_core.defer_bindings_end
-  item_TagEditor_0
+  ui.mount "TagEditor" buildRequest view3
+
+def view3 -> ui.Entry
+  ui.Widget "Window"
+    ui.id "root"
+    ui.component "EditorField" "TagEditor__EditorField" buildTagEditor__EditorField_EditorField
+    ui.component "EditorArea" "TagEditor__EditorArea" buildTagEditor__EditorArea_EditorArea
+    ui.required "app" "var" (dataValue.undefined)
+    ui.property "rowIndices" "string" (dataValue.str "")
+    ui.property "snapshot" "var" (dataValue.undefined)
+    ui.property "dirty" "bool" (dataValue.bool false)
+    ui.property "artworkAction" "string" (dataValue.str "")
+    ui.property "artworkPath" "string" (dataValue.str "")
+    ui.property "artworkUri" "string" (dataValue.str "")
+    ui.property "artworkDescription" "string" (dataValue.str "")
+    ui.property "errorText" "string" (dataValue.str "")
+    ui.method "errorResult" errorResult
+    ui.method "parseResult" parseResult
+    ui.method "openForRows" openForRows
+    ui.method "loadSnapshot" loadSnapshot
+    ui.method "chooseArtwork" chooseArtwork
+    ui.method "removeArtwork" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _ = (dataValue.assign context scopeObject locals "artworkAction" (dataValue.str "remove"))
+      _ = (dataValue.assign context scopeObject locals "artworkPath" (dataValue.str ""))
+      _ = (dataValue.assign context scopeObject locals "artworkUri" (dataValue.str ""))
+      _ = (dataValue.assign context scopeObject locals "artworkDescription" (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Cover artwork will be removed")]))
+      _ = (dataValue.assign context scopeObject locals "errorText" (dataValue.str ""))
+      _ = (dataValue.assign context scopeObject locals "dirty" (dataValue.bool true))
+      dataValue.undefined
+    ui.method "save" save
+    ui.text "rowIndices" ""
+    ui.live "snapshot" fn (s:ui.Scope) -> ui.Value
+      _q_t35 = dataValue.new_obj
+      (dataValue.object _q_t35)
+    ui.flag "dirty" false
+    ui.text "artworkAction" "keep"
+    ui.text "artworkPath" ""
+    ui.text "artworkUri" ""
+    ui.text "artworkDescription" ""
+    ui.text "errorText" ""
+    ui.reference "palette" 1
+    ui.explicit "width"
+    ui.num "width" 790.0
+    ui.explicit "height"
+    ui.num "height" 690.0
+    ui.num "minimumWidth" 650.0
+    ui.num "minimumHeight" 560.0
+    ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
+      locals = dataValue.rootScope
+      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Edit Tags — Kog")])
+    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "palette") "window")
+    ui.leaf "KogPalette"
+    ui.Widget "Shortcut"
+      ui.live "sequence" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "StandardKey") "Save")
+      ui.live "enabled" fn (s:ui.Scope) -> ui.Value
+        mut _q_t37 = (dataValue.get (ui.lookup s "root") "visible")
+        if dataValue.truthy _q_t37
+          _q_t37 = (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "root") "snapshot") "ok") (dataValue.bool true))
+        mut _q_t36 = _q_t37
+        if dataValue.truthy _q_t36
+          _q_t36 = (dataValue.get (ui.lookup s "root") "dirty")
+        _q_t36
+      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "save" []))
+    ui.Widget "Shortcut"
+      ui.text "sequence" "Escape"
+      ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "visible")
+      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "close" []))
+    ui.Content "contentItem"
+      ui.Widget "ColumnLayout"
+        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+        ui.num "spacing" 0.0
+        ui.Widget "Pane"
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+          ui.num "padding" 18.0
+          ui.Widget "RowLayout"
+            ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+            ui.num "spacing" 14.0
+            ui.Widget "Rectangle"
+              ui.Attached "Layout"
+                ui.num "preferredWidth" 46.0
+              ui.Attached "Layout"
+                ui.num "preferredHeight" 46.0
+              ui.num "radius" 8.0
+              ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "alternateBase")
+              ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "mid") "border"
+              ui.Widget "Label"
+                ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+                ui.text "text" "♫"
+                ui.value "pixelSize" (dataValue.num 25.0) "font"
+                ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "highlight")
+            ui.Widget "ColumnLayout"
+              ui.Attached "Layout"
+                ui.flag "fillWidth" true
+              ui.num "spacing" 2.0
+              ui.Widget "Label"
+                ui.Attached "Layout"
+                  ui.flag "fillWidth" true
+                ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+                  locals = dataValue.rootScope
+                  mut _q_t43 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "snapshot") "summary")
+                  if not (dataValue.truthy _q_t43)
+                    _q_t43 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Edit Tags")])
+                  _q_t43
+                ui.value "pixelSize" (dataValue.num 20.0) "font"
+                ui.value "bold" (dataValue.bool true) "font"
+                ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
+              ui.Widget "Label"
+                ui.Attached "Layout"
+                  ui.flag "fillWidth" true
+                ui.live "text" fn (s:ui.Scope) -> ui.Value
+                  mut _q_t45 = (dataValue.get (dataValue.get (ui.lookup s "root") "snapshot") "location")
+                  if not (dataValue.truthy _q_t45)
+                    _q_t45 = (dataValue.str "")
+                  _q_t45
+                ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
+                ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideMiddle")
+        ui.Widget "Rectangle"
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+          ui.Attached "Layout"
+            ui.num "preferredHeight" 1.0
+          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "mid")
+        ui.Widget "ScrollView"
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+          ui.Attached "Layout"
+            ui.flag "fillHeight" true
+          ui.flag "clip" true
+          ui.live "contentWidth" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "availableWidth")
+          ui.Widget "ColumnLayout"
+            ui.num "x" 22.0
+            ui.explicit "width"
+            ui.live "width" fn (s:ui.Scope) -> ui.Value
+              (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 44.0))
+            ui.num "spacing" 18.0
+            ui.Widget "Label"
+              ui.Attached "Layout"
+                ui.flag "fillWidth" true
+              ui.live "visible" fn (s:ui.Scope) -> ui.Value
+                (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "root") "errorText") "length") (dataValue.num 0.0))
+              ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "errorText")
+              ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
+              ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "brightText")
+              ui.reference "background" 16
+              ui.num "leftPadding" 12.0
+              ui.num "rightPadding" 12.0
+              ui.num "topPadding" 9.0
+              ui.num "bottomPadding" 9.0
+              ui.Widget "Rectangle"
+                ui.live "color" fn (s:ui.Scope) -> ui.Value
+                  (dataValue.call_method (ui.lookup s "Qt") "tint" [(dataValue.get (dataValue.get (ui.lookup s "root") "palette") "highlight"), (dataValue.str "#35ff3b30")])
+                ui.num "radius" 6.0
+                ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "highlight") "border"
+            ui.Widget "GridLayout"
+              ui.Attached "Layout"
+                ui.flag "fillWidth" true
+              ui.live "visible" fn (s:ui.Scope) -> ui.Value
+                (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "root") "snapshot") "ok") (dataValue.bool true))
+              ui.live "columns" fn (s:ui.Scope) -> ui.Value
+                mut _q_t52 = dataValue.undefined
+                if dataValue.truthy (dataValue.ge (dataValue.get (ui.lookup s "root") "width") (dataValue.num 760.0))
+                  _q_t52 = (dataValue.num 2.0)
+                else
+                  _q_t52 = (dataValue.num 1.0)
+                _q_t52
+              ui.num "columnSpacing" 18.0
+              ui.num "rowSpacing" 9.0
+              ui.Widget "GroupBox"
+                ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
+                  locals = dataValue.rootScope
+                  (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Track")])
+                ui.Attached "Layout"
+                  ui.flag "fillWidth" true
+                ui.Attached "Layout"
+                  ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignTop")
+                ui.Widget "ColumnLayout"
+                  ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+                  ui.num "spacing" 8.0
+                  ui.Widget "TagEditor__EditorField"
+                    ui.id "titleField"
+                    ui.bind "label" fn (context:i64, scopeObject:i64) -> ui.Value
+                      locals = dataValue.rootScope
+                      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Title")])
+                    ui.text "fieldKey" "title"
+                  ui.Widget "TagEditor__EditorField"
+                    ui.id "artistField"
+                    ui.bind "label" fn (context:i64, scopeObject:i64) -> ui.Value
+                      locals = dataValue.rootScope
+                      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Artist")])
+                    ui.text "fieldKey" "artist"
+                  ui.Widget "TagEditor__EditorField"
+                    ui.id "composerField"
+                    ui.bind "label" fn (context:i64, scopeObject:i64) -> ui.Value
+                      locals = dataValue.rootScope
+                      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Composer")])
+                    ui.text "fieldKey" "composer"
+                  ui.Widget "TagEditor__EditorField"
+                    ui.id "genreField"
+                    ui.bind "label" fn (context:i64, scopeObject:i64) -> ui.Value
+                      locals = dataValue.rootScope
+                      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Genre")])
+                    ui.text "fieldKey" "genre"
+                  ui.Widget "TagEditor__EditorField"
+                    ui.id "dateField"
+                    ui.bind "label" fn (context:i64, scopeObject:i64) -> ui.Value
+                      locals = dataValue.rootScope
+                      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Date")])
+                    ui.text "fieldKey" "year"
+                  ui.Widget "RowLayout"
+                    ui.Attached "Layout"
+                      ui.flag "fillWidth" true
+                    ui.num "spacing" 10.0
+                    ui.Widget "Label"
+                      ui.Attached "Layout"
+                        ui.num "preferredWidth" 104.0
+                      ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignRight")
+                      ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+                        locals = dataValue.rootScope
+                        (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Track")])
+                    ui.Widget "TagEditor__EditorField"
+                      ui.id "trackField"
+                      ui.Attached "Layout"
+                        ui.flag "fillWidth" true
+                      ui.text "label" ""
+                      ui.text "fieldKey" "trackNumber"
+                      ui.flag "numeric" true
+                    ui.Widget "Label"
+                      ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+                        locals = dataValue.rootScope
+                        (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "of")])
+                    ui.Widget "TagEditor__EditorField"
+                      ui.id "trackTotalField"
+                      ui.Attached "Layout"
+                        ui.flag "fillWidth" true
+                      ui.text "label" ""
+                      ui.text "fieldKey" "trackTotal"
+                      ui.flag "numeric" true
+                  ui.Widget "RowLayout"
+                    ui.Attached "Layout"
+                      ui.flag "fillWidth" true
+                    ui.num "spacing" 10.0
+                    ui.Widget "Label"
+                      ui.Attached "Layout"
+                        ui.num "preferredWidth" 104.0
+                      ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignRight")
+                      ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+                        locals = dataValue.rootScope
+                        (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Disc")])
+                    ui.Widget "TagEditor__EditorField"
+                      ui.id "discField"
+                      ui.Attached "Layout"
+                        ui.flag "fillWidth" true
+                      ui.text "label" ""
+                      ui.text "fieldKey" "discNumber"
+                      ui.flag "numeric" true
+                    ui.Widget "Label"
+                      ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+                        locals = dataValue.rootScope
+                        (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "of")])
+                    ui.Widget "TagEditor__EditorField"
+                      ui.id "discTotalField"
+                      ui.Attached "Layout"
+                        ui.flag "fillWidth" true
+                      ui.text "label" ""
+                      ui.text "fieldKey" "discTotal"
+                      ui.flag "numeric" true
+              ui.Widget "ColumnLayout"
+                ui.Attached "Layout"
+                  ui.flag "fillWidth" true
+                ui.Attached "Layout"
+                  ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignTop")
+                ui.num "spacing" 14.0
+                ui.Widget "GroupBox"
+                  ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
+                    locals = dataValue.rootScope
+                    (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Album")])
+                  ui.Attached "Layout"
+                    ui.flag "fillWidth" true
+                  ui.Widget "ColumnLayout"
+                    ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+                    ui.num "spacing" 8.0
+                    ui.Widget "TagEditor__EditorField"
+                      ui.id "albumField"
+                      ui.bind "label" fn (context:i64, scopeObject:i64) -> ui.Value
+                        locals = dataValue.rootScope
+                        (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Album")])
+                      ui.text "fieldKey" "album"
+                    ui.Widget "TagEditor__EditorField"
+                      ui.id "albumArtistField"
+                      ui.bind "label" fn (context:i64, scopeObject:i64) -> ui.Value
+                        locals = dataValue.rootScope
+                        (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Album Artist")])
+                      ui.text "fieldKey" "albumArtist"
+                ui.Widget "GroupBox"
+                  ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
+                    locals = dataValue.rootScope
+                    (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Cover Artwork")])
+                  ui.Attached "Layout"
+                    ui.flag "fillWidth" true
+                  ui.Widget "ColumnLayout"
+                    ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+                    ui.num "spacing" 9.0
+                    ui.Widget "Rectangle"
+                      ui.Attached "Layout"
+                        ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignHCenter")
+                      ui.Attached "Layout"
+                        ui.num "preferredWidth" 170.0
+                      ui.Attached "Layout"
+                        ui.num "preferredHeight" 170.0
+                      ui.num "radius" 8.0
+                      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "alternateBase")
+                      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "mid") "border"
+                      ui.flag "clip" true
+                      ui.Widget "Image"
+                        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+                        ui.value "margins" (dataValue.num 1.0) "anchors"
+                        ui.live "source" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "artworkUri")
+                        ui.live "fillMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Image") "PreserveAspectFit")
+                        ui.flag "asynchronous" true
+                        ui.live "visible" fn (s:ui.Scope) -> ui.Value
+                          (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "root") "artworkUri") "length") (dataValue.num 0.0))
+                      ui.Widget "Label"
+                        ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+                        ui.explicit "width"
+                        ui.live "width" fn (s:ui.Scope) -> ui.Value
+                          (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 24.0))
+                        ui.live "visible" fn (s:ui.Scope) -> ui.Value
+                          (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "root") "artworkUri") "length") (dataValue.num 0.0))
+                        ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+                          locals = dataValue.rootScope
+                          mut _q_t70 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "snapshot") "artwork")
+                          if dataValue.truthy _q_t70
+                            _q_t70 = (dataValue.seq (dataValue.get (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "snapshot") "artwork") "state") (dataValue.str "mixed"))
+                          mut _q_t71 = dataValue.undefined
+                          if dataValue.truthy _q_t70
+                            _q_t71 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Different covers")])
+                          else
+                            _q_t71 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "No cover")])
+                          _q_t71
+                        ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
+                        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
+                        ui.value "pixelSize" (dataValue.num 15.0) "font"
+                    ui.Widget "Label"
+                      ui.Attached "Layout"
+                        ui.flag "fillWidth" true
+                      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "artworkDescription")
+                      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
+                      ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
+                      ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
+                    ui.Widget "RowLayout"
+                      ui.Attached "Layout"
+                        ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignHCenter")
+                      ui.Widget "Button"
+                        ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+                          locals = dataValue.rootScope
+                          (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Choose…")])
+                        ui.value "name" (dataValue.str "image-x-generic") "icon"
+                        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "chooseArtwork" []))
+                      ui.Widget "Button"
+                        ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+                          locals = dataValue.rootScope
+                          (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Remove")])
+                        ui.value "name" (dataValue.str "edit-delete") "icon"
+                        ui.live "enabled" fn (s:ui.Scope) -> ui.Value
+                          mut _q_t74 = (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "root") "artworkUri") "length") (dataValue.num 0.0))
+                          if not (dataValue.truthy _q_t74)
+                            mut _q_t76 = (dataValue.sne (dataValue.get (dataValue.get (ui.lookup s "root") "snapshot") "artwork") dataValue.undefined)
+                            if dataValue.truthy _q_t76
+                              _q_t76 = (dataValue.sne (dataValue.get (dataValue.get (ui.lookup s "root") "snapshot") "artwork") dataValue.nullValue)
+                            mut _q_t75 = _q_t76
+                            if dataValue.truthy _q_t75
+                              _q_t75 = (dataValue.sne (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "root") "snapshot") "artwork") "state") (dataValue.str "none"))
+                            _q_t74 = _q_t75
+                          _q_t74
+                        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "removeArtwork" []))
+            ui.Widget "TagEditor__EditorArea"
+              ui.id "commentField"
+              ui.live "visible" fn (s:ui.Scope) -> ui.Value
+                (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "root") "snapshot") "ok") (dataValue.bool true))
+              ui.bind "label" fn (context:i64, scopeObject:i64) -> ui.Value
+                locals = dataValue.rootScope
+                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Comment")])
+              ui.text "fieldKey" "comment"
+            ui.Widget "TagEditor__EditorArea"
+              ui.id "lyricsField"
+              ui.live "visible" fn (s:ui.Scope) -> ui.Value
+                (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "root") "snapshot") "ok") (dataValue.bool true))
+              ui.bind "label" fn (context:i64, scopeObject:i64) -> ui.Value
+                locals = dataValue.rootScope
+                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Lyrics")])
+              ui.text "fieldKey" "lyrics"
+            ui.Widget "Item"
+              ui.Attached "Layout"
+                ui.num "preferredHeight" 4.0
+        ui.Widget "Rectangle"
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+          ui.Attached "Layout"
+            ui.num "preferredHeight" 1.0
+          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "mid")
+        ui.Widget "Pane"
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+          ui.num "padding" 12.0
+          ui.Widget "RowLayout"
+            ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+            ui.Widget "Label"
+              ui.Attached "Layout"
+                ui.flag "fillWidth" true
+              ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+                locals = dataValue.rootScope
+                mut _q_t82 = dataValue.undefined
+                if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "root") "dirty")
+                  _q_t82 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Unsaved changes")])
+                else
+                  _q_t82 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Only fields you change are written")])
+                _q_t82
+              ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
+            ui.Widget "Button"
+              ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+                locals = dataValue.rootScope
+                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Cancel")])
+              ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "close" []))
+            ui.Widget "Button"
+              ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+                locals = dataValue.rootScope
+                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Save")])
+              ui.value "name" (dataValue.str "document-save") "icon"
+              ui.live "enabled" fn (s:ui.Scope) -> ui.Value
+                mut _q_t84 = (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "root") "snapshot") "ok") (dataValue.bool true))
+                if dataValue.truthy _q_t84
+                  _q_t84 = (dataValue.get (ui.lookup s "root") "dirty")
+                mut _q_t83 = _q_t84
+                if dataValue.truthy _q_t83
+                  _q_t83 = (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "root") "errorText") "length") (dataValue.num 0.0))
+                _q_t83
+              ui.flag "highlighted" true
+              ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "save" []))
 
 pub def register -> ()
   ui_items.init
-  ui_core.register_component "TagEditor__EditorField" "RowLayout" _q_comp_0
-  ui_core.register_component "TagEditor__EditorArea" "ColumnLayout" _q_comp_13
+  ui_core.register_component "TagEditor__EditorField" "RowLayout" buildTagEditor__EditorField_EditorField
+  ui_core.register_component "TagEditor__EditorArea" "ColumnLayout" buildTagEditor__EditorArea_EditorArea
   ui_core.register_component "TagEditor" "Window" build_TagEditor

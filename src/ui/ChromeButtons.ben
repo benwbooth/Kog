@@ -1,462 +1,280 @@
 ## Generated from ui/ChromeButtons.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def bind_len_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "hypot" [(ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "x2") (ui_qml.env_get qmlContext scopeObject locals "x1")), (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "y2") (ui_qml.env_get qmlContext scopeObject locals "y1"))])
+pub def buildChromeButtons__Stroke_Stroke buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view1
 
-pub def bind_width_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "len") (ui_js.num 1.1))
+def view1 -> ui.Entry
+  ui.Widget "Rectangle"
+    ui.property "x1" "real" (dataValue.num 0.0)
+    ui.property "y1" "real" (dataValue.num 0.0)
+    ui.property "x2" "real" (dataValue.num 0.0)
+    ui.property "y2" "real" (dataValue.num 0.0)
+    ui.property "ink" "color" (dataValue.color 0)
+    ui.readonly "len" "real" (dataValue.num 0.0)
+    ui.live "len" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "hypot" [(dataValue.sub (ui.lookup s "x2") (ui.lookup s "x1")), (dataValue.sub (ui.lookup s "y2") (ui.lookup s "y1"))])
+    ui.explicit "width"
+    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.add (ui.lookup s "len") (dataValue.num 1.1))
+    ui.explicit "height"
+    ui.num "height" 1.1
+    ui.num "radius" 0.55
+    ui.flag "antialiasing" true
+    ui.live "color" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "ink")
+    ui.live "x" fn (s:ui.Scope) -> ui.Value
+      (dataValue.sub (dataValue.div (dataValue.add (ui.lookup s "x1") (ui.lookup s "x2")) (dataValue.num 2.0)) (dataValue.div (ui.lookup s "width") (dataValue.num 2.0)))
+    ui.live "y" fn (s:ui.Scope) -> ui.Value
+      (dataValue.sub (dataValue.div (dataValue.add (ui.lookup s "y1") (ui.lookup s "y2")) (dataValue.num 2.0)) (dataValue.div (ui.lookup s "height") (dataValue.num 2.0)))
+    ui.live "rotation" fn (s:ui.Scope) -> ui.Value
+      (dataValue.div (dataValue.mul (dataValue.call_method (ui.lookup s "Math") "atan2" [(dataValue.sub (ui.lookup s "y2") (ui.lookup s "y1")), (dataValue.sub (ui.lookup s "x2") (ui.lookup s "x1"))]) (dataValue.num 180.0)) (dataValue.get (ui.lookup s "Math") "PI"))
 
-pub def bind_color_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "ink")
-
-pub def bind_x_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.div (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "x1") (ui_qml.env_get qmlContext scopeObject locals "x2")) (ui_js.num 2.0)) (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 2.0)))
-
-pub def bind_y_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.div (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "y1") (ui_qml.env_get qmlContext scopeObject locals "y2")) (ui_js.num 2.0)) (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 2.0)))
-
-pub def bind_rotation_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.div (ui_js.mul (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "atan2" [(ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "y2") (ui_qml.env_get qmlContext scopeObject locals "y1")), (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "x2") (ui_qml.env_get qmlContext scopeObject locals "x1"))]) (ui_js.num 180.0)) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Math") "PI"))
-
-pub def _q_comp_0 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_Rectangle_1 = ui_core.create "Rectangle" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_Rectangle_1
-  _ = ui_core.declare item_Rectangle_1 "x1" "real" (ui_js.num 0.0)
-  _ = ui_core.declare item_Rectangle_1 "y1" "real" (ui_js.num 0.0)
-  _ = ui_core.declare item_Rectangle_1 "x2" "real" (ui_js.num 0.0)
-  _ = ui_core.declare item_Rectangle_1 "y2" "real" (ui_js.num 0.0)
-  _ = ui_core.declare item_Rectangle_1 "ink" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_Rectangle_1 "len" "real" (ui_js.num 0.0)
-  ui_core.defer_bindings_begin
-  ui_core.bind item_Rectangle_1 "len" (fn () -> ui_js.Val = bind_len_1 qmlContext item_Rectangle_1)
-  ui_items.mark_explicit_w item_Rectangle_1
-  ui_core.bind item_Rectangle_1 "width" (fn () -> ui_js.Val = bind_width_2 qmlContext item_Rectangle_1)
-  ui_items.mark_explicit_h item_Rectangle_1
-  ui_core.set_value item_Rectangle_1 "height" (ui_js.num 1.1)
-  ui_core.set_value item_Rectangle_1 "radius" (ui_js.num 0.55)
-  ui_core.set_value item_Rectangle_1 "antialiasing" (ui_js.bool true)
-  ui_core.bind item_Rectangle_1 "color" (fn () -> ui_js.Val = bind_color_3 qmlContext item_Rectangle_1)
-  ui_core.bind item_Rectangle_1 "x" (fn () -> ui_js.Val = bind_x_4 qmlContext item_Rectangle_1)
-  ui_core.bind item_Rectangle_1 "y" (fn () -> ui_js.Val = bind_y_5 qmlContext item_Rectangle_1)
-  ui_core.bind item_Rectangle_1 "rotation" (fn () -> ui_js.Val = bind_rotation_6 qmlContext item_Rectangle_1)
-  ui_core.defer_bindings_end
-  item_Rectangle_1
-
-pub def bind_hot_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "area") "containsMouse")
-
-pub def bind_down_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "area") "pressed")
-
-pub def bind_anchors_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t0 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "parent")
-    _q_t0 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "verticalCenter")
+pub def b_anchors_verticalCenter context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t0 = dataValue.undefined
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "parent")
+    _q_t0 = (dataValue.get (dataValue.lookup context scopeObject locals "parent") "verticalCenter")
   else
-    _q_t0 = ui_js.Val.Undef
+    _q_t0 = dataValue.undefined
   _q_t0
 
-pub def bind_visible_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t3 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "wc") "showTips")
-  if ui_js.truthy _q_t3
-    _q_t3 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "b") "hot")
-  mut _q_t2 = _q_t3
-  if ui_js.truthy _q_t2
-    _q_t2 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "b") "tip") (ui_js.str ""))
-  _q_t2
+pub def buildChromeButtons__WinButton_WinButton buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view2
 
-pub def bind_text_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "b") "tip")
-
-pub def bind_anchors_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_radius_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 2.0))
-
-pub def bind_visible_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t6 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "b") "hot")
-  if not (ui_js.truthy _q_t6)
-    _q_t6 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "b") "down")
-  _q_t6
-
-pub def bind_color_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t7 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "b") "danger")
-    mut _q_t8 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "b") "down")
-      _q_t8 = (ui_js.str "#c03045")
-    else
-      _q_t8 = (ui_js.str "#da4453")
-    _q_t7 = _q_t8
-  else
-    _q_t7 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "wc") "fg")
-  _q_t7
-
-pub def bind_opacity_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t9 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "b") "danger")
-    _q_t9 = (ui_js.num 1.0)
-  else
-    mut _q_t10 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "b") "down")
-      _q_t10 = (ui_js.num 0.75)
-    else
-      _q_t10 = (ui_js.num 1.0)
-    _q_t9 = _q_t10
-  _q_t9
-
-pub def bind_ink_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t11 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "b") "hot")
-  if not (ui_js.truthy _q_t11)
-    _q_t11 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "b") "down")
-  mut _q_t12 = ui_js.Val.Undef
-  if ui_js.truthy _q_t11
-    mut _q_t13 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "b") "danger")
-      _q_t13 = (ui_js.str "white")
-    else
-      _q_t13 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "wc") "bg")
-    _q_t12 = _q_t13
-  else
-    _q_t12 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "wc") "fg")
-  _q_t12
-
-pub def bind_anchors_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_opacity_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t15 = (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "wc") "window"))
-  if not (ui_js.truthy _q_t15)
-    _q_t15 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "wc") "window") "active")
-  mut _q_t14 = _q_t15
-  if not (ui_js.truthy _q_t14)
-    _q_t14 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "b") "hot")
-  mut _q_t16 = ui_js.Val.Undef
-  if ui_js.truthy _q_t14
-    _q_t16 = (ui_js.num 1.0)
-  else
-    _q_t16 = (ui_js.num 0.55)
-  _q_t16
-
-pub def bind_layer_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "opacity") (ui_js.num 1.0))
-
-pub def bind_ink_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "icon") "ink")
-
-pub def bind_visible_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "b") "glyph") (ui_js.str "minimize"))
-
-pub def bind_ink_24 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "icon") "ink")
-
-pub def bind_visible_25 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "b") "glyph") (ui_js.str "minimize"))
-
-pub def bind_ink_26 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "icon") "ink")
-
-pub def bind_visible_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "b") "glyph") (ui_js.str "maximize"))
-
-pub def bind_ink_28 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "icon") "ink")
-
-pub def bind_visible_29 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "b") "glyph") (ui_js.str "maximize"))
-
-pub def bind_ink_30 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "icon") "ink")
-
-pub def bind_visible_31 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "b") "glyph") (ui_js.str "close"))
-
-pub def bind_ink_32 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "icon") "ink")
-
-pub def bind_visible_33 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "b") "glyph") (ui_js.str "close"))
-
-pub def bind_visible_34 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "b") "glyph") (ui_js.str "restore"))
-
-pub def bind_x_35 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.num 9.0) (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 2.0)))
-
-pub def bind_y_36 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.num 9.0) (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 2.0)))
-
-pub def bind_width_37 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_js.num 7.07) (ui_js.num 1.1))
-
-pub def bind_height_38 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "width")
-
-pub def bind_border_39 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "icon") "ink")
-
-pub def bind_anchors_40 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_anchors_41 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.neg (ui_js.num 3.0))
-
-pub def handle_clicked_42 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "b") "hit" [])
-  ui_js.Val.Undef
-
-pub def _q_comp_7 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_Item_2 = ui_core.create "Item" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_Item_2
-  ui_core.set_id qmlContext "b" item_Item_2
-  _ = ui_core.declare item_Item_2 "glyph" "string" (ui_js.str "")
-  _ = ui_core.declare item_Item_2 "danger" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_Item_2 "tip" "string" (ui_js.str "")
-  _ = ui_core.declare_readonly item_Item_2 "hot" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_Item_2 "down" "bool" (ui_js.bool false)
-  ui_core.declare_signal item_Item_2 "hit" []
-  item_Rectangle_3 = ui_core.child "Rectangle" qmlContext item_Item_2
-  item_Item_4 = ui_core.child "Item" qmlContext item_Item_2
-  ui_core.set_id qmlContext "icon" item_Item_4
-  _ = ui_core.declare_readonly item_Item_4 "ink" "color" (ui_js.color 0)
-  item_ChromeButtons__Stroke_5 = ui_core.child "ChromeButtons__Stroke" qmlContext item_Item_4
-  item_ChromeButtons__Stroke_6 = ui_core.child "ChromeButtons__Stroke" qmlContext item_Item_4
-  item_ChromeButtons__Stroke_7 = ui_core.child "ChromeButtons__Stroke" qmlContext item_Item_4
-  item_ChromeButtons__Stroke_8 = ui_core.child "ChromeButtons__Stroke" qmlContext item_Item_4
-  item_ChromeButtons__Stroke_9 = ui_core.child "ChromeButtons__Stroke" qmlContext item_Item_4
-  item_ChromeButtons__Stroke_10 = ui_core.child "ChromeButtons__Stroke" qmlContext item_Item_4
-  item_Rectangle_11 = ui_core.child "Rectangle" qmlContext item_Item_4
-  item_MouseArea_12 = ui_core.child "MouseArea" qmlContext item_Item_2
-  ui_core.set_id qmlContext "area" item_MouseArea_12
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_Item_2 "danger" (ui_js.bool false)
-  ui_core.bind item_Item_2 "hot" (fn () -> ui_js.Val = bind_hot_8 qmlContext item_Item_2)
-  ui_core.bind item_Item_2 "down" (fn () -> ui_js.Val = bind_down_9 qmlContext item_Item_2)
-  ui_items.mark_explicit_w item_Item_2
-  ui_core.set_value item_Item_2 "width" (ui_js.num 18.0)
-  ui_items.mark_explicit_h item_Item_2
-  ui_core.set_value item_Item_2 "height" (ui_js.num 18.0)
-  ui_core.bind_sub item_Item_2 "anchors" "verticalCenter" (fn () -> ui_js.Val = bind_anchors_10 qmlContext item_Item_2)
-  _q_t1 = ui_core.attached item_Item_2 "ToolTip"
-  ui_core.bind _q_t1 "visible" (fn () -> ui_js.Val = bind_visible_11 qmlContext item_Item_2)
-  _q_t4 = ui_core.attached item_Item_2 "ToolTip"
-  ui_core.set_value _q_t4 "delay" (ui_js.num 700.0)
-  _q_t5 = ui_core.attached item_Item_2 "ToolTip"
-  ui_core.bind _q_t5 "text" (fn () -> ui_js.Val = bind_text_12 qmlContext item_Item_2)
-  ui_core.bind_sub item_Rectangle_3 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_13 qmlContext item_Rectangle_3)
-  ui_core.bind item_Rectangle_3 "radius" (fn () -> ui_js.Val = bind_radius_14 qmlContext item_Rectangle_3)
-  ui_core.bind item_Rectangle_3 "visible" (fn () -> ui_js.Val = bind_visible_15 qmlContext item_Rectangle_3)
-  ui_core.bind item_Rectangle_3 "color" (fn () -> ui_js.Val = bind_color_16 qmlContext item_Rectangle_3)
-  ui_core.bind item_Rectangle_3 "opacity" (fn () -> ui_js.Val = bind_opacity_17 qmlContext item_Rectangle_3)
-  ui_core.bind item_Item_4 "ink" (fn () -> ui_js.Val = bind_ink_18 qmlContext item_Item_4)
-  ui_core.bind_sub item_Item_4 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_19 qmlContext item_Item_4)
-  ui_core.bind item_Item_4 "opacity" (fn () -> ui_js.Val = bind_opacity_20 qmlContext item_Item_4)
-  ui_core.bind_sub item_Item_4 "layer" "enabled" (fn () -> ui_js.Val = bind_layer_21 qmlContext item_Item_4)
-  ui_core.bind item_ChromeButtons__Stroke_5 "ink" (fn () -> ui_js.Val = bind_ink_22 qmlContext item_ChromeButtons__Stroke_5)
-  ui_core.bind item_ChromeButtons__Stroke_5 "visible" (fn () -> ui_js.Val = bind_visible_23 qmlContext item_ChromeButtons__Stroke_5)
-  ui_core.set_value item_ChromeButtons__Stroke_5 "x1" (ui_js.num 4.0)
-  ui_core.set_value item_ChromeButtons__Stroke_5 "y1" (ui_js.num 7.0)
-  ui_core.set_value item_ChromeButtons__Stroke_5 "x2" (ui_js.num 9.0)
-  ui_core.set_value item_ChromeButtons__Stroke_5 "y2" (ui_js.num 12.0)
-  ui_core.bind item_ChromeButtons__Stroke_6 "ink" (fn () -> ui_js.Val = bind_ink_24 qmlContext item_ChromeButtons__Stroke_6)
-  ui_core.bind item_ChromeButtons__Stroke_6 "visible" (fn () -> ui_js.Val = bind_visible_25 qmlContext item_ChromeButtons__Stroke_6)
-  ui_core.set_value item_ChromeButtons__Stroke_6 "x1" (ui_js.num 9.0)
-  ui_core.set_value item_ChromeButtons__Stroke_6 "y1" (ui_js.num 12.0)
-  ui_core.set_value item_ChromeButtons__Stroke_6 "x2" (ui_js.num 14.0)
-  ui_core.set_value item_ChromeButtons__Stroke_6 "y2" (ui_js.num 7.0)
-  ui_core.bind item_ChromeButtons__Stroke_7 "ink" (fn () -> ui_js.Val = bind_ink_26 qmlContext item_ChromeButtons__Stroke_7)
-  ui_core.bind item_ChromeButtons__Stroke_7 "visible" (fn () -> ui_js.Val = bind_visible_27 qmlContext item_ChromeButtons__Stroke_7)
-  ui_core.set_value item_ChromeButtons__Stroke_7 "x1" (ui_js.num 4.0)
-  ui_core.set_value item_ChromeButtons__Stroke_7 "y1" (ui_js.num 11.0)
-  ui_core.set_value item_ChromeButtons__Stroke_7 "x2" (ui_js.num 9.0)
-  ui_core.set_value item_ChromeButtons__Stroke_7 "y2" (ui_js.num 6.0)
-  ui_core.bind item_ChromeButtons__Stroke_8 "ink" (fn () -> ui_js.Val = bind_ink_28 qmlContext item_ChromeButtons__Stroke_8)
-  ui_core.bind item_ChromeButtons__Stroke_8 "visible" (fn () -> ui_js.Val = bind_visible_29 qmlContext item_ChromeButtons__Stroke_8)
-  ui_core.set_value item_ChromeButtons__Stroke_8 "x1" (ui_js.num 9.0)
-  ui_core.set_value item_ChromeButtons__Stroke_8 "y1" (ui_js.num 6.0)
-  ui_core.set_value item_ChromeButtons__Stroke_8 "x2" (ui_js.num 14.0)
-  ui_core.set_value item_ChromeButtons__Stroke_8 "y2" (ui_js.num 11.0)
-  ui_core.bind item_ChromeButtons__Stroke_9 "ink" (fn () -> ui_js.Val = bind_ink_30 qmlContext item_ChromeButtons__Stroke_9)
-  ui_core.bind item_ChromeButtons__Stroke_9 "visible" (fn () -> ui_js.Val = bind_visible_31 qmlContext item_ChromeButtons__Stroke_9)
-  ui_core.set_value item_ChromeButtons__Stroke_9 "x1" (ui_js.num 5.0)
-  ui_core.set_value item_ChromeButtons__Stroke_9 "y1" (ui_js.num 5.0)
-  ui_core.set_value item_ChromeButtons__Stroke_9 "x2" (ui_js.num 13.0)
-  ui_core.set_value item_ChromeButtons__Stroke_9 "y2" (ui_js.num 13.0)
-  ui_core.bind item_ChromeButtons__Stroke_10 "ink" (fn () -> ui_js.Val = bind_ink_32 qmlContext item_ChromeButtons__Stroke_10)
-  ui_core.bind item_ChromeButtons__Stroke_10 "visible" (fn () -> ui_js.Val = bind_visible_33 qmlContext item_ChromeButtons__Stroke_10)
-  ui_core.set_value item_ChromeButtons__Stroke_10 "x1" (ui_js.num 13.0)
-  ui_core.set_value item_ChromeButtons__Stroke_10 "y1" (ui_js.num 5.0)
-  ui_core.set_value item_ChromeButtons__Stroke_10 "x2" (ui_js.num 5.0)
-  ui_core.set_value item_ChromeButtons__Stroke_10 "y2" (ui_js.num 13.0)
-  ui_core.bind item_Rectangle_11 "visible" (fn () -> ui_js.Val = bind_visible_34 qmlContext item_Rectangle_11)
-  ui_core.bind item_Rectangle_11 "x" (fn () -> ui_js.Val = bind_x_35 qmlContext item_Rectangle_11)
-  ui_core.bind item_Rectangle_11 "y" (fn () -> ui_js.Val = bind_y_36 qmlContext item_Rectangle_11)
-  ui_items.mark_explicit_w item_Rectangle_11
-  ui_core.bind item_Rectangle_11 "width" (fn () -> ui_js.Val = bind_width_37 qmlContext item_Rectangle_11)
-  ui_items.mark_explicit_h item_Rectangle_11
-  ui_core.bind item_Rectangle_11 "height" (fn () -> ui_js.Val = bind_height_38 qmlContext item_Rectangle_11)
-  ui_core.set_value item_Rectangle_11 "rotation" (ui_js.num 45.0)
-  ui_core.set_value item_Rectangle_11 "antialiasing" (ui_js.bool true)
-  ui_core.set_value item_Rectangle_11 "color" (ui_js.str "transparent")
-  ui_core.set_sub item_Rectangle_11 "border" "width" (ui_js.num 1.1)
-  ui_core.bind_sub item_Rectangle_11 "border" "color" (fn () -> ui_js.Val = bind_border_39 qmlContext item_Rectangle_11)
-  ui_core.bind_sub item_MouseArea_12 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_40 qmlContext item_MouseArea_12)
-  ui_core.bind_sub item_MouseArea_12 "anchors" "margins" (fn () -> ui_js.Val = bind_anchors_41 qmlContext item_MouseArea_12)
-  ui_core.set_value item_MouseArea_12 "hoverEnabled" (ui_js.bool true)
-  ui_core.on item_MouseArea_12 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_42 qmlContext item_MouseArea_12 arguments)
-  ui_core.defer_bindings_end
-  item_Item_2
-
-pub def bind_fg_43 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "palette") "windowText")
-
-pub def bind_bg_44 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "palette") "window")
-
-pub def bind_maximized_45 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t17 = (ui_qml.env_get qmlContext scopeObject locals "window")
-  if ui_js.truthy _q_t17
-    mut _q_t18 = (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "window") "visibility") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Window") "Maximized"))
-    if not (ui_js.truthy _q_t18)
-      _q_t18 = (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "window") "visibility") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Window") "FullScreen"))
-    _q_t17 = _q_t18
-  _q_t17
-
-pub def bind_tip_46 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Minimize")])
-
-pub def handle_hit_47 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "wc") "window") "showMinimized" [])
-  ui_js.Val.Undef
-
-pub def bind_glyph_48 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t19 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "wc") "maximized")
-    _q_t19 = (ui_js.str "restore")
-  else
-    _q_t19 = (ui_js.str "maximize")
-  _q_t19
-
-pub def bind_tip_49 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t20 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "wc") "maximized")
-    _q_t20 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Restore")])
-  else
-    _q_t20 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Maximize")])
-  _q_t20
-
-pub def handle_hit_50 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t21 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "wc") "maximized")
-    _q_t21 = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "wc") "window") "showNormal" [])
-  else
-    _q_t21 = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "wc") "window") "showMaximized" [])
-  _ = _q_t21
-  ui_js.Val.Undef
-
-pub def bind_tip_51 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Close")])
-
-pub def handle_hit_52 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "wc") "window") "close" [])
-  ui_js.Val.Undef
+def view2 -> ui.Entry
+  ui.Widget "Item"
+    ui.id "b"
+    ui.property "glyph" "string" (dataValue.str "")
+    ui.property "danger" "bool" (dataValue.bool false)
+    ui.property "tip" "string" (dataValue.str "")
+    ui.readonly "hot" "bool" (dataValue.bool false)
+    ui.readonly "down" "bool" (dataValue.bool false)
+    ui.signal "hit" []
+    ui.flag "danger" false
+    ui.live "hot" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "area") "containsMouse")
+    ui.live "down" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "area") "pressed")
+    ui.explicit "width"
+    ui.num "width" 18.0
+    ui.explicit "height"
+    ui.num "height" 18.0
+    ui.bind "verticalCenter" b_anchors_verticalCenter "anchors"
+    ui.Attached "ToolTip"
+      ui.live "visible" fn (s:ui.Scope) -> ui.Value
+        mut _q_t3 = (dataValue.get (ui.lookup s "wc") "showTips")
+        if dataValue.truthy _q_t3
+          _q_t3 = (dataValue.get (ui.lookup s "b") "hot")
+        mut _q_t2 = _q_t3
+        if dataValue.truthy _q_t2
+          _q_t2 = (dataValue.sne (dataValue.get (ui.lookup s "b") "tip") (dataValue.str ""))
+        _q_t2
+    ui.Attached "ToolTip"
+      ui.num "delay" 700.0
+    ui.Attached "ToolTip"
+      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "b") "tip")
+    ui.Widget "Rectangle"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.div (ui.lookup s "width") (dataValue.num 2.0))
+      ui.live "visible" fn (s:ui.Scope) -> ui.Value
+        mut _q_t6 = (dataValue.get (ui.lookup s "b") "hot")
+        if not (dataValue.truthy _q_t6)
+          _q_t6 = (dataValue.get (ui.lookup s "b") "down")
+        _q_t6
+      ui.live "color" fn (s:ui.Scope) -> ui.Value
+        mut _q_t7 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "b") "danger")
+          mut _q_t8 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (ui.lookup s "b") "down")
+            _q_t8 = (dataValue.str "#c03045")
+          else
+            _q_t8 = (dataValue.str "#da4453")
+          _q_t7 = _q_t8
+        else
+          _q_t7 = (dataValue.get (ui.lookup s "wc") "fg")
+        _q_t7
+      ui.live "opacity" fn (s:ui.Scope) -> ui.Value
+        mut _q_t9 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "b") "danger")
+          _q_t9 = (dataValue.num 1.0)
+        else
+          mut _q_t10 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (ui.lookup s "b") "down")
+            _q_t10 = (dataValue.num 0.75)
+          else
+            _q_t10 = (dataValue.num 1.0)
+          _q_t9 = _q_t10
+        _q_t9
+    ui.Widget "Item"
+      ui.id "icon"
+      ui.readonly "ink" "color" (dataValue.color 0)
+      ui.live "ink" fn (s:ui.Scope) -> ui.Value
+        mut _q_t11 = (dataValue.get (ui.lookup s "b") "hot")
+        if not (dataValue.truthy _q_t11)
+          _q_t11 = (dataValue.get (ui.lookup s "b") "down")
+        mut _q_t12 = dataValue.undefined
+        if dataValue.truthy _q_t11
+          mut _q_t13 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (ui.lookup s "b") "danger")
+            _q_t13 = (dataValue.str "white")
+          else
+            _q_t13 = (dataValue.get (ui.lookup s "wc") "bg")
+          _q_t12 = _q_t13
+        else
+          _q_t12 = (dataValue.get (ui.lookup s "wc") "fg")
+        _q_t12
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.live "opacity" fn (s:ui.Scope) -> ui.Value
+        mut _q_t15 = (dataValue.lnot (dataValue.get (ui.lookup s "wc") "window"))
+        if not (dataValue.truthy _q_t15)
+          _q_t15 = (dataValue.get (dataValue.get (ui.lookup s "wc") "window") "active")
+        mut _q_t14 = _q_t15
+        if not (dataValue.truthy _q_t14)
+          _q_t14 = (dataValue.get (ui.lookup s "b") "hot")
+        mut _q_t16 = dataValue.undefined
+        if dataValue.truthy _q_t14
+          _q_t16 = (dataValue.num 1.0)
+        else
+          _q_t16 = (dataValue.num 0.55)
+        _q_t16
+      ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.lt (ui.lookup s "opacity") (dataValue.num 1.0)) "layer"
+      ui.Widget "ChromeButtons__Stroke"
+        ui.live "ink" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "icon") "ink")
+        ui.live "visible" fn (s:ui.Scope) -> ui.Value
+          (dataValue.seq (dataValue.get (ui.lookup s "b") "glyph") (dataValue.str "minimize"))
+        ui.num "x1" 4.0
+        ui.num "y1" 7.0
+        ui.num "x2" 9.0
+        ui.num "y2" 12.0
+      ui.Widget "ChromeButtons__Stroke"
+        ui.live "ink" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "icon") "ink")
+        ui.live "visible" fn (s:ui.Scope) -> ui.Value
+          (dataValue.seq (dataValue.get (ui.lookup s "b") "glyph") (dataValue.str "minimize"))
+        ui.num "x1" 9.0
+        ui.num "y1" 12.0
+        ui.num "x2" 14.0
+        ui.num "y2" 7.0
+      ui.Widget "ChromeButtons__Stroke"
+        ui.live "ink" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "icon") "ink")
+        ui.live "visible" fn (s:ui.Scope) -> ui.Value
+          (dataValue.seq (dataValue.get (ui.lookup s "b") "glyph") (dataValue.str "maximize"))
+        ui.num "x1" 4.0
+        ui.num "y1" 11.0
+        ui.num "x2" 9.0
+        ui.num "y2" 6.0
+      ui.Widget "ChromeButtons__Stroke"
+        ui.live "ink" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "icon") "ink")
+        ui.live "visible" fn (s:ui.Scope) -> ui.Value
+          (dataValue.seq (dataValue.get (ui.lookup s "b") "glyph") (dataValue.str "maximize"))
+        ui.num "x1" 9.0
+        ui.num "y1" 6.0
+        ui.num "x2" 14.0
+        ui.num "y2" 11.0
+      ui.Widget "ChromeButtons__Stroke"
+        ui.live "ink" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "icon") "ink")
+        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (dataValue.get (ui.lookup s "b") "glyph") (dataValue.str "close"))
+        ui.num "x1" 5.0
+        ui.num "y1" 5.0
+        ui.num "x2" 13.0
+        ui.num "y2" 13.0
+      ui.Widget "ChromeButtons__Stroke"
+        ui.live "ink" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "icon") "ink")
+        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (dataValue.get (ui.lookup s "b") "glyph") (dataValue.str "close"))
+        ui.num "x1" 13.0
+        ui.num "y1" 5.0
+        ui.num "x2" 5.0
+        ui.num "y2" 13.0
+      ui.Widget "Rectangle"
+        ui.live "visible" fn (s:ui.Scope) -> ui.Value
+          (dataValue.seq (dataValue.get (ui.lookup s "b") "glyph") (dataValue.str "restore"))
+        ui.live "x" fn (s:ui.Scope) -> ui.Value
+          (dataValue.sub (dataValue.num 9.0) (dataValue.div (ui.lookup s "width") (dataValue.num 2.0)))
+        ui.live "y" fn (s:ui.Scope) -> ui.Value
+          (dataValue.sub (dataValue.num 9.0) (dataValue.div (ui.lookup s "height") (dataValue.num 2.0)))
+        ui.explicit "width"
+        ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.add (dataValue.num 7.07) (dataValue.num 1.1))
+        ui.explicit "height"
+        ui.live "height" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "width")
+        ui.num "rotation" 45.0
+        ui.flag "antialiasing" true
+        ui.text "color" "transparent"
+        ui.value "width" (dataValue.num 1.1) "border"
+        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "icon") "ink") "border"
+    ui.Widget "MouseArea"
+      ui.id "area"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.live "margins" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 3.0)) "anchors"
+      ui.flag "hoverEnabled" true
+      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "b") "hit" []))
 
 pub def build_ChromeButtons buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_ChromeButtons_0 = ui_core.begin_root "ChromeButtons" "Row" buildRequest
-  ui_core.set_ctx_root qmlContext item_ChromeButtons_0
-  ui_core.set_id qmlContext "wc" item_ChromeButtons_0
-  ui_core.set_extra qmlContext "Stroke" (ui_core.component "ChromeButtons__Stroke" qmlContext _q_comp_0)
-  ui_core.set_extra qmlContext "WinButton" (ui_core.component "ChromeButtons__WinButton" qmlContext _q_comp_7)
-  _ = ui_core.declare_required item_ChromeButtons_0 "window" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_ChromeButtons_0 "fg" "color" (ui_js.color 0)
-  _ = ui_core.declare item_ChromeButtons_0 "bg" "color" (ui_js.color 0)
-  _ = ui_core.declare item_ChromeButtons_0 "showTips" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_ChromeButtons_0 "maximized" "bool" (ui_js.bool false)
-  item_ChromeButtons__WinButton_13 = ui_core.child "ChromeButtons__WinButton" qmlContext item_ChromeButtons_0
-  item_ChromeButtons__WinButton_14 = ui_core.child "ChromeButtons__WinButton" qmlContext item_ChromeButtons_0
-  item_ChromeButtons__WinButton_15 = ui_core.child "ChromeButtons__WinButton" qmlContext item_ChromeButtons_0
-  ui_core.defer_bindings_begin
-  ui_core.bind item_ChromeButtons_0 "fg" (fn () -> ui_js.Val = bind_fg_43 qmlContext item_ChromeButtons_0)
-  ui_core.bind item_ChromeButtons_0 "bg" (fn () -> ui_js.Val = bind_bg_44 qmlContext item_ChromeButtons_0)
-  ui_core.set_value item_ChromeButtons_0 "showTips" (ui_js.bool true)
-  ui_core.bind item_ChromeButtons_0 "maximized" (fn () -> ui_js.Val = bind_maximized_45 qmlContext item_ChromeButtons_0)
-  ui_core.set_value item_ChromeButtons_0 "spacing" (ui_js.num 6.0)
-  ui_core.set_value item_ChromeButtons_0 "rightPadding" (ui_js.num 6.0)
-  ui_core.set_value item_ChromeButtons__WinButton_13 "glyph" (ui_js.str "minimize")
-  ui_core.bind item_ChromeButtons__WinButton_13 "tip" (fn () -> ui_js.Val = bind_tip_46 qmlContext item_ChromeButtons__WinButton_13)
-  ui_core.on item_ChromeButtons__WinButton_13 "hit" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_hit_47 qmlContext item_ChromeButtons__WinButton_13 arguments)
-  ui_core.bind item_ChromeButtons__WinButton_14 "glyph" (fn () -> ui_js.Val = bind_glyph_48 qmlContext item_ChromeButtons__WinButton_14)
-  ui_core.bind item_ChromeButtons__WinButton_14 "tip" (fn () -> ui_js.Val = bind_tip_49 qmlContext item_ChromeButtons__WinButton_14)
-  ui_core.on item_ChromeButtons__WinButton_14 "hit" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_hit_50 qmlContext item_ChromeButtons__WinButton_14 arguments)
-  ui_core.set_value item_ChromeButtons__WinButton_15 "glyph" (ui_js.str "close")
-  ui_core.set_value item_ChromeButtons__WinButton_15 "danger" (ui_js.bool true)
-  ui_core.bind item_ChromeButtons__WinButton_15 "tip" (fn () -> ui_js.Val = bind_tip_51 qmlContext item_ChromeButtons__WinButton_15)
-  ui_core.on item_ChromeButtons__WinButton_15 "hit" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_hit_52 qmlContext item_ChromeButtons__WinButton_15 arguments)
-  ui_core.defer_bindings_end
-  item_ChromeButtons_0
+  ui.mount "ChromeButtons" buildRequest view3
+
+def view3 -> ui.Entry
+  ui.Widget "Row"
+    ui.id "wc"
+    ui.component "Stroke" "ChromeButtons__Stroke" buildChromeButtons__Stroke_Stroke
+    ui.component "WinButton" "ChromeButtons__WinButton" buildChromeButtons__WinButton_WinButton
+    ui.required "window" "var" (dataValue.undefined)
+    ui.property "fg" "color" (dataValue.color 0)
+    ui.property "bg" "color" (dataValue.color 0)
+    ui.property "showTips" "bool" (dataValue.bool false)
+    ui.readonly "maximized" "bool" (dataValue.bool false)
+    ui.live "fg" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "palette") "windowText")
+    ui.live "bg" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "palette") "window")
+    ui.flag "showTips" true
+    ui.live "maximized" fn (s:ui.Scope) -> ui.Value
+      mut _q_t17 = (ui.lookup s "window")
+      if dataValue.truthy _q_t17
+        mut _q_t18 = (dataValue.seq (dataValue.get (ui.lookup s "window") "visibility") (dataValue.get (ui.lookup s "Window") "Maximized"))
+        if not (dataValue.truthy _q_t18)
+          _q_t18 = (dataValue.seq (dataValue.get (ui.lookup s "window") "visibility") (dataValue.get (ui.lookup s "Window") "FullScreen"))
+        _q_t17 = _q_t18
+      _q_t17
+    ui.num "spacing" 6.0
+    ui.num "rightPadding" 6.0
+    ui.Widget "ChromeButtons__WinButton"
+      ui.text "glyph" "minimize"
+      ui.bind "tip" fn (context:i64, scopeObject:i64) -> ui.Value
+        locals = dataValue.rootScope
+        (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Minimize")])
+      ui.action "hit" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "wc") "window") "showMinimized" []))
+    ui.Widget "ChromeButtons__WinButton"
+      ui.live "glyph" fn (s:ui.Scope) -> ui.Value
+        mut _q_t19 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "wc") "maximized")
+          _q_t19 = (dataValue.str "restore")
+        else
+          _q_t19 = (dataValue.str "maximize")
+        _q_t19
+      ui.bind "tip" fn (context:i64, scopeObject:i64) -> ui.Value
+        locals = dataValue.rootScope
+        mut _q_t20 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "wc") "maximized")
+          _q_t20 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Restore")])
+        else
+          _q_t20 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Maximize")])
+        _q_t20
+      ui.on "hit" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        mut _q_t21 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "wc") "maximized")
+          _q_t21 = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "wc") "window") "showNormal" [])
+        else
+          _q_t21 = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "wc") "window") "showMaximized" [])
+        _ = _q_t21
+        dataValue.undefined
+    ui.Widget "ChromeButtons__WinButton"
+      ui.text "glyph" "close"
+      ui.flag "danger" true
+      ui.bind "tip" fn (context:i64, scopeObject:i64) -> ui.Value
+        locals = dataValue.rootScope
+        (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Close")])
+      ui.action "hit" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "wc") "window") "close" []))
 
 pub def register -> ()
   ui_items.init
-  ui_core.register_component "ChromeButtons__Stroke" "Rectangle" _q_comp_0
-  ui_core.register_component "ChromeButtons__WinButton" "Item" _q_comp_7
+  ui_core.register_component "ChromeButtons__Stroke" "Rectangle" buildChromeButtons__Stroke_Stroke
+  ui_core.register_component "ChromeButtons__WinButton" "Item" buildChromeButtons__WinButton_WinButton
   ui_core.register_component "ChromeButtons" "Row" build_ChromeButtons

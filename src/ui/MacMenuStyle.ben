@@ -1,386 +1,302 @@
 ## Generated from ui/MacMenuStyle.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def _q_fn_1 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.obj_put locals "x" (ui_js.arg arguments 0)
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "x") "trim" [])
-
-pub def _q_fn_2 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.obj_put locals "x" (ui_js.arg arguments 0)
-  (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "x") (ui_js.str ""))
-
-pub def _q_fn_3 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.obj_put locals "a" (ui_js.arg arguments 0)
-  ui_js.obj_put locals "b" (ui_js.arg arguments 1)
-  (ui_js.sub (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "order") "indexOf" [(ui_qml.env_get qmlContext scopeObject locals "a")]) (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "order") "indexOf" [(ui_qml.env_get qmlContext scopeObject locals "b")]))
-
-pub def handle_pcShortcut_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "s" (ui_js.arg arguments 0)
-  mut _q_t0 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "s")
-    _q_t0 = (ui_qml.env_call qmlContext scopeObject locals "String" [(ui_qml.env_get qmlContext scopeObject locals "s")])
+pub def pcShortcut context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "s" (dataValue.arg arguments 0)
+  mut _q_t0 = dataValue.undefined
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "s")
+    _q_t0 = (dataValue.invoke context scopeObject locals "String" [(dataValue.lookup context scopeObject locals "s")])
   else
-    _q_t0 = (ui_js.str "")
-  _ = (ui_qml.env_set qmlContext scopeObject locals "s" _q_t0)
-  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "s"))
-    return (ui_js.str "")
-  ui_js.obj_put locals "parts" (ui_js.call_method (ui_js.call_method (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "s") "split" [(ui_js.str "+")]) "map" [(ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_1 qmlContext scopeObject locals invocation.args))]) "filter" [(ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_2 qmlContext scopeObject locals invocation.args))])
-  if ui_js.truthy (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "s") "endsWith" [(ui_js.str "++")])
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "parts") "push" [(ui_js.str "+")])
-  _q_t1 = ui_js.new_obj
-  ui_js.obj_put _q_t1 "ctrl" (ui_js.str "Ctrl")
-  ui_js.obj_put _q_t1 "control" (ui_js.str "Ctrl")
-  ui_js.obj_put _q_t1 "alt" (ui_js.str "Alt")
-  ui_js.obj_put _q_t1 "option" (ui_js.str "Alt")
-  ui_js.obj_put _q_t1 "shift" (ui_js.str "Shift")
-  ui_js.obj_put _q_t1 "super" (ui_js.str "Super")
-  ui_js.obj_put _q_t1 "meta" (ui_js.str "Super")
-  ui_js.obj_put _q_t1 "cmd" (ui_js.str "Super")
-  ui_js.obj_put _q_t1 "win" (ui_js.str "Super")
-  ui_js.obj_put _q_t1 "logo" (ui_js.str "Super")
-  ui_js.obj_put _q_t1 "mod" (ui_js.str "Super")
-  ui_js.obj_put locals "mods" (ui_js.Val.Obj _q_t1)
-  ui_js.obj_put locals "order" (ui_js.arr [(ui_js.str "Ctrl"), (ui_js.str "Alt"), (ui_js.str "Shift"), (ui_js.str "Super")])
-  _q_t2 = ui_js.new_obj
-  ui_js.obj_put _q_t2 "return" (ui_js.str "Enter")
-  ui_js.obj_put _q_t2 "enter" (ui_js.str "Enter")
-  ui_js.obj_put _q_t2 "backspace" (ui_js.str "Backspace")
-  ui_js.obj_put _q_t2 "delete" (ui_js.str "Del")
-  ui_js.obj_put _q_t2 "del" (ui_js.str "Del")
-  ui_js.obj_put _q_t2 "escape" (ui_js.str "Esc")
-  ui_js.obj_put _q_t2 "esc" (ui_js.str "Esc")
-  ui_js.obj_put _q_t2 "tab" (ui_js.str "Tab")
-  ui_js.obj_put _q_t2 "left" (ui_js.str "←")
-  ui_js.obj_put _q_t2 "right" (ui_js.str "→")
-  ui_js.obj_put _q_t2 "up" (ui_js.str "↑")
-  ui_js.obj_put _q_t2 "down" (ui_js.str "↓")
-  ui_js.obj_put _q_t2 "pgup" (ui_js.str "PgUp")
-  ui_js.obj_put _q_t2 "pageup" (ui_js.str "PgUp")
-  ui_js.obj_put _q_t2 "pgdown" (ui_js.str "PgDn")
-  ui_js.obj_put _q_t2 "pagedown" (ui_js.str "PgDn")
-  ui_js.obj_put _q_t2 "page_up" (ui_js.str "PgUp")
-  ui_js.obj_put _q_t2 "page_down" (ui_js.str "PgDn")
-  ui_js.obj_put _q_t2 "home" (ui_js.str "Home")
-  ui_js.obj_put _q_t2 "end" (ui_js.str "End")
-  ui_js.obj_put _q_t2 "space" (ui_js.str "Space")
-  ui_js.obj_put _q_t2 "print" (ui_js.str "PrtSc")
-  ui_js.obj_put _q_t2 "ins" (ui_js.str "Ins")
-  ui_js.obj_put _q_t2 "insert" (ui_js.str "Ins")
-  ui_js.obj_put locals "keys" (ui_js.Val.Obj _q_t2)
-  ui_js.obj_put locals "m" (ui_js.arr [])
-  ui_js.obj_put locals "k" (ui_js.arr [])
-  for _q_t3 in ui_js.for_of_values (ui_qml.env_get qmlContext scopeObject locals "parts")
-    ui_js.obj_put locals "p" _q_t3
-    ui_js.obj_put locals "l" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "p") "toLowerCase" [])
-    if ui_js.truthy (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "mods") (ui_qml.env_get qmlContext scopeObject locals "l"))
-      _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "m") "push" [(ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "mods") (ui_qml.env_get qmlContext scopeObject locals "l"))])
+    _q_t0 = (dataValue.str "")
+  _ = (dataValue.assign context scopeObject locals "s" _q_t0)
+  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "s"))
+    return (dataValue.str "")
+  onResult1 = fn (inputs1:dataValue.Call) -> dataValue.Value
+    callbackScope1 = dataValue.childScope locals
+    dataValue.obj_put callbackScope1 "x" (dataValue.arg inputs1.args 0)
+    (dataValue.call_method (dataValue.lookup context scopeObject callbackScope1 "x") "trim" [])
+  onResult2 = fn (inputs2:dataValue.Call) -> dataValue.Value
+    callbackScope2 = dataValue.childScope locals
+    dataValue.obj_put callbackScope2 "x" (dataValue.arg inputs2.args 0)
+    (dataValue.sne (dataValue.lookup context scopeObject callbackScope2 "x") (dataValue.str ""))
+  dataValue.obj_put locals "parts" (dataValue.call_method (dataValue.call_method (dataValue.call_method (dataValue.lookup context scopeObject locals "s") "split" [(dataValue.str "+")]) "map" [(dataValue.fun "" onResult1)]) "filter" [(dataValue.fun "" onResult2)])
+  if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "s") "endsWith" [(dataValue.str "++")])
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "parts") "push" [(dataValue.str "+")])
+  _q_t1 = dataValue.new_obj
+  dataValue.obj_put _q_t1 "ctrl" (dataValue.str "Ctrl")
+  dataValue.obj_put _q_t1 "control" (dataValue.str "Ctrl")
+  dataValue.obj_put _q_t1 "alt" (dataValue.str "Alt")
+  dataValue.obj_put _q_t1 "option" (dataValue.str "Alt")
+  dataValue.obj_put _q_t1 "shift" (dataValue.str "Shift")
+  dataValue.obj_put _q_t1 "super" (dataValue.str "Super")
+  dataValue.obj_put _q_t1 "meta" (dataValue.str "Super")
+  dataValue.obj_put _q_t1 "cmd" (dataValue.str "Super")
+  dataValue.obj_put _q_t1 "win" (dataValue.str "Super")
+  dataValue.obj_put _q_t1 "logo" (dataValue.str "Super")
+  dataValue.obj_put _q_t1 "mod" (dataValue.str "Super")
+  dataValue.obj_put locals "mods" (dataValue.object _q_t1)
+  dataValue.obj_put locals "order" (dataValue.arr [(dataValue.str "Ctrl"), (dataValue.str "Alt"), (dataValue.str "Shift"), (dataValue.str "Super")])
+  _q_t2 = dataValue.new_obj
+  dataValue.obj_put _q_t2 "return" (dataValue.str "Enter")
+  dataValue.obj_put _q_t2 "enter" (dataValue.str "Enter")
+  dataValue.obj_put _q_t2 "backspace" (dataValue.str "Backspace")
+  dataValue.obj_put _q_t2 "delete" (dataValue.str "Del")
+  dataValue.obj_put _q_t2 "del" (dataValue.str "Del")
+  dataValue.obj_put _q_t2 "escape" (dataValue.str "Esc")
+  dataValue.obj_put _q_t2 "esc" (dataValue.str "Esc")
+  dataValue.obj_put _q_t2 "tab" (dataValue.str "Tab")
+  dataValue.obj_put _q_t2 "left" (dataValue.str "←")
+  dataValue.obj_put _q_t2 "right" (dataValue.str "→")
+  dataValue.obj_put _q_t2 "up" (dataValue.str "↑")
+  dataValue.obj_put _q_t2 "down" (dataValue.str "↓")
+  dataValue.obj_put _q_t2 "pgup" (dataValue.str "PgUp")
+  dataValue.obj_put _q_t2 "pageup" (dataValue.str "PgUp")
+  dataValue.obj_put _q_t2 "pgdown" (dataValue.str "PgDn")
+  dataValue.obj_put _q_t2 "pagedown" (dataValue.str "PgDn")
+  dataValue.obj_put _q_t2 "page_up" (dataValue.str "PgUp")
+  dataValue.obj_put _q_t2 "page_down" (dataValue.str "PgDn")
+  dataValue.obj_put _q_t2 "home" (dataValue.str "Home")
+  dataValue.obj_put _q_t2 "end" (dataValue.str "End")
+  dataValue.obj_put _q_t2 "space" (dataValue.str "Space")
+  dataValue.obj_put _q_t2 "print" (dataValue.str "PrtSc")
+  dataValue.obj_put _q_t2 "ins" (dataValue.str "Ins")
+  dataValue.obj_put _q_t2 "insert" (dataValue.str "Ins")
+  dataValue.obj_put locals "keys" (dataValue.object _q_t2)
+  dataValue.obj_put locals "m" (dataValue.arr [])
+  dataValue.obj_put locals "k" (dataValue.arr [])
+  for _q_t3 in dataValue.for_of_values (dataValue.lookup context scopeObject locals "parts")
+    dataValue.obj_put locals "p" _q_t3
+    dataValue.obj_put locals "l" (dataValue.call_method (dataValue.lookup context scopeObject locals "p") "toLowerCase" [])
+    if dataValue.truthy (dataValue.get_idx (dataValue.lookup context scopeObject locals "mods") (dataValue.lookup context scopeObject locals "l"))
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "m") "push" [(dataValue.get_idx (dataValue.lookup context scopeObject locals "mods") (dataValue.lookup context scopeObject locals "l"))])
     else
-      mut _q_t4 = (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "keys") (ui_qml.env_get qmlContext scopeObject locals "l"))
-      if not (ui_js.truthy _q_t4)
-        mut _q_t5 = ui_js.Val.Undef
-        if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "p") "length") (ui_js.num 1.0))
-          _q_t5 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "p") "toUpperCase" [])
+      mut _q_t4 = (dataValue.get_idx (dataValue.lookup context scopeObject locals "keys") (dataValue.lookup context scopeObject locals "l"))
+      if not (dataValue.truthy _q_t4)
+        mut _q_t5 = dataValue.undefined
+        if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "p") "length") (dataValue.num 1.0))
+          _q_t5 = (dataValue.call_method (dataValue.lookup context scopeObject locals "p") "toUpperCase" [])
         else
-          _q_t5 = (ui_qml.env_get qmlContext scopeObject locals "p")
+          _q_t5 = (dataValue.lookup context scopeObject locals "p")
         _q_t4 = _q_t5
-      _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "k") "push" [_q_t4])
-  mut _q_t6: Array[ui_js.Val] = []
-  ui_js.spread_into _q_t6 (ui_js.construct (ui_qml.env_get qmlContext scopeObject locals "Set") [(ui_qml.env_get qmlContext scopeObject locals "m")])
-  _ = (ui_qml.env_set qmlContext scopeObject locals "m" (ui_js.call_method (ui_js.arr _q_t6) "sort" [(ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_3 qmlContext scopeObject locals invocation.args))]))
-  return (ui_js.call_method (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "m") "concat" [(ui_qml.env_get qmlContext scopeObject locals "k")]) "join" [(ui_js.str "+")])
-  ui_js.Val.Undef
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "k") "push" [_q_t4])
+  mut _q_t6: Array[dataValue.Value] = []
+  dataValue.spread_into _q_t6 (dataValue.construct (dataValue.lookup context scopeObject locals "Set") [(dataValue.lookup context scopeObject locals "m")])
+  onResult3 = fn (inputs3:dataValue.Call) -> dataValue.Value
+    callbackScope3 = dataValue.childScope locals
+    dataValue.obj_put callbackScope3 "a" (dataValue.arg inputs3.args 0)
+    dataValue.obj_put callbackScope3 "b" (dataValue.arg inputs3.args 1)
+    (dataValue.sub (dataValue.call_method (dataValue.lookup context scopeObject callbackScope3 "order") "indexOf" [(dataValue.lookup context scopeObject callbackScope3 "a")]) (dataValue.call_method (dataValue.lookup context scopeObject callbackScope3 "order") "indexOf" [(dataValue.lookup context scopeObject callbackScope3 "b")]))
+  _ = (dataValue.assign context scopeObject locals "m" (dataValue.call_method (dataValue.arr _q_t6) "sort" [(dataValue.fun "" onResult3)]))
+  return (dataValue.call_method (dataValue.call_method (dataValue.lookup context scopeObject locals "m") "concat" [(dataValue.lookup context scopeObject locals "k")]) "join" [(dataValue.str "+")])
+  dataValue.undefined
 
-pub def bind_dark_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "window") "hslLightness") (ui_js.num 0.5))
-
-pub def bind_appAccent_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "highlight")
-
-pub def bind_accent_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t7 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "dark")
-    _q_t7 = (ui_js.str "#0a84ff")
-  else
-    _q_t7 = (ui_js.str "#007aff")
-  _q_t7
-
-pub def _q_fn_8 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  for _q_t8 in ui_js.for_of_values (ui_js.arr [(ui_qml.env_get qmlContext scopeObject locals "sfPro"), (ui_qml.env_get qmlContext scopeObject locals "sfProText"), (ui_qml.env_get qmlContext scopeObject locals "inter"), (ui_qml.env_get qmlContext scopeObject locals "interVariable")])
-    ui_js.obj_put locals "f" _q_t8
-    if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "f") "family") (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "f") "font") "family"))
-      return (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "f") "family")
-  return (ui_js.str "Noto Sans")
-  ui_js.Val.Undef
-
-pub def bind_family_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (_q_fn_8 qmlContext scopeObject locals [])
-
-pub def bind_fontSize_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t9 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "family") "indexOf" [(ui_js.str "Inter")]) (ui_js.num 0.0))
-    _q_t9 = (ui_js.num 0.962)
-  else
-    _q_t9 = (ui_js.num 1.0)
-  (ui_js.div (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.mul (ui_js.mul (ui_js.mul (ui_js.num 13.0) (ui_qml.env_get qmlContext scopeObject locals "pt")) _q_t9) (ui_js.num 10.0))]) (ui_js.num 10.0))
-
-pub def bind_letterSpacing_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.neg (ui_js.num 0.09))
-
-pub def bind_fg_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t10 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "dark")
-    _q_t10 = (ui_js.str "#f5f5f7")
-  else
-    _q_t10 = (ui_js.str "#1d1d1f")
-  _q_t10
-
-pub def bind_fgSecondary_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t11 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "dark")
-    _q_t11 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 0.55)])
-  else
-    _q_t11 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 0.0), (ui_js.num 0.0), (ui_js.num 0.0), (ui_js.num 0.5)])
-  _q_t11
-
-pub def bind_fgDisabled_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t12 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "dark")
-    _q_t12 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 0.28)])
-  else
-    _q_t12 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 0.0), (ui_js.num 0.0), (ui_js.num 0.0), (ui_js.num 0.26)])
-  _q_t12
-
-pub def bind_accentDim_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t13 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "dark")
-    _q_t13 = (ui_js.num 0.35)
-  else
-    _q_t13 = (ui_js.num 0.25)
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "accent") "r"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "accent") "g"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "accent") "b"), _q_t13])
-
-pub def bind_separator_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t14 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "dark")
-    _q_t14 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 0.13)])
-  else
-    _q_t14 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 0.0), (ui_js.num 0.0), (ui_js.num 0.0), (ui_js.num 0.11)])
-  _q_t14
-
-pub def bind_glassTint_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t15 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "dark")
-    _q_t15 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 0.15), (ui_js.num 0.155), (ui_js.num 0.17), (ui_js.num 0.74)])
-  else
-    _q_t15 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 0.975), (ui_js.num 0.975), (ui_js.num 0.98), (ui_js.num 0.74)])
-  _q_t15
-
-pub def bind_glassSolid_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t16 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "dark")
-    _q_t16 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 0.17), (ui_js.num 0.175), (ui_js.num 0.19), (ui_js.num 0.985)])
-  else
-    _q_t16 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 0.975), (ui_js.num 0.975), (ui_js.num 0.98), (ui_js.num 0.985)])
-  _q_t16
-
-pub def bind_glassRim_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t17 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "dark")
-    _q_t17 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 0.05)])
-  else
-    _q_t17 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 0.40)])
-  _q_t17
-
-pub def bind_glassSpecular_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t18 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "dark")
-    _q_t18 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 0.20)])
-  else
-    _q_t18 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 0.85)])
-  _q_t18
-
-pub def bind_backdropBrightness_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t19 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "dark")
-    _q_t19 = (ui_js.num 0.0)
-  else
-    _q_t19 = (ui_js.num 0.04)
-  _q_t19
-
-pub def bind_glassEdge_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t20 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "dark")
-    _q_t20 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 0.0), (ui_js.num 0.0), (ui_js.num 0.0), (ui_js.num 0.28)])
-  else
-    _q_t20 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 0.0), (ui_js.num 0.0), (ui_js.num 0.0), (ui_js.num 0.09)])
-  _q_t20
-
-pub def bind_shadow_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t21 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "dark")
-    _q_t21 = (ui_js.num 0.32)
-  else
-    _q_t21 = (ui_js.num 0.2)
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 0.0), (ui_js.num 0.0), (ui_js.num 0.0), _q_t21])
-
-pub def bind_radius_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.mul (ui_js.num 12.0) (ui_qml.env_get qmlContext scopeObject locals "pt"))])
-
-pub def bind_padding_24 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.mul (ui_js.num 4.0) (ui_qml.env_get qmlContext scopeObject locals "pt"))])
-
-pub def bind_rowHeight_25 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.mul (ui_js.num 24.0) (ui_qml.env_get qmlContext scopeObject locals "pt"))])
-
-pub def bind_selectionRadius_26 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.mul (ui_js.num 8.0) (ui_qml.env_get qmlContext scopeObject locals "pt"))])
-
-pub def bind_textInset_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.mul (ui_js.num 10.0) (ui_qml.env_get qmlContext scopeObject locals "pt"))])
-
-pub def bind_gutter_28 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.mul (ui_js.num 24.0) (ui_qml.env_get qmlContext scopeObject locals "pt"))])
-
-pub def bind_separatorHeight_29 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.mul (ui_js.num 9.0) (ui_qml.env_get qmlContext scopeObject locals "pt"))])
-
-pub def bind_minWidth_30 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.mul (ui_js.num 180.0) (ui_qml.env_get qmlContext scopeObject locals "pt"))])
+pub def QtObject_familyCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.childScope parentEnv
+  for _q_t8 in dataValue.for_of_values (dataValue.arr [(dataValue.lookup context scopeObject locals "sfPro"), (dataValue.lookup context scopeObject locals "sfProText"), (dataValue.lookup context scopeObject locals "inter"), (dataValue.lookup context scopeObject locals "interVariable")])
+    dataValue.obj_put locals "f" _q_t8
+    if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "f") "family") (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "f") "font") "family"))
+      return (dataValue.get (dataValue.lookup context scopeObject locals "f") "family")
+  return (dataValue.str "Noto Sans")
+  dataValue.undefined
 
 pub def build_MacMenuStyle buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_MacMenuStyle_0 = ui_core.begin_root "MacMenuStyle" "QtObject" buildRequest
-  ui_core.set_ctx_root qmlContext item_MacMenuStyle_0
-  _ = ui_core.declare item_MacMenuStyle_0 "window" "color" (ui_js.color 0)
-  _ = ui_core.declare item_MacMenuStyle_0 "highlight" "color" (ui_js.color 0)
-  _ = ui_core.declare item_MacMenuStyle_0 "dark" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_MacMenuStyle_0 "appAccent" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "accent" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "pt" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "sfPro" "var" (ui_js.Val.Undef)
-  item_FontInfo_1 = ui_core.child "FontInfo" qmlContext item_MacMenuStyle_0
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "sfProText" "var" (ui_js.Val.Undef)
-  item_FontInfo_2 = ui_core.child "FontInfo" qmlContext item_MacMenuStyle_0
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "inter" "var" (ui_js.Val.Undef)
-  item_FontInfo_3 = ui_core.child "FontInfo" qmlContext item_MacMenuStyle_0
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "interVariable" "var" (ui_js.Val.Undef)
-  item_FontInfo_4 = ui_core.child "FontInfo" qmlContext item_MacMenuStyle_0
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "family" "string" (ui_js.str "")
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "fontSize" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "letterSpacing" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "keySpacing" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "fg" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "fgSecondary" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "fgDisabled" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "accentText" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "accentDim" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "separator" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "glassTint" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "glassSolid" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "glassRim" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "glassSpecular" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "backdropBlur" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "backdropSaturation" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "backdropBrightness" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "glassEdge" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "shadow" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "shadowBlur" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "shadowY" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "radius" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "padding" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "rowHeight" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "selectionRadius" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "textInset" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "gutter" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "separatorHeight" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "minWidth" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "inMs" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "outMs" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_MacMenuStyle_0 "blinkMs" "int" (ui_js.num 0.0)
-  ui_core.declare_method item_MacMenuStyle_0 "pcShortcut" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_pcShortcut_0 qmlContext item_MacMenuStyle_0 invocation.args)
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_MacMenuStyle_0 "window" (ui_js.str "#2a2a2e")
-  ui_core.set_value item_MacMenuStyle_0 "highlight" (ui_js.str "#0a84ff")
-  ui_core.bind item_MacMenuStyle_0 "dark" (fn () -> ui_js.Val = bind_dark_4 qmlContext item_MacMenuStyle_0)
-  ui_core.bind item_MacMenuStyle_0 "appAccent" (fn () -> ui_js.Val = bind_appAccent_5 qmlContext item_MacMenuStyle_0)
-  ui_core.bind item_MacMenuStyle_0 "accent" (fn () -> ui_js.Val = bind_accent_6 qmlContext item_MacMenuStyle_0)
-  ui_core.set_value item_MacMenuStyle_0 "pt" (ui_js.num 1.125)
-  ui_core.set_value item_MacMenuStyle_0 "sfPro" (ui_js.ref item_FontInfo_1)
-  ui_core.set_sub item_FontInfo_1 "font" "family" (ui_js.str "SF Pro")
-  ui_core.set_value item_MacMenuStyle_0 "sfProText" (ui_js.ref item_FontInfo_2)
-  ui_core.set_sub item_FontInfo_2 "font" "family" (ui_js.str "SF Pro Text")
-  ui_core.set_value item_MacMenuStyle_0 "inter" (ui_js.ref item_FontInfo_3)
-  ui_core.set_sub item_FontInfo_3 "font" "family" (ui_js.str "Inter")
-  ui_core.set_value item_MacMenuStyle_0 "interVariable" (ui_js.ref item_FontInfo_4)
-  ui_core.set_sub item_FontInfo_4 "font" "family" (ui_js.str "Inter Variable")
-  ui_core.bind item_MacMenuStyle_0 "family" (fn () -> ui_js.Val = bind_family_7 qmlContext item_MacMenuStyle_0)
-  ui_core.bind item_MacMenuStyle_0 "fontSize" (fn () -> ui_js.Val = bind_fontSize_9 qmlContext item_MacMenuStyle_0)
-  ui_core.bind item_MacMenuStyle_0 "letterSpacing" (fn () -> ui_js.Val = bind_letterSpacing_10 qmlContext item_MacMenuStyle_0)
-  ui_core.set_value item_MacMenuStyle_0 "keySpacing" (ui_js.num 0.6)
-  ui_core.bind item_MacMenuStyle_0 "fg" (fn () -> ui_js.Val = bind_fg_11 qmlContext item_MacMenuStyle_0)
-  ui_core.bind item_MacMenuStyle_0 "fgSecondary" (fn () -> ui_js.Val = bind_fgSecondary_12 qmlContext item_MacMenuStyle_0)
-  ui_core.bind item_MacMenuStyle_0 "fgDisabled" (fn () -> ui_js.Val = bind_fgDisabled_13 qmlContext item_MacMenuStyle_0)
-  ui_core.set_value item_MacMenuStyle_0 "accentText" (ui_js.str "#ffffff")
-  ui_core.bind item_MacMenuStyle_0 "accentDim" (fn () -> ui_js.Val = bind_accentDim_14 qmlContext item_MacMenuStyle_0)
-  ui_core.bind item_MacMenuStyle_0 "separator" (fn () -> ui_js.Val = bind_separator_15 qmlContext item_MacMenuStyle_0)
-  ui_core.bind item_MacMenuStyle_0 "glassTint" (fn () -> ui_js.Val = bind_glassTint_16 qmlContext item_MacMenuStyle_0)
-  ui_core.bind item_MacMenuStyle_0 "glassSolid" (fn () -> ui_js.Val = bind_glassSolid_17 qmlContext item_MacMenuStyle_0)
-  ui_core.bind item_MacMenuStyle_0 "glassRim" (fn () -> ui_js.Val = bind_glassRim_18 qmlContext item_MacMenuStyle_0)
-  ui_core.bind item_MacMenuStyle_0 "glassSpecular" (fn () -> ui_js.Val = bind_glassSpecular_19 qmlContext item_MacMenuStyle_0)
-  ui_core.set_value item_MacMenuStyle_0 "backdropBlur" (ui_js.num 20.0)
-  ui_core.set_value item_MacMenuStyle_0 "backdropSaturation" (ui_js.num 0.75)
-  ui_core.bind item_MacMenuStyle_0 "backdropBrightness" (fn () -> ui_js.Val = bind_backdropBrightness_20 qmlContext item_MacMenuStyle_0)
-  ui_core.bind item_MacMenuStyle_0 "glassEdge" (fn () -> ui_js.Val = bind_glassEdge_21 qmlContext item_MacMenuStyle_0)
-  ui_core.bind item_MacMenuStyle_0 "shadow" (fn () -> ui_js.Val = bind_shadow_22 qmlContext item_MacMenuStyle_0)
-  ui_core.set_value item_MacMenuStyle_0 "shadowBlur" (ui_js.num 26.0)
-  ui_core.set_value item_MacMenuStyle_0 "shadowY" (ui_js.num 9.0)
-  ui_core.bind item_MacMenuStyle_0 "radius" (fn () -> ui_js.Val = bind_radius_23 qmlContext item_MacMenuStyle_0)
-  ui_core.bind item_MacMenuStyle_0 "padding" (fn () -> ui_js.Val = bind_padding_24 qmlContext item_MacMenuStyle_0)
-  ui_core.bind item_MacMenuStyle_0 "rowHeight" (fn () -> ui_js.Val = bind_rowHeight_25 qmlContext item_MacMenuStyle_0)
-  ui_core.bind item_MacMenuStyle_0 "selectionRadius" (fn () -> ui_js.Val = bind_selectionRadius_26 qmlContext item_MacMenuStyle_0)
-  ui_core.bind item_MacMenuStyle_0 "textInset" (fn () -> ui_js.Val = bind_textInset_27 qmlContext item_MacMenuStyle_0)
-  ui_core.bind item_MacMenuStyle_0 "gutter" (fn () -> ui_js.Val = bind_gutter_28 qmlContext item_MacMenuStyle_0)
-  ui_core.bind item_MacMenuStyle_0 "separatorHeight" (fn () -> ui_js.Val = bind_separatorHeight_29 qmlContext item_MacMenuStyle_0)
-  ui_core.bind item_MacMenuStyle_0 "minWidth" (fn () -> ui_js.Val = bind_minWidth_30 qmlContext item_MacMenuStyle_0)
-  ui_core.set_value item_MacMenuStyle_0 "inMs" (ui_js.num 100.0)
-  ui_core.set_value item_MacMenuStyle_0 "outMs" (ui_js.num 180.0)
-  ui_core.set_value item_MacMenuStyle_0 "blinkMs" (ui_js.num 55.0)
-  ui_core.defer_bindings_end
-  item_MacMenuStyle_0
+  ui.mount "MacMenuStyle" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "QtObject"
+    ui.property "window" "color" (dataValue.color 0)
+    ui.property "highlight" "color" (dataValue.color 0)
+    ui.property "dark" "bool" (dataValue.bool false)
+    ui.property "appAccent" "color" (dataValue.color 0)
+    ui.readonly "accent" "color" (dataValue.color 0)
+    ui.readonly "pt" "real" (dataValue.num 0.0)
+    ui.readonly "sfPro" "var" (dataValue.undefined)
+    ui.readonly "sfProText" "var" (dataValue.undefined)
+    ui.readonly "inter" "var" (dataValue.undefined)
+    ui.readonly "interVariable" "var" (dataValue.undefined)
+    ui.readonly "family" "string" (dataValue.str "")
+    ui.readonly "fontSize" "real" (dataValue.num 0.0)
+    ui.readonly "letterSpacing" "real" (dataValue.num 0.0)
+    ui.readonly "keySpacing" "real" (dataValue.num 0.0)
+    ui.readonly "fg" "color" (dataValue.color 0)
+    ui.readonly "fgSecondary" "color" (dataValue.color 0)
+    ui.readonly "fgDisabled" "color" (dataValue.color 0)
+    ui.readonly "accentText" "color" (dataValue.color 0)
+    ui.readonly "accentDim" "color" (dataValue.color 0)
+    ui.readonly "separator" "color" (dataValue.color 0)
+    ui.readonly "glassTint" "color" (dataValue.color 0)
+    ui.readonly "glassSolid" "color" (dataValue.color 0)
+    ui.readonly "glassRim" "color" (dataValue.color 0)
+    ui.readonly "glassSpecular" "color" (dataValue.color 0)
+    ui.readonly "backdropBlur" "real" (dataValue.num 0.0)
+    ui.readonly "backdropSaturation" "real" (dataValue.num 0.0)
+    ui.readonly "backdropBrightness" "real" (dataValue.num 0.0)
+    ui.readonly "glassEdge" "color" (dataValue.color 0)
+    ui.readonly "shadow" "color" (dataValue.color 0)
+    ui.readonly "shadowBlur" "real" (dataValue.num 0.0)
+    ui.readonly "shadowY" "real" (dataValue.num 0.0)
+    ui.readonly "radius" "int" (dataValue.num 0.0)
+    ui.readonly "padding" "int" (dataValue.num 0.0)
+    ui.readonly "rowHeight" "int" (dataValue.num 0.0)
+    ui.readonly "selectionRadius" "int" (dataValue.num 0.0)
+    ui.readonly "textInset" "int" (dataValue.num 0.0)
+    ui.readonly "gutter" "int" (dataValue.num 0.0)
+    ui.readonly "separatorHeight" "int" (dataValue.num 0.0)
+    ui.readonly "minWidth" "int" (dataValue.num 0.0)
+    ui.readonly "inMs" "int" (dataValue.num 0.0)
+    ui.readonly "outMs" "int" (dataValue.num 0.0)
+    ui.readonly "blinkMs" "int" (dataValue.num 0.0)
+    ui.method "pcShortcut" pcShortcut
+    ui.text "window" "#2a2a2e"
+    ui.text "highlight" "#0a84ff"
+    ui.live "dark" fn (s:ui.Scope) -> ui.Value
+      (dataValue.lt (dataValue.get (ui.lookup s "window") "hslLightness") (dataValue.num 0.5))
+    ui.live "appAccent" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "highlight")
+    ui.live "accent" fn (s:ui.Scope) -> ui.Value
+      mut _q_t7 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "dark")
+        _q_t7 = (dataValue.str "#0a84ff")
+      else
+        _q_t7 = (dataValue.str "#007aff")
+      _q_t7
+    ui.num "pt" 1.125
+    ui.reference "sfPro" 1
+    ui.reference "sfProText" 2
+    ui.reference "inter" 3
+    ui.reference "interVariable" 4
+    ui.bind "family" fn (context:i64, scopeObject:i64) -> ui.Value
+      locals = dataValue.rootScope
+      (QtObject_familyCallback context scopeObject locals [])
+    ui.live "fontSize" fn (s:ui.Scope) -> ui.Value
+      mut _q_t9 = dataValue.undefined
+      if dataValue.truthy (dataValue.seq (dataValue.call_method (ui.lookup s "family") "indexOf" [(dataValue.str "Inter")]) (dataValue.num 0.0))
+        _q_t9 = (dataValue.num 0.962)
+      else
+        _q_t9 = (dataValue.num 1.0)
+      (dataValue.div (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.mul (dataValue.mul (dataValue.num 13.0) (ui.lookup s "pt")) _q_t9) (dataValue.num 10.0))]) (dataValue.num 10.0))
+    ui.live "letterSpacing" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 0.09))
+    ui.num "keySpacing" 0.6
+    ui.live "fg" fn (s:ui.Scope) -> ui.Value
+      mut _q_t10 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "dark")
+        _q_t10 = (dataValue.str "#f5f5f7")
+      else
+        _q_t10 = (dataValue.str "#1d1d1f")
+      _q_t10
+    ui.live "fgSecondary" fn (s:ui.Scope) -> ui.Value
+      mut _q_t11 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "dark")
+        _q_t11 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.55)])
+      else
+        _q_t11 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.5)])
+      _q_t11
+    ui.live "fgDisabled" fn (s:ui.Scope) -> ui.Value
+      mut _q_t12 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "dark")
+        _q_t12 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.28)])
+      else
+        _q_t12 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.26)])
+      _q_t12
+    ui.text "accentText" "#ffffff"
+    ui.live "accentDim" fn (s:ui.Scope) -> ui.Value
+      mut _q_t13 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "dark")
+        _q_t13 = (dataValue.num 0.35)
+      else
+        _q_t13 = (dataValue.num 0.25)
+      (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.get (ui.lookup s "accent") "r"), (dataValue.get (ui.lookup s "accent") "g"), (dataValue.get (ui.lookup s "accent") "b"), _q_t13])
+    ui.live "separator" fn (s:ui.Scope) -> ui.Value
+      mut _q_t14 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "dark")
+        _q_t14 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.13)])
+      else
+        _q_t14 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.11)])
+      _q_t14
+    ui.live "glassTint" fn (s:ui.Scope) -> ui.Value
+      mut _q_t15 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "dark")
+        _q_t15 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.15), (dataValue.num 0.155), (dataValue.num 0.17), (dataValue.num 0.74)])
+      else
+        _q_t15 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.975), (dataValue.num 0.975), (dataValue.num 0.98), (dataValue.num 0.74)])
+      _q_t15
+    ui.live "glassSolid" fn (s:ui.Scope) -> ui.Value
+      mut _q_t16 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "dark")
+        _q_t16 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.17), (dataValue.num 0.175), (dataValue.num 0.19), (dataValue.num 0.985)])
+      else
+        _q_t16 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.975), (dataValue.num 0.975), (dataValue.num 0.98), (dataValue.num 0.985)])
+      _q_t16
+    ui.live "glassRim" fn (s:ui.Scope) -> ui.Value
+      mut _q_t17 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "dark")
+        _q_t17 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.05)])
+      else
+        _q_t17 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.40)])
+      _q_t17
+    ui.live "glassSpecular" fn (s:ui.Scope) -> ui.Value
+      mut _q_t18 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "dark")
+        _q_t18 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.20)])
+      else
+        _q_t18 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.85)])
+      _q_t18
+    ui.num "backdropBlur" 20.0
+    ui.num "backdropSaturation" 0.75
+    ui.live "backdropBrightness" fn (s:ui.Scope) -> ui.Value
+      mut _q_t19 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "dark")
+        _q_t19 = (dataValue.num 0.0)
+      else
+        _q_t19 = (dataValue.num 0.04)
+      _q_t19
+    ui.live "glassEdge" fn (s:ui.Scope) -> ui.Value
+      mut _q_t20 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "dark")
+        _q_t20 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.28)])
+      else
+        _q_t20 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.09)])
+      _q_t20
+    ui.live "shadow" fn (s:ui.Scope) -> ui.Value
+      mut _q_t21 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "dark")
+        _q_t21 = (dataValue.num 0.32)
+      else
+        _q_t21 = (dataValue.num 0.2)
+      (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), _q_t21])
+    ui.num "shadowBlur" 26.0
+    ui.num "shadowY" 9.0
+    ui.live "radius" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 12.0) (ui.lookup s "pt"))])
+    ui.live "padding" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 4.0) (ui.lookup s "pt"))])
+    ui.live "rowHeight" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 24.0) (ui.lookup s "pt"))])
+    ui.live "selectionRadius" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 8.0) (ui.lookup s "pt"))])
+    ui.live "textInset" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 10.0) (ui.lookup s "pt"))])
+    ui.live "gutter" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 24.0) (ui.lookup s "pt"))])
+    ui.live "separatorHeight" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 9.0) (ui.lookup s "pt"))])
+    ui.live "minWidth" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 180.0) (ui.lookup s "pt"))])
+    ui.num "inMs" 100.0
+    ui.num "outMs" 180.0
+    ui.num "blinkMs" 55.0
+    ui.Widget "FontInfo"
+      ui.value "family" (dataValue.str "SF Pro") "font"
+    ui.Widget "FontInfo"
+      ui.value "family" (dataValue.str "SF Pro Text") "font"
+    ui.Widget "FontInfo"
+      ui.value "family" (dataValue.str "Inter") "font"
+    ui.Widget "FontInfo"
+      ui.value "family" (dataValue.str "Inter Variable") "font"
 
 pub def register -> ()
   ui_items.init

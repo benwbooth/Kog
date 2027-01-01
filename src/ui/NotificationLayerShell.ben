@@ -1,45 +1,37 @@
 ## Generated from ui/NotificationLayerShell.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def bind_surface_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "target") "LayerShell") "Window")
-
-pub def _q_fn_2 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  _q_t0 = ui_js.new_obj
-  ui_js.obj_put _q_t0 "left" (ui_js.num 0.0)
-  ui_js.obj_put _q_t0 "top" (ui_js.num 0.0)
-  ui_js.obj_put _q_t0 "right" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "target") "rightMargin")])
-  ui_js.obj_put _q_t0 "bottom" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "target") "bottomMargin")])
-  (ui_js.Val.Obj _q_t0)
-
-pub def handle_completed_1 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "surface") "anchors" (ui_js.bor (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "LayerShell") "Window") "AnchorBottom") (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "LayerShell") "Window") "AnchorRight")))
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "surface") "layer" (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "LayerShell") "Window") "LayerOverlay"))
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "surface") "exclusionZone" (ui_js.num 0.0))
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "surface") "keyboardInteractivity" (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "LayerShell") "Window") "KeyboardInteractivityNone"))
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "surface") "activateOnShow" (ui_js.bool false))
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "surface") "scope" (ui_js.str "kog-notification"))
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "surface") "margins" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "binding" [(ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_2 qmlContext scopeObject locals invocation.args))]))
-  ui_js.Val.Undef
+pub def QtObject_completedCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.childScope parentEnv
+  _q_t0 = dataValue.new_obj
+  dataValue.obj_put _q_t0 "left" (dataValue.num 0.0)
+  dataValue.obj_put _q_t0 "top" (dataValue.num 0.0)
+  dataValue.obj_put _q_t0 "right" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.get (dataValue.lookup context scopeObject locals "target") "rightMargin")])
+  dataValue.obj_put _q_t0 "bottom" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.get (dataValue.lookup context scopeObject locals "target") "bottomMargin")])
+  (dataValue.object _q_t0)
 
 pub def build_NotificationLayerShell buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_NotificationLayerShell_0 = ui_core.begin_root "NotificationLayerShell" "QtObject" buildRequest
-  ui_core.set_ctx_root qmlContext item_NotificationLayerShell_0
-  _ = ui_core.declare_required item_NotificationLayerShell_0 "target" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_readonly item_NotificationLayerShell_0 "surface" "var" (ui_js.Val.Undef)
-  ui_core.defer_bindings_begin
-  ui_core.bind item_NotificationLayerShell_0 "surface" (fn () -> ui_js.Val = bind_surface_0 qmlContext item_NotificationLayerShell_0)
-  ui_core.on item_NotificationLayerShell_0 "completed" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_completed_1 qmlContext item_NotificationLayerShell_0 arguments)
-  ui_core.defer_bindings_end
-  item_NotificationLayerShell_0
+  ui.mount "NotificationLayerShell" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "QtObject"
+    ui.required "target" "var" (dataValue.undefined)
+    ui.readonly "surface" "var" (dataValue.undefined)
+    ui.live "surface" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "target") "LayerShell") "Window")
+    ui.on "completed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "surface") "anchors" (dataValue.bor (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "LayerShell") "Window") "AnchorBottom") (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "LayerShell") "Window") "AnchorRight")))
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "surface") "layer" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "LayerShell") "Window") "LayerOverlay"))
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "surface") "exclusionZone" (dataValue.num 0.0))
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "surface") "keyboardInteractivity" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "LayerShell") "Window") "KeyboardInteractivityNone"))
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "surface") "activateOnShow" (dataValue.bool false))
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "surface") "scope" (dataValue.str "kog-notification"))
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "surface") "margins" (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "binding" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = QtObject_completedCallback context scopeObject locals invocation.args))]))
+      dataValue.undefined
 
 pub def register -> ()
   ui_items.init

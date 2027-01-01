@@ -1,47 +1,25 @@
 ## Generated from ui/TrackerText.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
-
-pub def bind_font_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Font") "PreferNoHinting")
-
-pub def bind_renderType_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "NativeRendering")
-
-pub def bind_textFormat_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "PlainText")
-
-pub def bind_elide_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "ElideRight")
-
-pub def bind_verticalAlignment_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignVCenter")
 
 pub def build_TrackerText buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_TrackerText_0 = ui_core.begin_root "TrackerText" "Text" buildRequest
-  ui_core.set_ctx_root qmlContext item_TrackerText_0
-  ui_core.defer_bindings_begin
-  ui_core.set_sub item_TrackerText_0 "font" "family" (ui_js.str "monospace")
-  ui_core.set_sub item_TrackerText_0 "font" "pixelSize" (ui_js.num 12.0)
-  ui_core.bind_sub item_TrackerText_0 "font" "hintingPreference" (fn () -> ui_js.Val = bind_font_0 qmlContext item_TrackerText_0)
-  ui_core.bind item_TrackerText_0 "renderType" (fn () -> ui_js.Val = bind_renderType_1 qmlContext item_TrackerText_0)
-  ui_core.set_value item_TrackerText_0 "antialiasing" (ui_js.bool false)
-  ui_core.bind item_TrackerText_0 "textFormat" (fn () -> ui_js.Val = bind_textFormat_2 qmlContext item_TrackerText_0)
-  ui_core.bind item_TrackerText_0 "elide" (fn () -> ui_js.Val = bind_elide_3 qmlContext item_TrackerText_0)
-  ui_core.set_value item_TrackerText_0 "clip" (ui_js.bool true)
-  ui_core.bind item_TrackerText_0 "verticalAlignment" (fn () -> ui_js.Val = bind_verticalAlignment_4 qmlContext item_TrackerText_0)
-  ui_core.set_value item_TrackerText_0 "color" (ui_js.str "#d7e6ed")
-  ui_core.defer_bindings_end
-  item_TrackerText_0
+  ui.mount "TrackerText" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "Text"
+    ui.value "family" (dataValue.str "monospace") "font"
+    ui.value "pixelSize" (dataValue.num 12.0) "font"
+    ui.live "hintingPreference" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "PreferNoHinting") "font"
+    ui.live "renderType" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "NativeRendering")
+    ui.flag "antialiasing" false
+    ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
+    ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
+    ui.flag "clip" true
+    ui.live "verticalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignVCenter")
+    ui.text "color" "#d7e6ed"
 
 pub def register -> ()
   ui_items.init

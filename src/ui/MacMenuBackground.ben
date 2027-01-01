@@ -1,464 +1,295 @@
 ## Generated from ui/MacMenuBackground.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def handle_aim_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t0 = (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "behind"))
-  if not (ui_js.truthy _q_t0)
-    _q_t0 = (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "vibrancy"))
-  if ui_js.truthy _q_t0
-    return ui_js.Val.Undef
-  ui_js.obj_put locals "p" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "bg") "mapToItem" [(ui_qml.env_get qmlContext scopeObject locals "behind"), (ui_js.num 0.0), (ui_js.num 0.0)])
-  _ = (ui_qml.env_set qmlContext scopeObject locals "area" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rect" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "p") "x"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "p") "y"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "width"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "height")]))
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "behindBack")
-    ui_js.obj_put locals "q" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "bg") "mapToItem" [(ui_qml.env_get qmlContext scopeObject locals "behindBack"), (ui_js.num 0.0), (ui_js.num 0.0)])
-    _ = (ui_qml.env_set qmlContext scopeObject locals "backArea" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rect" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "q") "x"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "q") "y"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "width"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "height")]))
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "backSnap") "scheduleUpdate" [])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "snap") "scheduleUpdate" [])
-  ui_js.Val.Undef
+pub def aim context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t0 = (dataValue.lnot (dataValue.lookup context scopeObject locals "behind"))
+  if not (dataValue.truthy _q_t0)
+    _q_t0 = (dataValue.lnot (dataValue.lookup context scopeObject locals "vibrancy"))
+  if dataValue.truthy _q_t0
+    return dataValue.undefined
+  dataValue.obj_put locals "p" (dataValue.call_method (dataValue.lookup context scopeObject locals "bg") "mapToItem" [(dataValue.lookup context scopeObject locals "behind"), (dataValue.num 0.0), (dataValue.num 0.0)])
+  _ = (dataValue.assign context scopeObject locals "area" (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "rect" [(dataValue.get (dataValue.lookup context scopeObject locals "p") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "p") "y"), (dataValue.get (dataValue.lookup context scopeObject locals "bg") "width"), (dataValue.get (dataValue.lookup context scopeObject locals "bg") "height")]))
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "behindBack")
+    dataValue.obj_put locals "q" (dataValue.call_method (dataValue.lookup context scopeObject locals "bg") "mapToItem" [(dataValue.lookup context scopeObject locals "behindBack"), (dataValue.num 0.0), (dataValue.num 0.0)])
+    _ = (dataValue.assign context scopeObject locals "backArea" (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "rect" [(dataValue.get (dataValue.lookup context scopeObject locals "q") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "q") "y"), (dataValue.get (dataValue.lookup context scopeObject locals "bg") "width"), (dataValue.get (dataValue.lookup context scopeObject locals "bg") "height")]))
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "backSnap") "scheduleUpdate" [])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "snap") "scheduleUpdate" [])
+  dataValue.undefined
 
-pub def bind_win_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Window") "window")
-
-pub def bind_behind_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t1 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "win")
-    _q_t1 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "win") "contentItem")
+pub def bg_value_behind context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t1 = dataValue.undefined
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "win")
+    _q_t1 = (dataValue.get (dataValue.lookup context scopeObject locals "win") "contentItem")
   else
-    _q_t1 = ui_js.Val.Null
+    _q_t1 = dataValue.nullValue
   _q_t1
 
-pub def bind_behindBack_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t2 = (ui_qml.env_get qmlContext scopeObject locals "win")
-  if ui_js.truthy _q_t2
-    _q_t2 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "win") "background") ui_js.Val.Undef)
-  mut _q_t3 = ui_js.Val.Undef
-  if ui_js.truthy _q_t2
-    _q_t3 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "win") "background")
+pub def bg_value_behindBack context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t2 = (dataValue.lookup context scopeObject locals "win")
+  if dataValue.truthy _q_t2
+    _q_t2 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "win") "background") dataValue.undefined)
+  mut _q_t3 = dataValue.undefined
+  if dataValue.truthy _q_t2
+    _q_t3 = (dataValue.get (dataValue.lookup context scopeObject locals "win") "background")
   else
-    _q_t3 = ui_js.Val.Null
+    _q_t3 = dataValue.nullValue
   _q_t3
 
-pub def bind_vibrancy_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t7 = (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "behind") ui_js.Val.Null)
-  if ui_js.truthy _q_t7
-    _q_t7 = (ui_qml.env_get qmlContext scopeObject locals "visible")
+pub def bg_value_vibrancy context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t7 = (dataValue.sne (dataValue.lookup context scopeObject locals "behind") dataValue.nullValue)
+  if dataValue.truthy _q_t7
+    _q_t7 = (dataValue.lookup context scopeObject locals "visible")
   mut _q_t6 = _q_t7
-  if ui_js.truthy _q_t6
-    _q_t6 = (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 0.0))
+  if dataValue.truthy _q_t6
+    _q_t6 = (dataValue.gt (dataValue.lookup context scopeObject locals "width") (dataValue.num 0.0))
   mut _q_t5 = _q_t6
-  if ui_js.truthy _q_t5
-    _q_t5 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "GraphicsInfo") "api") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "GraphicsInfo") "Software"))
+  if dataValue.truthy _q_t5
+    _q_t5 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "GraphicsInfo") "api") (dataValue.get (dataValue.lookup context scopeObject locals "GraphicsInfo") "Software"))
   mut _q_t4 = _q_t5
-  if ui_js.truthy _q_t4
-    _q_t4 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "GraphicsInfo") "api") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "GraphicsInfo") "Unknown"))
+  if dataValue.truthy _q_t4
+    _q_t4 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "GraphicsInfo") "api") (dataValue.get (dataValue.lookup context scopeObject locals "GraphicsInfo") "Unknown"))
   _q_t4
 
-pub def bind_area_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rect" [(ui_js.num 0.0), (ui_js.num 0.0), (ui_js.num 0.0), (ui_js.num 0.0)])
+pub def bg_value_area context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "rect" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0)])
 
-pub def bind_backArea_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rect" [(ui_js.num 0.0), (ui_js.num 0.0), (ui_js.num 0.0), (ui_js.num 0.0)])
+pub def bg_value_backArea context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "rect" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0)])
 
-pub def bind_implicitWidth_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "style") "minWidth")
+pub def bg_value_implicitHeight context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "style") "rowHeight") (dataValue.mul (dataValue.num 2.0) (dataValue.get (dataValue.lookup context scopeObject locals "style") "padding")))
 
-pub def bind_implicitHeight_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "style") "rowHeight") (ui_js.mul (ui_js.num 2.0) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "style") "padding")))
+pub def bg_visibleChanged context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "visible")
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "callLater" [(dataValue.lookup context scopeObject locals "aim")])
+  dataValue.undefined
 
-pub def handle_widthChanged_9 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "callLater" [(ui_qml.env_get qmlContext scopeObject locals "aim")])
-  ui_js.Val.Undef
-
-pub def handle_heightChanged_10 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "callLater" [(ui_qml.env_get qmlContext scopeObject locals "aim")])
-  ui_js.Val.Undef
-
-pub def handle_visibleChanged_11 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "visible")
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "callLater" [(ui_qml.env_get qmlContext scopeObject locals "aim")])
-  ui_js.Val.Undef
-
-pub def handle_completed_12 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "callLater" [(ui_qml.env_get qmlContext scopeObject locals "aim")])
-  ui_js.Val.Undef
-
-pub def bind_target_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "popup")
-
-pub def handle_xChanged_14 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "callLater" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "aim")])
-  ui_js.Val.Undef
-
-pub def handle_yChanged_15 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "callLater" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "aim")])
-  ui_js.Val.Undef
-
-pub def handle_opened_16 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "callLater" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "aim")])
-  ui_js.Val.Undef
-
-pub def handle_aboutToShow_17 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "callLater" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "aim")])
-  ui_js.Val.Undef
-
-pub def bind_anchors_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_offset_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "style") "shadowY")
-
-pub def bind_radius_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "style") "radius")
-
-pub def bind_blur_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "style") "shadowBlur")
-
-pub def bind_spread_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.neg (ui_js.num 4.0))
-
-pub def bind_color_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "style") "shadow")
-
-pub def bind_anchors_24 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_layer_25 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "vibrancy")
-
-pub def bind_anchors_26 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_color_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t8 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "win")
-  if ui_js.truthy _q_t8
-    _q_t8 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "win") "color")
-  mut _q_t9 = ui_js.Val.Undef
-  if ui_js.truthy _q_t8
-    _q_t9 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "win") "color")
+pub def Rectangle_value_color context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t8 = (dataValue.get (dataValue.lookup context scopeObject locals "bg") "win")
+  if dataValue.truthy _q_t8
+    _q_t8 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "bg") "win") "color")
+  mut _q_t9 = dataValue.undefined
+  if dataValue.truthy _q_t8
+    _q_t9 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "bg") "win") "color")
   else
-    _q_t9 = (ui_js.str "transparent")
+    _q_t9 = (dataValue.str "transparent")
   _q_t9
 
-pub def bind_anchors_28 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_sourceItem_29 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t10 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "vibrancy")
-    _q_t10 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "behindBack")
+pub def backSnap_value_sourceItem context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t10 = dataValue.undefined
+  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "bg") "vibrancy")
+    _q_t10 = (dataValue.get (dataValue.lookup context scopeObject locals "bg") "behindBack")
   else
-    _q_t10 = ui_js.Val.Null
+    _q_t10 = dataValue.nullValue
   _q_t10
 
-pub def bind_sourceRect_30 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "backArea")
-
-pub def bind_anchors_31 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_sourceItem_32 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t11 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "vibrancy")
-    _q_t11 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "behind")
+pub def snap_value_sourceItem context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t11 = dataValue.undefined
+  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "bg") "vibrancy")
+    _q_t11 = (dataValue.get (dataValue.lookup context scopeObject locals "bg") "behind")
   else
-    _q_t11 = ui_js.Val.Null
+    _q_t11 = dataValue.nullValue
   _q_t11
 
-pub def bind_sourceRect_33 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "area")
-
-pub def bind_anchors_34 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_radius_35 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "style") "radius")
-
-pub def bind_anchors_36 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_visible_37 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "vibrancy")
-
-pub def bind_source_38 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "backdrop")
-
-pub def bind_blurMax_39 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "style") "backdropBlur")
-
-pub def bind_saturation_40 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "style") "backdropSaturation")
-
-pub def bind_brightness_41 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "style") "backdropBrightness")
-
-pub def bind_maskSource_42 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "mask")
-
-pub def bind_anchors_43 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_radius_44 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "style") "radius")
-
-pub def bind_color_45 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t12 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "vibrancy")
-    _q_t12 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "style") "glassTint")
+pub def Rectangle_value_color2 context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t12 = dataValue.undefined
+  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "bg") "vibrancy")
+    _q_t12 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "bg") "style") "glassTint")
   else
-    _q_t12 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "style") "glassSolid")
+    _q_t12 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "bg") "style") "glassSolid")
   _q_t12
 
-pub def bind_border_46 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "style") "glassEdge")
+pub def Rectangle_value_radius context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.sub (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "bg") "style") "radius") (dataValue.num 1.0))
 
-pub def bind_anchors_47 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_radius_48 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "style") "radius") (ui_js.num 1.0))
-
-pub def bind_color_49 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t13 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "style") "dark")
-    _q_t13 = (ui_js.num 0.06)
+pub def GradientStop_value_color context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t13 = dataValue.undefined
+  if dataValue.truthy (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "bg") "style") "dark")
+    _q_t13 = (dataValue.num 0.06)
   else
-    _q_t13 = (ui_js.num 0.20)
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 1.0), _q_t13])
+    _q_t13 = (dataValue.num 0.20)
+  (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), _q_t13])
 
-pub def bind_color_50 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 0.0)])
+pub def GradientStop_value_color2 context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.0)])
 
-pub def bind_anchors_51 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
+pub def Rectangle_value_radius2 context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.sub (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "bg") "style") "radius") (dataValue.num 1.0))
 
-pub def bind_radius_52 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "style") "radius") (ui_js.num 1.0))
-
-pub def bind_border_53 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "style") "glassRim")
-
-pub def bind_anchors_54 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_maskSource_55 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "specFade")
-
-pub def bind_anchors_56 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_radius_57 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "style") "radius") (ui_js.num 1.0))
-
-pub def bind_border_58 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "style") "glassSpecular")
-
-pub def bind_anchors_59 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
+pub def Rectangle_value_radius3 context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.sub (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "bg") "style") "radius") (dataValue.num 1.0))
 
 pub def build_MacMenuBackground buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_MacMenuBackground_0 = ui_core.begin_root "MacMenuBackground" "Item" buildRequest
-  ui_core.set_ctx_root qmlContext item_MacMenuBackground_0
-  ui_core.set_id qmlContext "bg" item_MacMenuBackground_0
-  _ = ui_core.declare item_MacMenuBackground_0 "style" "var" (ui_js.Val.Undef)
-  item_MacMenuStyle_1 = ui_core.child "MacMenuStyle" qmlContext item_MacMenuBackground_0
-  _ = ui_core.declare item_MacMenuBackground_0 "popup" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_readonly item_MacMenuBackground_0 "win" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_readonly item_MacMenuBackground_0 "behind" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_readonly item_MacMenuBackground_0 "behindBack" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_readonly item_MacMenuBackground_0 "vibrancy" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_MacMenuBackground_0 "area" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_MacMenuBackground_0 "backArea" "var" (ui_js.Val.Undef)
-  ui_core.declare_method item_MacMenuBackground_0 "aim" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_aim_0 qmlContext item_MacMenuBackground_0 invocation.args)
-  item_Connections_2 = ui_core.child "Connections" qmlContext item_MacMenuBackground_0
-  item_RectangularShadow_3 = ui_core.child "RectangularShadow" qmlContext item_MacMenuBackground_0
-  item_Item_4 = ui_core.child "Item" qmlContext item_MacMenuBackground_0
-  ui_core.set_id qmlContext "backdrop" item_Item_4
-  item_Rectangle_5 = ui_core.child "Rectangle" qmlContext item_Item_4
-  item_ShaderEffectSource_6 = ui_core.child "ShaderEffectSource" qmlContext item_Item_4
-  ui_core.set_id qmlContext "backSnap" item_ShaderEffectSource_6
-  item_ShaderEffectSource_7 = ui_core.child "ShaderEffectSource" qmlContext item_Item_4
-  ui_core.set_id qmlContext "snap" item_ShaderEffectSource_7
-  item_Rectangle_8 = ui_core.child "Rectangle" qmlContext item_MacMenuBackground_0
-  ui_core.set_id qmlContext "mask" item_Rectangle_8
-  item_MultiEffect_9 = ui_core.child "MultiEffect" qmlContext item_MacMenuBackground_0
-  item_Rectangle_10 = ui_core.child "Rectangle" qmlContext item_MacMenuBackground_0
-  item_Rectangle_11 = ui_core.child "Rectangle" qmlContext item_MacMenuBackground_0
-  item_Gradient_12 = ui_core.child "Gradient" qmlContext item_Rectangle_11
-  item_GradientStop_13 = ui_core.child "GradientStop" qmlContext item_Gradient_12
-  item_GradientStop_14 = ui_core.child "GradientStop" qmlContext item_Gradient_12
-  item_Rectangle_15 = ui_core.child "Rectangle" qmlContext item_MacMenuBackground_0
-  item_Item_16 = ui_core.child "Item" qmlContext item_MacMenuBackground_0
-  item_MultiEffect_17 = ui_core.child "MultiEffect" qmlContext item_Item_16
-  item_Rectangle_18 = ui_core.child "Rectangle" qmlContext item_Item_16
-  item_Rectangle_19 = ui_core.child "Rectangle" qmlContext item_MacMenuBackground_0
-  ui_core.set_id qmlContext "specFade" item_Rectangle_19
-  item_Gradient_20 = ui_core.child "Gradient" qmlContext item_Rectangle_19
-  item_GradientStop_21 = ui_core.child "GradientStop" qmlContext item_Gradient_20
-  item_GradientStop_22 = ui_core.child "GradientStop" qmlContext item_Gradient_20
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_MacMenuBackground_0 "style" (ui_js.ref item_MacMenuStyle_1)
-  ui_core.set_value item_MacMenuBackground_0 "popup" (ui_js.Val.Null)
-  ui_core.bind item_MacMenuBackground_0 "win" (fn () -> ui_js.Val = bind_win_1 qmlContext item_MacMenuBackground_0)
-  ui_core.bind item_MacMenuBackground_0 "behind" (fn () -> ui_js.Val = bind_behind_2 qmlContext item_MacMenuBackground_0)
-  ui_core.bind item_MacMenuBackground_0 "behindBack" (fn () -> ui_js.Val = bind_behindBack_3 qmlContext item_MacMenuBackground_0)
-  ui_core.bind item_MacMenuBackground_0 "vibrancy" (fn () -> ui_js.Val = bind_vibrancy_4 qmlContext item_MacMenuBackground_0)
-  ui_core.bind item_MacMenuBackground_0 "area" (fn () -> ui_js.Val = bind_area_5 qmlContext item_MacMenuBackground_0)
-  ui_core.bind item_MacMenuBackground_0 "backArea" (fn () -> ui_js.Val = bind_backArea_6 qmlContext item_MacMenuBackground_0)
-  ui_core.bind item_MacMenuBackground_0 "implicitWidth" (fn () -> ui_js.Val = bind_implicitWidth_7 qmlContext item_MacMenuBackground_0)
-  ui_core.bind item_MacMenuBackground_0 "implicitHeight" (fn () -> ui_js.Val = bind_implicitHeight_8 qmlContext item_MacMenuBackground_0)
-  ui_core.on item_MacMenuBackground_0 "widthChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_widthChanged_9 qmlContext item_MacMenuBackground_0 arguments)
-  ui_core.on item_MacMenuBackground_0 "heightChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_heightChanged_10 qmlContext item_MacMenuBackground_0 arguments)
-  ui_core.on item_MacMenuBackground_0 "visibleChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_visibleChanged_11 qmlContext item_MacMenuBackground_0 arguments)
-  ui_core.on item_MacMenuBackground_0 "completed" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_completed_12 qmlContext item_MacMenuBackground_0 arguments)
-  ui_core.bind item_Connections_2 "target" (fn () -> ui_js.Val = bind_target_13 qmlContext item_Connections_2)
-  ui_core.set_value item_Connections_2 "ignoreUnknownSignals" (ui_js.bool true)
-  ui_items.register_connection item_Connections_2 "xChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_xChanged_14 qmlContext item_Connections_2 arguments)
-  ui_items.register_connection item_Connections_2 "yChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_yChanged_15 qmlContext item_Connections_2 arguments)
-  ui_items.register_connection item_Connections_2 "opened" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_opened_16 qmlContext item_Connections_2 arguments)
-  ui_items.register_connection item_Connections_2 "aboutToShow" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_aboutToShow_17 qmlContext item_Connections_2 arguments)
-  ui_core.bind_sub item_RectangularShadow_3 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_18 qmlContext item_RectangularShadow_3)
-  ui_core.bind_sub item_RectangularShadow_3 "offset" "y" (fn () -> ui_js.Val = bind_offset_19 qmlContext item_RectangularShadow_3)
-  ui_core.bind item_RectangularShadow_3 "radius" (fn () -> ui_js.Val = bind_radius_20 qmlContext item_RectangularShadow_3)
-  ui_core.bind item_RectangularShadow_3 "blur" (fn () -> ui_js.Val = bind_blur_21 qmlContext item_RectangularShadow_3)
-  ui_core.bind item_RectangularShadow_3 "spread" (fn () -> ui_js.Val = bind_spread_22 qmlContext item_RectangularShadow_3)
-  ui_core.bind item_RectangularShadow_3 "color" (fn () -> ui_js.Val = bind_color_23 qmlContext item_RectangularShadow_3)
-  ui_core.bind_sub item_Item_4 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_24 qmlContext item_Item_4)
-  ui_core.set_value item_Item_4 "visible" (ui_js.bool false)
-  ui_core.bind_sub item_Item_4 "layer" "enabled" (fn () -> ui_js.Val = bind_layer_25 qmlContext item_Item_4)
-  ui_core.bind_sub item_Rectangle_5 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_26 qmlContext item_Rectangle_5)
-  ui_core.bind item_Rectangle_5 "color" (fn () -> ui_js.Val = bind_color_27 qmlContext item_Rectangle_5)
-  ui_core.bind_sub item_ShaderEffectSource_6 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_28 qmlContext item_ShaderEffectSource_6)
-  ui_core.bind item_ShaderEffectSource_6 "sourceItem" (fn () -> ui_js.Val = bind_sourceItem_29 qmlContext item_ShaderEffectSource_6)
-  ui_core.bind item_ShaderEffectSource_6 "sourceRect" (fn () -> ui_js.Val = bind_sourceRect_30 qmlContext item_ShaderEffectSource_6)
-  ui_core.set_value item_ShaderEffectSource_6 "live" (ui_js.bool false)
-  ui_core.set_value item_ShaderEffectSource_6 "hideSource" (ui_js.bool false)
-  ui_core.bind_sub item_ShaderEffectSource_7 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_31 qmlContext item_ShaderEffectSource_7)
-  ui_core.bind item_ShaderEffectSource_7 "sourceItem" (fn () -> ui_js.Val = bind_sourceItem_32 qmlContext item_ShaderEffectSource_7)
-  ui_core.bind item_ShaderEffectSource_7 "sourceRect" (fn () -> ui_js.Val = bind_sourceRect_33 qmlContext item_ShaderEffectSource_7)
-  ui_core.set_value item_ShaderEffectSource_7 "live" (ui_js.bool false)
-  ui_core.set_value item_ShaderEffectSource_7 "hideSource" (ui_js.bool false)
-  ui_core.bind_sub item_Rectangle_8 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_34 qmlContext item_Rectangle_8)
-  ui_core.bind item_Rectangle_8 "radius" (fn () -> ui_js.Val = bind_radius_35 qmlContext item_Rectangle_8)
-  ui_core.set_value item_Rectangle_8 "visible" (ui_js.bool false)
-  ui_core.set_sub item_Rectangle_8 "layer" "enabled" (ui_js.bool true)
-  ui_core.bind_sub item_MultiEffect_9 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_36 qmlContext item_MultiEffect_9)
-  ui_core.bind item_MultiEffect_9 "visible" (fn () -> ui_js.Val = bind_visible_37 qmlContext item_MultiEffect_9)
-  ui_core.bind item_MultiEffect_9 "source" (fn () -> ui_js.Val = bind_source_38 qmlContext item_MultiEffect_9)
-  ui_core.set_value item_MultiEffect_9 "blurEnabled" (ui_js.bool true)
-  ui_core.set_value item_MultiEffect_9 "blur" (ui_js.num 1.0)
-  ui_core.bind item_MultiEffect_9 "blurMax" (fn () -> ui_js.Val = bind_blurMax_39 qmlContext item_MultiEffect_9)
-  ui_core.set_value item_MultiEffect_9 "autoPaddingEnabled" (ui_js.bool false)
-  ui_core.bind item_MultiEffect_9 "saturation" (fn () -> ui_js.Val = bind_saturation_40 qmlContext item_MultiEffect_9)
-  ui_core.bind item_MultiEffect_9 "brightness" (fn () -> ui_js.Val = bind_brightness_41 qmlContext item_MultiEffect_9)
-  ui_core.set_value item_MultiEffect_9 "maskEnabled" (ui_js.bool true)
-  ui_core.bind item_MultiEffect_9 "maskSource" (fn () -> ui_js.Val = bind_maskSource_42 qmlContext item_MultiEffect_9)
-  ui_core.bind_sub item_Rectangle_10 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_43 qmlContext item_Rectangle_10)
-  ui_core.bind item_Rectangle_10 "radius" (fn () -> ui_js.Val = bind_radius_44 qmlContext item_Rectangle_10)
-  ui_core.bind item_Rectangle_10 "color" (fn () -> ui_js.Val = bind_color_45 qmlContext item_Rectangle_10)
-  ui_core.set_sub item_Rectangle_10 "border" "width" (ui_js.num 1.0)
-  ui_core.bind_sub item_Rectangle_10 "border" "color" (fn () -> ui_js.Val = bind_border_46 qmlContext item_Rectangle_10)
-  ui_core.bind_sub item_Rectangle_11 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_47 qmlContext item_Rectangle_11)
-  ui_core.set_sub item_Rectangle_11 "anchors" "margins" (ui_js.num 1.0)
-  ui_core.bind item_Rectangle_11 "radius" (fn () -> ui_js.Val = bind_radius_48 qmlContext item_Rectangle_11)
-  ui_core.set_value item_Rectangle_11 "gradient" (ui_js.ref item_Gradient_12)
-  ui_core.set_value item_GradientStop_13 "position" (ui_js.num 0.0)
-  ui_core.bind item_GradientStop_13 "color" (fn () -> ui_js.Val = bind_color_49 qmlContext item_GradientStop_13)
-  ui_core.set_value item_GradientStop_14 "position" (ui_js.num 0.3)
-  ui_core.bind item_GradientStop_14 "color" (fn () -> ui_js.Val = bind_color_50 qmlContext item_GradientStop_14)
-  ui_core.bind_sub item_Rectangle_15 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_51 qmlContext item_Rectangle_15)
-  ui_core.set_sub item_Rectangle_15 "anchors" "margins" (ui_js.num 1.0)
-  ui_core.bind item_Rectangle_15 "radius" (fn () -> ui_js.Val = bind_radius_52 qmlContext item_Rectangle_15)
-  ui_core.set_value item_Rectangle_15 "color" (ui_js.str "transparent")
-  ui_core.set_sub item_Rectangle_15 "border" "width" (ui_js.num 1.0)
-  ui_core.bind_sub item_Rectangle_15 "border" "color" (fn () -> ui_js.Val = bind_border_53 qmlContext item_Rectangle_15)
-  ui_core.bind_sub item_Item_16 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_54 qmlContext item_Item_16)
-  ui_core.set_sub item_Item_16 "anchors" "margins" (ui_js.num 1.0)
-  ui_core.set_sub item_Item_16 "layer" "enabled" (ui_js.bool true)
-  ui_core.set_sub item_Item_16 "layer" "effect" (ui_js.ref item_MultiEffect_17)
-  ui_core.set_value item_MultiEffect_17 "maskEnabled" (ui_js.bool true)
-  ui_core.bind item_MultiEffect_17 "maskSource" (fn () -> ui_js.Val = bind_maskSource_55 qmlContext item_MultiEffect_17)
-  ui_core.set_value item_MultiEffect_17 "maskThresholdMin" (ui_js.num 0.0)
-  ui_core.set_value item_MultiEffect_17 "maskSpreadAtMin" (ui_js.num 1.0)
-  ui_core.bind_sub item_Rectangle_18 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_56 qmlContext item_Rectangle_18)
-  ui_core.bind item_Rectangle_18 "radius" (fn () -> ui_js.Val = bind_radius_57 qmlContext item_Rectangle_18)
-  ui_core.set_value item_Rectangle_18 "color" (ui_js.str "transparent")
-  ui_core.set_sub item_Rectangle_18 "border" "width" (ui_js.num 1.0)
-  ui_core.bind_sub item_Rectangle_18 "border" "color" (fn () -> ui_js.Val = bind_border_58 qmlContext item_Rectangle_18)
-  ui_core.bind_sub item_Rectangle_19 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_59 qmlContext item_Rectangle_19)
-  ui_core.set_value item_Rectangle_19 "visible" (ui_js.bool false)
-  ui_core.set_sub item_Rectangle_19 "layer" "enabled" (ui_js.bool true)
-  ui_core.set_value item_Rectangle_19 "gradient" (ui_js.ref item_Gradient_20)
-  ui_core.set_value item_GradientStop_21 "position" (ui_js.num 0.0)
-  ui_core.set_value item_GradientStop_21 "color" (ui_js.str "white")
-  ui_core.set_value item_GradientStop_22 "position" (ui_js.num 0.45)
-  ui_core.set_value item_GradientStop_22 "color" (ui_js.str "transparent")
-  ui_core.defer_bindings_end
-  item_MacMenuBackground_0
+  ui.mount "MacMenuBackground" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "Item"
+    ui.id "bg"
+    ui.property "style" "var" (dataValue.undefined)
+    ui.property "popup" "var" (dataValue.undefined)
+    ui.readonly "win" "var" (dataValue.undefined)
+    ui.readonly "behind" "var" (dataValue.undefined)
+    ui.readonly "behindBack" "var" (dataValue.undefined)
+    ui.readonly "vibrancy" "bool" (dataValue.bool false)
+    ui.property "area" "var" (dataValue.undefined)
+    ui.property "backArea" "var" (dataValue.undefined)
+    ui.method "aim" aim
+    ui.reference "style" 1
+    ui.value "popup" (dataValue.nullValue)
+    ui.live "win" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Window") "window")
+    ui.bind "behind" bg_value_behind
+    ui.bind "behindBack" bg_value_behindBack
+    ui.bind "vibrancy" bg_value_vibrancy
+    ui.bind "area" bg_value_area
+    ui.bind "backArea" bg_value_backArea
+    ui.live "implicitWidth" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "style") "minWidth")
+    ui.bind "implicitHeight" bg_value_implicitHeight
+    ui.action "widthChanged" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Qt") "callLater" [(ui.lookup s "aim")]))
+    ui.action "heightChanged" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Qt") "callLater" [(ui.lookup s "aim")]))
+    ui.on "visibleChanged" bg_visibleChanged
+    ui.action "completed" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Qt") "callLater" [(ui.lookup s "aim")]))
+    ui.leaf "MacMenuStyle"
+    ui.Widget "Connections"
+      ui.live "target" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bg") "popup")
+      ui.flag "ignoreUnknownSignals" true
+      ui.connection "xChanged" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "callLater" [(dataValue.get (dataValue.lookup context scopeObject locals "bg") "aim")])
+        dataValue.undefined
+      ui.connection "yChanged" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "callLater" [(dataValue.get (dataValue.lookup context scopeObject locals "bg") "aim")])
+        dataValue.undefined
+      ui.connection "opened" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "callLater" [(dataValue.get (dataValue.lookup context scopeObject locals "bg") "aim")])
+        dataValue.undefined
+      ui.connection "aboutToShow" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "callLater" [(dataValue.get (dataValue.lookup context scopeObject locals "bg") "aim")])
+        dataValue.undefined
+    ui.Widget "RectangularShadow"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.live "y" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bg") "style") "shadowY") "offset"
+      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bg") "style") "radius")
+      ui.live "blur" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bg") "style") "shadowBlur")
+      ui.live "spread" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 4.0))
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bg") "style") "shadow")
+    ui.Widget "Item"
+      ui.id "backdrop"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.flag "visible" false
+      ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bg") "vibrancy") "layer"
+      ui.Widget "Rectangle"
+        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+        ui.bind "color" Rectangle_value_color
+      ui.Widget "ShaderEffectSource"
+        ui.id "backSnap"
+        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+        ui.bind "sourceItem" backSnap_value_sourceItem
+        ui.live "sourceRect" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bg") "backArea")
+        ui.flag "live" false
+        ui.flag "hideSource" false
+      ui.Widget "ShaderEffectSource"
+        ui.id "snap"
+        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+        ui.bind "sourceItem" snap_value_sourceItem
+        ui.live "sourceRect" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bg") "area")
+        ui.flag "live" false
+        ui.flag "hideSource" false
+    ui.Widget "Rectangle"
+      ui.id "mask"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bg") "style") "radius")
+      ui.flag "visible" false
+      ui.value "enabled" (dataValue.bool true) "layer"
+    ui.Widget "MultiEffect"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bg") "vibrancy")
+      ui.live "source" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "backdrop")
+      ui.flag "blurEnabled" true
+      ui.num "blur" 1.0
+      ui.live "blurMax" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bg") "style") "backdropBlur")
+      ui.flag "autoPaddingEnabled" false
+      ui.live "saturation" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bg") "style") "backdropSaturation")
+      ui.live "brightness" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bg") "style") "backdropBrightness")
+      ui.flag "maskEnabled" true
+      ui.live "maskSource" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "mask")
+    ui.Widget "Rectangle"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bg") "style") "radius")
+      ui.bind "color" Rectangle_value_color2
+      ui.value "width" (dataValue.num 1.0) "border"
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bg") "style") "glassEdge") "border"
+    ui.Widget "Rectangle"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.value "margins" (dataValue.num 1.0) "anchors"
+      ui.bind "radius" Rectangle_value_radius
+      ui.reference "gradient" 12
+      ui.Widget "Gradient"
+        ui.Widget "GradientStop"
+          ui.num "position" 0.0
+          ui.bind "color" GradientStop_value_color
+        ui.Widget "GradientStop"
+          ui.num "position" 0.3
+          ui.bind "color" GradientStop_value_color2
+    ui.Widget "Rectangle"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.value "margins" (dataValue.num 1.0) "anchors"
+      ui.bind "radius" Rectangle_value_radius2
+      ui.text "color" "transparent"
+      ui.value "width" (dataValue.num 1.0) "border"
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bg") "style") "glassRim") "border"
+    ui.Widget "Item"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.value "margins" (dataValue.num 1.0) "anchors"
+      ui.value "enabled" (dataValue.bool true) "layer"
+      ui.reference "effect" 17 "layer"
+      ui.Widget "MultiEffect"
+        ui.flag "maskEnabled" true
+        ui.live "maskSource" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "specFade")
+        ui.num "maskThresholdMin" 0.0
+        ui.num "maskSpreadAtMin" 1.0
+      ui.Widget "Rectangle"
+        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+        ui.bind "radius" Rectangle_value_radius3
+        ui.text "color" "transparent"
+        ui.value "width" (dataValue.num 1.0) "border"
+        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bg") "style") "glassSpecular") "border"
+    ui.Widget "Rectangle"
+      ui.id "specFade"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.flag "visible" false
+      ui.value "enabled" (dataValue.bool true) "layer"
+      ui.reference "gradient" 20
+      ui.Widget "Gradient"
+        ui.Widget "GradientStop"
+          ui.num "position" 0.0
+          ui.text "color" "white"
+        ui.Widget "GradientStop"
+          ui.num "position" 0.45
+          ui.text "color" "transparent"
 
 pub def register -> ()
   ui_items.init

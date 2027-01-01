@@ -1,121 +1,121 @@
 ## Generated from ui/ClassicBitmapText.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def handle_glyphCell_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "character" (ui_js.arg arguments 0)
-  mut _q_t0 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "character") "length")
-    _q_t0 = (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "character") (ui_js.num 0.0))
+pub def glyphCell context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "character" (dataValue.arg arguments 0)
+  mut _q_t0 = dataValue.undefined
+  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "character") "length")
+    _q_t0 = (dataValue.get_idx (dataValue.lookup context scopeObject locals "character") (dataValue.num 0.0))
   else
-    _q_t0 = (ui_js.str " ")
-  ui_js.obj_put locals "value" _q_t0
-  _q_t1 = (ui_qml.env_get qmlContext scopeObject locals "value")
+    _q_t0 = (dataValue.str " ")
+  dataValue.obj_put locals "value" _q_t0
+  _q_t1 = (dataValue.lookup context scopeObject locals "value")
   mut _q_t2: i64 = -1
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "°")
+    if dataValue.strict_eq _q_t1 (dataValue.str "°")
       _q_t2 = 0
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "Ç")
+    if dataValue.strict_eq _q_t1 (dataValue.str "Ç")
       _q_t2 = 1
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "ü")
+    if dataValue.strict_eq _q_t1 (dataValue.str "ü")
       _q_t2 = 2
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "è")
+    if dataValue.strict_eq _q_t1 (dataValue.str "è")
       _q_t2 = 3
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "ë")
+    if dataValue.strict_eq _q_t1 (dataValue.str "ë")
       _q_t2 = 4
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "ê")
+    if dataValue.strict_eq _q_t1 (dataValue.str "ê")
       _q_t2 = 5
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "é")
+    if dataValue.strict_eq _q_t1 (dataValue.str "é")
       _q_t2 = 6
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "á")
+    if dataValue.strict_eq _q_t1 (dataValue.str "á")
       _q_t2 = 7
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "à")
+    if dataValue.strict_eq _q_t1 (dataValue.str "à")
       _q_t2 = 8
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "â")
+    if dataValue.strict_eq _q_t1 (dataValue.str "â")
       _q_t2 = 9
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "ç")
+    if dataValue.strict_eq _q_t1 (dataValue.str "ç")
       _q_t2 = 10
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "í")
+    if dataValue.strict_eq _q_t1 (dataValue.str "í")
       _q_t2 = 11
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "ì")
+    if dataValue.strict_eq _q_t1 (dataValue.str "ì")
       _q_t2 = 12
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "î")
+    if dataValue.strict_eq _q_t1 (dataValue.str "î")
       _q_t2 = 13
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "ï")
+    if dataValue.strict_eq _q_t1 (dataValue.str "ï")
       _q_t2 = 14
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "É")
+    if dataValue.strict_eq _q_t1 (dataValue.str "É")
       _q_t2 = 15
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "æ")
+    if dataValue.strict_eq _q_t1 (dataValue.str "æ")
       _q_t2 = 16
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "Æ")
+    if dataValue.strict_eq _q_t1 (dataValue.str "Æ")
       _q_t2 = 17
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "ó")
+    if dataValue.strict_eq _q_t1 (dataValue.str "ó")
       _q_t2 = 18
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "ò")
+    if dataValue.strict_eq _q_t1 (dataValue.str "ò")
       _q_t2 = 19
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "ô")
+    if dataValue.strict_eq _q_t1 (dataValue.str "ô")
       _q_t2 = 20
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "ú")
+    if dataValue.strict_eq _q_t1 (dataValue.str "ú")
       _q_t2 = 21
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "ù")
+    if dataValue.strict_eq _q_t1 (dataValue.str "ù")
       _q_t2 = 22
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "û")
+    if dataValue.strict_eq _q_t1 (dataValue.str "û")
       _q_t2 = 23
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "ÿ")
+    if dataValue.strict_eq _q_t1 (dataValue.str "ÿ")
       _q_t2 = 24
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "Ü")
+    if dataValue.strict_eq _q_t1 (dataValue.str "Ü")
       _q_t2 = 25
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "ƒ")
+    if dataValue.strict_eq _q_t1 (dataValue.str "ƒ")
       _q_t2 = 26
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "Ñ")
+    if dataValue.strict_eq _q_t1 (dataValue.str "Ñ")
       _q_t2 = 27
   if _q_t2 < 0
-    if ui_js.strict_eq _q_t1 (ui_js.str "ñ")
+    if dataValue.strict_eq _q_t1 (dataValue.str "ñ")
       _q_t2 = 28
   mut _q_t3 = false
   while true
     if _q_t3 or _q_t2 == 0
       _q_t3 = true
-      _ = (ui_qml.env_set qmlContext scopeObject locals "value" (ui_js.str "0"))
+      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "0"))
       break
     if _q_t3 or _q_t2 == 1
       _q_t3 = true
-      _ = (ui_qml.env_set qmlContext scopeObject locals "value" (ui_js.str "C"))
+      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "C"))
       break
     if _q_t3 or _q_t2 == 2
       _q_t3 = true
-      _ = (ui_qml.env_set qmlContext scopeObject locals "value" (ui_js.str "u"))
+      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "u"))
       break
     if _q_t3 or _q_t2 == 3
       _q_t3 = true
@@ -125,7 +125,7 @@ pub def handle_glyphCell_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.
       _q_t3 = true
     if _q_t3 or _q_t2 == 6
       _q_t3 = true
-      _ = (ui_qml.env_set qmlContext scopeObject locals "value" (ui_js.str "e"))
+      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "e"))
       break
     if _q_t3 or _q_t2 == 7
       _q_t3 = true
@@ -133,11 +133,11 @@ pub def handle_glyphCell_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.
       _q_t3 = true
     if _q_t3 or _q_t2 == 9
       _q_t3 = true
-      _ = (ui_qml.env_set qmlContext scopeObject locals "value" (ui_js.str "a"))
+      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "a"))
       break
     if _q_t3 or _q_t2 == 10
       _q_t3 = true
-      _ = (ui_qml.env_set qmlContext scopeObject locals "value" (ui_js.str "c"))
+      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "c"))
       break
     if _q_t3 or _q_t2 == 11
       _q_t3 = true
@@ -147,19 +147,19 @@ pub def handle_glyphCell_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.
       _q_t3 = true
     if _q_t3 or _q_t2 == 14
       _q_t3 = true
-      _ = (ui_qml.env_set qmlContext scopeObject locals "value" (ui_js.str "i"))
+      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "i"))
       break
     if _q_t3 or _q_t2 == 15
       _q_t3 = true
-      _ = (ui_qml.env_set qmlContext scopeObject locals "value" (ui_js.str "E"))
+      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "E"))
       break
     if _q_t3 or _q_t2 == 16
       _q_t3 = true
-      _ = (ui_qml.env_set qmlContext scopeObject locals "value" (ui_js.str "a"))
+      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "a"))
       break
     if _q_t3 or _q_t2 == 17
       _q_t3 = true
-      _ = (ui_qml.env_set qmlContext scopeObject locals "value" (ui_js.str "A"))
+      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "A"))
       break
     if _q_t3 or _q_t2 == 18
       _q_t3 = true
@@ -167,7 +167,7 @@ pub def handle_glyphCell_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.
       _q_t3 = true
     if _q_t3 or _q_t2 == 20
       _q_t3 = true
-      _ = (ui_qml.env_set qmlContext scopeObject locals "value" (ui_js.str "o"))
+      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "o"))
       break
     if _q_t3 or _q_t2 == 21
       _q_t3 = true
@@ -175,371 +175,262 @@ pub def handle_glyphCell_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.
       _q_t3 = true
     if _q_t3 or _q_t2 == 23
       _q_t3 = true
-      _ = (ui_qml.env_set qmlContext scopeObject locals "value" (ui_js.str "u"))
+      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "u"))
       break
     if _q_t3 or _q_t2 == 24
       _q_t3 = true
-      _ = (ui_qml.env_set qmlContext scopeObject locals "value" (ui_js.str "y"))
+      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "y"))
       break
     if _q_t3 or _q_t2 == 25
       _q_t3 = true
-      _ = (ui_qml.env_set qmlContext scopeObject locals "value" (ui_js.str "U"))
+      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "U"))
       break
     if _q_t3 or _q_t2 == 26
       _q_t3 = true
-      _ = (ui_qml.env_set qmlContext scopeObject locals "value" (ui_js.str "f"))
+      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "f"))
       break
     if _q_t3 or _q_t2 == 27
       _q_t3 = true
     if _q_t3 or _q_t2 == 28
       _q_t3 = true
-      _ = (ui_qml.env_set qmlContext scopeObject locals "value" (ui_js.str "n"))
+      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "n"))
       break
     break
-  ui_js.obj_put locals "code" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "value") "charCodeAt" [(ui_js.num 0.0)])
-  mut _q_t4 = (ui_js.ge (ui_qml.env_get qmlContext scopeObject locals "code") (ui_js.num 65.0))
-  if ui_js.truthy _q_t4
-    _q_t4 = (ui_js.le (ui_qml.env_get qmlContext scopeObject locals "code") (ui_js.num 90.0))
-  if ui_js.truthy _q_t4
-    return (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "point" [(ui_js.mul (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "code") (ui_js.num 65.0)) (ui_qml.env_get qmlContext scopeObject locals "glyphWidth")), (ui_js.num 0.0)])
-  mut _q_t5 = (ui_js.ge (ui_qml.env_get qmlContext scopeObject locals "code") (ui_js.num 97.0))
-  if ui_js.truthy _q_t5
-    _q_t5 = (ui_js.le (ui_qml.env_get qmlContext scopeObject locals "code") (ui_js.num 122.0))
-  if ui_js.truthy _q_t5
-    return (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "point" [(ui_js.mul (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "code") (ui_js.num 97.0)) (ui_qml.env_get qmlContext scopeObject locals "glyphWidth")), (ui_js.num 0.0)])
-  mut _q_t6 = (ui_js.ge (ui_qml.env_get qmlContext scopeObject locals "code") (ui_js.num 48.0))
-  if ui_js.truthy _q_t6
-    _q_t6 = (ui_js.le (ui_qml.env_get qmlContext scopeObject locals "code") (ui_js.num 57.0))
-  if ui_js.truthy _q_t6
-    return (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "point" [(ui_js.mul (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "code") (ui_js.num 48.0)) (ui_qml.env_get qmlContext scopeObject locals "glyphWidth")), (ui_js.num 6.0)])
-  _q_t7 = ui_js.new_obj
-  ui_js.obj_put _q_t7 "" (ui_js.num 10.0)
-  ui_js.obj_put _q_t7 "." (ui_js.num 11.0)
-  ui_js.obj_put _q_t7 ":" (ui_js.num 12.0)
-  ui_js.obj_put _q_t7 "(" (ui_js.num 13.0)
-  ui_js.obj_put _q_t7 ")" (ui_js.num 14.0)
-  ui_js.obj_put _q_t7 "-" (ui_js.num 15.0)
-  ui_js.obj_put _q_t7 "'" (ui_js.num 16.0)
-  ui_js.obj_put _q_t7 "`" (ui_js.num 16.0)
-  ui_js.obj_put _q_t7 "!" (ui_js.num 17.0)
-  ui_js.obj_put _q_t7 "_" (ui_js.num 18.0)
-  ui_js.obj_put _q_t7 "+" (ui_js.num 19.0)
-  ui_js.obj_put _q_t7 "\\" (ui_js.num 20.0)
-  ui_js.obj_put _q_t7 "/" (ui_js.num 21.0)
-  ui_js.obj_put _q_t7 "[" (ui_js.num 22.0)
-  ui_js.obj_put _q_t7 "{" (ui_js.num 22.0)
-  ui_js.obj_put _q_t7 "<" (ui_js.num 22.0)
-  ui_js.obj_put _q_t7 "]" (ui_js.num 23.0)
-  ui_js.obj_put _q_t7 "}" (ui_js.num 23.0)
-  ui_js.obj_put _q_t7 ">" (ui_js.num 23.0)
-  ui_js.obj_put _q_t7 "~" (ui_js.num 24.0)
-  ui_js.obj_put _q_t7 "^" (ui_js.num 24.0)
-  ui_js.obj_put _q_t7 "&" (ui_js.num 25.0)
-  ui_js.obj_put _q_t7 "%" (ui_js.num 26.0)
-  ui_js.obj_put _q_t7 "," (ui_js.num 27.0)
-  ui_js.obj_put _q_t7 "=" (ui_js.num 28.0)
-  ui_js.obj_put _q_t7 "\$" (ui_js.num 29.0)
-  ui_js.obj_put _q_t7 "#" (ui_js.num 30.0)
-  ui_js.obj_put locals "rowOne" (ui_js.Val.Obj _q_t7)
-  if ui_js.truthy (ui_js.sne (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "rowOne") (ui_qml.env_get qmlContext scopeObject locals "value")) ui_js.Val.Undef)
-    return (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "point" [(ui_js.mul (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "rowOne") (ui_qml.env_get qmlContext scopeObject locals "value")) (ui_qml.env_get qmlContext scopeObject locals "glyphWidth")), (ui_js.num 6.0)])
-  _q_t8 = ui_js.new_obj
-  ui_js.obj_put _q_t8 "Å" (ui_js.num 0.0)
-  ui_js.obj_put _q_t8 "å" (ui_js.num 0.0)
-  ui_js.obj_put _q_t8 "Ö" (ui_js.num 1.0)
-  ui_js.obj_put _q_t8 "ö" (ui_js.num 1.0)
-  ui_js.obj_put _q_t8 "Ä" (ui_js.num 2.0)
-  ui_js.obj_put _q_t8 "ä" (ui_js.num 2.0)
-  ui_js.obj_put _q_t8 "?" (ui_js.num 3.0)
-  ui_js.obj_put _q_t8 "*" (ui_js.num 4.0)
-  ui_js.obj_put locals "rowTwo" (ui_js.Val.Obj _q_t8)
-  if ui_js.truthy (ui_js.sne (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "rowTwo") (ui_qml.env_get qmlContext scopeObject locals "value")) ui_js.Val.Undef)
-    return (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "point" [(ui_js.mul (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "rowTwo") (ui_qml.env_get qmlContext scopeObject locals "value")) (ui_qml.env_get qmlContext scopeObject locals "glyphWidth")), (ui_js.num 12.0)])
-  if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "value") (ui_js.str "\""))
-    return (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "point" [(ui_js.mul (ui_js.num 26.0) (ui_qml.env_get qmlContext scopeObject locals "glyphWidth")), (ui_js.num 0.0)])
-  if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "value") (ui_js.str "@"))
-    return (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "point" [(ui_js.mul (ui_js.num 27.0) (ui_qml.env_get qmlContext scopeObject locals "glyphWidth")), (ui_js.num 0.0)])
-  return (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "point" [(ui_js.mul (ui_js.num 30.0) (ui_qml.env_get qmlContext scopeObject locals "glyphWidth")), (ui_js.num 0.0)])
-  ui_js.Val.Undef
+  dataValue.obj_put locals "code" (dataValue.call_method (dataValue.lookup context scopeObject locals "value") "charCodeAt" [(dataValue.num 0.0)])
+  mut _q_t4 = (dataValue.ge (dataValue.lookup context scopeObject locals "code") (dataValue.num 65.0))
+  if dataValue.truthy _q_t4
+    _q_t4 = (dataValue.le (dataValue.lookup context scopeObject locals "code") (dataValue.num 90.0))
+  if dataValue.truthy _q_t4
+    return (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "point" [(dataValue.mul (dataValue.sub (dataValue.lookup context scopeObject locals "code") (dataValue.num 65.0)) (dataValue.lookup context scopeObject locals "glyphWidth")), (dataValue.num 0.0)])
+  mut _q_t5 = (dataValue.ge (dataValue.lookup context scopeObject locals "code") (dataValue.num 97.0))
+  if dataValue.truthy _q_t5
+    _q_t5 = (dataValue.le (dataValue.lookup context scopeObject locals "code") (dataValue.num 122.0))
+  if dataValue.truthy _q_t5
+    return (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "point" [(dataValue.mul (dataValue.sub (dataValue.lookup context scopeObject locals "code") (dataValue.num 97.0)) (dataValue.lookup context scopeObject locals "glyphWidth")), (dataValue.num 0.0)])
+  mut _q_t6 = (dataValue.ge (dataValue.lookup context scopeObject locals "code") (dataValue.num 48.0))
+  if dataValue.truthy _q_t6
+    _q_t6 = (dataValue.le (dataValue.lookup context scopeObject locals "code") (dataValue.num 57.0))
+  if dataValue.truthy _q_t6
+    return (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "point" [(dataValue.mul (dataValue.sub (dataValue.lookup context scopeObject locals "code") (dataValue.num 48.0)) (dataValue.lookup context scopeObject locals "glyphWidth")), (dataValue.num 6.0)])
+  _q_t7 = dataValue.new_obj
+  dataValue.obj_put _q_t7 "" (dataValue.num 10.0)
+  dataValue.obj_put _q_t7 "." (dataValue.num 11.0)
+  dataValue.obj_put _q_t7 ":" (dataValue.num 12.0)
+  dataValue.obj_put _q_t7 "(" (dataValue.num 13.0)
+  dataValue.obj_put _q_t7 ")" (dataValue.num 14.0)
+  dataValue.obj_put _q_t7 "-" (dataValue.num 15.0)
+  dataValue.obj_put _q_t7 "'" (dataValue.num 16.0)
+  dataValue.obj_put _q_t7 "`" (dataValue.num 16.0)
+  dataValue.obj_put _q_t7 "!" (dataValue.num 17.0)
+  dataValue.obj_put _q_t7 "_" (dataValue.num 18.0)
+  dataValue.obj_put _q_t7 "+" (dataValue.num 19.0)
+  dataValue.obj_put _q_t7 "\\" (dataValue.num 20.0)
+  dataValue.obj_put _q_t7 "/" (dataValue.num 21.0)
+  dataValue.obj_put _q_t7 "[" (dataValue.num 22.0)
+  dataValue.obj_put _q_t7 "{" (dataValue.num 22.0)
+  dataValue.obj_put _q_t7 "<" (dataValue.num 22.0)
+  dataValue.obj_put _q_t7 "]" (dataValue.num 23.0)
+  dataValue.obj_put _q_t7 "}" (dataValue.num 23.0)
+  dataValue.obj_put _q_t7 ">" (dataValue.num 23.0)
+  dataValue.obj_put _q_t7 "~" (dataValue.num 24.0)
+  dataValue.obj_put _q_t7 "^" (dataValue.num 24.0)
+  dataValue.obj_put _q_t7 "&" (dataValue.num 25.0)
+  dataValue.obj_put _q_t7 "%" (dataValue.num 26.0)
+  dataValue.obj_put _q_t7 "," (dataValue.num 27.0)
+  dataValue.obj_put _q_t7 "=" (dataValue.num 28.0)
+  dataValue.obj_put _q_t7 "\$" (dataValue.num 29.0)
+  dataValue.obj_put _q_t7 "#" (dataValue.num 30.0)
+  dataValue.obj_put locals "rowOne" (dataValue.object _q_t7)
+  if dataValue.truthy (dataValue.sne (dataValue.get_idx (dataValue.lookup context scopeObject locals "rowOne") (dataValue.lookup context scopeObject locals "value")) dataValue.undefined)
+    return (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "point" [(dataValue.mul (dataValue.get_idx (dataValue.lookup context scopeObject locals "rowOne") (dataValue.lookup context scopeObject locals "value")) (dataValue.lookup context scopeObject locals "glyphWidth")), (dataValue.num 6.0)])
+  _q_t8 = dataValue.new_obj
+  dataValue.obj_put _q_t8 "Å" (dataValue.num 0.0)
+  dataValue.obj_put _q_t8 "å" (dataValue.num 0.0)
+  dataValue.obj_put _q_t8 "Ö" (dataValue.num 1.0)
+  dataValue.obj_put _q_t8 "ö" (dataValue.num 1.0)
+  dataValue.obj_put _q_t8 "Ä" (dataValue.num 2.0)
+  dataValue.obj_put _q_t8 "ä" (dataValue.num 2.0)
+  dataValue.obj_put _q_t8 "?" (dataValue.num 3.0)
+  dataValue.obj_put _q_t8 "*" (dataValue.num 4.0)
+  dataValue.obj_put locals "rowTwo" (dataValue.object _q_t8)
+  if dataValue.truthy (dataValue.sne (dataValue.get_idx (dataValue.lookup context scopeObject locals "rowTwo") (dataValue.lookup context scopeObject locals "value")) dataValue.undefined)
+    return (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "point" [(dataValue.mul (dataValue.get_idx (dataValue.lookup context scopeObject locals "rowTwo") (dataValue.lookup context scopeObject locals "value")) (dataValue.lookup context scopeObject locals "glyphWidth")), (dataValue.num 12.0)])
+  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "value") (dataValue.str "\""))
+    return (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "point" [(dataValue.mul (dataValue.num 26.0) (dataValue.lookup context scopeObject locals "glyphWidth")), (dataValue.num 0.0)])
+  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "value") (dataValue.str "@"))
+    return (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "point" [(dataValue.mul (dataValue.num 27.0) (dataValue.lookup context scopeObject locals "glyphWidth")), (dataValue.num 0.0)])
+  return (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "point" [(dataValue.mul (dataValue.num 30.0) (dataValue.lookup context scopeObject locals "glyphWidth")), (dataValue.num 0.0)])
+  dataValue.undefined
 
-pub def handle_resetScroll_1 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_set qmlContext scopeObject locals "scrollOffset" (ui_js.num 0.0))
-  ui_js.Val.Undef
-
-pub def handle_advanceScroll_2 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t9 = (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "scrolling"))
-  if not (ui_js.truthy _q_t9)
-    _q_t9 = (ui_js.le (ui_qml.env_get qmlContext scopeObject locals "cycleWidth") (ui_js.num 0.0))
-  if ui_js.truthy _q_t9
-    _ = (ui_qml.env_set qmlContext scopeObject locals "scrollOffset" (ui_js.num 0.0))
-    return ui_js.Val.Undef
-  mut _q_t10 = ui_qml.env_get qmlContext scopeObject locals "scrollOffset"
-  _q_t10 = ui_qml.env_set qmlContext scopeObject locals "scrollOffset" (ui_js.add _q_t10 (ui_qml.env_get qmlContext scopeObject locals "scrollStep"))
+pub def advanceScroll context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t9 = (dataValue.lnot (dataValue.lookup context scopeObject locals "scrolling"))
+  if not (dataValue.truthy _q_t9)
+    _q_t9 = (dataValue.le (dataValue.lookup context scopeObject locals "cycleWidth") (dataValue.num 0.0))
+  if dataValue.truthy _q_t9
+    _ = (dataValue.assign context scopeObject locals "scrollOffset" (dataValue.num 0.0))
+    return dataValue.undefined
+  mut _q_t10 = dataValue.lookup context scopeObject locals "scrollOffset"
+  _q_t10 = dataValue.assign context scopeObject locals "scrollOffset" (dataValue.add _q_t10 (dataValue.lookup context scopeObject locals "scrollStep"))
   _ = _q_t10
-  if ui_js.truthy (ui_js.ge (ui_qml.env_get qmlContext scopeObject locals "scrollOffset") (ui_qml.env_get qmlContext scopeObject locals "cycleWidth"))
-    mut _q_t11 = ui_qml.env_get qmlContext scopeObject locals "scrollOffset"
-    _q_t11 = ui_qml.env_set qmlContext scopeObject locals "scrollOffset" (ui_js.mod _q_t11 (ui_qml.env_get qmlContext scopeObject locals "cycleWidth"))
+  if dataValue.truthy (dataValue.ge (dataValue.lookup context scopeObject locals "scrollOffset") (dataValue.lookup context scopeObject locals "cycleWidth"))
+    mut _q_t11 = dataValue.lookup context scopeObject locals "scrollOffset"
+    _q_t11 = dataValue.assign context scopeObject locals "scrollOffset" (dataValue.mod _q_t11 (dataValue.lookup context scopeObject locals "cycleWidth"))
     _ = _q_t11
-  ui_js.Val.Undef
+  dataValue.undefined
 
-pub def bind_textIndex_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "index") (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "floor" [(ui_js.div (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "scrollOffset") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "glyphWidth"))]))
+pub def buildSkinSprite_delegate buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view1
 
-pub def bind_cell_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t12 = (ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "displayText") (ui_qml.env_get qmlContext scopeObject locals "textIndex"))
-  if not (ui_js.truthy _q_t12)
-    _q_t12 = (ui_js.str " ")
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "glyphCell" [_q_t12])
-
-pub def bind_objectName_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_js.str "classicBitmapGlyph") (ui_qml.env_get qmlContext scopeObject locals "index"))
-
-pub def bind_x_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "index") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "glyphWidth"))
-
-pub def bind_width_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "glyphWidth")
-
-pub def bind_height_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "glyphHeight")
-
-pub def bind_source_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "source")
-
-pub def bind_sheetX_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "cell") "x")
-
-pub def bind_sheetY_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "cell") "y")
-
-pub def bind_visible_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t13 = (ui_js.le (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "cell") "x") (ui_qml.env_get qmlContext scopeObject locals "width")) (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "atlas") "sourceSize") "width"))
-  if ui_js.truthy _q_t13
-    _q_t13 = (ui_js.le (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "cell") "y") (ui_qml.env_get qmlContext scopeObject locals "height")) (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "atlas") "sourceSize") "height"))
-  _q_t13
-
-pub def _q_comp_3 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_SkinSprite_5 = ui_core.create "SkinSprite" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_SkinSprite_5
-  _ = ui_core.declare_required item_SkinSprite_5 "index" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_SkinSprite_5 "textIndex" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_SkinSprite_5 "cell" "var" (ui_js.Val.Undef)
-  ui_core.defer_bindings_begin
-  ui_core.bind item_SkinSprite_5 "textIndex" (fn () -> ui_js.Val = bind_textIndex_4 qmlContext item_SkinSprite_5)
-  ui_core.bind item_SkinSprite_5 "cell" (fn () -> ui_js.Val = bind_cell_5 qmlContext item_SkinSprite_5)
-  ui_core.bind item_SkinSprite_5 "objectName" (fn () -> ui_js.Val = bind_objectName_6 qmlContext item_SkinSprite_5)
-  ui_core.bind item_SkinSprite_5 "x" (fn () -> ui_js.Val = bind_x_7 qmlContext item_SkinSprite_5)
-  ui_items.mark_explicit_w item_SkinSprite_5
-  ui_core.bind item_SkinSprite_5 "width" (fn () -> ui_js.Val = bind_width_8 qmlContext item_SkinSprite_5)
-  ui_items.mark_explicit_h item_SkinSprite_5
-  ui_core.bind item_SkinSprite_5 "height" (fn () -> ui_js.Val = bind_height_9 qmlContext item_SkinSprite_5)
-  ui_core.bind item_SkinSprite_5 "source" (fn () -> ui_js.Val = bind_source_10 qmlContext item_SkinSprite_5)
-  ui_core.bind item_SkinSprite_5 "sheetX" (fn () -> ui_js.Val = bind_sheetX_11 qmlContext item_SkinSprite_5)
-  ui_core.bind item_SkinSprite_5 "sheetY" (fn () -> ui_js.Val = bind_sheetY_12 qmlContext item_SkinSprite_5)
-  ui_core.bind item_SkinSprite_5 "visible" (fn () -> ui_js.Val = bind_visible_13 qmlContext item_SkinSprite_5)
-  ui_core.defer_bindings_end
-  item_SkinSprite_5
-
-pub def bind_bitmapAvailable_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t15 = (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "atlas") "status") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Image") "Ready"))
-  if ui_js.truthy _q_t15
-    _q_t15 = (ui_js.ge (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "atlas") "sourceSize") "width") (ui_js.num 150.0))
-  mut _q_t14 = _q_t15
-  if ui_js.truthy _q_t14
-    _q_t14 = (ui_js.ge (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "atlas") "sourceSize") "height") (ui_js.num 12.0))
-  _q_t14
-
-pub def bind_scrolling_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.gt (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "text") "length") (ui_qml.env_get qmlContext scopeObject locals "glyphWidth")) (ui_qml.env_get qmlContext scopeObject locals "scrollThreshold"))
-
-pub def bind_cycleWidth_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t16 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "scrolling")
-    _q_t16 = (ui_js.mul (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "text") "length") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "scrollSeparator") "length")) (ui_qml.env_get qmlContext scopeObject locals "glyphWidth"))
-  else
-    _q_t16 = (ui_js.num 0.0)
-  _q_t16
-
-pub def bind_displayText_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t17 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "scrolling")
-    _q_t17 = (ui_js.add (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "text") (ui_qml.env_get qmlContext scopeObject locals "scrollSeparator")) (ui_qml.env_get qmlContext scopeObject locals "text"))
-  else
-    _q_t17 = (ui_qml.env_get qmlContext scopeObject locals "text")
-  _q_t17
-
-pub def bind_height_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "glyphHeight")
-
-pub def handle_textChanged_19 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_call qmlContext scopeObject locals "resetScroll" [])
-  ui_js.Val.Undef
-
-pub def handle_sourceChanged_20 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_call qmlContext scopeObject locals "resetScroll" [])
-  ui_js.Val.Undef
-
-pub def handle_scrollingChanged_21 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "scrolling"))
-    _ = (ui_qml.env_call qmlContext scopeObject locals "resetScroll" [])
-  ui_js.Val.Undef
-
-pub def bind_source_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "source")
-
-pub def bind_anchors_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_source_24 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "source")
-
-pub def bind_sourceClipRect_25 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rect" [(ui_js.num 4.0), (ui_js.num 0.0), (ui_js.num 1.0), (ui_js.num 6.0)])
-
-pub def bind_visible_26 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "bitmapAvailable")
-
-pub def bind_x_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.neg (ui_js.mod (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "scrollOffset") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "glyphWidth")))
-
-pub def bind_width_28 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "width") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "glyphWidth"))
-
-pub def bind_height_29 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "glyphHeight")
-
-pub def bind_model_30 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t18 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "bitmapAvailable")
-    _q_t18 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "displayText") "length"), (ui_js.add (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "ceil" [(ui_js.div (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "width") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "glyphWidth"))]) (ui_js.num 1.0))])
-  else
-    _q_t18 = (ui_js.num 0.0)
-  _q_t18
-
-pub def bind_interval_31 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "scrollInterval")
-
-pub def bind_running_32 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t21 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "automaticScroll")
-  if ui_js.truthy _q_t21
-    _q_t21 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "bitmapAvailable")
-  mut _q_t20 = _q_t21
-  if ui_js.truthy _q_t20
-    _q_t20 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "scrolling")
-  mut _q_t19 = _q_t20
-  if ui_js.truthy _q_t19
-    _q_t19 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "visible")
-  _q_t19
-
-pub def handle_triggered_33 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "advanceScroll" [])
-  ui_js.Val.Undef
+def view1 -> ui.Entry
+  ui.Widget "SkinSprite"
+    ui.required "index" "int" (dataValue.num 0.0)
+    ui.readonly "textIndex" "int" (dataValue.num 0.0)
+    ui.readonly "cell" "var" (dataValue.undefined)
+    ui.live "textIndex" fn (s:ui.Scope) -> ui.Value
+      (dataValue.add (ui.lookup s "index") (dataValue.call_method (ui.lookup s "Math") "floor" [(dataValue.div (dataValue.get (ui.lookup s "root") "scrollOffset") (dataValue.get (ui.lookup s "root") "glyphWidth"))]))
+    ui.live "cell" fn (s:ui.Scope) -> ui.Value
+      mut _q_t12 = (dataValue.get_idx (dataValue.get (ui.lookup s "root") "displayText") (ui.lookup s "textIndex"))
+      if not (dataValue.truthy _q_t12)
+        _q_t12 = (dataValue.str " ")
+      (dataValue.call_method (ui.lookup s "root") "glyphCell" [_q_t12])
+    ui.live "objectName" (fn (s:ui.Scope) -> ui.Value = dataValue.add (dataValue.str "classicBitmapGlyph") (ui.lookup s "index"))
+    ui.live "x" fn (s:ui.Scope) -> ui.Value
+      (dataValue.mul (ui.lookup s "index") (dataValue.get (ui.lookup s "root") "glyphWidth"))
+    ui.explicit "width"
+    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "glyphWidth")
+    ui.explicit "height"
+    ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "glyphHeight")
+    ui.live "source" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "source")
+    ui.live "sheetX" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "cell") "x")
+    ui.live "sheetY" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "cell") "y")
+    ui.live "visible" fn (s:ui.Scope) -> ui.Value
+      mut _q_t13 = (dataValue.le (dataValue.add (dataValue.get (ui.lookup s "cell") "x") (ui.lookup s "width")) (dataValue.get (dataValue.get (ui.lookup s "atlas") "sourceSize") "width"))
+      if dataValue.truthy _q_t13
+        _q_t13 = (dataValue.le (dataValue.add (dataValue.get (ui.lookup s "cell") "y") (ui.lookup s "height")) (dataValue.get (dataValue.get (ui.lookup s "atlas") "sourceSize") "height"))
+      _q_t13
 
 pub def build_ClassicBitmapText buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_ClassicBitmapText_0 = ui_core.begin_root "ClassicBitmapText" "Item" buildRequest
-  ui_core.set_ctx_root qmlContext item_ClassicBitmapText_0
-  ui_core.set_id qmlContext "root" item_ClassicBitmapText_0
-  _ = ui_core.declare item_ClassicBitmapText_0 "source" "url" (ui_js.str "")
-  _ = ui_core.declare item_ClassicBitmapText_0 "text" "string" (ui_js.str "")
-  _ = ui_core.declare item_ClassicBitmapText_0 "automaticScroll" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_ClassicBitmapText_0 "scrollOffset" "int" (ui_js.num 0.0)
-  _ = ui_core.declare item_ClassicBitmapText_0 "scrollThreshold" "int" (ui_js.num 0.0)
-  _ = ui_core.declare item_ClassicBitmapText_0 "scrollStep" "int" (ui_js.num 0.0)
-  _ = ui_core.declare item_ClassicBitmapText_0 "scrollInterval" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_ClassicBitmapText_0 "glyphWidth" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_ClassicBitmapText_0 "glyphHeight" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_ClassicBitmapText_0 "scrollSeparator" "string" (ui_js.str "")
-  _ = ui_core.declare_readonly item_ClassicBitmapText_0 "bitmapAvailable" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_ClassicBitmapText_0 "scrolling" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_ClassicBitmapText_0 "cycleWidth" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_ClassicBitmapText_0 "displayText" "string" (ui_js.str "")
-  ui_core.declare_method item_ClassicBitmapText_0 "glyphCell" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_glyphCell_0 qmlContext item_ClassicBitmapText_0 invocation.args)
-  ui_core.declare_method item_ClassicBitmapText_0 "resetScroll" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_resetScroll_1 qmlContext item_ClassicBitmapText_0 invocation.args)
-  ui_core.declare_method item_ClassicBitmapText_0 "advanceScroll" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_advanceScroll_2 qmlContext item_ClassicBitmapText_0 invocation.args)
-  item_Image_1 = ui_core.child "Image" qmlContext item_ClassicBitmapText_0
-  ui_core.set_id qmlContext "atlas" item_Image_1
-  item_Image_2 = ui_core.child "Image" qmlContext item_ClassicBitmapText_0
-  item_Item_3 = ui_core.child "Item" qmlContext item_ClassicBitmapText_0
-  item_Repeater_4 = ui_core.child "Repeater" qmlContext item_Item_3
-  _q_o6 = ui_js.raw_ref (ui_core.component "SkinSprite" qmlContext _q_comp_3)
-  item_Timer_7 = ui_core.child "Timer" qmlContext item_ClassicBitmapText_0
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_ClassicBitmapText_0 "source" (ui_js.str "")
-  ui_core.set_value item_ClassicBitmapText_0 "text" (ui_js.str "")
-  ui_core.set_value item_ClassicBitmapText_0 "automaticScroll" (ui_js.bool true)
-  ui_core.set_value item_ClassicBitmapText_0 "scrollOffset" (ui_js.num 0.0)
-  ui_core.set_value item_ClassicBitmapText_0 "scrollThreshold" (ui_js.num 146.0)
-  ui_core.set_value item_ClassicBitmapText_0 "scrollStep" (ui_js.num 5.0)
-  ui_core.set_value item_ClassicBitmapText_0 "scrollInterval" (ui_js.num 200.0)
-  ui_core.set_value item_ClassicBitmapText_0 "glyphWidth" (ui_js.num 5.0)
-  ui_core.set_value item_ClassicBitmapText_0 "glyphHeight" (ui_js.num 6.0)
-  ui_core.set_value item_ClassicBitmapText_0 "scrollSeparator" (ui_js.str "  ***  ")
-  ui_core.bind item_ClassicBitmapText_0 "bitmapAvailable" (fn () -> ui_js.Val = bind_bitmapAvailable_14 qmlContext item_ClassicBitmapText_0)
-  ui_core.bind item_ClassicBitmapText_0 "scrolling" (fn () -> ui_js.Val = bind_scrolling_15 qmlContext item_ClassicBitmapText_0)
-  ui_core.bind item_ClassicBitmapText_0 "cycleWidth" (fn () -> ui_js.Val = bind_cycleWidth_16 qmlContext item_ClassicBitmapText_0)
-  ui_core.bind item_ClassicBitmapText_0 "displayText" (fn () -> ui_js.Val = bind_displayText_17 qmlContext item_ClassicBitmapText_0)
-  ui_items.mark_explicit_w item_ClassicBitmapText_0
-  ui_core.set_value item_ClassicBitmapText_0 "width" (ui_js.num 154.0)
-  ui_items.mark_explicit_h item_ClassicBitmapText_0
-  ui_core.bind item_ClassicBitmapText_0 "height" (fn () -> ui_js.Val = bind_height_18 qmlContext item_ClassicBitmapText_0)
-  ui_core.set_value item_ClassicBitmapText_0 "clip" (ui_js.bool true)
-  ui_core.on item_ClassicBitmapText_0 "textChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_textChanged_19 qmlContext item_ClassicBitmapText_0 arguments)
-  ui_core.on item_ClassicBitmapText_0 "sourceChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_sourceChanged_20 qmlContext item_ClassicBitmapText_0 arguments)
-  ui_core.on item_ClassicBitmapText_0 "scrollingChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_scrollingChanged_21 qmlContext item_ClassicBitmapText_0 arguments)
-  ui_core.bind item_Image_1 "source" (fn () -> ui_js.Val = bind_source_22 qmlContext item_Image_1)
-  ui_core.set_value item_Image_1 "visible" (ui_js.bool false)
-  ui_core.bind_sub item_Image_2 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_23 qmlContext item_Image_2)
-  ui_core.bind item_Image_2 "source" (fn () -> ui_js.Val = bind_source_24 qmlContext item_Image_2)
-  ui_core.bind item_Image_2 "sourceClipRect" (fn () -> ui_js.Val = bind_sourceClipRect_25 qmlContext item_Image_2)
-  ui_core.set_value item_Image_2 "smooth" (ui_js.bool false)
-  ui_core.bind item_Image_2 "visible" (fn () -> ui_js.Val = bind_visible_26 qmlContext item_Image_2)
-  ui_core.bind item_Item_3 "x" (fn () -> ui_js.Val = bind_x_27 qmlContext item_Item_3)
-  ui_items.mark_explicit_w item_Item_3
-  ui_core.bind item_Item_3 "width" (fn () -> ui_js.Val = bind_width_28 qmlContext item_Item_3)
-  ui_items.mark_explicit_h item_Item_3
-  ui_core.bind item_Item_3 "height" (fn () -> ui_js.Val = bind_height_29 qmlContext item_Item_3)
-  ui_core.bind item_Repeater_4 "model" (fn () -> ui_js.Val = bind_model_30 qmlContext item_Repeater_4)
-  ui_core.set_value item_Repeater_4 "delegate" (ui_js.ref _q_o6)
-  ui_core.bind item_Timer_7 "interval" (fn () -> ui_js.Val = bind_interval_31 qmlContext item_Timer_7)
-  ui_core.set_value item_Timer_7 "repeat" (ui_js.bool true)
-  ui_core.bind item_Timer_7 "running" (fn () -> ui_js.Val = bind_running_32 qmlContext item_Timer_7)
-  ui_core.on item_Timer_7 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_33 qmlContext item_Timer_7 arguments)
-  ui_core.defer_bindings_end
-  item_ClassicBitmapText_0
+  ui.mount "ClassicBitmapText" buildRequest view2
+
+def view2 -> ui.Entry
+  ui.Widget "Item"
+    ui.id "root"
+    ui.property "source" "url" (dataValue.str "")
+    ui.property "text" "string" (dataValue.str "")
+    ui.property "automaticScroll" "bool" (dataValue.bool false)
+    ui.property "scrollOffset" "int" (dataValue.num 0.0)
+    ui.property "scrollThreshold" "int" (dataValue.num 0.0)
+    ui.property "scrollStep" "int" (dataValue.num 0.0)
+    ui.property "scrollInterval" "int" (dataValue.num 0.0)
+    ui.readonly "glyphWidth" "int" (dataValue.num 0.0)
+    ui.readonly "glyphHeight" "int" (dataValue.num 0.0)
+    ui.readonly "scrollSeparator" "string" (dataValue.str "")
+    ui.readonly "bitmapAvailable" "bool" (dataValue.bool false)
+    ui.readonly "scrolling" "bool" (dataValue.bool false)
+    ui.readonly "cycleWidth" "int" (dataValue.num 0.0)
+    ui.readonly "displayText" "string" (dataValue.str "")
+    ui.method "glyphCell" glyphCell
+    ui.method "resetScroll" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _ = (dataValue.assign context scopeObject locals "scrollOffset" (dataValue.num 0.0))
+      dataValue.undefined
+    ui.method "advanceScroll" advanceScroll
+    ui.text "source" ""
+    ui.text "text" ""
+    ui.flag "automaticScroll" true
+    ui.num "scrollOffset" 0.0
+    ui.num "scrollThreshold" 146.0
+    ui.num "scrollStep" 5.0
+    ui.num "scrollInterval" 200.0
+    ui.num "glyphWidth" 5.0
+    ui.num "glyphHeight" 6.0
+    ui.text "scrollSeparator" "  ***  "
+    ui.live "bitmapAvailable" fn (s:ui.Scope) -> ui.Value
+      mut _q_t15 = (dataValue.seq (dataValue.get (ui.lookup s "atlas") "status") (dataValue.get (ui.lookup s "Image") "Ready"))
+      if dataValue.truthy _q_t15
+        _q_t15 = (dataValue.ge (dataValue.get (dataValue.get (ui.lookup s "atlas") "sourceSize") "width") (dataValue.num 150.0))
+      mut _q_t14 = _q_t15
+      if dataValue.truthy _q_t14
+        _q_t14 = (dataValue.ge (dataValue.get (dataValue.get (ui.lookup s "atlas") "sourceSize") "height") (dataValue.num 12.0))
+      _q_t14
+    ui.live "scrolling" fn (s:ui.Scope) -> ui.Value
+      (dataValue.gt (dataValue.mul (dataValue.get (ui.lookup s "text") "length") (ui.lookup s "glyphWidth")) (ui.lookup s "scrollThreshold"))
+    ui.live "cycleWidth" fn (s:ui.Scope) -> ui.Value
+      mut _q_t16 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "scrolling")
+        _q_t16 = (dataValue.mul (dataValue.add (dataValue.get (ui.lookup s "text") "length") (dataValue.get (ui.lookup s "scrollSeparator") "length")) (ui.lookup s "glyphWidth"))
+      else
+        _q_t16 = (dataValue.num 0.0)
+      _q_t16
+    ui.live "displayText" fn (s:ui.Scope) -> ui.Value
+      mut _q_t17 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "scrolling")
+        _q_t17 = (dataValue.add (dataValue.add (ui.lookup s "text") (ui.lookup s "scrollSeparator")) (ui.lookup s "text"))
+      else
+        _q_t17 = (ui.lookup s "text")
+      _q_t17
+    ui.explicit "width"
+    ui.num "width" 154.0
+    ui.explicit "height"
+    ui.live "height" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "glyphHeight")
+    ui.flag "clip" true
+    ui.on "textChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _ = (dataValue.invoke context scopeObject locals "resetScroll" [])
+      dataValue.undefined
+    ui.on "sourceChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _ = (dataValue.invoke context scopeObject locals "resetScroll" [])
+      dataValue.undefined
+    ui.on "scrollingChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "scrolling"))
+        _ = (dataValue.invoke context scopeObject locals "resetScroll" [])
+      dataValue.undefined
+    ui.Widget "Image"
+      ui.id "atlas"
+      ui.live "source" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "source")
+      ui.flag "visible" false
+    ui.Widget "Image"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.live "source" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "source")
+      ui.live "sourceClipRect" fn (s:ui.Scope) -> ui.Value
+        (dataValue.call_method (ui.lookup s "Qt") "rect" [(dataValue.num 4.0), (dataValue.num 0.0), (dataValue.num 1.0), (dataValue.num 6.0)])
+      ui.flag "smooth" false
+      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "bitmapAvailable")
+    ui.Widget "Item"
+      ui.live "x" fn (s:ui.Scope) -> ui.Value
+        (dataValue.neg (dataValue.mod (dataValue.get (ui.lookup s "root") "scrollOffset") (dataValue.get (ui.lookup s "root") "glyphWidth")))
+      ui.explicit "width"
+      ui.live "width" fn (s:ui.Scope) -> ui.Value
+        (dataValue.add (dataValue.get (ui.lookup s "root") "width") (dataValue.get (ui.lookup s "root") "glyphWidth"))
+      ui.explicit "height"
+      ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "glyphHeight")
+      ui.Widget "Repeater"
+        ui.live "model" fn (s:ui.Scope) -> ui.Value
+          mut _q_t18 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (ui.lookup s "root") "bitmapAvailable")
+            _q_t18 = (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.get (dataValue.get (ui.lookup s "root") "displayText") "length"), (dataValue.add (dataValue.call_method (ui.lookup s "Math") "ceil" [(dataValue.div (dataValue.get (ui.lookup s "root") "width") (dataValue.get (ui.lookup s "root") "glyphWidth"))]) (dataValue.num 1.0))])
+          else
+            _q_t18 = (dataValue.num 0.0)
+          _q_t18
+        ui.delegate "delegate" "SkinSprite" buildSkinSprite_delegate
+    ui.Widget "Timer"
+      ui.live "interval" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "scrollInterval")
+      ui.flag "repeat" true
+      ui.live "running" fn (s:ui.Scope) -> ui.Value
+        mut _q_t21 = (dataValue.get (ui.lookup s "root") "automaticScroll")
+        if dataValue.truthy _q_t21
+          _q_t21 = (dataValue.get (ui.lookup s "root") "bitmapAvailable")
+        mut _q_t20 = _q_t21
+        if dataValue.truthy _q_t20
+          _q_t20 = (dataValue.get (ui.lookup s "root") "scrolling")
+        mut _q_t19 = _q_t20
+        if dataValue.truthy _q_t19
+          _q_t19 = (dataValue.get (ui.lookup s "root") "visible")
+        _q_t19
+      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "advanceScroll" []))
 
 pub def register -> ()
   ui_items.init

@@ -409,14 +409,16 @@ pub def run_cli_checks inout tr:TestRunner binary:String td:String -> ()
 
   web_idx = "${REPO_DIR}/out/web/index.html"
   web_html = (fs.read_text web_idx) ?? ""
-  native_web = (fs.read_text "$REPO_DIR/out/web/native.mjs") ?? ""
-  server_source = (fs.read_text "$REPO_DIR/src/server.ben") ?? ""
-  web_ok = (path.new web_idx).is_file and (web_html.contains "./entry.mjs") and (native_web.contains "/api/controller/session") and (native_web.contains "/api/playlists") and (server_source.contains "/api/discover") and (path.new "$REPO_DIR/out/web/policy.wasm").is_file and (path.new "$REPO_DIR/out/web/components.json").is_file
+  native_web = (fs.read_text "${REPO_DIR}/out/web/native.mjs") ?? ""
+  server_source = (fs.read_text "${REPO_DIR}/src/server.ben") ?? ""
+  web_ok = (path.new web_idx).is_file and (web_html.contains "./entry.mjs") and (native_web.contains "/api/controller/session") and (native_web.contains "/api/playlists") and (server_source.contains "/api/discover") and (path.new "${REPO_DIR}/out/web/policy.wasm").is_file and (path.new "${REPO_DIR}/out/web/components.json").is_file
   record tr "web_dist_bundle" web_ok "index.html=${web_html.length}B"
 
 pub def run_gui_checks inout tr:TestRunner binary:String td:String -> ()
   prepare_isolated_dirs td
   music_dir = "$td/home/Music"
+  _ = fs.mkdir_p "$td/home/.config/kog"
+  _ = fs.write_text "$td/home/.config/kog/music-directory" music_dir
   mut mi: i64 = 1
   while mi <= 24
     _ = fs.mkdir_p "$music_dir/album-${pad2 mi}"
@@ -844,6 +846,8 @@ pub def run_populated_regression_checks inout tr:TestRunner binary:String td:Str
   prepare_isolated_dirs pop_td
   pop_data = "$pop_td/pop_data"
   alb_dir = "$pop_td/home/Music/Neon Horizon"
+  _ = fs.mkdir_p "$pop_td/home/.config/kog"
+  _ = fs.write_text "$pop_td/home/.config/kog/music-directory" "$pop_td/home/Music"
   _ = fs.mkdir_p pop_data
   _ = fs.mkdir_p alb_dir
   wav1 = "$alb_dir/01 Synth Sunrise.wav"
@@ -891,8 +895,8 @@ pub def run_populated_regression_checks inout tr:TestRunner binary:String td:Str
   c_pop = c_pop_opt.unwrap
   btn_details = clickable_by_label c_pop "Show as List"
   btn_grid = clickable_by_label c_pop "Show as Cover Grid"
-  btn_play = clickable_by_label c_pop "▶"
-  mut btn_stop = clickable_by_label c_pop "■"
+  btn_play = clickable_by_label c_pop "Play/Pause"
+  mut btn_stop = clickable_by_label c_pop "Stop"
   if (not btn_stop.found) and btn_play.found
     ## Stop button (■) is disabled while playback_state == "stopped" on fresh launch;
     ## it sits directly to the right of transportPlayButton (40px + 2px spacing + 34px/2 = +39px).
@@ -969,8 +973,8 @@ pub def run_populated_regression_checks inout tr:TestRunner binary:String td:Str
   if let Some(dl) = d_list_opt
     if let Some(cl) = c_list_opt
       if let Some(ct) = c_tall_opt
-        st_1120 = clickable_by_label cl "▶"
-        st_640 = clickable_by_label ct "▶"
+        st_1120 = clickable_by_label cl "Play/Pause"
+        st_640 = clickable_by_label ct "Play/Pause"
         tab_home = clickable_by_label cl "Home"
         tab_queue = clickable_by_label cl "Play Queue"
         y1120 = st_1120.y
@@ -1159,9 +1163,9 @@ pub def run_shared_controller_checks inout tr:TestRunner td:String binary:String
   result = run_isolated_cmd compiler ["lang", "test", "${REPO_DIR}/tests/shared_controller.ben"] "$td/controller" 120 "" "" ""
   record tr "shared_controller_contract" (result.rc == 0 and result.stdout.contains "0 failed") result.stdout.trim
   preview = "$td/browser"
-  driver_file = "$REPO_DIR/tests/shared_browser.cjs"
+  driver_file = "${REPO_DIR}/tests/shared_browser.cjs"
   browser_enabled = (env.get "KOG_SHARED_BROWSER_TESTS" ?? "") == "1"
-  build_args = if browser_enabled then ["$REPO_DIR/browser/build.py", preview] else ["$REPO_DIR/browser/build.py", preview, "--policy-only"]
+  build_args = if browser_enabled then ["${REPO_DIR}/browser/build.py", preview] else ["${REPO_DIR}/browser/build.py", preview, "--policy-only"]
   policy = run_isolated_cmd "python3" build_args "$td/controller-policy" 150 "" "" ""
   record tr "shared_selection_wasm_package" (policy.rc == 0) policy.stdout.trim
   if policy.rc == 0
@@ -1200,7 +1204,8 @@ pub def main_run -> i64
   mut tr = TestRunner { passed: 0, failed: 0, total: 0 }
 
   run_shared_controller_checks tr td binary
-  run_cli_checks tr binary td
+  prepare_isolated_dirs "$td/cli"
+  run_cli_checks tr binary "$td/cli"
   run_gui_checks tr binary td
   run_populated_regression_checks tr binary td
   run_decorator_regression_checks tr binary td

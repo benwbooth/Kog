@@ -1,299 +1,163 @@
 ## Generated from ui/MacComboBox.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def bind_combo_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "box")
+pub def buildMacComboItem_delegate buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view1
 
-pub def _q_comp_0 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_MacComboItem_1 = ui_core.create "MacComboItem" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_MacComboItem_1
-  ui_core.defer_bindings_begin
-  ui_core.bind item_MacComboItem_1 "combo" (fn () -> ui_js.Val = bind_combo_1 qmlContext item_MacComboItem_1)
-  ui_core.defer_bindings_end
-  item_MacComboItem_1
+def view1 -> ui.Entry
+  ui.Widget "MacComboItem"
+    ui.live "combo" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "box")
 
-pub def bind_st_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pop") "macStyle")
-
-pub def bind_implicitHeight_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.mul (ui_js.num 22.0) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "st") "pt"))])
-
-pub def bind_implicitWidth_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.mul (ui_js.num 90.0) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "st") "pt"))]), (ui_js.add (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "implicitContentWidth") (ui_qml.env_get qmlContext scopeObject locals "leftPadding")) (ui_qml.env_get qmlContext scopeObject locals "rightPadding"))])
-
-pub def bind_leftPadding_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.mul (ui_js.num 9.0) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "st") "pt"))])
-
-pub def bind_rightPadding_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.mul (ui_js.num 24.0) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "st") "pt"))])
-
-pub def bind_font_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "st") "family")
-
-pub def bind_font_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "st") "fontSize")
-
-pub def bind_combo_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "box")
-
-pub def bind_radius_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.mul (ui_js.num 6.0) (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "box") "st") "pt"))])
-
-pub def bind_color_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t2 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "box") "st") "dark")
-    mut _q_t3 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "box") "pressed")
-      _q_t3 = (ui_js.num 0.20)
-    else
-      mut _q_t4 = ui_js.Val.Undef
-      if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "box") "hovered")
-        _q_t4 = (ui_js.num 0.16)
-      else
-        _q_t4 = (ui_js.num 0.12)
-      _q_t3 = _q_t4
-    _q_t2 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 1.0), _q_t3])
+pub def Rectangle_border_color context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t6 = dataValue.undefined
+  if dataValue.truthy (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "box") "st") "dark")
+    _q_t6 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.08)])
   else
-    mut _q_t5 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "box") "pressed")
-      _q_t5 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 0.0), (ui_js.num 0.0), (ui_js.num 0.0), (ui_js.num 0.06)])
-    else
-      _q_t5 = (ui_js.str "#ffffff")
-    _q_t2 = _q_t5
-  _q_t2
-
-pub def bind_border_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t6 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "box") "st") "dark")
-    _q_t6 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 0.08)])
-  else
-    _q_t6 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 0.0), (ui_js.num 0.0), (ui_js.num 0.0), (ui_js.num 0.14)])
+    _q_t6 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.14)])
   _q_t6
 
-pub def bind_opacity_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t7 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "box") "enabled")
-    _q_t7 = (ui_js.num 1.0)
-  else
-    _q_t7 = (ui_js.num 0.5)
-  _q_t7
-
-pub def bind_text_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "box") "displayText")
-
-pub def bind_color_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t8 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "box") "enabled")
-    _q_t8 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "box") "st") "fg")
-  else
-    _q_t8 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "box") "st") "fgDisabled")
-  _q_t8
-
-pub def bind_font_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "box") "st") "family")
-
-pub def bind_font_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "box") "st") "fontSize")
-
-pub def bind_font_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "box") "st") "letterSpacing")
-
-pub def bind_verticalAlignment_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignVCenter")
-
-pub def bind_elide_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "ElideRight")
-
-pub def bind_textFormat_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "PlainText")
-
-pub def bind_renderType_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "NativeRendering")
-
-pub def bind_x_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "box") "width") (ui_qml.env_get qmlContext scopeObject locals "width")) (ui_js.num 3.0))
-
-pub def bind_y_24 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.div (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "box") "height") (ui_qml.env_get qmlContext scopeObject locals "height")) (ui_js.num 2.0))
-
-pub def bind_width_25 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.mul (ui_js.num 16.0) (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "box") "st") "pt"))])
-
-pub def bind_height_26 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "box") "height") (ui_js.num 6.0))
-
-pub def bind_radius_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.mul (ui_js.num 4.0) (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "box") "st") "pt"))])
-
-pub def bind_color_28 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "box") "st") "accent")
-
-pub def bind_opacity_29 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t9 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "box") "enabled")
-    _q_t9 = (ui_js.num 1.0)
-  else
-    _q_t9 = (ui_js.num 0.5)
-  _q_t9
-
-pub def bind_anchors_30 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_preferredRendererType_31 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Shape") "CurveRenderer")
-
-pub def bind_capStyle_32 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "ShapePath") "RoundCap")
-
-pub def bind_joinStyle_33 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "ShapePath") "RoundJoin")
-
-pub def bind_capStyle_34 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "ShapePath") "RoundCap")
-
-pub def bind_joinStyle_35 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "ShapePath") "RoundJoin")
-
 pub def build_MacComboBox buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_MacComboBox_0 = ui_core.begin_root "MacComboBox" "ComboBox" buildRequest
-  ui_core.set_ctx_root qmlContext item_MacComboBox_0
-  ui_core.set_id qmlContext "box" item_MacComboBox_0
-  _ = ui_core.declare_readonly item_MacComboBox_0 "st" "var" (ui_js.Val.Undef)
-  _q_o2 = ui_js.raw_ref (ui_core.component "MacComboItem" qmlContext _q_comp_0)
-  item_MacComboPopup_3 = ui_core.child "MacComboPopup" qmlContext item_MacComboBox_0
-  ui_core.set_id qmlContext "pop" item_MacComboPopup_3
-  item_Rectangle_4 = ui_core.child "Rectangle" qmlContext item_MacComboBox_0
-  item_Text_5 = ui_core.child "Text" qmlContext item_MacComboBox_0
-  item_Translate_6 = ui_core.child "Translate" qmlContext item_Text_5
-  item_Rectangle_7 = ui_core.child "Rectangle" qmlContext item_MacComboBox_0
-  item_Shape_8 = ui_core.child "Shape" qmlContext item_Rectangle_7
-  item_ShapePath_9 = ui_core.child "ShapePath" qmlContext item_Shape_8
-  item_PathLine_10 = ui_core.child "PathLine" qmlContext item_ShapePath_9
-  item_PathLine_11 = ui_core.child "PathLine" qmlContext item_ShapePath_9
-  item_ShapePath_12 = ui_core.child "ShapePath" qmlContext item_Shape_8
-  item_PathLine_13 = ui_core.child "PathLine" qmlContext item_ShapePath_12
-  item_PathLine_14 = ui_core.child "PathLine" qmlContext item_ShapePath_12
-  _q_t0 = ui_js.raw_ref (ui_core.id_of qmlContext "pop")
-  if _q_t0 < 0
-    ui_core.alias item_MacComboBox_0 "dark" (ui_core.peek_ref item_MacComboBox_0 "pop") "dark"
-  else
-    ui_core.alias item_MacComboBox_0 "dark" _q_t0 "dark"
-  _q_t1 = ui_js.raw_ref (ui_core.id_of qmlContext "pop")
-  if _q_t1 < 0
-    ui_core.alias item_MacComboBox_0 "accent" (ui_core.peek_ref item_MacComboBox_0 "pop") "accent"
-  else
-    ui_core.alias item_MacComboBox_0 "accent" _q_t1 "accent"
-  ui_core.defer_bindings_begin
-  ui_core.bind item_MacComboBox_0 "st" (fn () -> ui_js.Val = bind_st_2 qmlContext item_MacComboBox_0)
-  ui_core.bind item_MacComboBox_0 "implicitHeight" (fn () -> ui_js.Val = bind_implicitHeight_3 qmlContext item_MacComboBox_0)
-  ui_core.bind item_MacComboBox_0 "implicitWidth" (fn () -> ui_js.Val = bind_implicitWidth_4 qmlContext item_MacComboBox_0)
-  ui_core.bind item_MacComboBox_0 "leftPadding" (fn () -> ui_js.Val = bind_leftPadding_5 qmlContext item_MacComboBox_0)
-  ui_core.bind item_MacComboBox_0 "rightPadding" (fn () -> ui_js.Val = bind_rightPadding_6 qmlContext item_MacComboBox_0)
-  ui_core.bind_sub item_MacComboBox_0 "font" "family" (fn () -> ui_js.Val = bind_font_7 qmlContext item_MacComboBox_0)
-  ui_core.bind_sub item_MacComboBox_0 "font" "pixelSize" (fn () -> ui_js.Val = bind_font_8 qmlContext item_MacComboBox_0)
-  ui_core.set_value item_MacComboBox_0 "delegate" (ui_js.ref _q_o2)
-  ui_core.set_value item_MacComboBox_0 "popup" (ui_js.ref item_MacComboPopup_3)
-  ui_core.bind item_MacComboPopup_3 "combo" (fn () -> ui_js.Val = bind_combo_9 qmlContext item_MacComboPopup_3)
-  ui_core.set_value item_MacComboBox_0 "background" (ui_js.ref item_Rectangle_4)
-  ui_core.bind item_Rectangle_4 "radius" (fn () -> ui_js.Val = bind_radius_10 qmlContext item_Rectangle_4)
-  ui_core.bind item_Rectangle_4 "color" (fn () -> ui_js.Val = bind_color_11 qmlContext item_Rectangle_4)
-  ui_core.set_sub item_Rectangle_4 "border" "width" (ui_js.num 1.0)
-  ui_core.bind_sub item_Rectangle_4 "border" "color" (fn () -> ui_js.Val = bind_border_12 qmlContext item_Rectangle_4)
-  ui_core.bind item_Rectangle_4 "opacity" (fn () -> ui_js.Val = bind_opacity_13 qmlContext item_Rectangle_4)
-  ui_core.set_value item_MacComboBox_0 "contentItem" (ui_js.ref item_Text_5)
-  ui_core.bind item_Text_5 "text" (fn () -> ui_js.Val = bind_text_14 qmlContext item_Text_5)
-  ui_core.bind item_Text_5 "color" (fn () -> ui_js.Val = bind_color_15 qmlContext item_Text_5)
-  ui_core.bind_sub item_Text_5 "font" "family" (fn () -> ui_js.Val = bind_font_16 qmlContext item_Text_5)
-  ui_core.bind_sub item_Text_5 "font" "pixelSize" (fn () -> ui_js.Val = bind_font_17 qmlContext item_Text_5)
-  ui_core.bind_sub item_Text_5 "font" "letterSpacing" (fn () -> ui_js.Val = bind_font_18 qmlContext item_Text_5)
-  ui_core.bind item_Text_5 "verticalAlignment" (fn () -> ui_js.Val = bind_verticalAlignment_19 qmlContext item_Text_5)
-  ui_core.bind item_Text_5 "elide" (fn () -> ui_js.Val = bind_elide_20 qmlContext item_Text_5)
-  ui_core.bind item_Text_5 "textFormat" (fn () -> ui_js.Val = bind_textFormat_21 qmlContext item_Text_5)
-  ui_core.bind item_Text_5 "renderType" (fn () -> ui_js.Val = bind_renderType_22 qmlContext item_Text_5)
-  ui_core.set_value item_Text_5 "transform" (ui_js.ref item_Translate_6)
-  ui_core.set_value item_Translate_6 "x" (ui_js.num 0.001)
-  ui_core.set_value item_Translate_6 "y" (ui_js.num 0.001)
-  ui_core.set_value item_MacComboBox_0 "indicator" (ui_js.ref item_Rectangle_7)
-  ui_core.bind item_Rectangle_7 "x" (fn () -> ui_js.Val = bind_x_23 qmlContext item_Rectangle_7)
-  ui_core.bind item_Rectangle_7 "y" (fn () -> ui_js.Val = bind_y_24 qmlContext item_Rectangle_7)
-  ui_items.mark_explicit_w item_Rectangle_7
-  ui_core.bind item_Rectangle_7 "width" (fn () -> ui_js.Val = bind_width_25 qmlContext item_Rectangle_7)
-  ui_items.mark_explicit_h item_Rectangle_7
-  ui_core.bind item_Rectangle_7 "height" (fn () -> ui_js.Val = bind_height_26 qmlContext item_Rectangle_7)
-  ui_core.bind item_Rectangle_7 "radius" (fn () -> ui_js.Val = bind_radius_27 qmlContext item_Rectangle_7)
-  ui_core.bind item_Rectangle_7 "color" (fn () -> ui_js.Val = bind_color_28 qmlContext item_Rectangle_7)
-  ui_core.bind item_Rectangle_7 "opacity" (fn () -> ui_js.Val = bind_opacity_29 qmlContext item_Rectangle_7)
-  ui_core.bind_sub item_Shape_8 "anchors" "centerIn" (fn () -> ui_js.Val = bind_anchors_30 qmlContext item_Shape_8)
-  ui_items.mark_explicit_w item_Shape_8
-  ui_core.set_value item_Shape_8 "width" (ui_js.num 7.0)
-  ui_items.mark_explicit_h item_Shape_8
-  ui_core.set_value item_Shape_8 "height" (ui_js.num 11.0)
-  ui_core.bind item_Shape_8 "preferredRendererType" (fn () -> ui_js.Val = bind_preferredRendererType_31 qmlContext item_Shape_8)
-  ui_core.set_value item_ShapePath_9 "strokeColor" (ui_js.str "#ffffff")
-  ui_core.set_value item_ShapePath_9 "strokeWidth" (ui_js.num 1.5)
-  ui_core.set_value item_ShapePath_9 "fillColor" (ui_js.str "transparent")
-  ui_core.bind item_ShapePath_9 "capStyle" (fn () -> ui_js.Val = bind_capStyle_32 qmlContext item_ShapePath_9)
-  ui_core.bind item_ShapePath_9 "joinStyle" (fn () -> ui_js.Val = bind_joinStyle_33 qmlContext item_ShapePath_9)
-  ui_core.set_value item_ShapePath_9 "startX" (ui_js.num 0.8)
-  ui_core.set_value item_ShapePath_9 "startY" (ui_js.num 4.0)
-  ui_core.set_value item_PathLine_10 "x" (ui_js.num 3.5)
-  ui_core.set_value item_PathLine_10 "y" (ui_js.num 1.2)
-  ui_core.set_value item_PathLine_11 "x" (ui_js.num 6.2)
-  ui_core.set_value item_PathLine_11 "y" (ui_js.num 4.0)
-  ui_core.set_value item_ShapePath_12 "strokeColor" (ui_js.str "#ffffff")
-  ui_core.set_value item_ShapePath_12 "strokeWidth" (ui_js.num 1.5)
-  ui_core.set_value item_ShapePath_12 "fillColor" (ui_js.str "transparent")
-  ui_core.bind item_ShapePath_12 "capStyle" (fn () -> ui_js.Val = bind_capStyle_34 qmlContext item_ShapePath_12)
-  ui_core.bind item_ShapePath_12 "joinStyle" (fn () -> ui_js.Val = bind_joinStyle_35 qmlContext item_ShapePath_12)
-  ui_core.set_value item_ShapePath_12 "startX" (ui_js.num 0.8)
-  ui_core.set_value item_ShapePath_12 "startY" (ui_js.num 7.0)
-  ui_core.set_value item_PathLine_13 "x" (ui_js.num 3.5)
-  ui_core.set_value item_PathLine_13 "y" (ui_js.num 9.8)
-  ui_core.set_value item_PathLine_14 "x" (ui_js.num 6.2)
-  ui_core.set_value item_PathLine_14 "y" (ui_js.num 7.0)
-  ui_core.defer_bindings_end
-  item_MacComboBox_0
+  ui.mount "MacComboBox" buildRequest view2
+
+def view2 -> ui.Entry
+  ui.Widget "ComboBox"
+    ui.id "box"
+    ui.readonly "st" "var" (dataValue.undefined)
+    ui.alias "dark" "pop" "dark"
+    ui.alias "accent" "pop" "accent"
+    ui.live "st" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "pop") "macStyle")
+    ui.live "implicitHeight" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 22.0) (dataValue.get (ui.lookup s "st") "pt"))])
+    ui.live "implicitWidth" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 90.0) (dataValue.get (ui.lookup s "st") "pt"))]), (dataValue.add (dataValue.add (ui.lookup s "implicitContentWidth") (ui.lookup s "leftPadding")) (ui.lookup s "rightPadding"))])
+    ui.live "leftPadding" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 9.0) (dataValue.get (ui.lookup s "st") "pt"))])
+    ui.live "rightPadding" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 24.0) (dataValue.get (ui.lookup s "st") "pt"))])
+    ui.live "family" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "st") "family") "font"
+    ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "st") "fontSize") "font"
+    ui.delegate "delegate" "MacComboItem" buildMacComboItem_delegate
+    ui.reference "popup" 1
+    ui.reference "background" 2
+    ui.reference "contentItem" 3
+    ui.reference "indicator" 5
+    ui.Widget "MacComboPopup"
+      ui.id "pop"
+      ui.live "combo" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "box")
+    ui.Widget "Rectangle"
+      ui.live "radius" fn (s:ui.Scope) -> ui.Value
+        (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 6.0) (dataValue.get (dataValue.get (ui.lookup s "box") "st") "pt"))])
+      ui.live "color" fn (s:ui.Scope) -> ui.Value
+        mut _q_t2 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (dataValue.get (ui.lookup s "box") "st") "dark")
+          mut _q_t3 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (ui.lookup s "box") "pressed")
+            _q_t3 = (dataValue.num 0.20)
+          else
+            mut _q_t4 = dataValue.undefined
+            if dataValue.truthy (dataValue.get (ui.lookup s "box") "hovered")
+              _q_t4 = (dataValue.num 0.16)
+            else
+              _q_t4 = (dataValue.num 0.12)
+            _q_t3 = _q_t4
+          _q_t2 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), _q_t3])
+        else
+          mut _q_t5 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (ui.lookup s "box") "pressed")
+            _q_t5 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.06)])
+          else
+            _q_t5 = (dataValue.str "#ffffff")
+          _q_t2 = _q_t5
+        _q_t2
+      ui.value "width" (dataValue.num 1.0) "border"
+      ui.bind "color" Rectangle_border_color "border"
+      ui.live "opacity" fn (s:ui.Scope) -> ui.Value
+        mut _q_t7 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "box") "enabled")
+          _q_t7 = (dataValue.num 1.0)
+        else
+          _q_t7 = (dataValue.num 0.5)
+        _q_t7
+    ui.Widget "Text"
+      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "box") "displayText")
+      ui.live "color" fn (s:ui.Scope) -> ui.Value
+        mut _q_t8 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "box") "enabled")
+          _q_t8 = (dataValue.get (dataValue.get (ui.lookup s "box") "st") "fg")
+        else
+          _q_t8 = (dataValue.get (dataValue.get (ui.lookup s "box") "st") "fgDisabled")
+        _q_t8
+      ui.live "family" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "box") "st") "family") "font"
+      ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "box") "st") "fontSize") "font"
+      ui.live "letterSpacing" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "box") "st") "letterSpacing") "font"
+      ui.live "verticalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignVCenter")
+      ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
+      ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
+      ui.live "renderType" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "NativeRendering")
+      ui.reference "transform" 4
+      ui.Widget "Translate"
+        ui.num "x" 0.001
+        ui.num "y" 0.001
+    ui.Widget "Rectangle"
+      ui.live "x" fn (s:ui.Scope) -> ui.Value
+        (dataValue.sub (dataValue.sub (dataValue.get (ui.lookup s "box") "width") (ui.lookup s "width")) (dataValue.num 3.0))
+      ui.live "y" fn (s:ui.Scope) -> ui.Value
+        (dataValue.div (dataValue.sub (dataValue.get (ui.lookup s "box") "height") (ui.lookup s "height")) (dataValue.num 2.0))
+      ui.explicit "width"
+      ui.live "width" fn (s:ui.Scope) -> ui.Value
+        (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 16.0) (dataValue.get (dataValue.get (ui.lookup s "box") "st") "pt"))])
+      ui.explicit "height"
+      ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.get (ui.lookup s "box") "height") (dataValue.num 6.0))
+      ui.live "radius" fn (s:ui.Scope) -> ui.Value
+        (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 4.0) (dataValue.get (dataValue.get (ui.lookup s "box") "st") "pt"))])
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "box") "st") "accent")
+      ui.live "opacity" fn (s:ui.Scope) -> ui.Value
+        mut _q_t9 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "box") "enabled")
+          _q_t9 = (dataValue.num 1.0)
+        else
+          _q_t9 = (dataValue.num 0.5)
+        _q_t9
+      ui.Widget "Shape"
+        ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+        ui.explicit "width"
+        ui.num "width" 7.0
+        ui.explicit "height"
+        ui.num "height" 11.0
+        ui.live "preferredRendererType" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Shape") "CurveRenderer")
+        ui.Widget "ShapePath"
+          ui.text "strokeColor" "#ffffff"
+          ui.num "strokeWidth" 1.5
+          ui.text "fillColor" "transparent"
+          ui.live "capStyle" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "ShapePath") "RoundCap")
+          ui.live "joinStyle" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "ShapePath") "RoundJoin")
+          ui.num "startX" 0.8
+          ui.num "startY" 4.0
+          ui.Widget "PathLine"
+            ui.num "x" 3.5
+            ui.num "y" 1.2
+          ui.Widget "PathLine"
+            ui.num "x" 6.2
+            ui.num "y" 4.0
+        ui.Widget "ShapePath"
+          ui.text "strokeColor" "#ffffff"
+          ui.num "strokeWidth" 1.5
+          ui.text "fillColor" "transparent"
+          ui.live "capStyle" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "ShapePath") "RoundCap")
+          ui.live "joinStyle" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "ShapePath") "RoundJoin")
+          ui.num "startX" 0.8
+          ui.num "startY" 7.0
+          ui.Widget "PathLine"
+            ui.num "x" 3.5
+            ui.num "y" 9.8
+          ui.Widget "PathLine"
+            ui.num "x" 6.2
+            ui.num "y" 7.0
 
 pub def register -> ()
   ui_items.init

@@ -1,563 +1,487 @@
 ## Generated from ui/AppMenu.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def _q_fn_1 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "dark")
+pub def _share context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "sub" (dataValue.arg arguments 0)
+  if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "sub") "dark") dataValue.undefined)
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "sub") "dark" (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "binding" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.get (dataValue.lookup context scopeObject locals "root") "dark")))]))
+  if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "sub") "accent") dataValue.undefined)
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "sub") "accent" (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "binding" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.get (dataValue.lookup context scopeObject locals "root") "accent")))]))
+  if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "sub") "iconUrl") dataValue.undefined)
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "sub") "iconUrl" (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "binding" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.get (dataValue.lookup context scopeObject locals "root") "iconUrl")))]))
+  if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "sub") "monoIcon") dataValue.undefined)
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "sub") "monoIcon" (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "binding" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.get (dataValue.lookup context scopeObject locals "root") "monoIcon")))]))
+  dataValue.undefined
 
-pub def _q_fn_2 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "accent")
-
-pub def _q_fn_3 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "iconUrl")
-
-pub def _q_fn_4 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "monoIcon")
-
-pub def handle__share_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "sub" (ui_js.arg arguments 0)
-  if ui_js.truthy (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sub") "dark") ui_js.Val.Undef)
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "sub") "dark" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "binding" [(ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_1 qmlContext scopeObject locals invocation.args))]))
-  if ui_js.truthy (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sub") "accent") ui_js.Val.Undef)
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "sub") "accent" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "binding" [(ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_2 qmlContext scopeObject locals invocation.args))]))
-  if ui_js.truthy (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sub") "iconUrl") ui_js.Val.Undef)
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "sub") "iconUrl" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "binding" [(ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_3 qmlContext scopeObject locals invocation.args))]))
-  if ui_js.truthy (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sub") "monoIcon") ui_js.Val.Undef)
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "sub") "monoIcon" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "binding" [(ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_4 qmlContext scopeObject locals invocation.args))]))
-  ui_js.Val.Undef
-
-pub def handle_openBelow_5 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "item" (ui_js.arg arguments 0)
-  _ = (ui_qml.env_call qmlContext scopeObject locals "refresh" [])
-  _ = (ui_qml.env_call qmlContext scopeObject locals "popup" [(ui_qml.env_get qmlContext scopeObject locals "item"), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "item") "width") (ui_qml.env_get qmlContext scopeObject locals "implicitWidth"))]), (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "item") "height") (ui_js.num 4.0))])
-  ui_js.Val.Undef
-
-pub def handle_openAt_6 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "item" (ui_js.arg arguments 0)
-  ui_js.obj_put locals "x" (ui_js.arg arguments 1)
-  ui_js.obj_put locals "y" (ui_js.arg arguments 2)
-  _ = (ui_qml.env_call qmlContext scopeObject locals "refresh" [])
-  _ = (ui_qml.env_call qmlContext scopeObject locals "popup" [(ui_qml.env_get qmlContext scopeObject locals "item"), (ui_qml.env_get qmlContext scopeObject locals "x"), (ui_qml.env_get qmlContext scopeObject locals "y")])
-  ui_js.Val.Undef
-
-pub def handle_refresh_7 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "shape" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "JSON") "stringify" [(ui_qml.env_call qmlContext scopeObject locals "walk" [ui_js.Val.Null])])
-  mut _q_t0 = (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "shape") (ui_qml.env_get qmlContext scopeObject locals "_shape"))
-  if not (ui_js.truthy _q_t0)
-    _q_t0 = (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "_entries") "length") (ui_js.num 0.0))
-  if ui_js.truthy _q_t0
-    _ = (ui_qml.env_call qmlContext scopeObject locals "rebuild" [])
-    _ = (ui_qml.env_set qmlContext scopeObject locals "_shape" (ui_qml.env_get qmlContext scopeObject locals "shape"))
-  else
-    _ = (ui_qml.env_call qmlContext scopeObject locals "update" [])
-  ui_js.Val.Undef
-
-pub def _q_fn_9 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.obj_put locals "m" (ui_js.arg arguments 0)
-  return (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "m") "inWindow") (ui_js.bool false))
-  ui_js.Val.Undef
-
-pub def _q_fn_11 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.obj_put locals "it" (ui_js.arg arguments 0)
-  return (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "inWindow") (ui_js.bool false))
-  ui_js.Val.Undef
-
-pub def _q_fn_12 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.obj_put locals "it" (ui_js.arg arguments 0)
-  ui_js.obj_put locals "i" (ui_js.arg arguments 1)
-  mut _q_t3 = (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "separator"))
-  if not (ui_js.truthy _q_t3)
-    mut _q_t5 = (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "i") (ui_js.num 0.0))
-    if ui_js.truthy _q_t5
-      _q_t5 = (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "i") (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "list") "length") (ui_js.num 1.0)))
-    mut _q_t4 = _q_t5
-    if ui_js.truthy _q_t4
-      _q_t4 = (ui_js.lnot (ui_js.get (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "list") (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "i") (ui_js.num 1.0))) "separator"))
-    _q_t3 = _q_t4
-  return _q_t3
-  ui_js.Val.Undef
-
-pub def _q_fn_10 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.obj_put locals "list" (ui_js.arg arguments 0)
-  ui_js.obj_put locals "depth" (ui_js.arg arguments 1)
-  _ = (ui_qml.env_set qmlContext scopeObject locals "list" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "list") "filter" [(ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_11 qmlContext scopeObject locals invocation.args))]))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "list" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "list") "filter" [(ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_12 qmlContext scopeObject locals invocation.args))]))
-  ui_js.obj_put locals "i" (ui_js.num 0.0)
+pub def _q_fn_10 context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.childScope parentEnv
+  dataValue.obj_put locals "list" (dataValue.arg arguments 0)
+  dataValue.obj_put locals "depth" (dataValue.arg arguments 1)
+  onResult1 = fn (inputs1:dataValue.Call) -> dataValue.Value
+    callbackScope1 = dataValue.childScope locals
+    dataValue.obj_put callbackScope1 "it" (dataValue.arg inputs1.args 0)
+    return (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "it") "inWindow") (dataValue.bool false))
+    dataValue.undefined
+  _ = (dataValue.assign context scopeObject locals "list" (dataValue.call_method (dataValue.lookup context scopeObject locals "list") "filter" [(dataValue.fun "" onResult1)]))
+  onResult2 = fn (inputs2:dataValue.Call) -> dataValue.Value
+    callbackScope2 = dataValue.childScope locals
+    dataValue.obj_put callbackScope2 "it" (dataValue.arg inputs2.args 0)
+    dataValue.obj_put callbackScope2 "i" (dataValue.arg inputs2.args 1)
+    mut _q_t3 = (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject callbackScope2 "it") "separator"))
+    if not (dataValue.truthy _q_t3)
+      mut _q_t5 = (dataValue.gt (dataValue.lookup context scopeObject callbackScope2 "i") (dataValue.num 0.0))
+      if dataValue.truthy _q_t5
+        _q_t5 = (dataValue.lt (dataValue.lookup context scopeObject callbackScope2 "i") (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject callbackScope2 "list") "length") (dataValue.num 1.0)))
+      mut _q_t4 = _q_t5
+      if dataValue.truthy _q_t4
+        _q_t4 = (dataValue.lnot (dataValue.get (dataValue.get_idx (dataValue.lookup context scopeObject callbackScope2 "list") (dataValue.sub (dataValue.lookup context scopeObject callbackScope2 "i") (dataValue.num 1.0))) "separator"))
+      _q_t3 = _q_t4
+    return _q_t3
+    dataValue.undefined
+  _ = (dataValue.assign context scopeObject locals "list" (dataValue.call_method (dataValue.lookup context scopeObject locals "list") "filter" [(dataValue.fun "" onResult2)]))
+  dataValue.obj_put locals "i" (dataValue.num 0.0)
   mut _q_t6 = true
   while true
     if not _q_t6
-      _q_t7 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "i"))
-      _q_t8 = ui_js.add _q_t7 (ui_js.num 1.0)
-      _ = ui_qml.env_set qmlContext scopeObject locals "i" _q_t8
+      _q_t7 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "i"))
+      _q_t8 = dataValue.add _q_t7 (dataValue.num 1.0)
+      _ = dataValue.assign context scopeObject locals "i" _q_t8
       _ = _q_t7
     _q_t6 = false
-    if not (ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "i") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "list") "length")))
+    if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "i") (dataValue.get (dataValue.lookup context scopeObject locals "list") "length")))
       break
-    ui_js.obj_put locals "it" (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "list") (ui_qml.env_get qmlContext scopeObject locals "i"))
-    if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "separator")
-      _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "out") "push" [(ui_js.str "-")])
-      if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "visit")
-        _ = (ui_qml.env_call qmlContext scopeObject locals "visit" [(ui_js.str "sep"), (ui_qml.env_get qmlContext scopeObject locals "it"), (ui_qml.env_get qmlContext scopeObject locals "depth")])
+    dataValue.obj_put locals "it" (dataValue.get_idx (dataValue.lookup context scopeObject locals "list") (dataValue.lookup context scopeObject locals "i"))
+    if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "it") "separator")
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "out") "push" [(dataValue.str "-")])
+      if dataValue.truthy (dataValue.lookup context scopeObject locals "visit")
+        _ = (dataValue.invoke context scopeObject locals "visit" [(dataValue.str "sep"), (dataValue.lookup context scopeObject locals "it"), (dataValue.lookup context scopeObject locals "depth")])
     else
-      if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "items")
-        mut _q_t9 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "id")
-        if not (ui_js.truthy _q_t9)
-          _q_t9 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "text")
-        _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "out") "push" [(ui_js.add (ui_js.str "<") _q_t9)])
-        if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "visit")
-          _ = (ui_qml.env_call qmlContext scopeObject locals "visit" [(ui_js.str "sub"), (ui_qml.env_get qmlContext scopeObject locals "it"), (ui_qml.env_get qmlContext scopeObject locals "depth")])
-        _ = (ui_qml.env_call qmlContext scopeObject locals "items" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "items"), (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "depth") (ui_js.num 1.0))])
-        _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "out") "push" [(ui_js.str ">")])
-        if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "visit")
-          _ = (ui_qml.env_call qmlContext scopeObject locals "visit" [(ui_js.str "end"), (ui_qml.env_get qmlContext scopeObject locals "it"), (ui_qml.env_get qmlContext scopeObject locals "depth")])
+      if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "it") "items")
+        mut _q_t9 = (dataValue.get (dataValue.lookup context scopeObject locals "it") "id")
+        if not (dataValue.truthy _q_t9)
+          _q_t9 = (dataValue.get (dataValue.lookup context scopeObject locals "it") "text")
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "out") "push" [(dataValue.add (dataValue.str "<") _q_t9)])
+        if dataValue.truthy (dataValue.lookup context scopeObject locals "visit")
+          _ = (dataValue.invoke context scopeObject locals "visit" [(dataValue.str "sub"), (dataValue.lookup context scopeObject locals "it"), (dataValue.lookup context scopeObject locals "depth")])
+        _ = (dataValue.invoke context scopeObject locals "items" [(dataValue.get (dataValue.lookup context scopeObject locals "it") "items"), (dataValue.add (dataValue.lookup context scopeObject locals "depth") (dataValue.num 1.0))])
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "out") "push" [(dataValue.str ">")])
+        if dataValue.truthy (dataValue.lookup context scopeObject locals "visit")
+          _ = (dataValue.invoke context scopeObject locals "visit" [(dataValue.str "end"), (dataValue.lookup context scopeObject locals "it"), (dataValue.lookup context scopeObject locals "depth")])
       else
-        mut _q_t10 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "id")
-        if not (ui_js.truthy _q_t10)
-          _q_t10 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "text")
-        _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "out") "push" [_q_t10])
-        if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "visit")
-          _ = (ui_qml.env_call qmlContext scopeObject locals "visit" [(ui_js.str "item"), (ui_qml.env_get qmlContext scopeObject locals "it"), (ui_qml.env_get qmlContext scopeObject locals "depth")])
-  ui_js.Val.Undef
+        mut _q_t10 = (dataValue.get (dataValue.lookup context scopeObject locals "it") "id")
+        if not (dataValue.truthy _q_t10)
+          _q_t10 = (dataValue.get (dataValue.lookup context scopeObject locals "it") "text")
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "out") "push" [_q_t10])
+        if dataValue.truthy (dataValue.lookup context scopeObject locals "visit")
+          _ = (dataValue.invoke context scopeObject locals "visit" [(dataValue.str "item"), (dataValue.lookup context scopeObject locals "it"), (dataValue.lookup context scopeObject locals "depth")])
+  dataValue.undefined
 
-pub def _q_fn_13 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.obj_put locals "list" (ui_js.arg arguments 0)
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "any")
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "out") "push" [(ui_js.str "-")])
-    if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "visit")
-      _ = (ui_qml.env_call qmlContext scopeObject locals "visit" [(ui_js.str "sep"), ui_js.Val.Null, (ui_js.num 0.0)])
-  _ = (ui_qml.env_call qmlContext scopeObject locals "items" [(ui_qml.env_get qmlContext scopeObject locals "list"), (ui_js.num 0.0)])
-  _ = (ui_qml.env_set qmlContext scopeObject locals "sepNext" (ui_qml.env_set qmlContext scopeObject locals "any" (ui_js.bool true)))
-  ui_js.Val.Undef
-
-pub def handle_walk_8 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
+pub def walk context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
   defer
-    ui_js.obj_clear locals
-  ui_js.obj_put locals "visit" (ui_js.arg arguments 0)
-  ui_js.obj_put locals "out" (ui_js.arr [])
-  mut _q_t1 = (ui_qml.env_get qmlContext scopeObject locals "model")
-  if not (ui_js.truthy _q_t1)
-    _q_t1 = (ui_js.arr [])
-  ui_js.obj_put locals "menus" (ui_js.call_method _q_t1 "filter" [(ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_9 qmlContext scopeObject locals invocation.args))])
-  ui_js.obj_put locals "tail" ui_js.Val.Null
-  mut _q_t2 = (ui_qml.env_get qmlContext scopeObject locals "appMenuAtEnd")
-  if ui_js.truthy _q_t2
-    _q_t2 = (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menus") "length") (ui_js.num 1.0))
-  if ui_js.truthy _q_t2
-    _ = (ui_qml.env_set qmlContext scopeObject locals "tail" (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "menus") (ui_js.num 0.0)))
-    _ = (ui_qml.env_set qmlContext scopeObject locals "menus" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "menus") "slice" [(ui_js.num 1.0)]))
-  ui_js.obj_put locals "items" (ui_js.fun "items" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_10 qmlContext scopeObject locals invocation.args))
-  ui_js.obj_put locals "sepNext" (ui_js.bool false)
-  ui_js.obj_put locals "any" (ui_js.bool false)
-  ui_js.obj_put locals "group" (ui_js.fun "group" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_13 qmlContext scopeObject locals invocation.args))
-  ui_js.obj_put locals "m" (ui_js.num 0.0)
+    dataValue.obj_clear locals
+  dataValue.obj_put locals "visit" (dataValue.arg arguments 0)
+  dataValue.obj_put locals "out" (dataValue.arr [])
+  mut _q_t1 = (dataValue.lookup context scopeObject locals "model")
+  if not (dataValue.truthy _q_t1)
+    _q_t1 = (dataValue.arr [])
+  onResult3 = fn (inputs3:dataValue.Call) -> dataValue.Value
+    callbackScope3 = dataValue.childScope locals
+    dataValue.obj_put callbackScope3 "m" (dataValue.arg inputs3.args 0)
+    return (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject callbackScope3 "m") "inWindow") (dataValue.bool false))
+    dataValue.undefined
+  dataValue.obj_put locals "menus" (dataValue.call_method _q_t1 "filter" [(dataValue.fun "" onResult3)])
+  dataValue.obj_put locals "tail" dataValue.nullValue
+  mut _q_t2 = (dataValue.lookup context scopeObject locals "appMenuAtEnd")
+  if dataValue.truthy _q_t2
+    _q_t2 = (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "menus") "length") (dataValue.num 1.0))
+  if dataValue.truthy _q_t2
+    _ = (dataValue.assign context scopeObject locals "tail" (dataValue.get_idx (dataValue.lookup context scopeObject locals "menus") (dataValue.num 0.0)))
+    _ = (dataValue.assign context scopeObject locals "menus" (dataValue.call_method (dataValue.lookup context scopeObject locals "menus") "slice" [(dataValue.num 1.0)]))
+  dataValue.obj_put locals "items" (dataValue.fun "items" (fn (invocation:dataValue.Call) -> dataValue.Value = _q_fn_10 context scopeObject locals invocation.args))
+  dataValue.obj_put locals "sepNext" (dataValue.bool false)
+  dataValue.obj_put locals "any" (dataValue.bool false)
+  onResult4 = fn (inputs4:dataValue.Call) -> dataValue.Value
+    callbackScope4 = dataValue.childScope locals
+    dataValue.obj_put callbackScope4 "list" (dataValue.arg inputs4.args 0)
+    if dataValue.truthy (dataValue.lookup context scopeObject callbackScope4 "any")
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject callbackScope4 "out") "push" [(dataValue.str "-")])
+      if dataValue.truthy (dataValue.lookup context scopeObject callbackScope4 "visit")
+        _ = (dataValue.invoke context scopeObject callbackScope4 "visit" [(dataValue.str "sep"), dataValue.nullValue, (dataValue.num 0.0)])
+    _ = (dataValue.invoke context scopeObject callbackScope4 "items" [(dataValue.lookup context scopeObject callbackScope4 "list"), (dataValue.num 0.0)])
+    _ = (dataValue.assign context scopeObject callbackScope4 "sepNext" (dataValue.assign context scopeObject callbackScope4 "any" (dataValue.bool true)))
+    dataValue.undefined
+  dataValue.obj_put locals "group" (dataValue.fun "group" onResult4)
+  dataValue.obj_put locals "m" (dataValue.num 0.0)
   mut _q_t11 = true
   while true
     if not _q_t11
-      _q_t12 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "m"))
-      _q_t13 = ui_js.add _q_t12 (ui_js.num 1.0)
-      _ = ui_qml.env_set qmlContext scopeObject locals "m" _q_t13
+      _q_t12 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "m"))
+      _q_t13 = dataValue.add _q_t12 (dataValue.num 1.0)
+      _ = dataValue.assign context scopeObject locals "m" _q_t13
       _ = _q_t12
     _q_t11 = false
-    if not (ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "m") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menus") "length")))
+    if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "m") (dataValue.get (dataValue.lookup context scopeObject locals "menus") "length")))
       break
-    mut _q_t14 = (ui_qml.env_get qmlContext scopeObject locals "flat")
-    if not (ui_js.truthy _q_t14)
-      _q_t14 = (ui_js.get (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "menus") (ui_qml.env_get qmlContext scopeObject locals "m")) "inline")
-    if ui_js.truthy _q_t14
-      mut _q_t15 = (ui_js.get (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "menus") (ui_qml.env_get qmlContext scopeObject locals "m")) "items")
-      if not (ui_js.truthy _q_t15)
-        _q_t15 = (ui_js.arr [])
-      _ = (ui_qml.env_call qmlContext scopeObject locals "group" [_q_t15])
+    mut _q_t14 = (dataValue.lookup context scopeObject locals "flat")
+    if not (dataValue.truthy _q_t14)
+      _q_t14 = (dataValue.get (dataValue.get_idx (dataValue.lookup context scopeObject locals "menus") (dataValue.lookup context scopeObject locals "m")) "inline")
+    if dataValue.truthy _q_t14
+      mut _q_t15 = (dataValue.get (dataValue.get_idx (dataValue.lookup context scopeObject locals "menus") (dataValue.lookup context scopeObject locals "m")) "items")
+      if not (dataValue.truthy _q_t15)
+        _q_t15 = (dataValue.arr [])
+      _ = (dataValue.invoke context scopeObject locals "group" [_q_t15])
       continue
-    if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "sepNext")
-      _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "out") "push" [(ui_js.str "-")])
-      if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "visit")
-        _ = (ui_qml.env_call qmlContext scopeObject locals "visit" [(ui_js.str "sep"), ui_js.Val.Null, (ui_js.num 0.0)])
-      _ = (ui_qml.env_set qmlContext scopeObject locals "sepNext" (ui_js.bool false))
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "out") "push" [(ui_js.add (ui_js.str "<") (ui_js.get (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "menus") (ui_qml.env_get qmlContext scopeObject locals "m")) "title"))])
-    if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "visit")
-      _q_t16 = ui_js.new_obj
-      ui_js.obj_put _q_t16 "text" (ui_js.get (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "menus") (ui_qml.env_get qmlContext scopeObject locals "m")) "title")
-      ui_js.obj_put _q_t16 "icon" (ui_js.get (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "menus") (ui_qml.env_get qmlContext scopeObject locals "m")) "icon")
-      _ = (ui_qml.env_call qmlContext scopeObject locals "visit" [(ui_js.str "sub"), (ui_js.Val.Obj _q_t16), (ui_js.num 0.0)])
-    mut _q_t17 = (ui_js.get (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "menus") (ui_qml.env_get qmlContext scopeObject locals "m")) "items")
-    if not (ui_js.truthy _q_t17)
-      _q_t17 = (ui_js.arr [])
-    _ = (ui_qml.env_call qmlContext scopeObject locals "items" [_q_t17, (ui_js.num 1.0)])
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "out") "push" [(ui_js.str ">")])
-    if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "visit")
-      _ = (ui_qml.env_call qmlContext scopeObject locals "visit" [(ui_js.str "end"), (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "menus") (ui_qml.env_get qmlContext scopeObject locals "m")), (ui_js.num 0.0)])
-    _ = (ui_qml.env_set qmlContext scopeObject locals "any" (ui_js.bool true))
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "tail")
-    mut _q_t18 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "tail") "items")
-    if not (ui_js.truthy _q_t18)
-      _q_t18 = (ui_js.arr [])
-    _ = (ui_qml.env_call qmlContext scopeObject locals "group" [_q_t18])
-  return (ui_qml.env_get qmlContext scopeObject locals "out")
-  ui_js.Val.Undef
+    if dataValue.truthy (dataValue.lookup context scopeObject locals "sepNext")
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "out") "push" [(dataValue.str "-")])
+      if dataValue.truthy (dataValue.lookup context scopeObject locals "visit")
+        _ = (dataValue.invoke context scopeObject locals "visit" [(dataValue.str "sep"), dataValue.nullValue, (dataValue.num 0.0)])
+      _ = (dataValue.assign context scopeObject locals "sepNext" (dataValue.bool false))
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "out") "push" [(dataValue.add (dataValue.str "<") (dataValue.get (dataValue.get_idx (dataValue.lookup context scopeObject locals "menus") (dataValue.lookup context scopeObject locals "m")) "title"))])
+    if dataValue.truthy (dataValue.lookup context scopeObject locals "visit")
+      _q_t16 = dataValue.new_obj
+      dataValue.obj_put _q_t16 "text" (dataValue.get (dataValue.get_idx (dataValue.lookup context scopeObject locals "menus") (dataValue.lookup context scopeObject locals "m")) "title")
+      dataValue.obj_put _q_t16 "icon" (dataValue.get (dataValue.get_idx (dataValue.lookup context scopeObject locals "menus") (dataValue.lookup context scopeObject locals "m")) "icon")
+      _ = (dataValue.invoke context scopeObject locals "visit" [(dataValue.str "sub"), (dataValue.object _q_t16), (dataValue.num 0.0)])
+    mut _q_t17 = (dataValue.get (dataValue.get_idx (dataValue.lookup context scopeObject locals "menus") (dataValue.lookup context scopeObject locals "m")) "items")
+    if not (dataValue.truthy _q_t17)
+      _q_t17 = (dataValue.arr [])
+    _ = (dataValue.invoke context scopeObject locals "items" [_q_t17, (dataValue.num 1.0)])
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "out") "push" [(dataValue.str ">")])
+    if dataValue.truthy (dataValue.lookup context scopeObject locals "visit")
+      _ = (dataValue.invoke context scopeObject locals "visit" [(dataValue.str "end"), (dataValue.get_idx (dataValue.lookup context scopeObject locals "menus") (dataValue.lookup context scopeObject locals "m")), (dataValue.num 0.0)])
+    _ = (dataValue.assign context scopeObject locals "any" (dataValue.bool true))
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "tail")
+    mut _q_t18 = (dataValue.get (dataValue.lookup context scopeObject locals "tail") "items")
+    if not (dataValue.truthy _q_t18)
+      _q_t18 = (dataValue.arr [])
+    _ = (dataValue.invoke context scopeObject locals "group" [_q_t18])
+  return (dataValue.lookup context scopeObject locals "out")
+  dataValue.undefined
 
-pub def handle__hint_14 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "menu" (ui_js.arg arguments 0)
-  ui_js.obj_put locals "delegate" (ui_js.arg arguments 1)
-  mut _q_t20 = (ui_qml.env_get qmlContext scopeObject locals "menu")
-  if ui_js.truthy _q_t20
-    _q_t20 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "macStyle")
+pub def _hint context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "menu" (dataValue.arg arguments 0)
+  dataValue.obj_put locals "delegate" (dataValue.arg arguments 1)
+  mut _q_t20 = (dataValue.lookup context scopeObject locals "menu")
+  if dataValue.truthy _q_t20
+    _q_t20 = (dataValue.get (dataValue.lookup context scopeObject locals "menu") "macStyle")
   mut _q_t19 = _q_t20
-  if ui_js.truthy _q_t19
-    mut _q_t21 = (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "delegate") (ui_qml.env_get qmlContext scopeObject locals "macItem"))
-    if not (ui_js.truthy _q_t21)
-      _q_t21 = (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "delegate") (ui_qml.env_get qmlContext scopeObject locals "macSeparator"))
+  if dataValue.truthy _q_t19
+    mut _q_t21 = (dataValue.seq (dataValue.lookup context scopeObject locals "delegate") (dataValue.lookup context scopeObject locals "macItem"))
+    if not (dataValue.truthy _q_t21)
+      _q_t21 = (dataValue.seq (dataValue.lookup context scopeObject locals "delegate") (dataValue.lookup context scopeObject locals "macSeparator"))
     _q_t19 = _q_t21
-  mut _q_t22 = ui_js.Val.Undef
-  if ui_js.truthy _q_t19
-    _q_t23 = ui_js.new_obj
-    ui_js.obj_put _q_t23 "styleHint" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "macStyle")
-    _q_t22 = (ui_js.Val.Obj _q_t23)
+  mut _q_t22 = dataValue.undefined
+  if dataValue.truthy _q_t19
+    _q_t23 = dataValue.new_obj
+    dataValue.obj_put _q_t23 "styleHint" (dataValue.get (dataValue.lookup context scopeObject locals "menu") "macStyle")
+    _q_t22 = (dataValue.object _q_t23)
   else
-    _q_t24 = ui_js.new_obj
-    _q_t22 = (ui_js.Val.Obj _q_t24)
+    _q_t24 = dataValue.new_obj
+    _q_t22 = (dataValue.object _q_t24)
   return _q_t22
-  ui_js.Val.Undef
+  dataValue.undefined
 
-pub def _q_fn_17 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "triggered" [(ui_qml.env_get qmlContext scopeObject locals "id")])
-  ui_js.Val.Undef
-
-pub def _q_fn_16 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.obj_put locals "kind" (ui_js.arg arguments 0)
-  ui_js.obj_put locals "it" (ui_js.arg arguments 1)
-  ui_js.obj_put locals "depth" (ui_js.arg arguments 2)
-  ui_js.obj_put locals "menu" (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "stack") (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "stack") "length") (ui_js.num 1.0)))
-  ui_js.obj_put locals "obj" ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "kind") (ui_js.str "sep"))
-    _ = (ui_qml.env_set qmlContext scopeObject locals "obj" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "separatorDelegate") "createObject" [ui_js.Val.Null, (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "_hint" [(ui_qml.env_get qmlContext scopeObject locals "menu"), (ui_qml.env_get qmlContext scopeObject locals "separatorDelegate")])]))
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "menu") "addItem" [(ui_qml.env_get qmlContext scopeObject locals "obj")])
+pub def _q_fn_16 context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.childScope parentEnv
+  dataValue.obj_put locals "kind" (dataValue.arg arguments 0)
+  dataValue.obj_put locals "it" (dataValue.arg arguments 1)
+  dataValue.obj_put locals "depth" (dataValue.arg arguments 2)
+  dataValue.obj_put locals "menu" (dataValue.get_idx (dataValue.lookup context scopeObject locals "stack") (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "stack") "length") (dataValue.num 1.0)))
+  dataValue.obj_put locals "obj" dataValue.undefined
+  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "kind") (dataValue.str "sep"))
+    _ = (dataValue.assign context scopeObject locals "obj" (dataValue.call_method (dataValue.lookup context scopeObject locals "separatorDelegate") "createObject" [dataValue.nullValue, (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "_hint" [(dataValue.lookup context scopeObject locals "menu"), (dataValue.lookup context scopeObject locals "separatorDelegate")])]))
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "menu") "addItem" [(dataValue.lookup context scopeObject locals "obj")])
   else
-    if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "kind") (ui_js.str "sub"))
-      _q_t28 = ui_js.new_obj
-      ui_js.obj_put _q_t28 "title" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "text")
-      ui_js.obj_put _q_t28 "enabled" (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "enabled") (ui_js.bool false))
-      _ = (ui_qml.env_set qmlContext scopeObject locals "obj" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "submenuDelegate") "createObject" [ui_js.Val.Null, (ui_js.Val.Obj _q_t28)]))
-      _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "_share" [(ui_qml.env_get qmlContext scopeObject locals "obj")])
-      mut _q_t29 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "icon")
-      if ui_js.truthy _q_t29
-        _q_t29 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "obj") "icon")
-      if ui_js.truthy _q_t29
-        _ = (ui_js.set (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "obj") "icon") "name" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "icon"))
-      _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "stack") "push" [(ui_qml.env_get qmlContext scopeObject locals "obj")])
-      _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "entries") "push" [(ui_js.arr [(ui_qml.env_get qmlContext scopeObject locals "obj"), (ui_qml.env_get qmlContext scopeObject locals "kind")])])
-      _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "_objects") "push" [(ui_qml.env_get qmlContext scopeObject locals "obj")])
-      return ui_js.Val.Undef
+    if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "kind") (dataValue.str "sub"))
+      _q_t28 = dataValue.new_obj
+      dataValue.obj_put _q_t28 "title" (dataValue.get (dataValue.lookup context scopeObject locals "it") "text")
+      dataValue.obj_put _q_t28 "enabled" (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "it") "enabled") (dataValue.bool false))
+      _ = (dataValue.assign context scopeObject locals "obj" (dataValue.call_method (dataValue.lookup context scopeObject locals "submenuDelegate") "createObject" [dataValue.nullValue, (dataValue.object _q_t28)]))
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "_share" [(dataValue.lookup context scopeObject locals "obj")])
+      mut _q_t29 = (dataValue.get (dataValue.lookup context scopeObject locals "it") "icon")
+      if dataValue.truthy _q_t29
+        _q_t29 = (dataValue.get (dataValue.lookup context scopeObject locals "obj") "icon")
+      if dataValue.truthy _q_t29
+        _ = (dataValue.set (dataValue.get (dataValue.lookup context scopeObject locals "obj") "icon") "name" (dataValue.get (dataValue.lookup context scopeObject locals "it") "icon"))
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "stack") "push" [(dataValue.lookup context scopeObject locals "obj")])
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "entries") "push" [(dataValue.arr [(dataValue.lookup context scopeObject locals "obj"), (dataValue.lookup context scopeObject locals "kind")])])
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "_objects") "push" [(dataValue.lookup context scopeObject locals "obj")])
+      return dataValue.undefined
     else
-      if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "kind") (ui_js.str "end"))
-        ui_js.obj_put locals "sub" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "stack") "pop" [])
-        _ = (ui_qml.env_call qmlContext scopeObject locals "fitWidth" [(ui_qml.env_get qmlContext scopeObject locals "sub")])
-        _ = (ui_js.call_method (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "stack") (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "stack") "length") (ui_js.num 1.0))) "addMenu" [(ui_qml.env_get qmlContext scopeObject locals "sub")])
-        return ui_js.Val.Undef
+      if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "kind") (dataValue.str "end"))
+        dataValue.obj_put locals "sub" (dataValue.call_method (dataValue.lookup context scopeObject locals "stack") "pop" [])
+        _ = (dataValue.invoke context scopeObject locals "fitWidth" [(dataValue.lookup context scopeObject locals "sub")])
+        _ = (dataValue.call_method (dataValue.get_idx (dataValue.lookup context scopeObject locals "stack") (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "stack") "length") (dataValue.num 1.0))) "addMenu" [(dataValue.lookup context scopeObject locals "sub")])
+        return dataValue.undefined
       else
-        _q_t30 = ui_js.new_obj
-        ui_js.obj_put _q_t30 "text" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "text")
-        mut _q_t31 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "shortcut")
-        if not (ui_js.truthy _q_t31)
-          _q_t31 = (ui_js.str "")
-        ui_js.obj_put _q_t30 "shortcutText" _q_t31
-        ui_js.obj_put _q_t30 "enabled" (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "enabled") (ui_js.bool false))
-        ui_js.obj_put _q_t30 "checkable" (ui_js.lnot (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "checkable")))
-        mut _q_t32 = (ui_js.lnot (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "checkable")))
-        if ui_js.truthy _q_t32
-          _q_t32 = (ui_js.lnot (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "checked")))
-        ui_js.obj_put _q_t30 "checked" _q_t32
-        _ = (ui_qml.env_set qmlContext scopeObject locals "obj" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "itemDelegate") "createObject" [ui_js.Val.Null, (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Object") "assign" [(ui_js.Val.Obj _q_t30), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "_hint" [(ui_qml.env_get qmlContext scopeObject locals "menu"), (ui_qml.env_get qmlContext scopeObject locals "itemDelegate")])])]))
-        mut _q_t33 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "icon")
-        if not (ui_js.truthy _q_t33)
-          _q_t33 = (ui_js.str "")
-        _ = (ui_qml.env_call qmlContext scopeObject locals "setIcon" [(ui_qml.env_get qmlContext scopeObject locals "obj"), _q_t33])
-        mut _q_t34 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "id")
-        if not (ui_js.truthy _q_t34)
-          _q_t34 = (ui_js.str "")
-        ui_js.obj_put locals "id" _q_t34
-        _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "obj") "triggered") "connect" [(ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_17 qmlContext scopeObject locals invocation.args))])
-        _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "menu") "addItem" [(ui_qml.env_get qmlContext scopeObject locals "obj")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "entries") "push" [(ui_js.arr [(ui_qml.env_get qmlContext scopeObject locals "obj"), (ui_qml.env_get qmlContext scopeObject locals "kind")])])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "_objects") "push" [(ui_qml.env_get qmlContext scopeObject locals "obj")])
-  ui_js.Val.Undef
+        _q_t30 = dataValue.new_obj
+        dataValue.obj_put _q_t30 "text" (dataValue.get (dataValue.lookup context scopeObject locals "it") "text")
+        mut _q_t31 = (dataValue.get (dataValue.lookup context scopeObject locals "it") "shortcut")
+        if not (dataValue.truthy _q_t31)
+          _q_t31 = (dataValue.str "")
+        dataValue.obj_put _q_t30 "shortcutText" _q_t31
+        dataValue.obj_put _q_t30 "enabled" (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "it") "enabled") (dataValue.bool false))
+        dataValue.obj_put _q_t30 "checkable" (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "it") "checkable")))
+        mut _q_t32 = (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "it") "checkable")))
+        if dataValue.truthy _q_t32
+          _q_t32 = (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "it") "checked")))
+        dataValue.obj_put _q_t30 "checked" _q_t32
+        _ = (dataValue.assign context scopeObject locals "obj" (dataValue.call_method (dataValue.lookup context scopeObject locals "itemDelegate") "createObject" [dataValue.nullValue, (dataValue.call_method (dataValue.lookup context scopeObject locals "Object") "assign" [(dataValue.object _q_t30), (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "_hint" [(dataValue.lookup context scopeObject locals "menu"), (dataValue.lookup context scopeObject locals "itemDelegate")])])]))
+        mut _q_t33 = (dataValue.get (dataValue.lookup context scopeObject locals "it") "icon")
+        if not (dataValue.truthy _q_t33)
+          _q_t33 = (dataValue.str "")
+        _ = (dataValue.invoke context scopeObject locals "setIcon" [(dataValue.lookup context scopeObject locals "obj"), _q_t33])
+        mut _q_t34 = (dataValue.get (dataValue.lookup context scopeObject locals "it") "id")
+        if not (dataValue.truthy _q_t34)
+          _q_t34 = (dataValue.str "")
+        dataValue.obj_put locals "id" _q_t34
+        onResult5 = fn (inputs5:dataValue.Call) -> dataValue.Value
+          callbackScope5 = dataValue.childScope locals
+          _ = (dataValue.call_method (dataValue.lookup context scopeObject callbackScope5 "root") "triggered" [(dataValue.lookup context scopeObject callbackScope5 "id")])
+          dataValue.undefined
+        _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "obj") "triggered") "connect" [(dataValue.fun "" onResult5)])
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "menu") "addItem" [(dataValue.lookup context scopeObject locals "obj")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "entries") "push" [(dataValue.arr [(dataValue.lookup context scopeObject locals "obj"), (dataValue.lookup context scopeObject locals "kind")])])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "_objects") "push" [(dataValue.lookup context scopeObject locals "obj")])
+  dataValue.undefined
 
-pub def handle_rebuild_15 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
+pub def rebuild context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
   while true
-    if not (ui_js.truthy (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "count") (ui_js.num 0.0)))
+    if not (dataValue.truthy (dataValue.gt (dataValue.lookup context scopeObject locals "count") (dataValue.num 0.0)))
       break
-    _ = (ui_qml.env_call qmlContext scopeObject locals "takeItem" [(ui_js.num 0.0)])
-  ui_js.obj_put locals "i" (ui_js.num 0.0)
+    _ = (dataValue.invoke context scopeObject locals "takeItem" [(dataValue.num 0.0)])
+  dataValue.obj_put locals "i" (dataValue.num 0.0)
   mut _q_t25 = true
   while true
     if not _q_t25
-      _q_t26 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "i"))
-      _q_t27 = ui_js.add _q_t26 (ui_js.num 1.0)
-      _ = ui_qml.env_set qmlContext scopeObject locals "i" _q_t27
+      _q_t26 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "i"))
+      _q_t27 = dataValue.add _q_t26 (dataValue.num 1.0)
+      _ = dataValue.assign context scopeObject locals "i" _q_t27
       _ = _q_t26
     _q_t25 = false
-    if not (ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "i") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "_objects") "length")))
+    if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "i") (dataValue.get (dataValue.lookup context scopeObject locals "_objects") "length")))
       break
-    _ = (ui_js.call_method (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "_objects") (ui_qml.env_get qmlContext scopeObject locals "i")) "destroy" [])
-  _ = (ui_qml.env_set qmlContext scopeObject locals "_objects" (ui_js.arr []))
-  ui_js.obj_put locals "entries" (ui_js.arr [])
-  ui_js.obj_put locals "stack" (ui_js.arr [(ui_qml.env_get qmlContext scopeObject locals "root")])
-  _ = (ui_qml.env_call qmlContext scopeObject locals "walk" [(ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_16 qmlContext scopeObject locals invocation.args))])
-  _ = (ui_qml.env_set qmlContext scopeObject locals "_entries" (ui_qml.env_get qmlContext scopeObject locals "entries"))
-  _ = (ui_qml.env_call qmlContext scopeObject locals "fitWidth" [(ui_qml.env_get qmlContext scopeObject locals "root")])
-  ui_js.Val.Undef
+    _ = (dataValue.call_method (dataValue.get_idx (dataValue.lookup context scopeObject locals "_objects") (dataValue.lookup context scopeObject locals "i")) "destroy" [])
+  _ = (dataValue.assign context scopeObject locals "_objects" (dataValue.arr []))
+  dataValue.obj_put locals "entries" (dataValue.arr [])
+  dataValue.obj_put locals "stack" (dataValue.arr [(dataValue.lookup context scopeObject locals "root")])
+  _ = (dataValue.invoke context scopeObject locals "walk" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = _q_fn_16 context scopeObject locals invocation.args))])
+  _ = (dataValue.assign context scopeObject locals "_entries" (dataValue.lookup context scopeObject locals "entries"))
+  _ = (dataValue.invoke context scopeObject locals "fitWidth" [(dataValue.lookup context scopeObject locals "root")])
+  dataValue.undefined
 
-pub def _q_fn_19 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.obj_put locals "kind" (ui_js.arg arguments 0)
-  ui_js.obj_put locals "it" (ui_js.arg arguments 1)
-  if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "kind") (ui_js.str "end"))
-    return ui_js.Val.Undef
-  _q_t35 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "i"))
-  _q_t36 = ui_js.add _q_t35 (ui_js.num 1.0)
-  _ = ui_qml.env_set qmlContext scopeObject locals "i" _q_t36
-  ui_js.obj_put locals "e" (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "_entries") _q_t35)
-  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "e"))
-    return ui_js.Val.Undef
-  ui_js.obj_put locals "obj" (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "e") (ui_js.num 0.0))
-  if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "kind") (ui_js.str "sub"))
-    if ui_js.truthy (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "obj") "title") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "text"))
-      _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "obj") "title" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "text"))
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "obj") "enabled" (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "enabled") (ui_js.bool false)))
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "touched") "push" [(ui_qml.env_get qmlContext scopeObject locals "obj")])
+pub def root_updateCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.childScope parentEnv
+  dataValue.obj_put locals "kind" (dataValue.arg arguments 0)
+  dataValue.obj_put locals "it" (dataValue.arg arguments 1)
+  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "kind") (dataValue.str "end"))
+    return dataValue.undefined
+  _q_t35 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "i"))
+  _q_t36 = dataValue.add _q_t35 (dataValue.num 1.0)
+  _ = dataValue.assign context scopeObject locals "i" _q_t36
+  dataValue.obj_put locals "e" (dataValue.get_idx (dataValue.lookup context scopeObject locals "_entries") _q_t35)
+  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "e"))
+    return dataValue.undefined
+  dataValue.obj_put locals "obj" (dataValue.get_idx (dataValue.lookup context scopeObject locals "e") (dataValue.num 0.0))
+  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "kind") (dataValue.str "sub"))
+    if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "obj") "title") (dataValue.get (dataValue.lookup context scopeObject locals "it") "text"))
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "obj") "title" (dataValue.get (dataValue.lookup context scopeObject locals "it") "text"))
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "obj") "enabled" (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "it") "enabled") (dataValue.bool false)))
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "touched") "push" [(dataValue.lookup context scopeObject locals "obj")])
   else
-    if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "kind") (ui_js.str "item"))
-      if ui_js.truthy (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "obj") "text") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "text"))
-        _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "obj") "text" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "text"))
-      mut _q_t37 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "shortcut")
-      if not (ui_js.truthy _q_t37)
-        _q_t37 = (ui_js.str "")
-      if ui_js.truthy (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "obj") "shortcutText") _q_t37)
-        mut _q_t38 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "shortcut")
-        if not (ui_js.truthy _q_t38)
-          _q_t38 = (ui_js.str "")
-        _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "obj") "shortcutText" _q_t38)
-      _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "obj") "enabled" (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "enabled") (ui_js.bool false)))
-      _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "obj") "checkable" (ui_js.lnot (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "checkable"))))
-      mut _q_t39 = (ui_js.lnot (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "checkable")))
-      if ui_js.truthy _q_t39
-        _q_t39 = (ui_js.lnot (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "checked")))
-      _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "obj") "checked" _q_t39)
-      mut _q_t40 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "icon")
-      if not (ui_js.truthy _q_t40)
-        _q_t40 = (ui_js.str "")
-      _ = (ui_qml.env_call qmlContext scopeObject locals "setIcon" [(ui_qml.env_get qmlContext scopeObject locals "obj"), _q_t40])
-  ui_js.Val.Undef
+    if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "kind") (dataValue.str "item"))
+      if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "obj") "text") (dataValue.get (dataValue.lookup context scopeObject locals "it") "text"))
+        _ = (dataValue.set (dataValue.lookup context scopeObject locals "obj") "text" (dataValue.get (dataValue.lookup context scopeObject locals "it") "text"))
+      mut _q_t37 = (dataValue.get (dataValue.lookup context scopeObject locals "it") "shortcut")
+      if not (dataValue.truthy _q_t37)
+        _q_t37 = (dataValue.str "")
+      if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "obj") "shortcutText") _q_t37)
+        mut _q_t38 = (dataValue.get (dataValue.lookup context scopeObject locals "it") "shortcut")
+        if not (dataValue.truthy _q_t38)
+          _q_t38 = (dataValue.str "")
+        _ = (dataValue.set (dataValue.lookup context scopeObject locals "obj") "shortcutText" _q_t38)
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "obj") "enabled" (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "it") "enabled") (dataValue.bool false)))
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "obj") "checkable" (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "it") "checkable"))))
+      mut _q_t39 = (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "it") "checkable")))
+      if dataValue.truthy _q_t39
+        _q_t39 = (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "it") "checked")))
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "obj") "checked" _q_t39)
+      mut _q_t40 = (dataValue.get (dataValue.lookup context scopeObject locals "it") "icon")
+      if not (dataValue.truthy _q_t40)
+        _q_t40 = (dataValue.str "")
+      _ = (dataValue.invoke context scopeObject locals "setIcon" [(dataValue.lookup context scopeObject locals "obj"), _q_t40])
+  dataValue.undefined
 
-pub def handle_update_18 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "i" (ui_js.num 0.0)
-  ui_js.obj_put locals "touched" (ui_js.arr [(ui_qml.env_get qmlContext scopeObject locals "root")])
-  _ = (ui_qml.env_call qmlContext scopeObject locals "walk" [(ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_19 qmlContext scopeObject locals invocation.args))])
-  ui_js.obj_put locals "k" (ui_js.num 0.0)
-  mut _q_t41 = true
-  while true
-    if not _q_t41
-      _q_t42 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "k"))
-      _q_t43 = ui_js.add _q_t42 (ui_js.num 1.0)
-      _ = ui_qml.env_set qmlContext scopeObject locals "k" _q_t43
-      _ = _q_t42
-    _q_t41 = false
-    if not (ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "k") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "touched") "length")))
-      break
-    _ = (ui_qml.env_call qmlContext scopeObject locals "fitWidth" [(ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "touched") (ui_qml.env_get qmlContext scopeObject locals "k"))])
-  ui_js.Val.Undef
+pub def handle_setIcon_20Attempt context:i64 scopeObject:i64 locals:Arc[dataValue.Object] -> dataValue.Value
+  _ = (dataValue.set (dataValue.lookup context scopeObject locals "obj") "iconName" (dataValue.lookup context scopeObject locals "name"))
+  dataValue.obj_put locals "@try_ft" (dataValue.bool true)
+  dataValue.undefined
 
-pub def _q_try_21 qmlContext:i64 scopeObject:i64 locals:Arc[ui_js.JsObj] -> ui_js.Val
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "obj") "iconName" (ui_qml.env_get qmlContext scopeObject locals "name"))
-  ui_js.obj_put locals "@try_ft" (ui_js.bool true)
-  ui_js.Val.Undef
-
-pub def handle_setIcon_20 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "obj" (ui_js.arg arguments 0)
-  ui_js.obj_put locals "name" (ui_js.arg arguments 1)
-  mut _q_t44 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "obj") "icon")
-  if ui_js.truthy _q_t44
-    _q_t44 = (ui_js.sne (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "obj") "icon") "name") (ui_qml.env_get qmlContext scopeObject locals "name"))
-  if ui_js.truthy _q_t44
-    _ = (ui_js.set (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "obj") "icon") "name" (ui_qml.env_get qmlContext scopeObject locals "name"))
-  mut _q_t45 = (ui_js.seq (ui_js.typeof (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "obj") "iconName")) (ui_js.str "string"))
-  if ui_js.truthy _q_t45
-    _q_t45 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "obj") "iconName") (ui_qml.env_get qmlContext scopeObject locals "name"))
-  if ui_js.truthy _q_t45
-    ui_js.obj_put locals "@try_ft" (ui_js.bool false)
-    _q_t46 = _q_try_21 qmlContext scopeObject locals
+pub def setIcon context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "obj" (dataValue.arg arguments 0)
+  dataValue.obj_put locals "name" (dataValue.arg arguments 1)
+  mut _q_t44 = (dataValue.get (dataValue.lookup context scopeObject locals "obj") "icon")
+  if dataValue.truthy _q_t44
+    _q_t44 = (dataValue.sne (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "obj") "icon") "name") (dataValue.lookup context scopeObject locals "name"))
+  if dataValue.truthy _q_t44
+    _ = (dataValue.set (dataValue.get (dataValue.lookup context scopeObject locals "obj") "icon") "name" (dataValue.lookup context scopeObject locals "name"))
+  mut _q_t45 = (dataValue.seq (dataValue.typeof (dataValue.get (dataValue.lookup context scopeObject locals "obj") "iconName")) (dataValue.str "string"))
+  if dataValue.truthy _q_t45
+    _q_t45 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "obj") "iconName") (dataValue.lookup context scopeObject locals "name"))
+  if dataValue.truthy _q_t45
+    dataValue.obj_put locals "@try_ft" (dataValue.bool false)
+    _q_t46 = handle_setIcon_20Attempt context scopeObject locals
     mut _q_t47 = false
-    if ui_js.throwing
-      _q_t48 = ui_js.catch_value
-      ui_js.obj_put locals "e" _q_t48
-    elif not (ui_js.truthy (ui_js.obj_get locals "@try_ft"))
+    if dataValue.throwing
+      _q_t48 = dataValue.catch_value
+      dataValue.obj_put locals "e" _q_t48
+    elif not (dataValue.truthy (dataValue.obj_get locals "@try_ft"))
       _q_t47 = true
     if _q_t47
       return _q_t46
-  ui_js.Val.Undef
+  dataValue.undefined
 
-pub def handle_fitWidth_22 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "menu" (ui_js.arg arguments 0)
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "macStyle")
-    return ui_js.Val.Undef
-  ui_js.obj_put locals "w" (ui_js.num 0.0)
-  ui_js.obj_put locals "i" (ui_js.num 0.0)
+pub def fitWidth context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "menu" (dataValue.arg arguments 0)
+  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "menu") "macStyle")
+    return dataValue.undefined
+  dataValue.obj_put locals "w" (dataValue.num 0.0)
+  dataValue.obj_put locals "i" (dataValue.num 0.0)
   mut _q_t49 = true
   while true
     if not _q_t49
-      _q_t50 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "i"))
-      _q_t51 = ui_js.add _q_t50 (ui_js.num 1.0)
-      _ = ui_qml.env_set qmlContext scopeObject locals "i" _q_t51
+      _q_t50 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "i"))
+      _q_t51 = dataValue.add _q_t50 (dataValue.num 1.0)
+      _ = dataValue.assign context scopeObject locals "i" _q_t51
       _ = _q_t50
     _q_t49 = false
-    if not (ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "i") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "count")))
+    if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "i") (dataValue.get (dataValue.lookup context scopeObject locals "menu") "count")))
       break
-    ui_js.obj_put locals "it" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "menu") "itemAt" [(ui_qml.env_get qmlContext scopeObject locals "i")])
-    if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "it")
-      _ = (ui_qml.env_set qmlContext scopeObject locals "w" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_qml.env_get qmlContext scopeObject locals "w"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "implicitWidth")]))
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "menu") "width" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "implicitWidth"), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "ceil" [(ui_js.add (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "w") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "leftPadding")) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "rightPadding"))])]))
-  ui_js.Val.Undef
+    dataValue.obj_put locals "it" (dataValue.call_method (dataValue.lookup context scopeObject locals "menu") "itemAt" [(dataValue.lookup context scopeObject locals "i")])
+    if dataValue.truthy (dataValue.lookup context scopeObject locals "it")
+      _ = (dataValue.assign context scopeObject locals "w" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.lookup context scopeObject locals "w"), (dataValue.get (dataValue.lookup context scopeObject locals "it") "implicitWidth")]))
+  _ = (dataValue.set (dataValue.lookup context scopeObject locals "menu") "width" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.get (dataValue.lookup context scopeObject locals "menu") "implicitWidth"), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "ceil" [(dataValue.add (dataValue.add (dataValue.lookup context scopeObject locals "w") (dataValue.get (dataValue.lookup context scopeObject locals "menu") "leftPadding")) (dataValue.get (dataValue.lookup context scopeObject locals "menu") "rightPadding"))])]))
+  dataValue.undefined
 
-pub def _q_comp_23 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_MacMenuItem_1 = ui_core.create "MacMenuItem" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_MacMenuItem_1
-  ui_core.defer_bindings_begin
-  ui_core.defer_bindings_end
-  item_MacMenuItem_1
+pub def buildmacItem_macItem buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view1
 
-pub def _q_comp_24 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_MacMenuSeparator_3 = ui_core.create "MacMenuSeparator" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_MacMenuSeparator_3
-  ui_core.defer_bindings_begin
-  ui_core.defer_bindings_end
-  item_MacMenuSeparator_3
+def view1 -> ui.Entry
+  ui.leaf "MacMenuItem"
 
-pub def _q_comp_25 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_MacMenu_5 = ui_core.create "MacMenu" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_MacMenu_5
-  ui_core.defer_bindings_begin
-  ui_core.defer_bindings_end
-  item_MacMenu_5
+pub def buildmacSeparator_macSeparator buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view2
 
-pub def bind_model_26 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.arr [])
+def view2 -> ui.Entry
+  ui.leaf "MacMenuSeparator"
 
-pub def bind_itemDelegate_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "macItem")
+pub def buildmacSubmenu_macSubmenu buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view3
 
-pub def bind_submenuDelegate_28 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "macSubmenu")
-
-pub def bind_separatorDelegate_29 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "macSeparator")
-
-pub def bind__objects_30 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.arr [])
-
-pub def bind__entries_31 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.arr [])
-
-pub def handle_modelChanged_32 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "prepare") "restart" [])
-  ui_js.Val.Undef
-
-pub def handle_completed_33 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "prepare") "restart" [])
-  ui_js.Val.Undef
-
-pub def handle_triggered_34 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  if ui_js.truthy (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "visible"))
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "refresh" [])
-  else
-    if ui_js.truthy (ui_js.seq (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "JSON") "stringify" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "walk" [ui_js.Val.Null])]) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "_shape"))
-      _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "update" [])
-  ui_js.Val.Undef
+def view3 -> ui.Entry
+  ui.leaf "MacMenu"
 
 pub def build_AppMenu buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_AppMenu_0 = ui_core.begin_root "AppMenu" "MacMenu" buildRequest
-  ui_core.set_ctx_root qmlContext item_AppMenu_0
-  ui_core.set_id qmlContext "root" item_AppMenu_0
-  _ = ui_core.declare item_AppMenu_0 "model" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_AppMenu_0 "itemDelegate" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_AppMenu_0 "submenuDelegate" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_AppMenu_0 "separatorDelegate" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_AppMenu_0 "flat" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_AppMenu_0 "appMenuAtEnd" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_AppMenu_0 "_objects" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_AppMenu_0 "_entries" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_AppMenu_0 "_shape" "string" (ui_js.str "")
-  ui_core.declare_signal item_AppMenu_0 "triggered" ["id"]
-  ui_core.declare_method item_AppMenu_0 "_share" (fn (invocation:ui_js.Call) -> ui_js.Val = handle__share_0 qmlContext item_AppMenu_0 invocation.args)
-  ui_core.declare_method item_AppMenu_0 "openBelow" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_openBelow_5 qmlContext item_AppMenu_0 invocation.args)
-  ui_core.declare_method item_AppMenu_0 "openAt" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_openAt_6 qmlContext item_AppMenu_0 invocation.args)
-  ui_core.declare_method item_AppMenu_0 "refresh" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_refresh_7 qmlContext item_AppMenu_0 invocation.args)
-  ui_core.declare_method item_AppMenu_0 "walk" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_walk_8 qmlContext item_AppMenu_0 invocation.args)
-  ui_core.declare_method item_AppMenu_0 "_hint" (fn (invocation:ui_js.Call) -> ui_js.Val = handle__hint_14 qmlContext item_AppMenu_0 invocation.args)
-  ui_core.declare_method item_AppMenu_0 "rebuild" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_rebuild_15 qmlContext item_AppMenu_0 invocation.args)
-  ui_core.declare_method item_AppMenu_0 "update" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_update_18 qmlContext item_AppMenu_0 invocation.args)
-  ui_core.declare_method item_AppMenu_0 "setIcon" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_setIcon_20 qmlContext item_AppMenu_0 invocation.args)
-  ui_core.declare_method item_AppMenu_0 "fitWidth" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_fitWidth_22 qmlContext item_AppMenu_0 invocation.args)
-  _q_o2 = ui_js.raw_ref (ui_core.component "macItem" qmlContext _q_comp_23)
-  ui_core.set_id qmlContext "macItem" _q_o2
-  _q_o4 = ui_js.raw_ref (ui_core.component "macSeparator" qmlContext _q_comp_24)
-  ui_core.set_id qmlContext "macSeparator" _q_o4
-  _q_o6 = ui_js.raw_ref (ui_core.component "macSubmenu" qmlContext _q_comp_25)
-  ui_core.set_id qmlContext "macSubmenu" _q_o6
-  item_Timer_7 = ui_core.child "Timer" qmlContext item_AppMenu_0
-  ui_core.set_id qmlContext "prepare" item_Timer_7
-  ui_core.defer_bindings_begin
-  ui_core.bind item_AppMenu_0 "model" (fn () -> ui_js.Val = bind_model_26 qmlContext item_AppMenu_0)
-  ui_core.bind item_AppMenu_0 "itemDelegate" (fn () -> ui_js.Val = bind_itemDelegate_27 qmlContext item_AppMenu_0)
-  ui_core.bind item_AppMenu_0 "submenuDelegate" (fn () -> ui_js.Val = bind_submenuDelegate_28 qmlContext item_AppMenu_0)
-  ui_core.bind item_AppMenu_0 "separatorDelegate" (fn () -> ui_js.Val = bind_separatorDelegate_29 qmlContext item_AppMenu_0)
-  ui_core.set_value item_AppMenu_0 "flat" (ui_js.bool false)
-  ui_core.set_value item_AppMenu_0 "appMenuAtEnd" (ui_js.bool false)
-  ui_core.bind item_AppMenu_0 "_objects" (fn () -> ui_js.Val = bind__objects_30 qmlContext item_AppMenu_0)
-  ui_core.bind item_AppMenu_0 "_entries" (fn () -> ui_js.Val = bind__entries_31 qmlContext item_AppMenu_0)
-  ui_core.set_value item_AppMenu_0 "_shape" (ui_js.str "")
-  ui_core.on item_AppMenu_0 "modelChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_modelChanged_32 qmlContext item_AppMenu_0 arguments)
-  ui_core.on item_AppMenu_0 "completed" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_completed_33 qmlContext item_AppMenu_0 arguments)
-  ui_core.set_value item_Timer_7 "interval" (ui_js.num 250.0)
-  ui_core.on item_Timer_7 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_34 qmlContext item_Timer_7 arguments)
-  ui_core.defer_bindings_end
-  item_AppMenu_0
+  ui.mount "AppMenu" buildRequest view4
+
+def view4 -> ui.Entry
+  ui.Widget "MacMenu"
+    ui.id "root"
+    ui.property "model" "var" (dataValue.undefined)
+    ui.property "itemDelegate" "var" (dataValue.undefined)
+    ui.property "submenuDelegate" "var" (dataValue.undefined)
+    ui.property "separatorDelegate" "var" (dataValue.undefined)
+    ui.property "flat" "bool" (dataValue.bool false)
+    ui.property "appMenuAtEnd" "bool" (dataValue.bool false)
+    ui.property "_objects" "var" (dataValue.undefined)
+    ui.property "_entries" "var" (dataValue.undefined)
+    ui.property "_shape" "string" (dataValue.str "")
+    ui.signal "triggered" ["id"]
+    ui.method "_share" _share
+    ui.method "openBelow" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      dataValue.obj_put locals "item" (dataValue.arg arguments 0)
+      _ = (dataValue.invoke context scopeObject locals "refresh" [])
+      _ = (dataValue.invoke context scopeObject locals "popup" [(dataValue.lookup context scopeObject locals "item"), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "item") "width") (dataValue.lookup context scopeObject locals "implicitWidth"))]), (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "item") "height") (dataValue.num 4.0))])
+      dataValue.undefined
+    ui.method "openAt" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      dataValue.obj_put locals "item" (dataValue.arg arguments 0)
+      dataValue.obj_put locals "x" (dataValue.arg arguments 1)
+      dataValue.obj_put locals "y" (dataValue.arg arguments 2)
+      _ = (dataValue.invoke context scopeObject locals "refresh" [])
+      _ = (dataValue.invoke context scopeObject locals "popup" [(dataValue.lookup context scopeObject locals "item"), (dataValue.lookup context scopeObject locals "x"), (dataValue.lookup context scopeObject locals "y")])
+      dataValue.undefined
+    ui.method "refresh" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      dataValue.obj_put locals "shape" (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "stringify" [(dataValue.invoke context scopeObject locals "walk" [dataValue.nullValue])])
+      mut _q_t0 = (dataValue.sne (dataValue.lookup context scopeObject locals "shape") (dataValue.lookup context scopeObject locals "_shape"))
+      if not (dataValue.truthy _q_t0)
+        _q_t0 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "_entries") "length") (dataValue.num 0.0))
+      if dataValue.truthy _q_t0
+        _ = (dataValue.invoke context scopeObject locals "rebuild" [])
+        _ = (dataValue.assign context scopeObject locals "_shape" (dataValue.lookup context scopeObject locals "shape"))
+      else
+        _ = (dataValue.invoke context scopeObject locals "update" [])
+      dataValue.undefined
+    ui.method "walk" walk
+    ui.method "_hint" _hint
+    ui.method "rebuild" rebuild
+    ui.method "update" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      dataValue.obj_put locals "i" (dataValue.num 0.0)
+      dataValue.obj_put locals "touched" (dataValue.arr [(dataValue.lookup context scopeObject locals "root")])
+      _ = (dataValue.invoke context scopeObject locals "walk" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = root_updateCallback context scopeObject locals invocation.args))])
+      dataValue.obj_put locals "k" (dataValue.num 0.0)
+      mut _q_t41 = true
+      while true
+        if not _q_t41
+          _q_t42 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "k"))
+          _q_t43 = dataValue.add _q_t42 (dataValue.num 1.0)
+          _ = dataValue.assign context scopeObject locals "k" _q_t43
+          _ = _q_t42
+        _q_t41 = false
+        if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "k") (dataValue.get (dataValue.lookup context scopeObject locals "touched") "length")))
+          break
+        _ = (dataValue.invoke context scopeObject locals "fitWidth" [(dataValue.get_idx (dataValue.lookup context scopeObject locals "touched") (dataValue.lookup context scopeObject locals "k"))])
+      dataValue.undefined
+    ui.method "setIcon" setIcon
+    ui.method "fitWidth" fitWidth
+    ui.factoryId "macItem" "macItem" buildmacItem_macItem
+    ui.factoryId "macSeparator" "macSeparator" buildmacSeparator_macSeparator
+    ui.factoryId "macSubmenu" "macSubmenu" buildmacSubmenu_macSubmenu
+    ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
+    ui.live "itemDelegate" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "macItem")
+    ui.live "submenuDelegate" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "macSubmenu")
+    ui.live "separatorDelegate" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "macSeparator")
+    ui.flag "flat" false
+    ui.flag "appMenuAtEnd" false
+    ui.live "_objects" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
+    ui.live "_entries" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
+    ui.text "_shape" ""
+    ui.action "modelChanged" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "prepare") "restart" []))
+    ui.action "completed" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "prepare") "restart" []))
+    ui.Widget "Timer"
+      ui.id "prepare"
+      ui.num "interval" 250.0
+      ui.on "triggered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "root") "visible"))
+          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "refresh" [])
+        else
+          if dataValue.truthy (dataValue.seq (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "stringify" [(dataValue.call_method (dataValue.lookup context scopeObject locals "root") "walk" [dataValue.nullValue])]) (dataValue.get (dataValue.lookup context scopeObject locals "root") "_shape"))
+            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "update" [])
+        dataValue.undefined
 
 pub def register -> ()
   ui_items.init

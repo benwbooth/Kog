@@ -1,284 +1,217 @@
 ## Generated from ui/KogPalette.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def bind_colorGroup_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "SystemPalette") "Active")
-
-pub def bind_colorGroup_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "SystemPalette") "Disabled")
-
-pub def bind_window_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t0 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "mode") (ui_js.str "system"))
-    _q_t0 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sys") "window")
+pub def Palette_disabled_windowText context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t19 = dataValue.undefined
+  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "KogAppearance") "mode") (dataValue.str "system"))
+    _q_t19 = (dataValue.get (dataValue.lookup context scopeObject locals "disabledColors") "windowText")
   else
-    _q_t0 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "colors") "window")
-  _q_t0
-
-pub def bind_windowText_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t1 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "mode") (ui_js.str "system"))
-    _q_t1 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sys") "windowText")
-  else
-    _q_t1 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "colors") "windowText")
-  _q_t1
-
-pub def bind_base_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t2 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "mode") (ui_js.str "system"))
-    _q_t2 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sys") "base")
-  else
-    _q_t2 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "colors") "base")
-  _q_t2
-
-pub def bind_alternateBase_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t3 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "mode") (ui_js.str "system"))
-    _q_t3 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sys") "alternateBase")
-  else
-    _q_t3 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "colors") "alternateBase")
-  _q_t3
-
-pub def bind_text_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t4 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "mode") (ui_js.str "system"))
-    _q_t4 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sys") "text")
-  else
-    _q_t4 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "colors") "text")
-  _q_t4
-
-pub def bind_button_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t5 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "mode") (ui_js.str "system"))
-    _q_t5 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sys") "button")
-  else
-    _q_t5 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "colors") "button")
-  _q_t5
-
-pub def bind_buttonText_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t6 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "mode") (ui_js.str "system"))
-    _q_t6 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sys") "buttonText")
-  else
-    _q_t6 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "colors") "buttonText")
-  _q_t6
-
-pub def bind_light_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t7 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "mode") (ui_js.str "system"))
-    _q_t7 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sys") "light")
-  else
-    _q_t7 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "colors") "light")
-  _q_t7
-
-pub def bind_midlight_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t8 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "mode") (ui_js.str "system"))
-    _q_t8 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sys") "midlight")
-  else
-    _q_t8 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "colors") "midlight")
-  _q_t8
-
-pub def bind_mid_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t9 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "mode") (ui_js.str "system"))
-    _q_t9 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sys") "mid")
-  else
-    _q_t9 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "colors") "mid")
-  _q_t9
-
-pub def bind_dark_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t10 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "mode") (ui_js.str "system"))
-    _q_t10 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sys") "dark")
-  else
-    _q_t10 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "colors") "dark")
-  _q_t10
-
-pub def bind_shadow_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t11 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "mode") (ui_js.str "system"))
-    _q_t11 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sys") "shadow")
-  else
-    _q_t11 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "colors") "shadow")
-  _q_t11
-
-pub def bind_highlight_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t12 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "mode") (ui_js.str "system"))
-    _q_t12 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sys") "highlight")
-  else
-    _q_t12 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "colors") "highlight")
-  _q_t12
-
-pub def bind_highlightedText_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t13 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "mode") (ui_js.str "system"))
-    _q_t13 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sys") "highlightedText")
-  else
-    _q_t13 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "colors") "highlightedText")
-  _q_t13
-
-pub def bind_accent_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t14 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "mode") (ui_js.str "system"))
-    _q_t14 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sys") "accent")
-  else
-    _q_t14 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "colors") "accent")
-  _q_t14
-
-pub def bind_link_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t15 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "mode") (ui_js.str "system"))
-    _q_t15 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sys") "accent")
-  else
-    _q_t15 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "colors") "accent")
-  _q_t15
-
-pub def bind_toolTipBase_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t16 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "mode") (ui_js.str "system"))
-    _q_t16 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sys") "button")
-  else
-    _q_t16 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "colors") "button")
-  _q_t16
-
-pub def bind_toolTipText_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t17 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "mode") (ui_js.str "system"))
-    _q_t17 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sys") "text")
-  else
-    _q_t17 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "colors") "text")
-  _q_t17
-
-pub def bind_placeholderText_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t18 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "mode") (ui_js.str "system"))
-    _q_t18 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sys") "placeholderText")
-  else
-    _q_t18 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "colors") "placeholderText")
-  _q_t18
-
-pub def bind_disabled_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t19 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "mode") (ui_js.str "system"))
-    _q_t19 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "disabledColors") "windowText")
-  else
-    mut _q_t20 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "dark")
-      _q_t20 = (ui_js.str "#636a80")
+    mut _q_t20 = dataValue.undefined
+    if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "KogAppearance") "dark")
+      _q_t20 = (dataValue.str "#636a80")
     else
-      _q_t20 = (ui_js.str "#8a90a3")
+      _q_t20 = (dataValue.str "#8a90a3")
     _q_t19 = _q_t20
   _q_t19
 
-pub def bind_disabled_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t21 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "mode") (ui_js.str "system"))
-    _q_t21 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "disabledColors") "text")
+pub def Palette_disabled_text context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t21 = dataValue.undefined
+  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "KogAppearance") "mode") (dataValue.str "system"))
+    _q_t21 = (dataValue.get (dataValue.lookup context scopeObject locals "disabledColors") "text")
   else
-    mut _q_t22 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "dark")
-      _q_t22 = (ui_js.str "#636a80")
+    mut _q_t22 = dataValue.undefined
+    if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "KogAppearance") "dark")
+      _q_t22 = (dataValue.str "#636a80")
     else
-      _q_t22 = (ui_js.str "#8a90a3")
+      _q_t22 = (dataValue.str "#8a90a3")
     _q_t21 = _q_t22
   _q_t21
 
-pub def bind_disabled_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t23 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "mode") (ui_js.str "system"))
-    _q_t23 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "disabledColors") "buttonText")
+pub def Palette_disabled_buttonText context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t23 = dataValue.undefined
+  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "KogAppearance") "mode") (dataValue.str "system"))
+    _q_t23 = (dataValue.get (dataValue.lookup context scopeObject locals "disabledColors") "buttonText")
   else
-    mut _q_t24 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "dark")
-      _q_t24 = (ui_js.str "#636a80")
+    mut _q_t24 = dataValue.undefined
+    if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "KogAppearance") "dark")
+      _q_t24 = (dataValue.str "#636a80")
     else
-      _q_t24 = (ui_js.str "#8a90a3")
+      _q_t24 = (dataValue.str "#8a90a3")
     _q_t23 = _q_t24
   _q_t23
 
-pub def bind_disabled_24 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t25 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "mode") (ui_js.str "system"))
-    _q_t25 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "disabledColors") "highlight")
+pub def Palette_disabled_highlight context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t25 = dataValue.undefined
+  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "KogAppearance") "mode") (dataValue.str "system"))
+    _q_t25 = (dataValue.get (dataValue.lookup context scopeObject locals "disabledColors") "highlight")
   else
-    mut _q_t26 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "KogAppearance") "dark")
-      _q_t26 = (ui_js.str "#1e2230")
+    mut _q_t26 = dataValue.undefined
+    if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "KogAppearance") "dark")
+      _q_t26 = (dataValue.str "#1e2230")
     else
-      _q_t26 = (ui_js.str "#d6d8e4")
+      _q_t26 = (dataValue.str "#d6d8e4")
     _q_t25 = _q_t26
   _q_t25
 
 pub def build_KogPalette buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_KogPalette_0 = ui_core.begin_root "KogPalette" "Palette" buildRequest
-  ui_core.set_ctx_root qmlContext item_KogPalette_0
-  _ = ui_core.declare_readonly item_KogPalette_0 "sys" "var" (ui_js.Val.Undef)
-  item_SystemPalette_1 = ui_core.child "SystemPalette" qmlContext item_KogPalette_0
-  _ = ui_core.declare_readonly item_KogPalette_0 "disabledColors" "var" (ui_js.Val.Undef)
-  item_SystemPalette_2 = ui_core.child "SystemPalette" qmlContext item_KogPalette_0
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_KogPalette_0 "sys" (ui_js.ref item_SystemPalette_1)
-  ui_core.bind item_SystemPalette_1 "colorGroup" (fn () -> ui_js.Val = bind_colorGroup_0 qmlContext item_SystemPalette_1)
-  ui_core.set_value item_KogPalette_0 "disabledColors" (ui_js.ref item_SystemPalette_2)
-  ui_core.bind item_SystemPalette_2 "colorGroup" (fn () -> ui_js.Val = bind_colorGroup_1 qmlContext item_SystemPalette_2)
-  ui_core.bind item_KogPalette_0 "window" (fn () -> ui_js.Val = bind_window_2 qmlContext item_KogPalette_0)
-  ui_core.bind item_KogPalette_0 "windowText" (fn () -> ui_js.Val = bind_windowText_3 qmlContext item_KogPalette_0)
-  ui_core.bind item_KogPalette_0 "base" (fn () -> ui_js.Val = bind_base_4 qmlContext item_KogPalette_0)
-  ui_core.bind item_KogPalette_0 "alternateBase" (fn () -> ui_js.Val = bind_alternateBase_5 qmlContext item_KogPalette_0)
-  ui_core.bind item_KogPalette_0 "text" (fn () -> ui_js.Val = bind_text_6 qmlContext item_KogPalette_0)
-  ui_core.bind item_KogPalette_0 "button" (fn () -> ui_js.Val = bind_button_7 qmlContext item_KogPalette_0)
-  ui_core.bind item_KogPalette_0 "buttonText" (fn () -> ui_js.Val = bind_buttonText_8 qmlContext item_KogPalette_0)
-  ui_core.set_value item_KogPalette_0 "brightText" (ui_js.str "#ffffff")
-  ui_core.bind item_KogPalette_0 "light" (fn () -> ui_js.Val = bind_light_9 qmlContext item_KogPalette_0)
-  ui_core.bind item_KogPalette_0 "midlight" (fn () -> ui_js.Val = bind_midlight_10 qmlContext item_KogPalette_0)
-  ui_core.bind item_KogPalette_0 "mid" (fn () -> ui_js.Val = bind_mid_11 qmlContext item_KogPalette_0)
-  ui_core.bind item_KogPalette_0 "dark" (fn () -> ui_js.Val = bind_dark_12 qmlContext item_KogPalette_0)
-  ui_core.bind item_KogPalette_0 "shadow" (fn () -> ui_js.Val = bind_shadow_13 qmlContext item_KogPalette_0)
-  ui_core.bind item_KogPalette_0 "highlight" (fn () -> ui_js.Val = bind_highlight_14 qmlContext item_KogPalette_0)
-  ui_core.bind item_KogPalette_0 "highlightedText" (fn () -> ui_js.Val = bind_highlightedText_15 qmlContext item_KogPalette_0)
-  ui_core.bind item_KogPalette_0 "accent" (fn () -> ui_js.Val = bind_accent_16 qmlContext item_KogPalette_0)
-  ui_core.bind item_KogPalette_0 "link" (fn () -> ui_js.Val = bind_link_17 qmlContext item_KogPalette_0)
-  ui_core.bind item_KogPalette_0 "toolTipBase" (fn () -> ui_js.Val = bind_toolTipBase_18 qmlContext item_KogPalette_0)
-  ui_core.bind item_KogPalette_0 "toolTipText" (fn () -> ui_js.Val = bind_toolTipText_19 qmlContext item_KogPalette_0)
-  ui_core.bind item_KogPalette_0 "placeholderText" (fn () -> ui_js.Val = bind_placeholderText_20 qmlContext item_KogPalette_0)
-  ui_core.bind_sub item_KogPalette_0 "disabled" "windowText" (fn () -> ui_js.Val = bind_disabled_21 qmlContext item_KogPalette_0)
-  ui_core.bind_sub item_KogPalette_0 "disabled" "text" (fn () -> ui_js.Val = bind_disabled_22 qmlContext item_KogPalette_0)
-  ui_core.bind_sub item_KogPalette_0 "disabled" "buttonText" (fn () -> ui_js.Val = bind_disabled_23 qmlContext item_KogPalette_0)
-  ui_core.bind_sub item_KogPalette_0 "disabled" "highlight" (fn () -> ui_js.Val = bind_disabled_24 qmlContext item_KogPalette_0)
-  ui_core.defer_bindings_end
-  item_KogPalette_0
+  ui.mount "KogPalette" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "Palette"
+    ui.readonly "sys" "var" (dataValue.undefined)
+    ui.readonly "disabledColors" "var" (dataValue.undefined)
+    ui.reference "sys" 1
+    ui.reference "disabledColors" 2
+    ui.live "window" fn (s:ui.Scope) -> ui.Value
+      mut _q_t0 = dataValue.undefined
+      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
+        _q_t0 = (dataValue.get (ui.lookup s "sys") "window")
+      else
+        _q_t0 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "window")
+      _q_t0
+    ui.live "windowText" fn (s:ui.Scope) -> ui.Value
+      mut _q_t1 = dataValue.undefined
+      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
+        _q_t1 = (dataValue.get (ui.lookup s "sys") "windowText")
+      else
+        _q_t1 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "windowText")
+      _q_t1
+    ui.live "base" fn (s:ui.Scope) -> ui.Value
+      mut _q_t2 = dataValue.undefined
+      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
+        _q_t2 = (dataValue.get (ui.lookup s "sys") "base")
+      else
+        _q_t2 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "base")
+      _q_t2
+    ui.live "alternateBase" fn (s:ui.Scope) -> ui.Value
+      mut _q_t3 = dataValue.undefined
+      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
+        _q_t3 = (dataValue.get (ui.lookup s "sys") "alternateBase")
+      else
+        _q_t3 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "alternateBase")
+      _q_t3
+    ui.live "text" fn (s:ui.Scope) -> ui.Value
+      mut _q_t4 = dataValue.undefined
+      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
+        _q_t4 = (dataValue.get (ui.lookup s "sys") "text")
+      else
+        _q_t4 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "text")
+      _q_t4
+    ui.live "button" fn (s:ui.Scope) -> ui.Value
+      mut _q_t5 = dataValue.undefined
+      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
+        _q_t5 = (dataValue.get (ui.lookup s "sys") "button")
+      else
+        _q_t5 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "button")
+      _q_t5
+    ui.live "buttonText" fn (s:ui.Scope) -> ui.Value
+      mut _q_t6 = dataValue.undefined
+      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
+        _q_t6 = (dataValue.get (ui.lookup s "sys") "buttonText")
+      else
+        _q_t6 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "buttonText")
+      _q_t6
+    ui.text "brightText" "#ffffff"
+    ui.live "light" fn (s:ui.Scope) -> ui.Value
+      mut _q_t7 = dataValue.undefined
+      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
+        _q_t7 = (dataValue.get (ui.lookup s "sys") "light")
+      else
+        _q_t7 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "light")
+      _q_t7
+    ui.live "midlight" fn (s:ui.Scope) -> ui.Value
+      mut _q_t8 = dataValue.undefined
+      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
+        _q_t8 = (dataValue.get (ui.lookup s "sys") "midlight")
+      else
+        _q_t8 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "midlight")
+      _q_t8
+    ui.live "mid" fn (s:ui.Scope) -> ui.Value
+      mut _q_t9 = dataValue.undefined
+      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
+        _q_t9 = (dataValue.get (ui.lookup s "sys") "mid")
+      else
+        _q_t9 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "mid")
+      _q_t9
+    ui.live "dark" fn (s:ui.Scope) -> ui.Value
+      mut _q_t10 = dataValue.undefined
+      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
+        _q_t10 = (dataValue.get (ui.lookup s "sys") "dark")
+      else
+        _q_t10 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "dark")
+      _q_t10
+    ui.live "shadow" fn (s:ui.Scope) -> ui.Value
+      mut _q_t11 = dataValue.undefined
+      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
+        _q_t11 = (dataValue.get (ui.lookup s "sys") "shadow")
+      else
+        _q_t11 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "shadow")
+      _q_t11
+    ui.live "highlight" fn (s:ui.Scope) -> ui.Value
+      mut _q_t12 = dataValue.undefined
+      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
+        _q_t12 = (dataValue.get (ui.lookup s "sys") "highlight")
+      else
+        _q_t12 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "highlight")
+      _q_t12
+    ui.live "highlightedText" fn (s:ui.Scope) -> ui.Value
+      mut _q_t13 = dataValue.undefined
+      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
+        _q_t13 = (dataValue.get (ui.lookup s "sys") "highlightedText")
+      else
+        _q_t13 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "highlightedText")
+      _q_t13
+    ui.live "accent" fn (s:ui.Scope) -> ui.Value
+      mut _q_t14 = dataValue.undefined
+      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
+        _q_t14 = (dataValue.get (ui.lookup s "sys") "accent")
+      else
+        _q_t14 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "accent")
+      _q_t14
+    ui.live "link" fn (s:ui.Scope) -> ui.Value
+      mut _q_t15 = dataValue.undefined
+      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
+        _q_t15 = (dataValue.get (ui.lookup s "sys") "accent")
+      else
+        _q_t15 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "accent")
+      _q_t15
+    ui.live "toolTipBase" fn (s:ui.Scope) -> ui.Value
+      mut _q_t16 = dataValue.undefined
+      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
+        _q_t16 = (dataValue.get (ui.lookup s "sys") "button")
+      else
+        _q_t16 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "button")
+      _q_t16
+    ui.live "toolTipText" fn (s:ui.Scope) -> ui.Value
+      mut _q_t17 = dataValue.undefined
+      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
+        _q_t17 = (dataValue.get (ui.lookup s "sys") "text")
+      else
+        _q_t17 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "text")
+      _q_t17
+    ui.live "placeholderText" fn (s:ui.Scope) -> ui.Value
+      mut _q_t18 = dataValue.undefined
+      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
+        _q_t18 = (dataValue.get (ui.lookup s "sys") "placeholderText")
+      else
+        _q_t18 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "placeholderText")
+      _q_t18
+    ui.bind "windowText" Palette_disabled_windowText "disabled"
+    ui.bind "text" Palette_disabled_text "disabled"
+    ui.bind "buttonText" Palette_disabled_buttonText "disabled"
+    ui.bind "highlight" Palette_disabled_highlight "disabled"
+    ui.Widget "SystemPalette"
+      ui.live "colorGroup" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "SystemPalette") "Active")
+    ui.Widget "SystemPalette"
+      ui.live "colorGroup" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "SystemPalette") "Disabled")
 
 pub def register -> ()
   ui_items.init

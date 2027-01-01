@@ -1,620 +1,433 @@
 ## Generated from ui/ModernLibraryPanel.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def bind_color_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "skinStyle") "header")
-
-pub def bind_border_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "skinStyle") "frame")
-
-pub def bind_text_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "text")
-
-pub def bind_font_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "font")
-
-pub def bind_color_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "skinStyle") "headerText")
-
-pub def bind_opacity_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t0 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "enabled")
-    _q_t0 = (ui_js.num 1.0)
+pub def Text_value_opacity context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t0 = dataValue.undefined
+  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "parent") "enabled")
+    _q_t0 = (dataValue.num 1.0)
   else
-    _q_t0 = (ui_js.num 0.5)
+    _q_t0 = (dataValue.num 0.5)
   _q_t0
 
-pub def bind_horizontalAlignment_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignHCenter")
+pub def buildModernLibraryPanel__LibraryButton_LibraryButton buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view1
 
-pub def bind_verticalAlignment_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignVCenter")
+def view1 -> ui.Entry
+  ui.Widget "Button"
+    ui.num "implicitHeight" 22.0
+    ui.num "leftPadding" 6.0
+    ui.num "rightPadding" 6.0
+    ui.num "topPadding" 2.0
+    ui.num "bottomPadding" 2.0
+    ui.reference "background" 1
+    ui.reference "contentItem" 2
+    ui.Widget "Rectangle"
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "skinStyle") "header")
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "skinStyle") "frame") "border"
+    ui.Widget "Text"
+      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "text")
+      ui.live "font" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "font")
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "skinStyle") "headerText")
+      ui.bind "opacity" Text_value_opacity
+      ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
+      ui.live "verticalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignVCenter")
 
-pub def _q_comp_0 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_Button_1 = ui_core.create "Button" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_Button_1
-  item_Rectangle_2 = ui_core.child "Rectangle" qmlContext item_Button_1
-  item_Text_3 = ui_core.child "Text" qmlContext item_Button_1
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_Button_1 "implicitHeight" (ui_js.num 22.0)
-  ui_core.set_value item_Button_1 "leftPadding" (ui_js.num 6.0)
-  ui_core.set_value item_Button_1 "rightPadding" (ui_js.num 6.0)
-  ui_core.set_value item_Button_1 "topPadding" (ui_js.num 2.0)
-  ui_core.set_value item_Button_1 "bottomPadding" (ui_js.num 2.0)
-  ui_core.set_value item_Button_1 "background" (ui_js.ref item_Rectangle_2)
-  ui_core.bind item_Rectangle_2 "color" (fn () -> ui_js.Val = bind_color_1 qmlContext item_Rectangle_2)
-  ui_core.bind_sub item_Rectangle_2 "border" "color" (fn () -> ui_js.Val = bind_border_2 qmlContext item_Rectangle_2)
-  ui_core.set_value item_Button_1 "contentItem" (ui_js.ref item_Text_3)
-  ui_core.bind item_Text_3 "text" (fn () -> ui_js.Val = bind_text_3 qmlContext item_Text_3)
-  ui_core.bind item_Text_3 "font" (fn () -> ui_js.Val = bind_font_4 qmlContext item_Text_3)
-  ui_core.bind item_Text_3 "color" (fn () -> ui_js.Val = bind_color_5 qmlContext item_Text_3)
-  ui_core.bind item_Text_3 "opacity" (fn () -> ui_js.Val = bind_opacity_6 qmlContext item_Text_3)
-  ui_core.bind item_Text_3 "horizontalAlignment" (fn () -> ui_js.Val = bind_horizontalAlignment_7 qmlContext item_Text_3)
-  ui_core.bind item_Text_3 "verticalAlignment" (fn () -> ui_js.Val = bind_verticalAlignment_8 qmlContext item_Text_3)
-  ui_core.defer_bindings_end
-  item_Button_1
+pub def refreshRoot context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  _ = (dataValue.assign context scopeObject locals "selectedPath" (dataValue.str ""))
+  mut _q_t1 = (dataValue.lookup context scopeObject locals "libraryModel")
+  if dataValue.truthy _q_t1
+    _q_t1 = (dataValue.lookup context scopeObject locals "app")
+  if dataValue.truthy _q_t1
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "libraryModel") "setRootPath" [(dataValue.get (dataValue.lookup context scopeObject locals "app") "directory_path")])
+  dataValue.undefined
 
-pub def handle_refreshRoot_9 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_set qmlContext scopeObject locals "selectedPath" (ui_js.str ""))
-  mut _q_t1 = (ui_qml.env_get qmlContext scopeObject locals "libraryModel")
-  if ui_js.truthy _q_t1
-    _q_t1 = (ui_qml.env_get qmlContext scopeObject locals "app")
-  if ui_js.truthy _q_t1
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "libraryModel") "setRootPath" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "app") "directory_path")])
-  ui_js.Val.Undef
+pub def treeDelegate_value_customIcon context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.call_method (dataValue.lookup context scopeObject locals "fileIcon") "startsWith" [(dataValue.str "kog-format-")])
 
-pub def bind_customIcon_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "fileIcon") "startsWith" [(ui_js.str "kog-format-")])
-
-pub def bind_svgIcon_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t2 = (ui_qml.env_get qmlContext scopeObject locals "customIcon")
-  if not (ui_js.truthy _q_t2)
-    _q_t2 = (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "fileIcon") (ui_js.str "folder"))
+pub def treeDelegate_value_svgIcon context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t2 = (dataValue.lookup context scopeObject locals "customIcon")
+  if not (dataValue.truthy _q_t2)
+    _q_t2 = (dataValue.seq (dataValue.lookup context scopeObject locals "fileIcon") (dataValue.str "folder"))
   _q_t2
 
-pub def bind_iconTextColor_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t3 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "selectedPath") (ui_qml.env_get qmlContext scopeObject locals "filePath"))
-    _q_t3 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "skinStyle") "selectionText")
+pub def treeDelegate_value_iconTextColor context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t3 = dataValue.undefined
+  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "root") "selectedPath") (dataValue.lookup context scopeObject locals "filePath"))
+    _q_t3 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "skinStyle") "selectionText")
   else
-    _q_t3 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "skinStyle") "text")
+    _q_t3 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "skinStyle") "text")
   _q_t3
 
-pub def bind_useLightIcon_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.gt (ui_js.add (ui_js.add (ui_js.mul (ui_js.num 0.2126) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "iconTextColor") "r")) (ui_js.mul (ui_js.num 0.7152) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "iconTextColor") "g"))) (ui_js.mul (ui_js.num 0.0722) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "iconTextColor") "b"))) (ui_js.num 0.5))
+pub def treeDelegate_value_useLightIcon context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.gt (dataValue.add (dataValue.add (dataValue.mul (dataValue.num 0.2126) (dataValue.get (dataValue.lookup context scopeObject locals "iconTextColor") "r")) (dataValue.mul (dataValue.num 0.7152) (dataValue.get (dataValue.lookup context scopeObject locals "iconTextColor") "g"))) (dataValue.mul (dataValue.num 0.0722) (dataValue.get (dataValue.lookup context scopeObject locals "iconTextColor") "b"))) (dataValue.num 0.5))
 
-pub def bind_implicitWidth_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "tree") "width")
-
-pub def bind_text_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "fileName")
-
-pub def bind_icon_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t4 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "svgIcon")
-    _q_t4 = (ui_js.str "")
+pub def treeDelegate_icon_name context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t4 = dataValue.undefined
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "svgIcon")
+    _q_t4 = (dataValue.str "")
   else
-    _q_t4 = (ui_qml.env_get qmlContext scopeObject locals "fileIcon")
+    _q_t4 = (dataValue.lookup context scopeObject locals "fileIcon")
   _q_t4
 
-pub def bind_icon_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t5 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "svgIcon")
-    mut _q_t6 = ui_js.Val.Undef
-    if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "useLightIcon")
-      _q_t6 = (ui_js.str "-light")
+pub def treeDelegate_icon_source context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t5 = dataValue.undefined
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "svgIcon")
+    mut _q_t6 = dataValue.undefined
+    if dataValue.truthy (dataValue.lookup context scopeObject locals "useLightIcon")
+      _q_t6 = (dataValue.str "-light")
     else
-      _q_t6 = (ui_js.str "")
-    _q_t5 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "resolvedUrl" [(ui_js.add (ui_js.add (ui_js.add (ui_js.str "icons/") (ui_qml.env_get qmlContext scopeObject locals "fileIcon")) _q_t6) (ui_js.str ".svg"))])
+      _q_t6 = (dataValue.str "")
+    _q_t5 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "resolvedUrl" [(dataValue.add (dataValue.add (dataValue.add (dataValue.str "icons/") (dataValue.lookup context scopeObject locals "fileIcon")) _q_t6) (dataValue.str ".svg"))])
   else
-    _q_t5 = (ui_js.str "")
+    _q_t5 = (dataValue.str "")
   _q_t5
 
-pub def bind_palette_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t7 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "selectedPath") (ui_qml.env_get qmlContext scopeObject locals "filePath"))
-    _q_t7 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "skinStyle") "selectionText")
+pub def treeDelegate_palette_text context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t7 = dataValue.undefined
+  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "root") "selectedPath") (dataValue.lookup context scopeObject locals "filePath"))
+    _q_t7 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "skinStyle") "selectionText")
   else
-    _q_t7 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "skinStyle") "text")
+    _q_t7 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "skinStyle") "text")
   _q_t7
 
-pub def bind_color_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t8 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "selectedPath") (ui_qml.env_get qmlContext scopeObject locals "filePath"))
-    _q_t8 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "skinStyle") "selection")
+pub def Rectangle_value_color context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t8 = dataValue.undefined
+  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "root") "selectedPath") (dataValue.lookup context scopeObject locals "filePath"))
+    _q_t8 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "skinStyle") "selection")
   else
-    _q_t8 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "skinStyle") "background")
+    _q_t8 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "skinStyle") "background")
   _q_t8
 
-pub def handle_clicked_21 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "root") "selectedPath" (ui_qml.env_get qmlContext scopeObject locals "filePath"))
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "hasChildren")
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "tree") "toggleExpanded" [(ui_qml.env_get qmlContext scopeObject locals "row")])
-  ui_js.Val.Undef
+pub def treeDelegate_clicked context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "selectedPath" (dataValue.lookup context scopeObject locals "filePath"))
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "hasChildren")
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "tree") "toggleExpanded" [(dataValue.lookup context scopeObject locals "row")])
+  dataValue.undefined
 
-pub def handle_doubleClicked_22 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "hasChildren"))
-    _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "activate_local_path" [(ui_qml.env_get qmlContext scopeObject locals "filePath")])
-  ui_js.Val.Undef
+pub def treeDelegate_doubleClicked context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "hasChildren"))
+    _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "activate_local_path" [(dataValue.lookup context scopeObject locals "filePath")])
+  dataValue.undefined
 
-pub def _q_comp_10 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_TreeViewDelegate_16 = ui_core.create "TreeViewDelegate" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_TreeViewDelegate_16
-  ui_core.set_id qmlContext "treeDelegate" item_TreeViewDelegate_16
-  _ = ui_core.declare_required item_TreeViewDelegate_16 "fileName" "string" (ui_js.str "")
-  _ = ui_core.declare_required item_TreeViewDelegate_16 "filePath" "string" (ui_js.str "")
-  _ = ui_core.declare_required item_TreeViewDelegate_16 "fileIcon" "string" (ui_js.str "")
-  _ = ui_core.declare_readonly item_TreeViewDelegate_16 "customIcon" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_TreeViewDelegate_16 "svgIcon" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_TreeViewDelegate_16 "iconTextColor" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_TreeViewDelegate_16 "useLightIcon" "bool" (ui_js.bool false)
-  item_Rectangle_17 = ui_core.child "Rectangle" qmlContext item_TreeViewDelegate_16
-  ui_core.defer_bindings_begin
-  ui_core.bind item_TreeViewDelegate_16 "customIcon" (fn () -> ui_js.Val = bind_customIcon_11 qmlContext item_TreeViewDelegate_16)
-  ui_core.bind item_TreeViewDelegate_16 "svgIcon" (fn () -> ui_js.Val = bind_svgIcon_12 qmlContext item_TreeViewDelegate_16)
-  ui_core.bind item_TreeViewDelegate_16 "iconTextColor" (fn () -> ui_js.Val = bind_iconTextColor_13 qmlContext item_TreeViewDelegate_16)
-  ui_core.bind item_TreeViewDelegate_16 "useLightIcon" (fn () -> ui_js.Val = bind_useLightIcon_14 qmlContext item_TreeViewDelegate_16)
-  ui_core.bind item_TreeViewDelegate_16 "implicitWidth" (fn () -> ui_js.Val = bind_implicitWidth_15 qmlContext item_TreeViewDelegate_16)
-  ui_core.set_value item_TreeViewDelegate_16 "implicitHeight" (ui_js.num 20.0)
-  ui_core.set_sub item_TreeViewDelegate_16 "font" "family" (ui_js.str "Ubuntu Nerd Font Propo")
-  ui_core.set_sub item_TreeViewDelegate_16 "font" "pixelSize" (ui_js.num 12.0)
-  ui_core.bind item_TreeViewDelegate_16 "text" (fn () -> ui_js.Val = bind_text_16 qmlContext item_TreeViewDelegate_16)
-  ui_core.bind_sub item_TreeViewDelegate_16 "icon" "name" (fn () -> ui_js.Val = bind_icon_17 qmlContext item_TreeViewDelegate_16)
-  ui_core.bind_sub item_TreeViewDelegate_16 "icon" "source" (fn () -> ui_js.Val = bind_icon_18 qmlContext item_TreeViewDelegate_16)
-  ui_core.bind_sub item_TreeViewDelegate_16 "palette" "text" (fn () -> ui_js.Val = bind_palette_19 qmlContext item_TreeViewDelegate_16)
-  ui_core.set_value item_TreeViewDelegate_16 "background" (ui_js.ref item_Rectangle_17)
-  ui_core.bind item_Rectangle_17 "color" (fn () -> ui_js.Val = bind_color_20 qmlContext item_Rectangle_17)
-  ui_core.on item_TreeViewDelegate_16 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_21 qmlContext item_TreeViewDelegate_16 arguments)
-  ui_core.on item_TreeViewDelegate_16 "doubleClicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_doubleClicked_22 qmlContext item_TreeViewDelegate_16 arguments)
-  ui_core.defer_bindings_end
-  item_TreeViewDelegate_16
+pub def buildTreeViewDelegate_delegate buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view2
 
-pub def bind_palette_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "skinStyle") "text")
+def view2 -> ui.Entry
+  ui.Widget "TreeViewDelegate"
+    ui.id "treeDelegate"
+    ui.required "fileName" "string" (dataValue.str "")
+    ui.required "filePath" "string" (dataValue.str "")
+    ui.required "fileIcon" "string" (dataValue.str "")
+    ui.readonly "customIcon" "bool" (dataValue.bool false)
+    ui.readonly "svgIcon" "bool" (dataValue.bool false)
+    ui.readonly "iconTextColor" "color" (dataValue.color 0)
+    ui.readonly "useLightIcon" "bool" (dataValue.bool false)
+    ui.bind "customIcon" treeDelegate_value_customIcon
+    ui.bind "svgIcon" treeDelegate_value_svgIcon
+    ui.bind "iconTextColor" treeDelegate_value_iconTextColor
+    ui.bind "useLightIcon" treeDelegate_value_useLightIcon
+    ui.live "implicitWidth" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "tree") "width")
+    ui.num "implicitHeight" 20.0
+    ui.value "family" (dataValue.str "Ubuntu Nerd Font Propo") "font"
+    ui.value "pixelSize" (dataValue.num 12.0) "font"
+    ui.live "text" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "fileName")
+    ui.bind "name" treeDelegate_icon_name "icon"
+    ui.bind "source" treeDelegate_icon_source "icon"
+    ui.bind "text" treeDelegate_palette_text "palette"
+    ui.reference "background" 1
+    ui.on "clicked" treeDelegate_clicked
+    ui.on "doubleClicked" treeDelegate_doubleClicked
+    ui.Widget "Rectangle"
+      ui.bind "color" Rectangle_value_color
 
-pub def bind_palette_24 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "skinStyle") "text")
+pub def root_completed context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  _ = (dataValue.invoke context scopeObject locals "refreshRoot" [])
+  dataValue.undefined
 
-pub def bind_palette_25 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "skinStyle") "headerText")
+pub def root_libraryModelChanged context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  _ = (dataValue.invoke context scopeObject locals "refreshRoot" [])
+  dataValue.undefined
 
-pub def bind_palette_26 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "skinStyle") "background")
+pub def Label_value_text context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Media Library — Local Files")])
 
-pub def bind_palette_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "skinStyle") "background")
+pub def ModernLibraryPanel__LibraryButton_value_text context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Folder…")])
 
-pub def bind_palette_28 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "skinStyle") "selection")
+pub def ModernLibraryPanel__LibraryButton_value_name context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Choose music folder")])
 
-pub def bind_palette_29 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "skinStyle") "selectionText")
+pub def ModernLibraryPanel__LibraryButton_clicked context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "choose_music_folder" [])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "refreshRoot" [])
+  dataValue.undefined
 
-pub def bind_color_30 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "skinStyle") "background")
+pub def search_value_placeholderText context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Search files, folders and archives…")])
 
-pub def bind_border_31 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "skinStyle") "frame")
+pub def search_textChanged context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "selectedPath" (dataValue.str ""))
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "searchDebounce") "restart" [])
+  dataValue.undefined
 
-pub def handle_completed_32 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_call qmlContext scopeObject locals "refreshRoot" [])
-  ui_js.Val.Undef
+pub def searchDebounce_triggered context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "root") "libraryModel")
+    _ = (dataValue.set (dataValue.get (dataValue.lookup context scopeObject locals "root") "libraryModel") "searchText" (dataValue.get (dataValue.lookup context scopeObject locals "search") "text"))
+  dataValue.undefined
 
-pub def handle_libraryModelChanged_33 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_call qmlContext scopeObject locals "refreshRoot" [])
-  ui_js.Val.Undef
-
-pub def bind_target_34 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app")
-
-pub def handle_directory_pathChanged_35 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "refreshRoot" [])
-  ui_js.Val.Undef
-
-pub def bind_anchors_36 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_text_37 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Media Library — Local Files")])
-
-pub def bind_color_38 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "skinStyle") "text")
-
-pub def bind_text_39 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Folder…")])
-
-pub def bind_name_40 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Choose music folder")])
-
-pub def handle_clicked_41 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "choose_music_folder" [])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "refreshRoot" [])
-  ui_js.Val.Undef
-
-pub def bind_color_42 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "skinStyle") "text")
-
-pub def bind_placeholderTextColor_43 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "skinStyle") "text")
-
-pub def bind_color_44 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "skinStyle") "background")
-
-pub def bind_border_45 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "skinStyle") "frame")
-
-pub def bind_placeholderText_46 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Search files, folders and archives…")])
-
-pub def handle_textChanged_47 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "root") "selectedPath" (ui_js.str ""))
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "searchDebounce") "restart" [])
-  ui_js.Val.Undef
-
-pub def handle_triggered_48 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "libraryModel")
-    _ = (ui_js.set (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "libraryModel") "searchText" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "search") "text"))
-  ui_js.Val.Undef
-
-pub def bind_view_49 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "tree")
-
-pub def bind_model_50 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "libraryModel")
-
-pub def bind_model_51 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "libraryModel")
-
-pub def bind_rootIndex_52 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t16 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "libraryModel")
-    _q_t16 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "libraryModel") "viewRootIndex")
+pub def tree_value_rootIndex context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t16 = dataValue.undefined
+  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "root") "libraryModel")
+    _q_t16 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "libraryModel") "viewRootIndex")
   else
-    _q_t16 = ui_js.Val.Undef
+    _q_t16 = dataValue.undefined
   _q_t16
 
-pub def _q_fn_54 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.obj_put locals "row" (ui_js.arg arguments 0)
-  return (ui_js.num 20.0)
-  ui_js.Val.Undef
+pub def bind_rowHeightProvider_53Callback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.childScope parentEnv
+  dataValue.obj_put locals "row" (dataValue.arg arguments 0)
+  return (dataValue.num 20.0)
+  dataValue.undefined
 
-pub def bind_rowHeightProvider_53 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_54 qmlContext scopeObject locals invocation.args))
+pub def tree_value_rowHeightProvider context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = bind_rowHeightProvider_53Callback context scopeObject locals invocation.args))
 
-pub def bind_contentHeight_55 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "rows") (ui_js.num 20.0))
-
-pub def bind_opacity_56 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t17 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "searchLayout") "ready")
-    _q_t17 = (ui_js.num 1.0)
+pub def tree_value_opacity context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t17 = dataValue.undefined
+  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "searchLayout") "ready")
+    _q_t17 = (dataValue.num 1.0)
   else
-    _q_t17 = (ui_js.num 0.0)
+    _q_t17 = (dataValue.num 0.0)
   _q_t17
 
-pub def bind_enabled_57 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "opacity") (ui_js.num 1.0))
+pub def bind_columnWidthProvider_58Callback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.childScope parentEnv
+  dataValue.obj_put locals "column" (dataValue.arg arguments 0)
+  return (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.sub (dataValue.lookup context scopeObject locals "width") (dataValue.num 14.0))])
+  dataValue.undefined
 
-pub def _q_fn_59 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.obj_put locals "column" (ui_js.arg arguments 0)
-  return (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 14.0))])
-  ui_js.Val.Undef
+pub def tree_value_columnWidthProvider context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = bind_columnWidthProvider_58Callback context scopeObject locals invocation.args))
 
-pub def bind_columnWidthProvider_58 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_59 qmlContext scopeObject locals invocation.args))
-
-pub def bind_model_60 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "libraryModel")
-
-pub def bind_selectionBehavior_61 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "TableView") "SelectRows")
-
-pub def bind_selectionMode_62 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "TableView") "SingleSelection")
-
-pub def bind_view_63 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "tree")
-
-pub def bind_orientation_64 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "Vertical")
-
-pub def bind_visible_65 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "text") "length") (ui_js.num 0.0))
-
-pub def bind_text_66 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t20 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "libraryModel")
-    _q_t20 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "libraryModel") "searchStatus")
+pub def Label_value_text2 context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t20 = dataValue.undefined
+  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "root") "libraryModel")
+    _q_t20 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "libraryModel") "searchStatus")
   else
-    _q_t20 = (ui_js.str "")
+    _q_t20 = (dataValue.str "")
   _q_t20
 
-pub def bind_textFormat_67 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "PlainText")
+pub def ModernLibraryPanel__LibraryButton_value_text2 context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Add to playlist")])
 
-pub def bind_elide_68 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "ElideRight")
+pub def ModernLibraryPanel__LibraryButton_value_enabled context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.gt (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "selectedPath") "length") (dataValue.num 0.0))
 
-pub def bind_text_69 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Add to playlist")])
+pub def ModernLibraryPanel__LibraryButton_value_text3 context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Play")])
 
-pub def bind_enabled_70 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.gt (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "selectedPath") "length") (ui_js.num 0.0))
+pub def ModernLibraryPanel__LibraryButton_value_enabled2 context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.gt (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "selectedPath") "length") (dataValue.num 0.0))
 
-pub def handle_clicked_71 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "add_local_path" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "selectedPath")])
-  ui_js.Val.Undef
-
-pub def bind_text_72 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Play")])
-
-pub def bind_enabled_73 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.gt (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "selectedPath") "length") (ui_js.num 0.0))
-
-pub def handle_clicked_74 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "activate_local_path" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "selectedPath")])
-  ui_js.Val.Undef
-
-pub def bind_text_75 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t22 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app")
-    _q_t22 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "directory_path")
+pub def Label_value_text3 context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t22 = dataValue.undefined
+  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "root") "app")
+    _q_t22 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "directory_path")
   else
-    _q_t22 = (ui_js.str "")
+    _q_t22 = (dataValue.str "")
   _q_t22
 
-pub def bind_color_76 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "skinStyle") "text")
-
-pub def bind_textFormat_77 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "PlainText")
-
-pub def bind_elide_78 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "ElideMiddle")
-
-pub def bind_running_79 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t24 = (ui_js.lnot (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "libraryModel")))
-  if ui_js.truthy _q_t24
-    mut _q_t25 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "libraryModel") "searching")
-    if not (ui_js.truthy _q_t25)
-      _q_t25 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "searchLayout") "busy")
+pub def BusyIndicator_value_running context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t24 = (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "root") "libraryModel")))
+  if dataValue.truthy _q_t24
+    mut _q_t25 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "libraryModel") "searching")
+    if not (dataValue.truthy _q_t25)
+      _q_t25 = (dataValue.get (dataValue.lookup context scopeObject locals "searchLayout") "busy")
     _q_t24 = _q_t25
   _q_t24
 
-pub def bind_visible_80 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "running")
-
 pub def build_ModernLibraryPanel buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_ModernLibraryPanel_0 = ui_core.begin_root "ModernLibraryPanel" "Pane" buildRequest
-  ui_core.set_ctx_root qmlContext item_ModernLibraryPanel_0
-  ui_core.set_id qmlContext "root" item_ModernLibraryPanel_0
-  ui_core.set_extra qmlContext "LibraryButton" (ui_core.component "ModernLibraryPanel__LibraryButton" qmlContext _q_comp_0)
-  _ = ui_core.declare_required item_ModernLibraryPanel_0 "app" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_required item_ModernLibraryPanel_0 "libraryModel" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_ModernLibraryPanel_0 "selectedPath" "string" (ui_js.str "")
-  _ = ui_core.declare_required item_ModernLibraryPanel_0 "skinStyle" "var" (ui_js.Val.Undef)
-  ui_core.declare_method item_ModernLibraryPanel_0 "refreshRoot" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_refreshRoot_9 qmlContext item_ModernLibraryPanel_0 invocation.args)
-  item_Rectangle_4 = ui_core.child "Rectangle" qmlContext item_ModernLibraryPanel_0
-  item_Connections_5 = ui_core.child "Connections" qmlContext item_ModernLibraryPanel_0
-  item_ColumnLayout_6 = ui_core.child "ColumnLayout" qmlContext item_ModernLibraryPanel_0
-  item_RowLayout_7 = ui_core.child "RowLayout" qmlContext item_ColumnLayout_6
-  item_Label_8 = ui_core.child "Label" qmlContext item_RowLayout_7
-  item_ModernLibraryPanel__LibraryButton_9 = ui_core.child "ModernLibraryPanel__LibraryButton" qmlContext item_RowLayout_7
-  item_TextField_10 = ui_core.child "TextField" qmlContext item_ColumnLayout_6
-  ui_core.set_id qmlContext "search" item_TextField_10
-  item_Rectangle_11 = ui_core.child "Rectangle" qmlContext item_TextField_10
-  item_Timer_12 = ui_core.child "Timer" qmlContext item_ColumnLayout_6
-  ui_core.set_id qmlContext "searchDebounce" item_Timer_12
-  item_TreeSearchLayout_13 = ui_core.child "TreeSearchLayout" qmlContext item_ColumnLayout_6
-  ui_core.set_id qmlContext "searchLayout" item_TreeSearchLayout_13
-  item_TreeView_14 = ui_core.child "TreeView" qmlContext item_ColumnLayout_6
-  ui_core.set_id qmlContext "tree" item_TreeView_14
-  item_ItemSelectionModel_15 = ui_core.child "ItemSelectionModel" qmlContext item_TreeView_14
-  _q_o18 = ui_js.raw_ref (ui_core.component "TreeViewDelegate" qmlContext _q_comp_10)
-  item_ScrollBar_19 = ui_core.child "ScrollBar" qmlContext item_TreeView_14
-  item_KineticWheelHandler_20 = ui_core.child "KineticWheelHandler" qmlContext item_TreeView_14
-  item_Label_21 = ui_core.child "Label" qmlContext item_ColumnLayout_6
-  item_RowLayout_22 = ui_core.child "RowLayout" qmlContext item_ColumnLayout_6
-  item_ModernLibraryPanel__LibraryButton_23 = ui_core.child "ModernLibraryPanel__LibraryButton" qmlContext item_RowLayout_22
-  item_ModernLibraryPanel__LibraryButton_24 = ui_core.child "ModernLibraryPanel__LibraryButton" qmlContext item_RowLayout_22
-  item_Label_25 = ui_core.child "Label" qmlContext item_RowLayout_22
-  item_BusyIndicator_26 = ui_core.child "BusyIndicator" qmlContext item_RowLayout_22
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_ModernLibraryPanel_0 "selectedPath" (ui_js.str "")
-  ui_core.set_value item_ModernLibraryPanel_0 "padding" (ui_js.num 2.0)
-  ui_core.set_sub item_ModernLibraryPanel_0 "font" "family" (ui_js.str "Ubuntu Nerd Font Propo")
-  ui_core.set_sub item_ModernLibraryPanel_0 "font" "pixelSize" (ui_js.num 12.0)
-  ui_core.bind_sub item_ModernLibraryPanel_0 "palette" "text" (fn () -> ui_js.Val = bind_palette_23 qmlContext item_ModernLibraryPanel_0)
-  ui_core.bind_sub item_ModernLibraryPanel_0 "palette" "windowText" (fn () -> ui_js.Val = bind_palette_24 qmlContext item_ModernLibraryPanel_0)
-  ui_core.bind_sub item_ModernLibraryPanel_0 "palette" "buttonText" (fn () -> ui_js.Val = bind_palette_25 qmlContext item_ModernLibraryPanel_0)
-  ui_core.bind_sub item_ModernLibraryPanel_0 "palette" "base" (fn () -> ui_js.Val = bind_palette_26 qmlContext item_ModernLibraryPanel_0)
-  ui_core.bind_sub item_ModernLibraryPanel_0 "palette" "window" (fn () -> ui_js.Val = bind_palette_27 qmlContext item_ModernLibraryPanel_0)
-  ui_core.bind_sub item_ModernLibraryPanel_0 "palette" "highlight" (fn () -> ui_js.Val = bind_palette_28 qmlContext item_ModernLibraryPanel_0)
-  ui_core.bind_sub item_ModernLibraryPanel_0 "palette" "highlightedText" (fn () -> ui_js.Val = bind_palette_29 qmlContext item_ModernLibraryPanel_0)
-  ui_core.set_value item_ModernLibraryPanel_0 "background" (ui_js.ref item_Rectangle_4)
-  ui_core.bind item_Rectangle_4 "color" (fn () -> ui_js.Val = bind_color_30 qmlContext item_Rectangle_4)
-  ui_core.bind_sub item_Rectangle_4 "border" "color" (fn () -> ui_js.Val = bind_border_31 qmlContext item_Rectangle_4)
-  ui_core.set_value item_ModernLibraryPanel_0 "objectName" (ui_js.str "modernLibraryPanel")
-  ui_core.set_value item_ModernLibraryPanel_0 "clip" (ui_js.bool true)
-  ui_core.on item_ModernLibraryPanel_0 "completed" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_completed_32 qmlContext item_ModernLibraryPanel_0 arguments)
-  ui_core.on item_ModernLibraryPanel_0 "libraryModelChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_libraryModelChanged_33 qmlContext item_ModernLibraryPanel_0 arguments)
-  ui_core.bind item_Connections_5 "target" (fn () -> ui_js.Val = bind_target_34 qmlContext item_Connections_5)
-  ui_items.register_connection item_Connections_5 "directory_pathChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_directory_pathChanged_35 qmlContext item_Connections_5 arguments)
-  ui_core.bind_sub item_ColumnLayout_6 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_36 qmlContext item_ColumnLayout_6)
-  ui_core.set_value item_ColumnLayout_6 "spacing" (ui_js.num 2.0)
-  _q_t9 = ui_core.attached item_RowLayout_7 "Layout"
-  ui_core.set_value _q_t9 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Label_8 "text" (fn () -> ui_js.Val = bind_text_37 qmlContext item_Label_8)
-  ui_core.bind item_Label_8 "color" (fn () -> ui_js.Val = bind_color_38 qmlContext item_Label_8)
-  ui_core.set_sub item_Label_8 "font" "bold" (ui_js.bool true)
-  _q_t10 = ui_core.attached item_Label_8 "Layout"
-  ui_core.set_value _q_t10 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_ModernLibraryPanel__LibraryButton_9 "text" (fn () -> ui_js.Val = bind_text_39 qmlContext item_ModernLibraryPanel__LibraryButton_9)
-  _q_t11 = ui_core.attached item_ModernLibraryPanel__LibraryButton_9 "Accessible"
-  ui_core.bind _q_t11 "name" (fn () -> ui_js.Val = bind_name_40 qmlContext item_ModernLibraryPanel__LibraryButton_9)
-  ui_core.on item_ModernLibraryPanel__LibraryButton_9 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_41 qmlContext item_ModernLibraryPanel__LibraryButton_9 arguments)
-  ui_core.set_value item_TextField_10 "objectName" (ui_js.str "modernLibrarySearch")
-  _q_t12 = ui_core.attached item_TextField_10 "Layout"
-  ui_core.set_value _q_t12 "fillWidth" (ui_js.bool true)
-  _q_t13 = ui_core.attached item_TextField_10 "Layout"
-  ui_core.set_value _q_t13 "preferredHeight" (ui_js.num 22.0)
-  ui_core.bind item_TextField_10 "color" (fn () -> ui_js.Val = bind_color_42 qmlContext item_TextField_10)
-  ui_core.bind item_TextField_10 "placeholderTextColor" (fn () -> ui_js.Val = bind_placeholderTextColor_43 qmlContext item_TextField_10)
-  ui_core.set_value item_TextField_10 "leftPadding" (ui_js.num 4.0)
-  ui_core.set_value item_TextField_10 "rightPadding" (ui_js.num 4.0)
-  ui_core.set_value item_TextField_10 "topPadding" (ui_js.num 2.0)
-  ui_core.set_value item_TextField_10 "bottomPadding" (ui_js.num 2.0)
-  ui_core.set_value item_TextField_10 "background" (ui_js.ref item_Rectangle_11)
-  ui_core.bind item_Rectangle_11 "color" (fn () -> ui_js.Val = bind_color_44 qmlContext item_Rectangle_11)
-  ui_core.bind_sub item_Rectangle_11 "border" "color" (fn () -> ui_js.Val = bind_border_45 qmlContext item_Rectangle_11)
-  ui_core.bind item_TextField_10 "placeholderText" (fn () -> ui_js.Val = bind_placeholderText_46 qmlContext item_TextField_10)
-  ui_core.set_value item_TextField_10 "maximumLength" (ui_js.num 200.0)
-  ui_core.set_value item_TextField_10 "selectByMouse" (ui_js.bool true)
-  ui_core.on item_TextField_10 "textChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_textChanged_47 qmlContext item_TextField_10 arguments)
-  ui_core.set_value item_Timer_12 "interval" (ui_js.num 180.0)
-  ui_core.on item_Timer_12 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_48 qmlContext item_Timer_12 arguments)
-  ui_core.bind item_TreeSearchLayout_13 "view" (fn () -> ui_js.Val = bind_view_49 qmlContext item_TreeSearchLayout_13)
-  ui_core.bind item_TreeSearchLayout_13 "model" (fn () -> ui_js.Val = bind_model_50 qmlContext item_TreeSearchLayout_13)
-  ui_core.set_value item_TreeView_14 "objectName" (ui_js.str "modernLibraryTree")
-  _q_t14 = ui_core.attached item_TreeView_14 "Layout"
-  ui_core.set_value _q_t14 "fillWidth" (ui_js.bool true)
-  _q_t15 = ui_core.attached item_TreeView_14 "Layout"
-  ui_core.set_value _q_t15 "fillHeight" (ui_js.bool true)
-  ui_core.set_value item_TreeView_14 "clip" (ui_js.bool true)
-  ui_core.bind item_TreeView_14 "model" (fn () -> ui_js.Val = bind_model_51 qmlContext item_TreeView_14)
-  ui_core.bind item_TreeView_14 "rootIndex" (fn () -> ui_js.Val = bind_rootIndex_52 qmlContext item_TreeView_14)
-  ui_core.set_value item_TreeView_14 "reuseItems" (ui_js.bool true)
-  ui_core.bind item_TreeView_14 "rowHeightProvider" (fn () -> ui_js.Val = bind_rowHeightProvider_53 qmlContext item_TreeView_14)
-  ui_core.bind item_TreeView_14 "contentHeight" (fn () -> ui_js.Val = bind_contentHeight_55 qmlContext item_TreeView_14)
-  ui_core.bind item_TreeView_14 "opacity" (fn () -> ui_js.Val = bind_opacity_56 qmlContext item_TreeView_14)
-  ui_core.bind item_TreeView_14 "enabled" (fn () -> ui_js.Val = bind_enabled_57 qmlContext item_TreeView_14)
-  ui_core.bind item_TreeView_14 "columnWidthProvider" (fn () -> ui_js.Val = bind_columnWidthProvider_58 qmlContext item_TreeView_14)
-  ui_core.set_value item_TreeView_14 "selectionModel" (ui_js.ref item_ItemSelectionModel_15)
-  ui_core.bind item_ItemSelectionModel_15 "model" (fn () -> ui_js.Val = bind_model_60 qmlContext item_ItemSelectionModel_15)
-  ui_core.bind item_TreeView_14 "selectionBehavior" (fn () -> ui_js.Val = bind_selectionBehavior_61 qmlContext item_TreeView_14)
-  ui_core.bind item_TreeView_14 "selectionMode" (fn () -> ui_js.Val = bind_selectionMode_62 qmlContext item_TreeView_14)
-  ui_core.set_value item_TreeView_14 "pointerNavigationEnabled" (ui_js.bool false)
-  ui_core.set_value item_TreeView_14 "delegate" (ui_js.ref _q_o18)
-  _q_t18 = ui_core.attached item_TreeView_14 "ScrollBar"
-  ui_core.set_value _q_t18 "vertical" (ui_js.ref item_ScrollBar_19)
-  ui_core.bind item_KineticWheelHandler_20 "view" (fn () -> ui_js.Val = bind_view_63 qmlContext item_KineticWheelHandler_20)
-  ui_core.bind item_KineticWheelHandler_20 "orientation" (fn () -> ui_js.Val = bind_orientation_64 qmlContext item_KineticWheelHandler_20)
-  _q_t19 = ui_core.attached item_Label_21 "Layout"
-  ui_core.set_value _q_t19 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Label_21 "visible" (fn () -> ui_js.Val = bind_visible_65 qmlContext item_Label_21)
-  ui_core.bind item_Label_21 "text" (fn () -> ui_js.Val = bind_text_66 qmlContext item_Label_21)
-  ui_core.bind item_Label_21 "textFormat" (fn () -> ui_js.Val = bind_textFormat_67 qmlContext item_Label_21)
-  ui_core.bind item_Label_21 "elide" (fn () -> ui_js.Val = bind_elide_68 qmlContext item_Label_21)
-  _q_t21 = ui_core.attached item_RowLayout_22 "Layout"
-  ui_core.set_value _q_t21 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_ModernLibraryPanel__LibraryButton_23 "text" (fn () -> ui_js.Val = bind_text_69 qmlContext item_ModernLibraryPanel__LibraryButton_23)
-  ui_core.bind item_ModernLibraryPanel__LibraryButton_23 "enabled" (fn () -> ui_js.Val = bind_enabled_70 qmlContext item_ModernLibraryPanel__LibraryButton_23)
-  ui_core.on item_ModernLibraryPanel__LibraryButton_23 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_71 qmlContext item_ModernLibraryPanel__LibraryButton_23 arguments)
-  ui_core.bind item_ModernLibraryPanel__LibraryButton_24 "text" (fn () -> ui_js.Val = bind_text_72 qmlContext item_ModernLibraryPanel__LibraryButton_24)
-  ui_core.bind item_ModernLibraryPanel__LibraryButton_24 "enabled" (fn () -> ui_js.Val = bind_enabled_73 qmlContext item_ModernLibraryPanel__LibraryButton_24)
-  ui_core.on item_ModernLibraryPanel__LibraryButton_24 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_74 qmlContext item_ModernLibraryPanel__LibraryButton_24 arguments)
-  ui_core.bind item_Label_25 "text" (fn () -> ui_js.Val = bind_text_75 qmlContext item_Label_25)
-  ui_core.bind item_Label_25 "color" (fn () -> ui_js.Val = bind_color_76 qmlContext item_Label_25)
-  ui_core.bind item_Label_25 "textFormat" (fn () -> ui_js.Val = bind_textFormat_77 qmlContext item_Label_25)
-  ui_core.bind item_Label_25 "elide" (fn () -> ui_js.Val = bind_elide_78 qmlContext item_Label_25)
-  _q_t23 = ui_core.attached item_Label_25 "Layout"
-  ui_core.set_value _q_t23 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_BusyIndicator_26 "running" (fn () -> ui_js.Val = bind_running_79 qmlContext item_BusyIndicator_26)
-  ui_core.bind item_BusyIndicator_26 "visible" (fn () -> ui_js.Val = bind_visible_80 qmlContext item_BusyIndicator_26)
-  _q_t26 = ui_core.attached item_BusyIndicator_26 "Layout"
-  ui_core.set_value _q_t26 "preferredWidth" (ui_js.num 24.0)
-  _q_t27 = ui_core.attached item_BusyIndicator_26 "Layout"
-  ui_core.set_value _q_t27 "preferredHeight" (ui_js.num 24.0)
-  ui_core.defer_bindings_end
-  item_ModernLibraryPanel_0
+  ui.mount "ModernLibraryPanel" buildRequest view3
+
+def view3 -> ui.Entry
+  ui.Widget "Pane"
+    ui.id "root"
+    ui.component "LibraryButton" "ModernLibraryPanel__LibraryButton" buildModernLibraryPanel__LibraryButton_LibraryButton
+    ui.required "app" "var" (dataValue.undefined)
+    ui.required "libraryModel" "var" (dataValue.undefined)
+    ui.property "selectedPath" "string" (dataValue.str "")
+    ui.required "skinStyle" "var" (dataValue.undefined)
+    ui.method "refreshRoot" refreshRoot
+    ui.text "selectedPath" ""
+    ui.num "padding" 2.0
+    ui.value "family" (dataValue.str "Ubuntu Nerd Font Propo") "font"
+    ui.value "pixelSize" (dataValue.num 12.0) "font"
+    ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "skinStyle") "text") "palette"
+    ui.live "windowText" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "skinStyle") "text") "palette"
+    ui.live "buttonText" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "skinStyle") "headerText") "palette"
+    ui.live "base" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "skinStyle") "background") "palette"
+    ui.live "window" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "skinStyle") "background") "palette"
+    ui.live "highlight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "skinStyle") "selection") "palette"
+    ui.live "highlightedText" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "skinStyle") "selectionText") "palette"
+    ui.reference "background" 1
+    ui.text "objectName" "modernLibraryPanel"
+    ui.flag "clip" true
+    ui.on "completed" root_completed
+    ui.on "libraryModelChanged" root_libraryModelChanged
+    ui.Widget "Rectangle"
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "skinStyle") "background")
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "skinStyle") "frame") "border"
+    ui.Widget "Connections"
+      ui.live "target" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "app")
+      ui.connection "directory_pathChanged" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "refreshRoot" [])
+        dataValue.undefined
+    ui.Widget "ColumnLayout"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.num "spacing" 2.0
+      ui.Widget "RowLayout"
+        ui.Attached "Layout"
+          ui.flag "fillWidth" true
+        ui.Widget "Label"
+          ui.bind "text" Label_value_text
+          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "skinStyle") "text")
+          ui.value "bold" (dataValue.bool true) "font"
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+        ui.Widget "ModernLibraryPanel__LibraryButton"
+          ui.bind "text" ModernLibraryPanel__LibraryButton_value_text
+          ui.Attached "Accessible"
+            ui.bind "name" ModernLibraryPanel__LibraryButton_value_name
+          ui.on "clicked" ModernLibraryPanel__LibraryButton_clicked
+      ui.Widget "TextField"
+        ui.id "search"
+        ui.text "objectName" "modernLibrarySearch"
+        ui.Attached "Layout"
+          ui.flag "fillWidth" true
+        ui.Attached "Layout"
+          ui.num "preferredHeight" 22.0
+        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "skinStyle") "text")
+        ui.live "placeholderTextColor" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "skinStyle") "text")
+        ui.num "leftPadding" 4.0
+        ui.num "rightPadding" 4.0
+        ui.num "topPadding" 2.0
+        ui.num "bottomPadding" 2.0
+        ui.reference "background" 8
+        ui.bind "placeholderText" search_value_placeholderText
+        ui.num "maximumLength" 200.0
+        ui.flag "selectByMouse" true
+        ui.on "textChanged" search_textChanged
+        ui.Widget "Rectangle"
+          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "skinStyle") "background")
+          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "skinStyle") "frame") "border"
+      ui.Widget "Timer"
+        ui.id "searchDebounce"
+        ui.num "interval" 180.0
+        ui.on "triggered" searchDebounce_triggered
+      ui.Widget "TreeSearchLayout"
+        ui.id "searchLayout"
+        ui.live "view" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "tree")
+        ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "libraryModel")
+      ui.Widget "TreeView"
+        ui.id "tree"
+        ui.text "objectName" "modernLibraryTree"
+        ui.Attached "Layout"
+          ui.flag "fillWidth" true
+        ui.Attached "Layout"
+          ui.flag "fillHeight" true
+        ui.flag "clip" true
+        ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "libraryModel")
+        ui.bind "rootIndex" tree_value_rootIndex
+        ui.flag "reuseItems" true
+        ui.bind "rowHeightProvider" tree_value_rowHeightProvider
+        ui.live "contentHeight" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (ui.lookup s "rows") (dataValue.num 20.0))
+        ui.bind "opacity" tree_value_opacity
+        ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (ui.lookup s "opacity") (dataValue.num 1.0))
+        ui.bind "columnWidthProvider" tree_value_columnWidthProvider
+        ui.reference "selectionModel" 12
+        ui.live "selectionBehavior" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "TableView") "SelectRows")
+        ui.live "selectionMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "TableView") "SingleSelection")
+        ui.flag "pointerNavigationEnabled" false
+        ui.delegate "delegate" "TreeViewDelegate" buildTreeViewDelegate_delegate
+        ui.Attached "ScrollBar"
+          ui.reference "vertical" 13
+        ui.Widget "ItemSelectionModel"
+          ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "libraryModel")
+        ui.leaf "ScrollBar"
+        ui.Widget "KineticWheelHandler"
+          ui.live "view" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "tree")
+          ui.live "orientation" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "Vertical")
+      ui.Widget "Label"
+        ui.Attached "Layout"
+          ui.flag "fillWidth" true
+        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (dataValue.get (ui.lookup s "text") "length") (dataValue.num 0.0))
+        ui.bind "text" Label_value_text2
+        ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
+        ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
+      ui.Widget "RowLayout"
+        ui.Attached "Layout"
+          ui.flag "fillWidth" true
+        ui.Widget "ModernLibraryPanel__LibraryButton"
+          ui.bind "text" ModernLibraryPanel__LibraryButton_value_text2
+          ui.bind "enabled" ModernLibraryPanel__LibraryButton_value_enabled
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "add_local_path" [(dataValue.get (ui.lookup s "root") "selectedPath")]))
+        ui.Widget "ModernLibraryPanel__LibraryButton"
+          ui.bind "text" ModernLibraryPanel__LibraryButton_value_text3
+          ui.bind "enabled" ModernLibraryPanel__LibraryButton_value_enabled2
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "activate_local_path" [(dataValue.get (ui.lookup s "root") "selectedPath")]))
+        ui.Widget "Label"
+          ui.bind "text" Label_value_text3
+          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "skinStyle") "text")
+          ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
+          ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideMiddle")
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+        ui.Widget "BusyIndicator"
+          ui.bind "running" BusyIndicator_value_running
+          ui.live "visible" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "running")
+          ui.Attached "Layout"
+            ui.num "preferredWidth" 24.0
+          ui.Attached "Layout"
+            ui.num "preferredHeight" 24.0
 
 pub def register -> ()
   ui_items.init
-  ui_core.register_component "ModernLibraryPanel__LibraryButton" "Button" _q_comp_0
+  ui_core.register_component "ModernLibraryPanel__LibraryButton" "Button" buildModernLibraryPanel__LibraryButton_LibraryButton
   ui_core.register_component "ModernLibraryPanel" "Pane" build_ModernLibraryPanel

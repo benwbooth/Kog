@@ -1,595 +1,566 @@
 ## Generated from ui/KineticWheelHandler.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def handle_minimumContent_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "view"))
-    return (ui_js.num 0.0)
-  mut _q_t0 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "drivingHorizontally")
-    _q_t0 = (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "originX") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "leftMargin"))
+pub def minimumContent context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "view"))
+    return (dataValue.num 0.0)
+  mut _q_t0 = dataValue.undefined
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "drivingHorizontally")
+    _q_t0 = (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "view") "originX") (dataValue.get (dataValue.lookup context scopeObject locals "view") "leftMargin"))
   else
-    _q_t0 = (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "originY") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "topMargin"))
+    _q_t0 = (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "view") "originY") (dataValue.get (dataValue.lookup context scopeObject locals "view") "topMargin"))
   return _q_t0
-  ui_js.Val.Undef
+  dataValue.undefined
 
-pub def handle_maximumContent_1 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "view"))
-    return (ui_js.num 0.0)
-  mut _q_t1 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "drivingHorizontally")
-    _q_t1 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_qml.env_call qmlContext scopeObject locals "minimumContent" []), (ui_js.add (ui_js.sub (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "originX") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "contentWidth")) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "width")) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "rightMargin"))])
+pub def maximumContent context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "view"))
+    return (dataValue.num 0.0)
+  mut _q_t1 = dataValue.undefined
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "drivingHorizontally")
+    _q_t1 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.invoke context scopeObject locals "minimumContent" []), (dataValue.add (dataValue.sub (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "view") "originX") (dataValue.get (dataValue.lookup context scopeObject locals "view") "contentWidth")) (dataValue.get (dataValue.lookup context scopeObject locals "view") "width")) (dataValue.get (dataValue.lookup context scopeObject locals "view") "rightMargin"))])
   else
-    _q_t1 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_qml.env_call qmlContext scopeObject locals "minimumContent" []), (ui_js.add (ui_js.sub (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "originY") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "contentHeight")) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "height")) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "bottomMargin"))])
+    _q_t1 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.invoke context scopeObject locals "minimumContent" []), (dataValue.add (dataValue.sub (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "view") "originY") (dataValue.get (dataValue.lookup context scopeObject locals "view") "contentHeight")) (dataValue.get (dataValue.lookup context scopeObject locals "view") "height")) (dataValue.get (dataValue.lookup context scopeObject locals "view") "bottomMargin"))])
   return _q_t1
-  ui_js.Val.Undef
+  dataValue.undefined
 
-pub def handle_currentContent_2 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "view"))
-    return (ui_js.num 0.0)
-  mut _q_t2 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "drivingHorizontally")
-    _q_t2 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "contentX")
+pub def currentContent context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "view"))
+    return (dataValue.num 0.0)
+  mut _q_t2 = dataValue.undefined
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "drivingHorizontally")
+    _q_t2 = (dataValue.get (dataValue.lookup context scopeObject locals "view") "contentX")
   else
-    _q_t2 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "contentY")
+    _q_t2 = (dataValue.get (dataValue.lookup context scopeObject locals "view") "contentY")
   return _q_t2
-  ui_js.Val.Undef
+  dataValue.undefined
 
-pub def handle_contentScale_3 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "span" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 1.0), (ui_js.sub (ui_qml.env_call qmlContext scopeObject locals "maximumContent" []) (ui_qml.env_call qmlContext scopeObject locals "minimumContent" []))])
-  return (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.7), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.num 1.5), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "sqrt" [(ui_js.div (ui_qml.env_get qmlContext scopeObject locals "span") (ui_js.num 2400.0))])])])
-  ui_js.Val.Undef
+pub def contentScale context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "span" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 1.0), (dataValue.sub (dataValue.invoke context scopeObject locals "maximumContent" []) (dataValue.invoke context scopeObject locals "minimumContent" []))])
+  return (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.7), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.num 1.5), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "sqrt" [(dataValue.div (dataValue.lookup context scopeObject locals "span") (dataValue.num 2400.0))])])])
+  dataValue.undefined
 
-pub def handle_stop_4 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_set qmlContext scopeObject locals "velocity" (ui_js.num 0.0))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "wheelAnimating" (ui_js.bool false))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "pixelSmoothing" (ui_js.bool false))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "pixelTarget" (ui_js.num 0.0))
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "momentumAnimation") "stop" [])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "pixelGestureEndTimer") "stop" [])
-  _ = (ui_qml.env_set qmlContext scopeObject locals "lastPixelEventTime" (ui_js.num 0.0))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "pixelVelocity" (ui_js.num 0.0))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "drivingHorizontally" (ui_qml.env_get qmlContext scopeObject locals "horizontal"))
-  ui_js.Val.Undef
+pub def start context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "steps" (dataValue.arg arguments 0)
+  dataValue.obj_put locals "sideways" (dataValue.arg arguments 1)
+  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "view"))
+    return (dataValue.bool false)
+  mut _q_t3 = dataValue.undefined
+  if dataValue.truthy (dataValue.sne (dataValue.lookup context scopeObject locals "sideways") dataValue.undefined)
+    _q_t3 = (dataValue.lookup context scopeObject locals "sideways")
+  else
+    _q_t3 = (dataValue.lookup context scopeObject locals "horizontal")
+  dataValue.obj_put locals "axis" _q_t3
+  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "steps") (dataValue.num 0.0))
+    return (dataValue.bool false)
+  if dataValue.truthy (dataValue.sne (dataValue.lookup context scopeObject locals "axis") (dataValue.lookup context scopeObject locals "drivingHorizontally"))
+    _ = (dataValue.invoke context scopeObject locals "stop" [])
+  _ = (dataValue.assign context scopeObject locals "drivingHorizontally" (dataValue.lookup context scopeObject locals "axis"))
+  dataValue.obj_put locals "scale" (dataValue.invoke context scopeObject locals "contentScale" [])
+  dataValue.obj_put locals "stepPx" (dataValue.mul (dataValue.lookup context scopeObject locals "wheelStep") (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 1.0), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.num 1.45), (dataValue.lookup context scopeObject locals "scale")])]))
+  dataValue.obj_put locals "delta" (dataValue.mul (dataValue.neg (dataValue.lookup context scopeObject locals "steps")) (dataValue.lookup context scopeObject locals "stepPx"))
+  dataValue.obj_put locals "current" (dataValue.invoke context scopeObject locals "currentContent" [])
+  mut _q_t4 = dataValue.undefined
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "wheelAnimating")
+    _q_t4 = (dataValue.sub (dataValue.lookup context scopeObject locals "wheelTarget") (dataValue.lookup context scopeObject locals "current"))
+  else
+    _q_t4 = (dataValue.num 0.0)
+  dataValue.obj_put locals "pending" _q_t4
+  mut _q_t5 = dataValue.undefined
+  if dataValue.truthy (dataValue.gt (dataValue.mul (dataValue.lookup context scopeObject locals "pending") (dataValue.lookup context scopeObject locals "delta")) (dataValue.num 0.0))
+    _q_t5 = (dataValue.lookup context scopeObject locals "wheelTarget")
+  else
+    _q_t5 = (dataValue.lookup context scopeObject locals "current")
+  dataValue.obj_put locals "origin" _q_t5
+  _ = (dataValue.assign context scopeObject locals "wheelTarget" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.invoke context scopeObject locals "minimumContent" []), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.invoke context scopeObject locals "maximumContent" []), (dataValue.add (dataValue.lookup context scopeObject locals "origin") (dataValue.lookup context scopeObject locals "delta"))])]))
+  _ = (dataValue.assign context scopeObject locals "pixelSmoothing" (dataValue.bool false))
+  _ = (dataValue.assign context scopeObject locals "pixelTarget" (dataValue.num 0.0))
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "pixelGestureEndTimer") "stop" [])
+  _ = (dataValue.assign context scopeObject locals "lastPixelEventTime" (dataValue.num 0.0))
+  _ = (dataValue.assign context scopeObject locals "pixelVelocity" (dataValue.num 0.0))
+  if dataValue.truthy (dataValue.lt (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.sub (dataValue.lookup context scopeObject locals "wheelTarget") (dataValue.lookup context scopeObject locals "current"))]) (dataValue.num 0.5))
+    _ = (dataValue.invoke context scopeObject locals "stop" [])
+    return (dataValue.bool false)
+  dataValue.obj_put locals "distance" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.sub (dataValue.lookup context scopeObject locals "wheelTarget") (dataValue.lookup context scopeObject locals "current"))])
+  _ = (dataValue.assign context scopeObject locals "wheelDuration" (dataValue.div (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 6.0), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.num 12.0), (dataValue.sub (dataValue.num 14.0) (dataValue.div (dataValue.lookup context scopeObject locals "distance") (dataValue.num 60.0)))])]) (dataValue.num 60.0)))
+  mut _q_t6 = (dataValue.lookup context scopeObject locals "wheelAnimating")
+  if dataValue.truthy _q_t6
+    _q_t6 = (dataValue.gt (dataValue.mul (dataValue.lookup context scopeObject locals "velocity") (dataValue.sub (dataValue.lookup context scopeObject locals "wheelTarget") (dataValue.lookup context scopeObject locals "current"))) (dataValue.num 0.0))
+  mut _q_t7 = dataValue.undefined
+  if dataValue.truthy _q_t6
+    _q_t7 = (dataValue.lookup context scopeObject locals "velocity")
+  else
+    _q_t7 = (dataValue.num 0.0)
+  _ = (dataValue.assign context scopeObject locals "wheelStartVelocity" _q_t7)
+  _ = (dataValue.assign context scopeObject locals "wheelStart" (dataValue.lookup context scopeObject locals "current"))
+  _ = (dataValue.assign context scopeObject locals "wheelElapsed" (dataValue.num 0.0))
+  _ = (dataValue.assign context scopeObject locals "wheelAnimating" (dataValue.bool true))
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "momentumAnimation") "start" [])
+  return (dataValue.bool true)
+  dataValue.undefined
 
-pub def handle_start_5 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "steps" (ui_js.arg arguments 0)
-  ui_js.obj_put locals "sideways" (ui_js.arg arguments 1)
-  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "view"))
-    return (ui_js.bool false)
-  mut _q_t3 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "sideways") ui_js.Val.Undef)
-    _q_t3 = (ui_qml.env_get qmlContext scopeObject locals "sideways")
-  else
-    _q_t3 = (ui_qml.env_get qmlContext scopeObject locals "horizontal")
-  ui_js.obj_put locals "axis" _q_t3
-  if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "steps") (ui_js.num 0.0))
-    return (ui_js.bool false)
-  if ui_js.truthy (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "axis") (ui_qml.env_get qmlContext scopeObject locals "drivingHorizontally"))
-    _ = (ui_qml.env_call qmlContext scopeObject locals "stop" [])
-  _ = (ui_qml.env_set qmlContext scopeObject locals "drivingHorizontally" (ui_qml.env_get qmlContext scopeObject locals "axis"))
-  ui_js.obj_put locals "scale" (ui_qml.env_call qmlContext scopeObject locals "contentScale" [])
-  ui_js.obj_put locals "stepPx" (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "wheelStep") (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 1.0), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.num 1.45), (ui_qml.env_get qmlContext scopeObject locals "scale")])]))
-  ui_js.obj_put locals "delta" (ui_js.mul (ui_js.neg (ui_qml.env_get qmlContext scopeObject locals "steps")) (ui_qml.env_get qmlContext scopeObject locals "stepPx"))
-  ui_js.obj_put locals "current" (ui_qml.env_call qmlContext scopeObject locals "currentContent" [])
-  mut _q_t4 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "wheelAnimating")
-    _q_t4 = (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "wheelTarget") (ui_qml.env_get qmlContext scopeObject locals "current"))
-  else
-    _q_t4 = (ui_js.num 0.0)
-  ui_js.obj_put locals "pending" _q_t4
-  mut _q_t5 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.gt (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "pending") (ui_qml.env_get qmlContext scopeObject locals "delta")) (ui_js.num 0.0))
-    _q_t5 = (ui_qml.env_get qmlContext scopeObject locals "wheelTarget")
-  else
-    _q_t5 = (ui_qml.env_get qmlContext scopeObject locals "current")
-  ui_js.obj_put locals "origin" _q_t5
-  _ = (ui_qml.env_set qmlContext scopeObject locals "wheelTarget" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_qml.env_call qmlContext scopeObject locals "minimumContent" []), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_qml.env_call qmlContext scopeObject locals "maximumContent" []), (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "origin") (ui_qml.env_get qmlContext scopeObject locals "delta"))])]))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "pixelSmoothing" (ui_js.bool false))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "pixelTarget" (ui_js.num 0.0))
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "pixelGestureEndTimer") "stop" [])
-  _ = (ui_qml.env_set qmlContext scopeObject locals "lastPixelEventTime" (ui_js.num 0.0))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "pixelVelocity" (ui_js.num 0.0))
-  if ui_js.truthy (ui_js.lt (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "abs" [(ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "wheelTarget") (ui_qml.env_get qmlContext scopeObject locals "current"))]) (ui_js.num 0.5))
-    _ = (ui_qml.env_call qmlContext scopeObject locals "stop" [])
-    return (ui_js.bool false)
-  ui_js.obj_put locals "distance" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "abs" [(ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "wheelTarget") (ui_qml.env_get qmlContext scopeObject locals "current"))])
-  _ = (ui_qml.env_set qmlContext scopeObject locals "wheelDuration" (ui_js.div (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 6.0), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.num 12.0), (ui_js.sub (ui_js.num 14.0) (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "distance") (ui_js.num 60.0)))])]) (ui_js.num 60.0)))
-  mut _q_t6 = (ui_qml.env_get qmlContext scopeObject locals "wheelAnimating")
-  if ui_js.truthy _q_t6
-    _q_t6 = (ui_js.gt (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "velocity") (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "wheelTarget") (ui_qml.env_get qmlContext scopeObject locals "current"))) (ui_js.num 0.0))
-  mut _q_t7 = ui_js.Val.Undef
-  if ui_js.truthy _q_t6
-    _q_t7 = (ui_qml.env_get qmlContext scopeObject locals "velocity")
-  else
-    _q_t7 = (ui_js.num 0.0)
-  _ = (ui_qml.env_set qmlContext scopeObject locals "wheelStartVelocity" _q_t7)
-  _ = (ui_qml.env_set qmlContext scopeObject locals "wheelStart" (ui_qml.env_get qmlContext scopeObject locals "current"))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "wheelElapsed" (ui_js.num 0.0))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "wheelAnimating" (ui_js.bool true))
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "momentumAnimation") "start" [])
-  return (ui_js.bool true)
-  ui_js.Val.Undef
+pub def wheelCurve context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "t" (dataValue.arg arguments 0)
+  dataValue.obj_put locals "span" (dataValue.sub (dataValue.lookup context scopeObject locals "wheelTarget") (dataValue.lookup context scopeObject locals "wheelStart"))
+  dataValue.obj_put locals "v0" (dataValue.mul (dataValue.lookup context scopeObject locals "wheelStartVelocity") (dataValue.lookup context scopeObject locals "wheelDuration"))
+  dataValue.obj_put locals "t2" (dataValue.mul (dataValue.lookup context scopeObject locals "t") (dataValue.lookup context scopeObject locals "t"))
+  dataValue.obj_put locals "t3" (dataValue.mul (dataValue.lookup context scopeObject locals "t2") (dataValue.lookup context scopeObject locals "t"))
+  _q_t8 = dataValue.new_obj
+  dataValue.obj_put _q_t8 "position" (dataValue.add (dataValue.add (dataValue.lookup context scopeObject locals "wheelStart") (dataValue.mul (dataValue.lookup context scopeObject locals "v0") (dataValue.add (dataValue.sub (dataValue.lookup context scopeObject locals "t3") (dataValue.mul (dataValue.num 2.0) (dataValue.lookup context scopeObject locals "t2"))) (dataValue.lookup context scopeObject locals "t")))) (dataValue.mul (dataValue.lookup context scopeObject locals "span") (dataValue.sub (dataValue.mul (dataValue.num 3.0) (dataValue.lookup context scopeObject locals "t2")) (dataValue.mul (dataValue.num 2.0) (dataValue.lookup context scopeObject locals "t3")))))
+  dataValue.obj_put _q_t8 "velocity" (dataValue.div (dataValue.add (dataValue.mul (dataValue.lookup context scopeObject locals "v0") (dataValue.add (dataValue.sub (dataValue.mul (dataValue.num 3.0) (dataValue.lookup context scopeObject locals "t2")) (dataValue.mul (dataValue.num 4.0) (dataValue.lookup context scopeObject locals "t"))) (dataValue.num 1.0))) (dataValue.mul (dataValue.lookup context scopeObject locals "span") (dataValue.sub (dataValue.mul (dataValue.num 6.0) (dataValue.lookup context scopeObject locals "t")) (dataValue.mul (dataValue.num 6.0) (dataValue.lookup context scopeObject locals "t2"))))) (dataValue.lookup context scopeObject locals "wheelDuration"))
+  return (dataValue.object _q_t8)
+  dataValue.undefined
 
-pub def handle_wheelCurve_6 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "t" (ui_js.arg arguments 0)
-  ui_js.obj_put locals "span" (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "wheelTarget") (ui_qml.env_get qmlContext scopeObject locals "wheelStart"))
-  ui_js.obj_put locals "v0" (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "wheelStartVelocity") (ui_qml.env_get qmlContext scopeObject locals "wheelDuration"))
-  ui_js.obj_put locals "t2" (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "t") (ui_qml.env_get qmlContext scopeObject locals "t"))
-  ui_js.obj_put locals "t3" (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "t2") (ui_qml.env_get qmlContext scopeObject locals "t"))
-  _q_t8 = ui_js.new_obj
-  ui_js.obj_put _q_t8 "position" (ui_js.add (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "wheelStart") (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "v0") (ui_js.add (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "t3") (ui_js.mul (ui_js.num 2.0) (ui_qml.env_get qmlContext scopeObject locals "t2"))) (ui_qml.env_get qmlContext scopeObject locals "t")))) (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "span") (ui_js.sub (ui_js.mul (ui_js.num 3.0) (ui_qml.env_get qmlContext scopeObject locals "t2")) (ui_js.mul (ui_js.num 2.0) (ui_qml.env_get qmlContext scopeObject locals "t3")))))
-  ui_js.obj_put _q_t8 "velocity" (ui_js.div (ui_js.add (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "v0") (ui_js.add (ui_js.sub (ui_js.mul (ui_js.num 3.0) (ui_qml.env_get qmlContext scopeObject locals "t2")) (ui_js.mul (ui_js.num 4.0) (ui_qml.env_get qmlContext scopeObject locals "t"))) (ui_js.num 1.0))) (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "span") (ui_js.sub (ui_js.mul (ui_js.num 6.0) (ui_qml.env_get qmlContext scopeObject locals "t")) (ui_js.mul (ui_js.num 6.0) (ui_qml.env_get qmlContext scopeObject locals "t2"))))) (ui_qml.env_get qmlContext scopeObject locals "wheelDuration"))
-  return (ui_js.Val.Obj _q_t8)
-  ui_js.Val.Undef
+pub def moveTo context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "position" (dataValue.arg arguments 0)
+  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "view"))
+    return dataValue.undefined
+  dataValue.obj_put locals "minimum" (dataValue.invoke context scopeObject locals "minimumContent" [])
+  dataValue.obj_put locals "maximum" (dataValue.invoke context scopeObject locals "maximumContent" [])
+  dataValue.obj_put locals "clamped" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.lookup context scopeObject locals "minimum"), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.lookup context scopeObject locals "maximum"), (dataValue.lookup context scopeObject locals "position")])])
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "drivingHorizontally")
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "view") "contentX" (dataValue.lookup context scopeObject locals "clamped"))
+  else
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "view") "contentY" (dataValue.lookup context scopeObject locals "clamped"))
+  dataValue.undefined
 
-pub def handle_moveTo_7 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "position" (ui_js.arg arguments 0)
-  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "view"))
-    return ui_js.Val.Undef
-  ui_js.obj_put locals "minimum" (ui_qml.env_call qmlContext scopeObject locals "minimumContent" [])
-  ui_js.obj_put locals "maximum" (ui_qml.env_call qmlContext scopeObject locals "maximumContent" [])
-  ui_js.obj_put locals "clamped" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_qml.env_get qmlContext scopeObject locals "minimum"), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_qml.env_get qmlContext scopeObject locals "maximum"), (ui_qml.env_get qmlContext scopeObject locals "position")])])
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "drivingHorizontally")
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "view") "contentX" (ui_qml.env_get qmlContext scopeObject locals "clamped"))
+pub def applyPixelDelta context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "pixelDelta" (dataValue.arg arguments 0)
+  dataValue.obj_put locals "sideways" (dataValue.arg arguments 1)
+  dataValue.obj_put locals "synthesizeMomentum" (dataValue.arg arguments 2)
+  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "view"))
+    return dataValue.undefined
+  mut _q_t9 = dataValue.undefined
+  if dataValue.truthy (dataValue.sne (dataValue.lookup context scopeObject locals "sideways") dataValue.undefined)
+    _q_t9 = (dataValue.lookup context scopeObject locals "sideways")
   else
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "view") "contentY" (ui_qml.env_get qmlContext scopeObject locals "clamped"))
-  ui_js.Val.Undef
-
-pub def handle_applyPixelDelta_8 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "pixelDelta" (ui_js.arg arguments 0)
-  ui_js.obj_put locals "sideways" (ui_js.arg arguments 1)
-  ui_js.obj_put locals "synthesizeMomentum" (ui_js.arg arguments 2)
-  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "view"))
-    return ui_js.Val.Undef
-  mut _q_t9 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "sideways") ui_js.Val.Undef)
-    _q_t9 = (ui_qml.env_get qmlContext scopeObject locals "sideways")
+    _q_t9 = (dataValue.lookup context scopeObject locals "horizontal")
+  dataValue.obj_put locals "axis" _q_t9
+  if dataValue.truthy (dataValue.sne (dataValue.lookup context scopeObject locals "axis") (dataValue.lookup context scopeObject locals "drivingHorizontally"))
+    _ = (dataValue.invoke context scopeObject locals "stop" [])
+  _ = (dataValue.assign context scopeObject locals "drivingHorizontally" (dataValue.lookup context scopeObject locals "axis"))
+  mut _q_t10 = (dataValue.seq (dataValue.lookup context scopeObject locals "pixelDelta") (dataValue.num 0.0))
+  if not (dataValue.truthy _q_t10)
+    _q_t10 = (dataValue.le (dataValue.invoke context scopeObject locals "maximumContent" []) (dataValue.invoke context scopeObject locals "minimumContent" []))
+  if dataValue.truthy _q_t10
+    return dataValue.undefined
+  dataValue.obj_put locals "now" (dataValue.call_method (dataValue.lookup context scopeObject locals "Date") "now" [])
+  dataValue.obj_put locals "contentDelta" (dataValue.neg (dataValue.lookup context scopeObject locals "pixelDelta"))
+  mut _q_t11 = dataValue.undefined
+  if dataValue.truthy (dataValue.gt (dataValue.lookup context scopeObject locals "lastPixelEventTime") (dataValue.num 0.0))
+    _q_t11 = (dataValue.div (dataValue.sub (dataValue.lookup context scopeObject locals "now") (dataValue.lookup context scopeObject locals "lastPixelEventTime")) (dataValue.num 1000.0))
   else
-    _q_t9 = (ui_qml.env_get qmlContext scopeObject locals "horizontal")
-  ui_js.obj_put locals "axis" _q_t9
-  if ui_js.truthy (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "axis") (ui_qml.env_get qmlContext scopeObject locals "drivingHorizontally"))
-    _ = (ui_qml.env_call qmlContext scopeObject locals "stop" [])
-  _ = (ui_qml.env_set qmlContext scopeObject locals "drivingHorizontally" (ui_qml.env_get qmlContext scopeObject locals "axis"))
-  mut _q_t10 = (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "pixelDelta") (ui_js.num 0.0))
-  if not (ui_js.truthy _q_t10)
-    _q_t10 = (ui_js.le (ui_qml.env_call qmlContext scopeObject locals "maximumContent" []) (ui_qml.env_call qmlContext scopeObject locals "minimumContent" []))
-  if ui_js.truthy _q_t10
-    return ui_js.Val.Undef
-  ui_js.obj_put locals "now" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Date") "now" [])
-  ui_js.obj_put locals "contentDelta" (ui_js.neg (ui_qml.env_get qmlContext scopeObject locals "pixelDelta"))
-  mut _q_t11 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "lastPixelEventTime") (ui_js.num 0.0))
-    _q_t11 = (ui_js.div (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "now") (ui_qml.env_get qmlContext scopeObject locals "lastPixelEventTime")) (ui_js.num 1000.0))
+    _q_t11 = (dataValue.num 0.0)
+  dataValue.obj_put locals "elapsed" _q_t11
+  dataValue.obj_put locals "current" (dataValue.invoke context scopeObject locals "currentContent" [])
+  mut _q_t12 = dataValue.undefined
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "pixelSmoothing")
+    _q_t12 = (dataValue.sub (dataValue.lookup context scopeObject locals "pixelTarget") (dataValue.lookup context scopeObject locals "current"))
   else
-    _q_t11 = (ui_js.num 0.0)
-  ui_js.obj_put locals "elapsed" _q_t11
-  ui_js.obj_put locals "current" (ui_qml.env_call qmlContext scopeObject locals "currentContent" [])
-  mut _q_t12 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "pixelSmoothing")
-    _q_t12 = (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "pixelTarget") (ui_qml.env_get qmlContext scopeObject locals "current"))
+    _q_t12 = (dataValue.num 0.0)
+  dataValue.obj_put locals "pending" _q_t12
+  mut _q_t13 = dataValue.undefined
+  if dataValue.truthy (dataValue.gt (dataValue.mul (dataValue.lookup context scopeObject locals "pending") (dataValue.lookup context scopeObject locals "contentDelta")) (dataValue.num 0.0))
+    _q_t13 = (dataValue.lookup context scopeObject locals "pixelTarget")
   else
-    _q_t12 = (ui_js.num 0.0)
-  ui_js.obj_put locals "pending" _q_t12
-  mut _q_t13 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.gt (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "pending") (ui_qml.env_get qmlContext scopeObject locals "contentDelta")) (ui_js.num 0.0))
-    _q_t13 = (ui_qml.env_get qmlContext scopeObject locals "pixelTarget")
-  else
-    _q_t13 = (ui_qml.env_get qmlContext scopeObject locals "current")
-  ui_js.obj_put locals "baseTarget" _q_t13
-  _ = (ui_qml.env_set qmlContext scopeObject locals "pixelTarget" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_qml.env_call qmlContext scopeObject locals "minimumContent" []), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_qml.env_call qmlContext scopeObject locals "maximumContent" []), (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "baseTarget") (ui_qml.env_get qmlContext scopeObject locals "contentDelta"))])]))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "wheelAnimating" (ui_js.bool false))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "velocity" (ui_js.num 0.0))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "pixelSmoothing" (ui_js.bool true))
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "momentumAnimation") "start" [])
-  if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "synthesizeMomentum") (ui_js.bool false))
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "pixelGestureEndTimer") "stop" [])
-    _ = (ui_qml.env_set qmlContext scopeObject locals "lastPixelEventTime" (ui_js.num 0.0))
-    _ = (ui_qml.env_set qmlContext scopeObject locals "pixelVelocity" (ui_js.num 0.0))
-    return ui_js.Val.Undef
-  mut _q_t14 = (ui_js.ge (ui_qml.env_get qmlContext scopeObject locals "elapsed") (ui_js.num 0.004))
-  if ui_js.truthy _q_t14
-    _q_t14 = (ui_js.le (ui_qml.env_get qmlContext scopeObject locals "elapsed") (ui_js.num 0.08))
-  if ui_js.truthy _q_t14
-    ui_js.obj_put locals "instantaneousVelocity" (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "contentDelta") (ui_qml.env_get qmlContext scopeObject locals "elapsed"))
-    mut _q_t15 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "pixelVelocity") (ui_js.num 0.0))
-      _q_t15 = (ui_qml.env_get qmlContext scopeObject locals "instantaneousVelocity")
+    _q_t13 = (dataValue.lookup context scopeObject locals "current")
+  dataValue.obj_put locals "baseTarget" _q_t13
+  _ = (dataValue.assign context scopeObject locals "pixelTarget" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.invoke context scopeObject locals "minimumContent" []), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.invoke context scopeObject locals "maximumContent" []), (dataValue.add (dataValue.lookup context scopeObject locals "baseTarget") (dataValue.lookup context scopeObject locals "contentDelta"))])]))
+  _ = (dataValue.assign context scopeObject locals "wheelAnimating" (dataValue.bool false))
+  _ = (dataValue.assign context scopeObject locals "velocity" (dataValue.num 0.0))
+  _ = (dataValue.assign context scopeObject locals "pixelSmoothing" (dataValue.bool true))
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "momentumAnimation") "start" [])
+  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "synthesizeMomentum") (dataValue.bool false))
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "pixelGestureEndTimer") "stop" [])
+    _ = (dataValue.assign context scopeObject locals "lastPixelEventTime" (dataValue.num 0.0))
+    _ = (dataValue.assign context scopeObject locals "pixelVelocity" (dataValue.num 0.0))
+    return dataValue.undefined
+  mut _q_t14 = (dataValue.ge (dataValue.lookup context scopeObject locals "elapsed") (dataValue.num 0.004))
+  if dataValue.truthy _q_t14
+    _q_t14 = (dataValue.le (dataValue.lookup context scopeObject locals "elapsed") (dataValue.num 0.08))
+  if dataValue.truthy _q_t14
+    dataValue.obj_put locals "instantaneousVelocity" (dataValue.div (dataValue.lookup context scopeObject locals "contentDelta") (dataValue.lookup context scopeObject locals "elapsed"))
+    mut _q_t15 = dataValue.undefined
+    if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "pixelVelocity") (dataValue.num 0.0))
+      _q_t15 = (dataValue.lookup context scopeObject locals "instantaneousVelocity")
     else
-      _q_t15 = (ui_js.add (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "pixelVelocity") (ui_js.num 0.65)) (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "instantaneousVelocity") (ui_js.num 0.35)))
-    _ = (ui_qml.env_set qmlContext scopeObject locals "pixelVelocity" _q_t15)
+      _q_t15 = (dataValue.add (dataValue.mul (dataValue.lookup context scopeObject locals "pixelVelocity") (dataValue.num 0.65)) (dataValue.mul (dataValue.lookup context scopeObject locals "instantaneousVelocity") (dataValue.num 0.35)))
+    _ = (dataValue.assign context scopeObject locals "pixelVelocity" _q_t15)
   else
-    _ = (ui_qml.env_set qmlContext scopeObject locals "pixelVelocity" (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "contentDelta") (ui_js.num 18.0)))
-  ui_js.obj_put locals "maxV" (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "maximumVelocity") (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.num 1.25), (ui_qml.env_call qmlContext scopeObject locals "contentScale" [])]))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "pixelVelocity" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.neg (ui_qml.env_get qmlContext scopeObject locals "maxV")), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_qml.env_get qmlContext scopeObject locals "maxV"), (ui_qml.env_get qmlContext scopeObject locals "pixelVelocity")])]))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "lastPixelEventTime" (ui_qml.env_get qmlContext scopeObject locals "now"))
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "pixelGestureEndTimer") "restart" [])
-  ui_js.Val.Undef
+    _ = (dataValue.assign context scopeObject locals "pixelVelocity" (dataValue.mul (dataValue.lookup context scopeObject locals "contentDelta") (dataValue.num 18.0)))
+  dataValue.obj_put locals "maxV" (dataValue.mul (dataValue.lookup context scopeObject locals "maximumVelocity") (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.num 1.25), (dataValue.invoke context scopeObject locals "contentScale" [])]))
+  _ = (dataValue.assign context scopeObject locals "pixelVelocity" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.neg (dataValue.lookup context scopeObject locals "maxV")), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.lookup context scopeObject locals "maxV"), (dataValue.lookup context scopeObject locals "pixelVelocity")])]))
+  _ = (dataValue.assign context scopeObject locals "lastPixelEventTime" (dataValue.lookup context scopeObject locals "now"))
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "pixelGestureEndTimer") "restart" [])
+  dataValue.undefined
 
-pub def handle_finishPixelGesture_9 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_set qmlContext scopeObject locals "lastPixelEventTime" (ui_js.num 0.0))
-  ui_js.obj_put locals "current" (ui_qml.env_call qmlContext scopeObject locals "currentContent" [])
-  ui_js.obj_put locals "rem" (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "pixelTarget") (ui_qml.env_get qmlContext scopeObject locals "current"))
-  ui_js.obj_put locals "v" (ui_qml.env_get qmlContext scopeObject locals "pixelVelocity")
-  _ = (ui_qml.env_set qmlContext scopeObject locals "pixelVelocity" (ui_js.num 0.0))
-  if ui_js.truthy (ui_js.lt (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "abs" [(ui_qml.env_get qmlContext scopeObject locals "v")]) (ui_js.num 40.0))
-    mut _q_t16 = (ui_qml.env_get qmlContext scopeObject locals "pixelSmoothing")
-    if ui_js.truthy _q_t16
-      _q_t16 = (ui_js.ge (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "abs" [(ui_qml.env_get qmlContext scopeObject locals "rem")]) (ui_js.num 0.15))
-    if ui_js.truthy _q_t16
-      _ = (ui_qml.env_set qmlContext scopeObject locals "velocity" (ui_js.num 0.0))
-      _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "momentumAnimation") "start" [])
-      return ui_js.Val.Undef
-    if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "pixelSmoothing")
-      _ = (ui_qml.env_call qmlContext scopeObject locals "moveTo" [(ui_qml.env_get qmlContext scopeObject locals "pixelTarget")])
-    _ = (ui_qml.env_call qmlContext scopeObject locals "stop" [])
-    return ui_js.Val.Undef
-  _ = (ui_qml.env_set qmlContext scopeObject locals "pixelSmoothing" (ui_js.bool false))
-  if ui_js.truthy (ui_js.gt (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "rem") (ui_qml.env_get qmlContext scopeObject locals "v")) (ui_js.num 0.0))
-    ui_js.obj_put locals "effDecel" (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "deceleration") (ui_qml.env_call qmlContext scopeObject locals "contentScale" []))
-    ui_js.obj_put locals "maxV" (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "maximumVelocity") (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.num 1.25), (ui_qml.env_call qmlContext scopeObject locals "contentScale" [])]))
-    ui_js.obj_put locals "boosted" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "sqrt" [(ui_js.add (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "v") (ui_qml.env_get qmlContext scopeObject locals "v")) (ui_js.mul (ui_js.mul (ui_js.num 2.0) (ui_qml.env_get qmlContext scopeObject locals "effDecel")) (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "abs" [(ui_qml.env_get qmlContext scopeObject locals "rem")])))])
-    _ = (ui_qml.env_set qmlContext scopeObject locals "v" (ui_js.mul (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "sign" [(ui_qml.env_get qmlContext scopeObject locals "v")]) (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_qml.env_get qmlContext scopeObject locals "maxV"), (ui_qml.env_get qmlContext scopeObject locals "boosted")])))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "velocity" (ui_qml.env_get qmlContext scopeObject locals "v"))
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "momentumAnimation") "start" [])
-  ui_js.Val.Undef
+pub def finishPixelGesture context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  _ = (dataValue.assign context scopeObject locals "lastPixelEventTime" (dataValue.num 0.0))
+  dataValue.obj_put locals "current" (dataValue.invoke context scopeObject locals "currentContent" [])
+  dataValue.obj_put locals "rem" (dataValue.sub (dataValue.lookup context scopeObject locals "pixelTarget") (dataValue.lookup context scopeObject locals "current"))
+  dataValue.obj_put locals "v" (dataValue.lookup context scopeObject locals "pixelVelocity")
+  _ = (dataValue.assign context scopeObject locals "pixelVelocity" (dataValue.num 0.0))
+  if dataValue.truthy (dataValue.lt (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.lookup context scopeObject locals "v")]) (dataValue.num 40.0))
+    mut _q_t16 = (dataValue.lookup context scopeObject locals "pixelSmoothing")
+    if dataValue.truthy _q_t16
+      _q_t16 = (dataValue.ge (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.lookup context scopeObject locals "rem")]) (dataValue.num 0.15))
+    if dataValue.truthy _q_t16
+      _ = (dataValue.assign context scopeObject locals "velocity" (dataValue.num 0.0))
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "momentumAnimation") "start" [])
+      return dataValue.undefined
+    if dataValue.truthy (dataValue.lookup context scopeObject locals "pixelSmoothing")
+      _ = (dataValue.invoke context scopeObject locals "moveTo" [(dataValue.lookup context scopeObject locals "pixelTarget")])
+    _ = (dataValue.invoke context scopeObject locals "stop" [])
+    return dataValue.undefined
+  _ = (dataValue.assign context scopeObject locals "pixelSmoothing" (dataValue.bool false))
+  if dataValue.truthy (dataValue.gt (dataValue.mul (dataValue.lookup context scopeObject locals "rem") (dataValue.lookup context scopeObject locals "v")) (dataValue.num 0.0))
+    dataValue.obj_put locals "effDecel" (dataValue.div (dataValue.lookup context scopeObject locals "deceleration") (dataValue.invoke context scopeObject locals "contentScale" []))
+    dataValue.obj_put locals "maxV" (dataValue.mul (dataValue.lookup context scopeObject locals "maximumVelocity") (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.num 1.25), (dataValue.invoke context scopeObject locals "contentScale" [])]))
+    dataValue.obj_put locals "boosted" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "sqrt" [(dataValue.add (dataValue.mul (dataValue.lookup context scopeObject locals "v") (dataValue.lookup context scopeObject locals "v")) (dataValue.mul (dataValue.mul (dataValue.num 2.0) (dataValue.lookup context scopeObject locals "effDecel")) (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.lookup context scopeObject locals "rem")])))])
+    _ = (dataValue.assign context scopeObject locals "v" (dataValue.mul (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "sign" [(dataValue.lookup context scopeObject locals "v")]) (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.lookup context scopeObject locals "maxV"), (dataValue.lookup context scopeObject locals "boosted")])))
+  _ = (dataValue.assign context scopeObject locals "velocity" (dataValue.lookup context scopeObject locals "v"))
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "momentumAnimation") "start" [])
+  dataValue.undefined
 
-pub def handle_advance_10 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "frameTime" (ui_js.arg arguments 0)
-  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "view"))
-    _ = (ui_qml.env_call qmlContext scopeObject locals "stop" [])
-    return ui_js.Val.Undef
-  ui_js.obj_put locals "dt" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.num 0.05), (ui_qml.env_get qmlContext scopeObject locals "frameTime")])])
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "wheelAnimating")
-    mut _q_t17 = ui_qml.env_get qmlContext scopeObject locals "wheelElapsed"
-    _q_t17 = ui_qml.env_set qmlContext scopeObject locals "wheelElapsed" (ui_js.add _q_t17 (ui_qml.env_get qmlContext scopeObject locals "dt"))
+pub def advance context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "frameTime" (dataValue.arg arguments 0)
+  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "view"))
+    _ = (dataValue.invoke context scopeObject locals "stop" [])
+    return dataValue.undefined
+  dataValue.obj_put locals "dt" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.num 0.05), (dataValue.lookup context scopeObject locals "frameTime")])])
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "wheelAnimating")
+    mut _q_t17 = dataValue.lookup context scopeObject locals "wheelElapsed"
+    _q_t17 = dataValue.assign context scopeObject locals "wheelElapsed" (dataValue.add _q_t17 (dataValue.lookup context scopeObject locals "dt"))
     _ = _q_t17
-    ui_js.obj_put locals "progress" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.num 1.0), (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "wheelElapsed") (ui_qml.env_get qmlContext scopeObject locals "wheelDuration"))])
-    ui_js.obj_put locals "point" (ui_qml.env_call qmlContext scopeObject locals "wheelCurve" [(ui_qml.env_get qmlContext scopeObject locals "progress")])
-    _ = (ui_qml.env_call qmlContext scopeObject locals "moveTo" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "point") "position")])
-    mut _q_t18 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "progress") (ui_js.num 1.0))
-      _q_t18 = (ui_js.num 0.0)
+    dataValue.obj_put locals "progress" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.num 1.0), (dataValue.div (dataValue.lookup context scopeObject locals "wheelElapsed") (dataValue.lookup context scopeObject locals "wheelDuration"))])
+    dataValue.obj_put locals "point" (dataValue.invoke context scopeObject locals "wheelCurve" [(dataValue.lookup context scopeObject locals "progress")])
+    _ = (dataValue.invoke context scopeObject locals "moveTo" [(dataValue.get (dataValue.lookup context scopeObject locals "point") "position")])
+    mut _q_t18 = dataValue.undefined
+    if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "progress") (dataValue.num 1.0))
+      _q_t18 = (dataValue.num 0.0)
     else
-      _q_t18 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "point") "velocity")
-    _ = (ui_qml.env_set qmlContext scopeObject locals "velocity" _q_t18)
-    mut _q_t20 = (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "progress") (ui_js.num 1.0))
-    if not (ui_js.truthy _q_t20)
-      mut _q_t21 = (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "velocity") (ui_js.num 0.0))
-      if ui_js.truthy _q_t21
-        _q_t21 = (ui_js.le (ui_qml.env_call qmlContext scopeObject locals "currentContent" []) (ui_qml.env_call qmlContext scopeObject locals "minimumContent" []))
+      _q_t18 = (dataValue.get (dataValue.lookup context scopeObject locals "point") "velocity")
+    _ = (dataValue.assign context scopeObject locals "velocity" _q_t18)
+    mut _q_t20 = (dataValue.seq (dataValue.lookup context scopeObject locals "progress") (dataValue.num 1.0))
+    if not (dataValue.truthy _q_t20)
+      mut _q_t21 = (dataValue.lt (dataValue.lookup context scopeObject locals "velocity") (dataValue.num 0.0))
+      if dataValue.truthy _q_t21
+        _q_t21 = (dataValue.le (dataValue.invoke context scopeObject locals "currentContent" []) (dataValue.invoke context scopeObject locals "minimumContent" []))
       _q_t20 = _q_t21
     mut _q_t19 = _q_t20
-    if not (ui_js.truthy _q_t19)
-      mut _q_t22 = (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "velocity") (ui_js.num 0.0))
-      if ui_js.truthy _q_t22
-        _q_t22 = (ui_js.ge (ui_qml.env_call qmlContext scopeObject locals "currentContent" []) (ui_qml.env_call qmlContext scopeObject locals "maximumContent" []))
+    if not (dataValue.truthy _q_t19)
+      mut _q_t22 = (dataValue.gt (dataValue.lookup context scopeObject locals "velocity") (dataValue.num 0.0))
+      if dataValue.truthy _q_t22
+        _q_t22 = (dataValue.ge (dataValue.invoke context scopeObject locals "currentContent" []) (dataValue.invoke context scopeObject locals "maximumContent" []))
       _q_t19 = _q_t22
-    if ui_js.truthy _q_t19
-      _ = (ui_qml.env_call qmlContext scopeObject locals "stop" [])
-    return ui_js.Val.Undef
-  if ui_js.truthy (ui_js.le (ui_qml.env_get qmlContext scopeObject locals "dt") (ui_js.num 0.0))
-    return ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "pixelSmoothing")
-    ui_js.obj_put locals "current" (ui_qml.env_call qmlContext scopeObject locals "currentContent" [])
-    ui_js.obj_put locals "target" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_qml.env_call qmlContext scopeObject locals "minimumContent" []), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_qml.env_call qmlContext scopeObject locals "maximumContent" []), (ui_qml.env_get qmlContext scopeObject locals "pixelTarget")])])
-    _ = (ui_qml.env_set qmlContext scopeObject locals "pixelTarget" (ui_qml.env_get qmlContext scopeObject locals "target"))
-    ui_js.obj_put locals "rem" (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "target") (ui_qml.env_get qmlContext scopeObject locals "current"))
-    if ui_js.truthy (ui_js.lt (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "abs" [(ui_qml.env_get qmlContext scopeObject locals "rem")]) (ui_js.num 0.15))
-      _ = (ui_qml.env_call qmlContext scopeObject locals "moveTo" [(ui_qml.env_get qmlContext scopeObject locals "target")])
-      if ui_js.truthy (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pixelGestureEndTimer") "running"))
-        _ = (ui_qml.env_set qmlContext scopeObject locals "pixelSmoothing" (ui_js.bool false))
-        _ = (ui_qml.env_call qmlContext scopeObject locals "stop" [])
-      return ui_js.Val.Undef
-    ui_js.obj_put locals "alpha" (ui_js.sub (ui_js.num 1.0) (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "exp" [(ui_js.div (ui_js.neg (ui_qml.env_get qmlContext scopeObject locals "dt")) (ui_js.num 0.010))]))
-    _ = (ui_qml.env_call qmlContext scopeObject locals "moveTo" [(ui_js.add (ui_qml.env_get qmlContext scopeObject locals "current") (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "rem") (ui_qml.env_get qmlContext scopeObject locals "alpha")))])
-    return ui_js.Val.Undef
-  ui_js.obj_put locals "minimum" (ui_qml.env_call qmlContext scopeObject locals "minimumContent" [])
-  ui_js.obj_put locals "maximum" (ui_qml.env_call qmlContext scopeObject locals "maximumContent" [])
-  ui_js.obj_put locals "next" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_qml.env_get qmlContext scopeObject locals "minimum"), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_qml.env_get qmlContext scopeObject locals "maximum"), (ui_js.add (ui_qml.env_call qmlContext scopeObject locals "currentContent" []) (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "velocity") (ui_qml.env_get qmlContext scopeObject locals "dt")))])])
-  mut _q_t23 = (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "next") (ui_qml.env_call qmlContext scopeObject locals "currentContent" []))
-  if ui_js.truthy _q_t23
-    mut _q_t25 = (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "velocity") (ui_js.num 0.0))
-    if ui_js.truthy _q_t25
-      _q_t25 = (ui_js.le (ui_qml.env_get qmlContext scopeObject locals "next") (ui_qml.env_get qmlContext scopeObject locals "minimum"))
+    if dataValue.truthy _q_t19
+      _ = (dataValue.invoke context scopeObject locals "stop" [])
+    return dataValue.undefined
+  if dataValue.truthy (dataValue.le (dataValue.lookup context scopeObject locals "dt") (dataValue.num 0.0))
+    return dataValue.undefined
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "pixelSmoothing")
+    dataValue.obj_put locals "current" (dataValue.invoke context scopeObject locals "currentContent" [])
+    dataValue.obj_put locals "target" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.invoke context scopeObject locals "minimumContent" []), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.invoke context scopeObject locals "maximumContent" []), (dataValue.lookup context scopeObject locals "pixelTarget")])])
+    _ = (dataValue.assign context scopeObject locals "pixelTarget" (dataValue.lookup context scopeObject locals "target"))
+    dataValue.obj_put locals "rem" (dataValue.sub (dataValue.lookup context scopeObject locals "target") (dataValue.lookup context scopeObject locals "current"))
+    if dataValue.truthy (dataValue.lt (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.lookup context scopeObject locals "rem")]) (dataValue.num 0.15))
+      _ = (dataValue.invoke context scopeObject locals "moveTo" [(dataValue.lookup context scopeObject locals "target")])
+      if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "pixelGestureEndTimer") "running"))
+        _ = (dataValue.assign context scopeObject locals "pixelSmoothing" (dataValue.bool false))
+        _ = (dataValue.invoke context scopeObject locals "stop" [])
+      return dataValue.undefined
+    dataValue.obj_put locals "alpha" (dataValue.sub (dataValue.num 1.0) (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "exp" [(dataValue.div (dataValue.neg (dataValue.lookup context scopeObject locals "dt")) (dataValue.num 0.010))]))
+    _ = (dataValue.invoke context scopeObject locals "moveTo" [(dataValue.add (dataValue.lookup context scopeObject locals "current") (dataValue.mul (dataValue.lookup context scopeObject locals "rem") (dataValue.lookup context scopeObject locals "alpha")))])
+    return dataValue.undefined
+  dataValue.obj_put locals "minimum" (dataValue.invoke context scopeObject locals "minimumContent" [])
+  dataValue.obj_put locals "maximum" (dataValue.invoke context scopeObject locals "maximumContent" [])
+  dataValue.obj_put locals "next" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.lookup context scopeObject locals "minimum"), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.lookup context scopeObject locals "maximum"), (dataValue.add (dataValue.invoke context scopeObject locals "currentContent" []) (dataValue.mul (dataValue.lookup context scopeObject locals "velocity") (dataValue.lookup context scopeObject locals "dt")))])])
+  mut _q_t23 = (dataValue.seq (dataValue.lookup context scopeObject locals "next") (dataValue.invoke context scopeObject locals "currentContent" []))
+  if dataValue.truthy _q_t23
+    mut _q_t25 = (dataValue.lt (dataValue.lookup context scopeObject locals "velocity") (dataValue.num 0.0))
+    if dataValue.truthy _q_t25
+      _q_t25 = (dataValue.le (dataValue.lookup context scopeObject locals "next") (dataValue.lookup context scopeObject locals "minimum"))
     mut _q_t24 = _q_t25
-    if not (ui_js.truthy _q_t24)
-      mut _q_t26 = (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "velocity") (ui_js.num 0.0))
-      if ui_js.truthy _q_t26
-        _q_t26 = (ui_js.ge (ui_qml.env_get qmlContext scopeObject locals "next") (ui_qml.env_get qmlContext scopeObject locals "maximum"))
+    if not (dataValue.truthy _q_t24)
+      mut _q_t26 = (dataValue.gt (dataValue.lookup context scopeObject locals "velocity") (dataValue.num 0.0))
+      if dataValue.truthy _q_t26
+        _q_t26 = (dataValue.ge (dataValue.lookup context scopeObject locals "next") (dataValue.lookup context scopeObject locals "maximum"))
       _q_t24 = _q_t26
     _q_t23 = _q_t24
-  ui_js.obj_put locals "hitBoundary" _q_t23
-  _ = (ui_qml.env_call qmlContext scopeObject locals "moveTo" [(ui_qml.env_get qmlContext scopeObject locals "next")])
-  ui_js.obj_put locals "effDecel" (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "deceleration") (ui_qml.env_call qmlContext scopeObject locals "contentScale" []))
-  ui_js.obj_put locals "nextSpeed" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "abs" [(ui_qml.env_get qmlContext scopeObject locals "velocity")]) (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "effDecel") (ui_qml.env_get qmlContext scopeObject locals "dt")))])
-  _ = (ui_qml.env_set qmlContext scopeObject locals "velocity" (ui_js.mul (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "sign" [(ui_qml.env_get qmlContext scopeObject locals "velocity")]) (ui_qml.env_get qmlContext scopeObject locals "nextSpeed")))
-  mut _q_t27 = (ui_qml.env_get qmlContext scopeObject locals "hitBoundary")
-  if not (ui_js.truthy _q_t27)
-    _q_t27 = (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "nextSpeed") (ui_js.num 1.0))
-  if ui_js.truthy _q_t27
-    _ = (ui_qml.env_call qmlContext scopeObject locals "stop" [])
-  ui_js.Val.Undef
+  dataValue.obj_put locals "hitBoundary" _q_t23
+  _ = (dataValue.invoke context scopeObject locals "moveTo" [(dataValue.lookup context scopeObject locals "next")])
+  dataValue.obj_put locals "effDecel" (dataValue.div (dataValue.lookup context scopeObject locals "deceleration") (dataValue.invoke context scopeObject locals "contentScale" []))
+  dataValue.obj_put locals "nextSpeed" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.sub (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.lookup context scopeObject locals "velocity")]) (dataValue.mul (dataValue.lookup context scopeObject locals "effDecel") (dataValue.lookup context scopeObject locals "dt")))])
+  _ = (dataValue.assign context scopeObject locals "velocity" (dataValue.mul (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "sign" [(dataValue.lookup context scopeObject locals "velocity")]) (dataValue.lookup context scopeObject locals "nextSpeed")))
+  mut _q_t27 = (dataValue.lookup context scopeObject locals "hitBoundary")
+  if not (dataValue.truthy _q_t27)
+    _q_t27 = (dataValue.lt (dataValue.lookup context scopeObject locals "nextSpeed") (dataValue.num 1.0))
+  if dataValue.truthy _q_t27
+    _ = (dataValue.invoke context scopeObject locals "stop" [])
+  dataValue.undefined
 
-pub def handle_isTouchpadEvent_11 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "event" (ui_js.arg arguments 0)
-  mut _q_t28 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "device")
-  if ui_js.truthy _q_t28
-    _q_t28 = (ui_js.seq (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "device") "type") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "PointerDevice") "TouchPad"))
-  return (ui_js.lnot (ui_js.lnot _q_t28))
-  ui_js.Val.Undef
+pub def isTouchpadEvent context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "event" (dataValue.arg arguments 0)
+  mut _q_t28 = (dataValue.get (dataValue.lookup context scopeObject locals "event") "device")
+  if dataValue.truthy _q_t28
+    _q_t28 = (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "event") "device") "type") (dataValue.get (dataValue.lookup context scopeObject locals "PointerDevice") "TouchPad"))
+  return (dataValue.lnot (dataValue.lnot _q_t28))
+  dataValue.undefined
 
-pub def handle_isEndGesture_12 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "event" (ui_js.arg arguments 0)
-  mut _q_t29 = (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "isEndEvent") (ui_js.bool true))
-  if not (ui_js.truthy _q_t29)
-    _q_t29 = (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "phase") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "ScrollEnd"))
+pub def isEndGesture context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "event" (dataValue.arg arguments 0)
+  mut _q_t29 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "event") "isEndEvent") (dataValue.bool true))
+  if not (dataValue.truthy _q_t29)
+    _q_t29 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "event") "phase") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "ScrollEnd"))
   return _q_t29
-  ui_js.Val.Undef
+  dataValue.undefined
 
-pub def handle_needsPixelMomentum_13 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "event" (ui_js.arg arguments 0)
-  mut _q_t30 = (ui_qml.env_call qmlContext scopeObject locals "isTouchpadEvent" [(ui_qml.env_get qmlContext scopeObject locals "event")])
-  if ui_js.truthy _q_t30
-    _q_t30 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "phase") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "ScrollMomentum"))
+pub def needsPixelMomentum context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "event" (dataValue.arg arguments 0)
+  mut _q_t30 = (dataValue.invoke context scopeObject locals "isTouchpadEvent" [(dataValue.lookup context scopeObject locals "event")])
+  if dataValue.truthy _q_t30
+    _q_t30 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "event") "phase") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "ScrollMomentum"))
   return _q_t30
-  ui_js.Val.Undef
+  dataValue.undefined
 
-pub def handle_handleVerticalWheel_14 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "event" (ui_js.arg arguments 0)
-  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "view"))
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "event") "accepted" (ui_js.bool false))
-    return ui_js.Val.Undef
-  ui_js.obj_put locals "isEnd" (ui_qml.env_call qmlContext scopeObject locals "isEndGesture" [(ui_qml.env_get qmlContext scopeObject locals "event")])
-  ui_js.obj_put locals "isTouchpad" (ui_qml.env_call qmlContext scopeObject locals "isTouchpadEvent" [(ui_qml.env_get qmlContext scopeObject locals "event")])
-  mut _q_t31 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.sne (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "pixelDelta") "y") (ui_js.num 0.0))
-    _q_t31 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "pixelDelta") "y")
+pub def handleVerticalWheel context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "event" (dataValue.arg arguments 0)
+  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "view"))
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "event") "accepted" (dataValue.bool false))
+    return dataValue.undefined
+  dataValue.obj_put locals "isEnd" (dataValue.invoke context scopeObject locals "isEndGesture" [(dataValue.lookup context scopeObject locals "event")])
+  dataValue.obj_put locals "isTouchpad" (dataValue.invoke context scopeObject locals "isTouchpadEvent" [(dataValue.lookup context scopeObject locals "event")])
+  mut _q_t31 = dataValue.undefined
+  if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "event") "pixelDelta") "y") (dataValue.num 0.0))
+    _q_t31 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "event") "pixelDelta") "y")
   else
-    mut _q_t32 = (ui_qml.env_get qmlContext scopeObject locals "isTouchpad")
-    if ui_js.truthy _q_t32
-      _q_t32 = (ui_js.sne (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "angleDelta") "y") (ui_js.num 0.0))
-    mut _q_t33 = ui_js.Val.Undef
-    if ui_js.truthy _q_t32
-      _q_t33 = (ui_js.div (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "angleDelta") "y") (ui_js.num 8.0))
+    mut _q_t32 = (dataValue.lookup context scopeObject locals "isTouchpad")
+    if dataValue.truthy _q_t32
+      _q_t32 = (dataValue.sne (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "event") "angleDelta") "y") (dataValue.num 0.0))
+    mut _q_t33 = dataValue.undefined
+    if dataValue.truthy _q_t32
+      _q_t33 = (dataValue.div (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "event") "angleDelta") "y") (dataValue.num 8.0))
     else
-      _q_t33 = (ui_js.num 0.0)
+      _q_t33 = (dataValue.num 0.0)
     _q_t31 = _q_t33
-  ui_js.obj_put locals "pixY" _q_t31
-  if ui_js.truthy (ui_js.band (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "modifiers") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "ShiftModifier"))
-    if ui_js.truthy (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "pixY") (ui_js.num 0.0))
-      _ = (ui_qml.env_call qmlContext scopeObject locals "applyPixelDelta" [(ui_qml.env_get qmlContext scopeObject locals "pixY"), (ui_js.bool true), (ui_qml.env_call qmlContext scopeObject locals "needsPixelMomentum" [(ui_qml.env_get qmlContext scopeObject locals "event")])])
-      if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "isEnd")
-        _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "pixelGestureEndTimer") "stop" [])
-        _ = (ui_qml.env_call qmlContext scopeObject locals "finishPixelGesture" [])
-      _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "event") "accepted" (ui_js.bool true))
-      return ui_js.Val.Undef
-    mut _q_t34 = (ui_qml.env_get qmlContext scopeObject locals "isEnd")
-    if ui_js.truthy _q_t34
-      _q_t34 = (ui_js.seq (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "angleDelta") "y") (ui_js.num 0.0))
-    if ui_js.truthy _q_t34
-      mut _q_t35 = (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "pixelVelocity") (ui_js.num 0.0))
-      if not (ui_js.truthy _q_t35)
-        _q_t35 = (ui_qml.env_get qmlContext scopeObject locals "pixelSmoothing")
-      if ui_js.truthy _q_t35
-        _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "pixelGestureEndTimer") "stop" [])
-        _ = (ui_qml.env_call qmlContext scopeObject locals "finishPixelGesture" [])
-      _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "event") "accepted" (ui_js.bool true))
-      return ui_js.Val.Undef
-    ui_js.obj_put locals "sidesteps" (ui_js.div (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "angleDelta") "y") (ui_js.num 120.0))
-    mut _q_t36 = (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "sidesteps") (ui_js.num 0.0))
-    if ui_js.truthy _q_t36
-      _q_t36 = (ui_qml.env_call qmlContext scopeObject locals "start" [(ui_qml.env_get qmlContext scopeObject locals "sidesteps"), (ui_js.bool true)])
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "event") "accepted" _q_t36)
-    return ui_js.Val.Undef
-  if ui_js.truthy (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "pixY") (ui_js.num 0.0))
-    _ = (ui_qml.env_call qmlContext scopeObject locals "applyPixelDelta" [(ui_qml.env_get qmlContext scopeObject locals "pixY"), (ui_js.bool false), (ui_qml.env_call qmlContext scopeObject locals "needsPixelMomentum" [(ui_qml.env_get qmlContext scopeObject locals "event")])])
-    if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "isEnd")
-      _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "pixelGestureEndTimer") "stop" [])
-      _ = (ui_qml.env_call qmlContext scopeObject locals "finishPixelGesture" [])
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "event") "accepted" (ui_js.bool true))
-    return ui_js.Val.Undef
-  mut _q_t37 = (ui_qml.env_get qmlContext scopeObject locals "isEnd")
-  if ui_js.truthy _q_t37
-    _q_t37 = (ui_js.seq (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "angleDelta") "y") (ui_js.num 0.0))
-  if ui_js.truthy _q_t37
-    mut _q_t38 = (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "pixelVelocity") (ui_js.num 0.0))
-    if not (ui_js.truthy _q_t38)
-      _q_t38 = (ui_qml.env_get qmlContext scopeObject locals "pixelSmoothing")
-    if ui_js.truthy _q_t38
-      _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "pixelGestureEndTimer") "stop" [])
-      _ = (ui_qml.env_call qmlContext scopeObject locals "finishPixelGesture" [])
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "event") "accepted" (ui_js.bool true))
-    return ui_js.Val.Undef
-  ui_js.obj_put locals "steps" (ui_js.div (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "angleDelta") "y") (ui_js.num 120.0))
-  if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "steps") (ui_js.num 0.0))
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "event") "accepted" (ui_js.bool false))
-    return ui_js.Val.Undef
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "event") "accepted" (ui_qml.env_call qmlContext scopeObject locals "start" [(ui_qml.env_get qmlContext scopeObject locals "steps")]))
-  ui_js.Val.Undef
+  dataValue.obj_put locals "pixY" _q_t31
+  if dataValue.truthy (dataValue.band (dataValue.get (dataValue.lookup context scopeObject locals "event") "modifiers") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "ShiftModifier"))
+    if dataValue.truthy (dataValue.sne (dataValue.lookup context scopeObject locals "pixY") (dataValue.num 0.0))
+      _ = (dataValue.invoke context scopeObject locals "applyPixelDelta" [(dataValue.lookup context scopeObject locals "pixY"), (dataValue.bool true), (dataValue.invoke context scopeObject locals "needsPixelMomentum" [(dataValue.lookup context scopeObject locals "event")])])
+      if dataValue.truthy (dataValue.lookup context scopeObject locals "isEnd")
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "pixelGestureEndTimer") "stop" [])
+        _ = (dataValue.invoke context scopeObject locals "finishPixelGesture" [])
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "event") "accepted" (dataValue.bool true))
+      return dataValue.undefined
+    mut _q_t34 = (dataValue.lookup context scopeObject locals "isEnd")
+    if dataValue.truthy _q_t34
+      _q_t34 = (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "event") "angleDelta") "y") (dataValue.num 0.0))
+    if dataValue.truthy _q_t34
+      mut _q_t35 = (dataValue.sne (dataValue.lookup context scopeObject locals "pixelVelocity") (dataValue.num 0.0))
+      if not (dataValue.truthy _q_t35)
+        _q_t35 = (dataValue.lookup context scopeObject locals "pixelSmoothing")
+      if dataValue.truthy _q_t35
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "pixelGestureEndTimer") "stop" [])
+        _ = (dataValue.invoke context scopeObject locals "finishPixelGesture" [])
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "event") "accepted" (dataValue.bool true))
+      return dataValue.undefined
+    dataValue.obj_put locals "sidesteps" (dataValue.div (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "event") "angleDelta") "y") (dataValue.num 120.0))
+    mut _q_t36 = (dataValue.sne (dataValue.lookup context scopeObject locals "sidesteps") (dataValue.num 0.0))
+    if dataValue.truthy _q_t36
+      _q_t36 = (dataValue.invoke context scopeObject locals "start" [(dataValue.lookup context scopeObject locals "sidesteps"), (dataValue.bool true)])
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "event") "accepted" _q_t36)
+    return dataValue.undefined
+  if dataValue.truthy (dataValue.sne (dataValue.lookup context scopeObject locals "pixY") (dataValue.num 0.0))
+    _ = (dataValue.invoke context scopeObject locals "applyPixelDelta" [(dataValue.lookup context scopeObject locals "pixY"), (dataValue.bool false), (dataValue.invoke context scopeObject locals "needsPixelMomentum" [(dataValue.lookup context scopeObject locals "event")])])
+    if dataValue.truthy (dataValue.lookup context scopeObject locals "isEnd")
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "pixelGestureEndTimer") "stop" [])
+      _ = (dataValue.invoke context scopeObject locals "finishPixelGesture" [])
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "event") "accepted" (dataValue.bool true))
+    return dataValue.undefined
+  mut _q_t37 = (dataValue.lookup context scopeObject locals "isEnd")
+  if dataValue.truthy _q_t37
+    _q_t37 = (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "event") "angleDelta") "y") (dataValue.num 0.0))
+  if dataValue.truthy _q_t37
+    mut _q_t38 = (dataValue.sne (dataValue.lookup context scopeObject locals "pixelVelocity") (dataValue.num 0.0))
+    if not (dataValue.truthy _q_t38)
+      _q_t38 = (dataValue.lookup context scopeObject locals "pixelSmoothing")
+    if dataValue.truthy _q_t38
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "pixelGestureEndTimer") "stop" [])
+      _ = (dataValue.invoke context scopeObject locals "finishPixelGesture" [])
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "event") "accepted" (dataValue.bool true))
+    return dataValue.undefined
+  dataValue.obj_put locals "steps" (dataValue.div (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "event") "angleDelta") "y") (dataValue.num 120.0))
+  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "steps") (dataValue.num 0.0))
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "event") "accepted" (dataValue.bool false))
+    return dataValue.undefined
+  _ = (dataValue.set (dataValue.lookup context scopeObject locals "event") "accepted" (dataValue.invoke context scopeObject locals "start" [(dataValue.lookup context scopeObject locals "steps")]))
+  dataValue.undefined
 
-pub def handle_handleHorizontalWheel_15 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "event" (ui_js.arg arguments 0)
-  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "view"))
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "event") "accepted" (ui_js.bool false))
-    return ui_js.Val.Undef
-  ui_js.obj_put locals "isEnd" (ui_qml.env_call qmlContext scopeObject locals "isEndGesture" [(ui_qml.env_get qmlContext scopeObject locals "event")])
-  ui_js.obj_put locals "isTouchpad" (ui_qml.env_call qmlContext scopeObject locals "isTouchpadEvent" [(ui_qml.env_get qmlContext scopeObject locals "event")])
-  mut _q_t39 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.sne (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "pixelDelta") "x") (ui_js.num 0.0))
-    _q_t39 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "pixelDelta") "x")
+pub def handleHorizontalWheel context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "event" (dataValue.arg arguments 0)
+  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "view"))
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "event") "accepted" (dataValue.bool false))
+    return dataValue.undefined
+  dataValue.obj_put locals "isEnd" (dataValue.invoke context scopeObject locals "isEndGesture" [(dataValue.lookup context scopeObject locals "event")])
+  dataValue.obj_put locals "isTouchpad" (dataValue.invoke context scopeObject locals "isTouchpadEvent" [(dataValue.lookup context scopeObject locals "event")])
+  mut _q_t39 = dataValue.undefined
+  if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "event") "pixelDelta") "x") (dataValue.num 0.0))
+    _q_t39 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "event") "pixelDelta") "x")
   else
-    mut _q_t40 = (ui_qml.env_get qmlContext scopeObject locals "isTouchpad")
-    if ui_js.truthy _q_t40
-      _q_t40 = (ui_js.sne (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "angleDelta") "x") (ui_js.num 0.0))
-    mut _q_t41 = ui_js.Val.Undef
-    if ui_js.truthy _q_t40
-      _q_t41 = (ui_js.div (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "angleDelta") "x") (ui_js.num 8.0))
+    mut _q_t40 = (dataValue.lookup context scopeObject locals "isTouchpad")
+    if dataValue.truthy _q_t40
+      _q_t40 = (dataValue.sne (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "event") "angleDelta") "x") (dataValue.num 0.0))
+    mut _q_t41 = dataValue.undefined
+    if dataValue.truthy _q_t40
+      _q_t41 = (dataValue.div (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "event") "angleDelta") "x") (dataValue.num 8.0))
     else
-      _q_t41 = (ui_js.num 0.0)
+      _q_t41 = (dataValue.num 0.0)
     _q_t39 = _q_t41
-  ui_js.obj_put locals "pixX" _q_t39
-  if ui_js.truthy (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "pixX") (ui_js.num 0.0))
-    _ = (ui_qml.env_call qmlContext scopeObject locals "applyPixelDelta" [(ui_qml.env_get qmlContext scopeObject locals "pixX"), (ui_js.bool true), (ui_qml.env_call qmlContext scopeObject locals "needsPixelMomentum" [(ui_qml.env_get qmlContext scopeObject locals "event")])])
-    if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "isEnd")
-      _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "pixelGestureEndTimer") "stop" [])
-      _ = (ui_qml.env_call qmlContext scopeObject locals "finishPixelGesture" [])
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "event") "accepted" (ui_js.bool true))
-    return ui_js.Val.Undef
-  mut _q_t42 = (ui_qml.env_get qmlContext scopeObject locals "isEnd")
-  if ui_js.truthy _q_t42
-    _q_t42 = (ui_js.seq (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "angleDelta") "x") (ui_js.num 0.0))
-  if ui_js.truthy _q_t42
-    mut _q_t43 = (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "pixelVelocity") (ui_js.num 0.0))
-    if not (ui_js.truthy _q_t43)
-      _q_t43 = (ui_qml.env_get qmlContext scopeObject locals "pixelSmoothing")
-    if ui_js.truthy _q_t43
-      _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "pixelGestureEndTimer") "stop" [])
-      _ = (ui_qml.env_call qmlContext scopeObject locals "finishPixelGesture" [])
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "event") "accepted" (ui_js.bool true))
-    return ui_js.Val.Undef
-  ui_js.obj_put locals "steps" (ui_js.div (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "event") "angleDelta") "x") (ui_js.num 120.0))
-  if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "steps") (ui_js.num 0.0))
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "event") "accepted" (ui_js.bool false))
-    return ui_js.Val.Undef
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "event") "accepted" (ui_qml.env_call qmlContext scopeObject locals "start" [(ui_qml.env_get qmlContext scopeObject locals "steps")]))
-  ui_js.Val.Undef
-
-pub def bind_horizontal_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "orientation") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "Horizontal"))
-
-pub def bind_drivingHorizontally_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "horizontal")
-
-pub def bind_activeScrolling_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t46 = (ui_qml.env_get qmlContext scopeObject locals "wheelAnimating")
-  if not (ui_js.truthy _q_t46)
-    _q_t46 = (ui_qml.env_get qmlContext scopeObject locals "pixelSmoothing")
-  mut _q_t45 = _q_t46
-  if not (ui_js.truthy _q_t45)
-    _q_t45 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "momentumAnimation") "running")
-  mut _q_t44 = _q_t45
-  if not (ui_js.truthy _q_t44)
-    _q_t44 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pixelGestureEndTimer") "running")
-  _q_t44
-
-pub def handle_triggered_19 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "kineticWheel") "advance" [(ui_qml.env_get qmlContext scopeObject locals "frameTime")])
-  ui_js.Val.Undef
-
-pub def handle_triggered_20 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "kineticWheel") "finishPixelGesture" [])
-  ui_js.Val.Undef
-
-pub def bind_acceptedDevices_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.bor (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "PointerDevice") "Mouse") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "PointerDevice") "TouchPad"))
-
-pub def handle_wheel_22 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "event" (ui_js.arg arguments 0)
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "horizontal")
-    _ = (ui_qml.env_call qmlContext scopeObject locals "handleHorizontalWheel" [(ui_qml.env_get qmlContext scopeObject locals "event")])
-  else
-    _ = (ui_qml.env_call qmlContext scopeObject locals "handleVerticalWheel" [(ui_qml.env_get qmlContext scopeObject locals "event")])
-  ui_js.Val.Undef
+  dataValue.obj_put locals "pixX" _q_t39
+  if dataValue.truthy (dataValue.sne (dataValue.lookup context scopeObject locals "pixX") (dataValue.num 0.0))
+    _ = (dataValue.invoke context scopeObject locals "applyPixelDelta" [(dataValue.lookup context scopeObject locals "pixX"), (dataValue.bool true), (dataValue.invoke context scopeObject locals "needsPixelMomentum" [(dataValue.lookup context scopeObject locals "event")])])
+    if dataValue.truthy (dataValue.lookup context scopeObject locals "isEnd")
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "pixelGestureEndTimer") "stop" [])
+      _ = (dataValue.invoke context scopeObject locals "finishPixelGesture" [])
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "event") "accepted" (dataValue.bool true))
+    return dataValue.undefined
+  mut _q_t42 = (dataValue.lookup context scopeObject locals "isEnd")
+  if dataValue.truthy _q_t42
+    _q_t42 = (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "event") "angleDelta") "x") (dataValue.num 0.0))
+  if dataValue.truthy _q_t42
+    mut _q_t43 = (dataValue.sne (dataValue.lookup context scopeObject locals "pixelVelocity") (dataValue.num 0.0))
+    if not (dataValue.truthy _q_t43)
+      _q_t43 = (dataValue.lookup context scopeObject locals "pixelSmoothing")
+    if dataValue.truthy _q_t43
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "pixelGestureEndTimer") "stop" [])
+      _ = (dataValue.invoke context scopeObject locals "finishPixelGesture" [])
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "event") "accepted" (dataValue.bool true))
+    return dataValue.undefined
+  dataValue.obj_put locals "steps" (dataValue.div (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "event") "angleDelta") "x") (dataValue.num 120.0))
+  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "steps") (dataValue.num 0.0))
+    _ = (dataValue.set (dataValue.lookup context scopeObject locals "event") "accepted" (dataValue.bool false))
+    return dataValue.undefined
+  _ = (dataValue.set (dataValue.lookup context scopeObject locals "event") "accepted" (dataValue.invoke context scopeObject locals "start" [(dataValue.lookup context scopeObject locals "steps")]))
+  dataValue.undefined
 
 pub def build_KineticWheelHandler buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_KineticWheelHandler_0 = ui_core.begin_root "KineticWheelHandler" "WheelHandler" buildRequest
-  ui_core.set_ctx_root qmlContext item_KineticWheelHandler_0
-  ui_core.set_id qmlContext "kineticWheel" item_KineticWheelHandler_0
-  _ = ui_core.declare_required item_KineticWheelHandler_0 "view" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_readonly item_KineticWheelHandler_0 "horizontal" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_KineticWheelHandler_0 "drivingHorizontally" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_KineticWheelHandler_0 "velocity" "real" (ui_js.num 0.0)
-  _ = ui_core.declare item_KineticWheelHandler_0 "maximumVelocity" "real" (ui_js.num 0.0)
-  _ = ui_core.declare item_KineticWheelHandler_0 "wheelStep" "real" (ui_js.num 0.0)
-  _ = ui_core.declare item_KineticWheelHandler_0 "wheelDuration" "real" (ui_js.num 0.0)
-  _ = ui_core.declare item_KineticWheelHandler_0 "wheelAnimating" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_KineticWheelHandler_0 "wheelTarget" "real" (ui_js.num 0.0)
-  _ = ui_core.declare item_KineticWheelHandler_0 "wheelStart" "real" (ui_js.num 0.0)
-  _ = ui_core.declare item_KineticWheelHandler_0 "wheelStartVelocity" "real" (ui_js.num 0.0)
-  _ = ui_core.declare item_KineticWheelHandler_0 "wheelElapsed" "real" (ui_js.num 0.0)
-  _ = ui_core.declare item_KineticWheelHandler_0 "deceleration" "real" (ui_js.num 0.0)
-  _ = ui_core.declare item_KineticWheelHandler_0 "pixelSmoothing" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_KineticWheelHandler_0 "pixelTarget" "real" (ui_js.num 0.0)
-  _ = ui_core.declare item_KineticWheelHandler_0 "lastPixelEventTime" "double" (ui_js.num 0.0)
-  _ = ui_core.declare item_KineticWheelHandler_0 "pixelVelocity" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_KineticWheelHandler_0 "activeScrolling" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_KineticWheelHandler_0 "momentumAnimation" "var" (ui_js.Val.Undef)
-  item_FrameAnimation_1 = ui_core.child "FrameAnimation" qmlContext item_KineticWheelHandler_0
-  _ = ui_core.declare item_KineticWheelHandler_0 "pixelGestureEndTimer" "var" (ui_js.Val.Undef)
-  item_Timer_2 = ui_core.child "Timer" qmlContext item_KineticWheelHandler_0
-  ui_core.declare_method item_KineticWheelHandler_0 "minimumContent" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_minimumContent_0 qmlContext item_KineticWheelHandler_0 invocation.args)
-  ui_core.declare_method item_KineticWheelHandler_0 "maximumContent" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_maximumContent_1 qmlContext item_KineticWheelHandler_0 invocation.args)
-  ui_core.declare_method item_KineticWheelHandler_0 "currentContent" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_currentContent_2 qmlContext item_KineticWheelHandler_0 invocation.args)
-  ui_core.declare_method item_KineticWheelHandler_0 "contentScale" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_contentScale_3 qmlContext item_KineticWheelHandler_0 invocation.args)
-  ui_core.declare_method item_KineticWheelHandler_0 "stop" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_stop_4 qmlContext item_KineticWheelHandler_0 invocation.args)
-  ui_core.declare_method item_KineticWheelHandler_0 "start" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_start_5 qmlContext item_KineticWheelHandler_0 invocation.args)
-  ui_core.declare_method item_KineticWheelHandler_0 "wheelCurve" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_wheelCurve_6 qmlContext item_KineticWheelHandler_0 invocation.args)
-  ui_core.declare_method item_KineticWheelHandler_0 "moveTo" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_moveTo_7 qmlContext item_KineticWheelHandler_0 invocation.args)
-  ui_core.declare_method item_KineticWheelHandler_0 "applyPixelDelta" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_applyPixelDelta_8 qmlContext item_KineticWheelHandler_0 invocation.args)
-  ui_core.declare_method item_KineticWheelHandler_0 "finishPixelGesture" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_finishPixelGesture_9 qmlContext item_KineticWheelHandler_0 invocation.args)
-  ui_core.declare_method item_KineticWheelHandler_0 "advance" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_advance_10 qmlContext item_KineticWheelHandler_0 invocation.args)
-  ui_core.declare_method item_KineticWheelHandler_0 "isTouchpadEvent" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_isTouchpadEvent_11 qmlContext item_KineticWheelHandler_0 invocation.args)
-  ui_core.declare_method item_KineticWheelHandler_0 "isEndGesture" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_isEndGesture_12 qmlContext item_KineticWheelHandler_0 invocation.args)
-  ui_core.declare_method item_KineticWheelHandler_0 "needsPixelMomentum" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_needsPixelMomentum_13 qmlContext item_KineticWheelHandler_0 invocation.args)
-  ui_core.declare_method item_KineticWheelHandler_0 "handleVerticalWheel" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_handleVerticalWheel_14 qmlContext item_KineticWheelHandler_0 invocation.args)
-  ui_core.declare_method item_KineticWheelHandler_0 "handleHorizontalWheel" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_handleHorizontalWheel_15 qmlContext item_KineticWheelHandler_0 invocation.args)
-  ui_core.defer_bindings_begin
-  ui_core.bind item_KineticWheelHandler_0 "horizontal" (fn () -> ui_js.Val = bind_horizontal_16 qmlContext item_KineticWheelHandler_0)
-  ui_core.bind item_KineticWheelHandler_0 "drivingHorizontally" (fn () -> ui_js.Val = bind_drivingHorizontally_17 qmlContext item_KineticWheelHandler_0)
-  ui_core.set_value item_KineticWheelHandler_0 "velocity" (ui_js.num 0.0)
-  ui_core.set_value item_KineticWheelHandler_0 "maximumVelocity" (ui_js.num 9000.0)
-  ui_core.set_value item_KineticWheelHandler_0 "wheelStep" (ui_js.num 120.0)
-  ui_core.set_value item_KineticWheelHandler_0 "wheelDuration" (ui_js.num 0.2)
-  ui_core.set_value item_KineticWheelHandler_0 "wheelAnimating" (ui_js.bool false)
-  ui_core.set_value item_KineticWheelHandler_0 "wheelTarget" (ui_js.num 0.0)
-  ui_core.set_value item_KineticWheelHandler_0 "wheelStart" (ui_js.num 0.0)
-  ui_core.set_value item_KineticWheelHandler_0 "wheelStartVelocity" (ui_js.num 0.0)
-  ui_core.set_value item_KineticWheelHandler_0 "wheelElapsed" (ui_js.num 0.0)
-  ui_core.set_value item_KineticWheelHandler_0 "deceleration" (ui_js.num 2300.0)
-  ui_core.set_value item_KineticWheelHandler_0 "pixelSmoothing" (ui_js.bool false)
-  ui_core.set_value item_KineticWheelHandler_0 "pixelTarget" (ui_js.num 0.0)
-  ui_core.set_value item_KineticWheelHandler_0 "lastPixelEventTime" (ui_js.num 0.0)
-  ui_core.set_value item_KineticWheelHandler_0 "pixelVelocity" (ui_js.num 0.0)
-  ui_core.bind item_KineticWheelHandler_0 "activeScrolling" (fn () -> ui_js.Val = bind_activeScrolling_18 qmlContext item_KineticWheelHandler_0)
-  ui_core.set_value item_KineticWheelHandler_0 "momentumAnimation" (ui_js.ref item_FrameAnimation_1)
-  ui_core.on item_FrameAnimation_1 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_19 qmlContext item_FrameAnimation_1 arguments)
-  ui_core.set_value item_KineticWheelHandler_0 "pixelGestureEndTimer" (ui_js.ref item_Timer_2)
-  ui_core.set_value item_Timer_2 "interval" (ui_js.num 45.0)
-  ui_core.set_value item_Timer_2 "repeat" (ui_js.bool false)
-  ui_core.on item_Timer_2 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_20 qmlContext item_Timer_2 arguments)
-  ui_core.set_value item_KineticWheelHandler_0 "target" (ui_js.Val.Null)
-  ui_core.bind item_KineticWheelHandler_0 "acceptedDevices" (fn () -> ui_js.Val = bind_acceptedDevices_21 qmlContext item_KineticWheelHandler_0)
-  ui_core.on item_KineticWheelHandler_0 "wheel" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_wheel_22 qmlContext item_KineticWheelHandler_0 arguments)
-  ui_core.defer_bindings_end
-  item_KineticWheelHandler_0
+  ui.mount "KineticWheelHandler" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "WheelHandler"
+    ui.id "kineticWheel"
+    ui.required "view" "var" (dataValue.undefined)
+    ui.readonly "horizontal" "bool" (dataValue.bool false)
+    ui.property "drivingHorizontally" "bool" (dataValue.bool false)
+    ui.property "velocity" "real" (dataValue.num 0.0)
+    ui.property "maximumVelocity" "real" (dataValue.num 0.0)
+    ui.property "wheelStep" "real" (dataValue.num 0.0)
+    ui.property "wheelDuration" "real" (dataValue.num 0.0)
+    ui.property "wheelAnimating" "bool" (dataValue.bool false)
+    ui.property "wheelTarget" "real" (dataValue.num 0.0)
+    ui.property "wheelStart" "real" (dataValue.num 0.0)
+    ui.property "wheelStartVelocity" "real" (dataValue.num 0.0)
+    ui.property "wheelElapsed" "real" (dataValue.num 0.0)
+    ui.property "deceleration" "real" (dataValue.num 0.0)
+    ui.property "pixelSmoothing" "bool" (dataValue.bool false)
+    ui.property "pixelTarget" "real" (dataValue.num 0.0)
+    ui.property "lastPixelEventTime" "double" (dataValue.num 0.0)
+    ui.property "pixelVelocity" "real" (dataValue.num 0.0)
+    ui.readonly "activeScrolling" "bool" (dataValue.bool false)
+    ui.property "momentumAnimation" "var" (dataValue.undefined)
+    ui.property "pixelGestureEndTimer" "var" (dataValue.undefined)
+    ui.method "minimumContent" minimumContent
+    ui.method "maximumContent" maximumContent
+    ui.method "currentContent" currentContent
+    ui.method "contentScale" contentScale
+    ui.method "stop" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _ = (dataValue.assign context scopeObject locals "velocity" (dataValue.num 0.0))
+      _ = (dataValue.assign context scopeObject locals "wheelAnimating" (dataValue.bool false))
+      _ = (dataValue.assign context scopeObject locals "pixelSmoothing" (dataValue.bool false))
+      _ = (dataValue.assign context scopeObject locals "pixelTarget" (dataValue.num 0.0))
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "momentumAnimation") "stop" [])
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "pixelGestureEndTimer") "stop" [])
+      _ = (dataValue.assign context scopeObject locals "lastPixelEventTime" (dataValue.num 0.0))
+      _ = (dataValue.assign context scopeObject locals "pixelVelocity" (dataValue.num 0.0))
+      _ = (dataValue.assign context scopeObject locals "drivingHorizontally" (dataValue.lookup context scopeObject locals "horizontal"))
+      dataValue.undefined
+    ui.method "start" start
+    ui.method "wheelCurve" wheelCurve
+    ui.method "moveTo" moveTo
+    ui.method "applyPixelDelta" applyPixelDelta
+    ui.method "finishPixelGesture" finishPixelGesture
+    ui.method "advance" advance
+    ui.method "isTouchpadEvent" isTouchpadEvent
+    ui.method "isEndGesture" isEndGesture
+    ui.method "needsPixelMomentum" needsPixelMomentum
+    ui.method "handleVerticalWheel" handleVerticalWheel
+    ui.method "handleHorizontalWheel" handleHorizontalWheel
+    ui.live "horizontal" fn (s:ui.Scope) -> ui.Value
+      (dataValue.seq (ui.lookup s "orientation") (dataValue.get (ui.lookup s "Qt") "Horizontal"))
+    ui.live "drivingHorizontally" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "horizontal")
+    ui.num "velocity" 0.0
+    ui.num "maximumVelocity" 9000.0
+    ui.num "wheelStep" 120.0
+    ui.num "wheelDuration" 0.2
+    ui.flag "wheelAnimating" false
+    ui.num "wheelTarget" 0.0
+    ui.num "wheelStart" 0.0
+    ui.num "wheelStartVelocity" 0.0
+    ui.num "wheelElapsed" 0.0
+    ui.num "deceleration" 2300.0
+    ui.flag "pixelSmoothing" false
+    ui.num "pixelTarget" 0.0
+    ui.num "lastPixelEventTime" 0.0
+    ui.num "pixelVelocity" 0.0
+    ui.live "activeScrolling" fn (s:ui.Scope) -> ui.Value
+      mut _q_t46 = (ui.lookup s "wheelAnimating")
+      if not (dataValue.truthy _q_t46)
+        _q_t46 = (ui.lookup s "pixelSmoothing")
+      mut _q_t45 = _q_t46
+      if not (dataValue.truthy _q_t45)
+        _q_t45 = (dataValue.get (ui.lookup s "momentumAnimation") "running")
+      mut _q_t44 = _q_t45
+      if not (dataValue.truthy _q_t44)
+        _q_t44 = (dataValue.get (ui.lookup s "pixelGestureEndTimer") "running")
+      _q_t44
+    ui.reference "momentumAnimation" 1
+    ui.reference "pixelGestureEndTimer" 2
+    ui.value "target" (dataValue.nullValue)
+    ui.live "acceptedDevices" fn (s:ui.Scope) -> ui.Value
+      (dataValue.bor (dataValue.get (ui.lookup s "PointerDevice") "Mouse") (dataValue.get (ui.lookup s "PointerDevice") "TouchPad"))
+    ui.on "wheel" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      dataValue.obj_put locals "event" (dataValue.arg arguments 0)
+      if dataValue.truthy (dataValue.lookup context scopeObject locals "horizontal")
+        _ = (dataValue.invoke context scopeObject locals "handleHorizontalWheel" [(dataValue.lookup context scopeObject locals "event")])
+      else
+        _ = (dataValue.invoke context scopeObject locals "handleVerticalWheel" [(dataValue.lookup context scopeObject locals "event")])
+      dataValue.undefined
+    ui.Widget "FrameAnimation"
+      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "kineticWheel") "advance" [(ui.lookup s "frameTime")]))
+    ui.Widget "Timer"
+      ui.num "interval" 45.0
+      ui.flag "repeat" false
+      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "kineticWheel") "finishPixelGesture" []))
 
 pub def register -> ()
   ui_items.init

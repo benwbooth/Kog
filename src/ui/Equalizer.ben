@@ -1,839 +1,479 @@
 ## Generated from ui/Equalizer.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def handle_dbLabel_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "value" (ui_js.arg arguments 0)
-  ui_js.obj_put locals "rounded" (ui_js.div (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "value") (ui_js.num 10.0))]) (ui_js.num 10.0))
-  mut _q_t0 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "rounded") (ui_js.num 0.0))
-    _q_t0 = (ui_js.str "+")
+pub def dbLabel context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "value" (dataValue.arg arguments 0)
+  dataValue.obj_put locals "rounded" (dataValue.div (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.mul (dataValue.lookup context scopeObject locals "value") (dataValue.num 10.0))]) (dataValue.num 10.0))
+  mut _q_t0 = dataValue.undefined
+  if dataValue.truthy (dataValue.gt (dataValue.lookup context scopeObject locals "rounded") (dataValue.num 0.0))
+    _q_t0 = (dataValue.str "+")
   else
-    _q_t0 = (ui_js.str "")
-  mut _q_t1 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.gt (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "abs" [(ui_js.mod (ui_qml.env_get qmlContext scopeObject locals "rounded") (ui_js.num 1.0))]) (ui_js.num 0.01))
-    _q_t1 = (ui_js.num 1.0)
+    _q_t0 = (dataValue.str "")
+  mut _q_t1 = dataValue.undefined
+  if dataValue.truthy (dataValue.gt (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.mod (dataValue.lookup context scopeObject locals "rounded") (dataValue.num 1.0))]) (dataValue.num 0.01))
+    _q_t1 = (dataValue.num 1.0)
   else
-    _q_t1 = (ui_js.num 0.0)
-  return (ui_js.add (ui_js.add _q_t0 (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "rounded") "toFixed" [_q_t1])) (ui_js.str " dB"))
-  ui_js.Val.Undef
+    _q_t1 = (dataValue.num 0.0)
+  return (dataValue.add (dataValue.add _q_t0 (dataValue.call_method (dataValue.lookup context scopeObject locals "rounded") "toFixed" [_q_t1])) (dataValue.str " dB"))
+  dataValue.undefined
 
-pub def handle_bandCenterForGain_1 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "gain" (ui_js.arg arguments 0)
-  ui_js.obj_put locals "firstBand" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "bandsRepeater") "itemAt" [(ui_js.num 0.0)])
-  mut _q_t3 = (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "firstBand"))
-  if not (ui_js.truthy _q_t3)
-    _q_t3 = (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "firstBand") "sliderControl"))
-  if ui_js.truthy _q_t3
-    return (ui_js.add (ui_js.num 52.0) (ui_js.mul (ui_js.div (ui_js.sub (ui_js.num 20.0) (ui_qml.env_get qmlContext scopeObject locals "gain")) (ui_js.num 40.0)) (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 76.0))))
-  ui_js.obj_put locals "slider" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "firstBand") "sliderControl")
-  mut _q_t4 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "handle")
-    _q_t4 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "handle") "height")
+pub def bandCenterForGain context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "gain" (dataValue.arg arguments 0)
+  dataValue.obj_put locals "firstBand" (dataValue.call_method (dataValue.lookup context scopeObject locals "bandsRepeater") "itemAt" [(dataValue.num 0.0)])
+  mut _q_t3 = (dataValue.lnot (dataValue.lookup context scopeObject locals "firstBand"))
+  if not (dataValue.truthy _q_t3)
+    _q_t3 = (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "firstBand") "sliderControl"))
+  if dataValue.truthy _q_t3
+    return (dataValue.add (dataValue.num 52.0) (dataValue.mul (dataValue.div (dataValue.sub (dataValue.num 20.0) (dataValue.lookup context scopeObject locals "gain")) (dataValue.num 40.0)) (dataValue.sub (dataValue.lookup context scopeObject locals "height") (dataValue.num 76.0))))
+  dataValue.obj_put locals "slider" (dataValue.get (dataValue.lookup context scopeObject locals "firstBand") "sliderControl")
+  mut _q_t4 = dataValue.undefined
+  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "slider") "handle")
+    _q_t4 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "slider") "handle") "height")
   else
-    _q_t4 = (ui_js.num 0.0)
-  ui_js.obj_put locals "handleHeight" _q_t4
-  ui_js.obj_put locals "travel" (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "availableHeight") (ui_qml.env_get qmlContext scopeObject locals "handleHeight"))
-  return (ui_js.add (ui_js.add (ui_js.add (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bandsArea") "y") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "y")) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "topPadding")) (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "handleHeight") (ui_js.num 2.0))) (ui_js.mul (ui_js.div (ui_js.sub (ui_js.num 20.0) (ui_qml.env_get qmlContext scopeObject locals "gain")) (ui_js.num 40.0)) (ui_qml.env_get qmlContext scopeObject locals "travel")))
-  ui_js.Val.Undef
+    _q_t4 = (dataValue.num 0.0)
+  dataValue.obj_put locals "handleHeight" _q_t4
+  dataValue.obj_put locals "travel" (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "slider") "availableHeight") (dataValue.lookup context scopeObject locals "handleHeight"))
+  return (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "bandsArea") "y") (dataValue.get (dataValue.lookup context scopeObject locals "slider") "y")) (dataValue.get (dataValue.lookup context scopeObject locals "slider") "topPadding")) (dataValue.div (dataValue.lookup context scopeObject locals "handleHeight") (dataValue.num 2.0))) (dataValue.mul (dataValue.div (dataValue.sub (dataValue.num 20.0) (dataValue.lookup context scopeObject locals "gain")) (dataValue.num 40.0)) (dataValue.lookup context scopeObject locals "travel")))
+  dataValue.undefined
 
-pub def bind_y_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "graph") "bandCenterForGain" [(ui_js.sub (ui_js.num 20.0) (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "index") (ui_js.num 5.0)))]) (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 2.0)))
+pub def buildRectangle_delegate buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view1
 
-pub def bind_width_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "graph") "width") (ui_js.num 51.0))
+def view1 -> ui.Entry
+  ui.Widget "Rectangle"
+    ui.required "index" "int" (dataValue.num 0.0)
+    ui.num "x" 42.0
+    ui.live "y" fn (s:ui.Scope) -> ui.Value
+      (dataValue.sub (dataValue.call_method (ui.lookup s "graph") "bandCenterForGain" [(dataValue.sub (dataValue.num 20.0) (dataValue.mul (ui.lookup s "index") (dataValue.num 5.0)))]) (dataValue.div (ui.lookup s "height") (dataValue.num 2.0)))
+    ui.explicit "width"
+    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.get (ui.lookup s "graph") "width") (dataValue.num 51.0))
+    ui.explicit "height"
+    ui.live "height" fn (s:ui.Scope) -> ui.Value
+      mut _q_t5 = dataValue.undefined
+      if dataValue.truthy (dataValue.seq (ui.lookup s "index") (dataValue.num 4.0))
+        _q_t5 = (dataValue.num 2.0)
+      else
+        _q_t5 = (dataValue.num 1.0)
+      _q_t5
+    ui.live "color" fn (s:ui.Scope) -> ui.Value
+      mut _q_t6 = dataValue.undefined
+      if dataValue.truthy (dataValue.seq (ui.lookup s "index") (dataValue.num 4.0))
+        _q_t6 = (dataValue.get (dataValue.get (ui.lookup s "root") "palette") "mid")
+      else
+        _q_t6 = (dataValue.get (dataValue.get (ui.lookup s "root") "palette") "alternateBase")
+      _q_t6
+    ui.Widget "Label"
+      ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "left") "anchors"
+      ui.value "rightMargin" (dataValue.num 6.0) "anchors"
+      ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
+      ui.live "text" fn (s:ui.Scope) -> ui.Value
+        (dataValue.call_method (ui.lookup s "root") "dbLabel" [(dataValue.sub (dataValue.num 20.0) (dataValue.mul (dataValue.get (ui.lookup s "parent") "index") (dataValue.num 5.0)))])
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
+      ui.value "pixelSize" (dataValue.num 9.0) "font"
 
-pub def bind_height_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t5 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "index") (ui_js.num 4.0))
-    _q_t5 = (ui_js.num 2.0)
+pub def Label_anchors_topMargin context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t8 = dataValue.undefined
+  if dataValue.truthy (dataValue.seq (dataValue.mod (dataValue.get (dataValue.lookup context scopeObject locals "band") "index") (dataValue.num 2.0)) (dataValue.num 0.0))
+    _q_t8 = (dataValue.num 0.0)
   else
-    _q_t5 = (ui_js.num 1.0)
-  _q_t5
-
-pub def bind_color_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t6 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "index") (ui_js.num 4.0))
-    _q_t6 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "mid")
-  else
-    _q_t6 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "alternateBase")
-  _q_t6
-
-pub def bind_anchors_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "left")
-
-pub def bind_anchors_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "verticalCenter")
-
-pub def bind_text_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "dbLabel" [(ui_js.sub (ui_js.num 20.0) (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "index") (ui_js.num 5.0)))])
-
-pub def bind_color_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "placeholderText")
-
-pub def _q_comp_2 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_Rectangle_15 = ui_core.create "Rectangle" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_Rectangle_15
-  _ = ui_core.declare_required item_Rectangle_15 "index" "int" (ui_js.num 0.0)
-  item_Label_16 = ui_core.child "Label" qmlContext item_Rectangle_15
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_Rectangle_15 "x" (ui_js.num 42.0)
-  ui_core.bind item_Rectangle_15 "y" (fn () -> ui_js.Val = bind_y_3 qmlContext item_Rectangle_15)
-  ui_items.mark_explicit_w item_Rectangle_15
-  ui_core.bind item_Rectangle_15 "width" (fn () -> ui_js.Val = bind_width_4 qmlContext item_Rectangle_15)
-  ui_items.mark_explicit_h item_Rectangle_15
-  ui_core.bind item_Rectangle_15 "height" (fn () -> ui_js.Val = bind_height_5 qmlContext item_Rectangle_15)
-  ui_core.bind item_Rectangle_15 "color" (fn () -> ui_js.Val = bind_color_6 qmlContext item_Rectangle_15)
-  ui_core.bind_sub item_Label_16 "anchors" "right" (fn () -> ui_js.Val = bind_anchors_7 qmlContext item_Label_16)
-  ui_core.set_sub item_Label_16 "anchors" "rightMargin" (ui_js.num 6.0)
-  ui_core.bind_sub item_Label_16 "anchors" "verticalCenter" (fn () -> ui_js.Val = bind_anchors_8 qmlContext item_Label_16)
-  ui_core.bind item_Label_16 "text" (fn () -> ui_js.Val = bind_text_9 qmlContext item_Label_16)
-  ui_core.bind item_Label_16 "color" (fn () -> ui_js.Val = bind_color_10 qmlContext item_Label_16)
-  ui_core.set_sub item_Label_16 "font" "pixelSize" (ui_js.num 9.0)
-  ui_core.defer_bindings_end
-  item_Rectangle_15
-
-pub def bind_width_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.div (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bandsArea") "width") (ui_js.num 31.0))
-
-pub def bind_height_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bandsArea") "height")
-
-pub def bind_anchors_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "top")
-
-pub def bind_anchors_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t8 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.mod (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "band") "index") (ui_js.num 2.0)) (ui_js.num 0.0))
-    _q_t8 = (ui_js.num 0.0)
-  else
-    _q_t8 = (ui_js.num 13.0)
+    _q_t8 = (dataValue.num 13.0)
   _q_t8
 
-pub def bind_anchors_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "horizontalCenter")
+pub def bandSlider_valueCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.childScope parentEnv
+  dataValue.obj_put locals "revision" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "equalizer_revision")
+  return (dataValue.add (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "equalizer_band_gain" [(dataValue.get (dataValue.lookup context scopeObject locals "band") "index")]) (dataValue.mul (dataValue.lookup context scopeObject locals "revision") (dataValue.num 0.0)))
+  dataValue.undefined
 
-pub def bind_text_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "bandLabels") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "band") "index"))
-
-pub def bind_color_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "windowText")
-
-pub def bind_anchors_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "top")
-
-pub def bind_anchors_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "bottom")
-
-pub def bind_anchors_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "horizontalCenter")
-
-pub def bind_width_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 14.0), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.num 18.0), (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "band") "width") (ui_js.num 2.0))])])
-
-pub def bind_orientation_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "Vertical")
-
-pub def bind_from_24 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.neg (ui_js.num 20.0))
-
-pub def _q_fn_26 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.obj_put locals "revision" (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "equalizer_revision")
-  return (ui_js.add (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "equalizer_band_gain" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "band") "index")]) (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "revision") (ui_js.num 0.0)))
-  ui_js.Val.Undef
-
-pub def bind_value_25 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (_q_fn_26 qmlContext scopeObject locals [])
-
-pub def bind_x_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bandSlider") "leftPadding") (ui_js.div (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bandSlider") "availableWidth") (ui_js.num 2.0))) (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 2.0)))
-
-pub def bind_y_28 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bandSlider") "topPadding")
-
-pub def bind_height_29 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bandSlider") "availableHeight")
-
-pub def bind_color_30 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "mid")
-
-pub def bind_x_31 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bandSlider") "leftPadding") (ui_js.div (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bandSlider") "availableWidth") (ui_js.num 2.0))) (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 2.0)))
-
-pub def bind_y_32 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bandSlider") "topPadding") (ui_js.mul (ui_js.sub (ui_js.num 1.0) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bandSlider") "position")) (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bandSlider") "availableHeight") (ui_qml.env_get qmlContext scopeObject locals "height"))))
-
-pub def bind_color_33 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t9 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bandSlider") "pressed")
-    _q_t9 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "highlight")
+pub def Rectangle_border_color context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t10 = (dataValue.get (dataValue.lookup context scopeObject locals "bandSlider") "hovered")
+  if not (dataValue.truthy _q_t10)
+    _q_t10 = (dataValue.get (dataValue.lookup context scopeObject locals "bandSlider") "pressed")
+  mut _q_t11 = dataValue.undefined
+  if dataValue.truthy _q_t10
+    _q_t11 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "palette") "highlight")
   else
-    _q_t9 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "button")
-  _q_t9
-
-pub def bind_border_34 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t10 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bandSlider") "hovered")
-  if not (ui_js.truthy _q_t10)
-    _q_t10 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bandSlider") "pressed")
-  mut _q_t11 = ui_js.Val.Undef
-  if ui_js.truthy _q_t10
-    _q_t11 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "highlight")
-  else
-    _q_t11 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "placeholderText")
+    _q_t11 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "palette") "placeholderText")
   _q_t11
 
-pub def bind_visible_35 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t13 = (ui_qml.env_get qmlContext scopeObject locals "hovered")
-  if not (ui_js.truthy _q_t13)
-    _q_t13 = (ui_qml.env_get qmlContext scopeObject locals "pressed")
-  _q_t13
+pub def buildItem_delegate buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view2
 
-pub def bind_text_36 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "dbLabel" [(ui_qml.env_get qmlContext scopeObject locals "value")])
+def view2 -> ui.Entry
+  ui.Widget "Item"
+    ui.id "band"
+    ui.required "index" "int" (dataValue.num 0.0)
+    ui.alias "sliderControl" "bandSlider" ""
+    ui.explicit "width"
+    ui.live "width" fn (s:ui.Scope) -> ui.Value
+      (dataValue.div (dataValue.get (ui.lookup s "bandsArea") "width") (dataValue.num 31.0))
+    ui.explicit "height"
+    ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bandsArea") "height")
+    ui.Widget "Label"
+      ui.live "top" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "top") "anchors"
+      ui.bind "topMargin" Label_anchors_topMargin "anchors"
+      ui.live "horizontalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "horizontalCenter") "anchors"
+      ui.live "text" fn (s:ui.Scope) -> ui.Value
+        (dataValue.get_idx (dataValue.get (ui.lookup s "root") "bandLabels") (dataValue.get (ui.lookup s "band") "index"))
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "windowText")
+      ui.value "pixelSize" (dataValue.num 8.0) "font"
+    ui.Widget "Slider"
+      ui.id "bandSlider"
+      ui.live "top" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "top") "anchors"
+      ui.value "topMargin" (dataValue.num 28.0) "anchors"
+      ui.live "bottom" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "bottom") "anchors"
+      ui.live "horizontalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "horizontalCenter") "anchors"
+      ui.explicit "width"
+      ui.live "width" fn (s:ui.Scope) -> ui.Value
+        (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 14.0), (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.num 18.0), (dataValue.sub (dataValue.get (ui.lookup s "band") "width") (dataValue.num 2.0))])])
+      ui.num "padding" 0.0
+      ui.live "orientation" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "Vertical")
+      ui.live "from" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 20.0))
+      ui.num "to" 20.0
+      ui.num "stepSize" 0.1
+      ui.bind "value" fn (context:i64, scopeObject:i64) -> ui.Value
+        locals = dataValue.rootScope
+        (bandSlider_valueCallback context scopeObject locals [])
+      ui.reference "background" 3
+      ui.reference "handle" 4
+      ui.Attached "ToolTip"
+        ui.live "visible" fn (s:ui.Scope) -> ui.Value
+          mut _q_t13 = (ui.lookup s "hovered")
+          if not (dataValue.truthy _q_t13)
+            _q_t13 = (ui.lookup s "pressed")
+          _q_t13
+      ui.Attached "ToolTip"
+        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "root") "dbLabel" [(ui.lookup s "value")])
+      ui.Attached "Accessible"
+        ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
+          locals = dataValue.rootScope
+          (dataValue.add (dataValue.get_idx (dataValue.get (dataValue.lookup context scopeObject locals "root") "bandLabels") (dataValue.get (dataValue.lookup context scopeObject locals "band") "index")) (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str " Hz equalizer band")]))
+      ui.on "moved" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "update_equalizer_band" [(dataValue.get (dataValue.lookup context scopeObject locals "band") "index"), (dataValue.lookup context scopeObject locals "value")])
+        dataValue.undefined
+      ui.Widget "Rectangle"
+        ui.live "x" fn (s:ui.Scope) -> ui.Value
+          (dataValue.sub (dataValue.add (dataValue.get (ui.lookup s "bandSlider") "leftPadding") (dataValue.div (dataValue.get (ui.lookup s "bandSlider") "availableWidth") (dataValue.num 2.0))) (dataValue.div (ui.lookup s "width") (dataValue.num 2.0)))
+        ui.live "y" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bandSlider") "topPadding")
+        ui.num "implicitWidth" 4.0
+        ui.num "implicitHeight" 160.0
+        ui.explicit "width"
+        ui.num "width" 4.0
+        ui.explicit "height"
+        ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bandSlider") "availableHeight")
+        ui.num "radius" 2.0
+        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "mid")
+      ui.Widget "Rectangle"
+        ui.live "x" fn (s:ui.Scope) -> ui.Value
+          (dataValue.sub (dataValue.add (dataValue.get (ui.lookup s "bandSlider") "leftPadding") (dataValue.div (dataValue.get (ui.lookup s "bandSlider") "availableWidth") (dataValue.num 2.0))) (dataValue.div (ui.lookup s "width") (dataValue.num 2.0)))
+        ui.live "y" fn (s:ui.Scope) -> ui.Value
+          (dataValue.add (dataValue.get (ui.lookup s "bandSlider") "topPadding") (dataValue.mul (dataValue.sub (dataValue.num 1.0) (dataValue.get (ui.lookup s "bandSlider") "position")) (dataValue.sub (dataValue.get (ui.lookup s "bandSlider") "availableHeight") (ui.lookup s "height"))))
+        ui.num "implicitWidth" 12.0
+        ui.num "implicitHeight" 12.0
+        ui.explicit "width"
+        ui.num "width" 12.0
+        ui.explicit "height"
+        ui.num "height" 12.0
+        ui.num "radius" 6.0
+        ui.live "color" fn (s:ui.Scope) -> ui.Value
+          mut _q_t9 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (ui.lookup s "bandSlider") "pressed")
+            _q_t9 = (dataValue.get (dataValue.get (ui.lookup s "root") "palette") "highlight")
+          else
+            _q_t9 = (dataValue.get (dataValue.get (ui.lookup s "root") "palette") "button")
+          _q_t9
+        ui.value "width" (dataValue.num 1.0) "border"
+        ui.bind "color" Rectangle_border_color "border"
 
-pub def bind_name_37 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "bandLabels") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "band") "index")) (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str " Hz equalizer band")]))
+pub def drawAt context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "position" (dataValue.arg arguments 0)
+  dataValue.obj_put locals "index" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.num 30.0), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [(dataValue.mul (dataValue.div (dataValue.get (dataValue.lookup context scopeObject locals "position") "x") (dataValue.lookup context scopeObject locals "width")) (dataValue.num 31.0))])])])
+  dataValue.obj_put locals "sliderTop" (dataValue.num 28.0)
+  dataValue.obj_put locals "usableHeight" (dataValue.sub (dataValue.lookup context scopeObject locals "height") (dataValue.lookup context scopeObject locals "sliderTop"))
+  dataValue.obj_put locals "gain" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.neg (dataValue.num 20.0)), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.num 20.0), (dataValue.sub (dataValue.num 20.0) (dataValue.mul (dataValue.div (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "position") "y") (dataValue.lookup context scopeObject locals "sliderTop")) (dataValue.lookup context scopeObject locals "usableHeight")) (dataValue.num 40.0)))])])
+  _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "update_equalizer_band" [(dataValue.lookup context scopeObject locals "index"), (dataValue.lookup context scopeObject locals "gain")])
+  dataValue.undefined
 
-pub def handle_moved_38 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "update_equalizer_band" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "band") "index"), (ui_qml.env_get qmlContext scopeObject locals "value")])
-  ui_js.Val.Undef
-
-pub def _q_comp_11 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_Item_27 = ui_core.create "Item" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_Item_27
-  ui_core.set_id qmlContext "band" item_Item_27
-  _ = ui_core.declare_required item_Item_27 "index" "int" (ui_js.num 0.0)
-  item_Label_28 = ui_core.child "Label" qmlContext item_Item_27
-  item_Slider_29 = ui_core.child "Slider" qmlContext item_Item_27
-  ui_core.set_id qmlContext "bandSlider" item_Slider_29
-  item_Rectangle_30 = ui_core.child "Rectangle" qmlContext item_Slider_29
-  item_Rectangle_31 = ui_core.child "Rectangle" qmlContext item_Slider_29
-  _q_t7 = ui_js.raw_ref (ui_core.id_of qmlContext "bandSlider")
-  if _q_t7 < 0
-    ui_core.alias item_Item_27 "sliderControl" (ui_core.peek_ref item_Item_27 "bandSlider") ""
+pub def Rectangle_border_color2 context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t25 = (dataValue.get (dataValue.lookup context scopeObject locals "preampSlider") "hovered")
+  if not (dataValue.truthy _q_t25)
+    _q_t25 = (dataValue.get (dataValue.lookup context scopeObject locals "preampSlider") "pressed")
+  mut _q_t26 = dataValue.undefined
+  if dataValue.truthy _q_t25
+    _q_t26 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "palette") "highlight")
   else
-    ui_core.alias item_Item_27 "sliderControl" _q_t7 ""
-  ui_core.defer_bindings_begin
-  ui_items.mark_explicit_w item_Item_27
-  ui_core.bind item_Item_27 "width" (fn () -> ui_js.Val = bind_width_12 qmlContext item_Item_27)
-  ui_items.mark_explicit_h item_Item_27
-  ui_core.bind item_Item_27 "height" (fn () -> ui_js.Val = bind_height_13 qmlContext item_Item_27)
-  ui_core.bind_sub item_Label_28 "anchors" "top" (fn () -> ui_js.Val = bind_anchors_14 qmlContext item_Label_28)
-  ui_core.bind_sub item_Label_28 "anchors" "topMargin" (fn () -> ui_js.Val = bind_anchors_15 qmlContext item_Label_28)
-  ui_core.bind_sub item_Label_28 "anchors" "horizontalCenter" (fn () -> ui_js.Val = bind_anchors_16 qmlContext item_Label_28)
-  ui_core.bind item_Label_28 "text" (fn () -> ui_js.Val = bind_text_17 qmlContext item_Label_28)
-  ui_core.bind item_Label_28 "color" (fn () -> ui_js.Val = bind_color_18 qmlContext item_Label_28)
-  ui_core.set_sub item_Label_28 "font" "pixelSize" (ui_js.num 8.0)
-  ui_core.bind_sub item_Slider_29 "anchors" "top" (fn () -> ui_js.Val = bind_anchors_19 qmlContext item_Slider_29)
-  ui_core.set_sub item_Slider_29 "anchors" "topMargin" (ui_js.num 28.0)
-  ui_core.bind_sub item_Slider_29 "anchors" "bottom" (fn () -> ui_js.Val = bind_anchors_20 qmlContext item_Slider_29)
-  ui_core.bind_sub item_Slider_29 "anchors" "horizontalCenter" (fn () -> ui_js.Val = bind_anchors_21 qmlContext item_Slider_29)
-  ui_items.mark_explicit_w item_Slider_29
-  ui_core.bind item_Slider_29 "width" (fn () -> ui_js.Val = bind_width_22 qmlContext item_Slider_29)
-  ui_core.set_value item_Slider_29 "padding" (ui_js.num 0.0)
-  ui_core.bind item_Slider_29 "orientation" (fn () -> ui_js.Val = bind_orientation_23 qmlContext item_Slider_29)
-  ui_core.bind item_Slider_29 "from" (fn () -> ui_js.Val = bind_from_24 qmlContext item_Slider_29)
-  ui_core.set_value item_Slider_29 "to" (ui_js.num 20.0)
-  ui_core.set_value item_Slider_29 "stepSize" (ui_js.num 0.1)
-  ui_core.bind item_Slider_29 "value" (fn () -> ui_js.Val = bind_value_25 qmlContext item_Slider_29)
-  ui_core.set_value item_Slider_29 "background" (ui_js.ref item_Rectangle_30)
-  ui_core.bind item_Rectangle_30 "x" (fn () -> ui_js.Val = bind_x_27 qmlContext item_Rectangle_30)
-  ui_core.bind item_Rectangle_30 "y" (fn () -> ui_js.Val = bind_y_28 qmlContext item_Rectangle_30)
-  ui_core.set_value item_Rectangle_30 "implicitWidth" (ui_js.num 4.0)
-  ui_core.set_value item_Rectangle_30 "implicitHeight" (ui_js.num 160.0)
-  ui_items.mark_explicit_w item_Rectangle_30
-  ui_core.set_value item_Rectangle_30 "width" (ui_js.num 4.0)
-  ui_items.mark_explicit_h item_Rectangle_30
-  ui_core.bind item_Rectangle_30 "height" (fn () -> ui_js.Val = bind_height_29 qmlContext item_Rectangle_30)
-  ui_core.set_value item_Rectangle_30 "radius" (ui_js.num 2.0)
-  ui_core.bind item_Rectangle_30 "color" (fn () -> ui_js.Val = bind_color_30 qmlContext item_Rectangle_30)
-  ui_core.set_value item_Slider_29 "handle" (ui_js.ref item_Rectangle_31)
-  ui_core.bind item_Rectangle_31 "x" (fn () -> ui_js.Val = bind_x_31 qmlContext item_Rectangle_31)
-  ui_core.bind item_Rectangle_31 "y" (fn () -> ui_js.Val = bind_y_32 qmlContext item_Rectangle_31)
-  ui_core.set_value item_Rectangle_31 "implicitWidth" (ui_js.num 12.0)
-  ui_core.set_value item_Rectangle_31 "implicitHeight" (ui_js.num 12.0)
-  ui_items.mark_explicit_w item_Rectangle_31
-  ui_core.set_value item_Rectangle_31 "width" (ui_js.num 12.0)
-  ui_items.mark_explicit_h item_Rectangle_31
-  ui_core.set_value item_Rectangle_31 "height" (ui_js.num 12.0)
-  ui_core.set_value item_Rectangle_31 "radius" (ui_js.num 6.0)
-  ui_core.bind item_Rectangle_31 "color" (fn () -> ui_js.Val = bind_color_33 qmlContext item_Rectangle_31)
-  ui_core.set_sub item_Rectangle_31 "border" "width" (ui_js.num 1.0)
-  ui_core.bind_sub item_Rectangle_31 "border" "color" (fn () -> ui_js.Val = bind_border_34 qmlContext item_Rectangle_31)
-  _q_t12 = ui_core.attached item_Slider_29 "ToolTip"
-  ui_core.bind _q_t12 "visible" (fn () -> ui_js.Val = bind_visible_35 qmlContext item_Slider_29)
-  _q_t14 = ui_core.attached item_Slider_29 "ToolTip"
-  ui_core.bind _q_t14 "text" (fn () -> ui_js.Val = bind_text_36 qmlContext item_Slider_29)
-  _q_t15 = ui_core.attached item_Slider_29 "Accessible"
-  ui_core.bind _q_t15 "name" (fn () -> ui_js.Val = bind_name_37 qmlContext item_Slider_29)
-  ui_core.on item_Slider_29 "moved" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_moved_38 qmlContext item_Slider_29 arguments)
-  ui_core.defer_bindings_end
-  item_Item_27
-
-pub def handle_drawAt_39 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "position" (ui_js.arg arguments 0)
-  ui_js.obj_put locals "index" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.num 30.0), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "floor" [(ui_js.mul (ui_js.div (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "position") "x") (ui_qml.env_get qmlContext scopeObject locals "width")) (ui_js.num 31.0))])])])
-  ui_js.obj_put locals "sliderTop" (ui_js.num 28.0)
-  ui_js.obj_put locals "usableHeight" (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "height") (ui_qml.env_get qmlContext scopeObject locals "sliderTop"))
-  ui_js.obj_put locals "gain" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.neg (ui_js.num 20.0)), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.num 20.0), (ui_js.sub (ui_js.num 20.0) (ui_js.mul (ui_js.div (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "position") "y") (ui_qml.env_get qmlContext scopeObject locals "sliderTop")) (ui_qml.env_get qmlContext scopeObject locals "usableHeight")) (ui_js.num 40.0)))])])
-  _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "update_equalizer_band" [(ui_qml.env_get qmlContext scopeObject locals "index"), (ui_qml.env_get qmlContext scopeObject locals "gain")])
-  ui_js.Val.Undef
-
-pub def bind_bandLabels_40 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.arr [(ui_js.str "20"), (ui_js.str "25"), (ui_js.str "31.5"), (ui_js.str "40"), (ui_js.str "50"), (ui_js.str "63"), (ui_js.str "80"), (ui_js.str "100"), (ui_js.str "125"), (ui_js.str "160"), (ui_js.str "200"), (ui_js.str "250"), (ui_js.str "315"), (ui_js.str "400"), (ui_js.str "500"), (ui_js.str "630"), (ui_js.str "800"), (ui_js.str "1k"), (ui_js.str "1.2k"), (ui_js.str "1.6k"), (ui_js.str "2k"), (ui_js.str "2.5k"), (ui_js.str "3.1k"), (ui_js.str "4k"), (ui_js.str "5k"), (ui_js.str "6.3k"), (ui_js.str "8k"), (ui_js.str "10k"), (ui_js.str "12k"), (ui_js.str "16k"), (ui_js.str "20k")])
-
-pub def bind_presetNames_41 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "app") "equalizer_preset_names") "split" [(ui_js.str "\n")])
-
-pub def bind_title_42 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Equalizer")])
-
-pub def bind_color_43 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "palette") "window")
-
-pub def bind_flags_44 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "Dialog")
-
-pub def bind_anchors_45 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_text_46 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Enabled")])
-
-pub def bind_checked_47 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "equalizer_enabled")
-
-pub def bind_leftPadding_48 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "enabledCheck") "indicator") "width") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "enabledCheck") "spacing"))
-
-pub def bind_text_49 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "enabledCheck") "text")
-
-pub def bind_color_50 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t17 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "enabledCheck") "enabled")
-    _q_t17 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "windowText")
-  else
-    _q_t17 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "placeholderText")
-  _q_t17
-
-pub def bind_font_51 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "enabledCheck") "font")
-
-pub def bind_verticalAlignment_52 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignVCenter")
-
-pub def handle_toggled_53 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "update_equalizer_enabled" [(ui_qml.env_get qmlContext scopeObject locals "checked")])
-  ui_js.Val.Undef
-
-pub def bind_text_54 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Tracking genre tags")])
-
-pub def bind_checked_55 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "equalizer_track_genre")
-
-pub def bind_leftPadding_56 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "genreTrackingCheck") "indicator") "width") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "genreTrackingCheck") "spacing"))
-
-pub def bind_text_57 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "genreTrackingCheck") "text")
-
-pub def bind_color_58 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t18 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "genreTrackingCheck") "enabled")
-    _q_t18 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "windowText")
-  else
-    _q_t18 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "placeholderText")
-  _q_t18
-
-pub def bind_font_59 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "genreTrackingCheck") "font")
-
-pub def bind_verticalAlignment_60 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignVCenter")
-
-pub def handle_toggled_61 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "update_equalizer_tracking" [(ui_qml.env_get qmlContext scopeObject locals "checked")])
-  ui_js.Val.Undef
-
-pub def bind_text_62 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Flatten EQ")])
-
-pub def handle_clicked_63 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "flatten_equalizer" [])
-  ui_js.Val.Undef
-
-pub def bind_text_64 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Level Preamp")])
-
-pub def handle_clicked_65 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "level_equalizer_preamp" [])
-  ui_js.Val.Undef
-
-pub def bind_text_66 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Preset:")])
-
-pub def bind_color_67 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "windowText")
-
-pub def bind_model_68 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "presetNames")
-
-pub def bind_currentIndex_69 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "presetNames") "indexOf" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "equalizer_preset")])])
-
-pub def bind_name_70 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Equalizer preset")])
-
-pub def handle_activated_71 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "index" (ui_js.arg arguments 0)
-  (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "select_equalizer_preset" [(ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "presetNames") (ui_qml.env_get qmlContext scopeObject locals "index"))])
-
-pub def bind_color_72 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "base")
-
-pub def bind_border_73 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "mid")
-
-pub def bind_height_74 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "graph") "height") (ui_js.num 38.0))
-
-pub def bind_anchors_75 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "top")
-
-pub def bind_anchors_76 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "horizontalCenter")
-
-pub def bind_text_77 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Preamp")])
-
-pub def bind_color_78 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "windowText")
-
-pub def bind_anchors_79 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "top")
-
-pub def bind_anchors_80 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "bottom")
-
-pub def bind_anchors_81 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "horizontalCenter")
-
-pub def bind_orientation_82 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "Vertical")
-
-pub def bind_from_83 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.neg (ui_js.num 20.0))
-
-pub def bind_value_84 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "equalizer_preamp_db")
-
-pub def bind_x_85 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "preampSlider") "leftPadding") (ui_js.div (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "preampSlider") "availableWidth") (ui_js.num 2.0))) (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 2.0)))
-
-pub def bind_y_86 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "preampSlider") "topPadding")
-
-pub def bind_height_87 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "preampSlider") "availableHeight")
-
-pub def bind_color_88 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "mid")
-
-pub def bind_x_89 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "preampSlider") "leftPadding") (ui_js.div (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "preampSlider") "availableWidth") (ui_js.num 2.0))) (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 2.0)))
-
-pub def bind_y_90 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "preampSlider") "topPadding") (ui_js.mul (ui_js.sub (ui_js.num 1.0) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "preampSlider") "position")) (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "preampSlider") "availableHeight") (ui_qml.env_get qmlContext scopeObject locals "height"))))
-
-pub def bind_color_91 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t24 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "preampSlider") "pressed")
-    _q_t24 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "highlight")
-  else
-    _q_t24 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "button")
-  _q_t24
-
-pub def bind_border_92 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t25 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "preampSlider") "hovered")
-  if not (ui_js.truthy _q_t25)
-    _q_t25 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "preampSlider") "pressed")
-  mut _q_t26 = ui_js.Val.Undef
-  if ui_js.truthy _q_t25
-    _q_t26 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "highlight")
-  else
-    _q_t26 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "placeholderText")
+    _q_t26 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "palette") "placeholderText")
   _q_t26
 
-pub def bind_visible_93 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t28 = (ui_qml.env_get qmlContext scopeObject locals "hovered")
-  if not (ui_js.truthy _q_t28)
-    _q_t28 = (ui_qml.env_get qmlContext scopeObject locals "pressed")
-  _q_t28
-
-pub def bind_text_94 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "dbLabel" [(ui_qml.env_get qmlContext scopeObject locals "value")])
-
-pub def bind_name_95 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Equalizer preamp")])
-
-pub def handle_moved_96 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "update_equalizer_preamp" [(ui_qml.env_get qmlContext scopeObject locals "value")])
-  ui_js.Val.Undef
-
-pub def bind_x_97 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "preampArea") "x") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "preampArea") "width"))
-
-pub def bind_height_98 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "graph") "height") (ui_js.num 40.0))
-
-pub def bind_color_99 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "mid")
-
-pub def bind_width_100 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "graph") "width") (ui_qml.env_get qmlContext scopeObject locals "x")) (ui_js.num 8.0))
-
-pub def bind_height_101 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "graph") "height") (ui_js.num 36.0))
-
-pub def bind_anchors_102 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_anchors_103 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_acceptedButtons_104 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "RightButton")
-
-pub def handle_pressed_105 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "mouse" (ui_js.arg arguments 0)
-  (ui_qml.env_call qmlContext scopeObject locals "drawAt" [(ui_qml.env_get qmlContext scopeObject locals "mouse")])
-
-pub def handle_positionChanged_106 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "mouse" (ui_js.arg arguments 0)
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "pressed")
-    _ = (ui_qml.env_call qmlContext scopeObject locals "drawAt" [(ui_qml.env_get qmlContext scopeObject locals "mouse")])
-  ui_js.Val.Undef
-
-pub def bind_horizontalAlignment_107 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignHCenter")
-
-pub def bind_text_108 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Right-drag across the bands to draw an equalizer shape")])
-
-pub def bind_color_109 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "palette") "placeholderText")
-
 pub def build_Equalizer buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_Equalizer_0 = ui_core.begin_root "Equalizer" "Window" buildRequest
-  ui_core.set_ctx_root qmlContext item_Equalizer_0
-  ui_core.set_id qmlContext "root" item_Equalizer_0
-  _ = ui_core.declare_required item_Equalizer_0 "app" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_readonly item_Equalizer_0 "bandLabels" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_readonly item_Equalizer_0 "presetNames" "var" (ui_js.Val.Undef)
-  ui_core.declare_method item_Equalizer_0 "dbLabel" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_dbLabel_0 qmlContext item_Equalizer_0 invocation.args)
-  item_KogPalette_1 = ui_core.child "KogPalette" qmlContext item_Equalizer_0
-  _q_t2 = ui_core.peek_ref item_Equalizer_0 "contentItem"
-  item_ColumnLayout_2 = ui_core.child "ColumnLayout" qmlContext _q_t2
-  item_RowLayout_3 = ui_core.child "RowLayout" qmlContext item_ColumnLayout_2
-  item_CheckBox_4 = ui_core.child "CheckBox" qmlContext item_RowLayout_3
-  ui_core.set_id qmlContext "enabledCheck" item_CheckBox_4
-  item_Label_5 = ui_core.child "Label" qmlContext item_CheckBox_4
-  item_CheckBox_6 = ui_core.child "CheckBox" qmlContext item_RowLayout_3
-  ui_core.set_id qmlContext "genreTrackingCheck" item_CheckBox_6
-  item_Label_7 = ui_core.child "Label" qmlContext item_CheckBox_6
-  item_Item_8 = ui_core.child "Item" qmlContext item_RowLayout_3
-  item_Button_9 = ui_core.child "Button" qmlContext item_RowLayout_3
-  item_Button_10 = ui_core.child "Button" qmlContext item_RowLayout_3
-  item_Label_11 = ui_core.child "Label" qmlContext item_RowLayout_3
-  item_MacComboBox_12 = ui_core.child "MacComboBox" qmlContext item_RowLayout_3
-  ui_core.set_id qmlContext "presetSelector" item_MacComboBox_12
-  item_Rectangle_13 = ui_core.child "Rectangle" qmlContext item_ColumnLayout_2
-  ui_core.set_id qmlContext "graph" item_Rectangle_13
-  ui_core.declare_method item_Rectangle_13 "bandCenterForGain" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_bandCenterForGain_1 qmlContext item_Rectangle_13 invocation.args)
-  item_Repeater_14 = ui_core.child "Repeater" qmlContext item_Rectangle_13
-  _q_o17 = ui_js.raw_ref (ui_core.component "Rectangle" qmlContext _q_comp_2)
-  item_Item_18 = ui_core.child "Item" qmlContext item_Rectangle_13
-  ui_core.set_id qmlContext "preampArea" item_Item_18
-  item_Label_19 = ui_core.child "Label" qmlContext item_Item_18
-  item_Slider_20 = ui_core.child "Slider" qmlContext item_Item_18
-  ui_core.set_id qmlContext "preampSlider" item_Slider_20
-  item_Rectangle_21 = ui_core.child "Rectangle" qmlContext item_Slider_20
-  item_Rectangle_22 = ui_core.child "Rectangle" qmlContext item_Slider_20
-  item_Rectangle_23 = ui_core.child "Rectangle" qmlContext item_Rectangle_13
-  item_Item_24 = ui_core.child "Item" qmlContext item_Rectangle_13
-  ui_core.set_id qmlContext "bandsArea" item_Item_24
-  item_Row_25 = ui_core.child "Row" qmlContext item_Item_24
-  item_Repeater_26 = ui_core.child "Repeater" qmlContext item_Row_25
-  ui_core.set_id qmlContext "bandsRepeater" item_Repeater_26
-  _q_o32 = ui_js.raw_ref (ui_core.component "Item" qmlContext _q_comp_11)
-  item_MouseArea_33 = ui_core.child "MouseArea" qmlContext item_Item_24
-  ui_core.declare_method item_MouseArea_33 "drawAt" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_drawAt_39 qmlContext item_MouseArea_33 invocation.args)
-  item_Label_34 = ui_core.child "Label" qmlContext item_ColumnLayout_2
-  ui_core.defer_bindings_begin
-  ui_core.bind item_Equalizer_0 "bandLabels" (fn () -> ui_js.Val = bind_bandLabels_40 qmlContext item_Equalizer_0)
-  ui_core.bind item_Equalizer_0 "presetNames" (fn () -> ui_js.Val = bind_presetNames_41 qmlContext item_Equalizer_0)
-  ui_core.set_value item_Equalizer_0 "palette" (ui_js.ref item_KogPalette_1)
-  ui_items.mark_explicit_w item_Equalizer_0
-  ui_core.set_value item_Equalizer_0 "width" (ui_js.num 820.0)
-  ui_items.mark_explicit_h item_Equalizer_0
-  ui_core.set_value item_Equalizer_0 "height" (ui_js.num 460.0)
-  ui_core.set_value item_Equalizer_0 "minimumWidth" (ui_js.num 820.0)
-  ui_core.set_value item_Equalizer_0 "maximumWidth" (ui_js.num 820.0)
-  ui_core.set_value item_Equalizer_0 "minimumHeight" (ui_js.num 460.0)
-  ui_core.set_value item_Equalizer_0 "maximumHeight" (ui_js.num 460.0)
-  ui_core.bind item_Equalizer_0 "title" (fn () -> ui_js.Val = bind_title_42 qmlContext item_Equalizer_0)
-  ui_core.bind item_Equalizer_0 "color" (fn () -> ui_js.Val = bind_color_43 qmlContext item_Equalizer_0)
-  ui_core.bind item_Equalizer_0 "flags" (fn () -> ui_js.Val = bind_flags_44 qmlContext item_Equalizer_0)
-  ui_core.bind_sub item_ColumnLayout_2 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_45 qmlContext item_ColumnLayout_2)
-  ui_core.set_sub item_ColumnLayout_2 "anchors" "margins" (ui_js.num 12.0)
-  ui_core.set_value item_ColumnLayout_2 "spacing" (ui_js.num 8.0)
-  _q_t16 = ui_core.attached item_RowLayout_3 "Layout"
-  ui_core.set_value _q_t16 "fillWidth" (ui_js.bool true)
-  ui_core.set_value item_RowLayout_3 "spacing" (ui_js.num 8.0)
-  ui_core.bind item_CheckBox_4 "text" (fn () -> ui_js.Val = bind_text_46 qmlContext item_CheckBox_4)
-  ui_core.bind item_CheckBox_4 "checked" (fn () -> ui_js.Val = bind_checked_47 qmlContext item_CheckBox_4)
-  ui_core.set_value item_CheckBox_4 "contentItem" (ui_js.ref item_Label_5)
-  ui_core.bind item_Label_5 "leftPadding" (fn () -> ui_js.Val = bind_leftPadding_48 qmlContext item_Label_5)
-  ui_core.bind item_Label_5 "text" (fn () -> ui_js.Val = bind_text_49 qmlContext item_Label_5)
-  ui_core.bind item_Label_5 "color" (fn () -> ui_js.Val = bind_color_50 qmlContext item_Label_5)
-  ui_core.bind item_Label_5 "font" (fn () -> ui_js.Val = bind_font_51 qmlContext item_Label_5)
-  ui_core.bind item_Label_5 "verticalAlignment" (fn () -> ui_js.Val = bind_verticalAlignment_52 qmlContext item_Label_5)
-  ui_core.on item_CheckBox_4 "toggled" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_toggled_53 qmlContext item_CheckBox_4 arguments)
-  ui_core.bind item_CheckBox_6 "text" (fn () -> ui_js.Val = bind_text_54 qmlContext item_CheckBox_6)
-  ui_core.bind item_CheckBox_6 "checked" (fn () -> ui_js.Val = bind_checked_55 qmlContext item_CheckBox_6)
-  ui_core.set_value item_CheckBox_6 "contentItem" (ui_js.ref item_Label_7)
-  ui_core.bind item_Label_7 "leftPadding" (fn () -> ui_js.Val = bind_leftPadding_56 qmlContext item_Label_7)
-  ui_core.bind item_Label_7 "text" (fn () -> ui_js.Val = bind_text_57 qmlContext item_Label_7)
-  ui_core.bind item_Label_7 "color" (fn () -> ui_js.Val = bind_color_58 qmlContext item_Label_7)
-  ui_core.bind item_Label_7 "font" (fn () -> ui_js.Val = bind_font_59 qmlContext item_Label_7)
-  ui_core.bind item_Label_7 "verticalAlignment" (fn () -> ui_js.Val = bind_verticalAlignment_60 qmlContext item_Label_7)
-  ui_core.on item_CheckBox_6 "toggled" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_toggled_61 qmlContext item_CheckBox_6 arguments)
-  _q_t19 = ui_core.attached item_Item_8 "Layout"
-  ui_core.set_value _q_t19 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Button_9 "text" (fn () -> ui_js.Val = bind_text_62 qmlContext item_Button_9)
-  ui_core.set_sub item_Button_9 "icon" "name" (ui_js.str "edit-clear")
-  ui_core.on item_Button_9 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_63 qmlContext item_Button_9 arguments)
-  ui_core.bind item_Button_10 "text" (fn () -> ui_js.Val = bind_text_64 qmlContext item_Button_10)
-  ui_core.set_sub item_Button_10 "icon" "name" (ui_js.str "audio-volume-high")
-  ui_core.on item_Button_10 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_65 qmlContext item_Button_10 arguments)
-  ui_core.bind item_Label_11 "text" (fn () -> ui_js.Val = bind_text_66 qmlContext item_Label_11)
-  ui_core.bind item_Label_11 "color" (fn () -> ui_js.Val = bind_color_67 qmlContext item_Label_11)
-  _q_t20 = ui_core.attached item_MacComboBox_12 "Layout"
-  ui_core.set_value _q_t20 "preferredWidth" (ui_js.num 140.0)
-  ui_core.bind item_MacComboBox_12 "model" (fn () -> ui_js.Val = bind_model_68 qmlContext item_MacComboBox_12)
-  ui_core.bind item_MacComboBox_12 "currentIndex" (fn () -> ui_js.Val = bind_currentIndex_69 qmlContext item_MacComboBox_12)
-  _q_t21 = ui_core.attached item_MacComboBox_12 "Accessible"
-  ui_core.bind _q_t21 "name" (fn () -> ui_js.Val = bind_name_70 qmlContext item_MacComboBox_12)
-  ui_core.on item_MacComboBox_12 "activated" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_activated_71 qmlContext item_MacComboBox_12 arguments)
-  _q_t22 = ui_core.attached item_Rectangle_13 "Layout"
-  ui_core.set_value _q_t22 "fillWidth" (ui_js.bool true)
-  _q_t23 = ui_core.attached item_Rectangle_13 "Layout"
-  ui_core.set_value _q_t23 "fillHeight" (ui_js.bool true)
-  ui_core.bind item_Rectangle_13 "color" (fn () -> ui_js.Val = bind_color_72 qmlContext item_Rectangle_13)
-  ui_core.bind_sub item_Rectangle_13 "border" "color" (fn () -> ui_js.Val = bind_border_73 qmlContext item_Rectangle_13)
-  ui_core.set_value item_Rectangle_13 "radius" (ui_js.num 3.0)
-  ui_core.set_value item_Repeater_14 "model" (ui_js.num 9.0)
-  ui_core.set_value item_Repeater_14 "delegate" (ui_js.ref _q_o17)
-  ui_core.set_value item_Item_18 "x" (ui_js.num 42.0)
-  ui_core.set_value item_Item_18 "y" (ui_js.num 19.0)
-  ui_items.mark_explicit_w item_Item_18
-  ui_core.set_value item_Item_18 "width" (ui_js.num 42.0)
-  ui_items.mark_explicit_h item_Item_18
-  ui_core.bind item_Item_18 "height" (fn () -> ui_js.Val = bind_height_74 qmlContext item_Item_18)
-  ui_core.bind_sub item_Label_19 "anchors" "top" (fn () -> ui_js.Val = bind_anchors_75 qmlContext item_Label_19)
-  ui_core.bind_sub item_Label_19 "anchors" "horizontalCenter" (fn () -> ui_js.Val = bind_anchors_76 qmlContext item_Label_19)
-  ui_core.bind item_Label_19 "text" (fn () -> ui_js.Val = bind_text_77 qmlContext item_Label_19)
-  ui_core.bind item_Label_19 "color" (fn () -> ui_js.Val = bind_color_78 qmlContext item_Label_19)
-  ui_core.set_sub item_Label_19 "font" "pixelSize" (ui_js.num 9.0)
-  ui_core.bind_sub item_Slider_20 "anchors" "top" (fn () -> ui_js.Val = bind_anchors_79 qmlContext item_Slider_20)
-  ui_core.set_sub item_Slider_20 "anchors" "topMargin" (ui_js.num 18.0)
-  ui_core.bind_sub item_Slider_20 "anchors" "bottom" (fn () -> ui_js.Val = bind_anchors_80 qmlContext item_Slider_20)
-  ui_core.bind_sub item_Slider_20 "anchors" "horizontalCenter" (fn () -> ui_js.Val = bind_anchors_81 qmlContext item_Slider_20)
-  ui_items.mark_explicit_w item_Slider_20
-  ui_core.set_value item_Slider_20 "width" (ui_js.num 18.0)
-  ui_core.set_value item_Slider_20 "padding" (ui_js.num 0.0)
-  ui_core.bind item_Slider_20 "orientation" (fn () -> ui_js.Val = bind_orientation_82 qmlContext item_Slider_20)
-  ui_core.bind item_Slider_20 "from" (fn () -> ui_js.Val = bind_from_83 qmlContext item_Slider_20)
-  ui_core.set_value item_Slider_20 "to" (ui_js.num 20.0)
-  ui_core.set_value item_Slider_20 "stepSize" (ui_js.num 0.1)
-  ui_core.bind item_Slider_20 "value" (fn () -> ui_js.Val = bind_value_84 qmlContext item_Slider_20)
-  ui_core.set_value item_Slider_20 "background" (ui_js.ref item_Rectangle_21)
-  ui_core.bind item_Rectangle_21 "x" (fn () -> ui_js.Val = bind_x_85 qmlContext item_Rectangle_21)
-  ui_core.bind item_Rectangle_21 "y" (fn () -> ui_js.Val = bind_y_86 qmlContext item_Rectangle_21)
-  ui_core.set_value item_Rectangle_21 "implicitWidth" (ui_js.num 4.0)
-  ui_core.set_value item_Rectangle_21 "implicitHeight" (ui_js.num 160.0)
-  ui_items.mark_explicit_w item_Rectangle_21
-  ui_core.set_value item_Rectangle_21 "width" (ui_js.num 4.0)
-  ui_items.mark_explicit_h item_Rectangle_21
-  ui_core.bind item_Rectangle_21 "height" (fn () -> ui_js.Val = bind_height_87 qmlContext item_Rectangle_21)
-  ui_core.set_value item_Rectangle_21 "radius" (ui_js.num 2.0)
-  ui_core.bind item_Rectangle_21 "color" (fn () -> ui_js.Val = bind_color_88 qmlContext item_Rectangle_21)
-  ui_core.set_value item_Slider_20 "handle" (ui_js.ref item_Rectangle_22)
-  ui_core.bind item_Rectangle_22 "x" (fn () -> ui_js.Val = bind_x_89 qmlContext item_Rectangle_22)
-  ui_core.bind item_Rectangle_22 "y" (fn () -> ui_js.Val = bind_y_90 qmlContext item_Rectangle_22)
-  ui_core.set_value item_Rectangle_22 "implicitWidth" (ui_js.num 14.0)
-  ui_core.set_value item_Rectangle_22 "implicitHeight" (ui_js.num 14.0)
-  ui_items.mark_explicit_w item_Rectangle_22
-  ui_core.set_value item_Rectangle_22 "width" (ui_js.num 14.0)
-  ui_items.mark_explicit_h item_Rectangle_22
-  ui_core.set_value item_Rectangle_22 "height" (ui_js.num 14.0)
-  ui_core.set_value item_Rectangle_22 "radius" (ui_js.num 7.0)
-  ui_core.bind item_Rectangle_22 "color" (fn () -> ui_js.Val = bind_color_91 qmlContext item_Rectangle_22)
-  ui_core.set_sub item_Rectangle_22 "border" "width" (ui_js.num 1.0)
-  ui_core.bind_sub item_Rectangle_22 "border" "color" (fn () -> ui_js.Val = bind_border_92 qmlContext item_Rectangle_22)
-  _q_t27 = ui_core.attached item_Slider_20 "ToolTip"
-  ui_core.bind _q_t27 "visible" (fn () -> ui_js.Val = bind_visible_93 qmlContext item_Slider_20)
-  _q_t29 = ui_core.attached item_Slider_20 "ToolTip"
-  ui_core.bind _q_t29 "text" (fn () -> ui_js.Val = bind_text_94 qmlContext item_Slider_20)
-  _q_t30 = ui_core.attached item_Slider_20 "Accessible"
-  ui_core.bind _q_t30 "name" (fn () -> ui_js.Val = bind_name_95 qmlContext item_Slider_20)
-  ui_core.on item_Slider_20 "moved" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_moved_96 qmlContext item_Slider_20 arguments)
-  ui_core.bind item_Rectangle_23 "x" (fn () -> ui_js.Val = bind_x_97 qmlContext item_Rectangle_23)
-  ui_core.set_value item_Rectangle_23 "y" (ui_js.num 20.0)
-  ui_items.mark_explicit_w item_Rectangle_23
-  ui_core.set_value item_Rectangle_23 "width" (ui_js.num 1.0)
-  ui_items.mark_explicit_h item_Rectangle_23
-  ui_core.bind item_Rectangle_23 "height" (fn () -> ui_js.Val = bind_height_98 qmlContext item_Rectangle_23)
-  ui_core.bind item_Rectangle_23 "color" (fn () -> ui_js.Val = bind_color_99 qmlContext item_Rectangle_23)
-  ui_core.set_value item_Item_24 "x" (ui_js.num 91.0)
-  ui_core.set_value item_Item_24 "y" (ui_js.num 18.0)
-  ui_items.mark_explicit_w item_Item_24
-  ui_core.bind item_Item_24 "width" (fn () -> ui_js.Val = bind_width_100 qmlContext item_Item_24)
-  ui_items.mark_explicit_h item_Item_24
-  ui_core.bind item_Item_24 "height" (fn () -> ui_js.Val = bind_height_101 qmlContext item_Item_24)
-  ui_core.bind_sub item_Row_25 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_102 qmlContext item_Row_25)
-  ui_core.set_value item_Row_25 "spacing" (ui_js.num 0.0)
-  ui_core.set_value item_Repeater_26 "model" (ui_js.num 31.0)
-  ui_core.set_value item_Repeater_26 "delegate" (ui_js.ref _q_o32)
-  ui_core.bind_sub item_MouseArea_33 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_103 qmlContext item_MouseArea_33)
-  ui_core.bind item_MouseArea_33 "acceptedButtons" (fn () -> ui_js.Val = bind_acceptedButtons_104 qmlContext item_MouseArea_33)
-  ui_core.set_value item_MouseArea_33 "hoverEnabled" (ui_js.bool false)
-  ui_core.on item_MouseArea_33 "pressed" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_pressed_105 qmlContext item_MouseArea_33 arguments)
-  ui_core.on item_MouseArea_33 "positionChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_positionChanged_106 qmlContext item_MouseArea_33 arguments)
-  _q_t31 = ui_core.attached item_Label_34 "Layout"
-  ui_core.set_value _q_t31 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Label_34 "horizontalAlignment" (fn () -> ui_js.Val = bind_horizontalAlignment_107 qmlContext item_Label_34)
-  ui_core.bind item_Label_34 "text" (fn () -> ui_js.Val = bind_text_108 qmlContext item_Label_34)
-  ui_core.bind item_Label_34 "color" (fn () -> ui_js.Val = bind_color_109 qmlContext item_Label_34)
-  ui_core.set_sub item_Label_34 "font" "pixelSize" (ui_js.num 10.0)
-  ui_core.defer_bindings_end
-  item_Equalizer_0
+  ui.mount "Equalizer" buildRequest view3
+
+def view3 -> ui.Entry
+  ui.Widget "Window"
+    ui.id "root"
+    ui.required "app" "var" (dataValue.undefined)
+    ui.readonly "bandLabels" "var" (dataValue.undefined)
+    ui.readonly "presetNames" "var" (dataValue.undefined)
+    ui.method "dbLabel" dbLabel
+    ui.live "bandLabels" fn (s:ui.Scope) -> ui.Value
+      (dataValue.arr [(dataValue.str "20"), (dataValue.str "25"), (dataValue.str "31.5"), (dataValue.str "40"), (dataValue.str "50"), (dataValue.str "63"), (dataValue.str "80"), (dataValue.str "100"), (dataValue.str "125"), (dataValue.str "160"), (dataValue.str "200"), (dataValue.str "250"), (dataValue.str "315"), (dataValue.str "400"), (dataValue.str "500"), (dataValue.str "630"), (dataValue.str "800"), (dataValue.str "1k"), (dataValue.str "1.2k"), (dataValue.str "1.6k"), (dataValue.str "2k"), (dataValue.str "2.5k"), (dataValue.str "3.1k"), (dataValue.str "4k"), (dataValue.str "5k"), (dataValue.str "6.3k"), (dataValue.str "8k"), (dataValue.str "10k"), (dataValue.str "12k"), (dataValue.str "16k"), (dataValue.str "20k")])
+    ui.live "presetNames" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (dataValue.get (ui.lookup s "app") "equalizer_preset_names") "split" [(dataValue.str "\n")])
+    ui.reference "palette" 1
+    ui.explicit "width"
+    ui.num "width" 820.0
+    ui.explicit "height"
+    ui.num "height" 460.0
+    ui.num "minimumWidth" 820.0
+    ui.num "maximumWidth" 820.0
+    ui.num "minimumHeight" 460.0
+    ui.num "maximumHeight" 460.0
+    ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
+      locals = dataValue.rootScope
+      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Equalizer")])
+    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "palette") "window")
+    ui.live "flags" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "Dialog")
+    ui.leaf "KogPalette"
+    ui.Content "contentItem"
+      ui.Widget "ColumnLayout"
+        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+        ui.value "margins" (dataValue.num 12.0) "anchors"
+        ui.num "spacing" 8.0
+        ui.Widget "RowLayout"
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+          ui.num "spacing" 8.0
+          ui.Widget "CheckBox"
+            ui.id "enabledCheck"
+            ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+              locals = dataValue.rootScope
+              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Enabled")])
+            ui.live "checked" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "equalizer_enabled")
+            ui.reference "contentItem" 5
+            ui.action "toggled" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "update_equalizer_enabled" [(ui.lookup s "checked")]))
+            ui.Widget "Label"
+              ui.live "leftPadding" fn (s:ui.Scope) -> ui.Value
+                (dataValue.add (dataValue.get (dataValue.get (ui.lookup s "enabledCheck") "indicator") "width") (dataValue.get (ui.lookup s "enabledCheck") "spacing"))
+              ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "enabledCheck") "text")
+              ui.live "color" fn (s:ui.Scope) -> ui.Value
+                mut _q_t17 = dataValue.undefined
+                if dataValue.truthy (dataValue.get (ui.lookup s "enabledCheck") "enabled")
+                  _q_t17 = (dataValue.get (dataValue.get (ui.lookup s "root") "palette") "windowText")
+                else
+                  _q_t17 = (dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
+                _q_t17
+              ui.live "font" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "enabledCheck") "font")
+              ui.live "verticalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignVCenter")
+          ui.Widget "CheckBox"
+            ui.id "genreTrackingCheck"
+            ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+              locals = dataValue.rootScope
+              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Tracking genre tags")])
+            ui.live "checked" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "equalizer_track_genre")
+            ui.reference "contentItem" 7
+            ui.action "toggled" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "update_equalizer_tracking" [(ui.lookup s "checked")]))
+            ui.Widget "Label"
+              ui.live "leftPadding" fn (s:ui.Scope) -> ui.Value
+                (dataValue.add (dataValue.get (dataValue.get (ui.lookup s "genreTrackingCheck") "indicator") "width") (dataValue.get (ui.lookup s "genreTrackingCheck") "spacing"))
+              ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "genreTrackingCheck") "text")
+              ui.live "color" fn (s:ui.Scope) -> ui.Value
+                mut _q_t18 = dataValue.undefined
+                if dataValue.truthy (dataValue.get (ui.lookup s "genreTrackingCheck") "enabled")
+                  _q_t18 = (dataValue.get (dataValue.get (ui.lookup s "root") "palette") "windowText")
+                else
+                  _q_t18 = (dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
+                _q_t18
+              ui.live "font" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "genreTrackingCheck") "font")
+              ui.live "verticalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignVCenter")
+          ui.Widget "Item"
+            ui.Attached "Layout"
+              ui.flag "fillWidth" true
+          ui.Widget "Button"
+            ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+              locals = dataValue.rootScope
+              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Flatten EQ")])
+            ui.value "name" (dataValue.str "edit-clear") "icon"
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "flatten_equalizer" []))
+          ui.Widget "Button"
+            ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+              locals = dataValue.rootScope
+              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Level Preamp")])
+            ui.value "name" (dataValue.str "audio-volume-high") "icon"
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "level_equalizer_preamp" []))
+          ui.Widget "Label"
+            ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+              locals = dataValue.rootScope
+              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Preset:")])
+            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "windowText")
+          ui.Widget "MacComboBox"
+            ui.id "presetSelector"
+            ui.Attached "Layout"
+              ui.num "preferredWidth" 140.0
+            ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "presetNames")
+            ui.live "currentIndex" fn (s:ui.Scope) -> ui.Value
+              (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (dataValue.get (ui.lookup s "root") "presetNames") "indexOf" [(dataValue.get (dataValue.get (ui.lookup s "root") "app") "equalizer_preset")])])
+            ui.Attached "Accessible"
+              ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
+                locals = dataValue.rootScope
+                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Equalizer preset")])
+            ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+              locals = dataValue.rootScope
+              dataValue.obj_put locals "index" (dataValue.arg arguments 0)
+              (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "select_equalizer_preset" [(dataValue.get_idx (dataValue.get (dataValue.lookup context scopeObject locals "root") "presetNames") (dataValue.lookup context scopeObject locals "index"))])
+        ui.Widget "Rectangle"
+          ui.id "graph"
+          ui.method "bandCenterForGain" bandCenterForGain
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+          ui.Attached "Layout"
+            ui.flag "fillHeight" true
+          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "base")
+          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "mid") "border"
+          ui.num "radius" 3.0
+          ui.Widget "Repeater"
+            ui.num "model" 9.0
+            ui.delegate "delegate" "Rectangle" buildRectangle_delegate
+          ui.Widget "Item"
+            ui.id "preampArea"
+            ui.num "x" 42.0
+            ui.num "y" 19.0
+            ui.explicit "width"
+            ui.num "width" 42.0
+            ui.explicit "height"
+            ui.live "height" fn (s:ui.Scope) -> ui.Value
+              (dataValue.sub (dataValue.get (ui.lookup s "graph") "height") (dataValue.num 38.0))
+            ui.Widget "Label"
+              ui.live "top" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "top") "anchors"
+              ui.live "horizontalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "horizontalCenter") "anchors"
+              ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+                locals = dataValue.rootScope
+                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Preamp")])
+              ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "windowText")
+              ui.value "pixelSize" (dataValue.num 9.0) "font"
+            ui.Widget "Slider"
+              ui.id "preampSlider"
+              ui.live "top" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "top") "anchors"
+              ui.value "topMargin" (dataValue.num 18.0) "anchors"
+              ui.live "bottom" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "bottom") "anchors"
+              ui.live "horizontalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "horizontalCenter") "anchors"
+              ui.explicit "width"
+              ui.num "width" 18.0
+              ui.num "padding" 0.0
+              ui.live "orientation" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "Vertical")
+              ui.live "from" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 20.0))
+              ui.num "to" 20.0
+              ui.num "stepSize" 0.1
+              ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "equalizer_preamp_db")
+              ui.reference "background" 18
+              ui.reference "handle" 19
+              ui.Attached "ToolTip"
+                ui.live "visible" fn (s:ui.Scope) -> ui.Value
+                  mut _q_t28 = (ui.lookup s "hovered")
+                  if not (dataValue.truthy _q_t28)
+                    _q_t28 = (ui.lookup s "pressed")
+                  _q_t28
+              ui.Attached "ToolTip"
+                ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "root") "dbLabel" [(ui.lookup s "value")])
+              ui.Attached "Accessible"
+                ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
+                  locals = dataValue.rootScope
+                  (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Equalizer preamp")])
+              ui.action "moved" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "update_equalizer_preamp" [(ui.lookup s "value")]))
+              ui.Widget "Rectangle"
+                ui.live "x" fn (s:ui.Scope) -> ui.Value
+                  (dataValue.sub (dataValue.add (dataValue.get (ui.lookup s "preampSlider") "leftPadding") (dataValue.div (dataValue.get (ui.lookup s "preampSlider") "availableWidth") (dataValue.num 2.0))) (dataValue.div (ui.lookup s "width") (dataValue.num 2.0)))
+                ui.live "y" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "preampSlider") "topPadding")
+                ui.num "implicitWidth" 4.0
+                ui.num "implicitHeight" 160.0
+                ui.explicit "width"
+                ui.num "width" 4.0
+                ui.explicit "height"
+                ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "preampSlider") "availableHeight")
+                ui.num "radius" 2.0
+                ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "mid")
+              ui.Widget "Rectangle"
+                ui.live "x" fn (s:ui.Scope) -> ui.Value
+                  (dataValue.sub (dataValue.add (dataValue.get (ui.lookup s "preampSlider") "leftPadding") (dataValue.div (dataValue.get (ui.lookup s "preampSlider") "availableWidth") (dataValue.num 2.0))) (dataValue.div (ui.lookup s "width") (dataValue.num 2.0)))
+                ui.live "y" fn (s:ui.Scope) -> ui.Value
+                  (dataValue.add (dataValue.get (ui.lookup s "preampSlider") "topPadding") (dataValue.mul (dataValue.sub (dataValue.num 1.0) (dataValue.get (ui.lookup s "preampSlider") "position")) (dataValue.sub (dataValue.get (ui.lookup s "preampSlider") "availableHeight") (ui.lookup s "height"))))
+                ui.num "implicitWidth" 14.0
+                ui.num "implicitHeight" 14.0
+                ui.explicit "width"
+                ui.num "width" 14.0
+                ui.explicit "height"
+                ui.num "height" 14.0
+                ui.num "radius" 7.0
+                ui.live "color" fn (s:ui.Scope) -> ui.Value
+                  mut _q_t24 = dataValue.undefined
+                  if dataValue.truthy (dataValue.get (ui.lookup s "preampSlider") "pressed")
+                    _q_t24 = (dataValue.get (dataValue.get (ui.lookup s "root") "palette") "highlight")
+                  else
+                    _q_t24 = (dataValue.get (dataValue.get (ui.lookup s "root") "palette") "button")
+                  _q_t24
+                ui.value "width" (dataValue.num 1.0) "border"
+                ui.bind "color" Rectangle_border_color2 "border"
+          ui.Widget "Rectangle"
+            ui.live "x" fn (s:ui.Scope) -> ui.Value
+              (dataValue.add (dataValue.get (ui.lookup s "preampArea") "x") (dataValue.get (ui.lookup s "preampArea") "width"))
+            ui.num "y" 20.0
+            ui.explicit "width"
+            ui.num "width" 1.0
+            ui.explicit "height"
+            ui.live "height" fn (s:ui.Scope) -> ui.Value
+              (dataValue.sub (dataValue.get (ui.lookup s "graph") "height") (dataValue.num 40.0))
+            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "mid")
+          ui.Widget "Item"
+            ui.id "bandsArea"
+            ui.num "x" 91.0
+            ui.num "y" 18.0
+            ui.explicit "width"
+            ui.live "width" fn (s:ui.Scope) -> ui.Value
+              (dataValue.sub (dataValue.sub (dataValue.get (ui.lookup s "graph") "width") (ui.lookup s "x")) (dataValue.num 8.0))
+            ui.explicit "height"
+            ui.live "height" fn (s:ui.Scope) -> ui.Value
+              (dataValue.sub (dataValue.get (ui.lookup s "graph") "height") (dataValue.num 36.0))
+            ui.Widget "Row"
+              ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+              ui.num "spacing" 0.0
+              ui.Widget "Repeater"
+                ui.id "bandsRepeater"
+                ui.num "model" 31.0
+                ui.delegate "delegate" "Item" buildItem_delegate
+            ui.Widget "MouseArea"
+              ui.method "drawAt" drawAt
+              ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+              ui.live "acceptedButtons" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "RightButton")
+              ui.flag "hoverEnabled" false
+              ui.on "pressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+                locals = dataValue.rootScope
+                dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
+                (dataValue.invoke context scopeObject locals "drawAt" [(dataValue.lookup context scopeObject locals "mouse")])
+              ui.on "positionChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+                locals = dataValue.rootScope
+                dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
+                if dataValue.truthy (dataValue.lookup context scopeObject locals "pressed")
+                  _ = (dataValue.invoke context scopeObject locals "drawAt" [(dataValue.lookup context scopeObject locals "mouse")])
+                dataValue.undefined
+        ui.Widget "Label"
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+          ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
+          ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Right-drag across the bands to draw an equalizer shape")])
+          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
+          ui.value "pixelSize" (dataValue.num 10.0) "font"
 
 pub def register -> ()
   ui_items.init

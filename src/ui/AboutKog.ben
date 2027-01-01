@@ -1,192 +1,104 @@
 ## Generated from ui/AboutKog.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
-
-pub def handle_open_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_call qmlContext scopeObject locals "show" [])
-  _ = (ui_qml.env_call qmlContext scopeObject locals "raise" [])
-  _ = (ui_qml.env_call qmlContext scopeObject locals "requestActivate" [])
-  ui_js.Val.Undef
-
-pub def bind_version_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "application") "version")
-
-pub def bind_title_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "About Kog")])
-
-pub def bind_color_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "palette") "window")
-
-pub def bind_enabled_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "visible")
-
-pub def handle_activated_5 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "hide" [])
-  ui_js.Val.Undef
-
-pub def bind_anchors_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_text_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Kog")])
-
-pub def bind_alignment_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "AlignHCenter")
-
-pub def bind_text_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Version %1")]) "arg" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "version")])
-
-pub def bind_horizontalAlignment_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignHCenter")
-
-pub def bind_name_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "text")
-
-pub def bind_visible_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.gt (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "buildStamp") "length") (ui_js.num 0.0))
-
-pub def bind_text_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Build %1")]) "arg" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "buildStamp")])
-
-pub def bind_color_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "palette") "placeholderText")
-
-pub def bind_horizontalAlignment_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignHCenter")
-
-pub def bind_name_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "text")
-
-pub def bind_text_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Music, chiptunes, and game audio.\nFree software licensed under GPL-3.0-or-later.")])
-
-pub def bind_wrapMode_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "WordWrap")
-
-pub def bind_horizontalAlignment_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignHCenter")
-
-pub def bind_alignment_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "AlignHCenter")
-
-pub def bind_text_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Project Website")])
-
-pub def handle_clicked_22 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "openUrlExternally" [(ui_js.str "https://github.com/benwbooth/Kog")])
-  ui_js.Val.Undef
-
-pub def bind_text_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Close")])
-
-pub def handle_clicked_24 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "hide" [])
-  ui_js.Val.Undef
 
 pub def build_AboutKog buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_AboutKog_0 = ui_core.begin_root "AboutKog" "Window" buildRequest
-  ui_core.set_ctx_root qmlContext item_AboutKog_0
-  ui_core.set_id qmlContext "root" item_AboutKog_0
-  _ = ui_core.declare_readonly item_AboutKog_0 "version" "string" (ui_js.str "")
-  _ = ui_core.declare item_AboutKog_0 "buildStamp" "string" (ui_js.str "")
-  ui_core.declare_method item_AboutKog_0 "open" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_open_0 qmlContext item_AboutKog_0 invocation.args)
-  item_KogPalette_1 = ui_core.child "KogPalette" qmlContext item_AboutKog_0
-  _q_t0 = ui_core.peek_ref item_AboutKog_0 "contentItem"
-  item_Shortcut_2 = ui_core.child "Shortcut" qmlContext item_AboutKog_0
-  item_ColumnLayout_3 = ui_core.child "ColumnLayout" qmlContext _q_t0
-  item_Label_4 = ui_core.child "Label" qmlContext item_ColumnLayout_3
-  item_Label_5 = ui_core.child "Label" qmlContext item_ColumnLayout_3
-  item_Label_6 = ui_core.child "Label" qmlContext item_ColumnLayout_3
-  item_Label_7 = ui_core.child "Label" qmlContext item_ColumnLayout_3
-  item_Item_8 = ui_core.child "Item" qmlContext item_ColumnLayout_3
-  item_RowLayout_9 = ui_core.child "RowLayout" qmlContext item_ColumnLayout_3
-  item_Button_10 = ui_core.child "Button" qmlContext item_RowLayout_9
-  item_Button_11 = ui_core.child "Button" qmlContext item_RowLayout_9
-  ui_core.defer_bindings_begin
-  ui_core.bind item_AboutKog_0 "version" (fn () -> ui_js.Val = bind_version_1 qmlContext item_AboutKog_0)
-  ui_core.set_value item_AboutKog_0 "buildStamp" (ui_js.str "")
-  ui_core.set_value item_AboutKog_0 "palette" (ui_js.ref item_KogPalette_1)
-  ui_core.set_value item_AboutKog_0 "objectName" (ui_js.str "aboutKogWindow")
-  ui_core.bind item_AboutKog_0 "title" (fn () -> ui_js.Val = bind_title_2 qmlContext item_AboutKog_0)
-  ui_items.mark_explicit_w item_AboutKog_0
-  ui_core.set_value item_AboutKog_0 "width" (ui_js.num 400.0)
-  ui_items.mark_explicit_h item_AboutKog_0
-  ui_core.set_value item_AboutKog_0 "height" (ui_js.num 280.0)
-  ui_core.set_value item_AboutKog_0 "minimumWidth" (ui_js.num 340.0)
-  ui_core.set_value item_AboutKog_0 "minimumHeight" (ui_js.num 260.0)
-  ui_core.bind item_AboutKog_0 "color" (fn () -> ui_js.Val = bind_color_3 qmlContext item_AboutKog_0)
-  ui_core.set_value item_Shortcut_2 "sequence" (ui_js.str "Escape")
-  ui_core.bind item_Shortcut_2 "enabled" (fn () -> ui_js.Val = bind_enabled_4 qmlContext item_Shortcut_2)
-  ui_core.on item_Shortcut_2 "activated" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_activated_5 qmlContext item_Shortcut_2 arguments)
-  ui_core.bind_sub item_ColumnLayout_3 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_6 qmlContext item_ColumnLayout_3)
-  ui_core.set_sub item_ColumnLayout_3 "anchors" "margins" (ui_js.num 24.0)
-  ui_core.set_value item_ColumnLayout_3 "spacing" (ui_js.num 12.0)
-  ui_core.bind item_Label_4 "text" (fn () -> ui_js.Val = bind_text_7 qmlContext item_Label_4)
-  ui_core.set_sub item_Label_4 "font" "pixelSize" (ui_js.num 28.0)
-  ui_core.set_sub item_Label_4 "font" "bold" (ui_js.bool true)
-  _q_t1 = ui_core.attached item_Label_4 "Layout"
-  ui_core.bind _q_t1 "alignment" (fn () -> ui_js.Val = bind_alignment_8 qmlContext item_Label_4)
-  ui_core.set_value item_Label_5 "objectName" (ui_js.str "aboutVersion")
-  ui_core.bind item_Label_5 "text" (fn () -> ui_js.Val = bind_text_9 qmlContext item_Label_5)
-  ui_core.bind item_Label_5 "horizontalAlignment" (fn () -> ui_js.Val = bind_horizontalAlignment_10 qmlContext item_Label_5)
-  _q_t2 = ui_core.attached item_Label_5 "Accessible"
-  ui_core.bind _q_t2 "name" (fn () -> ui_js.Val = bind_name_11 qmlContext item_Label_5)
-  _q_t3 = ui_core.attached item_Label_5 "Layout"
-  ui_core.set_value _q_t3 "fillWidth" (ui_js.bool true)
-  ui_core.set_value item_Label_6 "objectName" (ui_js.str "aboutBuild")
-  ui_core.bind item_Label_6 "visible" (fn () -> ui_js.Val = bind_visible_12 qmlContext item_Label_6)
-  ui_core.bind item_Label_6 "text" (fn () -> ui_js.Val = bind_text_13 qmlContext item_Label_6)
-  ui_core.set_sub item_Label_6 "font" "pixelSize" (ui_js.num 11.0)
-  ui_core.bind item_Label_6 "color" (fn () -> ui_js.Val = bind_color_14 qmlContext item_Label_6)
-  ui_core.bind item_Label_6 "horizontalAlignment" (fn () -> ui_js.Val = bind_horizontalAlignment_15 qmlContext item_Label_6)
-  _q_t4 = ui_core.attached item_Label_6 "Accessible"
-  ui_core.bind _q_t4 "name" (fn () -> ui_js.Val = bind_name_16 qmlContext item_Label_6)
-  _q_t5 = ui_core.attached item_Label_6 "Layout"
-  ui_core.set_value _q_t5 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Label_7 "text" (fn () -> ui_js.Val = bind_text_17 qmlContext item_Label_7)
-  ui_core.bind item_Label_7 "wrapMode" (fn () -> ui_js.Val = bind_wrapMode_18 qmlContext item_Label_7)
-  ui_core.bind item_Label_7 "horizontalAlignment" (fn () -> ui_js.Val = bind_horizontalAlignment_19 qmlContext item_Label_7)
-  _q_t6 = ui_core.attached item_Label_7 "Layout"
-  ui_core.set_value _q_t6 "fillWidth" (ui_js.bool true)
-  _q_t7 = ui_core.attached item_Item_8 "Layout"
-  ui_core.set_value _q_t7 "fillHeight" (ui_js.bool true)
-  _q_t8 = ui_core.attached item_RowLayout_9 "Layout"
-  ui_core.bind _q_t8 "alignment" (fn () -> ui_js.Val = bind_alignment_20 qmlContext item_RowLayout_9)
-  ui_core.bind item_Button_10 "text" (fn () -> ui_js.Val = bind_text_21 qmlContext item_Button_10)
-  ui_core.on item_Button_10 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_22 qmlContext item_Button_10 arguments)
-  ui_core.bind item_Button_11 "text" (fn () -> ui_js.Val = bind_text_23 qmlContext item_Button_11)
-  ui_core.on item_Button_11 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_24 qmlContext item_Button_11 arguments)
-  ui_core.defer_bindings_end
-  item_AboutKog_0
+  ui.mount "AboutKog" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "Window"
+    ui.id "root"
+    ui.readonly "version" "string" (dataValue.str "")
+    ui.property "buildStamp" "string" (dataValue.str "")
+    ui.method "open" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _ = (dataValue.invoke context scopeObject locals "show" [])
+      _ = (dataValue.invoke context scopeObject locals "raise" [])
+      _ = (dataValue.invoke context scopeObject locals "requestActivate" [])
+      dataValue.undefined
+    ui.live "version" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "Qt") "application") "version")
+    ui.text "buildStamp" ""
+    ui.reference "palette" 1
+    ui.text "objectName" "aboutKogWindow"
+    ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
+      locals = dataValue.rootScope
+      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "About Kog")])
+    ui.explicit "width"
+    ui.num "width" 400.0
+    ui.explicit "height"
+    ui.num "height" 280.0
+    ui.num "minimumWidth" 340.0
+    ui.num "minimumHeight" 260.0
+    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "palette") "window")
+    ui.leaf "KogPalette"
+    ui.Widget "Shortcut"
+      ui.text "sequence" "Escape"
+      ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "visible")
+      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "hide" []))
+    ui.Content "contentItem"
+      ui.Widget "ColumnLayout"
+        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+        ui.value "margins" (dataValue.num 24.0) "anchors"
+        ui.num "spacing" 12.0
+        ui.Widget "Label"
+          ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Kog")])
+          ui.value "pixelSize" (dataValue.num 28.0) "font"
+          ui.value "bold" (dataValue.bool true) "font"
+          ui.Attached "Layout"
+            ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignHCenter")
+        ui.Widget "Label"
+          ui.text "objectName" "aboutVersion"
+          ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Version %1")]) "arg" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "version")])
+          ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
+          ui.Attached "Accessible"
+            ui.live "name" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "text")
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+        ui.Widget "Label"
+          ui.text "objectName" "aboutBuild"
+          ui.live "visible" fn (s:ui.Scope) -> ui.Value
+            (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "root") "buildStamp") "length") (dataValue.num 0.0))
+          ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Build %1")]) "arg" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "buildStamp")])
+          ui.value "pixelSize" (dataValue.num 11.0) "font"
+          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "palette") "placeholderText")
+          ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
+          ui.Attached "Accessible"
+            ui.live "name" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "text")
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+        ui.Widget "Label"
+          ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Music, chiptunes, and game audio.\nFree software licensed under GPL-3.0-or-later.")])
+          ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
+          ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+        ui.Widget "Item"
+          ui.Attached "Layout"
+            ui.flag "fillHeight" true
+        ui.Widget "RowLayout"
+          ui.Attached "Layout"
+            ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignHCenter")
+          ui.Widget "Button"
+            ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+              locals = dataValue.rootScope
+              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Project Website")])
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Qt") "openUrlExternally" [(dataValue.str "https://github.com/benwbooth/Kog")]))
+          ui.Widget "Button"
+            ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+              locals = dataValue.rootScope
+              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Close")])
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "hide" []))
 
 pub def register -> ()
   ui_items.init

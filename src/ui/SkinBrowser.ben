@@ -1,671 +1,405 @@
 ## Generated from ui/SkinBrowser.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
-
-import ui_qml
-
-pub def handle_search_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "root") "searched" (ui_js.bool true))
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "library") "search" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "query") "text"), (ui_qml.env_get qmlContext scopeObject locals "page")])
-  ui_js.Val.Undef
-
-pub def bind_width_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "grid") "cellWidth")
-
-pub def bind_height_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "grid") "cellHeight")
-
-pub def bind_anchors_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_color_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "palette") "base")
-
-pub def bind_border_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "palette") "mid")
-
-pub def bind_anchors_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_anchors_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_source_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t3 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "installedTab")
-    mut _q_t4 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "modelData") "assets")
-      mut _q_t5 = (ui_js.get (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "modelData") "assets") "main")
-      if not (ui_js.truthy _q_t5)
-        _q_t5 = (ui_js.str "")
-      _q_t4 = _q_t5
-    else
-      _q_t4 = (ui_js.str "")
-    _q_t3 = _q_t4
-  else
-    _q_t3 = (ui_js.add (ui_js.str "https://archive.org/services/img/") (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "modelData") "id"))
-  _q_t3
-
-pub def bind_fillMode_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Image") "PreserveAspectFit")
-
-pub def bind_anchors_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_text_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t6 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "preview") "status") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Image") "Loading"))
-    _q_t6 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Loading preview…")])
-  else
-    _q_t6 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Preview unavailable")])
-  _q_t6
-
-pub def bind_visible_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "preview") "status") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Image") "Ready"))
-
-pub def bind_text_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "modelData") "title") "replace" [(ui_js.new_regexp "^Winamp Skin: " ""), (ui_js.str "")])
-
-pub def bind_textFormat_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "PlainText")
-
-pub def bind_elide_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "ElideRight")
-
-pub def bind_visible_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "titleHover") "hovered")
-
-pub def bind_text_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "modelData") "title")
-
-pub def bind_text_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t11 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "installedTab")
-    _q_t11 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Use skin")])
-  else
-    _q_t11 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Install")])
-  _q_t11
-
-pub def bind_enabled_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lnot (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "library") "busy"))
-
-pub def handle_clicked_21 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "installedTab")
-    _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "library") "apply" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "index")])
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "openClassic" [])
-  else
-    _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "library") "install" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "modelData") "id")])
-  ui_js.Val.Undef
-
-pub def bind_text_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Source ↗")])
-
-pub def bind_visible_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t13 = (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "installedTab"))
-  if not (ui_js.truthy _q_t13)
-    _q_t13 = (ui_js.lnot (ui_js.lnot (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "modelData") "source")))
-  _q_t13
-
-pub def handle_clicked_24 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t14 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "installedTab")
-    _q_t14 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "modelData") "source")
-  else
-    _q_t14 = (ui_js.add (ui_js.str "https://archive.org/details/") (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "modelData") "id"))
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "openUrlExternally" [_q_t14])
-  ui_js.Val.Undef
-
-pub def _q_comp_1 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_Item_19 = ui_core.create "Item" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_Item_19
-  ui_core.set_id qmlContext "card" item_Item_19
-  _ = ui_core.declare_required item_Item_19 "modelData" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_required item_Item_19 "index" "int" (ui_js.num 0.0)
-  item_Rectangle_20 = ui_core.child "Rectangle" qmlContext item_Item_19
-  item_ColumnLayout_21 = ui_core.child "ColumnLayout" qmlContext item_Rectangle_20
-  item_Rectangle_22 = ui_core.child "Rectangle" qmlContext item_ColumnLayout_21
-  item_Image_23 = ui_core.child "Image" qmlContext item_Rectangle_22
-  ui_core.set_id qmlContext "preview" item_Image_23
-  item_Label_24 = ui_core.child "Label" qmlContext item_Rectangle_22
-  item_Label_25 = ui_core.child "Label" qmlContext item_ColumnLayout_21
-  item_HoverHandler_26 = ui_core.child "HoverHandler" qmlContext item_Label_25
-  ui_core.set_id qmlContext "titleHover" item_HoverHandler_26
-  item_RowLayout_27 = ui_core.child "RowLayout" qmlContext item_ColumnLayout_21
-  item_Button_28 = ui_core.child "Button" qmlContext item_RowLayout_27
-  item_Item_29 = ui_core.child "Item" qmlContext item_RowLayout_27
-  item_ToolButton_30 = ui_core.child "ToolButton" qmlContext item_RowLayout_27
-  ui_core.defer_bindings_begin
-  ui_items.mark_explicit_w item_Item_19
-  ui_core.bind item_Item_19 "width" (fn () -> ui_js.Val = bind_width_2 qmlContext item_Item_19)
-  ui_items.mark_explicit_h item_Item_19
-  ui_core.bind item_Item_19 "height" (fn () -> ui_js.Val = bind_height_3 qmlContext item_Item_19)
-  ui_core.bind_sub item_Rectangle_20 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_4 qmlContext item_Rectangle_20)
-  ui_core.set_sub item_Rectangle_20 "anchors" "rightMargin" (ui_js.num 10.0)
-  ui_core.set_sub item_Rectangle_20 "anchors" "bottomMargin" (ui_js.num 10.0)
-  ui_core.bind item_Rectangle_20 "color" (fn () -> ui_js.Val = bind_color_5 qmlContext item_Rectangle_20)
-  ui_core.bind_sub item_Rectangle_20 "border" "color" (fn () -> ui_js.Val = bind_border_6 qmlContext item_Rectangle_20)
-  ui_core.set_value item_Rectangle_20 "radius" (ui_js.num 7.0)
-  ui_core.bind_sub item_ColumnLayout_21 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_7 qmlContext item_ColumnLayout_21)
-  ui_core.set_sub item_ColumnLayout_21 "anchors" "margins" (ui_js.num 10.0)
-  ui_core.set_value item_ColumnLayout_21 "spacing" (ui_js.num 8.0)
-  _q_t1 = ui_core.attached item_Rectangle_22 "Layout"
-  ui_core.set_value _q_t1 "fillWidth" (ui_js.bool true)
-  _q_t2 = ui_core.attached item_Rectangle_22 "Layout"
-  ui_core.set_value _q_t2 "preferredHeight" (ui_js.num 115.0)
-  ui_core.set_value item_Rectangle_22 "color" (ui_js.str "#13191e")
-  ui_core.set_value item_Rectangle_22 "radius" (ui_js.num 4.0)
-  ui_core.bind_sub item_Image_23 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_8 qmlContext item_Image_23)
-  ui_core.set_sub item_Image_23 "anchors" "margins" (ui_js.num 4.0)
-  ui_core.set_value item_Image_23 "asynchronous" (ui_js.bool true)
-  ui_core.bind item_Image_23 "source" (fn () -> ui_js.Val = bind_source_9 qmlContext item_Image_23)
-  ui_core.set_sub item_Image_23 "sourceSize" "width" (ui_js.num 550.0)
-  ui_core.set_sub item_Image_23 "sourceSize" "height" (ui_js.num 232.0)
-  ui_core.bind item_Image_23 "fillMode" (fn () -> ui_js.Val = bind_fillMode_10 qmlContext item_Image_23)
-  ui_core.set_value item_Image_23 "smooth" (ui_js.bool false)
-  ui_core.bind_sub item_Label_24 "anchors" "centerIn" (fn () -> ui_js.Val = bind_anchors_11 qmlContext item_Label_24)
-  ui_core.set_value item_Label_24 "color" (ui_js.str "#a6b9c3")
-  ui_core.bind item_Label_24 "text" (fn () -> ui_js.Val = bind_text_12 qmlContext item_Label_24)
-  ui_core.bind item_Label_24 "visible" (fn () -> ui_js.Val = bind_visible_13 qmlContext item_Label_24)
-  ui_core.bind item_Label_25 "text" (fn () -> ui_js.Val = bind_text_14 qmlContext item_Label_25)
-  ui_core.bind item_Label_25 "textFormat" (fn () -> ui_js.Val = bind_textFormat_15 qmlContext item_Label_25)
-  _q_t7 = ui_core.attached item_Label_25 "Layout"
-  ui_core.set_value _q_t7 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Label_25 "elide" (fn () -> ui_js.Val = bind_elide_16 qmlContext item_Label_25)
-  ui_core.set_sub item_Label_25 "font" "bold" (ui_js.bool true)
-  _q_t8 = ui_core.attached item_Label_25 "ToolTip"
-  ui_core.bind _q_t8 "visible" (fn () -> ui_js.Val = bind_visible_17 qmlContext item_Label_25)
-  _q_t9 = ui_core.attached item_Label_25 "ToolTip"
-  ui_core.bind _q_t9 "text" (fn () -> ui_js.Val = bind_text_18 qmlContext item_Label_25)
-  _q_t10 = ui_core.attached item_RowLayout_27 "Layout"
-  ui_core.set_value _q_t10 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Button_28 "text" (fn () -> ui_js.Val = bind_text_19 qmlContext item_Button_28)
-  ui_core.bind item_Button_28 "enabled" (fn () -> ui_js.Val = bind_enabled_20 qmlContext item_Button_28)
-  ui_core.on item_Button_28 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_21 qmlContext item_Button_28 arguments)
-  _q_t12 = ui_core.attached item_Item_29 "Layout"
-  ui_core.set_value _q_t12 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_ToolButton_30 "text" (fn () -> ui_js.Val = bind_text_22 qmlContext item_ToolButton_30)
-  ui_core.bind item_ToolButton_30 "visible" (fn () -> ui_js.Val = bind_visible_23 qmlContext item_ToolButton_30)
-  ui_core.on item_ToolButton_30 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_24 qmlContext item_ToolButton_30 arguments)
-  ui_core.defer_bindings_end
-  item_Item_19
-
-pub def bind_installedTab_25 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "tabs") "currentIndex") (ui_js.num 1.0))
-
-pub def bind_items_26 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t15 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "installedTab")
-    _q_t15 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "library") "installed_json")
-  else
-    _q_t15 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "library") "catalog_json")
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "JSON") "parse" [_q_t15])
-
-pub def bind_title_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Kog — Winamp skins")])
-
-pub def handle_visibleChanged_28 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t16 = (ui_qml.env_get qmlContext scopeObject locals "visible")
-  if ui_js.truthy _q_t16
-    _q_t16 = (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "searched"))
-  if ui_js.truthy _q_t16
-    _ = (ui_qml.env_call qmlContext scopeObject locals "search" [])
-  ui_js.Val.Undef
-
-pub def bind_anchors_29 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_text_30 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Winamp skins")])
-
-pub def bind_text_31 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Classic and modern artwork. Kog playback.")])
-
-pub def bind_text_32 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Import .wsz / .wal / .zip…")])
-
-pub def bind_enabled_33 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lnot (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "library") "busy"))
-
-pub def handle_clicked_34 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "library") "import_file" [])
-  ui_js.Val.Undef
-
-pub def bind_text_35 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Classic skins include a skinned playlist. Standalone modern .wal skins are experimental. ClassicPro/cPro skins require an external engine and are not supported.")])
-
-pub def bind_wrapMode_36 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "WordWrap")
-
-pub def bind_text_37 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Internet Archive")])
-
-pub def bind_text_38 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Installed")])
-
-pub def bind_visible_39 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "installedTab"))
-
-pub def bind_model_40 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.arr [(ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Classic")]), (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Modern (experimental)")])])
-
-pub def bind_enabled_41 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lnot (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "library") "busy"))
-
-pub def handle_activated_42 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.set (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "library") "modern" (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "currentIndex") (ui_js.num 1.0)))
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "root") "page" (ui_js.num 1.0))
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "search" [])
-  ui_js.Val.Undef
-
-pub def bind_visible_43 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "installedTab"))
-
-pub def bind_placeholderText_44 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Search skins…")])
-
-pub def bind_enabled_45 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lnot (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "library") "busy"))
-
-pub def handle_accepted_46 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "root") "page" (ui_js.num 1.0))
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "search" [])
-  ui_js.Val.Undef
-
-pub def bind_text_47 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Search")])
-
-pub def bind_visible_48 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "installedTab"))
-
-pub def bind_enabled_49 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lnot (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "library") "busy"))
-
-pub def handle_clicked_50 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "root") "page" (ui_js.num 1.0))
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "search" [])
-  ui_js.Val.Undef
-
-pub def bind_columns_51 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 2.0), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "floor" [(ui_js.div (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 18.0)) (ui_js.num 260.0))])])
-
-pub def bind_model_52 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "items")
-
-pub def bind_cellWidth_53 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.div (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 18.0)) (ui_qml.env_get qmlContext scopeObject locals "columns"))
-
-pub def bind_boundsBehavior_54 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Flickable") "StopAtBounds")
-
-pub def bind_policy_55 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "ScrollBar") "AsNeeded")
-
-pub def bind_view_56 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "grid")
-
-pub def bind_orientation_57 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "Vertical")
-
-pub def bind_anchors_58 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_visible_59 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t25 = (ui_js.seq (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "items") "length") (ui_js.num 0.0))
-  if ui_js.truthy _q_t25
-    _q_t25 = (ui_js.lnot (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "library") "busy"))
-  _q_t25
-
-pub def bind_text_60 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t26 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "installedTab")
-    _q_t26 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "No installed skins yet. Import one or browse Internet Archive.")])
-  else
-    _q_t26 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "No skins found. Try another search.")])
-  _q_t26
-
-pub def bind_width_61 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "width") (ui_js.num 60.0))
-
-pub def bind_wrapMode_62 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "WordWrap")
-
-pub def bind_horizontalAlignment_63 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignHCenter")
-
-pub def bind_running_64 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "library") "busy")
-
-pub def bind_visible_65 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "running")
-
-pub def bind_text_66 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "library") "status")
-
-pub def bind_textFormat_67 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "PlainText")
-
-pub def bind_wrapMode_68 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "WordWrap")
-
-pub def bind_text_69 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Previous")])
-
-pub def bind_visible_70 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "installedTab"))
-
-pub def bind_enabled_71 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t31 = (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "page") (ui_js.num 1.0))
-  if ui_js.truthy _q_t31
-    _q_t31 = (ui_js.lnot (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "library") "busy"))
-  _q_t31
-
-pub def handle_clicked_72 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t34 = (ui_qml.env_get qmlContext scopeObject locals "root")
-  _q_t32 = ui_js.num (ui_js.to_num (ui_js.get _q_t34 "page"))
-  _q_t33 = ui_js.add _q_t32 (ui_js.num -1.0)
-  _ = ui_js.set _q_t34 "page" _q_t33
-  _ = _q_t32
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "search" [])
-  ui_js.Val.Undef
-
-pub def bind_text_73 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "page")
-
-pub def bind_visible_74 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "installedTab"))
-
-pub def bind_text_75 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Next")])
-
-pub def bind_visible_76 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "installedTab"))
-
-pub def bind_enabled_77 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t35 = (ui_js.lt (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "page") (ui_js.num 24.0)) (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "library") "total"))
-  if ui_js.truthy _q_t35
-    _q_t35 = (ui_js.lnot (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "library") "busy"))
-  _q_t35
-
-pub def handle_clicked_78 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t38 = (ui_qml.env_get qmlContext scopeObject locals "root")
-  _q_t36 = ui_js.num (ui_js.to_num (ui_js.get _q_t38 "page"))
-  _q_t37 = ui_js.add _q_t36 (ui_js.num 1.0)
-  _ = ui_js.set _q_t38 "page" _q_t37
-  _ = _q_t36
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "search" [])
-  ui_js.Val.Undef
-
-pub def bind_text_79 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Downloads come from Internet Archive. Skin rights belong to their creators; see each source page.")])
-
-pub def bind_wrapMode_80 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "WordWrap")
-
-pub def bind_text_81 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Open player")])
-
-pub def _q_fn_83 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.obj_put locals "skin" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "JSON") "parse" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "library") "active_json")])
-  mut _q_t41 = (ui_js.lnot (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "skin") "assets")))
-  if not (ui_js.truthy _q_t41)
-    _q_t41 = (ui_js.lnot (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "skin") "archivePath")))
+import ui_values as dataValue
+
+
+pub def buildItem_delegate buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "Item"
+    ui.id "card"
+    ui.required "modelData" "var" (dataValue.undefined)
+    ui.required "index" "int" (dataValue.num 0.0)
+    ui.explicit "width"
+    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "grid") "cellWidth")
+    ui.explicit "height"
+    ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "grid") "cellHeight")
+    ui.Widget "Rectangle"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.value "rightMargin" (dataValue.num 10.0) "anchors"
+      ui.value "bottomMargin" (dataValue.num 10.0) "anchors"
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "palette") "base")
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "palette") "mid") "border"
+      ui.num "radius" 7.0
+      ui.Widget "ColumnLayout"
+        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+        ui.value "margins" (dataValue.num 10.0) "anchors"
+        ui.num "spacing" 8.0
+        ui.Widget "Rectangle"
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+          ui.Attached "Layout"
+            ui.num "preferredHeight" 115.0
+          ui.text "color" "#13191e"
+          ui.num "radius" 4.0
+          ui.Widget "Image"
+            ui.id "preview"
+            ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+            ui.value "margins" (dataValue.num 4.0) "anchors"
+            ui.flag "asynchronous" true
+            ui.live "source" fn (s:ui.Scope) -> ui.Value
+              mut _q_t3 = dataValue.undefined
+              if dataValue.truthy (dataValue.get (ui.lookup s "root") "installedTab")
+                mut _q_t4 = dataValue.undefined
+                if dataValue.truthy (dataValue.get (dataValue.get (ui.lookup s "card") "modelData") "assets")
+                  mut _q_t5 = (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "card") "modelData") "assets") "main")
+                  if not (dataValue.truthy _q_t5)
+                    _q_t5 = (dataValue.str "")
+                  _q_t4 = _q_t5
+                else
+                  _q_t4 = (dataValue.str "")
+                _q_t3 = _q_t4
+              else
+                _q_t3 = (dataValue.add (dataValue.str "https://archive.org/services/img/") (dataValue.get (dataValue.get (ui.lookup s "card") "modelData") "id"))
+              _q_t3
+            ui.value "width" (dataValue.num 550.0) "sourceSize"
+            ui.value "height" (dataValue.num 232.0) "sourceSize"
+            ui.live "fillMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Image") "PreserveAspectFit")
+            ui.flag "smooth" false
+          ui.Widget "Label"
+            ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+            ui.text "color" "#a6b9c3"
+            ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+              locals = dataValue.rootScope
+              mut _q_t6 = dataValue.undefined
+              if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "preview") "status") (dataValue.get (dataValue.lookup context scopeObject locals "Image") "Loading"))
+                _q_t6 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Loading preview…")])
+              else
+                _q_t6 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Preview unavailable")])
+              _q_t6
+            ui.live "visible" fn (s:ui.Scope) -> ui.Value
+              (dataValue.sne (dataValue.get (ui.lookup s "preview") "status") (dataValue.get (ui.lookup s "Image") "Ready"))
+        ui.Widget "Label"
+          ui.live "text" fn (s:ui.Scope) -> ui.Value
+            (dataValue.call_method (dataValue.get (dataValue.get (ui.lookup s "card") "modelData") "title") "replace" [(dataValue.new_regexp "^Winamp Skin: " ""), (dataValue.str "")])
+          ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+          ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
+          ui.value "bold" (dataValue.bool true) "font"
+          ui.Attached "ToolTip"
+            ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "titleHover") "hovered")
+          ui.Attached "ToolTip"
+            ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "card") "modelData") "title")
+          ui.Widget "HoverHandler"
+            ui.id "titleHover"
+        ui.Widget "RowLayout"
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+          ui.Widget "Button"
+            ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+              locals = dataValue.rootScope
+              mut _q_t11 = dataValue.undefined
+              if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "root") "installedTab")
+                _q_t11 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Use skin")])
+              else
+                _q_t11 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Install")])
+              _q_t11
+            ui.live "enabled" fn (s:ui.Scope) -> ui.Value
+              (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "root") "library") "busy"))
+            ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+              locals = dataValue.rootScope
+              if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "root") "installedTab")
+                _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "library") "apply" [(dataValue.get (dataValue.lookup context scopeObject locals "card") "index")])
+                _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "openClassic" [])
+              else
+                _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "library") "install" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "card") "modelData") "id")])
+              dataValue.undefined
+          ui.Widget "Item"
+            ui.Attached "Layout"
+              ui.flag "fillWidth" true
+          ui.Widget "ToolButton"
+            ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+              locals = dataValue.rootScope
+              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Source ↗")])
+            ui.live "visible" fn (s:ui.Scope) -> ui.Value
+              mut _q_t13 = (dataValue.lnot (dataValue.get (ui.lookup s "root") "installedTab"))
+              if not (dataValue.truthy _q_t13)
+                _q_t13 = (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "card") "modelData") "source")))
+              _q_t13
+            ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+              locals = dataValue.rootScope
+              mut _q_t14 = dataValue.undefined
+              if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "root") "installedTab")
+                _q_t14 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "card") "modelData") "source")
+              else
+                _q_t14 = (dataValue.add (dataValue.str "https://archive.org/details/") (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "card") "modelData") "id"))
+              _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "openUrlExternally" [_q_t14])
+              dataValue.undefined
+
+pub def Button_enabledCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.childScope parentEnv
+  dataValue.obj_put locals "skin" (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "library") "active_json")])
+  mut _q_t41 = (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "skin") "assets")))
+  if not (dataValue.truthy _q_t41)
+    _q_t41 = (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "skin") "archivePath")))
   return _q_t41
-  ui_js.Val.Undef
-
-pub def bind_enabled_82 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (_q_fn_83 qmlContext scopeObject locals [])
-
-pub def handle_clicked_84 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "openClassic" [])
-  ui_js.Val.Undef
+  dataValue.undefined
 
 pub def build_SkinBrowser buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_SkinBrowser_0 = ui_core.begin_root "SkinBrowser" "ApplicationWindow" buildRequest
-  ui_core.set_ctx_root qmlContext item_SkinBrowser_0
-  ui_core.set_id qmlContext "root" item_SkinBrowser_0
-  _ = ui_core.declare_required item_SkinBrowser_0 "library" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_SkinBrowser_0 "page" "int" (ui_js.num 0.0)
-  _ = ui_core.declare item_SkinBrowser_0 "searched" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_SkinBrowser_0 "installedTab" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_SkinBrowser_0 "items" "var" (ui_js.Val.Undef)
-  ui_core.declare_signal item_SkinBrowser_0 "openClassic" []
-  ui_core.declare_method item_SkinBrowser_0 "search" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_search_0 qmlContext item_SkinBrowser_0 invocation.args)
-  item_KogPalette_1 = ui_core.child "KogPalette" qmlContext item_SkinBrowser_0
-  _q_t0 = ui_core.peek_ref item_SkinBrowser_0 "contentItem"
-  item_ColumnLayout_2 = ui_core.child "ColumnLayout" qmlContext _q_t0
-  item_RowLayout_3 = ui_core.child "RowLayout" qmlContext item_ColumnLayout_2
-  item_ColumnLayout_4 = ui_core.child "ColumnLayout" qmlContext item_RowLayout_3
-  item_Label_5 = ui_core.child "Label" qmlContext item_ColumnLayout_4
-  item_Label_6 = ui_core.child "Label" qmlContext item_ColumnLayout_4
-  item_Button_7 = ui_core.child "Button" qmlContext item_RowLayout_3
-  item_Label_8 = ui_core.child "Label" qmlContext item_ColumnLayout_2
-  item_RowLayout_9 = ui_core.child "RowLayout" qmlContext item_ColumnLayout_2
-  item_TabBar_10 = ui_core.child "TabBar" qmlContext item_RowLayout_9
-  ui_core.set_id qmlContext "tabs" item_TabBar_10
-  item_TabButton_11 = ui_core.child "TabButton" qmlContext item_TabBar_10
-  item_TabButton_12 = ui_core.child "TabButton" qmlContext item_TabBar_10
-  item_Item_13 = ui_core.child "Item" qmlContext item_RowLayout_9
-  item_MacComboBox_14 = ui_core.child "MacComboBox" qmlContext item_RowLayout_9
-  item_TextField_15 = ui_core.child "TextField" qmlContext item_RowLayout_9
-  ui_core.set_id qmlContext "query" item_TextField_15
-  item_Button_16 = ui_core.child "Button" qmlContext item_RowLayout_9
-  item_GridView_17 = ui_core.child "GridView" qmlContext item_ColumnLayout_2
-  ui_core.set_id qmlContext "grid" item_GridView_17
-  _ = ui_core.declare_readonly item_GridView_17 "columns" "int" (ui_js.num 0.0)
-  item_ScrollBar_18 = ui_core.child "ScrollBar" qmlContext item_GridView_17
-  _q_o31 = ui_js.raw_ref (ui_core.component "Item" qmlContext _q_comp_1)
-  item_KineticWheelHandler_32 = ui_core.child "KineticWheelHandler" qmlContext item_GridView_17
-  item_Label_33 = ui_core.child "Label" qmlContext item_GridView_17
-  item_RowLayout_34 = ui_core.child "RowLayout" qmlContext item_ColumnLayout_2
-  item_BusyIndicator_35 = ui_core.child "BusyIndicator" qmlContext item_RowLayout_34
-  item_Label_36 = ui_core.child "Label" qmlContext item_RowLayout_34
-  item_Button_37 = ui_core.child "Button" qmlContext item_RowLayout_34
-  item_Label_38 = ui_core.child "Label" qmlContext item_RowLayout_34
-  item_Button_39 = ui_core.child "Button" qmlContext item_RowLayout_34
-  item_RowLayout_40 = ui_core.child "RowLayout" qmlContext item_ColumnLayout_2
-  item_Label_41 = ui_core.child "Label" qmlContext item_RowLayout_40
-  item_Button_42 = ui_core.child "Button" qmlContext item_RowLayout_40
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_SkinBrowser_0 "page" (ui_js.num 1.0)
-  ui_core.set_value item_SkinBrowser_0 "searched" (ui_js.bool false)
-  ui_core.bind item_SkinBrowser_0 "installedTab" (fn () -> ui_js.Val = bind_installedTab_25 qmlContext item_SkinBrowser_0)
-  ui_core.bind item_SkinBrowser_0 "items" (fn () -> ui_js.Val = bind_items_26 qmlContext item_SkinBrowser_0)
-  ui_core.set_value item_SkinBrowser_0 "palette" (ui_js.ref item_KogPalette_1)
-  ui_core.bind item_SkinBrowser_0 "title" (fn () -> ui_js.Val = bind_title_27 qmlContext item_SkinBrowser_0)
-  ui_items.mark_explicit_w item_SkinBrowser_0
-  ui_core.set_value item_SkinBrowser_0 "width" (ui_js.num 880.0)
-  ui_items.mark_explicit_h item_SkinBrowser_0
-  ui_core.set_value item_SkinBrowser_0 "height" (ui_js.num 670.0)
-  ui_core.set_value item_SkinBrowser_0 "minimumWidth" (ui_js.num 600.0)
-  ui_core.set_value item_SkinBrowser_0 "minimumHeight" (ui_js.num 480.0)
-  ui_core.on item_SkinBrowser_0 "visibleChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_visibleChanged_28 qmlContext item_SkinBrowser_0 arguments)
-  ui_core.bind_sub item_ColumnLayout_2 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_29 qmlContext item_ColumnLayout_2)
-  ui_core.set_sub item_ColumnLayout_2 "anchors" "margins" (ui_js.num 18.0)
-  ui_core.set_value item_ColumnLayout_2 "spacing" (ui_js.num 12.0)
-  _q_t17 = ui_core.attached item_RowLayout_3 "Layout"
-  ui_core.set_value _q_t17 "fillWidth" (ui_js.bool true)
-  _q_t18 = ui_core.attached item_ColumnLayout_4 "Layout"
-  ui_core.set_value _q_t18 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Label_5 "text" (fn () -> ui_js.Val = bind_text_30 qmlContext item_Label_5)
-  ui_core.set_sub item_Label_5 "font" "pixelSize" (ui_js.num 23.0)
-  ui_core.set_sub item_Label_5 "font" "bold" (ui_js.bool true)
-  ui_core.bind item_Label_6 "text" (fn () -> ui_js.Val = bind_text_31 qmlContext item_Label_6)
-  ui_core.set_value item_Label_6 "opacity" (ui_js.num 0.7)
-  ui_core.bind item_Button_7 "text" (fn () -> ui_js.Val = bind_text_32 qmlContext item_Button_7)
-  ui_core.set_sub item_Button_7 "icon" "name" (ui_js.str "document-open")
-  ui_core.bind item_Button_7 "enabled" (fn () -> ui_js.Val = bind_enabled_33 qmlContext item_Button_7)
-  ui_core.on item_Button_7 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_34 qmlContext item_Button_7 arguments)
-  _q_t19 = ui_core.attached item_Label_8 "Layout"
-  ui_core.set_value _q_t19 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Label_8 "text" (fn () -> ui_js.Val = bind_text_35 qmlContext item_Label_8)
-  ui_core.bind item_Label_8 "wrapMode" (fn () -> ui_js.Val = bind_wrapMode_36 qmlContext item_Label_8)
-  ui_core.set_value item_Label_8 "opacity" (ui_js.num 0.75)
-  ui_core.bind item_TabButton_11 "text" (fn () -> ui_js.Val = bind_text_37 qmlContext item_TabButton_11)
-  ui_core.bind item_TabButton_12 "text" (fn () -> ui_js.Val = bind_text_38 qmlContext item_TabButton_12)
-  _q_t20 = ui_core.attached item_Item_13 "Layout"
-  ui_core.set_value _q_t20 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_MacComboBox_14 "visible" (fn () -> ui_js.Val = bind_visible_39 qmlContext item_MacComboBox_14)
-  ui_core.bind item_MacComboBox_14 "model" (fn () -> ui_js.Val = bind_model_40 qmlContext item_MacComboBox_14)
-  ui_core.bind item_MacComboBox_14 "enabled" (fn () -> ui_js.Val = bind_enabled_41 qmlContext item_MacComboBox_14)
-  ui_core.on item_MacComboBox_14 "activated" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_activated_42 qmlContext item_MacComboBox_14 arguments)
-  ui_core.bind item_TextField_15 "visible" (fn () -> ui_js.Val = bind_visible_43 qmlContext item_TextField_15)
-  ui_core.bind item_TextField_15 "placeholderText" (fn () -> ui_js.Val = bind_placeholderText_44 qmlContext item_TextField_15)
-  _q_t21 = ui_core.attached item_TextField_15 "Layout"
-  ui_core.set_value _q_t21 "preferredWidth" (ui_js.num 200.0)
-  ui_core.set_value item_TextField_15 "maximumLength" (ui_js.num 120.0)
-  ui_core.bind item_TextField_15 "enabled" (fn () -> ui_js.Val = bind_enabled_45 qmlContext item_TextField_15)
-  ui_core.on item_TextField_15 "accepted" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_accepted_46 qmlContext item_TextField_15 arguments)
-  ui_core.bind item_Button_16 "text" (fn () -> ui_js.Val = bind_text_47 qmlContext item_Button_16)
-  ui_core.bind item_Button_16 "visible" (fn () -> ui_js.Val = bind_visible_48 qmlContext item_Button_16)
-  ui_core.bind item_Button_16 "enabled" (fn () -> ui_js.Val = bind_enabled_49 qmlContext item_Button_16)
-  ui_core.on item_Button_16 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_50 qmlContext item_Button_16 arguments)
-  ui_core.bind item_GridView_17 "columns" (fn () -> ui_js.Val = bind_columns_51 qmlContext item_GridView_17)
-  _q_t22 = ui_core.attached item_GridView_17 "Layout"
-  ui_core.set_value _q_t22 "fillWidth" (ui_js.bool true)
-  _q_t23 = ui_core.attached item_GridView_17 "Layout"
-  ui_core.set_value _q_t23 "fillHeight" (ui_js.bool true)
-  ui_core.set_value item_GridView_17 "clip" (ui_js.bool true)
-  ui_core.bind item_GridView_17 "model" (fn () -> ui_js.Val = bind_model_52 qmlContext item_GridView_17)
-  ui_core.bind item_GridView_17 "cellWidth" (fn () -> ui_js.Val = bind_cellWidth_53 qmlContext item_GridView_17)
-  ui_core.set_value item_GridView_17 "cellHeight" (ui_js.num 230.0)
-  ui_core.bind item_GridView_17 "boundsBehavior" (fn () -> ui_js.Val = bind_boundsBehavior_54 qmlContext item_GridView_17)
-  _q_t24 = ui_core.attached item_GridView_17 "ScrollBar"
-  ui_core.set_value _q_t24 "vertical" (ui_js.ref item_ScrollBar_18)
-  ui_core.bind item_ScrollBar_18 "policy" (fn () -> ui_js.Val = bind_policy_55 qmlContext item_ScrollBar_18)
-  ui_core.set_value item_GridView_17 "delegate" (ui_js.ref _q_o31)
-  ui_core.bind item_KineticWheelHandler_32 "view" (fn () -> ui_js.Val = bind_view_56 qmlContext item_KineticWheelHandler_32)
-  ui_core.bind item_KineticWheelHandler_32 "orientation" (fn () -> ui_js.Val = bind_orientation_57 qmlContext item_KineticWheelHandler_32)
-  ui_core.bind_sub item_Label_33 "anchors" "centerIn" (fn () -> ui_js.Val = bind_anchors_58 qmlContext item_Label_33)
-  ui_core.bind item_Label_33 "visible" (fn () -> ui_js.Val = bind_visible_59 qmlContext item_Label_33)
-  ui_core.bind item_Label_33 "text" (fn () -> ui_js.Val = bind_text_60 qmlContext item_Label_33)
-  ui_items.mark_explicit_w item_Label_33
-  ui_core.bind item_Label_33 "width" (fn () -> ui_js.Val = bind_width_61 qmlContext item_Label_33)
-  ui_core.bind item_Label_33 "wrapMode" (fn () -> ui_js.Val = bind_wrapMode_62 qmlContext item_Label_33)
-  ui_core.bind item_Label_33 "horizontalAlignment" (fn () -> ui_js.Val = bind_horizontalAlignment_63 qmlContext item_Label_33)
-  ui_core.set_value item_Label_33 "opacity" (ui_js.num 0.7)
-  _q_t27 = ui_core.attached item_RowLayout_34 "Layout"
-  ui_core.set_value _q_t27 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_BusyIndicator_35 "running" (fn () -> ui_js.Val = bind_running_64 qmlContext item_BusyIndicator_35)
-  ui_core.bind item_BusyIndicator_35 "visible" (fn () -> ui_js.Val = bind_visible_65 qmlContext item_BusyIndicator_35)
-  _q_t28 = ui_core.attached item_BusyIndicator_35 "Layout"
-  ui_core.set_value _q_t28 "preferredWidth" (ui_js.num 24.0)
-  _q_t29 = ui_core.attached item_BusyIndicator_35 "Layout"
-  ui_core.set_value _q_t29 "preferredHeight" (ui_js.num 24.0)
-  ui_core.bind item_Label_36 "text" (fn () -> ui_js.Val = bind_text_66 qmlContext item_Label_36)
-  ui_core.bind item_Label_36 "textFormat" (fn () -> ui_js.Val = bind_textFormat_67 qmlContext item_Label_36)
-  ui_core.bind item_Label_36 "wrapMode" (fn () -> ui_js.Val = bind_wrapMode_68 qmlContext item_Label_36)
-  _q_t30 = ui_core.attached item_Label_36 "Layout"
-  ui_core.set_value _q_t30 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Button_37 "text" (fn () -> ui_js.Val = bind_text_69 qmlContext item_Button_37)
-  ui_core.bind item_Button_37 "visible" (fn () -> ui_js.Val = bind_visible_70 qmlContext item_Button_37)
-  ui_core.bind item_Button_37 "enabled" (fn () -> ui_js.Val = bind_enabled_71 qmlContext item_Button_37)
-  ui_core.on item_Button_37 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_72 qmlContext item_Button_37 arguments)
-  ui_core.bind item_Label_38 "text" (fn () -> ui_js.Val = bind_text_73 qmlContext item_Label_38)
-  ui_core.bind item_Label_38 "visible" (fn () -> ui_js.Val = bind_visible_74 qmlContext item_Label_38)
-  ui_core.bind item_Button_39 "text" (fn () -> ui_js.Val = bind_text_75 qmlContext item_Button_39)
-  ui_core.bind item_Button_39 "visible" (fn () -> ui_js.Val = bind_visible_76 qmlContext item_Button_39)
-  ui_core.bind item_Button_39 "enabled" (fn () -> ui_js.Val = bind_enabled_77 qmlContext item_Button_39)
-  ui_core.on item_Button_39 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_78 qmlContext item_Button_39 arguments)
-  _q_t39 = ui_core.attached item_RowLayout_40 "Layout"
-  ui_core.set_value _q_t39 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Label_41 "text" (fn () -> ui_js.Val = bind_text_79 qmlContext item_Label_41)
-  ui_core.bind item_Label_41 "wrapMode" (fn () -> ui_js.Val = bind_wrapMode_80 qmlContext item_Label_41)
-  ui_core.set_value item_Label_41 "opacity" (ui_js.num 0.65)
-  _q_t40 = ui_core.attached item_Label_41 "Layout"
-  ui_core.set_value _q_t40 "fillWidth" (ui_js.bool true)
-  ui_core.set_sub item_Label_41 "font" "pixelSize" (ui_js.num 11.0)
-  ui_core.bind item_Button_42 "text" (fn () -> ui_js.Val = bind_text_81 qmlContext item_Button_42)
-  ui_core.bind item_Button_42 "enabled" (fn () -> ui_js.Val = bind_enabled_82 qmlContext item_Button_42)
-  ui_core.on item_Button_42 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_84 qmlContext item_Button_42 arguments)
-  ui_core.defer_bindings_end
-  item_SkinBrowser_0
+  ui.mount "SkinBrowser" buildRequest view2
+
+def view2 -> ui.Entry
+  ui.Widget "ApplicationWindow"
+    ui.id "root"
+    ui.required "library" "var" (dataValue.undefined)
+    ui.property "page" "int" (dataValue.num 0.0)
+    ui.property "searched" "bool" (dataValue.bool false)
+    ui.readonly "installedTab" "bool" (dataValue.bool false)
+    ui.readonly "items" "var" (dataValue.undefined)
+    ui.signal "openClassic" []
+    ui.method "search" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "searched" (dataValue.bool true))
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "library") "search" [(dataValue.get (dataValue.lookup context scopeObject locals "query") "text"), (dataValue.lookup context scopeObject locals "page")])
+      dataValue.undefined
+    ui.num "page" 1.0
+    ui.flag "searched" false
+    ui.live "installedTab" fn (s:ui.Scope) -> ui.Value
+      (dataValue.seq (dataValue.get (ui.lookup s "tabs") "currentIndex") (dataValue.num 1.0))
+    ui.live "items" fn (s:ui.Scope) -> ui.Value
+      mut _q_t15 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "installedTab")
+        _q_t15 = (dataValue.get (ui.lookup s "library") "installed_json")
+      else
+        _q_t15 = (dataValue.get (ui.lookup s "library") "catalog_json")
+      (dataValue.call_method (ui.lookup s "JSON") "parse" [_q_t15])
+    ui.reference "palette" 1
+    ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
+      locals = dataValue.rootScope
+      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Kog — Winamp skins")])
+    ui.explicit "width"
+    ui.num "width" 880.0
+    ui.explicit "height"
+    ui.num "height" 670.0
+    ui.num "minimumWidth" 600.0
+    ui.num "minimumHeight" 480.0
+    ui.on "visibleChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      mut _q_t16 = (dataValue.lookup context scopeObject locals "visible")
+      if dataValue.truthy _q_t16
+        _q_t16 = (dataValue.lnot (dataValue.lookup context scopeObject locals "searched"))
+      if dataValue.truthy _q_t16
+        _ = (dataValue.invoke context scopeObject locals "search" [])
+      dataValue.undefined
+    ui.leaf "KogPalette"
+    ui.Content "contentItem"
+      ui.Widget "ColumnLayout"
+        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+        ui.value "margins" (dataValue.num 18.0) "anchors"
+        ui.num "spacing" 12.0
+        ui.Widget "RowLayout"
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+          ui.Widget "ColumnLayout"
+            ui.Attached "Layout"
+              ui.flag "fillWidth" true
+            ui.Widget "Label"
+              ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+                locals = dataValue.rootScope
+                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Winamp skins")])
+              ui.value "pixelSize" (dataValue.num 23.0) "font"
+              ui.value "bold" (dataValue.bool true) "font"
+            ui.Widget "Label"
+              ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+                locals = dataValue.rootScope
+                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Classic and modern artwork. Kog playback.")])
+              ui.num "opacity" 0.7
+          ui.Widget "Button"
+            ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+              locals = dataValue.rootScope
+              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Import .wsz / .wal / .zip…")])
+            ui.value "name" (dataValue.str "document-open") "icon"
+            ui.live "enabled" fn (s:ui.Scope) -> ui.Value
+              (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "root") "library") "busy"))
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "library") "import_file" []))
+        ui.Widget "Label"
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+          ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Classic skins include a skinned playlist. Standalone modern .wal skins are experimental. ClassicPro/cPro skins require an external engine and are not supported.")])
+          ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
+          ui.num "opacity" 0.75
+        ui.Widget "RowLayout"
+          ui.Widget "TabBar"
+            ui.id "tabs"
+            ui.Widget "TabButton"
+              ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+                locals = dataValue.rootScope
+                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Internet Archive")])
+            ui.Widget "TabButton"
+              ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+                locals = dataValue.rootScope
+                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Installed")])
+          ui.Widget "Item"
+            ui.Attached "Layout"
+              ui.flag "fillWidth" true
+          ui.Widget "MacComboBox"
+            ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "root") "installedTab"))
+            ui.bind "model" fn (context:i64, scopeObject:i64) -> ui.Value
+              locals = dataValue.rootScope
+              (dataValue.arr [(dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Classic")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Modern (experimental)")])])
+            ui.live "enabled" fn (s:ui.Scope) -> ui.Value
+              (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "root") "library") "busy"))
+            ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+              locals = dataValue.rootScope
+              _ = (dataValue.set (dataValue.get (dataValue.lookup context scopeObject locals "root") "library") "modern" (dataValue.seq (dataValue.lookup context scopeObject locals "currentIndex") (dataValue.num 1.0)))
+              _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "page" (dataValue.num 1.0))
+              _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "search" [])
+              dataValue.undefined
+          ui.Widget "TextField"
+            ui.id "query"
+            ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "root") "installedTab"))
+            ui.bind "placeholderText" fn (context:i64, scopeObject:i64) -> ui.Value
+              locals = dataValue.rootScope
+              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Search skins…")])
+            ui.Attached "Layout"
+              ui.num "preferredWidth" 200.0
+            ui.num "maximumLength" 120.0
+            ui.live "enabled" fn (s:ui.Scope) -> ui.Value
+              (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "root") "library") "busy"))
+            ui.on "accepted" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+              locals = dataValue.rootScope
+              _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "page" (dataValue.num 1.0))
+              _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "search" [])
+              dataValue.undefined
+          ui.Widget "Button"
+            ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+              locals = dataValue.rootScope
+              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Search")])
+            ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "root") "installedTab"))
+            ui.live "enabled" fn (s:ui.Scope) -> ui.Value
+              (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "root") "library") "busy"))
+            ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+              locals = dataValue.rootScope
+              _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "page" (dataValue.num 1.0))
+              _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "search" [])
+              dataValue.undefined
+        ui.Widget "GridView"
+          ui.id "grid"
+          ui.readonly "columns" "int" (dataValue.num 0.0)
+          ui.live "columns" fn (s:ui.Scope) -> ui.Value
+            (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 2.0), (dataValue.call_method (ui.lookup s "Math") "floor" [(dataValue.div (dataValue.sub (ui.lookup s "width") (dataValue.num 18.0)) (dataValue.num 260.0))])])
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+          ui.Attached "Layout"
+            ui.flag "fillHeight" true
+          ui.flag "clip" true
+          ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "items")
+          ui.live "cellWidth" fn (s:ui.Scope) -> ui.Value
+            (dataValue.div (dataValue.sub (ui.lookup s "width") (dataValue.num 18.0)) (ui.lookup s "columns"))
+          ui.num "cellHeight" 230.0
+          ui.live "boundsBehavior" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Flickable") "StopAtBounds")
+          ui.Attached "ScrollBar"
+            ui.reference "vertical" 18
+          ui.delegate "delegate" "Item" buildItem_delegate
+          ui.Widget "ScrollBar"
+            ui.live "policy" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "ScrollBar") "AsNeeded")
+          ui.Widget "KineticWheelHandler"
+            ui.live "view" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "grid")
+            ui.live "orientation" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "Vertical")
+          ui.Widget "Label"
+            ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+            ui.live "visible" fn (s:ui.Scope) -> ui.Value
+              mut _q_t25 = (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "root") "items") "length") (dataValue.num 0.0))
+              if dataValue.truthy _q_t25
+                _q_t25 = (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "root") "library") "busy"))
+              _q_t25
+            ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+              locals = dataValue.rootScope
+              mut _q_t26 = dataValue.undefined
+              if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "root") "installedTab")
+                _q_t26 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "No installed skins yet. Import one or browse Internet Archive.")])
+              else
+                _q_t26 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "No skins found. Try another search.")])
+              _q_t26
+            ui.explicit "width"
+            ui.live "width" fn (s:ui.Scope) -> ui.Value
+              (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 60.0))
+            ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
+            ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
+            ui.num "opacity" 0.7
+        ui.Widget "RowLayout"
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+          ui.Widget "BusyIndicator"
+            ui.live "running" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "library") "busy")
+            ui.live "visible" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "running")
+            ui.Attached "Layout"
+              ui.num "preferredWidth" 24.0
+            ui.Attached "Layout"
+              ui.num "preferredHeight" 24.0
+          ui.Widget "Label"
+            ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "library") "status")
+            ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
+            ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
+            ui.Attached "Layout"
+              ui.flag "fillWidth" true
+          ui.Widget "Button"
+            ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+              locals = dataValue.rootScope
+              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Previous")])
+            ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "root") "installedTab"))
+            ui.live "enabled" fn (s:ui.Scope) -> ui.Value
+              mut _q_t31 = (dataValue.gt (dataValue.get (ui.lookup s "root") "page") (dataValue.num 1.0))
+              if dataValue.truthy _q_t31
+                _q_t31 = (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "root") "library") "busy"))
+              _q_t31
+            ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+              locals = dataValue.rootScope
+              _q_t34 = (dataValue.lookup context scopeObject locals "root")
+              _q_t32 = dataValue.num (dataValue.to_num (dataValue.get _q_t34 "page"))
+              _q_t33 = dataValue.add _q_t32 (dataValue.num -1.0)
+              _ = dataValue.set _q_t34 "page" _q_t33
+              _ = _q_t32
+              _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "search" [])
+              dataValue.undefined
+          ui.Widget "Label"
+            ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "page")
+            ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "root") "installedTab"))
+          ui.Widget "Button"
+            ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+              locals = dataValue.rootScope
+              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Next")])
+            ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "root") "installedTab"))
+            ui.live "enabled" fn (s:ui.Scope) -> ui.Value
+              mut _q_t35 = (dataValue.lt (dataValue.mul (dataValue.get (ui.lookup s "root") "page") (dataValue.num 24.0)) (dataValue.get (dataValue.get (ui.lookup s "root") "library") "total"))
+              if dataValue.truthy _q_t35
+                _q_t35 = (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "root") "library") "busy"))
+              _q_t35
+            ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+              locals = dataValue.rootScope
+              _q_t38 = (dataValue.lookup context scopeObject locals "root")
+              _q_t36 = dataValue.num (dataValue.to_num (dataValue.get _q_t38 "page"))
+              _q_t37 = dataValue.add _q_t36 (dataValue.num 1.0)
+              _ = dataValue.set _q_t38 "page" _q_t37
+              _ = _q_t36
+              _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "search" [])
+              dataValue.undefined
+        ui.Widget "RowLayout"
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+          ui.Widget "Label"
+            ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+              locals = dataValue.rootScope
+              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Downloads come from Internet Archive. Skin rights belong to their creators; see each source page.")])
+            ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
+            ui.num "opacity" 0.65
+            ui.Attached "Layout"
+              ui.flag "fillWidth" true
+            ui.value "pixelSize" (dataValue.num 11.0) "font"
+          ui.Widget "Button"
+            ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+              locals = dataValue.rootScope
+              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Open player")])
+            ui.bind "enabled" fn (context:i64, scopeObject:i64) -> ui.Value
+              locals = dataValue.rootScope
+              (Button_enabledCallback context scopeObject locals [])
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "openClassic" []))
 
 pub def register -> ()
   ui_items.init

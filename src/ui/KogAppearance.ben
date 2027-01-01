@@ -1,94 +1,85 @@
 ## Generated from ui/KogAppearance.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def bind_dark_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t1 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "mode") (ui_js.str "system"))
-    _q_t1 = (ui_js.seq (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "styleHints") "colorScheme") (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "ColorScheme") "Dark"))
+pub def appearance_value_colors context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t2 = dataValue.undefined
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "dark")
+    _q_t3 = dataValue.new_obj
+    dataValue.obj_put _q_t3 "window" (dataValue.str "#000000")
+    dataValue.obj_put _q_t3 "windowText" (dataValue.str "#f2f3f7")
+    dataValue.obj_put _q_t3 "base" (dataValue.str "#000000")
+    dataValue.obj_put _q_t3 "alternateBase" (dataValue.str "#0a0b0f")
+    dataValue.obj_put _q_t3 "text" (dataValue.str "#f2f3f7")
+    dataValue.obj_put _q_t3 "button" (dataValue.str "#14161d")
+    dataValue.obj_put _q_t3 "buttonText" (dataValue.str "#f2f3f7")
+    dataValue.obj_put _q_t3 "brightText" (dataValue.str "#ffffff")
+    dataValue.obj_put _q_t3 "highlight" (dataValue.str "#2f7de1")
+    dataValue.obj_put _q_t3 "highlightedText" (dataValue.str "#ffffff")
+    dataValue.obj_put _q_t3 "light" (dataValue.str "#23283a")
+    dataValue.obj_put _q_t3 "midlight" (dataValue.str "#171921")
+    dataValue.obj_put _q_t3 "dark" (dataValue.str "#000000")
+    dataValue.obj_put _q_t3 "mid" (dataValue.str "#1e2230")
+    dataValue.obj_put _q_t3 "shadow" (dataValue.str "#000000")
+    dataValue.obj_put _q_t3 "placeholderText" (dataValue.str "#636a80")
+    dataValue.obj_put _q_t3 "accent" (dataValue.str "#4d9fff")
+    dataValue.obj_put _q_t3 "toolTipBase" (dataValue.str "#14161d")
+    dataValue.obj_put _q_t3 "toolTipText" (dataValue.str "#f2f3f7")
+    dataValue.obj_put _q_t3 "link" (dataValue.str "#6db1ff")
+    _q_t2 = (dataValue.object _q_t3)
   else
-    _q_t1 = (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "mode") (ui_js.str "light"))
-  _q_t1
-
-pub def bind_colors_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t2 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "dark")
-    _q_t3 = ui_js.new_obj
-    ui_js.obj_put _q_t3 "window" (ui_js.str "#000000")
-    ui_js.obj_put _q_t3 "windowText" (ui_js.str "#f2f3f7")
-    ui_js.obj_put _q_t3 "base" (ui_js.str "#000000")
-    ui_js.obj_put _q_t3 "alternateBase" (ui_js.str "#0a0b0f")
-    ui_js.obj_put _q_t3 "text" (ui_js.str "#f2f3f7")
-    ui_js.obj_put _q_t3 "button" (ui_js.str "#14161d")
-    ui_js.obj_put _q_t3 "buttonText" (ui_js.str "#f2f3f7")
-    ui_js.obj_put _q_t3 "brightText" (ui_js.str "#ffffff")
-    ui_js.obj_put _q_t3 "highlight" (ui_js.str "#2f7de1")
-    ui_js.obj_put _q_t3 "highlightedText" (ui_js.str "#ffffff")
-    ui_js.obj_put _q_t3 "light" (ui_js.str "#23283a")
-    ui_js.obj_put _q_t3 "midlight" (ui_js.str "#171921")
-    ui_js.obj_put _q_t3 "dark" (ui_js.str "#000000")
-    ui_js.obj_put _q_t3 "mid" (ui_js.str "#1e2230")
-    ui_js.obj_put _q_t3 "shadow" (ui_js.str "#000000")
-    ui_js.obj_put _q_t3 "placeholderText" (ui_js.str "#636a80")
-    ui_js.obj_put _q_t3 "accent" (ui_js.str "#4d9fff")
-    ui_js.obj_put _q_t3 "toolTipBase" (ui_js.str "#14161d")
-    ui_js.obj_put _q_t3 "toolTipText" (ui_js.str "#f2f3f7")
-    ui_js.obj_put _q_t3 "link" (ui_js.str "#6db1ff")
-    _q_t2 = (ui_js.Val.Obj _q_t3)
-  else
-    _q_t4 = ui_js.new_obj
-    ui_js.obj_put _q_t4 "window" (ui_js.str "#f1f1f7")
-    ui_js.obj_put _q_t4 "windowText" (ui_js.str "#161822")
-    ui_js.obj_put _q_t4 "base" (ui_js.str "#fbfbfe")
-    ui_js.obj_put _q_t4 "alternateBase" (ui_js.str "#f2f2f8")
-    ui_js.obj_put _q_t4 "text" (ui_js.str "#161822")
-    ui_js.obj_put _q_t4 "button" (ui_js.str "#e8e8f1")
-    ui_js.obj_put _q_t4 "buttonText" (ui_js.str "#161822")
-    ui_js.obj_put _q_t4 "brightText" (ui_js.str "#ffffff")
-    ui_js.obj_put _q_t4 "highlight" (ui_js.str "#2a73d9")
-    ui_js.obj_put _q_t4 "highlightedText" (ui_js.str "#ffffff")
-    ui_js.obj_put _q_t4 "light" (ui_js.str "#ffffff")
-    ui_js.obj_put _q_t4 "midlight" (ui_js.str "#f2f2f8")
-    ui_js.obj_put _q_t4 "dark" (ui_js.str "#b4b8c8")
-    ui_js.obj_put _q_t4 "mid" (ui_js.str "#d6d8e4")
-    ui_js.obj_put _q_t4 "shadow" (ui_js.str "#000000")
-    ui_js.obj_put _q_t4 "placeholderText" (ui_js.str "#8a90a3")
-    ui_js.obj_put _q_t4 "accent" (ui_js.str "#2f7de1")
-    ui_js.obj_put _q_t4 "toolTipBase" (ui_js.str "#ffffff")
-    ui_js.obj_put _q_t4 "toolTipText" (ui_js.str "#161822")
-    ui_js.obj_put _q_t4 "link" (ui_js.str "#1f66c8")
-    _q_t2 = (ui_js.Val.Obj _q_t4)
+    _q_t4 = dataValue.new_obj
+    dataValue.obj_put _q_t4 "window" (dataValue.str "#f1f1f7")
+    dataValue.obj_put _q_t4 "windowText" (dataValue.str "#161822")
+    dataValue.obj_put _q_t4 "base" (dataValue.str "#fbfbfe")
+    dataValue.obj_put _q_t4 "alternateBase" (dataValue.str "#f2f2f8")
+    dataValue.obj_put _q_t4 "text" (dataValue.str "#161822")
+    dataValue.obj_put _q_t4 "button" (dataValue.str "#e8e8f1")
+    dataValue.obj_put _q_t4 "buttonText" (dataValue.str "#161822")
+    dataValue.obj_put _q_t4 "brightText" (dataValue.str "#ffffff")
+    dataValue.obj_put _q_t4 "highlight" (dataValue.str "#2a73d9")
+    dataValue.obj_put _q_t4 "highlightedText" (dataValue.str "#ffffff")
+    dataValue.obj_put _q_t4 "light" (dataValue.str "#ffffff")
+    dataValue.obj_put _q_t4 "midlight" (dataValue.str "#f2f2f8")
+    dataValue.obj_put _q_t4 "dark" (dataValue.str "#b4b8c8")
+    dataValue.obj_put _q_t4 "mid" (dataValue.str "#d6d8e4")
+    dataValue.obj_put _q_t4 "shadow" (dataValue.str "#000000")
+    dataValue.obj_put _q_t4 "placeholderText" (dataValue.str "#8a90a3")
+    dataValue.obj_put _q_t4 "accent" (dataValue.str "#2f7de1")
+    dataValue.obj_put _q_t4 "toolTipBase" (dataValue.str "#ffffff")
+    dataValue.obj_put _q_t4 "toolTipText" (dataValue.str "#161822")
+    dataValue.obj_put _q_t4 "link" (dataValue.str "#1f66c8")
+    _q_t2 = (dataValue.object _q_t4)
   _q_t2
 
 pub def build_KogAppearance buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_KogAppearance_0 = ui_core.begin_root "KogAppearance" "QtObject" buildRequest
-  ui_core.set_ctx_root qmlContext item_KogAppearance_0
-  ui_core.set_id qmlContext "appearance" item_KogAppearance_0
-  _ = ui_core.declare item_KogAppearance_0 "preferences" "var" (ui_js.Val.Undef)
-  item_Settings_1 = ui_core.child "Settings" qmlContext item_KogAppearance_0
-  ui_core.set_id qmlContext "settings" item_Settings_1
-  _ = ui_core.declare item_Settings_1 "mode" "string" (ui_js.str "")
-  _ = ui_core.declare_readonly item_KogAppearance_0 "dark" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_KogAppearance_0 "colors" "var" (ui_js.Val.Undef)
-  _q_t0 = ui_js.raw_ref (ui_core.id_of qmlContext "settings")
-  if _q_t0 < 0
-    ui_core.alias item_KogAppearance_0 "mode" (ui_core.peek_ref item_KogAppearance_0 "settings") "mode"
-  else
-    ui_core.alias item_KogAppearance_0 "mode" _q_t0 "mode"
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_KogAppearance_0 "preferences" (ui_js.ref item_Settings_1)
-  ui_core.set_value item_Settings_1 "mode" (ui_js.str "dark")
-  ui_core.set_value item_Settings_1 "category" (ui_js.str "Appearance")
-  ui_core.bind item_KogAppearance_0 "dark" (fn () -> ui_js.Val = bind_dark_0 qmlContext item_KogAppearance_0)
-  ui_core.bind item_KogAppearance_0 "colors" (fn () -> ui_js.Val = bind_colors_1 qmlContext item_KogAppearance_0)
-  ui_core.defer_bindings_end
-  item_KogAppearance_0
+  ui.mount "KogAppearance" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "QtObject"
+    ui.id "appearance"
+    ui.property "preferences" "var" (dataValue.undefined)
+    ui.readonly "dark" "bool" (dataValue.bool false)
+    ui.readonly "colors" "var" (dataValue.undefined)
+    ui.alias "mode" "settings" "mode"
+    ui.reference "preferences" 1
+    ui.live "dark" fn (s:ui.Scope) -> ui.Value
+      mut _q_t1 = dataValue.undefined
+      if dataValue.truthy (dataValue.seq (ui.lookup s "mode") (dataValue.str "system"))
+        _q_t1 = (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "Qt") "styleHints") "colorScheme") (dataValue.get (dataValue.get (ui.lookup s "Qt") "ColorScheme") "Dark"))
+      else
+        _q_t1 = (dataValue.sne (ui.lookup s "mode") (dataValue.str "light"))
+      _q_t1
+    ui.bind "colors" appearance_value_colors
+    ui.Widget "Settings"
+      ui.id "settings"
+      ui.property "mode" "string" (dataValue.str "")
+      ui.text "mode" "dark"
+      ui.text "category" "Appearance"
 
 pub def register -> ()
   ui_items.init

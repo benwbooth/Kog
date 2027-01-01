@@ -1,482 +1,332 @@
 ## Generated from ui/BackgroundActivity.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def bind_color_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t1 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "parent") "active")
-    _q_t1 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "colors") "accent")
-  else
-    _q_t1 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "colors") "placeholderText")
-  _q_t1
+pub def buildBackgroundActivity__Job_Job buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view1
 
-pub def bind_text_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "parent") "title")
+def view1 -> ui.Entry
+  ui.Widget "ColumnLayout"
+    ui.property "title" "string" (dataValue.str "")
+    ui.property "active" "bool" (dataValue.bool false)
+    ui.property "doing" "string" (dataValue.str "")
+    ui.property "detail" "string" (dataValue.str "")
+    ui.Attached "Layout"
+      ui.flag "fillWidth" true
+    ui.num "spacing" 2.0
+    ui.Widget "RowLayout"
+      ui.num "spacing" 6.0
+      ui.Widget "Rectangle"
+        ui.explicit "width"
+        ui.num "width" 7.0
+        ui.explicit "height"
+        ui.num "height" 7.0
+        ui.num "radius" 3.5
+        ui.flag "antialiasing" true
+        ui.live "color" fn (s:ui.Scope) -> ui.Value
+          mut _q_t1 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (dataValue.get (ui.lookup s "parent") "parent") "active")
+            _q_t1 = (dataValue.get (dataValue.get (ui.lookup s "activity") "colors") "accent")
+          else
+            _q_t1 = (dataValue.get (dataValue.get (ui.lookup s "activity") "colors") "placeholderText")
+          _q_t1
+      ui.Widget "Label"
+        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "parent") "parent") "title")
+        ui.value "bold" (dataValue.bool true) "font"
+    ui.Widget "Label"
+      ui.Attached "Layout"
+        ui.flag "fillWidth" true
+      ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+        locals = dataValue.rootScope
+        mut _q_t3 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "parent") "active")
+          _q_t3 = (dataValue.get (dataValue.lookup context scopeObject locals "parent") "doing")
+        else
+          _q_t3 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Idle")])
+        _q_t3
+      ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideMiddle")
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "activity") "colors") "text")
+    ui.Widget "Label"
+      ui.Attached "Layout"
+        ui.flag "fillWidth" true
+      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (dataValue.get (ui.lookup s "text") "length") (dataValue.num 0.0))
+      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "detail")
+      ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
+      ui.value "pixelSize" (dataValue.num 11.0) "font"
+      ui.live "color" fn (s:ui.Scope) -> ui.Value
+        (dataValue.get (dataValue.get (ui.lookup s "activity") "colors") "placeholderText")
 
-pub def bind_text_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t3 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "active")
-    _q_t3 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "doing")
-  else
-    _q_t3 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Idle")])
-  _q_t3
+pub def number context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "value" (dataValue.arg arguments 0)
+  mut _q_t5 = (dataValue.lookup context scopeObject locals "value")
+  if not (dataValue.truthy _q_t5)
+    _q_t5 = (dataValue.num 0.0)
+  return (dataValue.call_method (dataValue.invoke context scopeObject locals "Number" [_q_t5]) "toLocaleString" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "locale" []), (dataValue.str "f"), (dataValue.num 0.0)])
+  dataValue.undefined
 
-pub def bind_elide_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "ElideMiddle")
+pub def summary context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "busy"))
+    return (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Background work: idle")])
+  dataValue.obj_put locals "jobs" (dataValue.arr [])
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "refreshing")
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "jobs") "push" [(dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "making new mixes")])])
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "crawling")
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "jobs") "push" [(dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "reading your library")])])
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "listening")
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "jobs") "push" [(dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "running the sound model")])])
+  return (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Background work: %1")]) "arg" [(dataValue.call_method (dataValue.lookup context scopeObject locals "jobs") "join" [(dataValue.str ", ")])])
+  dataValue.undefined
 
-pub def bind_color_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "colors") "text")
+pub def handle_triggered_21Attempt context:i64 scopeObject:i64 locals:Arc[dataValue.Object] -> dataValue.Value
+  dataValue.obj_put locals "parsed" (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [(dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "activity") "app") "discover_status_json" [])])
+  mut _q_t17 = (dataValue.get (dataValue.lookup context scopeObject locals "parsed") "status")
+  if not (dataValue.truthy _q_t17)
+    _q_t18 = dataValue.new_obj
+    _q_t17 = (dataValue.object _q_t18)
+  _ = (dataValue.set (dataValue.lookup context scopeObject locals "activity") "status" _q_t17)
+  _ = (dataValue.set (dataValue.lookup context scopeObject locals "activity") "refreshing" (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "parsed") "refreshing"))))
+  dataValue.obj_put locals "@try_ft" (dataValue.bool true)
+  dataValue.undefined
 
-pub def bind_visible_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "text") "length") (ui_js.num 0.0))
-
-pub def bind_text_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "detail")
-
-pub def bind_wrapMode_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "WordWrap")
-
-pub def bind_color_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "colors") "placeholderText")
-
-pub def _q_comp_0 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_ColumnLayout_1 = ui_core.create "ColumnLayout" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_ColumnLayout_1
-  _ = ui_core.declare item_ColumnLayout_1 "title" "string" (ui_js.str "")
-  _ = ui_core.declare item_ColumnLayout_1 "active" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_ColumnLayout_1 "doing" "string" (ui_js.str "")
-  _ = ui_core.declare item_ColumnLayout_1 "detail" "string" (ui_js.str "")
-  item_RowLayout_2 = ui_core.child "RowLayout" qmlContext item_ColumnLayout_1
-  item_Rectangle_3 = ui_core.child "Rectangle" qmlContext item_RowLayout_2
-  item_Label_4 = ui_core.child "Label" qmlContext item_RowLayout_2
-  item_Label_5 = ui_core.child "Label" qmlContext item_ColumnLayout_1
-  item_Label_6 = ui_core.child "Label" qmlContext item_ColumnLayout_1
-  ui_core.defer_bindings_begin
-  _q_t0 = ui_core.attached item_ColumnLayout_1 "Layout"
-  ui_core.set_value _q_t0 "fillWidth" (ui_js.bool true)
-  ui_core.set_value item_ColumnLayout_1 "spacing" (ui_js.num 2.0)
-  ui_core.set_value item_RowLayout_2 "spacing" (ui_js.num 6.0)
-  ui_items.mark_explicit_w item_Rectangle_3
-  ui_core.set_value item_Rectangle_3 "width" (ui_js.num 7.0)
-  ui_items.mark_explicit_h item_Rectangle_3
-  ui_core.set_value item_Rectangle_3 "height" (ui_js.num 7.0)
-  ui_core.set_value item_Rectangle_3 "radius" (ui_js.num 3.5)
-  ui_core.set_value item_Rectangle_3 "antialiasing" (ui_js.bool true)
-  ui_core.bind item_Rectangle_3 "color" (fn () -> ui_js.Val = bind_color_1 qmlContext item_Rectangle_3)
-  ui_core.bind item_Label_4 "text" (fn () -> ui_js.Val = bind_text_2 qmlContext item_Label_4)
-  ui_core.set_sub item_Label_4 "font" "bold" (ui_js.bool true)
-  _q_t2 = ui_core.attached item_Label_5 "Layout"
-  ui_core.set_value _q_t2 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Label_5 "text" (fn () -> ui_js.Val = bind_text_3 qmlContext item_Label_5)
-  ui_core.bind item_Label_5 "elide" (fn () -> ui_js.Val = bind_elide_4 qmlContext item_Label_5)
-  ui_core.bind item_Label_5 "color" (fn () -> ui_js.Val = bind_color_5 qmlContext item_Label_5)
-  _q_t4 = ui_core.attached item_Label_6 "Layout"
-  ui_core.set_value _q_t4 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Label_6 "visible" (fn () -> ui_js.Val = bind_visible_6 qmlContext item_Label_6)
-  ui_core.bind item_Label_6 "text" (fn () -> ui_js.Val = bind_text_7 qmlContext item_Label_6)
-  ui_core.bind item_Label_6 "wrapMode" (fn () -> ui_js.Val = bind_wrapMode_8 qmlContext item_Label_6)
-  ui_core.set_sub item_Label_6 "font" "pixelSize" (ui_js.num 11.0)
-  ui_core.bind item_Label_6 "color" (fn () -> ui_js.Val = bind_color_9 qmlContext item_Label_6)
-  ui_core.defer_bindings_end
-  item_ColumnLayout_1
-
-pub def handle_number_10 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "value" (ui_js.arg arguments 0)
-  mut _q_t5 = (ui_qml.env_get qmlContext scopeObject locals "value")
-  if not (ui_js.truthy _q_t5)
-    _q_t5 = (ui_js.num 0.0)
-  return (ui_js.call_method (ui_qml.env_call qmlContext scopeObject locals "Number" [_q_t5]) "toLocaleString" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "locale" []), (ui_js.str "f"), (ui_js.num 0.0)])
-  ui_js.Val.Undef
-
-pub def handle_summary_11 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "busy"))
-    return (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Background work: idle")])
-  ui_js.obj_put locals "jobs" (ui_js.arr [])
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "refreshing")
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "jobs") "push" [(ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "making new mixes")])])
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "crawling")
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "jobs") "push" [(ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "reading your library")])])
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "listening")
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "jobs") "push" [(ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "running the sound model")])])
-  return (ui_js.call_method (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Background work: %1")]) "arg" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "jobs") "join" [(ui_js.str ", ")])])
-  ui_js.Val.Undef
-
-pub def bind_status_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t6 = ui_js.new_obj
-  (ui_js.Val.Obj _q_t6)
-
-pub def bind_now_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Date") "now" [])
-
-pub def bind_crawling_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t7 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "status") "crawl_at")
-  if not (ui_js.truthy _q_t7)
-    _q_t7 = (ui_js.num 0.0)
-  (ui_js.gt _q_t7 (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "now") (ui_js.num 20000.0)))
-
-pub def bind_listening_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t8 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "status") "embed_at")
-  if not (ui_js.truthy _q_t8)
-    _q_t8 = (ui_js.num 0.0)
-  (ui_js.gt _q_t8 (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "now") (ui_js.num 20000.0)))
-
-pub def bind_busy_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t10 = (ui_qml.env_get qmlContext scopeObject locals "crawling")
-  if not (ui_js.truthy _q_t10)
-    _q_t10 = (ui_qml.env_get qmlContext scopeObject locals "listening")
-  mut _q_t9 = _q_t10
-  if not (ui_js.truthy _q_t9)
-    _q_t9 = (ui_qml.env_get qmlContext scopeObject locals "refreshing")
-  _q_t9
-
-pub def bind_visible_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t12 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "hover") "hovered")
-  if ui_js.truthy _q_t12
-    _q_t12 = (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "panel") "opened"))
-  _q_t12
-
-pub def bind_text_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "summary" [])
-
-pub def bind_role_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Accessible") "Button")
-
-pub def bind_name_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "summary" [])
-
-pub def _q_try_22 qmlContext:i64 scopeObject:i64 locals:Arc[ui_js.JsObj] -> ui_js.Val
-  ui_js.obj_put locals "parsed" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "JSON") "parse" [(ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "app") "discover_status_json" [])])
-  mut _q_t17 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parsed") "status")
-  if not (ui_js.truthy _q_t17)
-    _q_t18 = ui_js.new_obj
-    _q_t17 = (ui_js.Val.Obj _q_t18)
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "activity") "status" _q_t17)
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "activity") "refreshing" (ui_js.lnot (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parsed") "refreshing"))))
-  ui_js.obj_put locals "@try_ft" (ui_js.bool true)
-  ui_js.Val.Undef
-
-pub def handle_triggered_21 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "activity") "now" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Date") "now" []))
-  ui_js.obj_put locals "@try_ft" (ui_js.bool false)
-  _q_t19 = _q_try_22 qmlContext scopeObject locals
+pub def Timer_triggered context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  _ = (dataValue.set (dataValue.lookup context scopeObject locals "activity") "now" (dataValue.call_method (dataValue.lookup context scopeObject locals "Date") "now" []))
+  dataValue.obj_put locals "@try_ft" (dataValue.bool false)
+  _q_t19 = handle_triggered_21Attempt context scopeObject locals
   mut _q_t20 = false
-  if ui_js.throwing
-    _q_t21 = ui_js.catch_value
-    ui_js.obj_put locals "_" _q_t21
-  elif not (ui_js.truthy (ui_js.obj_get locals "@try_ft"))
+  if dataValue.throwing
+    _q_t21 = dataValue.catch_value
+    dataValue.obj_put locals "_" _q_t21
+  elif not (dataValue.truthy (dataValue.obj_get locals "@try_ft"))
     _q_t20 = true
   if _q_t20
     return _q_t19
-  ui_js.Val.Undef
-
-pub def bind_anchors_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_radius_24 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 2.0))
-
-pub def bind_color_25 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t22 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "hover") "hovered")
-  if not (ui_js.truthy _q_t22)
-    _q_t22 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "panel") "opened")
-  mut _q_t23 = ui_js.Val.Undef
-  if ui_js.truthy _q_t22
-    _q_t23 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "colors") "button")
-  else
-    _q_t23 = (ui_js.str "transparent")
-  _q_t23
-
-pub def bind_anchors_26 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_color_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t24 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "busy")
-    _q_t24 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "colors") "accent")
-  else
-    _q_t24 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "colors") "placeholderText")
-  _q_t24
-
-pub def bind_opacity_28 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t25 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "busy")
-    _q_t25 = (ui_js.num 1.0)
-  else
-    mut _q_t26 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "hover") "hovered")
-      _q_t26 = (ui_js.num 0.8)
-    else
-      _q_t26 = (ui_js.num 0.45)
-    _q_t25 = _q_t26
-  _q_t25
-
-pub def bind_running_29 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "busy")
-
-pub def bind_loops_30 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Animation") "Infinite")
-
-pub def bind_easing_31 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Easing") "InOutSine")
-
-pub def bind_easing_32 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Easing") "InOutSine")
-
-pub def bind_cursorShape_33 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "PointingHandCursor")
-
-pub def handle_tapped_34 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t27 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "panel") "opened")
-    _q_t27 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "panel") "close" [])
-  else
-    _q_t27 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "panel") "open" [])
-  _ = _q_t27
-  ui_js.Val.Undef
-
-pub def bind_y_35 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.neg (ui_qml.env_get qmlContext scopeObject locals "implicitHeight")) (ui_js.num 8.0))
-
-pub def bind_x_36 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "width") (ui_qml.env_get qmlContext scopeObject locals "width"))
-
-pub def bind_closePolicy_37 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.bor (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Popup") "CloseOnEscape") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Popup") "CloseOnPressOutsideParent"))
-
-pub def bind_text_38 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Background work")])
-
-pub def bind_title_39 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Library index")])
-
-pub def bind_active_40 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "crawling")
-
-pub def bind_doing_41 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t28 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "status") "crawl_activity")
-  if not (ui_js.truthy _q_t28)
-    _q_t28 = (ui_js.str "")
-  _q_t28
-
-pub def bind_detail_42 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t29 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "status") "folders_left")
-  if not (ui_js.truthy _q_t29)
-    _q_t29 = (ui_js.num 0.0)
-  mut _q_t30 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.gt _q_t29 (ui_js.num 0.0))
-    _q_t30 = (ui_js.call_method (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "%1 folders still to read.")]) "arg" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "activity") "number" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "status") "folders_left")])])
-  else
-    _q_t30 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "The whole library has been read.")])
-  (ui_js.add (ui_js.call_method (ui_js.call_method (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "%1 songs read, %2 measured. ")]) "arg" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "activity") "number" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "status") "songs")])]) "arg" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "activity") "number" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "status") "analysed")])]) _q_t30)
-
-pub def bind_title_43 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Sound model")])
-
-pub def bind_active_44 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "listening")
-
-pub def bind_doing_45 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t31 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "status") "embed_activity")
-  if not (ui_js.truthy _q_t31)
-    _q_t31 = (ui_js.str "")
-  _q_t31
-
-pub def bind_detail_46 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t32 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "status") "embedding")
-    _q_t32 = (ui_js.add (ui_js.add (ui_js.call_method (ui_js.call_method (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "status") "embedding") "charAt" [(ui_js.num 0.0)]) "toUpperCase" []) (ui_js.call_method (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "status") "embedding") "slice" [(ui_js.num 1.0)])) (ui_js.str ". "))
-  else
-    _q_t32 = (ui_js.str "")
-  (ui_js.add _q_t32 (ui_js.call_method (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "%1 songs heard.")]) "arg" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "activity") "number" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "status") "embedded")])]))
-
-pub def bind_title_47 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Home mixes")])
-
-pub def bind_active_48 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "activity") "refreshing")
-
-pub def bind_doing_49 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Making new mixes")])
-
-pub def bind_detail_50 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Made once a day, and when you refresh Home.")])
+  dataValue.undefined
 
 pub def build_BackgroundActivity buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_BackgroundActivity_0 = ui_core.begin_root "BackgroundActivity" "Item" buildRequest
-  ui_core.set_ctx_root qmlContext item_BackgroundActivity_0
-  ui_core.set_id qmlContext "activity" item_BackgroundActivity_0
-  ui_core.set_extra qmlContext "Job" (ui_core.component "BackgroundActivity__Job" qmlContext _q_comp_0)
-  _ = ui_core.declare_required item_BackgroundActivity_0 "app" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_required item_BackgroundActivity_0 "colors" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_BackgroundActivity_0 "status" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_BackgroundActivity_0 "refreshing" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_BackgroundActivity_0 "now" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_BackgroundActivity_0 "crawling" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_BackgroundActivity_0 "listening" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_BackgroundActivity_0 "busy" "bool" (ui_js.bool false)
-  ui_core.declare_method item_BackgroundActivity_0 "number" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_number_10 qmlContext item_BackgroundActivity_0 invocation.args)
-  ui_core.declare_method item_BackgroundActivity_0 "summary" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_summary_11 qmlContext item_BackgroundActivity_0 invocation.args)
-  item_Timer_7 = ui_core.child "Timer" qmlContext item_BackgroundActivity_0
-  item_Rectangle_8 = ui_core.child "Rectangle" qmlContext item_BackgroundActivity_0
-  item_Behavior_9 = ui_core.child "Behavior" qmlContext item_Rectangle_8
-  item_ColorAnimation_10 = ui_core.child "ColorAnimation" qmlContext item_Behavior_9
-  item_Rectangle_11 = ui_core.child "Rectangle" qmlContext item_BackgroundActivity_0
-  ui_core.set_id qmlContext "dot" item_Rectangle_11
-  item_Behavior_12 = ui_core.child "Behavior" qmlContext item_Rectangle_11
-  item_ColorAnimation_13 = ui_core.child "ColorAnimation" qmlContext item_Behavior_12
-  item_SequentialAnimation_14 = ui_core.child "SequentialAnimation" qmlContext item_Rectangle_11
-  item_NumberAnimation_15 = ui_core.child "NumberAnimation" qmlContext item_SequentialAnimation_14
-  item_NumberAnimation_16 = ui_core.child "NumberAnimation" qmlContext item_SequentialAnimation_14
-  item_HoverHandler_17 = ui_core.child "HoverHandler" qmlContext item_BackgroundActivity_0
-  ui_core.set_id qmlContext "hover" item_HoverHandler_17
-  item_TapHandler_18 = ui_core.child "TapHandler" qmlContext item_BackgroundActivity_0
-  item_Popup_19 = ui_core.child "Popup" qmlContext item_BackgroundActivity_0
-  ui_core.set_id qmlContext "panel" item_Popup_19
-  item_ColumnLayout_20 = ui_core.child "ColumnLayout" qmlContext item_Popup_19
-  item_Label_21 = ui_core.child "Label" qmlContext item_ColumnLayout_20
-  item_BackgroundActivity__Job_22 = ui_core.child "BackgroundActivity__Job" qmlContext item_ColumnLayout_20
-  item_BackgroundActivity__Job_23 = ui_core.child "BackgroundActivity__Job" qmlContext item_ColumnLayout_20
-  item_BackgroundActivity__Job_24 = ui_core.child "BackgroundActivity__Job" qmlContext item_ColumnLayout_20
-  ui_core.defer_bindings_begin
-  ui_core.bind item_BackgroundActivity_0 "status" (fn () -> ui_js.Val = bind_status_12 qmlContext item_BackgroundActivity_0)
-  ui_core.set_value item_BackgroundActivity_0 "refreshing" (ui_js.bool false)
-  ui_core.bind item_BackgroundActivity_0 "now" (fn () -> ui_js.Val = bind_now_13 qmlContext item_BackgroundActivity_0)
-  ui_core.bind item_BackgroundActivity_0 "crawling" (fn () -> ui_js.Val = bind_crawling_14 qmlContext item_BackgroundActivity_0)
-  ui_core.bind item_BackgroundActivity_0 "listening" (fn () -> ui_js.Val = bind_listening_15 qmlContext item_BackgroundActivity_0)
-  ui_core.bind item_BackgroundActivity_0 "busy" (fn () -> ui_js.Val = bind_busy_16 qmlContext item_BackgroundActivity_0)
-  ui_core.set_value item_BackgroundActivity_0 "implicitWidth" (ui_js.num 14.0)
-  ui_core.set_value item_BackgroundActivity_0 "implicitHeight" (ui_js.num 14.0)
-  _q_t11 = ui_core.attached item_BackgroundActivity_0 "ToolTip"
-  ui_core.bind _q_t11 "visible" (fn () -> ui_js.Val = bind_visible_17 qmlContext item_BackgroundActivity_0)
-  _q_t13 = ui_core.attached item_BackgroundActivity_0 "ToolTip"
-  ui_core.set_value _q_t13 "delay" (ui_js.num 500.0)
-  _q_t14 = ui_core.attached item_BackgroundActivity_0 "ToolTip"
-  ui_core.bind _q_t14 "text" (fn () -> ui_js.Val = bind_text_18 qmlContext item_BackgroundActivity_0)
-  _q_t15 = ui_core.attached item_BackgroundActivity_0 "Accessible"
-  ui_core.bind _q_t15 "role" (fn () -> ui_js.Val = bind_role_19 qmlContext item_BackgroundActivity_0)
-  _q_t16 = ui_core.attached item_BackgroundActivity_0 "Accessible"
-  ui_core.bind _q_t16 "name" (fn () -> ui_js.Val = bind_name_20 qmlContext item_BackgroundActivity_0)
-  ui_core.set_value item_Timer_7 "interval" (ui_js.num 2000.0)
-  ui_core.set_value item_Timer_7 "repeat" (ui_js.bool true)
-  ui_core.set_value item_Timer_7 "running" (ui_js.bool true)
-  ui_core.set_value item_Timer_7 "triggeredOnStart" (ui_js.bool true)
-  ui_core.on item_Timer_7 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_21 qmlContext item_Timer_7 arguments)
-  ui_core.bind_sub item_Rectangle_8 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_23 qmlContext item_Rectangle_8)
-  ui_core.bind item_Rectangle_8 "radius" (fn () -> ui_js.Val = bind_radius_24 qmlContext item_Rectangle_8)
-  ui_core.bind item_Rectangle_8 "color" (fn () -> ui_js.Val = bind_color_25 qmlContext item_Rectangle_8)
-  ui_core.set_value item_ColorAnimation_10 "duration" (ui_js.num 120.0)
-  ui_core.set_value item_Behavior_9 "animation" (ui_js.ref item_ColorAnimation_10)
-  ui_core.set_value item_ColorAnimation_10 "target" (ui_js.ref item_Rectangle_8)
-  ui_core.set_value item_ColorAnimation_10 "property" (ui_js.str "color")
-  ui_core.bind_sub item_Rectangle_11 "anchors" "centerIn" (fn () -> ui_js.Val = bind_anchors_26 qmlContext item_Rectangle_11)
-  ui_items.mark_explicit_w item_Rectangle_11
-  ui_core.set_value item_Rectangle_11 "width" (ui_js.num 7.0)
-  ui_items.mark_explicit_h item_Rectangle_11
-  ui_core.set_value item_Rectangle_11 "height" (ui_js.num 7.0)
-  ui_core.set_value item_Rectangle_11 "radius" (ui_js.num 3.5)
-  ui_core.set_value item_Rectangle_11 "antialiasing" (ui_js.bool true)
-  ui_core.bind item_Rectangle_11 "color" (fn () -> ui_js.Val = bind_color_27 qmlContext item_Rectangle_11)
-  ui_core.bind item_Rectangle_11 "opacity" (fn () -> ui_js.Val = bind_opacity_28 qmlContext item_Rectangle_11)
-  ui_core.set_value item_ColorAnimation_13 "duration" (ui_js.num 250.0)
-  ui_core.set_value item_Behavior_12 "animation" (ui_js.ref item_ColorAnimation_13)
-  ui_core.set_value item_ColorAnimation_13 "target" (ui_js.ref item_Rectangle_11)
-  ui_core.set_value item_ColorAnimation_13 "property" (ui_js.str "color")
-  ui_core.bind item_SequentialAnimation_14 "running" (fn () -> ui_js.Val = bind_running_29 qmlContext item_SequentialAnimation_14)
-  ui_core.bind item_SequentialAnimation_14 "loops" (fn () -> ui_js.Val = bind_loops_30 qmlContext item_SequentialAnimation_14)
-  ui_core.set_value item_SequentialAnimation_14 "alwaysRunToEnd" (ui_js.bool true)
-  ui_core.set_value item_NumberAnimation_15 "from" (ui_js.num 1.0)
-  ui_core.set_value item_NumberAnimation_15 "to" (ui_js.num 1.45)
-  ui_core.set_value item_NumberAnimation_15 "duration" (ui_js.num 700.0)
-  ui_core.bind_sub item_NumberAnimation_15 "easing" "type" (fn () -> ui_js.Val = bind_easing_31 qmlContext item_NumberAnimation_15)
-  ui_core.set_value item_NumberAnimation_16 "from" (ui_js.num 1.45)
-  ui_core.set_value item_NumberAnimation_16 "to" (ui_js.num 1.0)
-  ui_core.set_value item_NumberAnimation_16 "duration" (ui_js.num 700.0)
-  ui_core.bind_sub item_NumberAnimation_16 "easing" "type" (fn () -> ui_js.Val = bind_easing_32 qmlContext item_NumberAnimation_16)
-  ui_core.set_value item_SequentialAnimation_14 "target" (ui_js.ref item_Rectangle_11)
-  ui_core.set_value item_SequentialAnimation_14 "property" (ui_js.str "scale")
-  ui_core.bind item_HoverHandler_17 "cursorShape" (fn () -> ui_js.Val = bind_cursorShape_33 qmlContext item_HoverHandler_17)
-  ui_core.on item_TapHandler_18 "tapped" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_tapped_34 qmlContext item_TapHandler_18 arguments)
-  ui_core.bind item_Popup_19 "y" (fn () -> ui_js.Val = bind_y_35 qmlContext item_Popup_19)
-  ui_core.bind item_Popup_19 "x" (fn () -> ui_js.Val = bind_x_36 qmlContext item_Popup_19)
-  ui_items.mark_explicit_w item_Popup_19
-  ui_core.set_value item_Popup_19 "width" (ui_js.num 380.0)
-  ui_core.set_value item_Popup_19 "padding" (ui_js.num 14.0)
-  ui_core.bind item_Popup_19 "closePolicy" (fn () -> ui_js.Val = bind_closePolicy_37 qmlContext item_Popup_19)
-  ui_core.set_value item_Popup_19 "contentItem" (ui_js.ref item_ColumnLayout_20)
-  ui_core.set_value item_ColumnLayout_20 "spacing" (ui_js.num 10.0)
-  ui_core.bind item_Label_21 "text" (fn () -> ui_js.Val = bind_text_38 qmlContext item_Label_21)
-  ui_core.set_sub item_Label_21 "font" "bold" (ui_js.bool true)
-  ui_core.set_sub item_Label_21 "font" "pixelSize" (ui_js.num 14.0)
-  ui_core.bind item_BackgroundActivity__Job_22 "title" (fn () -> ui_js.Val = bind_title_39 qmlContext item_BackgroundActivity__Job_22)
-  ui_core.bind item_BackgroundActivity__Job_22 "active" (fn () -> ui_js.Val = bind_active_40 qmlContext item_BackgroundActivity__Job_22)
-  ui_core.bind item_BackgroundActivity__Job_22 "doing" (fn () -> ui_js.Val = bind_doing_41 qmlContext item_BackgroundActivity__Job_22)
-  ui_core.bind item_BackgroundActivity__Job_22 "detail" (fn () -> ui_js.Val = bind_detail_42 qmlContext item_BackgroundActivity__Job_22)
-  ui_core.bind item_BackgroundActivity__Job_23 "title" (fn () -> ui_js.Val = bind_title_43 qmlContext item_BackgroundActivity__Job_23)
-  ui_core.bind item_BackgroundActivity__Job_23 "active" (fn () -> ui_js.Val = bind_active_44 qmlContext item_BackgroundActivity__Job_23)
-  ui_core.bind item_BackgroundActivity__Job_23 "doing" (fn () -> ui_js.Val = bind_doing_45 qmlContext item_BackgroundActivity__Job_23)
-  ui_core.bind item_BackgroundActivity__Job_23 "detail" (fn () -> ui_js.Val = bind_detail_46 qmlContext item_BackgroundActivity__Job_23)
-  ui_core.bind item_BackgroundActivity__Job_24 "title" (fn () -> ui_js.Val = bind_title_47 qmlContext item_BackgroundActivity__Job_24)
-  ui_core.bind item_BackgroundActivity__Job_24 "active" (fn () -> ui_js.Val = bind_active_48 qmlContext item_BackgroundActivity__Job_24)
-  ui_core.bind item_BackgroundActivity__Job_24 "doing" (fn () -> ui_js.Val = bind_doing_49 qmlContext item_BackgroundActivity__Job_24)
-  ui_core.bind item_BackgroundActivity__Job_24 "detail" (fn () -> ui_js.Val = bind_detail_50 qmlContext item_BackgroundActivity__Job_24)
-  ui_core.defer_bindings_end
-  item_BackgroundActivity_0
+  ui.mount "BackgroundActivity" buildRequest view2
+
+def view2 -> ui.Entry
+  ui.Widget "Item"
+    ui.id "activity"
+    ui.component "Job" "BackgroundActivity__Job" buildBackgroundActivity__Job_Job
+    ui.required "app" "var" (dataValue.undefined)
+    ui.required "colors" "var" (dataValue.undefined)
+    ui.property "status" "var" (dataValue.undefined)
+    ui.property "refreshing" "bool" (dataValue.bool false)
+    ui.property "now" "real" (dataValue.num 0.0)
+    ui.readonly "crawling" "bool" (dataValue.bool false)
+    ui.readonly "listening" "bool" (dataValue.bool false)
+    ui.readonly "busy" "bool" (dataValue.bool false)
+    ui.method "number" number
+    ui.method "summary" summary
+    ui.live "status" fn (s:ui.Scope) -> ui.Value
+      _q_t6 = dataValue.new_obj
+      (dataValue.object _q_t6)
+    ui.flag "refreshing" false
+    ui.live "now" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Date") "now" [])
+    ui.live "crawling" fn (s:ui.Scope) -> ui.Value
+      mut _q_t7 = (dataValue.get (ui.lookup s "status") "crawl_at")
+      if not (dataValue.truthy _q_t7)
+        _q_t7 = (dataValue.num 0.0)
+      (dataValue.gt _q_t7 (dataValue.sub (ui.lookup s "now") (dataValue.num 20000.0)))
+    ui.live "listening" fn (s:ui.Scope) -> ui.Value
+      mut _q_t8 = (dataValue.get (ui.lookup s "status") "embed_at")
+      if not (dataValue.truthy _q_t8)
+        _q_t8 = (dataValue.num 0.0)
+      (dataValue.gt _q_t8 (dataValue.sub (ui.lookup s "now") (dataValue.num 20000.0)))
+    ui.live "busy" fn (s:ui.Scope) -> ui.Value
+      mut _q_t10 = (ui.lookup s "crawling")
+      if not (dataValue.truthy _q_t10)
+        _q_t10 = (ui.lookup s "listening")
+      mut _q_t9 = _q_t10
+      if not (dataValue.truthy _q_t9)
+        _q_t9 = (ui.lookup s "refreshing")
+      _q_t9
+    ui.num "implicitWidth" 14.0
+    ui.num "implicitHeight" 14.0
+    ui.Attached "ToolTip"
+      ui.live "visible" fn (s:ui.Scope) -> ui.Value
+        mut _q_t12 = (dataValue.get (ui.lookup s "hover") "hovered")
+        if dataValue.truthy _q_t12
+          _q_t12 = (dataValue.lnot (dataValue.get (ui.lookup s "panel") "opened"))
+        _q_t12
+    ui.Attached "ToolTip"
+      ui.num "delay" 500.0
+    ui.Attached "ToolTip"
+      ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+        locals = dataValue.rootScope
+        (dataValue.invoke context scopeObject locals "summary" [])
+    ui.Attached "Accessible"
+      ui.live "role" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Accessible") "Button")
+    ui.Attached "Accessible"
+      ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
+        locals = dataValue.rootScope
+        (dataValue.invoke context scopeObject locals "summary" [])
+    ui.Widget "Timer"
+      ui.num "interval" 2000.0
+      ui.flag "repeat" true
+      ui.flag "running" true
+      ui.flag "triggeredOnStart" true
+      ui.on "triggered" Timer_triggered
+    ui.Widget "Rectangle"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.div (ui.lookup s "height") (dataValue.num 2.0))
+      ui.live "color" fn (s:ui.Scope) -> ui.Value
+        mut _q_t22 = (dataValue.get (ui.lookup s "hover") "hovered")
+        if not (dataValue.truthy _q_t22)
+          _q_t22 = (dataValue.get (ui.lookup s "panel") "opened")
+        mut _q_t23 = dataValue.undefined
+        if dataValue.truthy _q_t22
+          _q_t23 = (dataValue.get (dataValue.get (ui.lookup s "activity") "colors") "button")
+        else
+          _q_t23 = (dataValue.str "transparent")
+        _q_t23
+      ui.Widget "Behavior"
+        ui.reference "animation" 4
+        ui.Widget "ColorAnimation"
+          ui.num "duration" 120.0
+          ui.reference "target" 2
+          ui.text "property" "color"
+    ui.Widget "Rectangle"
+      ui.id "dot"
+      ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.explicit "width"
+      ui.num "width" 7.0
+      ui.explicit "height"
+      ui.num "height" 7.0
+      ui.num "radius" 3.5
+      ui.flag "antialiasing" true
+      ui.live "color" fn (s:ui.Scope) -> ui.Value
+        mut _q_t24 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "activity") "busy")
+          _q_t24 = (dataValue.get (dataValue.get (ui.lookup s "activity") "colors") "accent")
+        else
+          _q_t24 = (dataValue.get (dataValue.get (ui.lookup s "activity") "colors") "placeholderText")
+        _q_t24
+      ui.live "opacity" fn (s:ui.Scope) -> ui.Value
+        mut _q_t25 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "activity") "busy")
+          _q_t25 = (dataValue.num 1.0)
+        else
+          mut _q_t26 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (ui.lookup s "hover") "hovered")
+            _q_t26 = (dataValue.num 0.8)
+          else
+            _q_t26 = (dataValue.num 0.45)
+          _q_t25 = _q_t26
+        _q_t25
+      ui.Widget "Behavior"
+        ui.reference "animation" 7
+        ui.Widget "ColorAnimation"
+          ui.num "duration" 250.0
+          ui.reference "target" 5
+          ui.text "property" "color"
+      ui.Widget "SequentialAnimation"
+        ui.live "running" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "activity") "busy")
+        ui.live "loops" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Animation") "Infinite")
+        ui.flag "alwaysRunToEnd" true
+        ui.reference "target" 5
+        ui.text "property" "scale"
+        ui.Widget "NumberAnimation"
+          ui.num "from" 1.0
+          ui.num "to" 1.45
+          ui.num "duration" 700.0
+          ui.live "type" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Easing") "InOutSine") "easing"
+        ui.Widget "NumberAnimation"
+          ui.num "from" 1.45
+          ui.num "to" 1.0
+          ui.num "duration" 700.0
+          ui.live "type" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Easing") "InOutSine") "easing"
+    ui.Widget "HoverHandler"
+      ui.id "hover"
+      ui.live "cursorShape" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "PointingHandCursor")
+    ui.Widget "TapHandler"
+      ui.on "tapped" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        mut _q_t27 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "panel") "opened")
+          _q_t27 = (dataValue.call_method (dataValue.lookup context scopeObject locals "panel") "close" [])
+        else
+          _q_t27 = (dataValue.call_method (dataValue.lookup context scopeObject locals "panel") "open" [])
+        _ = _q_t27
+        dataValue.undefined
+    ui.Widget "Popup"
+      ui.id "panel"
+      ui.live "y" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.neg (ui.lookup s "implicitHeight")) (dataValue.num 8.0))
+      ui.live "x" fn (s:ui.Scope) -> ui.Value
+        (dataValue.sub (dataValue.get (ui.lookup s "activity") "width") (ui.lookup s "width"))
+      ui.explicit "width"
+      ui.num "width" 380.0
+      ui.num "padding" 14.0
+      ui.live "closePolicy" fn (s:ui.Scope) -> ui.Value
+        (dataValue.bor (dataValue.get (ui.lookup s "Popup") "CloseOnEscape") (dataValue.get (ui.lookup s "Popup") "CloseOnPressOutsideParent"))
+      ui.reference "contentItem" 14
+      ui.Widget "ColumnLayout"
+        ui.num "spacing" 10.0
+        ui.Widget "Label"
+          ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Background work")])
+          ui.value "bold" (dataValue.bool true) "font"
+          ui.value "pixelSize" (dataValue.num 14.0) "font"
+        ui.Widget "BackgroundActivity__Job"
+          ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Library index")])
+          ui.live "active" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "activity") "crawling")
+          ui.live "doing" fn (s:ui.Scope) -> ui.Value
+            mut _q_t28 = (dataValue.get (dataValue.get (ui.lookup s "activity") "status") "crawl_activity")
+            if not (dataValue.truthy _q_t28)
+              _q_t28 = (dataValue.str "")
+            _q_t28
+          ui.bind "detail" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            mut _q_t29 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "activity") "status") "folders_left")
+            if not (dataValue.truthy _q_t29)
+              _q_t29 = (dataValue.num 0.0)
+            mut _q_t30 = dataValue.undefined
+            if dataValue.truthy (dataValue.gt _q_t29 (dataValue.num 0.0))
+              _q_t30 = (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "%1 folders still to read.")]) "arg" [(dataValue.call_method (dataValue.lookup context scopeObject locals "activity") "number" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "activity") "status") "folders_left")])])
+            else
+              _q_t30 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "The whole library has been read.")])
+            (dataValue.add (dataValue.call_method (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "%1 songs read, %2 measured. ")]) "arg" [(dataValue.call_method (dataValue.lookup context scopeObject locals "activity") "number" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "activity") "status") "songs")])]) "arg" [(dataValue.call_method (dataValue.lookup context scopeObject locals "activity") "number" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "activity") "status") "analysed")])]) _q_t30)
+        ui.Widget "BackgroundActivity__Job"
+          ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Sound model")])
+          ui.live "active" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "activity") "listening")
+          ui.live "doing" fn (s:ui.Scope) -> ui.Value
+            mut _q_t31 = (dataValue.get (dataValue.get (ui.lookup s "activity") "status") "embed_activity")
+            if not (dataValue.truthy _q_t31)
+              _q_t31 = (dataValue.str "")
+            _q_t31
+          ui.bind "detail" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            mut _q_t32 = dataValue.undefined
+            if dataValue.truthy (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "activity") "status") "embedding")
+              _q_t32 = (dataValue.add (dataValue.add (dataValue.call_method (dataValue.call_method (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "activity") "status") "embedding") "charAt" [(dataValue.num 0.0)]) "toUpperCase" []) (dataValue.call_method (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "activity") "status") "embedding") "slice" [(dataValue.num 1.0)])) (dataValue.str ". "))
+            else
+              _q_t32 = (dataValue.str "")
+            (dataValue.add _q_t32 (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "%1 songs heard.")]) "arg" [(dataValue.call_method (dataValue.lookup context scopeObject locals "activity") "number" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "activity") "status") "embedded")])]))
+        ui.Widget "BackgroundActivity__Job"
+          ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Home mixes")])
+          ui.live "active" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "activity") "refreshing")
+          ui.bind "doing" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Making new mixes")])
+          ui.bind "detail" fn (context:i64, scopeObject:i64) -> ui.Value
+            locals = dataValue.rootScope
+            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Made once a day, and when you refresh Home.")])
 
 pub def register -> ()
   ui_items.init
-  ui_core.register_component "BackgroundActivity__Job" "ColumnLayout" _q_comp_0
+  ui_core.register_component "BackgroundActivity__Job" "ColumnLayout" buildBackgroundActivity__Job_Job
   ui_core.register_component "BackgroundActivity" "Item" build_BackgroundActivity

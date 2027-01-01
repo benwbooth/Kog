@@ -1,27 +1,22 @@
 ## Generated from ui/KogMenu.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def _q_comp_0 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_KogMenuItem_1 = ui_core.create "KogMenuItem" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_KogMenuItem_1
-  ui_core.defer_bindings_begin
-  ui_core.defer_bindings_end
-  item_KogMenuItem_1
+pub def buildKogMenuItem_delegate buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.leaf "KogMenuItem"
 
 pub def build_KogMenu buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_KogMenu_0 = ui_core.begin_root "KogMenu" "MacMenu" buildRequest
-  ui_core.set_ctx_root qmlContext item_KogMenu_0
-  _q_o2 = ui_js.raw_ref (ui_core.component "KogMenuItem" qmlContext _q_comp_0)
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_KogMenu_0 "delegate" (ui_js.ref _q_o2)
-  ui_core.defer_bindings_end
-  item_KogMenu_0
+  ui.mount "KogMenu" buildRequest view2
+
+def view2 -> ui.Entry
+  ui.Widget "MacMenu"
+    ui.delegate "delegate" "KogMenuItem" buildKogMenuItem_delegate
 
 pub def register -> ()
   ui_items.init

@@ -1,58 +1,36 @@
 ## Generated from ui/SkinResizeGrip.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
-
-pub def bind_anchors_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "right")
-
-pub def bind_anchors_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "bottom")
-
-pub def bind_acceptedButtons_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "LeftButton")
-
-pub def bind_cursorShape_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "SizeFDiagCursor")
-
-pub def handle_pressed_4 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_call qmlContext scopeObject locals "resizeRequested" [(ui_js.bor (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "RightEdge") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "BottomEdge"))])
-  ui_js.Val.Undef
-
-pub def handle_resizeRequested_5 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "edges" (ui_js.arg arguments 0)
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "targetWindow") "startSystemResize" [(ui_qml.env_get qmlContext scopeObject locals "edges")])
 
 pub def build_SkinResizeGrip buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_SkinResizeGrip_0 = ui_core.begin_root "SkinResizeGrip" "MouseArea" buildRequest
-  ui_core.set_ctx_root qmlContext item_SkinResizeGrip_0
-  ui_core.set_id qmlContext "root" item_SkinResizeGrip_0
-  _ = ui_core.declare_required item_SkinResizeGrip_0 "targetWindow" "var" (ui_js.Val.Undef)
-  ui_core.declare_signal item_SkinResizeGrip_0 "resizeRequested" ["edges"]
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_SkinResizeGrip_0 "objectName" (ui_js.str "skinResizeGrip")
-  ui_items.mark_explicit_w item_SkinResizeGrip_0
-  ui_core.set_value item_SkinResizeGrip_0 "width" (ui_js.num 14.0)
-  ui_items.mark_explicit_h item_SkinResizeGrip_0
-  ui_core.set_value item_SkinResizeGrip_0 "height" (ui_js.num 14.0)
-  ui_core.bind_sub item_SkinResizeGrip_0 "anchors" "right" (fn () -> ui_js.Val = bind_anchors_0 qmlContext item_SkinResizeGrip_0)
-  ui_core.bind_sub item_SkinResizeGrip_0 "anchors" "bottom" (fn () -> ui_js.Val = bind_anchors_1 qmlContext item_SkinResizeGrip_0)
-  ui_core.set_value item_SkinResizeGrip_0 "z" (ui_js.num 100.0)
-  ui_core.bind item_SkinResizeGrip_0 "acceptedButtons" (fn () -> ui_js.Val = bind_acceptedButtons_2 qmlContext item_SkinResizeGrip_0)
-  ui_core.bind item_SkinResizeGrip_0 "cursorShape" (fn () -> ui_js.Val = bind_cursorShape_3 qmlContext item_SkinResizeGrip_0)
-  ui_core.on item_SkinResizeGrip_0 "pressed" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_pressed_4 qmlContext item_SkinResizeGrip_0 arguments)
-  ui_core.on item_SkinResizeGrip_0 "resizeRequested" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_resizeRequested_5 qmlContext item_SkinResizeGrip_0 arguments)
-  ui_core.defer_bindings_end
-  item_SkinResizeGrip_0
+  ui.mount "SkinResizeGrip" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "MouseArea"
+    ui.id "root"
+    ui.required "targetWindow" "var" (dataValue.undefined)
+    ui.signal "resizeRequested" ["edges"]
+    ui.text "objectName" "skinResizeGrip"
+    ui.explicit "width"
+    ui.num "width" 14.0
+    ui.explicit "height"
+    ui.num "height" 14.0
+    ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
+    ui.live "bottom" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "bottom") "anchors"
+    ui.num "z" 100.0
+    ui.live "acceptedButtons" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "LeftButton")
+    ui.live "cursorShape" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "SizeFDiagCursor")
+    ui.on "pressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _ = (dataValue.invoke context scopeObject locals "resizeRequested" [(dataValue.bor (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "RightEdge") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "BottomEdge"))])
+      dataValue.undefined
+    ui.on "resizeRequested" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      dataValue.obj_put locals "edges" (dataValue.arg arguments 0)
+      (dataValue.call_method (dataValue.lookup context scopeObject locals "targetWindow") "startSystemResize" [(dataValue.lookup context scopeObject locals "edges")])
 
 pub def register -> ()
   ui_items.init
