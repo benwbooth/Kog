@@ -3230,7 +3230,7 @@ ApplicationWindow {
             // Minimize, maximize/restore, close: the shared ChromeButtons,
             // drawn as arbor draws Breeze's on its title bars.
             ChromeButtons {
-                visible: !root.useMacWindowControls
+                visible: Qt.platform.os !== "web" && !root.useMacWindowControls
                 window: root
                 Layout.leftMargin: 3
                 Layout.alignment: Qt.AlignVCenter

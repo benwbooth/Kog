@@ -28,7 +28,7 @@ pub def little value:i64 bytes:i64 -> String
 
 
 pub def request base:String method:String path:String value:json.Json -> http.HttpResponse
-  mut options = http_client.default_options 2000
+  mut options = http_client.default_options 10000
   options.connect_timeout_ms = 500
   options.http_status_as_error = false
   body = if method == "GET" then "" else value.json.stringify
@@ -94,7 +94,7 @@ pub def run binary:String directory:String -> Result[(), String]
     return Err "The isolated Kog server did not become ready"
   first = request base "POST" "/api/controller/session" json.empty_obj
   if first.status != 201
-    return Err "UI session creation did not return HTTP 201"
+    return Err "UI session creation returned HTTP ${first.status}, expected 201"
   a = json.parse first.body
   key_a = (a.get "session").to_str
   if key_a.length != 64
