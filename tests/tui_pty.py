@@ -15,6 +15,8 @@ import termios
 import time
 import unicodedata
 import wave
+import struct
+import zlib
 from pathlib import Path
 
 
@@ -31,11 +33,10 @@ def read_frame(fd, marker, width, height):
     if b"\033[?1049h" in data:
         assert b"\033[?1006h" in data
     # Menus repaint a rectangle over the full-width base frame.
-    frame = data.split(b"\033[1;1H\033[0;38;2;226;231;235")[-1].decode()
-    frame = re.split(r"\x1b\[\d+;\d+H\x1b\[0;1;38;2;255;237;171", frame)[0]
-    frame = re.sub(r"^;48;2;29;32;34m", "", frame)
+    read_frame.raw = data
+    frame = re.split(r"\x1b\[1;1H(?=\x1b\[0;38;2;226;231;235)", data.decode())[-1]
     assert "\033[2J" not in frame
-    parts = re.split(r"\x1b\[\d+;1H", re.sub(r"\x1b\[[\d;]+m", "", frame))
+    parts = re.split(r"\x1b\[\d+;\d+H", re.sub(r"\x1b\[[\d;]+m", "", frame))[:height]
     assert len(parts) == height, parts
     for line in parts:
         cells = sum(2 if unicodedata.east_asian_width(c) in "WF" else 1
@@ -59,6 +60,11 @@ def check(binary, home, native=False):
                   duration=120, artist="Quartet", album="Test Album") for n in range(40)]
     if native:
         env.pop("KOG_NO_AUDIO")
+        def chunk(tag, data):
+            return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
+        (music / "cover.png").write_bytes(
+            b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 16, 16, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress((b"\0" + bytes([200, 50, 100])*16)*16)) + chunk(b"IEND", b""))
         path = music / "silence.wav"
         with wave.open(str(path), "wb") as wav:
             wav.setparams((2, 2, 44100, 0, "NONE", ""))
@@ -100,6 +106,10 @@ def check(binary, home, native=False):
         if native:
             os.write(fd, (mouse(45, 3) + mouse(45, 3, end="m")) * 2)
             assert "❚❚" in read_frame(fd, "0:01", 112, 24)[-4]
+            color = "\x1b[38;2;200;50;100;48;2;200;50;100m▀"
+            assert ("\x1b[21;2H" + color).encode() in read_frame.raw, read_frame.raw[-350:]
+            click(3, 22, "\x1b[3;37H" + color)
+            key(b"\x1b", "\x1b[21;2H" + color)
             assert "0:15" in click(63, 21, "0:15")[-3]
             assert "▶" in click(57, 20, "▶")[-4]
             assert "kog-native" in key(b"4", "Channel Inspector")[2]
@@ -121,12 +131,12 @@ def check(binary, home, native=False):
         assert "Track 12" in click(52, 20, "Track 12")[-4]
         click(62, 20, "Track 12")
         os.write(fd, mouse(44, 8, 65))
-        rows = read_frame(fd, "Track 19", 112, 24)
+        rows = read_frame(fd, "Track 18", 112, 24)
         assert "Track 03" in rows[3]
         os.write(fd, mouse(44, 8, 64))
         rows = read_frame(fd, "Track 00", 112, 24)
         assert "Track 00" in rows[3]
-        assert "Track 39" in click(111, 19, "Track 39")[19]
+        assert "Track 39" in click(111, 18, "Track 39")[18]
         assert "Track 00" in click(111, 3, "Track 00")[3]
         assert "Track 39" in click(55, 2, "Track 39")[3]
         assert "Track 00" in click(55, 2, "Track 00")[3]
@@ -171,8 +181,17 @@ def check(binary, home, native=False):
         assert "100%" in rows[-4]
         assert "2:00" in click(78, 21, "2:00")[-3]
         click(8, 0, "Add Files or Folder")
-        click(12, 9, "Remove Selected")
+        shadow = b"\x1b[0;48;2;10;14;23m"
+        assert shadow in read_frame.raw
+        key(mouse(12, 9, 35), "Remove Selected")
+        assert read_frame.raw.count(shadow) >= 20
+        assert "\x1b[0;1;38;2;255;255;255;48;2;38;88;166m│ Edit".encode() in read_frame.raw
         key(b"\x1b", "About Kog")
+        key(b"\x1b", "M actions")
+        # The right-hand shadow overlaps a track. It must absorb clicks.
+        click(8, 0, "Add Files or Folder")
+        os.write(fd, mouse(49, 5, 35) + mouse(49, 5) + mouse(49, 5, end="m"))
+        key(b"\x1b[B", "\x1b[0;1;38;2;255;255;255;48;2;38;88;166m│ Add URL")
         key(b"\x1b", "M actions")
         # Preview inserts a gap and leaves the drop target intact.
         key(mouse(55, 3) + mouse(55, 6, 32), "Insert here")
@@ -259,7 +278,7 @@ def check(binary, home, native=False):
         rows = read_frame(fd, "›21 ", 44, 14)
         assert "Files" not in rows[2] and "Title" in rows[2]
         assert "Albums in" in click(3, 1, "Albums in", 44, 14)[2]
-        assert "›21 " in click(23, 1, "›21 ", 44, 14)[9]
+        assert "›21 " in click(29, 1, "›21 ", 44, 14)[8]
         for key, marker in [(b"3", "Custom"), (b"p", "Flat"), (b"p", "Chiptune"), (b"4", "Channel Inspector"),
                             (b"1", "Albums in"), (b"2", "›21 "), (b"f", "Files"),
                             (b"m", "Esc to close")]:

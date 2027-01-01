@@ -1,0 +1,238 @@
+## Keep terminal checkpoints separate from Qt. A revision check protects
+## concurrent sessions. Preserve unfamiliar Rust fields and untouched drafts.
+import env
+import json
+import sqlite
+import library
+import app_state
+import tui_edit
+import tui_types
+import fs
+import math
+from app_state import AppState
+from library import LibraryStore, Track
+from tui_types import Tab, Snapshot
+
+struct Session
+  key: String
+  revision: i64
+  original: json.Json
+  enabled: bool
+
+def entry t:Track -> json.Json
+  parts = library.split_locator_parts t.path
+  kind = if parts[0].starts_with "http" then "remote" else (if parts[1].is_empty then "local" else "archive")
+  json.from_entries [
+    ("path", json.from_str parts[0]), ("entry", json.from_str parts[1]),
+    ("fragment", json.from_str parts[2]), ("kind", json.from_str kind),
+    ("name", json.from_str t.title), ("artist", json.from_str t.artist),
+    ("album", json.from_str t.album), ("duration", json.from_i64 t.duration),
+    ("codec", json.from_str t.codec), ("star", json.from_bool t.starred)
+  ]
+
+def decode obj:json.Json -> Track
+  path = library.format_locator_path (obj.s "path") (obj.s "entry") (obj.s "fragment")
+  title = if (obj.s "name").is_empty then (fs.basename path) else (obj.s "name")
+  codec = if (obj.s "codec").is_empty then (library.codec_for_path path) else (obj.s "codec")
+  artist = obj.s "artist"
+  Track { id: path, path, title, artist, album: obj.s "album", composer: artist, codec, duration: obj.i "duration", starred: (obj.get "star").is_truthy }
+
+def external_key key:String -> String
+  if key.starts_with "pl:"
+    return "local:" + key[3:]
+  key
+
+def selection st:AppState key:String offset:i64 -> json.Json
+  mut rows: Array[json.Json] = []
+  if st.active_playlist_key == key
+    for r in st.edit.selected
+      idx = tui_edit.source st r
+      if idx >= 0 and idx < st.tracks.length
+        rows.push (json.from_i64 (idx + offset))
+  json.from_array rows
+
+def load inout st:AppState store:LibraryStore -> Session
+  mut key = library._sql_escape (env.get "KOG_SESSION_ID" ?? "tui:default")
+  mut rows = sqlite.query store.db "SELECT value, revision FROM app_state WHERE namespace='sessions' AND key='$key'"
+  ## A legacy session may contain extra fields or unsaved Rust drafts. Import
+  ## it once, then keep BenUI updates in a sibling record.
+  if not rows.is_empty and not ((json.parse rows[0][0]).has "benui_version")
+    key += ":benui"
+    sibling = sqlite.query store.db "SELECT value,revision FROM app_state WHERE namespace='sessions' AND key='$key'"
+    if sibling.is_empty
+      rows = [[rows[0][0], "0"]]
+    else
+      rows = sibling
+  mut obj = json.parse "{}"
+  mut revision: i64 = 0
+  mut enabled = not store.read_only_real_db
+  if not rows.is_empty
+    obj = json.parse rows[0][0]
+    revision = rows[0][1].to_i64 ?? 0
+    if not obj.is_object or not (obj.has "queue")
+      enabled = false
+    else
+      mut tracks: Array[Track] = []
+      for item in (obj.get "queue").items
+        tr = decode item
+        if tr.path.is_empty
+          enabled = false
+        tracks.push tr
+      if enabled
+        st.tracks = tracks
+        st.albums = library.group_albums tracks
+        st.has_current = not tracks.is_empty
+        if st.has_current
+          idx = math.max_i64 0 (math.min_i64 (tracks.length - 1) (obj.i "current"))
+          st.current_track = tracks[idx]
+          st.selected_track_idx = math.max_i64 0 (math.min_i64 (tracks.length - 1) (obj.i "selected_track"))
+        st.tui_width = obj.i "sidebar_width"
+        st.edit.list_rows = obj.i "playlist_rows"
+  if rows.is_empty and (sqlite.query store.db "SELECT 1 FROM app_state WHERE namespace='sessions' AND key='qt:default'").is_empty
+    st.tracks = []
+    st.albums = []
+    st.has_current = false
+  st.edit.tabs = [tui_edit.capture st]
+  workspace = obj.get "workspace"
+  if enabled and workspace.is_object
+    mut tabs: Array[Tab] = []
+    mut i: i64 = 0
+    for saved in (workspace.get "tabs").items
+      if i == (workspace.i "queue_position")
+        tabs.push (tui_edit.capture st)
+      mut items: Array[Track] = []
+      draft = saved.get "draft"
+      for row in (draft.get "rows").items
+        items.push (decode (row.get "entry"))
+      raw_key = saved.s "key"
+      tab_key = if raw_key.starts_with "local:" then ("pl:" + raw_key[6:]) else raw_key
+      state = Snapshot { tracks: items, cursor: saved.i "cursor", dirty: (saved.get "ben_dirty").is_truthy }
+      mut baseline: Array[String] = []
+      for row in (saved.get "saved").items
+        baseline.push (decode (row.get "entry")).path
+      tabs.push (Tab { key: tab_key, name: saved.s "name", state, undo: [], redo: [], baseline })
+      i += 1
+    if i <= (workspace.i "queue_position")
+      tabs.push (tui_edit.capture st)
+    st.edit.tabs = tabs
+    for tab in tabs
+      if (external_key tab.key) == (workspace.s "active") and tab.key != "queue"
+        tui_edit.switch st store tab.key
+        break
+  Session { key, revision, original: obj, enabled }
+
+def encode_rows tracks:Array[Track] -> json.Json
+  mut rows: Array[json.Json] = []
+  mut i: i64 = 1
+  for tr in tracks
+    rows.push (json.from_entries [("id",json.from_i64 i), ("entry",entry tr)])
+    i += 1
+  json.from_array rows
+
+def encode_tab st:AppState tab:Tab prev:json.Json -> json.Json
+  if prev.is_object and not (prev.has "ben_dirty") and tab.undo.is_empty and not tab.state.dirty
+    return prev
+  pid = if tab.key.starts_with "pl:" then (tab.key[3:].to_i64 ?? 0) else 0
+  rows = encode_rows tab.state.tracks
+  draft = json.from_entries [("rows",rows), ("selected",selection st tab.key 1), ("anchor",json.null_val)]
+  mut saved = rows
+  if tab.state.dirty
+    mut entries: Array[json.Json] = []
+    mut i: i64 = 1
+    for path in tab.baseline
+      parts = library.split_locator_parts path
+      item = json.from_entries [("kind",json.from_str "local"),("path",json.from_str parts[0]),("entry",json.from_str parts[1]),("fragment",json.from_str parts[2])]
+      entries.push (json.from_entries [("id",json.from_i64 i),("entry",item)])
+      i += 1
+    saved = json.from_array entries
+  json.from_entries [
+    ("key",json.from_str (external_key tab.key)),("name",json.from_str tab.name),("scope",json.from_str "local"),
+    ("playlist_id",json.from_i64 pid),("readonly",json.from_bool (pid <= 0)),
+    ("draft",draft),("saved",saved),("cursor",json.from_i64 tab.state.cursor),
+    ("ben_dirty",json.from_bool tab.state.dirty),("undo",json.from_array []),("redo",json.from_array []),
+    ("revision",json.from_i64 1),("loading",json.null_val),("saving",json.null_val),("error",json.null_val)
+  ]
+
+def save inout session:Session st:AppState store:LibraryStore -> bool
+  if not session.enabled
+    return false
+  mut obj = session.original
+  mut workspace = obj.get "workspace"
+  mut tabs: Array[json.Json] = []
+  mut queue: Array[json.Json] = []
+  mut pos: i64 = 0
+  mut cursor: i64 = 0
+  mut current = json.null_val
+  for old in st.edit.tabs
+    tab = if old.key == st.active_playlist_key then (tui_edit.capture st) else old
+    if tab.key == "queue"
+      pos = tabs.length
+      cursor = tab.state.cursor
+      for t in tab.state.tracks
+        if st.has_current and t.id == st.current_track.id and current.is_null
+          current = json.from_i64 queue.length
+        queue.push (entry t)
+    else
+      mut prev = json.null_val
+      for p in (workspace.get "tabs").items
+        if (p.s "key") == (external_key tab.key)
+          prev = p
+          break
+      tabs.push (encode_tab st tab prev)
+  workspace.set "tabs" (json.from_array tabs)
+  workspace.set "active" (json.from_str (external_key st.active_playlist_key))
+  workspace.set "queue_position" (json.from_i64 pos)
+  obj.set "benui_version" (json.from_i64 1)
+  obj.set "workspace" workspace
+  obj.set "queue" (json.from_array queue)
+  obj.set "selection" (json.from_entries [("indices",selection st "queue" 0),("anchor",json.null_val)])
+  obj.set "current" current
+  obj.set "selected_track" (json.from_i64 cursor)
+  obj.set "sidebar_width" (json.from_i64 st.tui_width)
+  obj.set "playlist_rows" (json.from_i64 st.edit.list_rows)
+  raw = library._sql_escape (json.stringify obj)
+  key = session.key
+  mut sql = "INSERT OR IGNORE INTO app_state(namespace,key,value,revision) VALUES('sessions','$key','$raw',1)"
+  if session.revision > 0
+    sql = "UPDATE app_state SET value='$raw',revision=revision+1 WHERE namespace='sessions' AND key='$key' AND revision=${session.revision}"
+  err = sqlite.exec store.db sql
+  if not err.is_empty or (sqlite.changes store.db) != 1
+    session.enabled = false
+    return false
+  session.revision += 1
+  true
+
+struct Job
+  state: AppState
+  final_job: bool
+
+struct Writer
+  channel: Channel[Job]
+  done: Channel[bool]
+
+def writer session:Session path:String -> Writer
+  channel = make_chan[Job] 1
+  done = make_chan[bool] 1
+  _ = spawn fn () -> ()
+    mut active = session
+    mut db = sqlite.open path
+    _ = sqlite.busy_timeout db 1500
+    store = LibraryStore { db, db_path: path, music_dir: "", read_only_real_db: false }
+    while true
+      pending = channel.recv
+      if pending.is_none
+        break
+      job = pending.unwrap
+      ok = save active job.state store
+      if job.final_job
+        sqlite.close db
+        _ = done.try_send ok
+        break
+  Writer { channel, done }
+
+def enqueue w:Writer st:AppState -> bool
+  w.channel.try_send (Job { state: st, final_job: false })
+
+def finish w:Writer st:AppState -> bool
+  _ = w.channel.send (Job { state: st, final_job: true })
+  w.done.recv ?? false

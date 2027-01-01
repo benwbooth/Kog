@@ -30,6 +30,11 @@ struct Editor
   selected: Array[i64] = []
   anchor: i64 = -1
   range_next: bool = false
+  tab_start: i64 = 0
+  tab_edge: i64 = 0
+  tab_marker: String = ""
+  cover: Array[String] = []
+  enlarged: bool = false
   list_rows: i64 = 0
   target: String = ""
   drag_x: i64 = 0

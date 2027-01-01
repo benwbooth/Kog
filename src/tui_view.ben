@@ -2,6 +2,7 @@
 import ansi
 import tui_edit
 import tui_menu
+import tui_cover
 import math
 import string
 import theme
@@ -156,21 +157,24 @@ def tabs inout hits:Array[Hit] st:AppState x:i64 w:i64 -> String
   mut used: i64 = 8
   if st.edit.tabs.is_empty
     return line + (button hits (x + used) 1 (w - used) "tab:queue" "[ Play Queue ]" "toolbar")
-  mut total = math.max_i64 1 st.edit.tabs.length
+  mut index: i64 = 0
   for tab in st.edit.tabs
+    index += 1
+    if index <= st.edit.tab_start
+      continue
     active = tab.key == st.active_playlist_key and st.active_tab == "queue"
     role = if active then "selected" else "toolbar"
     dirty = if tab.key == st.active_playlist_key then st.edit.dirty else tab.state.dirty
     star = if dirty then "*" else ""
     close = if tab.key == "queue" then 0 else 3
-    size = math.min_i64 ((w - used) / total) (4 + close + (unicode_width.width tab.name) + star.length)
+    size = math.min_i64 (w - used) (4 + close + (unicode_width.width tab.name) + star.length)
     if size >= 6
-      label = if close == 0 then "[ ${tab.name} ]" else "[ $star${tab.name} "
+      mark = if tab.key == st.edit.tab_marker then "┃" else "["
+      label = if close == 0 then "$mark ${tab.name} ]" else "$mark $star${tab.name} "
       line += button hits (x + used) 1 (size - close) "open:${tab.key}" label role
       if close > 0
         line += button hits (x + used + size - close) 1 close "close:${tab.key}" "× ]" role
       used += size
-    total -= 1
   line + (button hits (x + used) 1 (w - used) "tabs" "" "toolbar")
 
 def table_row inout hits:Array[Hit] st:AppState x:i64 y:i64 w:i64 values:Array[String] -> String
@@ -228,7 +232,15 @@ def footer inout hits:Array[Hit] st:AppState inout lines:Array[String] count:i64
   left = math.max_i64 0 (math.min_i64 (cols - slot * 7) ((2 * bar_start + bar_w - slot * 7) / 2))
   vol_w = if cols >= 70 then 12 else 8
   inline = cols - vol_w - 8 >= left + slot * 7 + 4
-  mut controls = button hits 0 y left "info" " ⚙     $song" "heading"
+  has_art = not st.edit.cover.is_empty and cols >= 60
+  inset = if has_art then 10 else 7
+  if has_art
+    mut row: i64 = 0
+    while row < 4
+      region hits 1 (y + row) 8 "cover"
+      row += 1
+  prefix = if has_art then "          " else " ⚙     "
+  mut controls = button hits 0 y left "info" "$prefix$song" "heading"
   labels = ["⇄", "⏮", (if st.ps.playing then "❚❚" else "▶"), "⏹", "⏭", "↻", "⚄"]
   acts = ["player:shuffle","player:prev","player:toggle","player:stop","player:next","player:repeat","player:radio"]
   mut i: i64 = 0
@@ -247,7 +259,9 @@ def footer inout hits:Array[Hit] st:AppState inout lines:Array[String] count:i64
   lines.push controls
   clock = theme.format_duration st.ps.position_sec
   total = theme.format_duration duration
-  mut seek = (paint "muted") + (cell "       $artist" (bar_start - 7)) + (cell " $clock" 7)
+  padding = string.repeat " " inset
+  state = if st.ps.playing then "Playing · " else (if st.ps.active_decoder != "idle" then "Paused · " else "")
+  mut seek = (paint "muted") + (cell "$padding$state$artist" (bar_start - 7)) + (cell " $clock" 7)
   seek += button hits bar_start (y + 1) bar_w "seek" (meter st.ps.position_sec duration bar_w) "accent"
   seek += (paint "toolbar") + (cell "  $total" 7)
   remaining = cols - bar_start - bar_w - 7
@@ -267,7 +281,12 @@ def footer inout hits:Array[Hit] st:AppState inout lines:Array[String] count:i64
     hint = " ↑/↓ select · Enter choose · Esc to close"
   elif st.edit.dirty
     hint = " Unsaved changes · Ctrl+S save · Ctrl+Z undo · Ctrl+Y redo"
+  if has_art
+    hint = padding + hint
   lines.push ((paint "muted") + (cell hint cols))
+
+def table_page st:AppState -> i64
+  math.max_i64 2 (st.tui_rows - (if st.tui_rows >= 12 then 8 else 7))
 
 def render st:AppState inout hits:Array[Hit] -> String
   e = ansi.esc
@@ -279,7 +298,8 @@ def render st:AppState inout hits:Array[Hit] -> String
   side = side_width st
   w = cols - side
   tracks = app_state._filtered_tracks st
-  start = clamp_top st.scroll_y tracks.length page
+  capacity = table_page st
+  start = clamp_top st.scroll_y tracks.length (if st.edit.drop >= 0 then (capacity - 1) else capacity)
   mut lines: Array[String] = []
   lines.push (toolbar hits st)
   mut heading = ""
@@ -329,7 +349,21 @@ def render st:AppState inout hits:Array[Hit] -> String
       prefix = (sidebar hits st (y + 2) (side - 1)) + (paint "muted") + "│"
     mut role = if y % 2 == 0 then "alt" else "main"
     mut line = ""
-    if (not st.tui_folder_mode and st.active_tab != "queue")
+    if y == page and not st.tui_folder_mode and st.active_tab == "queue" and rows >= 12
+      if st.active_playlist_key != "queue"
+        labels = ["[p] Play Now ", "[n] Play Next ", "[a] Add ", "[s] Save ", "[W] Close"]
+        acts = ["play","playnext","toqueue","save","close:${st.active_playlist_key}"]
+        mut x = side
+        mut k: i64 = 0
+        for label in labels
+          size = math.min_i64 label.length (cols - x)
+          line += button hits x (y + 2) size acts[k] label "accent"
+          x += size
+          k += 1
+        line += (paint "toolbar") + (cell "" (cols - x))
+      else
+        line = (paint "muted") + (cell " ${tracks.length} tracks · Enter play · M actions · Ctrl+S save" w)
+    elif (not st.tui_folder_mode and st.active_tab != "queue")
       j = y + (clamp_top st.scroll_y info.length (page + 1))
       if j < info.length
         line = info[j]
@@ -354,7 +388,7 @@ def render st:AppState inout hits:Array[Hit] -> String
       line = (table_row hits st side 2 (w - 1) labels) + " "
     else
       mut i = start + y - 1
-      dropping = st.edit.drop >= start and st.edit.drop < start + page
+      dropping = st.edit.drop >= start and st.edit.drop < start + capacity
       if dropping and i == st.edit.drop
         role = "selected"
         line = cell ("▶ Insert here " + (string.repeat "─" (w - 14))) w
@@ -377,8 +411,8 @@ def render st:AppState inout hits:Array[Hit] -> String
         else
           region hits side (y + 2) (w - 1) "empty"
         line = table_row hits st side (y + 2) (w - 1) values
-        thumb = (start * (page - 1)) / (math.max_i64 1 (tracks.length - page))
-        glyph = if tracks.length <= page then " " else (if y - 1 == thumb then "┃" else "│")
+        thumb = (start * (capacity - 1)) / (math.max_i64 1 (tracks.length - capacity))
+        glyph = if tracks.length <= capacity then " " else (if y - 1 == thumb then "┃" else "│")
         region hits (cols - 1) (y + 2) 1 "scroll"
         line += (paint "accent") + glyph
     if st.tui_folder_mode or st.active_tab != "queue"
@@ -391,4 +425,4 @@ def render st:AppState inout hits:Array[Hit] -> String
   for line in lines
     out += "${e}[${row};1H$line"
     row += 1
-  out + (tui_menu.overlay st) + "${e}[0m"
+  out + (tui_cover.overlay st) + (tui_menu.overlay st) + "${e}[0m"

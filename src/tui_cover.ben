@@ -1,0 +1,123 @@
+## Resolve and sample album art on a worker. Only the final terminal cells
+## cross the channel, never borrowed decoder pointers.
+import ansi
+import cover_art
+import ffi
+import math
+import app_state
+import library
+from library import Track
+from app_state import AppState
+from cover_art import DecodedCover
+
+struct Request
+  key: String
+  track: Track
+  size: i64
+
+struct Preview
+  key: String
+  rows: Array[String]
+
+struct Loader
+  requests: Channel[Request]
+  results: Channel[Preview]
+  pending: String
+
+def pixel image:DecodedCover x:i64 y:i64 size:i64 -> String
+  mut red: i64 = 0
+  mut green: i64 = 0
+  mut blue: i64 = 0
+  mut j: i64 = 0
+  while j < 4
+    sy = ((y * 8 + 2 * j + 1) * image.h) / (size * 8)
+    mut i: i64 = 0
+    while i < 4
+      sx = ((x * 8 + 2 * i + 1) * image.w) / (size * 8)
+      at = sy * image.stride + sx * 4
+      unsafe
+        red += ffi.read_u8 image.pixels (at + (if image.is_bgra then 2 else 0))
+        green += ffi.read_u8 image.pixels (at + 1)
+        blue += ffi.read_u8 image.pixels (at + (if image.is_bgra then 0 else 2))
+      i += 1
+    j += 1
+  "${red / 16};${green / 16};${blue / 16}"
+
+def cells request:Request -> Array[String]
+  tr = request.track
+  url = cover_art.resolve_cover_offthread tr.path tr.artist tr.album cover_art.primary_covers_dir false
+  mut rows: Array[String] = []
+  if url.is_empty
+    return rows
+  image = cover_art.decode_image_file (cover_art.file_url_to_path url)
+  if not image.ok or image.pixels == 0
+    return rows
+  size = request.size
+  e = ansi.esc
+  mut y: i64 = 0
+  while y < size
+    mut line = ""
+    mut x: i64 = 0
+    while x < size
+      top = pixel image x y size
+      bottom = pixel image x (y + 1) size
+      line += "${e}[38;2;$top;48;2;${bottom}m▀"
+      x += 1
+    rows.push line
+    y += 2
+  unsafe
+    ffi.free image.pixels
+  rows
+
+def start -> Loader
+  requests = make_chan[Request] 1
+  results = make_chan[Preview] 4
+  _ = spawn fn () -> ()
+    while true
+      job = requests.recv
+      if job.is_none
+        break
+      req = job.unwrap
+      if req.size == 0
+        break
+      rows = cells req
+      _ = results.try_send (Preview { key: req.key, rows })
+  Loader { requests, results, pending: "" }
+
+def poll inout loader:Loader inout st:AppState -> bool
+  size = if st.edit.enlarged then (math.min_i64 64 (math.min_i64 (st.tui_cols - 4) ((st.tui_rows - 4) * 2))) else 8
+  key = if st.has_current then "${st.current_track.path}:${size}" else ""
+  mut changed = false
+  if key != loader.pending
+    st.edit.cover = []
+    changed = true
+    if key.is_empty
+      loader.pending = ""
+    elif loader.requests.try_send (Request { key, track: st.current_track, size: size - size % 2 })
+      loader.pending = key
+  while true
+    pending = loader.results.try_recv
+    if pending.is_none
+      break
+    result = pending.unwrap
+    if result.key == key
+      st.edit.cover = result.rows
+      if result.rows.is_empty and st.edit.enlarged
+        st.edit.enlarged = false
+        st.edit.notice = "No album cover available"
+      changed = true
+  changed
+
+def overlay st:AppState -> String
+  if st.edit.cover.is_empty or (st.tui_cols < 60 and not st.edit.enlarged)
+    return ""
+  large = st.edit.enlarged
+  height = st.edit.cover.length
+  x = if large then ((st.tui_cols - height * 2) / 2 + 1) else 2
+  mut y = if large then ((st.tui_rows - height) / 2 + 1) else (st.tui_rows - 3)
+  e = ansi.esc
+  mut out = ""
+  for line in st.edit.cover
+    out += "${e}[${y};${x}H$line"
+    y += 1
+  out + "${e}[0m"

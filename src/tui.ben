@@ -3,6 +3,8 @@
 import fs
 import tui_edit
 import tui_menu
+import tui_cover
+import tui_session
 import tui_search
 import tui_view
 from tui_view import Hit
@@ -188,7 +190,7 @@ def reveal top:i64 idx:i64 page:i64 -> i64
   math.max_i64 0 (math.min_i64 idx (math.max_i64 top (idx - page + 1)))
 
 def move_cursor inout st:AppState delta:i64 -> ()
-  page = math.max_i64 1 (st.tui_rows - 7)
+  page = tui_view.table_page st
   if st.tui_folder_mode
     st.tui_sel_dir = math.max_i64 0 (math.min_i64 (st.dir_entries.length - 1) (st.tui_sel_dir + delta))
     st.sidebar_scroll_y = reveal st.sidebar_scroll_y st.tui_sel_dir (page + 1)
@@ -235,7 +237,9 @@ def edit_search inout st:AppState key:KeyCode -> ()
 def wheel inout st:AppState x:i64 y:i64 delta:i64 -> ()
   rows = st.tui_rows
   split = tui_view.list_header st
-  if y >= rows - 4
+  if y == 1 and x >= (tui_view.side_width st)
+    st.edit.tab_start = math.max_i64 0 (math.min_i64 (st.edit.tabs.length - 1) (st.edit.tab_start + delta))
+  elif y >= rows - 4
     player.adjust_volume st.ps (-delta)
     player.apply_live_volume st.ps
   elif x < (tui_view.side_width st) and y > split
@@ -249,7 +253,7 @@ def wheel inout st:AppState x:i64 y:i64 delta:i64 -> ()
     if not st.show_menu
       if st.active_tab == "queue"
         count = (app_state._filtered_tracks st).length
-        page -= 1
+        page = (tui_view.table_page st) - (if st.edit.dragged then 1 else 0)
       elif st.active_tab == "home"
         count = (library.group_albums (app_state._filtered_tracks st)).length
       elif st.active_tab == "inspector"
@@ -405,6 +409,8 @@ def command inout st:AppState store:LibraryStore tree:UiTree act:String -> bool
   elif act == "help" or act == "info" or act == "tabs"
     page = if act == "help" then "Keys" else (if act == "tabs" then "Tabs" else "Track Info")
     tui_menu.open_page st page ((st.tui_cols - 41) / 2) 1 ""
+  elif act == "cover"
+    st.edit.enlarged = true
   elif act == "mute"
     st.ps.muted = not st.ps.muted
     player.apply_live_volume st.ps
@@ -478,10 +484,14 @@ def command inout st:AppState store:LibraryStore tree:UiTree act:String -> bool
       tui_edit.splice st st.tracks.length false false added
     else
       tui_edit.switch st store key
+      st.edit.pane = "tracks"
       if act == "listplay"
         tui_edit.play st 0
   elif act == "toqueue" or act == "playnext"
-    added = tui_edit.selected_tracks st
+    if st.active_playlist_key == "queue"
+      return false
+    st.edit.pane = "tracks"
+    added = if st.edit.selected.is_empty then st.tracks else (tui_edit.selected_tracks st)
     tui_edit.switch st store "queue"
     gap = if act == "playnext" then (math.min_i64 st.tracks.length (st.edit.playing_index + 1)) else st.tracks.length
     tui_edit.splice st gap false false added
@@ -559,7 +569,7 @@ def slider inout st:AppState hit:Hit x:i64 y:i64 -> ()
     player.set_eq_band st.ps idx ((pos * 24 + span / 2) / span - 12)
     player.apply_live_eq st.ps
   elif hit.action == "scroll"
-    page = st.tui_rows - 7
+    page = tui_view.table_page st
     limit = math.max_i64 0 ((app_state._filtered_tracks st).length - page)
     st.scroll_y = math.max_i64 0 (math.min_i64 limit (((y - 3) * limit) / (page - 1)))
 
@@ -572,10 +582,10 @@ def run_tui -> i64
   store = library.open_library
   mut st = actions.init_app_state store [] "tui"
   st.sidebar_visible = true
-  mut lists = [Playlist { id: 0, key: "queue", name: "Play Queue", count: st.tracks.length, kind: "queue" }]
+  mut initial_lists = [Playlist { id: 0, key: "queue", name: "Play Queue", count: st.tracks.length, kind: "queue" }]
   for pl in (library.load_playlists store false)
-    lists.push pl
-  st.playlists = lists
+    initial_lists.push pl
+  st.playlists = initial_lists
   st.edit.tabs = [tui_edit.capture st]
   if not dump_mode
     sz = _term_size
@@ -586,6 +596,10 @@ def run_tui -> i64
     _dump_headless_frames st store
     return 0
 
+  session = tui_session.load st store
+  writer = tui_session.writer session store.db_path
+  mut checkpoint: i64 = 0
+  mut edge_tick: i64 = 0
   mpris_svc = mpris.start _tui_mpris_config
   mut last_mpris_snap = _tui_mpris_snapshot st
   mpris.publish mpris_svc last_mpris_snap
@@ -605,9 +619,20 @@ def run_tui -> i64
   mut redraw = true
   mut last_frame = ""
   mut last_second: i64 = -1
+  mut art = tui_cover.start
   mut file_worker = tui_search.start true
   mut track_worker = tui_search.start false
   while running
+    tick = os_monotonic_ms
+    if checkpoint > 0 and tick >= checkpoint and dragging.is_empty and st.focus_input.is_empty and st.edit.prompt.is_empty
+      if tui_session.enqueue writer st
+        checkpoint = 0
+    if not dragging.is_empty and st.edit.tab_edge != 0 and tick >= edge_tick
+      st.edit.tab_start = math.max_i64 0 (math.min_i64 (st.edit.tabs.length - 1) (st.edit.tab_start + st.edit.tab_edge))
+      edge_tick = tick + 110
+      redraw = true
+    if tui_cover.poll art st
+      redraw = true
     if tui_search.poll file_worker st
       redraw = true
     if tui_search.poll track_worker st
@@ -756,6 +781,9 @@ def run_tui -> i64
               match btn
                 MouseButton.Left -> up = true
                 _ -> ()
+            MouseEventKind.Moved ->
+              if not st.edit.menus.is_empty and (tui_menu.hover st x y)
+                redraw = true
             MouseEventKind.ScrollUp -> delta = -3
             MouseEventKind.ScrollDown -> delta = 3
             _ -> ()
@@ -768,7 +796,10 @@ def run_tui -> i64
                 hit = h
                 act = h.action
                 break
-            if not st.edit.prompt.is_empty
+            if st.edit.enlarged
+              if down or right
+                st.edit.enlarged = false
+            elif not st.edit.prompt.is_empty
               if down
                 st.edit.prompt = ""
             elif not st.edit.menus.is_empty
@@ -840,8 +871,7 @@ def run_tui -> i64
                     st.edit.drag_width = h.w
               elif act.starts_with "open:"
                 dragging = act
-                st.edit.pane = "tracks"
-                _ = command st store tree act
+                st.edit.tab_marker = ""
               elif act == "sec:playlists"
                 dragging = act
               elif act == "divider" or act == "volume" or act == "seek" or act == "scroll" or act.starts_with "band:"
@@ -880,13 +910,40 @@ def run_tui -> i64
                   field = fields[st.edit.col]
                   if not field.is_empty
                     _ = command st store tree "sort:set:$field"
-              elif dragging.starts_with "open:" and up and st.edit.dragged and act.starts_with "open:"
-                tui_edit.reorder_tab st dragging[5:] act[5:]
+              elif dragging.starts_with "open:"
+                st.edit.tab_edge = 0
+                if drag and y == 1
+                  if x >= st.tui_cols - 2
+                    st.edit.tab_edge = 1
+                  elif x <= (tui_view.side_width st) + 8
+                    st.edit.tab_edge = -1
+                  st.edit.tab_marker = if act.starts_with "open:" then act[5:] else ""
+                elif up and y == 1
+                  if not st.edit.dragged and act == dragging
+                    _ = command st store tree act
+                  elif st.edit.dragged
+                    if x >= st.tui_cols - 2
+                      tui_edit.reorder_tab st dragging[5:] st.edit.tabs[st.edit.tabs.length - 1].key
+                    elif act.starts_with "open:"
+                      mut dest = act[5:]
+                      mut seen = false
+                      mut previous = ""
+                      for tab in st.edit.tabs
+                        if tab.key == act[5:] and seen and x < hit.x + hit.w / 2
+                          dest = previous
+                        if tab.key == dragging[5:]
+                          seen = true
+                        previous = tab.key
+                      tui_edit.reorder_tab st dragging[5:] dest
+                    elif act.starts_with "close:"
+                      tui_edit.reorder_tab st dragging[5:] act[6:]
+                    elif act == "tab:home"
+                      tui_edit.reorder_tab st dragging[5:] st.edit.tabs[0].key
               elif (dragging.starts_with "track:" or dragging.starts_with "dir:item:" or dragging.starts_with "pl:sel:") and st.edit.dragged
-                inside = st.active_tab == "queue" and not st.tui_folder_mode and x >= (tui_view.side_width st) and x < st.tui_cols and y >= 3 and y < st.tui_rows - 4
+                inside = st.active_tab == "queue" and not st.tui_folder_mode and x >= (tui_view.side_width st) and x < st.tui_cols and y >= 3 and y < 3 + (tui_view.table_page st)
                 if inside
                   total = (app_state._filtered_tracks st).length
-                  top = tui_view.clamp_top st.scroll_y total (st.tui_rows - 7)
+                  top = tui_view.clamp_top st.scroll_y total ((tui_view.table_page st) - 1)
                   st.edit.drop = math.min_i64 total (top + y - 3)
                   if up
                     gap = tui_edit.source st st.edit.drop
@@ -909,12 +966,18 @@ def run_tui -> i64
                 dragging = ""
                 st.edit.drop = -1
                 st.edit.dragged = false
+                st.edit.tab_marker = ""
+                st.edit.tab_edge = 0
         Event.Key(ev) ->
           redraw = true
           last_target = ""
           st.edit.notice = ""
+          st.edit.tab_marker = ""
+          st.edit.tab_edge = 0
           mut act = ""
-          if not dragging.is_empty
+          if st.edit.enlarged
+            st.edit.enlarged = false
+          elif not dragging.is_empty
             dragging = ""
             st.edit.drop = -1
             st.edit.dragged = false
@@ -981,6 +1044,10 @@ def run_tui -> i64
                     act = "ask:Add Files or Folder"
                 elif c == "q" or c == "Q"
                   act = "quit"
+                elif (ev.modifiers.bits & 4) != 0 and c == "1"
+                  act = "open:queue"
+                elif (ev.modifiers.bits & 4) != 0 and c == "]"
+                  act = "open:${st.edit.tabs[st.edit.tabs.length - 1].key}"
                 elif c == "1"
                   act = "tab:home"
                 elif c == "2"
@@ -1035,7 +1102,11 @@ def run_tui -> i64
                 elif c == " "
                   act = "player:toggle"
                 elif c == "s"
-                  act = "player:stop"
+                  act = if st.active_playlist_key == "queue" then "player:stop" else "save"
+                elif c == "W"
+                  act = "close:${st.active_playlist_key}"
+                elif c == "n"
+                  act = "playnext"
                 elif c == "S"
                   act = "player:shuffle"
                 elif c == "R"
@@ -1097,6 +1168,8 @@ def run_tui -> i64
                 st.tui_sel_dir = math.max_i64 0 (math.min_i64 (st.dir_entries.length - 1) (st.tui_sel_dir + delta))
                 st.sidebar_scroll_y = reveal st.sidebar_scroll_y st.tui_sel_dir (if st.tui_folder_mode then (st.tui_rows - 6) else (split - 4))
               elif lists
+                if st.tui_sel_pl == 1 and delta == 1 and st.playlists.length > 3 and st.playlists[2].key == "history" and st.playlists[2].count == 0
+                  delta = 2
                 st.tui_sel_pl = math.max_i64 1 (math.min_i64 (st.playlists.length - 1) (st.tui_sel_pl + delta))
                 st.tui_list_top = reveal st.tui_list_top (st.tui_sel_pl - 1) (st.tui_rows - split - 5)
               else
@@ -1108,11 +1181,15 @@ def run_tui -> i64
           if not act.is_empty
             running = not (command st store tree act)
         _ -> ()
+      if redraw
+        checkpoint = os_monotonic_ms + 250
       mk_post = _tui_mpris_key st
       if mk_post != last_mpris_key
         last_mpris_key = mk_post
         last_mpris_snap = _tui_mpris_snapshot st
         mpris.publish mpris_svc last_mpris_snap
+  saved = tui_session.finish writer st
+  _ = art.requests.try_send (tui_cover.Request { key: "", track: st.current_track, size: 0 })
   tui_search.stop file_worker
   tui_search.stop track_worker
   mpris.stop mpris_svc
@@ -1121,4 +1198,6 @@ def run_tui -> i64
   crossterm.show_cursor
   crossterm.leave_alternate_screen
   _ = crossterm.disable_raw_mode
+  if not saved
+    print "Kog: terminal session changed elsewhere or could not be saved."
   0

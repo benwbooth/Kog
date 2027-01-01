@@ -85,7 +85,13 @@ def history inout st:AppState redo:bool -> ()
     st.edit.redo.push prev
     prev = st.edit.undo.pop
   st.tracks = prev.tracks
-  st.edit.dirty = prev.dirty
+  st.edit.dirty = false
+  if st.active_playlist_key.starts_with "pl:"
+    st.edit.dirty = st.tracks.length != st.edit.baseline.length
+    mut i: i64 = 0
+    while not st.edit.dirty and i < st.tracks.length
+      st.edit.dirty = st.tracks[i].path != st.edit.baseline[i]
+      i += 1
   refresh st prev.cursor
 
 def picked st:AppState -> Array[i64]
