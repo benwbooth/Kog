@@ -1,0 +1,87 @@
+## Independent latest-request workers. The UI only paints completed snapshots.
+import library
+import app_state
+from library import Track, DirEntry
+from app_state import AppState
+
+struct Request
+  generation: i64
+  query: String
+  root: String
+  expanded: Array[String]
+  tracks: Array[Track]
+
+struct Matches
+  generation: i64
+  files: Array[DirEntry]
+  tracks: Array[Track]
+  indices: Array[i64]
+
+struct Worker
+  requests: Channel[Request]
+  replies: Channel[Matches]
+  generation: i64
+  files: bool
+  sent: i64
+
+def start files:bool -> Worker
+  requests = make_chan[Request] 1
+  replies = make_chan[Matches] 4
+  _ = spawn fn () -> ()
+    while true
+      item = requests.recv
+      if item.is_none
+        break
+      job = item.unwrap
+      if job.generation < 0
+        break
+      mut entries: Array[DirEntry] = []
+      mut matches: Array[Track] = []
+      mut indices: Array[i64] = []
+      if files
+        entries = library.scan_dir job.root job.query job.expanded
+      else
+        q = job.query.trim.to_ascii_lower
+        mut i: i64 = 0
+        for t in job.tracks
+          if app_state.matches_track t q
+            matches.push t
+            indices.push i
+          i += 1
+      _ = replies.try_send (Matches { generation: job.generation, files: entries, tracks: matches, indices })
+  Worker { requests, replies, generation: 0, files, sent: 0 }
+
+def poll inout worker:Worker inout st:AppState -> bool
+  files = worker.files
+  dirty = if files then st.tui_scan else st.tui_filter
+  if dirty
+    worker.generation += 1
+    if files
+      st.tui_scan = false
+    else
+      st.tui_filter = false
+      st.tui_matches = []
+      st.tui_indices = []
+      if st.playlist_search.trim.is_empty
+        worker.sent = worker.generation
+  if worker.sent != worker.generation
+    q = if files then st.file_search else st.playlist_search
+    req = Request { generation: worker.generation, query: q, root: st.current_dir, expanded: st.expanded_dirs, tracks: st.tracks }
+    if worker.requests.try_send req
+      worker.sent = worker.generation
+  while true
+    result = worker.replies.try_recv
+    if result.is_none
+      break
+    r = result.unwrap
+    if r.generation == worker.generation
+      if files
+        st.dir_entries = r.files
+      else
+        st.tui_matches = r.tracks
+        st.tui_indices = r.indices
+      return true
+  false
+
+def stop worker:Worker -> ()
+  _ = worker.requests.try_send (Request { generation: -1, query: "", root: "", expanded: [], tracks: [] })

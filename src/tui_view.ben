@@ -77,8 +77,10 @@ def clamp_top top:i64 count:i64 page:i64 -> i64
   math.max_i64 0 (math.min_i64 top (count - page))
 
 def side_width st:AppState -> i64
-  if st.tui_cols >= 76 and not st.tui_folder_mode and st.sidebar_visible
-    return math.min_i64 34 (st.tui_cols / 4)
+  if st.tui_cols >= 60 and not st.tui_folder_mode and st.sidebar_visible
+    base = math.max_i64 23 (math.min_i64 46 (st.tui_cols / 3))
+    requested = if st.tui_width > 0 then st.tui_width else base
+    return 1 + (math.max_i64 18 (math.min_i64 (st.tui_cols - 30) requested))
   0
 
 def directory st:AppState i:i64 -> String
@@ -132,10 +134,11 @@ def toolbar inout hits:Array[Hit] st:AppState -> String
   line
 
 def sidebar inout hits:Array[Hit] st:AppState y:i64 w:i64 -> String
-  split = (st.tui_rows - 4) / 2
+  split = if st.files_expanded then ((st.tui_rows - 4) / 2) else 1
   if y == 1
-    return (button hits 0 y 9 "tui:folders:toggle" " ▾ Files " "accent") + (button hits 9 y (w - 12) "dir:home" (fs.basename st.current_dir) "muted") + (button hits (w - 3) y 3 "dir:refresh" " ↻ " "accent")
-  if y == 2
+    label = if st.files_expanded then " ▾ Files " else " ▸ Files "
+    return (button hits 0 y 9 "sec:files" label "accent") + (button hits 9 y (w - 12) "dir:home" (fs.basename st.current_dir) "muted") + (button hits (w - 3) y 3 "dir:refresh" " ↻ " "accent")
+  if y == 2 and st.files_expanded
     return search_box hits st 0 y w true
   if y <= split
     i = y - 3 + (clamp_top st.sidebar_scroll_y st.dir_entries.length (split - 2))
@@ -246,6 +249,7 @@ def render st:AppState inout hits:Array[Hit] -> String
 
   mut title_row = ""
   if side > 0
+    region hits (side - 1) 1 1 "divider"
     title_row = (sidebar hits st 1 (side - 1)) + (paint "muted") + "│"
   if st.show_menu
     title_row += button hits side 1 w "menu:toggle" heading "selected"
@@ -266,6 +270,7 @@ def render st:AppState inout hits:Array[Hit] -> String
   while y <= page
     mut prefix = ""
     if side > 0
+      region hits (side - 1) (y + 2) 1 "divider"
       prefix = (sidebar hits st (y + 2) (side - 1)) + (paint "muted") + "│"
     mut role = if y % 2 == 0 then "alt" else "main"
     mut line = ""

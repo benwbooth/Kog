@@ -108,6 +108,9 @@ def init_app_state store:LibraryStore extra_tracks:Array[Track] target:String="g
     tui_rows: 24
 
 def refresh_dirs inout st:AppState -> ()
+  if st.render_target == "tui"
+    st.tui_scan = true
+    return ()
   st.dir_entries = library.scan_dir st.current_dir st.file_search st.expanded_dirs
 
 def select_playlist inout st:AppState store:LibraryStore key:String -> ()
@@ -311,7 +314,7 @@ def dispatch_action inout st:AppState store:LibraryStore tree:UiTree raw_act:Str
     if idx >= 0 and idx < st.dir_entries.length
       de = st.dir_entries[idx]
       if de.is_dir
-        if de.name == ".." or st.render_target == "tui"
+        if de.name == ".."
           st.current_dir = de.path
           st.tui_sel_dir = 0
         else

@@ -50,7 +50,8 @@ def check(binary, home, native=False):
     config = Path(home) / ".config/kog"
     config.mkdir(parents=True)
     (config / "music-directory").write_text(str(music))
-    (music / "Subfolder").mkdir()
+    (music / "Subfolder" / "Nested").mkdir(parents=True)
+    (music / "Subfolder" / "Nested" / "Leaf.flac").touch()
     items = [dict(path=f"/test/{n}.flac", title=f"Track {n:02d} 界界\x1b[2J" + "x" * 60,
                   duration=120, artist="Quartet", album="Test Album") for n in range(40)]
     if native:
@@ -111,15 +112,15 @@ def check(binary, home, native=False):
         assert "Track 00" in rows[3]
         assert "Track 39" in click(111, 20, "Track 39")[20]
         assert "Track 00" in click(111, 3, "Track 00")[3]
-        assert "Track 39" in click(37, 2, "Title ↓")[3]
-        assert "Track 00" in click(37, 2, "Title ↑")[3]
+        assert "Track 39" in click(45, 2, "Title ↓")[3]
+        assert "Track 00" in click(45, 2, "Title ↑")[3]
         # Opening a playlist must leave the original queue available.
         assert "40 tracks" in click(6, 13, "Favorites")[1]
         assert "Favorites" in click(6, 13, "Empty playlist")[1]
         assert "Track 00" in click(32, 0, "40 tracks")[3]
         rows = click(44, 0, "Flat")
         assert "[p]" in rows[1]
-        click(70, 2, "Custom")
+        click(78, 2, "Custom")
         click(32, 0, "Track 00")
         click(98, 0, "▏")
         os.write(fd, b"39")
@@ -129,10 +130,17 @@ def check(binary, home, native=False):
         click(3, 2, "▏")
         os.write(fd, b"qq")
         read_frame(fd, "qq", 112, 24)
-        click(25, 2, "Subfolder")
-        assert "Subfolder" not in click(6, 4, "40 tracks")[4]
-        rows = click(19, 1, "Subfolder")
-        assert "Subfolder" in rows[4]
+        click(35, 2, "Subfolder")
+        assert "▾ Subfolder" in click(1, 4, "Nested")[4]
+        assert "▾ Nested" in click(3, 5, "Leaf.flac")[5]
+        assert "Nested" not in click(1, 4, "▸ Subfolder")[5]
+        click(1, 1, "▸ Files")
+        click(1, 1, "▾ Files")
+        os.write(fd, mouse(37, 5) + mouse(48, 5, 32) + mouse(48, 5, end="m"))
+        rows = read_frame(fd, "Subfolder", 112, 24)
+        assert rows[2].index("│") == 48
+        os.write(fd, mouse(48, 5) + mouse(37, 5, 32) + mouse(37, 5, end="m"))
+        assert read_frame(fd, "Subfolder", 112, 24)[2].index("│") == 37
         os.write(fd, mouse(89, 22))
         read_frame(fd, "Mute", 112, 24)
         os.write(fd, mouse(106, 22, 32) + mouse(106, 22, end="m"))

@@ -57,6 +57,11 @@ struct AppState
   tui_list_top: i64 = 0
   tui_queue: Array[Track] = []
   tui_sel_dir: i64 = 0
+  tui_width: i64 = 0
+  tui_scan: bool = false
+  tui_filter: bool = false
+  tui_matches: Array[Track] = []
+  tui_indices: Array[i64] = []
   tui_cols: i64 = 104
   tui_rows: i64 = 24
 
@@ -66,13 +71,18 @@ def _url_safe_seed seed:String -> String
   s3 = s2.replace "?" "_"
   s3.replace "#" "_"
 
+def matches_track t:Track q:String -> bool
+  t.title.to_ascii_lower.contains q or t.artist.to_ascii_lower.contains q or t.album.to_ascii_lower.contains q or t.codec.to_ascii_lower.contains q or t.path.to_ascii_lower.contains q
+
 def _filtered_tracks st:AppState -> Array[Track]
   q = st.playlist_search.trim.to_ascii_lower
   if q.is_empty
     return st.tracks
+  if st.render_target == "tui"
+    return st.tui_matches
   mut res: Array[Track] = []
   for t in st.tracks
-    if t.title.to_ascii_lower.contains q or t.artist.to_ascii_lower.contains q or t.album.to_ascii_lower.contains q or t.codec.to_ascii_lower.contains q or t.path.to_ascii_lower.contains q
+    if matches_track t q
       res.push t
   res
 

@@ -1,5 +1,6 @@
 ## Pure-BenLang Kog Interactive Terminal UI (--tui / kog-tui)
 ## Terminal layout shares AppState and dispatched actions with desktop and web.
+import tui_search
 import tui_view
 from tui_view import Hit
 import unicode_width
@@ -219,6 +220,7 @@ def edit_search inout st:AppState key:KeyCode -> ()
     st.tui_sel_dir = 0
     actions.refresh_dirs st
   else
+    st.tui_filter = true
     st.playlist_search = query
     st.selected_track_idx = 0
     st.scroll_y = 0
@@ -252,7 +254,17 @@ def activate inout st:AppState store:LibraryStore tree:UiTree action:String -> (
   if action == "input:playlist_search"
     st.tui_folder_mode = false
     st.active_tab = "queue"
-  if action == "input:clear_file" or action == "dir:home" or action.starts_with "dir:item:"
+  if action.starts_with "dir:item:"
+    idx = action[9:].to_i64 ?? -1
+    if idx >= 0 and idx < st.dir_entries.length
+      st.tui_sel_dir = idx
+      if st.dir_entries[idx].name == ".."
+        st.sidebar_scroll_y = 0
+      elif not st.dir_entries[idx].is_dir
+        st.tui_filter = true
+  if action.starts_with "sort:" or action == "input:clear_playlist" or action.starts_with "pl:sel:" or action.starts_with "tui:pl:"
+    st.tui_filter = true
+  if action == "input:clear_file" or action == "dir:home"
     st.sidebar_scroll_y = 0
     st.tui_sel_dir = 0
   if action == "input:clear_playlist"
@@ -296,7 +308,9 @@ def activate inout st:AppState store:LibraryStore tree:UiTree action:String -> (
 def slider inout st:AppState hit:Hit x:i64 y:i64 -> ()
   span = math.max_i64 1 (hit.w - 1)
   pos = math.max_i64 0 (math.min_i64 span (x - hit.x))
-  if hit.action == "volume"
+  if hit.action == "divider"
+    st.tui_width = math.max_i64 18 (math.min_i64 (st.tui_cols - 30) x)
+  elif hit.action == "volume"
     st.ps.volume_pct = (pos * 100 + span / 2) / span
     st.ps.muted = st.ps.volume_pct == 0
     player.apply_live_volume st.ps
@@ -352,7 +366,13 @@ def run_tui -> i64
   mut redraw = true
   mut last_frame = ""
   mut last_second: i64 = -1
+  mut file_worker = tui_search.start true
+  mut track_worker = tui_search.start false
   while running
+    if tui_search.poll file_worker st
+      redraw = true
+    if tui_search.poll track_worker st
+      redraw = true
     if st.ps.playing
       if player.poll_playback_progress st.ps
         actions.step_track st 1 true
@@ -543,7 +563,7 @@ def run_tui -> i64
                   elif act == "mute"
                     st.ps.muted = not st.ps.muted
                     player.apply_live_volume st.ps
-                  elif act == "volume" or act == "seek" or act == "scroll" or act.starts_with "band:"
+                  elif act == "divider" or act == "volume" or act == "seek" or act == "scroll" or act.starts_with "band:"
                     dragging = act
                     slider st hit x y
                   else
@@ -568,6 +588,13 @@ def run_tui -> i64
                   act = "tab:equalizer"
                 elif c == "4"
                   act = "tab:inspector"
+                elif c == "t"
+                  act = "view:sidebar"
+                elif c == "{" or c == "}"
+                  delta = if c == "{" then -2 else 2
+                  st.tui_width = math.max_i64 18 (math.min_i64 (st.tui_cols - 30) ((tui_view.side_width st) - 1 + delta))
+                elif c == "F"
+                  act = "input:playlist_search"
                 elif c == "/"
                   act = if st.tui_folder_mode then "input:file_search" else "input:playlist_search"
                 elif c == "f"
@@ -618,6 +645,8 @@ def run_tui -> i64
         last_mpris_key = mk_post
         last_mpris_snap = _tui_mpris_snapshot st
         mpris.publish mpris_svc last_mpris_snap
+  tui_search.stop file_worker
+  tui_search.stop track_worker
   mpris.stop mpris_svc
   player.stop_audio_proc st.ps
   _ = crossterm.set_mouse false
