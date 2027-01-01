@@ -13,6 +13,8 @@ import tui_columns
 import tui_session
 import tui_search
 import tui_view
+import tui_inspector
+import tui_home
 import tui_tooltip
 from tui_view import Hit
 import unicode_width
@@ -83,6 +85,10 @@ def _write_stdout txt:String -> ()
         offset += n
 
 def render_tui_frame st:AppState -> String
+  if st.active_tab == "inspector"
+    mut view = st.edit.inspector
+    view.mode = 3
+    return tui_inspector.draw view st.tui_cols st.tui_rows st.ps.active_decoder
   mut hits: Array[Hit] = []
   tui_view.render st hits
 
@@ -91,6 +97,8 @@ def _dump_headless_frames inout st:AppState store:LibraryStore -> ()
   for tb in tabs
     tree = app_state.build_tree st
     _ = actions.dispatch_action st store tree "tab:$tb" 0 0
+    if tb == "home"
+      tui_home.load st
     frame = render_tui_frame st
     print "=== TUI TAB: $tb (bytes=${frame.length}) ==="
     print frame
@@ -268,9 +276,8 @@ def wheel inout st:AppState x:i64 y:i64 delta:i64 -> ()
         count = (app_state._filtered_tracks st).length
         page = (tui_view.table_page st) - (if st.edit.dragged then 1 else 0)
       elif st.active_tab == "home"
-        count = (library.group_albums (app_state._filtered_tracks st)).length
-      elif st.active_tab == "inspector"
-        count = if st.has_current then (player.snapshot_channels st.ps st.current_track).length else 0
+        tui_home.move st delta
+        return ()
     st.scroll_y = tui_view.clamp_top (st.scroll_y + delta) count page
 
 def activate inout st:AppState store:LibraryStore tree:UiTree action:String -> ()
@@ -449,7 +456,21 @@ def command inout st:AppState store:LibraryStore tree:UiTree act:String -> bool
         st.edit.notice = "Unsaved changes · Ctrl+S save · Reload to discard"
         return false
     return true
-  if act.starts_with "ask:"
+  if st.active_playlist_key.starts_with "mix:"
+    if act == "clear" or act == "remove" or act == "reload" or act.starts_with "sort:"
+      st.edit.notice = "Read-only mix · Save as a playlist to edit"
+      return false
+  if act == "tab:home" or act == "home:refresh"
+    if act == "home:refresh"
+      st.home_data = library.load_home_json store
+    tui_home.load st
+    activate st store tree "tab:home"
+  elif act == "home:open" or act == "home:play"
+    tui_home.open_mix st store (act == "home:play")
+  elif act == "tab:inspector" or act.starts_with "inspect:"
+    mode = if act == "tab:inspector" then 3 else (act[8:].to_i64 ?? 3)
+    tui_inspector.show st.edit.inspector mode
+  elif act.starts_with "ask:"
     st.edit.prompt = act[4:]
     st.edit.value = ""
   elif act.starts_with "midi:"
@@ -623,7 +644,7 @@ def command inout st:AppState store:LibraryStore tree:UiTree act:String -> bool
     activate st store tree act
   false
 
-def slider inout st:AppState hit:Hit x:i64 y:i64 -> ()
+def slider inout st:AppState hit:Hit x:i64 y:i64 start:bool=false -> ()
   span = math.max_i64 1 (hit.w - 1)
   pos = math.max_i64 0 (math.min_i64 span (x - hit.x))
   if hit.action == "divider"
@@ -639,7 +660,16 @@ def slider inout st:AppState hit:Hit x:i64 y:i64 -> ()
     player.set_eq_band st.ps idx ((pos * 24 + span / 2) / span - 12)
     player.apply_live_eq st.ps
   elif hit.action == "scroll:x"
-    st.edit.xscroll = (pos * (tui_view.max_scroll st) + span / 2) / span
+    limit = tui_view.max_scroll st
+    g = tui_view.thumb hit.w limit st.edit.xscroll
+    if start
+      inside = pos >= g[2] and pos < g[2] + g[0]
+      st.edit.grip = if inside then (pos - g[2]) else (g[0] / 2)
+      if inside
+        return ()
+    left = math.max_i64 0 (math.min_i64 g[1] (pos - st.edit.grip))
+    if left != g[2]
+      st.edit.xscroll = (left * limit + g[1] - 1) / g[1]
   elif hit.action == "scroll"
     page = tui_view.table_page st
     limit = math.max_i64 0 ((app_state._filtered_tracks st).length - page)
@@ -833,7 +863,8 @@ def run_tui -> i64
     if not running
       break
     sz = _term_size
-    live_inspector = st.ps.playing and st.active_tab == "inspector"
+    inspecting = st.edit.inspector.mode > 0
+    live_inspector = st.ps.playing and inspecting and st.edit.inspector.chapter < 0
     if st.edit.menus.is_empty and st.ps.playing and tick >= next_wave and (st.edit.visualizer or st.active_tab == "queue")
       next_wave = tick + 75
       redraw = true
@@ -855,7 +886,13 @@ def run_tui -> i64
           move_cursor st 0
       st.edit.xscroll = math.min_i64 st.edit.xscroll (tui_view.max_scroll st)
       hits = []
-      base_frame = tui_view.render_base st hits
+      if inspecting
+        base_frame = tui_inspector.draw st.edit.inspector st.tui_cols st.tui_rows st.ps.active_decoder
+        if not st.edit.inspector.clipboard.is_empty
+          _write_stdout st.edit.inspector.clipboard
+          st.edit.inspector.clipboard = ""
+      else
+        base_frame = tui_view.render_base st hits
       mut frame = base_frame
       if st.tui_cols >= 28 and st.tui_rows >= 10
         frame += (tui_menu.overlay st) + (tui_dialog.overlay st) + "${ansi.esc}[0m"
@@ -866,7 +903,7 @@ def run_tui -> i64
         _write_stdout ("${e}[?2026h" + frame + "${e}[?2026l${e}[0m")
         last_frame = frame
       redraw = false
-    ev_res = crossterm.event_read_timeout_res 50
+    ev_res = crossterm.event_read_timeout_res (if inspecting then 33 else 50)
     if ev_res.is_err
       running = false
       break
@@ -876,6 +913,14 @@ def run_tui -> i64
         Event.Mouse(mouse) ->
           x = mouse.column
           y = mouse.row
+          if inspecting
+            match mouse.kind
+              MouseEventKind.Down(_) -> tui_inspector.click st.edit.inspector x y
+              MouseEventKind.ScrollUp -> tui_inspector.key st.edit.inspector KeyCode.Up st.current_track.title
+              MouseEventKind.ScrollDown -> tui_inspector.key st.edit.inspector KeyCode.Down st.current_track.title
+              _ -> continue
+            redraw = true
+            continue
           mut down = false
           mut right = false
           mut up = false
@@ -976,7 +1021,15 @@ def run_tui -> i64
               now = os_monotonic_ms
               twice = last_target == act and now - last_click <= 450
               last_target = ""
-              if act.starts_with "track:"
+              if act.starts_with "mixrow:"
+                st.edit.pane = "tracks"
+                st.edit.home_cursor = act[7:].to_i64 ?? -1
+                if twice
+                  tui_home.open_mix st store false
+                else
+                  last_click = now
+                  last_target = act
+              elif act.starts_with "track:"
                 idx = act[6:].to_i64 ?? 0
                 st.edit.pane = "tracks"
                 dragging = act
@@ -1030,7 +1083,7 @@ def run_tui -> i64
                 dragging = act
               elif act == "divider" or act == "volume" or act == "seek" or act == "scroll" or act == "scroll:x" or act.starts_with "band:"
                 dragging = act
-                slider st hit x y
+                slider st hit x y true
               else
                 running = not (command st store tree act)
             else
@@ -1135,7 +1188,10 @@ def run_tui -> i64
           st.edit.tab_marker = ""
           st.edit.tab_edge = 0
           mut act = ""
-          if not st.edit.confirm.is_empty
+          if inspecting
+            if tui_inspector.key st.edit.inspector ev.code st.current_track.title
+              act = "player:toggle"
+          elif not st.edit.confirm.is_empty
             n = (tui_dialog.labels st).length
             mut index: i64 = -1
             match ev.code
@@ -1222,6 +1278,7 @@ def run_tui -> i64
             files = st.tui_folder_mode or st.edit.pane == "files"
             lists = not st.tui_folder_mode and st.edit.pane == "lists"
             mut delta: i64 = 0
+            home = st.active_tab == "home" and not files and not lists
             mut cycle: i64 = 0
             match ev.code
               KeyCode.Char(c) ->
@@ -1252,8 +1309,10 @@ def run_tui -> i64
                   act = "open:queue"
                 elif c == "3"
                   act = "tab:equalizer"
-                elif c == "4"
+                elif c == "4" or c == "N"
                   act = "tab:inspector"
+                elif c == "B"
+                  act = "cover"
                 elif c == "t"
                   act = "view:sidebar"
                 elif c == "[" or c == "]"
@@ -1277,6 +1336,10 @@ def run_tui -> i64
                   context st target (tui_view.side_width st) 3
                 elif c == "?"
                   act = "help"
+                elif home and (c == "p" or c == " ")
+                  act = "home:play"
+                elif home and c == "R"
+                  act = "home:refresh"
                 elif c == "p"
                   act = if st.active_tab == "equalizer" then "eq:preset" else "play"
                 elif c == "e"
@@ -1354,6 +1417,8 @@ def run_tui -> i64
                   act = "dir:item:${st.tui_sel_dir}"
                 elif lists
                   act = "listopen"
+                elif home
+                  act = "home:open"
                 else
                   act = "play"
               KeyCode.Esc ->
@@ -1374,7 +1439,9 @@ def run_tui -> i64
               st.tui_folder_mode = st.edit.pane == "files" and (tui_view.side_width st) == 0
             if delta != 0
               split = tui_view.list_header st
-              if files
+              if home
+                tui_home.move st delta
+              elif files
                 st.tui_sel_dir = math.max_i64 0 (math.min_i64 (st.dir_entries.length - 1) (st.tui_sel_dir + delta))
                 st.sidebar_scroll_y = reveal st.sidebar_scroll_y st.tui_sel_dir (if st.tui_folder_mode then (st.tui_rows - 6) else (split - 5))
               elif lists

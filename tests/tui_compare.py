@@ -1,4 +1,6 @@
-"""Run with uv run --with pyte python tests/tui_compare.py RUST_BIN BEN_BIN OUTPUT.html.
+"""Run with uv run --with pyte python tests/tui_compare.py RUST_BIN BEN_BIN OUTPUT.html [--inspector].
+
+Use --inspector with an audio server available to compare a muted test module.
 
 Launch both builds in isolated PTYs with the same local fixture and compare
 the resulting cells, including characters, bold flags and foreground/background.
@@ -23,7 +25,12 @@ import time
 
 import pyte
 
-def capture(binary, destination, directory, music):
+INSPECTOR_VIEWS = [(b"3", "Combined"), (b"1", "Keyboards"), (b"d", "Details"),
+                   (b"d2", "Tracker"), (b"5", "Roll"), (b"c", "Combined-roll"),
+                   (b"4", "MML"), (b"g", "Guide")]
+
+
+def capture(binary, destination, directory, music, inspector=False):
     silent = io.BytesIO()
     with wave.open(silent, 'wb') as track:
         track.setparams((2, 2, 44100, 0, "NONE", ""))
@@ -52,6 +59,10 @@ def capture(binary, destination, directory, music):
             wav += b"LIST" + struct.pack("<I", len(info)) + info
             struct.pack_into("<I", wav, 4, len(wav) - 8)
             path.write_bytes(wav)
+            if inspector:
+                from tui_inspector import module
+                path = path.with_suffix(".mod")
+                path.write_bytes(module())
             db.execute("INSERT INTO playlist_entries(playlist_id,position,kind,path) VALUES(1,?,'local',?)", (position, str(path)))
     db.close()
 
@@ -59,6 +70,11 @@ def capture(binary, destination, directory, music):
     (root / "config/kog/music-directory").write_text(str(music))
     pid, terminal = pty.fork()
     if pid == 0:
+        if inspector and os.environ.get("XDG_RUNTIME_DIR"):
+            runtime = os.environ["XDG_RUNTIME_DIR"]
+            os.environ.setdefault("PIPEWIRE_RUNTIME_DIR", runtime)
+            os.environ.setdefault("PULSE_SERVER", "unix:" + runtime + "/pulse/native")
+            os.environ.pop("KOG_NO_AUDIO", None)
         os.environ.update(HOME=str(root), BEN_NO_CRASH_UI="1", BEN_CRASH_DIR=str(root),
                           DBUS_SESSION_BUS_ADDRESS="unix:path=" + str(root / "bus"), XDG_CONFIG_HOME=str(root / "config"), XDG_DATA_HOME=str(root / "data"), XDG_CACHE_HOME=str(root / "cache"), XDG_RUNTIME_DIR=str(root / "runtime"), TERM="xterm-256color")
         os.environ.pop("KOG_SESSION_ID", None)
@@ -97,6 +113,15 @@ def capture(binary, destination, directory, music):
         send(b'\x1b[B')
         send(b'\r')
         drain(.6)
+        if inspector:
+            send(b"\r")
+            send(b"N")
+            drain(.4)
+            assert "Channel Inspector" in screen.display[0], screen.display[0]
+            for key, name in INSPECTOR_VIEWS:
+                send(key)
+                save_frame(name)
+            return
         assert 'Reference playlist' in screen.display[1] and 'Zulu' in screen.display[3]
         save_frame('draft')
         send(b'm')
@@ -139,12 +164,16 @@ def show(rows, other):
     return '<pre>' + ''.join(out) + '</pre>'
 
 
-def report(a,b,dest):
+def report(a,b,dest,inspector=False):
     page=['''<!doctype html><meta charset="utf-8"><title>Kog terminal comparison</title>
 <style>body{font:15px system-ui;background:#101214;color:#e2e7eb;margin:2vw}h1{font-size:24px;margin-bottom:6px}p{color:#a7b1b9}button{background:#24282b;color:inherit;border:1px solid #3d444a;padding:9px 14px;border-radius:6px;margin:0 6px 10px 0;cursor:pointer}button.active{background:#31546a}section{display:none}section.active{display:block}article{display:grid;grid-template-columns:1fr 1fr;gap:1vw}pre{font:1.25vw/1.23 monospace;font-size:.65vw;background:#191b1d;box-shadow:0 0 0 1px #364047;overflow:hidden}h2{font-size:15px}body.styles .style{background:#155472!important;color:white!important}body.mark .diff{background:#824230!important;color:white!important}body.stack article{grid-template-columns:1fr}body.stack pre{font-size:1.3vw}</style>
 <h1>Kog terminal comparison</h1><p>120 × 34 cells · Same local playlist and music directory · Captured from running terminals</p>
 <nav></nav><label><input type=checkbox onchange="document.body.classList.toggle('mark')"> Highlight different characters</label> &nbsp; <label><input type=checkbox onchange="document.body.classList.toggle('styles')"> Highlight style-only differences</label> &nbsp; <label><input type=checkbox onchange="document.body.classList.toggle('stack')"> Stack for larger text</label>''']
-    for name in ['draft','empty','menu','edit','selection','context','unsaved']:
+    names = ['draft','empty','menu','edit','selection','context','unsaved']
+    if inspector:
+        names = [name for _, name in INSPECTOR_VIEWS]
+        page[0] = page[0].replace("Same local playlist and music directory", "Same muted diagnostic module · Different capture times")
+    for name in names:
         x,y=(read(Path(folder)/(name+'.json')) for folder in (a,b))
         chars=sum(c[0]!=d[0] for r,s in zip(x,y) for c,d in zip(r,s))
         styled=sum(c!=d for r,s in zip(x,y) for c,d in zip(r,s))
@@ -157,7 +186,8 @@ def report(a,b,dest):
     Path(dest).write_text(''.join(page))
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
+    inspector = sys.argv[4:] == ["--inspector"]
+    if not inspector and len(sys.argv) != 4:
         raise SystemExit(__doc__)
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
@@ -165,5 +195,5 @@ if __name__ == "__main__":
         for name in ("Jazz", "Game Audio", "Soundtracks"):
             (music / name).mkdir(parents=True)
         for i, executable in enumerate(sys.argv[1:3]):
-            capture(str(Path(executable).resolve()), root / str(i), root / f"home{i}", music)
-        report(root / "0", root / "1", sys.argv[3])
+            capture(str(Path(executable).resolve()), root / str(i), root / f"home{i}", music, inspector)
+        report(root / "0", root / "1", sys.argv[3], inspector)

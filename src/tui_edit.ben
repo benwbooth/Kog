@@ -113,6 +113,9 @@ def selected_tracks st:AppState -> Array[Track]
   tracks
 
 def splice inout st:AppState gap:i64 moving:bool remove:bool added:Array[Track] -> ()
+  if st.active_playlist_key.starts_with "mix:"
+    st.edit.notice = "Read-only mix · Save as a playlist to edit"
+    return ()
   mut chosen: Dict[i64, bool] = Dict.new
   if moving or remove
     for i in (picked st)

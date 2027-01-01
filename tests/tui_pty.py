@@ -25,7 +25,7 @@ def read_frame(fd, marker, width, height):
     # Match across the independent color sequences of the column dividers.
     def found(raw):
         if "\x1b" not in marker:
-            raw = re.sub(rb"\x1b\[[\d;]+[mG]", b"", raw)
+            raw = re.sub(rb"\x1b\[[\d;]+[mGK]", b"", raw)
         return marker.encode() in raw
     data = b""
     deadline = time.monotonic() + 5
@@ -41,13 +41,16 @@ def read_frame(fd, marker, width, height):
     # Menus repaint a rectangle over the full-width base frame.
     read_frame.raw = data
     assert b"\033[?2026h" in data and b"\033[?2026l" in data
+    if marker == "Channel Inspector":
+        assert b"[1 Keyboards]" in data and b"[2 Tracker]" in data
+        return []
     if b"\033[1;1H" not in data:
         assert marker == "Remove Selected" or b"48;2;255;237;171m" in data
         return []
     data = data.replace(b"\033[?2026l", b"").replace(b"\033[?2026h", b"")
     frame = re.split(r"\x1b\[1;1H(?=\x1b\[0;38;2;226;231;235)", data.decode())[-1]
     assert "\033[2J" not in frame
-    parts = re.split(r"\x1b\[\d+;\d+H", re.sub(r"\x1b\[[\d;]+[mG]", "", frame))[:height]
+    parts = re.split(r"\x1b\[\d+;\d+H", re.sub(r"\x1b\[[\d;]+[mGK]", "", frame))[:height]
     assert len(parts) == height, parts
     for line in parts:
         cells = sum(2 if unicodedata.east_asian_width(c) in "WF" else 1
@@ -153,6 +156,7 @@ def check(binary, home, native=False, burst=False, archive=False, wide=False, me
         if wide:
             if "‹" not in rows[18]:
                 rows = read_frame(fd, "‹", 112, 24)
+            assert "●" not in rows[18] and "━━━━" in rows[18] and "────" in rows[18]
             assert "Album" not in rows[2] and "…" in rows[3][38:]
             key(mouse(56, 3, 35), "x"*48)
             assert b"\033[2J" not in read_frame.raw
@@ -165,6 +169,13 @@ def check(binary, home, native=False, burst=False, archive=False, wide=False, me
             shifted = key(b"\x1b[1;2C", "││Status")
             assert shifted[2].index("Title") == rows[2].index("Title") - 4
             assert key(b"\x1b[1;2D", "   1│")[2] == rows[2]
+            # A press inside the thumb must preserve the exact grab offset.
+            grab = rows[18].index("━") + 6
+            os.write(fd, mouse(grab, 18) + mouse(grab + 1, 18, 32))
+            moved = read_frame(fd, "────", 112, 24)
+            assert moved[18].index("━") == rows[18].index("━") + 1
+            moved = key(mouse(grab, 18, end="m"), "   1│")
+            assert moved[2] == rows[2]
             moved = key(mouse(39, 18) + mouse(110, 18, 32) + mouse(110, 18, end="m"), "Test Album")
             assert "Artist" in moved[2] and "Time" in moved[2]
             assert moved[2].index("Album") == moved[3].index("Test Album")
@@ -216,10 +227,14 @@ def check(binary, home, native=False, burst=False, archive=False, wide=False, me
             click(rows[2].index("Status") + 2, 3, "[1 Waveform]")
             key(b"\x1b", "Track 00")
             click(3, 22, "\x1b[3;37H" + color)
+            assert "Close cover".encode() in read_frame.raw
+            assert ("\x1b[21;2H" + color).encode() in read_frame.raw
             key(b"\x1b", "\x1b[21;2H" + color)
+            assert b"Close cover" not in read_frame.raw
             assert "0:15" in click(63, 21, "0:15")[-3]
             assert "▶" in click(57, 20, "▶")[-4]
-            assert "kog-native" in key(b"4", "Channel Inspector")[2]
+            key(b"4", "Channel Inspector")
+            key(b"\x1b", "Play Queue")
             os.write(fd, b"q")
             assert proc.wait(timeout=5) == 0
             return
@@ -347,7 +362,7 @@ def check(binary, home, native=False, burst=False, archive=False, wide=False, me
         key(mouse(8, 19, 2), "Open in Tab")
         key(b"\x1b", "M actions")
         previous = read_frame.raw
-        album_x = re.sub(r"\x1b\[[\d;]+[mG]", "", previous.decode().rsplit("\x1b[3;1H",1)[-1]).index("Album") + 2
+        album_x = re.sub(r"\x1b\[[\d;]+[mGK]", "", previous.decode().rsplit("\x1b[3;1H",1)[-1]).index("Album") + 2
         rows = key(mouse(55, 2) + mouse(album_x, 2, 32) + mouse(album_x, 2, end="m"), "Album")
         assert rows[2].index("Album") < rows[2].index("Title")
         rows = key(mouse(rows[2].index("Title")+1, 2) + mouse(rows[2].index("Album")+1, 2, 32) + mouse(rows[2].index("Album")+1, 2, end="m"), "Album")
@@ -395,10 +410,10 @@ def check(binary, home, native=False, burst=False, archive=False, wide=False, me
         termios.tcsetwinsize(slave, (14, 44))
         rows = read_frame(fd, "  21│", 44, 14)
         assert "Files" not in rows[2] and "Title" in rows[2]
-        assert "Albums in" in click(3, 1, "Albums in", 44, 14)[2]
+        assert "Enter opens a mix" in click(3, 1, "Enter opens a mix", 44, 14)[2]
         assert any("  21│" in line for line in click(29, 1, "  21│", 44, 14)[3:9])
-        for key, marker in [(b"3", "Custom"), (b"p", "Flat"), (b"p", "Chiptune"), (b"4", "Channel Inspector"),
-                            (b"1", "Albums in"), (b"2", "  21│"), (b"f", "Files"),
+        for key, marker in [(b"3", "Custom"), (b"p", "Flat"), (b"p", "Chiptune"), (b"4", "Channel Inspector"), (b"\x1b", "Chiptune"),
+                            (b"1", "Enter opens a mix"), (b"2", "  21│"), (b"f", "Files"),
                             (b"m", "Esc to close")]:
             os.write(fd, key)
             read_frame(fd, marker, 44, 14)

@@ -1,0 +1,325 @@
+## Full-screen terminal views of Kog's shared native inspection snapshots.
+import ansi
+import json
+import string
+import math
+import unicode_width
+import inspection
+import tui_view
+import tui_types
+import tui_score
+from tui_types import Inspector
+from crossterm import KeyCode
+from json import Json
+from tui_view import paint, cell
+
+def show inout v:Inspector mode:i64 -> ()
+  if v.mode == 0
+    inspection.set_inspection_enabled true
+  v.mode = mode
+  v.chapter = -1
+  v.detail = false
+  v.notice = ""
+
+def close inout v:Inspector -> ()
+  inspection.set_inspection_enabled false
+  v.mode = 0
+
+def click inout v:Inspector x:i64 y:i64 -> ()
+  if y != 1 or v.chapter >= 0
+    return ()
+  if x < 15
+    show v 1
+  elif x < 27
+    show v 2
+  elif x < 36
+    show v 3
+  elif x < 44
+    show v 4
+  elif x < 53
+    show v 5
+  elif x < 65
+    _ = key v (KeyCode.Char "d") ""
+  elif x < 80
+    _ = key v (KeyCode.Char "f") ""
+  else
+    close v
+
+## Return true to dispatch the normal play/pause action.
+def key inout v:Inspector code:KeyCode title:String -> bool
+  mut dy: i64 = 0
+  mut dx: i64 = 0
+  mut c = ""
+  match code
+    KeyCode.Char(ch) -> c = ch.to_ascii_lower
+    KeyCode.Enter -> c = "d"
+    KeyCode.Esc -> c = "q"
+    KeyCode.Left -> dx = -1
+    KeyCode.Right -> dx = 1
+    KeyCode.Up -> dy = -1
+    KeyCode.Down -> dy = 1
+    KeyCode.PageUp -> dy = -16
+    KeyCode.PageDown -> dy = 16
+    KeyCode.Home -> dy = -1000000
+    _ -> ()
+  if v.chapter >= 0
+    if c == "q" or c == "g"
+      v.chapter = -1
+    elif dx != 0 or c == "[" or c == "]"
+      step = if dx < 0 or c == "[" then -1 else 1
+      v.chapter = math.max_i64 0 (math.min_i64 (inspection._mml_guide_chapters.length - 1) (v.chapter + step))
+      v.guide_top = 0
+    else
+      v.guide_top = math.max_i64 0 (v.guide_top + (if c == " " then 16 else dy))
+  elif c == "q"
+    close v
+  elif c == " "
+    return true
+  elif (c.to_i64 ?? 0) >= 1 and (c.to_i64 ?? 0) <= 5
+    show v (c.to_i64 ?? 3)
+  elif v.mode == 4
+    tui_score.command v c dy title
+  elif v.mode == 5
+    if c == "c"
+      v.separate = not v.separate
+  elif c == "d"
+    v.detail = not v.detail
+    v.scroll = 0
+  elif c == "f"
+    v.follow = not v.follow
+  elif c == "[" or c == "]"
+    v.octave = math.max_i64 0 (math.min_i64 9 (v.octave + (if c == "[" then -1 else 1)))
+  elif dx != 0
+    v.channel = math.max_i64 0 (v.channel + dx)
+    v.scroll = 0
+  elif dy != 0
+    if v.detail
+      v.scroll = math.max_i64 0 (v.scroll + dy)
+    elif v.mode == 2 or dy > 1 or dy < -1
+      v.follow = false
+      v.row = math.max_i64 0 (v.row + (if dy == 16 or dy == -16 then dy / 2 else dy))
+    else
+      v.channel = math.max_i64 0 (v.channel + dy)
+  false
+
+def at x:i64 y:i64 -> String = "${ansi.esc}[${y};${x}H"
+
+def put x:i64 y:i64 w:i64 text:String role:String -> String
+  (at x y) + (paint role) + (cell text w)
+
+def fixed n:f64 places:i64 -> String
+  scale = if places == 3 then 1000 else 100
+  value = (math.round (n * (scale as f64))) as i64
+  rem = value % scale
+  digits = "$rem"
+  pad = string.repeat "0" (places - digits.length)
+  "${value / scale}.$pad$digits"
+
+def notes ch:Json verbose:bool -> String
+  names = ["C-","C#","D-","D#","E-","F-","F#","G-","G#","A-","A#","B-"]
+  mut text: Array[String] = []
+  for n in (ch.get "notes").items
+    k = math.max_i64 0 ((math.round (n.f "key")) as i64)
+    held = (n.get "held").is_truthy
+    mut label = names[k % 12] + "${k / 12 - 1}"
+    if verbose
+      label += " (" + (fixed (n.f "key") 2) + ")"
+    if not held
+      label += if verbose then " sustained" else "~"
+    text.push label
+  if text.is_empty and not verbose
+    return if (ch.get "active").is_truthy then (ch.s "kind").to_ascii_upper else "—"
+  string.join text (if verbose then ", " else " ")
+
+def level ch:Json w:i64 -> String
+  value = ch.f "level"
+  n = math.max_i64 0 (math.min_i64 w ((math.round (value * (w as f64))) as i64))
+  pct = ((math.round (value * 100.0)) as i64).to_str
+  "Level " + (string.repeat "█" n) + (string.repeat "░" (w - n)) + (string.repeat " " (math.max_i64 1 (4 - pct.length))) + "$pct%"
+
+def black k:i64 -> bool
+  n = k % 12
+  n == 1 or n == 3 or n == 6 or n == 8 or n == 10
+
+def keyboard ch:Json y:i64 w:i64 h:i64 octave:i64 -> String
+  e = ansi.esc
+  mut out = ""
+  pads = (ch.get "pads").items
+  if not pads.is_empty
+    count = math.min_i64 pads.length ((w + 1) / 2)
+    size = math.min_i64 12 ((w + 1) / count - 1)
+    mut x = 2 + (w + 1 - (size + 1) * count) / 2
+    mut i = 0
+    while i < count
+      pad = pads[i]
+      colors = if (pad.f "level") > 0.0 then "12;20;27;48;2;79;195;247" else "145;170;184;48;2;34;50;60"
+      label = pad.s "label"
+      left = math.max_i64 0 ((size - (unicode_width.width label)) / 2)
+      mut j = 0
+      while j < h
+        text = if j == h / 2 then ((string.repeat " " left) + label) else ""
+        out += (at x (y + j)) + "${e}[0;38;2;${colors}m" + (cell text size)
+        j += 1
+      x += size + 1
+      i += 1
+    return out
+  mut keys: Array[i64] = []
+  mut k = octave * 12
+  while k < 128 and keys.length < w / 2
+    if not (black k)
+      keys.push k
+    k += 1
+  mut colors: Array[String] = [""; 128]
+  for note in (ch.get "notes").items
+    n = (math.round (note.f "key")) as i64
+    if n >= 0 and n < 128
+      colors.set n (if (note.get "held").is_truthy then "79;195;247" else "112;217;170")
+  mut row = 0
+  while row < h
+    mut line = at 2 (y + row)
+    mut overlay = ""
+    mut i = 0
+    for key_num in keys
+      end = (i + 1) * w / keys.length
+      span = end - i * w / keys.length
+      size = if i == 0 then span else (span - 1)
+      bg = if colors[key_num].is_empty then "224;227;233" else colors[key_num]
+      if i > 0
+        line += "${e}[0;38;2;70;77;85;48;2;224;227;233m│"
+      label = if key_num % 12 == 0 and row == h - 1 then "C${key_num / 12 - 1}" else ""
+      line += "${e}[0;38;2;25;29;37;48;2;${bg}m" + (cell (if size == 1 and not label.is_empty then "C" else label) size)
+      if row < h * 3 / 5 and i + 1 < keys.length and (black (key_num + 1))
+        dark = if colors[key_num + 1].is_empty then "15;19;24" else colors[key_num + 1]
+        width = (span + 1) / 2
+        overlay += (at (2 + end - (width + 1) / 2) (y + row)) + "${e}[48;2;${dark}m" + (string.repeat " " width)
+      i += 1
+    out += line + overlay
+    row += 1
+  out
+
+def fields inout lines:Array[String] list:Json -> ()
+  for f in list.items
+    lines.push ((f.s "name") + ": " + (f.s "value"))
+
+## libopenmpt strips dots from empty pattern fields in native snapshots.
+def pattern_value item:Json field:String dots:String pattern:bool -> String
+  value = item.s field
+  if pattern and value.is_empty then dots else value
+
+def details inout v:Inspector snap:Json ch:Json rows:Array[Json] w:i64 h:i64 -> String
+  mut lines = [(ch.s "name") + " · " + (ch.s "instrument"),level ch 10,"Notes: " + (notes ch true)]
+  fields lines (ch.get "fields")
+  if v.row < rows.length
+    r = rows[v.row]
+    lines.push ("Row " + (r.s "label") + " · " + (fixed (r.f "time") 3) + "s")
+    for c in (r.get "cells").items
+      if (c.i "channel") == (ch.i "id")
+        pattern = ((snap.get "description").s "backend").starts_with "libopenmpt"
+        lines.push ((pattern_value c "notes" "..." pattern) + " · " + (pattern_value c "instrument" ".." pattern) + " · Volume " + (pattern_value c "volume" " .." pattern))
+        if pattern and (c.get "effects").items.is_empty
+          lines.push "FX: ..."
+        fields lines (c.get "effects")
+    fields lines (r.get "global")
+  fields lines (snap.get "global")
+  v.scroll = tui_view.clamp_top v.scroll lines.length h
+  mut out = ""
+  mut i = 0
+  while i < h and i + v.scroll < lines.length
+    out += put 2 (4 + i) w lines[i + v.scroll] "main"
+    i += 1
+  out
+
+def tracker v:Inspector channels:Array[Json] rows:Array[Json] current:i64 y:i64 w:i64 h:i64 pattern:bool -> String
+  avail = w - 13
+  count = math.min_i64 (channels.length - v.channel) (math.max_i64 1 (avail / 23))
+  mut out = put 2 y 12 "Time / row" "heading"
+  mut col = 0
+  while col < count
+    ch = channels[v.channel + col]
+    x = 15 + col * avail / count
+    size = 14 + (col + 1) * avail / count - x
+    out += put x y size (ch.s "name") "heading"
+    col += 1
+  first = math.max_i64 0 (v.row - (h - 1) / 2)
+  mut i = first
+  while i < rows.length and i < first + h - 1
+    row = rows[i]
+    role = if i == current then "selected" else "main"
+    line = y + 1 + i - first
+    out += put 2 line 12 (row.s "label") role
+    col = 0
+    while col < count
+      mut text = ""
+      for item in (row.get "cells").items
+        if (item.i "channel") == (channels[v.channel + col].i "id")
+          if not text.is_empty
+            text += " · "
+          text += (pattern_value item "notes" "..." pattern) + " " + (pattern_value item "instrument" ".." pattern) + " " + (pattern_value item "volume" " .." pattern)
+          if pattern and (item.get "effects").items.is_empty
+            text += " FX ..."
+          for fx in (item.get "effects").items
+            text += " " + (fx.s "name") + " " + (fx.s "value")
+      x = 15 + col * avail / count
+      size = 14 + (col + 1) * avail / count - x
+      out += put x line size text role
+      col += 1
+    i += 1
+  out
+
+def draw inout v:Inspector cols:i64 rows:i64 decoder:String -> String
+  mut out = ""
+  mut row = 1
+  while row <= rows
+    out += (at 1 row) + (paint "main") + "${ansi.esc}[2K"
+    row += 1
+  if cols < 24 or rows < 10
+    return out + (put 1 1 cols "Channel Inspector · Enlarge terminal" "heading")
+  w = cols - 3
+  h = rows - 4
+  if v.chapter >= 0
+    return out + (tui_score.guide v w h)
+  snap = json.parse (inspection.channel_snapshot_json (v.mode == 2 or v.mode == 3 or v.detail))
+  desc = snap.get "description"
+  backend = if (desc.s "backend").is_empty then decoder else (desc.s "backend")
+  icon = if (snap.get "playing").is_truthy then "▶" else "❚❚"
+  following = if v.mode == 4 then v.score_follow else v.follow
+  state = if following then "on" else "off"
+  out += put 2 1 w ("Channel Inspector · $backend · " + (fixed (snap.f "position") 3) + "s $icon") "icon"
+  out += put 2 2 w "[1 Keyboards] [2 Tracker] [3 Both] [4 MML] [5 Roll] [D Details] [F Follow: $state] [Esc Close]" "heading"
+  detail = if backend.starts_with "libopenmpt" then ("Original pattern notes, instruments, volume and effect commands. " + (desc.s "detail")) else (desc.s "detail")
+  out += put 2 3 w detail "muted"
+  if v.mode == 4
+    return out + (tui_score.score v w h)
+  if v.mode == 5
+    return out + (tui_score.roll v.separate w h)
+  channels = (snap.get "channels").items
+  data = (snap.get "rows").items
+  if channels.is_empty
+    msg = if (snap.get "seeking").is_truthy then "Seeking…" else "Waiting for musical channel data…"
+    return out + (put 3 6 (w - 1) msg "muted")
+  v.channel = math.min_i64 v.channel (channels.length - 1)
+  current = (snap.get "current_row").as_i64 ?? -1
+  if v.follow
+    v.row = math.max_i64 0 current
+  if not data.is_empty
+    v.row = math.min_i64 v.row (data.length - 1)
+  if v.detail
+    out += details v snap channels[v.channel] data w h
+    return out + (put 2 rows w "↑↓ scroll · ←→ channel · D return · Esc close · Space play/pause" "muted")
+  height = if v.mode == 1 then h else (if v.mode == 3 then (h / 2) else 0)
+  visible = math.min_i64 (height / 3) (channels.length - v.channel)
+  mut i = 0
+  while i < visible
+    ch = channels[v.channel + i]
+    top = 4 + i * height / visible
+    bottom = 4 + (i + 1) * height / visible
+    label = (ch.s "name") + " · " + (ch.s "instrument") + " · " + (notes ch false)
+    bar = level ch (if cols >= 50 then 10 else 4)
+    span = unicode_width.width bar
+    out += put 2 top (w - span - 1) label (if i == 0 then "selected" else "main")
+    out += put (cols - span - 1) top span bar "accent"
+    out += keyboard ch (top + 1) w (bottom - top - 1) v.octave
+    i += 1
+  if v.mode != 1
+    out += tracker v channels data current (4 + height) w (h - height) (backend.starts_with "libopenmpt")
+  out + (put 2 rows w "↑↓ scroll · ←→ channels · [ ] octaves · PgUp/PgDn rows · D full effects · Space play/pause" "muted")

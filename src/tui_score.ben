@@ -1,0 +1,268 @@
+## Score, chapter browser and time-aligned piano roll for the terminal.
+import ansi
+import encoding
+import fs
+import json
+import string
+import math
+import unicode_width
+import inspection
+import tui_view
+from tui_types import Inspector
+from tui_view import cell, paint
+
+def line y:i64 -> String = "${ansi.esc}[${y};2H"
+
+def command inout v:Inspector c:String dy:i64 title:String -> ()
+  v.notice = ""
+  if c == "g"
+    v.chapter = 0
+    v.guide_top = 0
+  elif c == "f"
+    v.score_follow = not v.score_follow
+  elif dy != 0
+    v.score_follow = false
+    v.score_top = math.max_i64 0 (v.score_top + dy)
+  elif c == "+" or c == "=" or c == "-"
+    v.bars = math.max_i64 1 (math.min_i64 16 (v.bars + (if c == "-" then -1 else 1)))
+    inspection.set_mml_bars_per_line v.bars
+  elif c == "y" or c == "e"
+    text = inspection.mml_text
+    if text.is_empty or ((json.parse inspection.mml_state_json).i "bars") == 0
+      v.notice = "No score yet"
+    elif c == "y"
+      v.clipboard = "${ansi.esc}]52;c;" + (encoding.base64_encode text) + "${ansi.esc}\\"
+      v.notice = "Sent score to clipboard (OSC 52)"
+    else
+      mut name = (cell title 100).trim
+      for ch in ["/","\\",":","*","?","\"","<",">","|"]
+        name = name.replace ch "_"
+      if name.is_empty
+        name = "score"
+      mut path = "$name.mml"
+      mut n = 1
+      while fs.path_exists path
+        path = "$name-$n.mml"
+        n += 1
+      v.notice = if (fs.write_text path text).is_ok then "Saved $path" else "Could not save $path"
+
+def guide inout v:Inspector w:i64 h:i64 -> String
+  chapters = inspection._mml_guide_chapters
+  ch = chapters[v.chapter]
+  mut out = (line 1) + (paint "icon") + (cell "Kog MML Guide" w)
+  side = if w >= 67 then 32 else 0
+  width = w - side - 1
+  if side > 0
+    start = math.max_i64 0 (v.chapter + 1 - h)
+    mut j = start
+    while j < chapters.length and j < start + h
+      out += (line (3 + j - start)) + (paint (if j == v.chapter then "chosen" else "muted")) + (cell chapters[j].title (side - 2))
+      j += 1
+  mut lines: Array[String] = []
+  mut code = false
+  for raw in (ch.markdown.split "\n")
+    if raw.starts_with "```"
+      code = not code
+      continue
+    if code
+      lines.push raw
+      continue
+    if raw.starts_with "| ---"
+      continue
+    plain = raw.replace "`" "" "**" ""
+    if plain.starts_with "#"
+      lines.push plain
+      continue
+    mut part = ""
+    for word in (plain.split " ")
+      if not part.is_empty and (unicode_width.width ("$part $word")) > width
+        lines.push part
+        part = ""
+      if not part.is_empty
+        part += " "
+      part += word
+    lines.push part
+  v.guide_top = tui_view.clamp_top v.guide_top lines.length h
+  mut i = 0
+  while i < h and v.guide_top + i < lines.length
+    text = lines[v.guide_top + i]
+    heading = text.starts_with "#"
+    label = if text.starts_with "# " then text[2:].to_ascii_upper else (if text.starts_with "## " then text[3:] else text)
+    out += "${ansi.esc}[${3 + i};${2 + side}H" + (paint (if heading then "heading" else "main")) + (cell label width)
+    i += 1
+  out + (line (h + 4)) + (paint "muted") + (cell "Chapter ${v.chapter + 1} of ${chapters.length} · ←/→ chapters · ↑↓ PgUp/PgDn scroll · G or Esc close" w)
+
+def color hex:String -> String
+  mut rgb = ""
+  for i in [0,2,4]
+    a = inspection._hex_digit (str_byte_at hex i)
+    b = inspection._hex_digit (str_byte_at hex (i + 1))
+    rgb += ";${16 * a + b}"
+  "${ansi.esc}[38;2${rgb}m"
+
+## Consume only the decoder's fixed style tags. Metadata stays printable text.
+def score_lines inout lines:Array[String] html:String w:i64 -> ()
+  e = ansi.esc
+  for raw in (html.split "<br/>")
+    mut text = paint "main"
+    mut used = 0
+    mut style = ""
+    for segment in (raw.split "<")
+      parts = segment.split ">"
+      mut body = parts[0]
+      if parts.length > 1
+        tag = parts[0]
+        body = parts[1]
+        if (tag.starts_with "font color=\"#") and tag.length >= 20
+          style = color tag[13:19]
+        elif tag.starts_with "span "
+          style = "${e}[38;2;11;16;22;48;2;80;200;239m"
+        elif tag == "/span" or tag == "/font"
+          style = paint "main"
+        elif tag == "b"
+          style += "${e}[1m"
+        elif tag == "/b"
+          style += "${e}[22m"
+      if body.is_empty
+        continue
+      body = body.replace "&lt;" "<" "&gt;" ">" "&quot;" "\"" "&#39;" "'" "&amp;" "&"
+      text += style
+      mut i = 0
+      while i < body.length
+        cp = unicode_width.decode_cp body i
+        width = unicode_width.cp_width cp[0]
+        if used + width > w
+          lines.push text
+          text = (paint "main") + style
+          used = 0
+        if cp[0] >= 32 and (cp[0] < 127 or cp[0] >= 160)
+          text += string.substr body i (i + cp[1])
+          used += width
+        i += cp[1]
+    lines.push text
+
+def score inout v:Inspector w:i64 h:i64 -> String
+  state = json.parse inspection.mml_state_json
+  current = state.i "current"
+  total = state.i "bars"
+  mut lines: Array[String] = []
+  if total == 0
+    lines.push ((paint "muted") + (cell (state.s "message") w))
+  else
+    score_lines lines (state.s "header") w
+  mut i = 0
+  while i < total
+    first = lines.length
+    html = if i == current then (state.s "currentHtml") else (inspection.mml_bar_html i)
+    score_lines lines html w
+    if i == current and v.score_follow
+      mut target = first
+      mut j = first
+      while j < lines.length
+        if lines[j].contains "48;2;80;200;239m"
+          target = j
+          break
+        j += 1
+      if target < v.score_top or target >= v.score_top + h
+        v.score_top = math.max_i64 0 (target - 1)
+    i += 1
+    if lines.length >= v.score_top + h and (not v.score_follow or i > current)
+      break
+  v.score_top = tui_view.clamp_top v.score_top lines.length h
+  mut out = ""
+  i = 0
+  while i < h and v.score_top + i < lines.length
+    out += (line (4 + i)) + lines[v.score_top + i]
+    i += 1
+  hint = if v.notice.is_empty then "Highlighted notes are sounding · G guide · +/- bars per line (${v.bars}) · Y copy · E export · ↑↓ scroll · F follow · Space play/pause" else v.notice
+  out + (line (h + 4)) + (paint "muted") + (cell hint w)
+
+def hue angle:f64 -> String
+  sector = angle / 60.0
+  n = (sector as i64) % 6
+  t = sector - (math.floor sector)
+  mid = ((math.round (76.5 + 153.0 * (if n % 2 == 0 then t else 1.0 - t))) as i64)
+  rgb = ["230;$mid;77","$mid;230;77","77;230;$mid","77;$mid;230","$mid;77;230","230;77;$mid"]
+  "${ansi.esc}[38;2;" + rgb[math.max_i64 0 n] + "m"
+
+def pitch high:i64 low:i64 rows:i64 key:f64 -> i64
+  r = (((high as f64) - key) * (rows as f64) / ((high - low + 1) as f64)) as i64
+  math.max_i64 0 (math.min_i64 (rows - 1) r)
+
+def roll separate:bool w:i64 h:i64 -> String
+  data = json.parse inspection.piano_roll_json
+  lanes = (data.get "lanes").items
+  bars = (data.get "bars").items
+  hint = if separate then "A roll per channel · C combine them · newest at the right · Space play/pause" else "All channels in one roll · C separate them · newest at the right · Space play/pause"
+  mut out = (line (h + 4)) + (paint "muted") + (cell hint w)
+  if lanes.is_empty
+    return out + (line 6) + (cell "Waiting for musical channel data…" w)
+  cols = w - 4
+  rate = (cols as f64) / 8.0
+  first = ((math.floor ((data.f "position") * rate)) as i64) - cols + 1
+  count = if separate then (math.min_i64 h lanes.length) else 1
+  mut colors: Array[String] = []
+  mut low = 127
+  mut high = 0
+  for lane in lanes
+    colors.push (hue (lane.f "hue"))
+    low = math.min_i64 low ((math.floor (lane.f "low")) as i64)
+    high = math.max_i64 high ((math.ceil (lane.f "high")) as i64)
+  mut group = 0
+  while group < count
+    top = group * h / count
+    rows = (group + 1) * h / count - top
+    mut lo = if separate then ((math.floor (lanes[group].f "low")) as i64) else low
+    mut hi = if separate then ((math.ceil (lanes[group].f "high")) as i64) else high
+    span = if separate then 6 else 12
+    middle = if hi < lo then 60 else ((lo + hi) / 2)
+    lo = math.min_i64 (lo - 1) (middle - span)
+    hi = math.max_i64 (hi + 1) (middle + span)
+    mut grid: Array[i64] = [-1; rows * cols]
+    for bar in bars
+      lane = bar.i "lane"
+      if lane < 0 or lane >= colors.length or (separate and lane != group)
+        continue
+      finish = ((math.ceil ((bar.f "end") * rate)) as i64) - first
+      if finish <= 0
+        continue
+      mut x = math.max_i64 0 (((math.floor ((bar.f "start") * rate)) as i64) - first)
+      end = math.min_i64 cols (math.max_i64 (x + 1) finish)
+      y = pitch hi lo rows (bar.f "key")
+      while x < end
+        grid.set (y * cols + x) lane
+        x += 1
+    mut row = 0
+    while row < rows
+      mut label = ""
+      mut k = lo
+      while k <= hi
+        if k % 12 == 0 and (pitch hi lo rows (k as f64)) == row
+          label = "C${k / 12 - 1}"
+          break
+        k += 1
+      bg = if row == rows - 1 and group + 1 < count then "30;44;52" else "15;23;28"
+      out += (line (4 + top + row)) + "${ansi.esc}[0;38;2;111;135;148;48;2;${bg}m" + (cell label 4)
+      mut x = 0
+      while x < cols
+        lane = grid[row * cols + x]
+        mut end = x + 1
+        while end < cols and grid[row * cols + end] == lane
+          end += 1
+        if lane >= 0
+          out += colors[lane]
+        out += string.repeat (if lane >= 0 then "█" else " ") (end - x)
+        x = end
+      row += 1
+    mut x = 7
+    mut i = if separate then group else 0
+    while i < lanes.length and x < w
+      name = lanes[i].s "name"
+      size = math.min_i64 16 (math.min_i64 (w - x) (unicode_width.width name))
+      out += "${ansi.esc}[${4 + top};${x}H${ansi.esc}[48;2;15;23;28m" + colors[i] + (cell name size)
+      if separate
+        break
+      x += size + 2
+      i += 1
+    group += 1
+  out

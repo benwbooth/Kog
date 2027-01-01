@@ -1,0 +1,65 @@
+## Home reads the same persisted discovery sections as desktop Kog.
+import json
+import math
+import library
+import tui_edit
+from tui_types import HomeRow, Tab, Snapshot
+from app_state import AppState
+from library import LibraryStore, Track
+
+def load inout st:AppState -> ()
+  mut rows: Array[HomeRow] = []
+  st.edit.home_cursor = -1
+  st.edit.home_top = 0
+  for section in (st.home_data.get "sections").items
+    rows.push (HomeRow { title: section.s "title" })
+    for mix in (section.get "mixes").items
+      if st.edit.home_cursor < 0
+        st.edit.home_cursor = rows.length
+      rows.push (HomeRow { title: mix.s "title", subtitle: mix.s "subtitle", key: "mix:" + (mix.s "id"), songs: (mix.get "songs").items })
+  if rows.is_empty
+    rows.push (HomeRow { title: "Your mixes appear here once Kog has read some of your library." })
+    rows.push (HomeRow { title: "Listening to music helps it learn what you like." })
+  st.edit.home = rows
+
+def move inout st:AppState delta:i64 -> ()
+  step = if delta > 0 then 1 else -1
+  mut left = delta
+  mut i = st.edit.home_cursor
+  while left != 0
+    i += step
+    if i < 0 or i >= st.edit.home.length
+      break
+    if not st.edit.home[i].key.is_empty
+      st.edit.home_cursor = i
+      left -= step
+  page = math.max_i64 1 (st.tui_rows - 7)
+  cursor = st.edit.home_cursor
+  if cursor < st.edit.home_top
+    st.edit.home_top = math.max_i64 0 (cursor - 1)
+  elif cursor >= st.edit.home_top + page
+    st.edit.home_top = cursor + 1 - page
+
+def open_mix inout st:AppState store:LibraryStore play:bool -> ()
+  i = st.edit.home_cursor
+  if i < 0 or i >= st.edit.home.length
+    return ()
+  mix = st.edit.home[i]
+  if mix.key.is_empty or mix.songs.is_empty
+    return ()
+  mut found = false
+  for tab in st.edit.tabs
+    if tab.key == mix.key
+      found = true
+  if not found
+    mut tracks: Array[Track] = []
+    for item in mix.songs
+      path = library.format_locator_path (item.s "path") (item.s "entry") (item.s "fragment")
+      if not path.is_empty
+        tracks.push (Track { id: path, path, title: item.s "title", artist: item.s "artist", album: item.s "album", composer: item.s "composer", codec: library.codec_for_path path, duration: item.i "duration", starred: false })
+    state = Snapshot { tracks, cursor: 0, dirty: false }
+    st.edit.tabs.push (Tab { key: mix.key, name: mix.title, state, undo: [], redo: [], baseline: [] })
+  tui_edit.switch st store mix.key
+  st.edit.pane = "tracks"
+  if play
+    tui_edit.play st 0

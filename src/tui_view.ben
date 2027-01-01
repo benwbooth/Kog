@@ -346,6 +346,22 @@ def table_row inout hits:Array[Hit] st:AppState x:i64 y:i64 w:i64 widths:Array[i
     line += "${ansi.esc}[22m"
   line + (string.repeat " " (w - used))
 
+## Thumb span, travel and origin in cells of the track between the arrows.
+def thumb track:i64 limit:i64 offset:i64 -> Array[i64]
+  viewport = track + 1
+  length = math.max_i64 1 (math.min_i64 (track - 1) (track * viewport / (viewport + limit)))
+  travel = track - length
+  [length,travel,offset * travel / (math.max_i64 1 limit)]
+
+def scrollbar inout hits:Array[Hit] left:i64 y:i64 w:i64 limit:i64 offset:i64 -> String
+  g = thumb (w - 2) limit offset
+  region hits (left + 1) y (w - 2) "scroll:x"
+  mut line = button hits left y 1 "scroll:left" "‹" "heading"
+  line += (paint "tab") + (string.repeat "─" g[2])
+  line += (paint "accent") + (string.repeat "━" g[0])
+  line += (paint "tab") + (string.repeat "─" (g[1] - g[2]))
+  line + (button hits (left + w - 1) y 1 "scroll:right" "›" "heading")
+
 def meter value:i64 maximum:i64 w:i64 -> String
   pos = math.max_i64 0 (math.min_i64 (w - 1) (((w - 1) * value) / (math.max_i64 1 maximum)))
   (string.repeat "━" pos) + "●" + (string.repeat "─" (w - pos - 1))
@@ -409,7 +425,9 @@ def footer inout hits:Array[Hit] st:AppState inout lines:Array[String] count:i64
       region hits 1 (y + row) 8 "cover"
       row += 1
   region hits 0 y left "info"
-  mut controls = paint "toolbar"
+  ## Erase in the toolbar background before absolute positioning. VS16
+  ## transport icons occupy one or two cells depending on the terminal.
+  mut controls = (paint "toolbar") + "${ansi.esc}[2K"
   if left >= inset
     controls += if has_art then "          " else (" " + (paint "icon") + "⚙   " + (paint "toolbar") + "  ")
     label_w = math.max_i64 0 (left - inset - 6)
@@ -435,7 +453,7 @@ def footer inout hits:Array[Hit] st:AppState inout lines:Array[String] count:i64
   if inline
     controls += (paint "toolbar") + (cell "" (cols - end - vol_w - 12))
     region hits (cols - vol_w - 12) y 4 "clear"
-    controls += " " + (paint "inactive") + "≡×" + (paint "toolbar") + " "
+    controls += "${ansi.esc}[${cols - vol_w - 11}G " + (paint "inactive") + "≡×" + (paint "toolbar") + " "
     controls += volume hits st y vol_w
   else
     controls += (paint "toolbar") + (cell "" (cols - end))
@@ -514,20 +532,6 @@ def render_base st:AppState inout hits:Array[Hit] -> String
         bar = meter (gain + 12) 24 (math.min_i64 25 (w - 18))
         info.push (" " + (cell bands[i] 5) + "Hz   " + (cell "$gain dB" 7) + bar)
       i += 1
-  elif st.active_tab == "inspector"
-    info.push " Channel Inspector   ·   ${st.ps.active_decoder}"
-    if st.has_current
-      for ch in (player.snapshot_channels st.ps st.current_track)
-        mark = if ch.muted then "×" else "♪"
-        info.push ("$mark " + (cell ch.name 14) + (cell ch.chip 12) + " ${ch.note_label}   ${ch.volume_pct}%")
-    else
-      info.push " No track selected"
-  elif st.active_tab == "home"
-    info.push " Home   ·   Albums in ${st.active_playlist_name}"
-    albums = if st.playlist_search.is_empty then st.albums else (library.group_albums tracks)
-    for a in albums
-      info.push " ▶  ${a.title}   ·   ${a.subtitle}"
-
   mut title_row = ""
   if side > 0
     region hits (side - 1) 1 1 "divider"
@@ -565,15 +569,32 @@ def render_base st:AppState inout hits:Array[Hit] -> String
       else
         tip hits side (y + 2) w "${tracks.length} tracks · ${st.edit.selected.length} selected"
         line = (paint "muted") + (cell "${tracks.length} tracks · ${st.edit.selected.length} selected" w)
+    elif st.active_tab == "home" and not st.tui_folder_mode
+      role = "main"
+      idx = st.edit.home_top + y - 1
+      if y == 0
+        role = "heading"
+        line = " Home  ·  Enter opens a mix, p plays it, R reloads mixes"
+      elif idx < st.edit.home.length
+        mix = st.edit.home[idx]
+        if mix.key.is_empty
+          line = " " + mix.title
+          role = "cursor_main"
+        else
+          count = "${mix.songs.length} songs "
+          size = math.min_i64 (w - count.length) (math.max_i64 18 (math.min_i64 40 (w / 3)))
+          rest = w - size - count.length
+          if idx == st.edit.home_cursor
+            role = "chosen"
+          region hits side (y + 2) w "mixrow:$idx"
+          tip hits side (y + 2) size ("   " + mix.title)
+          tip hits (side + size) (y + 2) rest mix.subtitle
+          line = (cell ("   " + mix.title) size) + (cell mix.subtitle rest) + count
     elif (not st.tui_folder_mode and st.active_tab != "queue")
       j = y + (clamp_top st.scroll_y info.length (page + 1))
       if j < info.length
         line = info[j]
-        if st.active_tab == "home" and j > 0
-          region hits side (y + 2) w "album:play:${j - 1}"
-        elif st.active_tab == "inspector" and st.has_current and j > 0
-          region hits side (y + 2) w "insp:mute:${j - 1}"
-        elif st.active_tab == "equalizer"
+        if st.active_tab == "equalizer"
           region hits (side + 18) (y + 2) (math.min_i64 25 (w - 18)) "band:$j"
     elif st.tui_folder_mode
       j = y + (clamp_top st.sidebar_scroll_y st.dir_entries.length (page + 1))
@@ -585,7 +606,7 @@ def render_base st:AppState inout hits:Array[Hit] -> String
       elif y == 0
         line = " No files"
     elif overflow and rows >= 14 and y == page - 1
-      line = (button hits side (y + 2) 1 "scroll:left" "‹" "accent") + (button hits (side + 1) (y + 2) (w - 2) "scroll:x" (meter st.edit.xscroll limit (w - 2)) "muted") + (button hits (cols - 1) (y + 2) 1 "scroll:right" "›" "accent")
+      line = scrollbar hits side (y + 2) w limit st.edit.xscroll
     elif y == 0
       role = "heading"
       labels = ["#", "Status", "Title", "Album", "Artist", "Time", "Size"]
@@ -622,7 +643,8 @@ def render_base st:AppState inout hits:Array[Hit] -> String
         region hits (cols - 1) (y + 2) 1 "scroll"
         line += if tracks.length <= capacity then " " else ((paint "accent") + glyph)
     if st.tui_folder_mode or st.active_tab != "queue"
-      tip hits side (y + 2) w line
+      if st.active_tab != "home" or y == 0 or not (line.ends_with "songs ")
+        tip hits side (y + 2) w line
       line = cell line w
     lines.push (prefix + (paint role) + line)
     y += 1

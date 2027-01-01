@@ -31,7 +31,7 @@ def entries st:AppState page:String -> Array[String]
     redo = if st.active_playlist_key == "queue" then "Redo Append|redo" else "Redo|redo"
     return [undo,redo,"-","Select All|all","Clear Selection|none","Remove Selected|remove","Clear Playlist|clear","Move Up|up","Move Down|down","-","Save Changes|save","Reload Saved Playlist|reload","Add Play Queue|addqueue","Add Queue Selection|addpicked","-","Edit Tags…|sub:Edit Tags"]
   if page == "View"
-    return ["Show Album Cover|cover","Show/Hide Sidebar|view:sidebar","Files|tui:folders:toggle","Home|tab:home","Play Queue|tab:queue","Columns|sub:Columns","Track Info…|sub:Track Info","Equalizer|tab:equalizer","Channel Inspector|tab:inspector"]
+    return ["Show Album Cover|cover","Show/Hide Sidebar|view:sidebar","Files|tui:folders:toggle","Home|tab:home","Play Queue|tab:queue","Columns|sub:Columns","Track Info…|sub:Track Info","Equalizer|tab:equalizer","Channel Inspector…|inspect:3","Channel Keyboards…|inspect:1","Channel Tracker…|inspect:2","MML Score…|inspect:4","Piano Roll…|inspect:5"]
   if page == "MIDI Synthesis"
     return ["MIDI Backend|sub:MIDI Backend", "Close|close"]
   if page == "MIDI Backend"
@@ -70,7 +70,7 @@ def entries st:AppState page:String -> Array[String]
       return [t.title.replace "|" " ", t.artist.replace "|" " ", t.album.replace "|" " ", t.codec.replace "|" " ", t.path.replace "|" " ", "Close|close"]
     return ["No track selected", "Close|close"]
   if page == "Keys"
-    return ["Tab / Shift+Tab   Change pane","M   Item menu","F   Search playlist","/   Search files","v   Extend range","x   Toggle selection","Ctrl+A   Select all","Ctrl+Z / Y   Undo / redo","Ctrl+S   Save","Delete   Remove selection","{ / }   Resize sidebar","Space   Play / pause","< / >   Previous / next","+ / -   Volume","G   Seek to time","Close|close"]
+    return ["Tab / Shift+Tab   Change pane","N / 4   Channel Inspector","B   Album cover","Shift+←/→   Scroll table","M   Item menu","F   Search playlist","/   Search files","v   Extend range","x   Toggle selection","Ctrl+A   Select all","Ctrl+Z / Y   Undo / redo","Ctrl+S   Save","Delete   Remove selection","{ / }   Resize sidebar","Space   Play / pause","< / >   Previous / next","+ / -   Volume","G   Seek to time","Close|close"]
   ["Kog 0.11.4", "BenLang / BenUI", "Close|close"]
 
 def open_page inout st:AppState page:String x:i64 y:i64 target:String -> ()

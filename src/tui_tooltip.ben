@@ -11,6 +11,8 @@ from tui_view import Hit
 from app_state import AppState
 
 def help action:String label:String -> String
+  if action.starts_with "inspect:"
+    return "Open " + label[0:(label.length - 3)] + " · 1–5 switch views · Esc close"
   if action == "ask:Add Files or Folder"
     return "Enter a file or folder path to add tracks"
   if action == "ask:Add URL"

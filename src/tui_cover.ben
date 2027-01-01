@@ -2,6 +2,7 @@
 ## cross the channel, never borrowed decoder pointers.
 import ansi
 import fs
+import tui_menu
 import cover_art
 import ffi
 import math
@@ -24,6 +25,7 @@ struct Loader
   requests: Channel[Request]
   results: Channel[Preview]
   pending: String
+  song: String
 
 def pixel image:DecodedCover x:i64 y:i64 size:i64 -> String
   mut red: i64 = 0
@@ -101,17 +103,27 @@ def start -> Loader
         break
       rows = cells req
       _ = results.try_send (Preview { key: req.key, rows })
-  Loader { requests, results, pending: "" }
+  Loader { requests, results, pending: "", song: "" }
 
 def poll inout loader:Loader inout st:AppState -> bool
-  size = if st.edit.enlarged then (math.min_i64 64 (math.min_i64 (st.tui_cols - 4) ((st.tui_rows - 4) * 2))) else 8
-  key = if st.has_current then "${st.current_track.path}:${st.current_track.artist}:${st.current_track.album}:${size}" else ""
+  song = if st.has_current then "${st.current_track.path}:${st.current_track.artist}:${st.current_track.album}" else ""
   mut changed = false
-  if key != loader.pending
+  if loader.song != song
     st.edit.cover = []
+    st.edit.large_cover = []
+    loader.song = song
     changed = true
-    if key.is_empty
-      loader.pending = ""
+  if st.edit.enlarged and (song.is_empty or st.tui_cols < 28 or st.tui_rows < 10)
+    st.edit.enlarged = false
+    st.edit.notice = "No album cover available"
+    changed = true
+  size = if st.edit.enlarged then (math.min_i64 96 (math.min_i64 (st.tui_cols - 4) ((st.tui_rows - 4) * 2))) else 8
+  key = if song.is_empty then "" else "$song:$size"
+  if key != loader.pending
+    st.edit.large_cover = []
+    changed = true
+    if key.is_empty or (not st.edit.enlarged and not st.edit.cover.is_empty)
+      loader.pending = key
     elif loader.requests.try_send (Request { key, track: st.current_track, size: size - size % 2 })
       loader.pending = key
   while true
@@ -120,23 +132,34 @@ def poll inout loader:Loader inout st:AppState -> bool
       break
     result = pending.unwrap
     if result.key == key
-      st.edit.cover = result.rows
-      if result.rows.is_empty and st.edit.enlarged
-        st.edit.enlarged = false
-        st.edit.notice = "No album cover available"
+      if st.edit.enlarged
+        st.edit.large_cover = result.rows
+        if result.rows.is_empty
+          st.edit.enlarged = false
+          st.edit.notice = "No album cover available"
+      else
+        st.edit.cover = result.rows
       changed = true
   changed
 
 def overlay st:AppState -> String
-  if st.edit.cover.is_empty or (st.tui_cols < 60 and not st.edit.enlarged)
-    return ""
-  large = st.edit.enlarged
-  height = st.edit.cover.length
-  x = if large then ((st.tui_cols - height * 2) / 2 + 1) else 2
-  mut y = if large then ((st.tui_rows - height) / 2 + 1) else (st.tui_rows - 3)
   e = ansi.esc
   mut out = ""
-  for line in st.edit.cover
-    out += "${e}[${y};${x}H$line"
-    y += 1
-  out + "${e}[0m"
+  if st.tui_cols >= 60
+    mut y = st.tui_rows - 3
+    for line in st.edit.cover
+      out += "${e}[${y};2H$line"
+      y += 1
+  if st.edit.enlarged and not st.edit.large_cover.is_empty
+    height = st.edit.large_cover.length
+    width = height * 2
+    x = (st.tui_cols - width) / 2 + 1
+    mut y = (st.tui_rows - height) / 2 + 1
+    bg = "${e}[0;38;2;226;231;235;48;2;29;32;34m"
+    title = if st.current_track.album.is_empty then st.current_track.title else st.current_track.album
+    out += "${e}[${y - 1};${x - 1}H$bg " + (tui_menu.fit title width) + " "
+    for line in st.edit.large_cover
+      out += "${e}[${y};${x - 1}H$bg ${e}[${y};${x}H$line$bg "
+      y += 1
+    out += "${e}[${y};${x - 1}H$bg " + (tui_menu.fit "Esc · Close cover" width) + " "
+  if out.is_empty then "" else (out + "${e}[0m")

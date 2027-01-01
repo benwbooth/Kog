@@ -1,3 +1,4 @@
+import json
 import library
 from library import Track
 
@@ -22,7 +23,36 @@ struct Menu
   cursor: i64
   target: String
 
+struct Inspector
+  mode: i64 = 0
+  channel: i64 = 0
+  row: i64 = 0
+  follow: bool = true
+  octave: i64 = 2
+  detail: bool = false
+  scroll: i64 = 0
+  separate: bool = true
+  chapter: i64 = -1
+  guide_top: i64 = 0
+  score_top: i64 = 0
+  score_follow: bool = true
+  bars: i64 = 4
+  notice: String = ""
+  clipboard: String = ""
+
+struct HomeRow
+  title: String
+  subtitle: String = ""
+  key: String = ""
+  songs: Array[json.Json] = []
+
 struct Editor
+  home: Array[HomeRow] = []
+  home_cursor: i64 = -1
+  home_top: i64 = 0
+  inspector: Inspector = Inspector {}
+  grip: i64 = 0
+  large_cover: Array[String] = []
   tabs: Array[Tab] = []
   undo: Array[Snapshot] = []
   redo: Array[Snapshot] = []
