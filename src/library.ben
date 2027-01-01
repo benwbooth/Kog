@@ -21,6 +21,7 @@ struct Track
   duration: i64
   path: String
   starred: bool
+  byte_size: i64 = 0
 
 struct Playlist
   id: i64
@@ -472,7 +473,29 @@ def _probe_track_meta path:String codec:String def_title:String def_artist:Strin
     elif magic4 == "RIFF" and head_len >= 44
       br = _read_u32_le head_ptr 28 head_len
       if br > 0 and file_sz > 44
-        dur = (file_sz - 44) / br
+        dur = (file_sz - 44 + br / 2) / br
+      ## LIST/INFO is normally after the data chunk. Validate chunk
+      ## boundaries before reading any field from the bounded tail.
+      mut off: i64 = 0
+      while off + 12 <= tail_len
+        if (_read_cstr_slice tail_ptr off 4 tail_len) == "LIST" and (_read_cstr_slice tail_ptr (off + 8) 4 tail_len) == "INFO"
+          end = off + 8 + (_read_u32_le tail_ptr (off + 4) tail_len)
+          off += 12
+          while end <= tail_len and off + 8 <= end
+            tag = _read_cstr_slice tail_ptr off 4 end
+            n = _read_u32_le tail_ptr (off + 4) end
+            if n < 1 or off + 8 + n > end
+              break
+            value = _read_cstr_slice tail_ptr (off + 8) n end
+            if tag == "INAM"
+              title = value
+            elif tag == "IART"
+              artist = value
+            elif tag == "IPRD"
+              album = value
+            off += 8 + n + n % 2
+          break
+        off += 1
     elif magic4 == "IMPM" and head_len >= 32
       t_it = _read_cstr_slice head_ptr 4 26 head_len
       if not t_it.is_empty

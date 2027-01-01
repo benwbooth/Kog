@@ -21,31 +21,42 @@ from pathlib import Path
 
 
 def read_frame(fd, marker, width, height):
+    # Match across the independent color sequences of the column dividers.
+    def found(raw):
+        if "\x1b" not in marker:
+            raw = re.sub(rb"\x1b\[[\d;]+[mG]", b"", raw)
+        return marker.encode() in raw
     data = b""
     deadline = time.monotonic() + 5
     while time.monotonic() < deadline:
         if not select.select([fd], [], [], 0.1)[0]:
             continue
         data += os.read(fd, 65536)
-        if marker.encode() in data and data.endswith(b"\033[0m"):
+        if found(data) and data.endswith(b"\033[0m"):
             break
-    assert marker.encode() in data, (marker, data[-250:])
+    assert found(data), (marker, data[-250:])
     if b"\033[?1049h" in data:
         assert b"\033[?1006h" in data
     # Menus repaint a rectangle over the full-width base frame.
     read_frame.raw = data
+    assert b"\033[?2026h" in data and b"\033[?2026l" in data
+    if b"\033[1;1H" not in data:
+        assert marker == "Remove Selected" or b"48;2;255;237;171m" in data
+        return []
+    data = data.replace(b"\033[?2026l", b"").replace(b"\033[?2026h", b"")
     frame = re.split(r"\x1b\[1;1H(?=\x1b\[0;38;2;226;231;235)", data.decode())[-1]
     assert "\033[2J" not in frame
-    parts = re.split(r"\x1b\[\d+;\d+H", re.sub(r"\x1b\[[\d;]+m", "", frame))[:height]
+    parts = re.split(r"\x1b\[\d+;\d+H", re.sub(r"\x1b\[[\d;]+[mG]", "", frame))[:height]
     assert len(parts) == height, parts
     for line in parts:
         cells = sum(2 if unicodedata.east_asian_width(c) in "WF" else 1
-                    for c in line if not unicodedata.combining(c))
+                    for c in line if not unicodedata.combining(c) and c != "\ufe0f")
+        cells += line.count("\ufe0f")  # emoji presentation expands the transport glyph to two cells
         assert cells == width, (line, cells, width)
     return parts
 
 
-def check(binary, home, native=False, burst=False):
+def check(binary, home, native=False, burst=False, archive=False):
     env = dict(os.environ, BEN_NO_CRASH_UI="1", BEN_CRASH_DIR=home, HOME=home, KOG_DATA_DIR=home, KOG_NO_AUDIO="1",
                DBUS_SESSION_BUS_ADDRESS="unix:path=" + home + "/bus")
     env.pop("KOG_TUI_DUMP", None)
@@ -54,13 +65,14 @@ def check(binary, home, native=False, burst=False):
     music.mkdir()
     config = Path(home) / ".config/kog"
     config.mkdir(parents=True)
+    env["XDG_CACHE_HOME"] = str(Path(home) / ".cache")
     env["XDG_CONFIG_HOME"] = str(config.parent)
     (config / "music-directory").write_text(str(music))
     (music / "Subfolder" / "Nested").mkdir(parents=True)
     (music / "Subfolder" / "Nested" / "Leaf.flac").touch()
     items = [dict(path=f"/test/{n}.flac", title=f"Track {n:02d} 界界\x1b[2J" + "x" * 60,
                   duration=120, artist="Quartet", album="Test Album") for n in range(5000 if burst else 40)]
-    if native:
+    if native or archive:
         env.pop("KOG_NO_AUDIO")
         (config / "output-volume").write_text("0.32")
         def chunk(tag, data):
@@ -72,7 +84,7 @@ def check(binary, home, native=False, burst=False):
         with wave.open(str(path), "wb") as wav:
             wav.setparams((2, 2, 44100, 0, "NONE", ""))
             wav.writeframes(bytes(44100 * 4 * 30))
-        items = [dict(path=str(path), title="Track 00", artist="Silence",
+        items = [dict(path=str(path), title="Track 00 界界 " + "x" * 60, artist="Silence",
                       album="Test", duration=30)]
     with sqlite3.connect(Path(home) / "kog.db") as db:
         db.executescript("""
@@ -89,11 +101,34 @@ def check(binary, home, native=False, burst=False):
                    "PRIMARY KEY(namespace, key))")
         db.execute("INSERT INTO app_state(namespace,key,value) VALUES ('sessions','qt:default',?)",
                    (json.dumps(dict(metadata=items), ensure_ascii=False),))
+        if archive:
+            covers = Path(env["XDG_CACHE_HOME"]) / "kog/covers"
+            covers.mkdir(parents=True)
+            album = "Archive Game.7z"
+            h = 14695981039346656037
+            for b in b"\0" + album.encode() + b"\0":
+                h = ((h ^ b) * 1099511628211) & ((1 << 64) - 1)
+            (music / "cover.png").rename(covers / f"- {album}-{h:016x}.png")
+            entry = dict(kind="archive", path=str(music / "set.rar"), name="theme.spc",
+                         entry="collection/Archive Game.7z/theme.spc")
+            metadata = dict(original=0, title="Track 00", artist="", album=album,
+                            codec="SPC", duration=92, file_size_bytes=66048)
+            legacy = json.dumps(dict(current=0, queue=[entry], metadata=[metadata]))
+            db.execute("INSERT INTO app_state(namespace,key,value) VALUES ('sessions','tui:default',?)",
+                       (legacy,))
     fd, slave = pty.openpty()
     termios.tcsetwinsize(slave, (24, 112))
     proc = subprocess.Popen([binary, "--tui"], env=env, stdin=slave, stdout=slave,
                             stderr=subprocess.DEVNULL, start_new_session=True)
     try:
+        if archive:
+            rows = read_frame(fd, "\x1b[21;2H\x1b[38;2;200;50;100;48;2;200;50;100m▀", 112, 24)
+            assert "▣  Track 00" in rows[3] and "Archive Game.7z" in rows[3]
+            os.write(fd, b"q")
+            assert proc.wait(timeout=5) == 0
+            with sqlite3.connect(Path(home) / "kog.db") as conn:
+                assert conn.execute("SELECT value FROM app_state WHERE namespace='sessions' AND key='tui:default'").fetchone()[0] == legacy
+            return
         rows = read_frame(fd, "Track 00", 112, 24)
         def mouse(x, y, code=0, end="M"):
             return f"\033[<{code};{x+1};{y+1}{end}".encode()
@@ -121,10 +156,13 @@ def check(binary, home, native=False, burst=False):
             assert "32%" in rows[-4]
             os.write(fd, (mouse(45, 3) + mouse(45, 3, end="m")) * 2)
             rows = read_frame(fd, "0:01", 112, 24)
-            assert "❚❚" in rows[-4]
-            assert re.search(r"▶ [\u2800-\u28ff]{4}", rows[3]), rows[3]
+            assert "⏸" in rows[-4]
+            assert re.search(r"▶ [▁▂▃▄▅▆▇█]{4}", rows[3]), rows[3]
             color = "\x1b[38;2;200;50;100;48;2;200;50;100m▀"
             assert ("\x1b[21;2H" + color).encode() in read_frame.raw, read_frame.raw[-350:]
+            # Only the footer scrolls, even with wide characters in the title.
+            rows = read_frame(fd, " rack 00", 112, 24)
+            assert "rack 00" in rows[-4] and "Track 00" in rows[3]
             click(rows[2].index("Status") + 2, 3, "[1 Waveform]")
             key(b"\x1b", "Track 00")
             click(3, 22, "\x1b[3;37H" + color)
@@ -137,14 +175,17 @@ def check(binary, home, native=False, burst=False):
             return
 
         assert "Files" in rows[1] and "Search files" in rows[3] and "Artist" in rows[2] and "Album" in rows[2]
-        assert "›1" in rows[3] and "界界" in rows[3] and "…" in rows[3]
+        assert "   1│" in rows[3] and "界界" in rows[3] and "…" in rows[3]
         assert "Track 00" in rows[-4] and "75%" in rows[-4] and "keys" in rows[-1]
+        key(mouse(56, 3, 35), "x"*48)
+        assert b"\033[2J" not in read_frame.raw
+        key(mouse(1, 22, 35), "Track 00")
 
         # A click selects without moving the viewport. A double click starts playback.
-        rows = click(44, 15, "›13 ")
+        rows = click(44, 15, "  13│")
         assert "Track 12" in rows[15] and "Track 00" in rows[-4]
-        rows = click(44, 15, "Track 12")
-        assert "Track 12" in rows[-4] and "❚❚" in rows[-4]
+        rows = click(44, 15, "⏸")
+        assert "Track 12" in rows[-4] and "⏸" in rows[-4], rows[-4]
         assert "▶" in click(62, 20, "Track 12")[-4]
         assert "Track 13" in click(67, 20, "Track 13")[-4]
         assert "Track 12" in click(52, 20, "Track 12")[-4]
@@ -162,7 +203,7 @@ def check(binary, home, native=False, burst=False):
         # Opening a playlist must leave the original queue available.
         assert "40 songs" in click(6, 17, "Favorites")[-3]
         assert "Favorites" in click(6, 17, "0 songs")[1]
-        assert "Track 00" in click(51, 1, "40 songs")[3]
+        assert "Track 00" in click(51, 1, "Track 00")[3]
         rows = key(b"3", "Flat")
         assert "[p]" in rows[1]
         click(78, 2, "Custom")
@@ -176,9 +217,9 @@ def check(binary, home, native=False, burst=False):
         os.write(fd, b"qq")
         read_frame(fd, "qq", 112, 24)
         click(35, 3, "Subfolder")
-        assert "▾ Subfolder" in click(1, 5, "Nested")[5]
-        assert "▾ Nested" in click(3, 6, "Leaf.flac")[6]
-        assert "Nested" not in click(1, 5, "▸ Subfolder")[6]
+        assert "▾ 🗀 Subfolder" in click(0, 6, "Nested")[6]
+        assert "▾ 🗀 Nested" in click(2, 7, "Leaf.flac")[7]
+        assert "Nested" not in click(0, 6, "▸ 🗀 Subfolder")[7]
         click(1, 1, "▸ Files")
         click(1, 1, "▾ Files")
         os.write(fd, mouse(37, 5) + mouse(48, 5, 32) + mouse(48, 5, end="m"))
@@ -198,17 +239,26 @@ def check(binary, home, native=False, burst=False):
         os.write(fd, mouse(106, 20, 32) + mouse(106, 20, end="m"))
         rows = read_frame(fd, "100%", 112, 24)
         assert "100%" in rows[-4]
+        key(mouse(95, 20), " 0%")
+        key(mouse(100, 18, 35), "45%")
+        key(mouse(106, 20, end="m"), "100%")
+        key(mouse(95, 20), " 0%")
+        key(mouse(106, 20, end="m"), "100%")
         assert "2:00" in click(78, 21, "2:00")[-3]
         click(8, 0, "Add Files or Folder")
-        shadow = b"\x1b[0;48;2;10;14;23m"
+        shadow = b"\x1b[0;38;2;10;14;23;48;2;10;14;23m"
         assert shadow in read_frame.raw
         key(mouse(12, 9, 35), "Remove Selected")
+        assert b"\033[1;1H" not in read_frame.raw
         assert read_frame.raw.count(shadow) >= 20
+        os.write(fd, mouse(12, 9, 35) * 8)
+        assert not select.select([fd], [], [], 0.12)[0]
         assert "\x1b[0;1;38;2;255;255;255;48;2;38;88;166m│ Edit".encode() in read_frame.raw
         key(b"\x1b", "About Kog")
         key(b"\x1b", "M actions")
-        # The right-hand shadow overlaps a track. It must absorb clicks.
         click(8, 0, "Add Files or Folder")
+        key(mouse(12, 2, 35), "Enter a file or folder path")
+        # The right-hand shadow overlaps a track. It must absorb clicks.
         os.write(fd, mouse(49, 5, 35) + mouse(49, 5) + mouse(49, 5, end="m"))
         key(b"\x1b[B", "\x1b[0;1;38;2;255;255;255;48;2;38;88;166m│ Add URL")
         key(b"\x1b", "M actions")
@@ -230,8 +280,8 @@ def check(binary, home, native=False, burst=False):
         rows = click(58, 6, "39 songs")
         assert "Track 02" in rows[4]
         key(b"\x1a", "40 songs")
-        key(mouse(55, 3), "›1 ")
-        key(mouse(55, 5, 16), "›3 ")
+        key(mouse(55, 3), "   1│")
+        key(mouse(55, 5, 16), "   3│")
         key(mouse(55, 3) + mouse(55, 8, 32), "Insert here")
         rows = key(mouse(55, 8, end="m"), "Track 00")
         assert "Track 00" in rows[6] and "Track 02" in rows[7]
@@ -244,15 +294,17 @@ def check(binary, home, native=False, burst=False):
         assert "Track 10" in key(b"\x1a", "Track 10")[13]
         # Right-click objects route to the clicked pane. Header boundaries
         # resize without sorting, a header drag changes column order.
-        key(mouse(1, 5, 2), "Use as Tree Root")
+        key(mouse(1, 6, 2), "Use as Tree Root")
         key(b"\x1b", "M actions")
         key(mouse(55, 2, 2), "Auto Fit Columns")
         key(b"\x1b", "M actions")
         key(mouse(8, 19, 2), "Open in Tab")
         key(b"\x1b", "M actions")
-        rows = key(mouse(55, 2) + mouse(82, 2, 32) + mouse(82, 2, end="m"), "Album")
+        previous = read_frame.raw
+        album_x = re.sub(r"\x1b\[[\d;]+[mG]", "", previous.decode().rsplit("\x1b[3;1H",1)[-1]).index("Album") + 2
+        rows = key(mouse(55, 2) + mouse(album_x, 2, 32) + mouse(album_x, 2, end="m"), "Album")
         assert rows[2].index("Album") < rows[2].index("Title")
-        rows = key(mouse(81, 2) + mouse(55, 2, 32) + mouse(55, 2, end="m"), "Album")
+        rows = key(mouse(rows[2].index("Title")+1, 2) + mouse(rows[2].index("Album")+1, 2, 32) + mouse(rows[2].index("Album")+1, 2, end="m"), "Album")
         assert rows[2].index("Title") < rows[2].index("Album")
         boundary = rows[2].index("Album") - 1
         key(mouse(boundary, 2) + mouse(boundary + 3, 2, 32), "Album")
@@ -283,23 +335,24 @@ def check(binary, home, native=False, burst=False):
         key(mouse(79, 1) + mouse(51, 1, 32) + mouse(51, 1, end="m"), "Play Queue")
         rows = key(b"2", "40 songs")
         assert rows[1].index("Draft test") < rows[1].index("Play Queue")
-        key(mouse(1, 5) + mouse(55, 3, 32), "Insert here")
+        key(mouse(1, 6) + mouse(55, 3, 32), "Insert here")
         rows = key(mouse(55, 3, end="m"), "41 songs")
         assert "Leaf" in rows[3]
         key(b"\x1a", "40 songs")
-        click(55, 4, "›2 ")
-        click(55, 3, "›1 ")
+        click(55, 4, "   2│")
+        click(55, 3, "   1│")
         for n in range(2, 22):
             os.write(fd, b"j")
-            rows = read_frame(fd, f"›{n} ", 112, 24)
-            assert any(f"›{n} " in r and f"Track {n-1:02d}" in r for r in rows)
+            rows = read_frame(fd, f"{n:4d}│", 112, 24)
+            assert (f"\x1b[0;38;2;245;248;251;48;2;49;84;106m{n:4d}").encode() in read_frame.raw
+            assert any(f"{n:4d}│" in r and f"Track {n-1:02d}" in r for r in rows)
         termios.tcsetwinsize(slave, (14, 44))
-        rows = read_frame(fd, "›21 ", 44, 14)
+        rows = read_frame(fd, "  21│", 44, 14)
         assert "Files" not in rows[2] and "Title" in rows[2]
         assert "Albums in" in click(3, 1, "Albums in", 44, 14)[2]
-        assert "›21 " in click(29, 1, "›21 ", 44, 14)[8]
+        assert any("  21│" in line for line in click(29, 1, "  21│", 44, 14)[3:9])
         for key, marker in [(b"3", "Custom"), (b"p", "Flat"), (b"p", "Chiptune"), (b"4", "Channel Inspector"),
-                            (b"1", "Albums in"), (b"2", "›21 "), (b"f", "Files"),
+                            (b"1", "Albums in"), (b"2", "  21│"), (b"f", "Files"),
                             (b"m", "Esc to close")]:
             os.write(fd, key)
             read_frame(fd, marker, 44, 14)
@@ -310,7 +363,7 @@ def check(binary, home, native=False, burst=False):
         assert select.select([fd], [], [], 3)[0]
         assert b"Enlarge terminal" in os.read(fd, 4096)
         termios.tcsetwinsize(slave, (20, 80))
-        read_frame(fd, "Esc to close", 80, 20)
+        read_frame(fd, "Add Files", 80, 20)
         os.write(fd, b"q")
         assert proc.wait(timeout=5) == 0
         assert select.select([fd], [], [], 1)[0]
@@ -336,6 +389,8 @@ if __name__ == "__main__":
         check(sys.argv[1], directory)
     with tempfile.TemporaryDirectory() as directory:
         check(sys.argv[1], directory, burst=True)
+    with tempfile.TemporaryDirectory() as directory:
+        check(sys.argv[1], directory, archive=True)
     if "--native" in sys.argv[2:]:
         with tempfile.TemporaryDirectory() as directory:
             check(sys.argv[1], directory, native=True)

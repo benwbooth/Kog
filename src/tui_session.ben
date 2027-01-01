@@ -29,7 +29,7 @@ def entry t:Track -> json.Json
     ("fragment", json.from_str parts[2]), ("kind", json.from_str kind),
     ("name", json.from_str t.title), ("artist", json.from_str t.artist),
     ("album", json.from_str t.album), ("duration", json.from_i64 t.duration),
-    ("codec", json.from_str t.codec), ("star", json.from_bool t.starred)
+    ("bytes",json.from_i64 t.byte_size), ("codec", json.from_str t.codec), ("star", json.from_bool t.starred)
   ]
 
 def decode obj:json.Json -> Track
@@ -37,7 +37,7 @@ def decode obj:json.Json -> Track
   title = if (obj.s "name").is_empty then (fs.basename path) else (obj.s "name")
   codec = if (obj.s "codec").is_empty then (library.codec_for_path path) else (obj.s "codec")
   artist = obj.s "artist"
-  Track { id: path, path, title, artist, album: obj.s "album", composer: artist, codec, duration: obj.i "duration", starred: (obj.get "star").is_truthy }
+  Track { id: path, path, byte_size: obj.i "bytes", title, artist, album: obj.s "album", composer: artist, codec, duration: obj.i "duration", starred: (obj.get "star").is_truthy }
 
 def external_key key:String -> String
   if key.starts_with "pl:"
@@ -56,6 +56,14 @@ def selection st:AppState key:String offset:i64 -> json.Json
 def load inout st:AppState store:LibraryStore -> Session
   home = env.get "HOME" ?? ""
   config = env.get "XDG_CONFIG_HOME" ?? "${home}/.config"
+  engines = sqlite.query store.db "SELECT value FROM app_state WHERE namespace='preferences' AND key='midi-engine'"
+  if not engines.is_empty
+    st.edit.midi = engines[0][0]
+  else
+    engine = ((fs.read_text "$config/kog/midi-engine") ?? "").trim
+    if engine == "rustysynth-sf2" or engine == "opl3windows" or engine == "nuked-sc55" or engine == "munt-mt32"
+      st.edit.midi = engine
+      _ = sqlite.exec store.db "INSERT OR IGNORE INTO app_state(namespace,key,value) VALUES('preferences','midi-engine','$engine')"
   volume = ((fs.read_text "$config/kog/output-volume") ?? "").trim
   pct = (string.try_parse_f64 volume) ?? -1.0
   if pct >= 0.0 and pct <= 1.0
@@ -81,8 +89,21 @@ def load inout st:AppState store:LibraryStore -> Session
       enabled = false
     else
       mut tracks: Array[Track] = []
+      metadata = (obj.get "metadata").items
       for item in (obj.get "queue").items
-        tr = decode item
+        mut tr = decode item
+        if not (obj.has "benui_version") and tracks.length < metadata.length
+          meta = metadata[tracks.length]
+          if meta.is_object and (meta.i "original") == tracks.length
+            tr.artist = meta.s "artist"
+            tr.album = meta.s "album"
+            tr.composer = meta.s "composer"
+            if not (meta.s "title").is_empty
+              tr.title = meta.s "title"
+            if not (meta.s "codec").is_empty
+              tr.codec = meta.s "codec"
+            tr.duration = meta.i "duration"
+            tr.byte_size = meta.i "file_size_bytes"
         if tr.path.is_empty
           enabled = false
         tracks.push tr
@@ -93,6 +114,8 @@ def load inout st:AppState store:LibraryStore -> Session
         if st.has_current
           idx = math.max_i64 0 (math.min_i64 (tracks.length - 1) (obj.i "current"))
           st.current_track = tracks[idx]
+          if not (obj.get "current").is_null
+            st.edit.queue_current = idx
           st.selected_track_idx = math.max_i64 0 (math.min_i64 (tracks.length - 1) (obj.i "selected_track"))
         st.tui_width = obj.i "sidebar_width"
         st.edit.list_rows = obj.i "playlist_rows"
@@ -187,6 +210,11 @@ def save inout session:Session st:AppState store:LibraryStore -> bool
           prev = p
           break
       tabs.push (encode_tab st tab prev)
+  mut pending = json.null_val
+  if not st.edit.confirm.is_empty and st.edit.confirm != "exit"
+    pending = json.from_str (external_key st.edit.confirm)
+  workspace.set "pending_close" pending
+  obj.set "volume" (json.from_f64 ((st.ps.volume_pct as f64) / 100.0))
   workspace.set "tabs" (json.from_array tabs)
   workspace.set "active" (json.from_str (external_key st.active_playlist_key))
   workspace.set "queue_position" (json.from_i64 pos)

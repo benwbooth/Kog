@@ -9,17 +9,39 @@ import tui_edit
 from app_state import AppState
 from tui_types import Menu
 
+def engines -> Array[String]
+  ["rustysynth-sf2","opl3windows","nuked-sc55","munt-mt32"]
+
+def engine_name value:String -> String
+  if value == "rustysynth-sf2"
+    return "RustySynth (SF2)"
+  if value == "opl3windows"
+    return "OPL3Windows (Nuked OPL3)"
+  if value == "munt-mt32"
+    return "Munt (MT-32 / CM-32L)"
+  "Nuked SC-55"
+
 def entries st:AppState page:String -> Array[String]
   if page == "Kog"
     return ["Add Files or Folder…|ask:Add Files or Folder", "Add URL…|ask:Add URL", "Choose Music Folder…|ask:Music Folder", "-", "Save Current Playlist…|save", "Save Selection As…|ask:Save Selection As", "-", "Edit|sub:Edit", "View|sub:View", "Playback|sub:Playback", "Preferences|sub:Preferences", "-", "Keyboard Shortcuts|sub:Keys", "About Kog|sub:About Kog", "Quit|quit"]
+  if page == "Edit Tags"
+    return ["Title…|ask:Set Title","Artist…|ask:Set Artist","Album…|ask:Set Album","Composer…|ask:Set Composer"]
   if page == "Edit"
     undo = if st.active_playlist_key == "queue" then "Undo Append|undo" else "Undo|undo"
     redo = if st.active_playlist_key == "queue" then "Redo Append|redo" else "Redo|redo"
-    return [undo,redo,"-","Select All|all","Clear Selection|none","Remove Selected|remove","Clear Playlist|clear","Move Up|up","Move Down|down","-","Save Changes|save","Reload Saved Playlist|reload","Add Play Queue|addqueue"]
+    return [undo,redo,"-","Select All|all","Clear Selection|none","Remove Selected|remove","Clear Playlist|clear","Move Up|up","Move Down|down","-","Save Changes|save","Reload Saved Playlist|reload","Add Play Queue|addqueue","Add Queue Selection|addpicked","-","Edit Tags…|sub:Edit Tags"]
   if page == "View"
     return ["Show Album Cover|cover","Show/Hide Sidebar|view:sidebar","Files|tui:folders:toggle","Home|tab:home","Play Queue|tab:queue","Columns|sub:Columns","Track Info…|sub:Track Info","Equalizer|tab:equalizer","Channel Inspector|tab:inspector"]
+  if page == "MIDI Synthesis"
+    return ["MIDI Backend|sub:MIDI Backend", "Close|close"]
+  if page == "MIDI Backend"
+    mut options: Array[String] = []
+    for value in engines
+      mark = if value == st.edit.midi then "✓" else " "
+      options.push "$mark ${engine_name value}|midi:$value"
+    return options
   if page == "Preferences"
-    return ["Music Folder…|ask:Music Folder","Equalizer|tab:equalizer","Toggle Equalizer|eq:toggle","Next Preset|eq:preset","Reset Equalizer|eq:flat","Reset Column Layout|resetcols"]
+    return ["Music Folder…|ask:Music Folder","MIDI Synthesis|sub:MIDI Synthesis","Equalizer|tab:equalizer","Toggle Equalizer|eq:toggle","Next Preset|eq:preset","Reset Equalizer|eq:flat","Reset Column Layout|resetcols"]
   if page == "Playback"
     return ["Play / Pause|player:toggle","Stop|player:stop","Previous|player:prev","Next|player:next","Seek to…|ask:Seek to","Mute|mute","Shuffle|player:shuffle","Repeat|player:repeat","Radio|player:radio"]
   if page == "Files"
@@ -29,7 +51,7 @@ def entries st:AppState page:String -> Array[String]
   if page == "Tracks"
     return ["Play|play","Remove Selected|remove","Star/Unstar|star","Track Info…|sub:Track Info","Clear Playlist|clear","Show in File Tree|showfile","Save Selection As…|ask:Save Selection As","Select All|all","Move Up|up","Move Down|down","Edit|sub:Edit"]
   if page == "Draft"
-    return ["Play Now|play","Play Next|playnext","Add to Queue|toqueue","-","Add Play Queue|addqueue","Remove Selected|remove","Move Up|up","Move Down|down","-","Undo|undo","Redo|redo","Select All|all","Clear Selection|none","Save|save","Reload|reload"]
+    return ["Play Now|play","Play Next|playnext","Add to Queue|toqueue","-","Add Play Queue|addqueue","Add Queue Selection|addpicked","Remove Selected|remove","Move Up|up","Move Down|down","-","Undo|undo","Redo|redo","Select All|all","Clear Selection|none","-","Save|save","Reload|reload"]
   if page == "Playlist"
     return ["Add File…|ask:Add Files or Folder","Add URL…|ask:Add URL","Save Current Playlist…|save","Select All|all","Clear Playlist|clear","Columns|sub:Columns"]
   if page == "Columns"
@@ -53,7 +75,15 @@ def entries st:AppState page:String -> Array[String]
 
 def open_page inout st:AppState page:String x:i64 y:i64 target:String -> ()
   st.focus_input = ""
-  st.edit.menus.push (Menu { page, x, y, cursor: 0, target })
+  mut cursor: i64 = 0
+  if page == "MIDI Backend"
+    for value in engines
+      if value == st.edit.midi
+        break
+      cursor += 1
+    if cursor >= engines.length
+      cursor = 0
+  st.edit.menus.push (Menu { page, x, y, cursor, target })
 
 def geometry st:AppState menu:Menu count:i64 -> Array[i64]
   w = math.min_i64 41 st.tui_cols
@@ -83,9 +113,9 @@ def choose inout st:AppState index:i64 -> String
     return ""
   if act.starts_with "sub:"
     g = geometry st menu items.length
-    x = if g[0] + 2 * g[2] <= st.tui_cols then (g[0] + g[2]) else (math.max_i64 0 (g[0] - g[2]))
+    x = if g[0] + 2 * g[2] <= st.tui_cols then (g[0] + g[2] - 1) else (if g[0] >= g[2] then (g[0] - g[2]) else (st.tui_cols - g[2]))
     st.edit.menus.push (Menu { page: menu.page, x: menu.x, y: menu.y, cursor: index, target: menu.target })
-    open_page st act[4:] x (g[1] + index - g[4]) menu.target
+    open_page st act[4:] x (g[1] + 1 + index - g[4]) menu.target
     return ""
   st.edit.menus = []
   act
@@ -115,6 +145,13 @@ def click inout st:AppState x:i64 y:i64 right:bool -> String
     _ = st.edit.menus.pop
   ""
 
+def bounds st:AppState -> String
+  mut key = ""
+  for menu in st.edit.menus
+    g = geometry st menu (entries st menu.page).length
+    key += "${g[0]},${g[1]},${g[2]},${g[3]}|"
+  key
+
 def overlay st:AppState -> String
   e = ansi.esc
   title = "${e}[0;1;38;2;255;237;171;48;2;39;68;128m"
@@ -135,29 +172,76 @@ def overlay st:AppState -> String
     shadow_w = math.min_i64 w (st.tui_cols - x - 1)
     mut sy = y + 1
     while sy <= st.tui_rows and sy <= y + g[3]
-      out += "${e}[${sy};${x + 2}H${e}[0;48;2;10;14;23m" + (string.repeat " " shadow_w)
+      ## Do not paint over the panel just to erase it on the next write.
+      from_x = if sy == y + g[3] then (x + 2) else (x + w)
+      span = x + 2 + shadow_w - from_x
+      if span > 0
+        out += "${e}[${sy};${from_x}H${e}[0;38;2;10;14;23;48;2;10;14;23m" + (string.repeat " " span)
       sy += 1
     stripe = string.repeat "─" (w - 2)
-    edge = string.repeat " " (w - 4 - menu.page.length)
-    out += "${e}[${y};${x}H${title}╭─ ${menu.page}$edge╮"
+    caption = if menu.page == "Draft" then "Saved Playlist Row" else menu.page
+    out += "${e}[${y};${x}H${title}╭─ " + (fit caption (w - 4)) + "╮"
     mut r: i64 = 0
     while r < g[3] - 2
       idx = g[4] + r
       line = items[idx]
-      style = if idx == menu.cursor then highlight else body
+      action = item_action line
+      disabled = (action == "save" and menu.page == "Edit" and not st.edit.dirty) or (action == "undo" and st.edit.undo.is_empty) or (action == "redo" and st.edit.redo.is_empty)
+      style = if disabled then "${e}[0;38;2;151;160;168;48;2;29;32;34m" else (if idx == menu.cursor then highlight else body)
       out += "${e}[${y + r + 1};${x}H$style"
       if line == "-"
-        out += "│$stripe│"
+        out += "${e}[0;38;2;103;120;151;48;2;212;221;236m│$stripe│"
       else
         parts = line.split "|"
         label = parts[0]
-        suffix = if (item_action line).starts_with "sub:" then "›" else " "
-        out += "│ " + fit label (w - 4) + "$suffix│"
+        act = item_action line
+        mut shortcut = ""
+        if act == "sub:Edit Tags"
+          shortcut = "e"
+        elif act == "clear" and menu.page == "Edit"
+          shortcut = "D"
+        elif act.starts_with "sub:" and act != "sub:About Kog"
+          shortcut = "›"
+        elif act == "save"
+          shortcut = "Ctrl+S"
+        elif act == "undo"
+          shortcut = "Ctrl+Z"
+        elif act == "redo"
+          shortcut = "Ctrl+Y"
+        elif act == "all"
+          shortcut = "Ctrl+A"
+        elif act == "remove"
+          shortcut = "Del"
+        elif act == "ask:Add Files or Folder"
+          shortcut = "Ctrl+O"
+        elif act == "ask:Add URL"
+          shortcut = "U"
+        elif act == "ask:Music Folder"
+          shortcut = "o"
+        elif act == "quit"
+          shortcut = "q"
+        elif act == "addqueue"
+          shortcut = "A"
+        elif act == "addpicked"
+          shortcut = "C"
+        elif act == "up"
+          shortcut = if menu.page == "Edit" then "Ctrl+↑" else "K"
+        elif act == "down"
+          shortcut = if menu.page == "Edit" then "Ctrl+↓" else "J"
+        elif act == "reload" and menu.page == "Draft"
+          shortcut = "R"
+        elif act == "toqueue"
+          shortcut = "a"
+        elif act == "play"
+          shortcut = "p"
+        elif act == "playnext"
+          shortcut = "n"
+        out += "│ " + (fit label (w - 3 - (unicode_width.width shortcut))) + "$shortcut│"
       r += 1
     out += "${e}[${y + g[3] - 1};${x}H${body}╰$stripe╯"
   out
 
-def fit s:String width:i64 -> String
+def fit s:String width:i64 mark:bool=true -> String
   mut text = ""
   mut used: i64 = 0
   mut i: i64 = 0
@@ -170,6 +254,8 @@ def fit s:String width:i64 -> String
       text += string.substr s i (i + d[1])
       used += cw
     i += d[1]
+  if mark and i < s.length and width > 0
+    return (fit s (width - 1) false) + "…"
   text + (string.repeat " " (width - used))
 
 def hover inout st:AppState x:i64 y:i64 -> bool

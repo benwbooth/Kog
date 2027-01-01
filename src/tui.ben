@@ -1,12 +1,19 @@
 ## Pure-BenLang Kog Interactive Terminal UI (--tui / kog-tui)
 ## Terminal layout shares AppState and dispatched actions with desktop and web.
 import fs
+import ansi
+import sqlite
 import tui_edit
+import tag_writer
+import json
+import tui_dialog
 import tui_menu
 import tui_cover
+import tui_columns
 import tui_session
 import tui_search
 import tui_view
+import tui_tooltip
 from tui_view import Hit
 import unicode_width
 import crossterm
@@ -67,7 +74,13 @@ def _write_stdout txt:String -> ()
     libc = ffi.dlopen ""
     fn_write = ffi.dlsym libc "write"
     if fn_write != 0
-      _ = ffi.call3 fn_write 1 (ffi.cstr txt) txt.length
+      p = ffi.cstr txt
+      mut offset: i64 = 0
+      while offset < txt.length
+        n = ffi.call3 fn_write 1 (p + offset) (txt.length - offset)
+        if n <= 0
+          break
+        offset += n
 
 def render_tui_frame st:AppState -> String
   mut hits: Array[Hit] = []
@@ -245,7 +258,7 @@ def wheel inout st:AppState x:i64 y:i64 delta:i64 -> ()
   elif x < (tui_view.side_width st) and y > split
     st.tui_list_top = tui_view.clamp_top (st.tui_list_top + delta) (st.playlists.length - 1) (rows - split - 5)
   elif (x < (tui_view.side_width st) or st.tui_folder_mode) and not st.show_menu
-    page = if st.tui_folder_mode then (rows - 6) else (split - 4)
+    page = if st.tui_folder_mode then (rows - 6) else (split - 5)
     st.sidebar_scroll_y = tui_view.clamp_top (st.sidebar_scroll_y + delta) st.dir_entries.length page
   else
     mut page = rows - 6
@@ -355,7 +368,26 @@ def prompt_done inout st:AppState store:LibraryStore -> ()
   st.edit.value = ""
   if value.is_empty
     return ()
-  if prompt == "Music Folder"
+  if prompt.starts_with "Set "
+    field = prompt[4:].to_ascii_lower
+    payload = json.from_entries [("fields", json.from_entries [(field,json.from_str value)])]
+    indices = tui_edit.picked st
+    mut rows = ""
+    mut i: i64 = 0
+    for index in indices
+      if index < 0 or index >= st.tracks.length
+        st.edit.notice = "No tracks selected"
+        return ()
+      rows += "$i,"
+      i += 1
+    (report, updated, _) = tag_writer.save_tags_json store st.tracks indices rows (json.stringify payload)
+    if updated > 0
+      st.edit.notice = "Updated $updated tracks"
+      st.edit.table_version += 1
+      st.tui_filter = true
+    else
+      st.edit.notice = (json.parse report).s "error"
+  elif prompt == "Music Folder"
     if fs_is_dir value
       st.current_dir = value
       st.sidebar_scroll_y = 0
@@ -390,6 +422,22 @@ def prompt_done inout st:AppState store:LibraryStore -> ()
   else
     tui_edit.save st store value (prompt == "Save Selection As")
 
+def confirm inout st:AppState store:LibraryStore index:i64 -> bool
+  target = st.edit.confirm
+  st.edit.confirm = ""
+  if target == "exit"
+    return index == 0
+  if index == 0
+    tui_edit.save st store "" false
+    if st.edit.dirty
+      return false
+  elif index == 1
+    st.edit.dirty = false
+  else
+    return false
+  tui_edit.close_tab st store target
+  false
+
 def command inout st:AppState store:LibraryStore tree:UiTree act:String -> bool
   if act.is_empty or act == "close"
     return false
@@ -404,6 +452,14 @@ def command inout st:AppState store:LibraryStore tree:UiTree act:String -> bool
   if act.starts_with "ask:"
     st.edit.prompt = act[4:]
     st.edit.value = ""
+  elif act.starts_with "midi:"
+    value = library._sql_escape act[5:]
+    err = sqlite.exec store.db "INSERT INTO app_state(namespace,key,value) VALUES('preferences','midi-engine','$value') ON CONFLICT(namespace,key) DO UPDATE SET value=excluded.value,revision=revision+1"
+    if err.is_empty
+      st.edit.midi = value
+      st.edit.notice = "MIDI backend: ${tui_menu.engine_name value}"
+    else
+      st.edit.notice = err
   elif act == "menu:toggle"
     tui_menu.open_page st "Kog" 7 1 ""
   elif act == "help" or act == "info" or act == "tabs"
@@ -413,6 +469,8 @@ def command inout st:AppState store:LibraryStore tree:UiTree act:String -> bool
     st.edit.visualizer = true
   elif act == "cover"
     st.edit.enlarged = true
+  elif act == "scroll:left" or act == "scroll:right"
+    st.edit.xscroll = math.max_i64 0 (math.min_i64 3 (st.edit.xscroll + (if act == "scroll:left" then -1 else 1)))
   elif act == "mute"
     st.ps.muted = not st.ps.muted
     player.apply_live_volume st.ps
@@ -497,6 +555,18 @@ def command inout st:AppState store:LibraryStore tree:UiTree act:String -> bool
     tui_edit.switch st store "queue"
     gap = if act == "playnext" then (math.min_i64 st.tracks.length (st.edit.playing_index + 1)) else st.tracks.length
     tui_edit.splice st gap false false added
+  elif act == "addpicked"
+    if st.active_playlist_key != "queue"
+      mut selected: Array[Track] = []
+      for tab in st.edit.tabs
+        if tab.key == "queue"
+          for i in tab.state.picked
+            if i >= 0 and i < tab.state.tracks.length
+              selected.push tab.state.tracks[i]
+      if not selected.is_empty
+        tui_edit.splice st st.tracks.length false false selected
+      else
+        st.edit.notice = "No queue rows selected"
   elif act == "addqueue"
     for tab in st.edit.tabs
       if tab.key == "queue" and st.active_playlist_key != "queue"
@@ -520,17 +590,12 @@ def command inout st:AppState store:LibraryStore tree:UiTree act:String -> bool
         break
       i += 1
   elif act == "resetcols" or act == "fit"
-    st.edit.column_widths = [4,7,0,0,0,8]
+    st.edit.column_widths = [0,0,0,0,0,0,0]
+    st.edit.xscroll = 0
+    st.edit.table_version += 1
     if act == "resetcols"
       st.edit.hidden = []
-      st.edit.column_order = [0,1,2,3,4,5]
-    else
-      mut sizes: Array[i64] = [4,7,5,5,6,7]
-      for t in (app_state._filtered_tracks st)
-        sizes.set 2 (math.max_i64 sizes[2] (math.min_i64 48 (3 + (unicode_width.width t.title))))
-        sizes.set 3 (math.max_i64 sizes[3] (math.min_i64 32 (unicode_width.width t.album)))
-        sizes.set 4 (math.max_i64 sizes[4] (math.min_i64 32 (unicode_width.width t.artist)))
-      st.edit.column_widths = sizes
+      st.edit.column_order = [0,1,2,3,4,6,5]
   elif act == "colleft" or act == "colright"
     mut i: i64 = 0
     for c in st.edit.column_order
@@ -548,6 +613,9 @@ def command inout st:AppState store:LibraryStore tree:UiTree act:String -> bool
       hidden.push id
     st.edit.hidden = hidden
   elif act.starts_with "sort:"
+    if st.active_playlist_key != "queue" and not st.edit.dirty
+      st.sort_field = ""
+      st.sort_asc = true
     tui_edit.remember st
     activate st store tree act
     tui_edit.refresh st 0
@@ -570,6 +638,8 @@ def slider inout st:AppState hit:Hit x:i64 y:i64 -> ()
     idx = hit.action[5:].to_i64 ?? -1
     player.set_eq_band st.ps idx ((pos * 24 + span / 2) / span - 12)
     player.apply_live_eq st.ps
+  elif hit.action == "scroll:x"
+    st.edit.xscroll = (pos * 3 + span / 2) / span
   elif hit.action == "scroll"
     page = tui_view.table_page st
     limit = math.max_i64 0 ((app_state._filtered_tracks st).length - page)
@@ -620,19 +690,46 @@ def run_tui -> i64
   tree = ui.ui_tree_new ui.breeze_theme
   mut redraw = true
   mut last_frame = ""
+  mut base_frame = ""
+  mut tip_x: i64 = 0
+  mut tip_y: i64 = 0
+  mut tip_due: i64 = 0
+  mut tip_text = ""
+  mut tip_shown = false
+  mut marquee_title = ""
+  mut next_marquee: i64 = 0
   mut next_wave: i64 = 0
   mut last_second: i64 = -1
+  mut columns = tui_columns.start
   mut art = tui_cover.start
   mut file_worker = tui_search.start true
   mut track_worker = tui_search.start false
   while running
     tick = os_monotonic_ms
+    if not tip_shown and tip_due > 0 and tick >= tip_due
+      tip_due = 0
+      if not tip_text.is_empty and (tui_tooltip.lookup st hits tip_x tip_y) == tip_text
+        tip_shown = true
+        e = ansi.esc
+        _write_stdout ("${e}[?2026h" + (tui_tooltip.overlay tip_text tip_x tip_y st.tui_cols st.tui_rows) + "${e}[?2026l${e}[0m")
+        last_frame = ""
+    if st.has_current and st.current_track.title != marquee_title
+      marquee_title = st.current_track.title
+      st.edit.marquee = 0
+      next_marquee = tick + 200
+    if st.has_current and tick >= next_marquee and st.edit.menus.is_empty and not tip_shown and st.edit.confirm.is_empty and dragging.is_empty
+      next_marquee = tick + 200
+      if (unicode_width.width marquee_title) > st.tui_cols / 2 - 30
+        st.edit.marquee += 1
+        redraw = true
     if checkpoint > 0 and tick >= checkpoint and dragging.is_empty and st.focus_input.is_empty and st.edit.prompt.is_empty
       if tui_session.enqueue writer st
         checkpoint = 0
     if not dragging.is_empty and st.edit.tab_edge != 0 and tick >= edge_tick
       st.edit.tab_start = math.max_i64 0 (math.min_i64 (st.edit.tabs.length - 1) (st.edit.tab_start + st.edit.tab_edge))
       edge_tick = tick + 110
+      redraw = true
+    if tui_columns.poll columns st
       redraw = true
     if tui_cover.poll art st
       redraw = true
@@ -643,6 +740,7 @@ def run_tui -> i64
     if st.ps.playing
       if player.poll_playback_progress st.ps
         tui_edit.step st 1 true
+        checkpoint = tick + 100
     mk_pre = _tui_mpris_key st
     if mk_pre != last_mpris_key
       redraw = true
@@ -736,15 +834,18 @@ def run_tui -> i64
       break
     sz = _term_size
     live_inspector = st.ps.playing and st.active_tab == "inspector"
-    if st.ps.playing and tick >= next_wave and (st.edit.visualizer or st.active_tab == "queue")
+    if st.edit.menus.is_empty and st.ps.playing and tick >= next_wave and (st.edit.visualizer or st.active_tab == "queue")
       next_wave = tick + (if st.edit.visualizer then 75 else 180)
       redraw = true
-    if redraw or live_inspector or last_second != st.ps.position_sec or st.tui_cols != sz[0] or st.tui_rows != sz[1]
+    if redraw or live_inspector or (last_second != st.ps.position_sec and st.edit.menus.is_empty) or st.tui_cols != sz[0] or st.tui_rows != sz[1]
       last_second = st.ps.position_sec
       resized = st.tui_cols != sz[0] or st.tui_rows != sz[1]
       st.tui_cols = sz[0]
       st.tui_rows = sz[1]
       if resized
+        tip_shown = false
+        tip_text = ""
+        tip_due = 0
         if st.focus_input == "input:file_search" and (tui_view.side_width st) == 0
           st.tui_folder_mode = true
         dragging = ""
@@ -753,9 +854,15 @@ def run_tui -> i64
         if not st.show_menu and (st.tui_folder_mode or st.active_tab == "queue")
           move_cursor st 0
       hits = []
-      frame = tui_view.render st hits
+      base_frame = tui_view.render_base st hits
+      mut frame = base_frame
+      if st.tui_cols >= 28 and st.tui_rows >= 10
+        frame += (tui_menu.overlay st) + (tui_dialog.overlay st) + "${ansi.esc}[0m"
+      if tip_shown
+        frame += tui_tooltip.overlay tip_text tip_x tip_y st.tui_cols st.tui_rows
       if frame != last_frame
-        _write_stdout frame
+        e = ansi.esc
+        _write_stdout ("${e}[?2026h" + frame + "${e}[?2026l${e}[0m")
         last_frame = frame
       redraw = false
     ev_res = crossterm.event_read_timeout_res 50
@@ -772,6 +879,7 @@ def run_tui -> i64
           mut right = false
           mut up = false
           mut drag = false
+          mut motion = false
           mut delta: i64 = 0
           match mouse.kind
             MouseEventKind.Down(btn) ->
@@ -788,21 +896,57 @@ def run_tui -> i64
                 MouseButton.Left -> up = true
                 _ -> ()
             MouseEventKind.Moved ->
-              if not st.edit.menus.is_empty and (tui_menu.hover st x y)
-                redraw = true
+              motion = true
+              if dragging == "volume"
+                drag = true
+              if not st.edit.menus.is_empty and st.tui_cols >= 28 and st.tui_rows >= 10
+                old_bounds = tui_menu.bounds st
+                if tui_menu.hover st x y
+                  ## Pointer motion never invalidates the table. Only restore
+                  ## the base when a previous popup rectangle was uncovered.
+                  if not tip_shown and (tui_menu.bounds st).starts_with old_bounds
+                    e = ansi.esc
+                    overlay = tui_menu.overlay st
+                    _write_stdout ("${e}[?2026h" + overlay + "${e}[?2026l${e}[0m")
+                    last_frame = base_frame + overlay + "${e}[0m"
+                  else
+                    redraw = true
             MouseEventKind.ScrollUp -> delta = -3
             MouseEventKind.ScrollDown -> delta = 3
+            MouseEventKind.ScrollLeft ->
+              if st.edit.confirm.is_empty and st.edit.menus.is_empty
+                _ = command st store tree "scroll:left"
+                redraw = true
+            MouseEventKind.ScrollRight ->
+              if st.edit.confirm.is_empty and st.edit.menus.is_empty
+                _ = command st store tree "scroll:right"
+                redraw = true
             _ -> ()
+          mut candidate = ""
+          if motion and dragging.is_empty and st.tui_cols >= 28 and st.tui_rows >= 10
+            candidate = tui_tooltip.lookup st hits x y
+          if candidate != tip_text or y != tip_y
+            if tip_shown
+              redraw = true
+            tip_shown = false
+            tip_text = candidate
+            tip_x = x
+            tip_y = y
+            tip_due = if candidate.is_empty then 0 else (os_monotonic_ms + 275)
           if st.tui_cols >= 28 and st.tui_rows >= 10 and (down or right or up or drag or delta != 0)
             redraw = true
             mut act = ""
             mut hit = Hit { x: 0, y: 0, w: 1, action: "" }
             for h in hits
-              if h.y == y and x >= h.x and x < h.x + h.w
+              if not h.action.is_empty and h.y == y and x >= h.x and x < h.x + h.w
                 hit = h
                 act = h.action
                 break
-            if st.edit.visualizer
+            if not st.edit.confirm.is_empty
+              index = tui_dialog.hit st x y
+              if down and index >= 0
+                running = not (confirm st store index)
+            elif st.edit.visualizer
               if down or right
                 st.edit.visualizer = false
             elif st.edit.enlarged
@@ -883,7 +1027,7 @@ def run_tui -> i64
                 st.edit.tab_marker = ""
               elif act == "sec:playlists"
                 dragging = act
-              elif act == "divider" or act == "volume" or act == "seek" or act == "scroll" or act.starts_with "band:"
+              elif act == "divider" or act == "volume" or act == "seek" or act == "scroll" or act == "scroll:x" or act.starts_with "band:"
                 dragging = act
                 slider st hit x y
               else
@@ -901,7 +1045,7 @@ def run_tui -> i64
                   st.playlists_expanded = true
                   st.edit.list_rows = math.max_i64 1 (math.min_i64 (st.tui_rows - 10) (st.tui_rows - y - 5))
                   st.tui_list_top = tui_view.clamp_top st.tui_list_top (st.playlists.length - 1) st.edit.list_rows
-                  st.sidebar_scroll_y = tui_view.clamp_top st.sidebar_scroll_y st.dir_entries.length ((tui_view.list_header st) - 4)
+                  st.sidebar_scroll_y = tui_view.clamp_top st.sidebar_scroll_y st.dir_entries.length ((tui_view.list_header st) - 5)
                 elif up and not st.edit.dragged and act == dragging
                   activate st store tree act
               elif dragging.starts_with "edge:" and drag
@@ -915,7 +1059,7 @@ def run_tui -> i64
                       break
                     dest += 1
                 elif not st.edit.dragged and act == dragging
-                  fields = ["","","Title","Album","Artist","Duration"]
+                  fields = ["","","Title","Album","Artist","Duration",""]
                   field = fields[st.edit.col]
                   if not field.is_empty
                     _ = command st store tree "sort:set:$field"
@@ -966,7 +1110,7 @@ def run_tui -> i64
                     st.edit.pane = "tracks"
                 else
                   st.edit.drop = -1
-              elif drag and not dragging.is_empty
+              elif (drag or (up and dragging == "volume")) and not dragging.is_empty
                 for h in hits
                   if h.action == dragging
                     slider st h x y
@@ -978,13 +1122,43 @@ def run_tui -> i64
                 st.edit.tab_marker = ""
                 st.edit.tab_edge = 0
         Event.Key(ev) ->
+          tip_shown = false
+          tip_text = ""
+          tip_due = 0
           redraw = true
           last_target = ""
           st.edit.notice = ""
           st.edit.tab_marker = ""
           st.edit.tab_edge = 0
           mut act = ""
-          if st.edit.visualizer
+          if not st.edit.confirm.is_empty
+            n = (tui_dialog.labels st).length
+            mut index: i64 = -1
+            match ev.code
+              KeyCode.Tab -> st.edit.choice = (st.edit.choice + 1) % n
+              KeyCode.BackTab -> st.edit.choice = (st.edit.choice + n - 1) % n
+              KeyCode.Left -> st.edit.choice = (st.edit.choice + n - 1) % n
+              KeyCode.Right -> st.edit.choice = (st.edit.choice + 1) % n
+              KeyCode.Up -> st.edit.choice = (st.edit.choice + n - 1) % n
+              KeyCode.Down -> st.edit.choice = (st.edit.choice + 1) % n
+              KeyCode.Enter -> index = st.edit.choice
+              KeyCode.Esc -> index = n - 1
+              KeyCode.Char(c) ->
+                if st.edit.confirm == "exit"
+                  if c == "y"
+                    index = 0
+                  elif c == "n"
+                    index = 1
+                elif c == "s"
+                  index = 0
+                elif c == "d"
+                  index = 1
+                elif c == "c"
+                  index = 2
+              _ -> ()
+            if index >= 0
+              running = not (confirm st store index)
+          elif st.edit.visualizer
             st.edit.visualizer = false
           elif st.edit.enlarged
             st.edit.enlarged = false
@@ -1002,6 +1176,7 @@ def run_tui -> i64
           elif not st.edit.menus.is_empty
             menu = st.edit.menus[st.edit.menus.length - 1]
             match ev.code
+              KeyCode.Home -> tui_menu.move st (0 - menu.cursor)
               KeyCode.Up -> tui_menu.move st -1
               KeyCode.Down -> tui_menu.move st 1
               KeyCode.Esc -> _ = st.edit.menus.pop
@@ -1009,7 +1184,13 @@ def run_tui -> i64
               KeyCode.Enter -> act = tui_menu.choose st menu.cursor
               KeyCode.Right -> act = tui_menu.choose st menu.cursor
               KeyCode.Char(c) ->
-                if c == "q"
+                if c == "m" and menu.page == "MIDI Backend"
+                  act = tui_menu.choose st 3
+                elif c == "p" and menu.page == "Kog"
+                  act = tui_menu.choose st 10
+                elif c == "m"
+                  st.edit.menus = []
+                elif c == "q"
                   act = "quit"
                 elif c == "j"
                   tui_menu.move st 1
@@ -1041,7 +1222,9 @@ def run_tui -> i64
             match ev.code
               KeyCode.Char(c) ->
                 if (ev.modifiers.bits & 2) != 0
-                  if c == "z"
+                  if c == "w"
+                    act = "close:${st.active_playlist_key}"
+                  elif c == "z"
                     act = "undo"
                   elif c == "y"
                     act = "redo"
@@ -1109,11 +1292,22 @@ def run_tui -> i64
                 elif c == "r"
                   act = "redo"
                 elif c == "a"
-                  act = if files then "fileadd" else (if lists then "listadd" else "toqueue")
+                  act = if st.edit.column_keys then "fit" else (if files then "fileadd" else (if lists then "listadd" else "toqueue"))
                 elif c == " "
                   act = "player:toggle"
                 elif c == "s"
                   act = if st.active_playlist_key == "queue" then "player:stop" else "save"
+                elif c == "d"
+                  act = "remove"
+                elif c == "H"
+                  st.edit.column_keys = not st.edit.column_keys
+                  st.edit.notice = if st.edit.column_keys then "Columns · a Auto fit · H Done" else ""
+                elif c == "A"
+                  act = "addqueue"
+                elif c == "C"
+                  act = "addpicked"
+                elif c == "V"
+                  act = "waveform"
                 elif c == "W"
                   act = "close:${st.active_playlist_key}"
                 elif c == "n"
@@ -1143,7 +1337,7 @@ def run_tui -> i64
               KeyCode.PageUp -> delta = 7 - st.tui_rows
               KeyCode.Left -> act = "tui:pl:prev"
               KeyCode.Right -> act = "tui:pl:next"
-              KeyCode.Tab -> cycle = 1
+              KeyCode.Tab -> cycle = if st.edit.pane == "tracks" and st.tui_sel_pl > 0 then -1 else 1
               KeyCode.BackTab -> cycle = -1
               KeyCode.Delete ->
                 if not files and not lists and st.active_tab == "queue"
@@ -1164,7 +1358,8 @@ def run_tui -> i64
                 elif st.tui_folder_mode
                   act = "tui:folders:toggle"
                 else
-                  act = "quit"
+                  st.edit.confirm = "exit"
+                  st.edit.choice = 1
               _ -> ()
             if cycle != 0
               panes = ["tracks","files","lists"]
@@ -1177,7 +1372,7 @@ def run_tui -> i64
               split = tui_view.list_header st
               if files
                 st.tui_sel_dir = math.max_i64 0 (math.min_i64 (st.dir_entries.length - 1) (st.tui_sel_dir + delta))
-                st.sidebar_scroll_y = reveal st.sidebar_scroll_y st.tui_sel_dir (if st.tui_folder_mode then (st.tui_rows - 6) else (split - 4))
+                st.sidebar_scroll_y = reveal st.sidebar_scroll_y st.tui_sel_dir (if st.tui_folder_mode then (st.tui_rows - 6) else (split - 5))
               elif lists
                 if st.tui_sel_pl == 1 and delta == 1 and st.playlists.length > 3 and st.playlists[2].key == "history" and st.playlists[2].count == 0
                   delta = 2
@@ -1201,6 +1396,7 @@ def run_tui -> i64
         mpris.publish mpris_svc last_mpris_snap
   saved = tui_session.finish writer st
   _ = art.requests.try_send (tui_cover.Request { key: "", track: st.current_track, size: 0 })
+  _ = columns.requests.try_send (tui_columns.Job { version: -1, tracks: [] })
   tui_search.stop file_worker
   tui_search.stop track_worker
   mpris.stop mpris_svc

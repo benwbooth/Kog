@@ -1,0 +1,150 @@
+## Fit once per playlist revision, never per keypress or per painted row.
+import library
+import app_state
+import unicode_width
+import math
+import fs
+import string
+from app_state import AppState
+from library import Track
+
+struct Job
+  version: i64
+  tracks: Array[Track]
+
+struct ResultSet
+  version: i64
+  tracks: Array[Track]
+  widths: Array[i64]
+  seconds: i64
+  changed: bool
+
+struct Worker
+  requests: Channel[Job]
+  replies: Channel[ResultSet]
+  sent: i64
+
+def size_text n:i64 -> String
+  if n <= 0
+    return ""
+  mut scale: i64 = 1
+  for unit in ["B","KiB","MiB","GiB","TiB"]
+    if n < scale * 1024
+      if scale == 1
+        return "$n B"
+      tenths = (n * 10 + scale / 2) / scale
+      return "${tenths / 10}.${tenths % 10} $unit"
+    scale *= 1024
+  ""
+
+## Match the filename fallback for numbered sequencer defaults.
+def descriptive title:String -> bool
+  name = title.trim.to_ascii_lower
+  if name.is_empty or name == "untitled" or name == "no name" or name == "unnamed"
+    return false
+  parts = ((name.replace "-" " ").replace "#" " ").split " "
+  if parts.length >= 2 and parts.length <= 3
+    for label in ["song","track","sequence","seq","pattern","part","tune","midi","untitled"]
+      if parts[0] == label and (parts[1].to_i64 ?? -1) >= 0
+        return false
+  true
+
+def measure job:Job -> ResultSet
+  mut widths = [2,7,5,5,6,6,4]
+  mut tracks: Array[Track] = []
+  mut seconds: i64 = 0
+  mut changed = false
+  for item in job.tracks
+    mut tr = item
+    if tr.byte_size == 0 and tr.path.starts_with "/" and not (tr.path.contains " :: ")
+      tr.byte_size = fs.file_size (library.strip_fragment tr.path)
+      if tr.byte_size > 0
+        changed = true
+        if tr.codec == "WAV" and tr.artist == tr.album
+          tags = library._probe_track_meta tr.path tr.codec tr.title tr.artist tr.album
+          if descriptive tags[0]
+            tr.title = tags[0]
+          tr.artist = tags[1]
+          tr.album = tags[2]
+          tr.duration = tags[3].to_i64 ?? tr.duration
+    tracks.push tr
+    seconds += tr.duration
+    widths.set 2 (math.max_i64 widths[2] (3 + (unicode_width.width tr.title)))
+    widths.set 3 (math.max_i64 widths[3] (unicode_width.width tr.album))
+    widths.set 4 (math.max_i64 widths[4] (unicode_width.width tr.artist))
+    widths.set 6 (math.max_i64 widths[6] (size_text tr.byte_size).length)
+  if not tracks.is_empty
+    widths.set 0 (math.max_i64 3 (2 + tracks.length.to_str.length))
+  ResultSet { version: job.version, tracks, widths, seconds, changed }
+
+def start -> Worker
+  requests = make_chan[Job] 1
+  replies = make_chan[ResultSet] 4
+  _ = spawn fn () -> ()
+    while true
+      pending = requests.recv
+      if pending.is_none
+        break
+      job = pending.unwrap
+      if job.version < 0
+        break
+      _ = replies.try_send (measure job)
+  Worker { requests, replies, sent: -1 }
+
+def poll inout worker:Worker inout st:AppState -> bool
+  version = st.edit.table_version
+  if worker.sent != version
+    if worker.requests.try_send (Job { version, tracks: st.tracks })
+      worker.sent = version
+  while true
+    next = worker.replies.try_recv
+    if next.is_none
+      break
+    data = next.unwrap
+    if data.version == version
+      st.edit.fitted = data.widths
+      st.edit.seconds = data.seconds
+      if data.changed
+        st.tracks = data.tracks
+        st.tui_filter = true
+      return true
+  false
+
+def icon path:String -> String
+  if path.contains " :: "
+    return "▣"
+  if path.starts_with "http"
+    return "☁"
+  p = (library.strip_fragment path).to_ascii_lower
+  if p.ends_with ".mid" or p.ends_with ".midi" or p.ends_with ".kar"
+    return "♪"
+  if p.ends_with ".flac" or p.ends_with ".wav" or p.ends_with ".aiff"
+    return "◈"
+  if p.ends_with ".vgm" or p.ends_with ".vgz" or p.ends_with ".spc" or p.ends_with ".nsf" or p.ends_with ".gbs"
+    return "♬"
+  if p.ends_with ".mod" or p.ends_with ".xm" or p.ends_with ".it" or p.ends_with ".s3m"
+    return "▦"
+  "♫"
+
+def widths st:AppState w:i64 -> Array[i64]
+  mut widths = st.edit.fitted
+  mut used: i64 = 0
+  for col in st.edit.column_order
+    mut size = if st.edit.column_widths[col] > 0 then st.edit.column_widths[col] else widths[col]
+    if (col == 1 or col == 5) and not st.has_current and st.edit.column_widths[col] == 0
+      size = 0
+    if (col == 1 and w < 46) or (col == 3 and w < 57) or (col == 4 and w < 40)
+      size = 0
+    for hidden in st.edit.hidden
+      if col == hidden
+        size = 0
+    if size > 0
+      used += size + 1
+    widths.set col size
+  for col in [2,3,4]
+    if used > w and widths[col] > 0 and st.edit.column_widths[col] == 0
+      keep = if col == 2 then (math.max_i64 8 (w / 3)) else 6
+      shrink = math.max_i64 0 (math.min_i64 (used - w) (widths[col] - keep))
+      widths.set col (widths[col] - shrink)
+      used -= shrink
+  widths

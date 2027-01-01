@@ -1,6 +1,7 @@
 ## Resolve and sample album art on a worker. Only the final terminal cells
 ## cross the channel, never borrowed decoder pointers.
 import ansi
+import fs
 import cover_art
 import ffi
 import math
@@ -45,7 +46,25 @@ def pixel image:DecodedCover x:i64 y:i64 size:i64 -> String
 
 def cells request:Request -> Array[String]
   tr = request.track
-  url = cover_art.resolve_cover_offthread tr.path tr.artist tr.album cover_art.primary_covers_dir false
+  dir = cover_art.primary_covers_dir
+  parts = library.split_locator_parts tr.path
+  mut album = tr.album
+  mut url = ""
+  if not parts[1].is_empty
+    ## Older sessions stored the inner archive name as the album and
+    ## cached the JPEG by tags, without the game-v2 discriminator.
+    inner = fs.basename (fs.parent_dir parts[1])
+    for name in [album, inner]
+      if not name.is_empty and url.is_empty
+        for artist in [tr.artist, ""]
+          cached = cover_art._cache_lookup dir (cover_art.cache_key artist name)
+          if not cached.is_empty and not (cover_art.check_rejected_file_offthread dir cached)
+            url = cover_art.path_to_file_url cached
+            break
+    if album.is_empty
+      album = inner
+  if url.is_empty
+    url = cover_art.resolve_cover_offthread tr.path tr.artist album dir false
   mut rows: Array[String] = []
   if url.is_empty
     return rows
@@ -86,7 +105,7 @@ def start -> Loader
 
 def poll inout loader:Loader inout st:AppState -> bool
   size = if st.edit.enlarged then (math.min_i64 64 (math.min_i64 (st.tui_cols - 4) ((st.tui_rows - 4) * 2))) else 8
-  key = if st.has_current then "${st.current_track.path}:${size}" else ""
+  key = if st.has_current then "${st.current_track.path}:${st.current_track.artist}:${st.current_track.album}:${size}" else ""
   mut changed = false
   if key != loader.pending
     st.edit.cover = []

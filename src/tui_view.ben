@@ -3,6 +3,8 @@ import ansi
 import json
 import native_audio
 import tui_edit
+import tui_dialog
+import tui_columns
 import tui_menu
 import tui_cover
 import math
@@ -27,7 +29,7 @@ def cell s:String w:i64 -> String
     cp = d[0]
     n = d[1]
     if cp >= 32 and (cp < 127 or cp >= 160)
-      cw = unicode_width.cp_width cp
+      cw = if cp == 128448 then 1 else (unicode_width.cp_width cp)
       if used + cw > w or (used + cw == w and i + n < s.length)
         out += "…"
         used += 1
@@ -41,8 +43,26 @@ def cell s:String w:i64 -> String
 def paint role:String -> String
   e = ansi.esc
   mut colors = "220;224;228;48;2;25;27;29"
+  if role == "icon"
+    return "${e}[0;1;38;2;103;179;233;48;2;29;32;34m"
+  if role == "inactive"
+    return "${e}[0;1;38;2;151;160;168;48;2;29;32;34m"
+  if role == "side_alt"
+    colors = "222;226;230;48;2;30;33;35"
+  elif role == "path"
+    return "${e}[0;1;38;2;222;226;230;48;2;30;33;35m"
+  elif role == "pane"
+    return "${e}[0;1;38;2;226;231;235;48;2;29;32;34m"
+  elif role == "tab"
+    colors = "225;230;235;48;2;29;32;34"
   if role == "input"
-    colors = "240;244;248;48;2;39;44;48"
+    colors = "220;224;228;48;2;25;27;29"
+  if role == "cursor_main"
+    return "${e}[0;1;38;2;220;224;228;48;2;25;27;29m"
+  if role == "cursor"
+    return "${e}[0;1;38;2;220;224;228;48;2;32;35;37m"
+  if role == "chosen"
+    return "${e}[0;1;38;2;245;248;251;48;2;49;84;106m"
   if role == "heading"
     return "${e}[0;1;38;2;225;230;235;48;2;29;32;34m"
   if role == "toolbar"
@@ -65,12 +85,18 @@ struct Hit
   y: i64
   w: i64
   action: String
+  tip: String = ""
 
 def region inout hits:Array[Hit] x:i64 y:i64 w:i64 action:String -> ()
   if w > 0 and not action.is_empty
     hits.push (Hit { x, y, w, action })
 
+def tip inout hits:Array[Hit] x:i64 y:i64 w:i64 text:String -> ()
+  if w > 0 and ((unicode_width.width text) > w or (text.ends_with "…") or (text.ends_with "..."))
+    hits.push (Hit { x, y, w, action: "", tip: text.trim })
+
 def button inout hits:Array[Hit] x:i64 y:i64 w:i64 action:String label:String role:String -> String
+  tip hits x y w label
   region hits x y w action
   (paint role) + (cell label w)
 
@@ -87,10 +113,12 @@ def side_width st:AppState -> i64
 def directory st:AppState i:i64 -> String
   d = st.dir_entries[i]
   if d.name == ".."
-    return " ↑ .."
-  icon = if d.is_dir then (if d.expanded then "▾" else "▸") else "♫"
+    return "  ↑  .."
+  icon = if d.is_dir then (if d.expanded then "▾" else "▸") else (tui_columns.icon d.path)
   indent = string.repeat " " (math.min_i64 12 (d.depth * 2))
-  " $indent$icon ${d.name}"
+  if d.is_dir
+    return "${indent}$icon 🗀 ${d.name}"
+  "${indent}  $icon  ${d.name}"
 
 def search_box inout hits:Array[Hit] st:AppState x:i64 y:i64 w:i64 files:bool -> String
   action = if files then "input:file_search" else "input:playlist_search"
@@ -109,11 +137,15 @@ def search_box inout hits:Array[Hit] st:AppState x:i64 y:i64 w:i64 files:bool ->
 
 def toolbar inout hits:Array[Hit] st:AppState -> String
   cols = st.tui_cols
-  mut line = button hits 0 0 10 "menu:toggle" " ⚙ Kog  ≡ " "toolbar"
+  region hits 0 0 10 "menu:toggle"
+  mut line = (paint "toolbar") + " " + (paint "icon") + "⚙ " + (paint "pane") + "Kog" + (paint "toolbar") + "  ≡ "
   left = math.max_i64 14 (side_width st)
   line += button hits 10 0 (left - 10) "view:sidebar" "  ▤ " "toolbar"
-  line += search_box hits st left 0 (cols - left - 7) st.tui_folder_mode
-  line += button hits (cols - 7) 0 3 "help" " ? " "toolbar"
+  box = math.min_i64 36 (cols - left - 8)
+  line += " " + (search_box hits st (left + 1) 0 box st.tui_folder_mode)
+  line += button hits (left + box + 1) 0 (cols - left - box - 8) (if st.playlist_search.is_empty then "input:playlist_search" else "input:clear_playlist") "" "toolbar"
+  region hits (cols - 7) 0 3 "help"
+  line += " " + (paint "pane") + "?" + (paint "toolbar") + " "
   line += button hits (cols - 4) 0 4 "quit" " × " "toolbar"
   line
 
@@ -127,22 +159,26 @@ def list_header st:AppState -> i64
 
 def sidebar inout hits:Array[Hit] st:AppState y:i64 w:i64 -> String
   split = list_header st
+  stripe = if y % 2 == 0 and y > 4 and y < split then "side_alt" else "side"
   if y == 1
     label = if st.files_expanded then " ▾ Files" else " ▸ Files"
-    return button hits 0 y w "sec:files" label "heading"
+    return button hits 0 y w "sec:files" label "pane"
   if y == 2
-    return (button hits 0 y 4 "ask:Music Folder" " ▣  " "accent") + (button hits 4 y 3 "dir:refresh" " ↻ " "accent") + (button hits 7 y (w - 7) "dir:home" st.current_dir "muted")
+    path = if st.current_dir.is_empty then "Choose a music folder" else st.current_dir
+    return (button hits 0 y 3 "ask:Music Folder" " 🗀 " "path") + (button hits 3 y 4 "dir:refresh" " ↻  " "path") + (button hits 7 y (w - 7) "dir:home" path "path")
   if y == 3
     return search_box hits st 0 y w true
+  if y == 4 and y < split
+    return (paint "side") + (cell "" w)
   if y < split
-    i = y - 4 + (clamp_top st.sidebar_scroll_y st.dir_entries.length (split - 4))
+    i = y - 5 + (clamp_top st.sidebar_scroll_y st.dir_entries.length (split - 5))
     if i < st.dir_entries.length
-      role = if i == st.tui_sel_dir and st.edit.pane == "files" then "selected" else "side"
+      role = if i == st.tui_sel_dir and st.edit.pane == "files" then "selected" else stripe
       return button hits 0 y w "dir:item:$i" (directory st i) role
   elif y == split
     label = if st.playlists_expanded then " ▾ Playlists" else " ▸ Playlists"
-    grip = string.repeat "─" (w - 16)
-    return (button hits 0 y (w - 3) "sec:playlists" "$label $grip" "heading") + (button hits (w - 3) y 3 "ask:New Playlist" " + " "accent")
+    grip = string.repeat " " (w - 16)
+    return (button hits 0 y (w - 3) "sec:playlists" "$label $grip" "pane") + (button hits (w - 3) y 3 "ask:New Playlist" " + " "pane")
   elif st.playlists_expanded
     i = y - split + (clamp_top st.tui_list_top (st.playlists.length - 1) (st.tui_rows - split - 5))
     if i < st.playlists.length
@@ -150,12 +186,13 @@ def sidebar inout hits:Array[Hit] st:AppState y:i64 w:i64 -> String
       role = if i == st.tui_sel_pl then "selected" else "side"
       mark = if pl.key == "favorites" then " ★  " else "    "
       count = " ${pl.count} "
+      tip hits 0 y (w - count.length) "$mark${pl.name}"
       label = (cell "$mark${pl.name}" (w - count.length)) + count
       return button hits 0 y w "pl:sel:${pl.key}" label role
-  (paint "side") + (cell "" w)
+  (paint stripe) + (cell "" w)
 
 def tabs inout hits:Array[Hit] st:AppState x:i64 w:i64 -> String
-  mut line = button hits x 1 8 "tab:home" "[ Home ]" (if st.active_tab == "home" then "selected" else "toolbar")
+  mut line = button hits x 1 8 "tab:home" "[ Home ]" (if st.active_tab == "home" then "selected" else "tab")
   mut used: i64 = 8
   if st.edit.tabs.is_empty
     return line + (button hits (x + used) 1 (w - used) "tab:queue" "[ Play Queue ]" "toolbar")
@@ -165,25 +202,25 @@ def tabs inout hits:Array[Hit] st:AppState x:i64 w:i64 -> String
     if index <= st.edit.tab_start
       continue
     active = tab.key == st.active_playlist_key and st.active_tab == "queue"
-    role = if active then "selected" else "toolbar"
+    role = if active then "chosen" else "tab"
     dirty = if tab.key == st.active_playlist_key then st.edit.dirty else tab.state.dirty
     star = if dirty then "*" else ""
     close = if tab.key == "queue" then 0 else 3
-    size = math.min_i64 (w - used) (4 + close + (unicode_width.width tab.name) + star.length)
+    size = math.min_i64 (w - used) (4 + close - (if close > 0 then 1 else 0) + (unicode_width.width tab.name) + star.length)
     if size >= 6
       mark = if tab.key == st.edit.tab_marker then "┃" else "["
-      label = if close == 0 then "$mark ${tab.name} ]" else "$mark $star${tab.name} "
+      label = if close == 0 then "$mark ${tab.name} ]" else "$mark ${tab.name}$star "
       line += button hits (x + used) 1 (size - close) "open:${tab.key}" label role
       if close > 0
         line += button hits (x + used + size - close) 1 close "close:${tab.key}" "× ]" role
       used += size
-  line + (button hits (x + used) 1 (w - used) "tabs" "" "toolbar")
+  line + (button hits (x + used) 1 (w - used) "tabs" "" "tab")
 
 ## Peak amplitude per terminal column, sampled from the native decoder tap.
 def waveform w:i64 height:i64 -> Array[String]
   frame = json.parse native_audio.kog_dec_visualizer_json
   samples = (frame.get "wave").items
-  levels = ["⠀","⣀","⣤","⣶","⣿"]
+  levels = ["▁","▁","▂","▃","▄","▅","▆","▇","█"]
   mut peaks: Array[i64] = []
   mut x: i64 = 0
   while x < w
@@ -196,7 +233,7 @@ def waveform w:i64 height:i64 -> Array[String]
       if 0.0 - sample > peak
         peak = 0.0 - sample
       i += 1
-    peaks.push ((peak * ((height * 4) as f64) + 0.5) as i64)
+    peaks.push ((peak * ((height * 8) as f64) + 0.5) as i64)
     x += 1
   mut lines: Array[String] = []
   mut row = height
@@ -204,7 +241,8 @@ def waveform w:i64 height:i64 -> Array[String]
     row -= 1
     mut line = ""
     for peak in peaks
-      line += levels[math.max_i64 0 (math.min_i64 4 (peak - row * 4))]
+      n = math.max_i64 0 (math.min_i64 8 (peak - row * 8))
+      line += if n == 0 and row > 0 then " " else levels[n]
     lines.push line
   lines
 
@@ -222,34 +260,41 @@ def visualizer st:AppState -> String
     out += "${e}[${y};${x}H" + (paint "accent") + " $line "
   out
 
-def table_row inout hits:Array[Hit] st:AppState x:i64 y:i64 w:i64 values:Array[String] -> String
+def table_row inout hits:Array[Hit] st:AppState x:i64 y:i64 w:i64 widths:Array[i64] role:String values:Array[String] -> String
   mut used: i64 = 0
   mut line = ""
+  mut last: i64 = -1
   for col in st.edit.column_order
-    if tui_edit.contains st.edit.hidden col
+    if widths[col] > 0
+      last = col
+  mut skip = st.edit.xscroll
+  for col in st.edit.column_order
+    if widths[col] == 0
       continue
-    if (col == 1 and w < 46) or (col == 3 and w < 57) or (col == 4 and w < 40)
+    if skip > 0
+      skip -= 1
       continue
-    mut size = st.edit.column_widths[col]
-    if size == 0
-      if col == 2
-        size = if w < 40 then (w - 15) else (if w < 57 then (w - 27 - (if w >= 46 then 8 else 0)) else (math.max_i64 10 ((w - 25) / 2)))
-      else
-        size = math.max_i64 9 ((w - 25) / 4)
-    size = math.min_i64 size (w - used)
+    size = math.min_i64 widths[col] (w - used)
     if size <= 0
       break
     if y == 2
       region hits (x + used) y size "column:$col"
     elif col == 1 and (values[col].starts_with "▶" or values[col].starts_with " ❚❚")
       region hits (x + used) y size "waveform"
-    line += cell values[col] size
+    tip hits (x + used) y size values[col]
+    if col == 0 and y != 2
+      line += (string.repeat " " (math.max_i64 0 (size - values[col].length))) + (cell values[col] (math.min_i64 size values[col].length))
+    else
+      line += cell values[col] size
     used += size
-    if used < w
+    if used < w and col != last
       if y == 2
         region hits (x + used) y 1 "edge:$col"
-      line += "│"
+      edge = if y == 2 then "91;101;111" else (if role == "selected" or role == "chosen" then "116;151;170" else "67;74;80")
+      line += "${ansi.esc}[22;38;2;${edge}m│" + (paint role)
       used += 1
+  if role == "cursor" or role == "cursor_main"
+    line += "${ansi.esc}[22m"
   line + (string.repeat " " (w - used))
 
 def meter value:i64 maximum:i64 w:i64 -> String
@@ -258,10 +303,37 @@ def meter value:i64 maximum:i64 w:i64 -> String
 
 def volume inout hits:Array[Hit] st:AppState y:i64 width:i64 -> String
   x = st.tui_cols - width - 8
-  icon = if st.ps.muted then " × " else " ♪ "
-  mut line = button hits x y 3 "mute" icon "toolbar"
-  line += button hits (x + 3) y width "volume" (meter st.ps.volume_pct 100 width) "accent"
-  line + (button hits (x + 3 + width) y 5 "mute" " ${st.ps.volume_pct}%" "toolbar")
+  icon = if st.ps.muted or st.ps.volume_pct == 0 then "×  " else "♪  "
+  ## Anchor the bar to its hit region even on terminals that render
+  ## variation-selector transport symbols in a single cell.
+  mut line = "${ansi.esc}[${x + 1}G" + (button hits x y 3 "mute" icon "toolbar")
+  region hits (x + 3) y width "volume"
+  pos = (width - 1) * st.ps.volume_pct / 100
+  line += (paint "accent") + (string.repeat "━" pos) + "●" + (paint "muted") + (string.repeat "─" (width - pos - 1))
+  label = "${st.ps.volume_pct}%"
+  line + (button hits (x + 3 + width) y 5 "mute" ((string.repeat " " (5 - label.length)) + label) "toolbar")
+
+## Walk decoded character boundaries, never split a multi-byte character.
+def marquee label:String w:i64 step:i64 -> String
+  if (unicode_width.width label) <= w
+    return cell label w
+  looped = label + "   ·   "
+  mut skip = math.max_i64 0 (step % ((unicode_width.width looped) + 6) - 6)
+  mut i: i64 = 0
+  while i < looped.length and skip > 0
+    cp = unicode_width.decode_cp looped i
+    skip -= unicode_width.cp_width cp[0]
+    i += cp[1]
+  text = looped[i:] + label
+  mut width: i64 = 0
+  mut end: i64 = 0
+  while end < text.length
+    cp = unicode_width.decode_cp text end
+    width += unicode_width.cp_width cp[0]
+    if width > w
+      break
+    end += cp[1]
+  cell text[0:end] w
 
 def footer inout hits:Array[Hit] st:AppState inout lines:Array[String] count:i64 -> ()
   cols = st.tui_cols
@@ -271,7 +343,8 @@ def footer inout hits:Array[Hit] st:AppState inout lines:Array[String] count:i64
   mut duration: i64 = 0
   if st.has_current
     song = st.current_track.title
-    artist = st.current_track.artist
+    if st.ps.active_decoder != "idle"
+      artist = st.current_track.artist
     duration = st.current_track.duration
   slot = math.min_i64 5 (cols / 7)
   bar_w = math.min_i64 32 (cols / 2)
@@ -286,65 +359,101 @@ def footer inout hits:Array[Hit] st:AppState inout lines:Array[String] count:i64
     while row < 4
       region hits 1 (y + row) 8 "cover"
       row += 1
-  prefix = if has_art then "          " else " ⚙     "
-  mut controls = button hits 0 y left "info" "$prefix$song" "heading"
-  labels = ["⇄", "⏮", (if st.ps.playing then "❚❚" else "▶"), "⏹", "⏭", "↻", "⚄"]
+  region hits 0 y left "info"
+  mut controls = paint "toolbar"
+  if left >= inset
+    controls += if has_art then "          " else (" " + (paint "icon") + "⚙   " + (paint "toolbar") + "  ")
+    label_w = math.max_i64 0 (left - inset - 6)
+    tip hits inset y label_w song
+    controls += (paint "pane") + (marquee song label_w st.edit.marquee) + (paint "toolbar") + (string.repeat " " (left - inset - label_w))
+  else
+    tip hits 0 y left song
+    controls += cell song left
+  labels = ["🔀", "⏮️", (if st.ps.playing then "⏸️" else "▶️"), "⏹️", "⏭️", (if st.ps.repeat_mode == "One" then "🔂" else "🔁"), "⚄"]
   acts = ["player:shuffle","player:prev","player:toggle","player:stop","player:next","player:repeat","player:radio"]
   mut i: i64 = 0
   for act in acts
-    active = (i == 0 and st.ps.shuffle_mode != "Off") or (i == 5 and st.ps.repeat_mode != "Off") or (i == 6 and st.ps.radio_active)
-    pad = string.repeat " " ((slot - (unicode_width.width labels[i])) / 2)
-    controls += button hits (left + slot * i) y slot act (pad + labels[i]) (if active then "selected" else "accent")
+    active = (i == 0 and st.ps.shuffle_mode != "Off") or (i == 5 and st.ps.repeat_mode != "Off") or (i == 6 and st.ps.radio_active and st.has_current)
+    size = unicode_width.width labels[i]
+    region hits (left + slot * i) y slot act
+    color = if active then "icon" else (if i == 0 or i >= 5 then "inactive" else "icon")
+    ## Media emoji with VS16 occupy two cells on the Rust terminal.
+    wide = if labels[i].ends_with "️" then 2 else size
+    before = (slot - wide) / 2
+    controls += (paint "toolbar") + (string.repeat " " before) + (paint color) + labels[i] + (paint "toolbar") + (string.repeat " " (slot - wide - before))
     i += 1
   end = left + slot * 7
   if inline
     controls += (paint "toolbar") + (cell "" (cols - end - vol_w - 12))
-    controls += button hits (cols - vol_w - 12) y 4 "clear" " ≡× " "muted"
+    region hits (cols - vol_w - 12) y 4 "clear"
+    controls += " " + (paint "inactive") + "≡×" + (paint "toolbar") + " "
     controls += volume hits st y vol_w
   else
     controls += (paint "toolbar") + (cell "" (cols - end))
   lines.push controls
   clock = theme.format_duration st.ps.position_sec
-  total = theme.format_duration duration
+  total = if duration > 0 then (theme.format_duration duration) else "--:--"
   padding = string.repeat " " inset
   state = if st.ps.playing then "Playing · " else (if st.ps.active_decoder != "idle" then "Paused · " else "")
-  mut seek = (paint "muted") + (cell "$padding$state$artist" (bar_start - 7)) + (cell " $clock" 7)
-  seek += button hits bar_start (y + 1) bar_w "seek" (meter st.ps.position_sec duration bar_w) "accent"
+  title_w = math.max_i64 0 (bar_start - 8)
+  prefix_w = math.min_i64 title_w inset
+  tip hits prefix_w (y + 1) (title_w - prefix_w) "$state$artist"
+  mut seek = (paint "toolbar") + (string.repeat " " prefix_w) + (paint "muted") + (cell "$state$artist" (title_w - prefix_w)) + (paint "toolbar") + (cell "  $clock" (bar_start - title_w))
+  seek += button hits bar_start (y + 1) bar_w "seek" (if duration <= 0 then (string.repeat "─" bar_w) else (meter st.ps.position_sec duration bar_w)) (if duration <= 0 then "toolbar" else "accent")
   seek += (paint "toolbar") + (cell "  $total" 7)
   remaining = cols - bar_start - bar_w - 7
-  songs = if count == 1 then "1 song " else "$count songs "
-  seek += (string.repeat " " (math.max_i64 0 (remaining - songs.length))) + (cell songs (math.min_i64 remaining songs.length))
+  mut songs = if count == 1 then "1 song " else "$count songs "
+  if st.edit.seconds > 0 and st.playlist_search.is_empty and remaining >= songs.length + 9
+    songs += "· ${theme.format_duration st.edit.seconds} "
+  tip hits (cols - remaining) (y + 1) remaining songs
+  seek += (string.repeat " " (math.max_i64 0 (remaining - (unicode_width.width songs)))) + (paint "muted") + (cell songs (math.min_i64 remaining (unicode_width.width songs)))
   lines.push seek
   if inline
     lines.push ((paint "toolbar") + (cell "" cols))
   else
+    tip hits 0 (y + 2) (cols - vol_w - 8) " $song"
     lines.push ((paint "toolbar") + (cell " $song" (cols - vol_w - 8)) + (volume hits st (y + 2) vol_w))
-  mut hint = " Tab pane · M actions · x mark · ? keys · Enter open/play · Space pause"
+  mut hint = " V waveform · Tab pane · M actions · H columns · x mark · ? keys · Enter open/play · Space pause"
   if not st.focus_input.is_empty
     hint = " Search updates as you type · Enter finish · Esc clear"
   elif not st.edit.notice.is_empty
     hint = " ${st.edit.notice}"
-  elif not st.edit.menus.is_empty
+  elif not st.edit.menus.is_empty and cols < 76
     hint = " ↑/↓ select · Enter choose · Esc to close"
-  elif st.edit.dirty
+  elif st.edit.dirty and st.edit.confirm.is_empty
     hint = " Unsaved changes · Ctrl+S save · Ctrl+Z undo · Ctrl+Y redo"
+  if st.active_playlist_key == "queue" and st.edit.anchor >= 0 and st.edit.notice.is_empty and st.edit.menus.is_empty and st.focus_input.is_empty
+    hint = " Selected ${st.edit.selected.length} tracks · M actions · ? keys"
   if has_art
     hint = padding + hint
-  lines.push ((paint "muted") + (cell hint cols))
+  tip hits 0 (y + 3) cols hint
+  lines.push ((paint "toolbar") + (cell hint cols))
 
 def table_page st:AppState -> i64
-  math.max_i64 2 (st.tui_rows - (if st.tui_rows >= 12 then 8 else 7))
+  w = st.tui_cols - (side_width st)
+  mut full: i64 = 0
+  for size in (tui_columns.widths st (w - 1))
+    if size > 0
+      full += size + 1
+  extra = if (full > w or st.edit.xscroll > 0) and st.tui_rows >= 14 then 1 else 0
+  math.max_i64 2 (st.tui_rows - (if st.tui_rows >= 12 then 8 else 7) - extra)
 
-def render st:AppState inout hits:Array[Hit] -> String
+def render_base st:AppState inout hits:Array[Hit] -> String
   e = ansi.esc
   cols = st.tui_cols
   rows = st.tui_rows
   if cols < 28 or rows < 10
-    return "${e}[H${e}[2J" + (cell "Kog · Enlarge terminal" cols)
+    return "${e}[H${e}[2J" + (cell "Kog · Enlarge terminal" cols) + (tui_dialog.overlay st)
   page = rows - 7
   side = side_width st
   w = cols - side
+  widths = tui_columns.widths st (w - 1)
   tracks = app_state._filtered_tracks st
+  mut full: i64 = 0
+  for size in widths
+    if size > 0
+      full += size + 1
+  overflow = full > w or st.edit.xscroll > 0
   capacity = table_page st
   start = clamp_top st.scroll_y tracks.length (if st.edit.drop >= 0 then (capacity - 1) else capacity)
   mut lines: Array[String] = []
@@ -378,7 +487,7 @@ def render st:AppState inout hits:Array[Hit] -> String
   mut title_row = ""
   if side > 0
     region hits (side - 1) 1 1 "divider"
-    title_row = (sidebar hits st 1 (side - 1)) + (paint "muted") + "│"
+    title_row = (sidebar hits st 1 (side - 1)) + (paint "toolbar") + "│"
   if st.tui_folder_mode
     title_row += button hits 0 1 w "tui:folders:toggle" " ‹ $heading" "selected"
   elif st.active_tab == "equalizer"
@@ -393,23 +502,25 @@ def render st:AppState inout hits:Array[Hit] -> String
     mut prefix = ""
     if side > 0
       region hits (side - 1) (y + 2) 1 "divider"
-      prefix = (sidebar hits st (y + 2) (side - 1)) + (paint "muted") + "│"
-    mut role = if y % 2 == 0 then "alt" else "main"
+      prefix = (sidebar hits st (y + 2) (side - 1)) + (paint "toolbar") + "│"
+    mut role = if y % 2 == 1 then "alt" else "main"
     mut line = ""
     if y == page and not st.tui_folder_mode and st.active_tab == "queue" and rows >= 12
       if st.active_playlist_key != "queue"
-        labels = ["[p] Play Now ", "[n] Play Next ", "[a] Add ", "[s] Save ", "[W] Close"]
+        labels = ["[p] Play Now ", "[n] Play Next ", "[a] Add ", "[s] Save ", "[W] Close "]
         acts = ["play","playnext","toqueue","save","close:${st.active_playlist_key}"]
         mut x = side
         mut k: i64 = 0
         for label in labels
           size = math.min_i64 label.length (cols - x)
-          line += button hits x (y + 2) size acts[k] label "accent"
+          dim = (k == 3 and not st.edit.dirty) or (k < 3 and st.edit.dirty)
+          line += button hits x (y + 2) size acts[k] label (if dim then "muted" else "heading")
           x += size
           k += 1
-        line += (paint "toolbar") + (cell "" (cols - x))
+        line += (paint "tab") + (cell "" (cols - x))
       else
-        line = (paint "muted") + (cell " ${tracks.length} tracks · Enter play · M actions · Ctrl+S save" w)
+        tip hits side (y + 2) w "${tracks.length} tracks · ${st.edit.selected.length} selected"
+        line = (paint "muted") + (cell "${tracks.length} tracks · ${st.edit.selected.length} selected" w)
     elif (not st.tui_folder_mode and st.active_tab != "queue")
       j = y + (clamp_top st.scroll_y info.length (page + 1))
       if j < info.length
@@ -429,10 +540,12 @@ def render st:AppState inout hits:Array[Hit] -> String
           role = "selected"
       elif y == 0
         line = " No files"
+    elif overflow and rows >= 14 and y == page - 1
+      line = (button hits side (y + 2) 1 "scroll:left" "‹" "accent") + (button hits (side + 1) (y + 2) (w - 2) "scroll:x" (meter st.edit.xscroll (st.edit.column_order.length - 1) (w - 2)) "muted") + (button hits (cols - 1) (y + 2) 1 "scroll:right" "›" "accent")
     elif y == 0
       role = "heading"
-      labels = ["#", "Status", "Title", "Album", "Artist", "Time"]
-      line = (table_row hits st side 2 (w - 1) labels) + " "
+      labels = ["#", "Status", "Title", "Album", "Artist", "Time", "Size"]
+      line = (table_row hits st side 2 (w - 1) widths role labels) + " "
     else
       mut i = start + y - 1
       dropping = st.edit.drop >= start and st.edit.drop < start + capacity
@@ -442,28 +555,30 @@ def render st:AppState inout hits:Array[Hit] -> String
       else
         if dropping and i > st.edit.drop
           i -= 1
-        mut values = ["","","","","",""]
+        mut values = ["","","","","","",""]
         if i < tracks.length
           tr = tracks[i]
           current = tui_edit.current_row st (tui_edit.source st i)
           mut status = if tr.starred then " ★" else ""
           if current
             status = if st.ps.playing then ("▶ " + (waveform 4 1)[0]) else " ❚❚"
-          if (tui_edit.contains st.edit.selected i) or (st.edit.selected.is_empty and i == st.selected_track_idx and st.edit.pane == "tracks")
+          if tui_edit.contains st.edit.selected i
             role = "selected"
-          mark = if i == st.selected_track_idx then "›" else " "
-          icon = if tr.codec == "FLAC" or tr.codec == "WAV" then "◈" else "♫"
-          values = ["$mark${i + 1}",status,"$icon  ${tr.title}",tr.album,tr.artist,theme.format_duration tr.duration]
+          elif i == st.selected_track_idx and st.edit.pane == "tracks"
+            role = if y % 2 == 1 then "cursor" else "cursor_main"
+          icon = tui_columns.icon tr.path
+          values = ["${(tui_edit.source st i) + 1}",status,"$icon  ${tr.title}",tr.album,tr.artist,theme.format_duration tr.duration,tui_columns.size_text tr.byte_size]
         else
           region hits side (y + 2) (w - 1) "empty"
-        line = table_row hits st side (y + 2) (w - 1) values
+        line = table_row hits st side (y + 2) (w - 1) widths role values
         if i < tracks.length
           region hits side (y + 2) (w - 1) "track:$i"
         thumb = (start * (capacity - 1)) / (math.max_i64 1 (tracks.length - capacity))
         glyph = if tracks.length <= capacity then " " else (if y - 1 == thumb then "┃" else "│")
         region hits (cols - 1) (y + 2) 1 "scroll"
-        line += (paint "accent") + glyph
+        line += if tracks.length <= capacity then " " else ((paint "accent") + glyph)
     if st.tui_folder_mode or st.active_tab != "queue"
+      tip hits side (y + 2) w line
       line = cell line w
     lines.push (prefix + (paint role) + line)
     y += 1
@@ -473,4 +588,11 @@ def render st:AppState inout hits:Array[Hit] -> String
   for line in lines
     out += "${e}[${row};1H$line"
     row += 1
-  out + (visualizer st) + (tui_cover.overlay st) + (tui_menu.overlay st) + "${e}[0m"
+  out + (visualizer st) + (tui_cover.overlay st)
+
+def render st:AppState inout hits:Array[Hit] -> String
+  e = ansi.esc
+  base = render_base st hits
+  if st.tui_cols < 28 or st.tui_rows < 10
+    return base
+  base + (tui_menu.overlay st) + (tui_dialog.overlay st) + "${e}[0m"

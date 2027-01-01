@@ -5,6 +5,7 @@ struct Snapshot
   tracks: Array[Track]
   cursor: i64
   dirty: bool
+  picked: Array[i64] = []
 
 struct Tab
   key: String
@@ -47,12 +48,21 @@ struct Editor
   value: String = ""
   notice: String = ""
   pane: String = "tracks"
+  midi: String = "nuked-sc55"
+  confirm: String = ""
+  choice: i64 = 0
+  marquee: i64 = 0
   visualizer: bool = false
   queue_start: i64 = -1
   queue_current: i64 = -1
   playback: Array[Track] = []
   playing_key: String = ""
   playing_index: i64 = -1
-  column_widths: Array[i64] = [4, 7, 0, 0, 0, 8]
-  column_order: Array[i64] = [0, 1, 2, 3, 4, 5]
+  table_version: i64 = 0
+  seconds: i64 = 0
+  xscroll: i64 = 0
+  column_keys: bool = false
+  fitted: Array[i64] = [4,7,18,10,10,6,9]
+  column_widths: Array[i64] = [0,0,0,0,0,0,0]
+  column_order: Array[i64] = [0, 1, 2, 3, 4, 6, 5]
   hidden: Array[i64] = []

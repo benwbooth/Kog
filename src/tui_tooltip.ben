@@ -1,0 +1,99 @@
+## Tooltips are display-only overlays. Their cells never become click targets.
+import ansi
+import math
+import string
+import unicode_width
+import tui_menu
+import tui_dialog
+import tui_view
+import app_state
+from tui_view import Hit
+from app_state import AppState
+
+def help action:String label:String -> String
+  if action == "ask:Add Files or Folder"
+    return "Enter a file or folder path to add tracks"
+  if action == "ask:Add URL"
+    return "Enter the address of an audio stream"
+  if action == "ask:Music Folder"
+    return "Choose the root folder for the file tree"
+  if action == "ask:Seek to"
+    return "Enter a playback time in minutes and seconds"
+  if action == "save"
+    return "Save changes or name a new playlist"
+  if action == "ask:Save Selection As"
+    return "Create a playlist from the selected tracks"
+  if action == "sub:Track Info"
+    return "Show title, artist, album, format and path"
+  if action == "sub:Tabs"
+    return "Choose an open playlist tab"
+  if action == "sub:Edit Tags"
+    return "Edit metadata for the selected tracks"
+  if action.starts_with "ask:"
+    return action[4:]
+  label
+
+def lookup st:AppState hits:Array[Hit] x:i64 y:i64 -> String
+  if st.edit.enlarged or st.edit.visualizer
+    return ""
+  if not st.edit.confirm.is_empty
+    g = tui_dialog.geometry st
+    if y == g[1] + 2 and x >= g[0] and x < g[0] + g[2] and (unicode_width.width st.active_playlist_name) > g[2] - 4
+      return st.active_playlist_name
+    return ""
+  if not st.edit.prompt.is_empty
+    if y == st.tui_rows / 2 - 1 and (unicode_width.width st.edit.value) >= (math.min_i64 41 st.tui_cols) - 3
+      return st.edit.value
+    return ""
+  mut level = st.edit.menus.length
+  while level > 0
+    level -= 1
+    menu = st.edit.menus[level]
+    items = tui_menu.entries st menu.page
+    g = tui_menu.geometry st menu items.length
+    if x >= g[0] and x < g[0] + g[2] and y >= g[1] and y < g[1] + g[3]
+      if y == g[1] or y == g[1] + g[3] - 1
+        return ""
+      item = items[g[4] + y - g[1] - 1]
+      label = (item.split "|")[0]
+      if label.ends_with "…" or label.ends_with "..."
+        return help (tui_menu.item_action item) label
+      if (unicode_width.width label) > g[2] - 4
+        return label
+      return ""
+  if st.edit.menus.is_empty
+    for hit in hits
+      if hit.y == y and x >= hit.x and x < hit.x + hit.w and not hit.tip.is_empty
+        return hit.tip
+  ""
+
+def overlay text:String x:i64 y:i64 cols:i64 rows:i64 -> String
+  if text.is_empty or cols < 28 or rows < 10
+    return ""
+  w = math.min_i64 (cols - 4) (math.max_i64 1 (unicode_width.width text))
+  mut lines: Array[String] = []
+  mut line = ""
+  mut used: i64 = 0
+  mut i: i64 = 0
+  limit = math.max_i64 y (rows - y - 1)
+  while i < text.length and lines.length < limit
+    cp = unicode_width.decode_cp text i
+    size = unicode_width.cp_width cp[0]
+    if used + size > w
+      lines.push line
+      line = ""
+      used = 0
+    if cp[0] >= 32 and (cp[0] < 127 or cp[0] >= 160)
+      line += string.substr text i (i + cp[1])
+      used += size
+    i += cp[1]
+  if not line.is_empty and lines.length < limit
+    lines.push line
+  left = math.max_i64 1 (math.min_i64 x (cols - w - 2))
+  mut row = if rows - y - 1 >= lines.length then (y + 2) else (y - lines.length + 1)
+  e = ansi.esc
+  mut out = ""
+  for part in lines
+    out += "${e}[${row};${left}H${e}[0;38;2;25;27;29;48;2;255;237;171m " + (tui_view.cell part w) + " "
+    row += 1
+  out

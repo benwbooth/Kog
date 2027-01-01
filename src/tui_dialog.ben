@@ -1,0 +1,89 @@
+## The close and exit confirmations share geometry between paint and input.
+import ansi
+import math
+import string
+import tui_menu
+import app_state
+from app_state import AppState
+
+def labels st:AppState -> Array[String]
+  if st.edit.confirm == "exit"
+    return ["[Yes]","[No]"]
+  ["[Save]","[Discard]","[Cancel]"]
+
+def geometry st:AppState -> Array[i64]
+  w = math.min_i64 64 (st.tui_cols - 2)
+  h = if w < 32 then 11 else 9
+  [(st.tui_cols - w) / 2, (st.tui_rows - h) / 2, w, h]
+
+def positions st:AppState -> Array[i64]
+  g = geometry st
+  choices = labels st
+  mut width: i64 = -2
+  for label in choices
+    width += label.length + 2
+  mut x = g[0] + (g[2] - width) / 2
+  mut y = g[1] + 5
+  mut pos: Array[i64] = []
+  for label in choices
+    if g[3] == 11
+      x = g[0] + (g[2] - label.length) / 2
+    pos.push x
+    pos.push y
+    if g[3] == 11
+      y += 1
+    else
+      x += label.length + 2
+  pos
+
+def hit st:AppState x:i64 y:i64 -> i64
+  coords = positions st
+  mut i: i64 = 0
+  for label in (labels st)
+    if y == coords[i * 2 + 1] and x >= coords[i * 2] and x < coords[i * 2] + label.length
+      return i
+    i += 1
+  -1
+
+def overlay st:AppState -> String
+  if st.edit.confirm.is_empty or st.tui_cols < 18 or st.tui_rows < 11
+    return ""
+  g = geometry st
+  e = ansi.esc
+  normal = "${e}[0;38;2;226;231;235;48;2;29;32;34m"
+  selected = "${e}[0;1;38;2;245;248;251;48;2;49;84;106m"
+  border = string.repeat "─" (g[2] - 2)
+  mut out = ""
+  mut row: i64 = 0
+  while row < g[3]
+    out += "${e}[${g[1] + row + 1};${g[0] + 1}H$normal"
+    if row == 0
+      out += "╭$border╮"
+    elif row == g[3] - 1
+      out += "╰$border╯"
+    else
+      mut label = ""
+      if row == 1
+        label = if st.edit.confirm == "exit" then "Confirm exit" else "Unsaved changes"
+      elif row == 2
+        label = st.active_playlist_name
+      elif row == 3
+        label = if st.edit.confirm == "exit" then "Exit Kog and keep drafts?" else "Save changes before closing?"
+      elif row == g[3] - 2
+        label = "Tab/←→ · Enter · Esc cancels"
+      mut tone = normal
+      if row == 1
+        tone = "${e}[0;1;38;2;103;179;233;48;2;29;32;34m"
+      elif row == 2
+        tone = "${e}[0;1;38;2;226;231;235;48;2;29;32;34m"
+      elif row == g[3] - 2
+        tone = "${e}[0;38;2;151;160;168;48;2;29;32;34m"
+      out += "│ $tone" + (tui_menu.fit label (g[2] - 4)) + "${normal} │"
+    row += 1
+  coords = positions st
+  mut i: i64 = 0
+  for label in (labels st)
+    style = if i == st.edit.choice then selected else normal
+    out += "${e}[${coords[i * 2 + 1] + 1};${coords[i * 2] + 1}H$style$label"
+    i += 1
+  out

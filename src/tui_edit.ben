@@ -48,9 +48,10 @@ def choose inout st:AppState row:i64 bits:i64 -> ()
   st.edit.range_next = false
 
 def snapshot st:AppState -> Snapshot
-  Snapshot { tracks: st.tracks, cursor: st.selected_track_idx, dirty: st.edit.dirty }
+  Snapshot { tracks: st.tracks, cursor: st.selected_track_idx, dirty: st.edit.dirty, picked: (if st.edit.selected.is_empty then [] else (picked st)) }
 
 def refresh inout st:AppState cursor:i64 -> ()
+  st.edit.table_version += 1
   st.albums = library.group_albums st.tracks
   st.tui_filter = true
   st.edit.selected = []
@@ -393,10 +394,15 @@ def close_tab inout st:AppState store:LibraryStore key:String -> ()
     if tab.key == key
       dirty = if key == st.active_playlist_key then st.edit.dirty else tab.state.dirty
       if dirty
-        st.edit.notice = "Save or reload the draft before closing"
+        if st.active_playlist_key != key
+          switch st store key
+        st.edit.confirm = key
+        st.edit.choice = 2
         return ()
     else
       kept.push tab
   if key == st.active_playlist_key
+    selected = st.tui_sel_pl
     switch st store "queue"
+    st.tui_sel_pl = selected
   st.edit.tabs = kept
