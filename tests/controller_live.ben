@@ -1,0 +1,194 @@
+## Real HTTP verification of the shared controller, with an isolated SQLite
+## library and a locally generated silent WAV. Never touches the user's data.
+import env
+import fs
+import http
+import http_client
+import json
+import library
+import libc
+import net
+import prefs_store
+import process
+import server
+import sqlite
+import string
+import sync
+
+
+def little value:i64 bytes:i64 -> String
+  mut out = ""
+  mut remaining = value
+  mut index: i64 = 0
+  while index < bytes
+    out += str_from_byte (remaining % 256)
+    remaining /= 256
+    index += 1
+  out
+
+
+def request base:String method:String path:String value:json.Json -> http.HttpResponse
+  mut options = http_client.default_options 2000
+  options.connect_timeout_ms = 500
+  options.http_status_as_error = false
+  body = if method == "GET" then "" else value.json.stringify
+  http_client.request_with_options method "$base$path" body ["Content-Type: application/json"] options
+
+
+def run binary:String directory:String -> Result[(), String]
+  home = "$directory/home"
+  music = "$home/Music"
+  data = "$directory/data"
+  (fs.mkdir_p music)?
+  (fs.mkdir_p data)?
+  env.set_var "HOME" home
+  env.set_var "KOG_DATA_DIR" data
+  env.set_var "XDG_CACHE_HOME" "$directory/cache"
+  wav = "$music/first.wav"
+  samples: i64 = 16000
+  wav_header = "RIFF" + (little (samples + 36) 4) + "WAVEfmt " + (little 16 4) + (little 1 2) + (little 1 2) + (little 8000 4) + (little 16000 4) + (little 2 2) + (little 16 2) + "data" + (little samples 4)
+  content = wav_header + (string.repeat (str_from_byte 0) samples)
+  (fs.write_bytes wav (libc.string_to_bytes content))?
+  mut store = library.open_library
+  saved = json.from_entries [
+    ("current", 0.json.from_i64),
+    ("queue", json.from_array [json.from_entries [("path", wav.json.from_str)]]),
+    ("metadata", json.from_array [json.from_entries [("title", "Silent fixture".json.from_str), ("artist", "Fixture artist".json.from_str), ("album", "Fixture album".json.from_str), ("codec", "WAV".json.from_str), ("duration", 1.json.from_i64)]])
+  ]
+  escaped = saved.json.stringify.replace "'" "''"
+  _ = sqlite.exec store.db "INSERT INTO app_state(namespace,key,value) VALUES('sessions','qt:default','$escaped');"
+  sqlite.close store.db
+  socket = ((net.net_listen "127.0.0.1" 0).map_err (fn (error) = "$error"))?
+  port = server._bound_port socket
+  net.net_close socket
+  if port <= 0
+    return Err "Could not reserve a loopback test port"
+  mut command = process.Command.new binary
+  _ = command.arg "--server"
+  _ = command.env "KOG_LISTEN" "127.0.0.1:$port"
+  _ = command.env "KOG_NO_AUDIO" "1"
+  _ = command.stdin 2  ## process.Command stdio mode 2 is /dev/null.
+  mut child = command.spawn?
+  defer
+    _ = process.kill_pid child.pid 15
+    _ = child.wait
+    child.close_pipes
+  base = "http://127.0.0.1:$port"
+  mut ready = false
+  mut attempt: i64 = 0
+  while attempt < 60
+    health = request base "GET" "/api/health" json.null_val
+    if health.status == 200
+      ready = true
+      break
+    if (child.try_wait? ).is_some
+      return Err "The isolated Kog server exited during startup"
+    sync.sleep_ms 100
+    attempt += 1
+  if not ready
+    return Err "The isolated Kog server did not become ready"
+  first = request base "POST" "/api/controller/session" json.empty_obj
+  if first.status != 201
+    return Err "UI session creation did not return HTTP 201"
+  a = json.parse first.body
+  key_a = (a.get "session").to_str
+  if key_a.length != 64
+    return Err "The server returned an invalid UI session capability"
+  title = ((((a.get "tabRows").get "queue").items[0]).get "title").to_str
+  if title != "Silent fixture"
+    return Err "The controller did not load the populated isolated queue"
+  second = request base "POST" "/api/controller/session" json.empty_obj
+  if second.status != 201
+    return Err "A second UI session could not be created"
+  key_b = ((json.parse second.body).get "session").to_str
+  if key_a == key_b
+    return Err "UI sessions reused a capability"
+  filtered = request base "POST" "/api/controller/command" (json.from_entries [("session", key_a.json.from_str), ("method", "filter_playlist".json.from_str), ("args", json.from_array ["absent fixture".json.from_str])])
+  if filtered.status != 200
+    return Err "Filtering the isolated controller failed"
+  if ((((json.parse filtered.body).get "properties").get "playlist_count").to_i64) != 0
+    return Err "The filter command did not change observable queue rows"
+  unchanged = request base "POST" "/api/controller/snapshot" (json.from_entries [("session", key_b.json.from_str)])
+  if unchanged.status != 200 or ((((json.parse unchanged.body).get "properties").get "playlist_count").to_i64) != 1
+    return Err "Changing one browser controller changed another session"
+  unknown = request base "POST" "/api/controller/query" (json.from_entries [("session", key_a.json.from_str), ("queries", json.from_array [json.from_entries [("id", "blocked".json.from_str), ("method", "delete_file".json.from_str), ("args", json.empty_arr)]])])
+  if unknown.status != 200 or ((((json.parse unknown.body).get "results").items[0].get "ok").is_truthy)
+    return Err "The query allowlist did not reject an unknown native method"
+  for key in [key_a, key_b]
+    closed = request base "DELETE" "/api/controller/session" (json.from_entries [("session", key.json.from_str)])
+    if closed.status != 200
+      return Err "The server did not close a UI session"
+  gone = request base "POST" "/api/controller/snapshot" (json.from_entries [("session", key_a.json.from_str)])
+  if gone.status != 404
+    return Err "A closed UI session remained accessible"
+  print "PASS real HTTP controller: populated queue, isolated sessions, filtering, query allowlist, explicit teardown"
+  Ok ()
+
+
+def run_cli binary:String directory:String -> Result[(), String]
+  for flag in ["--test-dispatch", "--test-tui", "--test-server"]
+    location = "$directory/${flag[2:]}"
+    home = "$location/home"
+    music = "$location/Music"
+    (fs.mkdir_p "$home/.config/kog")?
+    (fs.mkdir_p music)?
+    (fs.mkdir_p "$location/data")?
+    (fs.write_text "$home/.config/kog/music-directory" music)?
+    mut command = process.Command.new binary
+    _ = command.arg flag
+    _ = command.env "HOME" home
+    _ = command.env "KOG_DATA_DIR" "$location/data"
+    _ = command.env "XDG_CACHE_HOME" "$location/cache"
+    _ = command.env "KOG_NO_AUDIO" "1"
+    _ = command.env "DBUS_SESSION_BUS_ADDRESS" ""
+    _ = command.stdin 2
+    _ = command.stdout 1
+    mut child = command.spawn?
+    mut waited: i64 = 0
+    mut complete = false
+    while waited < 300
+      result = child.try_wait?
+      if let Some(status) = result
+        complete = true
+        if not status.success
+          return Err "$flag failed with status ${status.code ?? -1}"
+        break
+      sync.sleep_ms 100
+      waited += 1
+    if not complete
+      _ = child.kill
+      _ = child.wait
+      child.close_pipes
+      return Err "$flag timed out after 30 seconds"
+    mut output = ""
+    if let Some(pipe) = child.stdout
+      mut reader = pipe
+      _ = reader.read_to_string output
+    child.close_pipes
+    marker = if flag == "--test-dispatch" then "dispatch-tests: passed=16 failed=0" else (if flag == "--test-tui" then "tui_test: ok" else "server_test: ok")
+    if not (output.contains marker)
+      return Err "$flag did not report its expected completion marker: $output"
+    print "PASS isolated native CLI $flag"
+  Ok ()
+
+
+def main -> ()
+  args = env.args
+  if args.length != 2
+    eprint "usage: controller_live KOG_BINARY"
+    process.exit 2
+  directory = (fs.mkdtemp "kog-controller-live-") ?? ""
+  if directory.is_empty
+    eprint "Could not create the isolated test directory"
+    process.exit 1
+  result = run args[1] directory
+  if let Err(message) = result
+    _ = fs.remove_tree directory
+    eprint "FAIL real HTTP controller: $message"
+    process.exit 1
+  cli_result = run_cli args[1] directory
+  _ = fs.remove_tree directory
+  if let Err(message) = cli_result
+    eprint "FAIL isolated native CLI: $message"
+    process.exit 1
+  print "PASS all shared controller live checks"

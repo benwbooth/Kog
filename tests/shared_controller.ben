@@ -1,0 +1,189 @@
+## Pure shared-controller regression tests. Run: ben lang test tests/controller.ben
+import controller
+import json
+import library
+
+
+def fixture_track title:String path:String -> library.Track
+  library.Track
+    id: path
+    title
+    artist: "Fixture Artist"
+    album: "Fixture Album"
+    composer: ""
+    codec: "WAV"
+    duration: 61
+    path
+    starred: false
+
+
+test "workspace snapshot preserves the desktop schema and selection"
+  track = fixture_track "First" "/isolated/first.wav"
+  tabs = [
+    controller.TabData
+      key: "home"
+      playlist_id: -9999
+      name: "Home"
+      readonly: true
+      tracks: []
+      selected: []
+      generation: 1,
+    controller.TabData
+      key: "queue"
+      playlist_id: -1
+      name: "Play Queue"
+      readonly: false
+      tracks: [track]
+      selected: []
+      generation: 1,
+    controller.TabData
+      key: "pl:3"
+      playlist_id: 3
+      name: "Fixture playlist"
+      readonly: false
+      tracks: [track]
+      selected: [0]
+      generation: 2
+  ]
+  queue = controller.workspace tabs "queue" 1 0 1
+  assert_eq ((queue.get "entry_count").to_i64) 1
+  assert_eq ((queue.get "active").to_str) "queue"
+  assert_eq (((queue.get "tabs").items[2].get "name").to_str) "Fixture playlist"
+  selected = controller.workspace tabs "pl:3" 1 0 0
+  assert_eq ((selected.get "selected").items[0].to_i64) 0
+  assert_eq (((selected.get "actions").get "clear").is_truthy) true
+  assert_eq (((selected.get "actions").get "add_play_queue").is_truthy) true
+  home = controller.workspace tabs "home" 1 0 0
+  assert_eq ((home.get "entry_count").to_i64) 0
+  assert_eq (((home.get "actions").get "append").is_truthy) false
+
+
+test "shared track values never fabricate unknown technical metadata"
+  track = fixture_track "First" "/isolated/first.wav"
+  assert_eq (controller.track_value track 1 "title") "First"
+  assert_eq (controller.track_value track 1 "length") "1:01"
+  assert_eq (controller.track_value track 1 "filename") "first.wav"
+  assert_eq (controller.track_value track 1 "samplerate") ""
+  assert_eq (controller.track_value track 1 "channels") ""
+  assert_eq (controller.track_value track 1 "bitspersample") ""
+  assert_eq (controller.track_value track 1 "bitrate") ""
+
+
+test "session queries resolve queue rows by visible source order"
+  first = fixture_track "First" "/isolated/first.wav"
+  second = fixture_track "Second" "/isolated/second.wav"
+  session = controller.Session
+    tracks: [first, second]
+    visible: [1, 0]
+    tabs: []
+    active: "queue"
+    current: 1
+    revision: 1
+    filter: ""
+    touched: 0
+  assert_eq (controller.session_track session "queue" 0 "title") "Second"
+  assert_eq (controller.session_track session "queue" 0 "index") "2"
+  assert_eq (controller.session_track session "queue" -1 "title") ""
+  assert_eq (controller.session_track session "queue" 3 "title") ""
+
+import controller_http
+import sqlite
+import prefs_store
+import string
+
+
+def memory_store -> library.LibraryStore
+  db = sqlite.open_in_memory
+  library._ensure_schema db
+  library.LibraryStore
+    db_path: ":memory:"
+    music_dir: "/isolated"
+    db
+    read_only_real_db: false
+
+
+test "browser controller sessions are random, isolated and explicitly closed"
+  mut store = memory_store
+  mut service = controller_http.new_service
+  first = controller_http.handle service store "POST" "/api/controller/session" "{}"
+  second = controller_http.handle service store "POST" "/api/controller/session" "{}"
+  assert_eq first.status 201
+  assert_eq second.status 201
+  a = ((json.parse first.body).get "session").to_str
+  b = ((json.parse second.body).get "session").to_str
+  assert_eq a.length 64
+  assert_eq b.length 64
+  assert_eq (a == b) false
+  mut state = service.sessions[a]
+  state.tracks = [fixture_track "First" "/isolated/first.wav"]
+  state.visible = [0]
+  service.sessions[a] = state
+  command = json.stringify (json.from_entries [
+    ("session", a.json.from_str),
+    ("method", "filter_playlist".json.from_str),
+    ("args", (json.from_array ["not-matching".json.from_str]))
+  ])
+  changed = controller_http.handle service store "POST" "/api/controller/command" command
+  assert_eq changed.status 200
+  assert_eq service.sessions[a].visible.length 0
+  assert_eq service.sessions[b].revision 1
+  assert_eq service.sessions[b].tracks.length 0
+  closed = controller_http.handle service store "DELETE" "/api/controller/session" (json.stringify (json.from_entries [("session", a.json.from_str)]))
+  assert_eq closed.status 200
+  assert_eq (service.sessions.contains a) false
+  assert_eq (service.sessions.contains b) true
+  sqlite.close store.db
+
+
+test "controller API bounds sessions, batches and payloads and expires idle sessions"
+  mut store = memory_store
+  mut service = controller_http.new_service
+  mut count: i64 = 0
+  mut last = ""
+  while count < 32
+    response = controller_http.handle service store "POST" "/api/controller/session" "{}"
+    assert_eq response.status 201
+    last = ((json.parse response.body).get "session").to_str
+    count += 1
+  capped = controller_http.handle service store "POST" "/api/controller/session" "{}"
+  assert_eq capped.status 429
+  large = controller_http.handle service store "POST" "/api/controller/query" (string.repeat "x" 65537)
+  assert_eq large.status 413
+  mut queries: Array[json.Json] = []
+  count = 0
+  while count < 33
+    queries.push json.empty_obj
+    count += 1
+  batch = json.stringify (json.from_entries [("session", last.json.from_str), ("queries", queries.json.from_array)])
+  excessive = controller_http.handle service store "POST" "/api/controller/query" batch
+  assert_eq excessive.status 400
+  mut state = service.sessions[last]
+  state.touched = prefs_store.wall_time_ms - 1800001
+  service.sessions[last] = state
+  expired = controller_http.handle service store "POST" "/api/controller/query" batch
+  assert_eq expired.status 404
+  assert_eq service.sessions.length 31
+  sqlite.close store.db
+
+
+test "controller queries never dispatch unknown native methods"
+  mut store = memory_store
+  session = controller.new_session store 0
+  result = controller.session_query session store "delete_file" []
+  assert_eq result.is_err true
+  sqlite.close store.db
+
+
+test "empty saved queues and unknown durations are never replaced by demo songs"
+  mut store = memory_store
+  _ = sqlite.exec store.db "INSERT INTO stars(locator,path) VALUES('/isolated/favorite.wav','/isolated/favorite.wav');"
+  _ = sqlite.exec store.db "INSERT INTO app_state(namespace,key,value) VALUES('sessions','qt:default','{\"current\":null,\"queue\":[],\"metadata\":[]}');"
+  queue = library.load_queue_session store
+  assert_eq queue.0.length 0
+  assert_eq queue.1 -1
+  _ = sqlite.exec store.db "UPDATE app_state SET value='{\"current\":0,\"queue\":[{\"path\":\"/isolated/first.wav\"}],\"metadata\":[{\"title\":\"First\"}]}' WHERE namespace='sessions' AND key='qt:default';"
+  unknown = library.load_queue_session store
+  assert_eq unknown.0.length 1
+  assert_eq unknown.0[0].duration 0
+  assert_eq (controller.track_value unknown.0[0] 1 "length") ""
+  sqlite.close store.db

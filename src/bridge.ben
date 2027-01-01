@@ -1,5 +1,7 @@
 ## Retained BenUI QObject bridge for `Kog` (replaces cxx-qt `AppController`, `FileTreeModel`, `IconTheme`, `SkinLibrary`).
 import album_groups
+import controller
+from controller import TabData
 import cover_art
 import env
 import export_audio
@@ -30,15 +32,6 @@ import ui_js
 import ui_scene
 from library import LibraryStore, Track, Playlist, DirEntry
 from player import PlayerState
-
-struct TabData
-  key: String
-  playlist_id: i64
-  name: String
-  readonly: bool
-  tracks: Array[Track]
-  selected: Array[i64]
-  generation: i64
 
 struct KogBridgeState
   store: LibraryStore
@@ -367,43 +360,7 @@ def _format_icon_for_codec codec:String -> String
   "kog-format-chip"
 
 def _track_value_from t:Track row_num:i64 col:String -> String
-  if col == "index"
-    return "$row_num"
-  if col == "star"
-    return if t.starred then "★" else ""
-  if col == "title"
-    return t.title
-  if col == "artist"
-    return t.artist
-  if col == "albumartist"
-    return t.artist
-  if col == "composer"
-    return t.composer
-  if col == "album"
-    return t.album
-  if col == "length"
-    return _fmt_mmss t.duration
-  if col == "codec" or col == "format"
-    return t.codec
-  if col == "format_icon"
-    return _format_icon_for_codec t.codec
-  if col == "path" or col == "source"
-    return t.path
-  if col == "filename"
-    return fs.basename t.path
-  if col == "genre"
-    return t.codec
-  if col == "track"
-    return "$row_num"
-  if col == "samplerate"
-    return "44.1 kHz"
-  if col == "channels"
-    return "2"
-  if col == "bitspersample"
-    return "16"
-  if col == "bitrate"
-    return "320 kbps"
-  ""
+  controller.track_value t row_num col
 
 def _album_groups_json tracks:Array[Track] vis:Array[i64] -> String
   mut valid_vis: Array[i64] = []
@@ -568,14 +525,14 @@ def _sync_controller obj:i64 -> ()
     ui_core.write_raw obj "now_title" (ui_js.str cur.title)
     ui_core.write_raw obj "now_artist" (ui_js.str cur.artist)
     ui_core.write_raw obj "current_album" (ui_js.str cur.album)
-    ui_core.write_raw obj "current_genre" (ui_js.str cur.codec)
+    ui_core.write_raw obj "current_genre" (ui_js.str "")
     ui_core.write_raw obj "current_file" (ui_js.str cur.path)
     ui_core.write_raw obj "current_codec" (ui_js.str cur.codec)
     ui_core.write_raw obj "current_track_number" (ui_js.str "${st.current_index + 1}")
-    ui_core.write_raw obj "current_sample_rate" (ui_js.str "44.1 kHz")
-    ui_core.write_raw obj "current_channels" (ui_js.str "2")
-    ui_core.write_raw obj "current_bitrate" (ui_js.str "320 kbps")
-    ui_core.write_raw obj "current_bits_per_sample" (ui_js.str "16")
+    ui_core.write_raw obj "current_sample_rate" (ui_js.str "")
+    ui_core.write_raw obj "current_channels" (ui_js.str "")
+    ui_core.write_raw obj "current_bitrate" (ui_js.str "")
+    ui_core.write_raw obj "current_bits_per_sample" (ui_js.str "")
     ui_core.write_raw obj "duration_seconds" (ui_js.num (cur.duration as f64))
     clean_cp = library.strip_fragment cur.path
     if clean_cp != G_LAST_COVER_TRACK
@@ -655,24 +612,23 @@ def _init_state obj:i64 -> ()
   store = library.open_library
   has_custom_data = not (env.get "KOG_DATA_DIR" ?? "").is_empty
   is_isolated = ((not (env.get "XDG_DATA_HOME" ?? "").is_empty) or (not (env.get "UIPROBE_SCRIPT" ?? "").is_empty)) and (not has_custom_data)
-  pls = if is_isolated then (_load_real_playlists store) else (library.load_playlists store)
+  pls = _load_real_playlists store
   is_shot = not (env.get "BENUI_SCREENSHOT" ?? "").is_empty
+  demo = (env.get "KOG_DEMO" ?? "") == "1"
   mut use_trs: Array[Track] = []
   mut saved_cur: i64 = -1
   if is_isolated
     use_trs = []
   elif is_shot
     use_trs = library.load_playlist_tracks store "favorites"
-    if use_trs.is_empty
+    if use_trs.is_empty and demo
       use_trs = library.fallback_tracks
   else
     qpair = library.load_queue_session store 5000
     use_trs = qpair.0
     saved_cur = qpair.1
-    if use_trs.is_empty and (not has_custom_data)
+    if use_trs.is_empty and demo
       use_trs = library.fallback_tracks
-    elif use_trs.is_empty and has_custom_data
-      use_trs = library.load_playlist_tracks store "favorites"
   mut ps = player.init_player
   ps.radio_active = (_load_db_pref store "preferences" "radio-enabled" ?? "true") == "true"
   vol_raw = _load_db_pref store "preferences" "output-volume" ?? "0.75"
@@ -897,16 +853,7 @@ def ac_save_ui_setting r:ui_js.HostReq -> ui_js.Val
 def ac_playlists_json _r:ui_js.HostReq -> ui_js.Val
   if G_STATE.is_empty
     return ui_js.str "{\"ok\":true,\"playlists\":[]}"
-  mut arr: Array[json.Json] = []
-  for p in G_STATE[0].playlists
-    pid = if p.key == "favorites" then 0 else (if p.key == "history" then -9000 else p.id)
-    arr.push (json.from_entries [
-      ("id", json.from_i64 pid),
-      ("name", json.from_str p.name),
-      ("entryCount", json.from_i64 p.count)
-    ])
-  out = json.from_entries [("ok", json.from_bool true), ("playlists", json.from_array arr)]
-  ui_js.str (json.stringify out)
+  ui_js.str (json.stringify (controller.playlist_snapshot G_STATE[0].playlists))
 
 def _tab_by_key key:String -> i64
   if G_STATE.is_empty
@@ -922,62 +869,8 @@ def ac_workspace_json_for_selection r:ui_js.HostReq -> ui_js.Val
   sel_n = (ui_js.to_num (ui_js.arg r.args 0)) as i64
   if G_STATE.is_empty
     return ui_js.str "{\"active\":\"queue\",\"tabs\":[],\"entries\":[],\"entry_count\":0,\"selected\":[],\"actions\":{}}"
-  st = G_STATE[0]
-  mut tabs_arr: Array[json.Json] = []
-  for t in st.tabs
-    tabs_arr.push (json.from_entries [
-      ("key", json.from_str t.key),
-      ("playlist_id", json.from_i64 t.playlist_id),
-      ("name", json.from_str t.name),
-      ("readonly", json.from_bool t.readonly),
-      ("dirty", json.from_bool false),
-      ("loading", json.from_bool false),
-      ("saving", json.from_bool false),
-      ("count", json.from_i64 (if t.key == "queue" then st.visible_indices.length else t.tracks.length))
-    ])
-  mut sel_arr: Array[json.Json] = []
-  mut entry_count: i64 = 0
-  if st.active_tab == "queue"
-    entry_count = st.visible_indices.length
-  else
-    act_idx = _tab_by_key st.active_tab
-    if act_idx >= 0 and st.active_tab != "home"
-      tab = st.tabs[act_idx]
-      entry_count = tab.tracks.length
-      for s in tab.selected
-        sel_arr.push (json.from_i64 s)
-  has_items = entry_count > 0
-  has_sel = sel_n > 0 or sel_arr.length > 0
-  actions_j = json.from_entries [
-    ("append", json.from_bool (st.active_tab != "home")),
-    ("queue", json.from_bool has_sel),
-    ("save", json.from_bool false),
-    ("reload", json.from_bool (st.active_tab != "home")),
-    ("add_play_queue", json.from_bool (st.active_tab != "queue" and st.active_tab != "home")),
-    ("add_queue_selection", json.from_bool (st.active_tab != "queue" and st.active_tab != "home" and sel_n > 0)),
-    ("remove", json.from_bool has_sel),
-    ("clear", json.from_bool has_items),
-    ("move_up", json.from_bool has_sel),
-    ("move_down", json.from_bool has_sel),
-    ("undo", json.from_bool false),
-    ("redo", json.from_bool false),
-    ("select_all", json.from_bool has_items),
-    ("clear_selection", json.from_bool has_sel)
-  ]
-  root_j = json.from_entries [
-    ("active", json.from_str st.active_tab),
-    ("tabs", json.from_array tabs_arr),
-    ("entries", json.from_array []),
-    ("entry_count", json.from_i64 entry_count),
-    ("selected", json.from_array sel_arr),
-    ("current", json.from_i64 st.current_index),
-    ("can_undo", json.from_bool false),
-    ("can_redo", json.from_bool false),
-    ("pending_close", json.null_val),
-    ("error", json.null_val),
-    ("actions", actions_j)
-  ]
-  ui_js.str (json.stringify root_j)
+  state = G_STATE[0]
+  ui_js.str (json.stringify (controller.workspace state.tabs state.active_tab state.visible_indices.length state.current_index sel_n))
 
 def ac_workspace_json r:ui_js.HostReq -> ui_js.Val
   ac_workspace_json_for_selection r
@@ -2333,7 +2226,7 @@ def _build_discover_digest raw:String cache_dirs:Array[String] cover_indices:Dic
                 else
                   cod = cod.to_ascii_upper
                 dur_ms = s.i "duration"
-                dur = if dur_ms > 1000 then ((dur_ms + 500) / 1000) else (if dur_ms > 0 then dur_ms else 120)
+                dur = if dur_ms > 1000 then ((dur_ms + 500) / 1000) else (if dur_ms > 0 then dur_ms else 0)
                 mtrs.push (Track { id: full_p, title: ttl, artist: art, album: alb, composer: cmp, codec: cod, duration: dur, path: full_p, starred: false })
                 ## Track shared artist for album mixes so album_artist is populated on compact mix
                 at_trim = art.trim
@@ -2586,7 +2479,7 @@ def _ensure_mix_cache -> ()
           else
             cod = cod.to_ascii_upper
           dur_ms = s.i "duration"
-          dur = if dur_ms > 1000 then ((dur_ms + 500) / 1000) else (if dur_ms > 0 then dur_ms else 120)
+          dur = if dur_ms > 1000 then ((dur_ms + 500) / 1000) else (if dur_ms > 0 then dur_ms else 0)
           mtrs.push (Track { id: full_p, title: ttl, artist: art, album: alb, composer: cmp, codec: cod, duration: dur, path: full_p, starred: false })
       G_MIX_TRACKS[mid] = mtrs
 
@@ -2594,9 +2487,7 @@ def _mix_tracks_for_id mid:String -> Array[Track]
   _ensure_mix_cache
   if G_MIX_TRACKS.contains mid and not G_MIX_TRACKS[mid].is_empty
     return G_MIX_TRACKS[mid]
-  if not G_STATE.is_empty and not G_STATE[0].tracks.is_empty
-    return G_STATE[0].tracks
-  library.fallback_tracks
+  []
 
 def ac_open_mix r:ui_js.HostReq -> ui_js.Val
   mid = ui_js.to_str (ui_js.arg r.args 0)

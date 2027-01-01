@@ -1,6 +1,7 @@
 ## Pure-BenLang Kog HTTP & Web API Server (--server / kog-server / KOG_LISTEN)
 ## Built on BenUI (`app_state.build_tree` + `ui.render_html`) sharing the same component tree as Desktop and TUI.
 import env
+import controller_http
 import ffi
 import fs
 import http
@@ -24,6 +25,7 @@ struct ServerSession
   store: LibraryStore
   st: AppState
   radio_seed: i64
+  controller: controller_http.Service = controller_http.new_service
 
 static mut G_EMBED_STOP: bool = false
 static mut G_EMBED_RUNNING: bool = false
@@ -124,8 +126,7 @@ def _active_track st:AppState idx:i64=0 -> Track
     return st.current_track
   if st.tracks.length > 0
     return st.tracks[0]
-  fb = library.fallback_tracks
-  fb[0]
+  library.empty_track
 
 def _mime_for_audio path:String -> String
   low = path.to_ascii_lower
@@ -499,6 +500,12 @@ def _handle_conn inout sess:ServerSession cfd:i64 require_token:String -> ()
         _ = net.net_write cfd (http.http_format_response (http.http_json 401 (json.obj [json.kv "error" "unauthorized"])))
         net.net_close cfd
         return ()
+
+  if path.starts_with "/api/controller/"
+    response = controller_http.handle sess.controller sess.store req.method.to_ascii_upper path req.body
+    _ = net.net_write cfd (http.http_format_response response)
+    net.net_close cfd
+    return ()
 
   mut resp = http.http_text 404 "Not Found"
   if path == "/" or path == "/index.html" or path == "/api/ui"

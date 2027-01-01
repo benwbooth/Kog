@@ -1152,6 +1152,17 @@ def run_decorator_regression_checks inout tr:TestRunner binary:String td:String 
   close_ok = had_main_before and (not main_still_open) and r_dec.rc == 0 and dec_crashes.is_empty
   record tr "window_decorators_hover_and_close" (hover_ok and controls_ok and close_ok) "red_px=(top=$red_top_1120,rgt=$red_rgt_1120,640=$red_top_640) vis=(max=$vis_max,rst=$vis_rst,min=$vis_min) closed=${had_main_before and not main_still_open} rc=${r_dec.rc}"
 
+def run_shared_controller_checks inout tr:TestRunner td:String binary:String -> ()
+  compiler = (env.get "BEN_COMPILER") ?? "/home/ben/.local/bin/ben"
+  result = run_isolated_cmd compiler ["lang", "test", "${REPO_DIR}/tests/shared_controller.ben"] "$td/controller" 120 "" "" ""
+  record tr "shared_controller_contract" (result.rc == 0 and result.stdout.contains "0 failed") result.stdout.trim
+  probe = "$td/controller-live"
+  built = run_isolated_cmd compiler ["lang", "build", "${REPO_DIR}/tests/controller_live.ben", "-o", probe] "$td/controller-build" 120 "" "" ""
+  record tr "shared_controller_live_build" (built.rc == 0) built.stdout.trim
+  if built.rc == 0
+    live = run_isolated_cmd probe [binary] "$td/controller-live-state" 120 "" "" ""
+    record tr "shared_controller_live" (live.rc == 0 and live.stdout.contains "PASS all shared controller live checks") live.stdout.trim
+
 def main_run -> i64
   t0 = time_unix_secs
   binary = resolve_binary
@@ -1170,6 +1181,7 @@ def main_run -> i64
   print "Kog Feature Test Suite (Pure BenLang) — binary: $binary"
   mut tr = TestRunner { passed: 0, failed: 0, total: 0 }
 
+  run_shared_controller_checks tr td binary
   run_cli_checks tr binary td
   run_gui_checks tr binary td
   run_populated_regression_checks tr binary td

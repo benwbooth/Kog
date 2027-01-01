@@ -1,0 +1,92 @@
+## Bounded, session-owned HTTP access to Kog's shared controller queries.
+## Existing server authentication is checked before these routes are reached.
+import controller
+import crypto
+import encoding
+import http
+import json
+import library
+import libc
+import prefs_store
+
+struct Service
+  sessions: Dict[String, controller.Session]
+
+pub def new_service -> Service
+  Service
+    sessions: Dict {}
+
+def failure status:i64 message:String -> http.HttpResponse
+  http.http_json status (json.stringify (json.from_entries [("error", message.json.from_str)]))
+
+def snapshot key:String session:controller.Session store:library.LibraryStore -> json.Json
+  json.from_entries [
+    ("session", key.json.from_str),
+    ("revision", session.revision.json.from_i64),
+    ("properties", controller.session_properties session store),
+    ("workspace", controller.session_workspace session 0),
+    ("tabRows", controller.session_rows session),
+    ("visible", (session.visible.map (fn (index:i64) = index.json.from_i64)).json.from_array),
+    ("playlists", controller.playlist_snapshot (library.load_playlists store false))
+  ]
+
+pub def handle inout service:Service store:library.LibraryStore method:String path:String body:String -> http.HttpResponse
+  if body.length > 65536
+    return failure 413 "Controller requests are limited to 64 KiB"
+  now = prefs_store.wall_time_ms
+  mut live: Dict[String, controller.Session] = Dict {}
+  for key in service.sessions.keys
+    session = service.sessions[key]
+    if now - session.touched < 1800000
+      live[key] = session
+  service.sessions = live
+  if path == "/api/controller/session" and method == "POST"
+    if service.sessions.length >= 32
+      return failure 429 "This Kog server already has 32 active UI sessions"
+    bytes = crypto.random_bytes 32
+    if bytes.is_err
+      return failure 503 "The server could not create a secure UI session"
+    key = ((bytes ?? []).libc.bytes_to_string).encoding.hex_encode
+    session = controller.new_session store now
+    service.sessions[key] = session
+    return http.http_json 201 ((snapshot key session store).json.stringify)
+  request = (json.try_parse body) ?? json.null_val
+  if not request.is_object
+    return failure 400 "A controller request must be a JSON object"
+  key = (request.get "session").to_str
+  if key.length != 64 or not (service.sessions.contains key)
+    return failure 404 "This UI session expired or does not exist"
+  mut session = service.sessions[key]
+  session.touched = now
+  if path == "/api/controller/session" and method == "DELETE"
+    _ = service.sessions.remove key
+    return http.http_json 200 "{\"closed\":true}"
+  if method != "POST"
+    return failure 405 "Use POST for controller queries and commands"
+  if path == "/api/controller/snapshot"
+    service.sessions[key] = session
+    return http.http_json 200 ((snapshot key session store).json.stringify)
+  if path == "/api/controller/query"
+    queries = request.get "queries"
+    if not queries.is_array or queries.items.length > 32
+      return failure 400 "A query batch must contain at most 32 queries"
+    mut results: Array[json.Json] = []
+    for query in queries.items
+      name = (query.get "method").to_str
+      args = (query.get "args").items
+      result = controller.session_query session store name args
+      response = match result
+        Ok(value) -> json.from_entries [("id", query.get "id"), ("ok", true.json.from_bool), ("result", value)]
+        Err(message) -> json.from_entries [("id", query.get "id"), ("ok", false.json.from_bool), ("error", message.json.from_str)]
+      results.push response
+    service.sessions[key] = session
+    return http.http_json 200 ((json.from_entries [("results", results.json.from_array), ("revision", session.revision.json.from_i64)]).json.stringify)
+  if path == "/api/controller/command"
+    name = (request.get "method").to_str
+    args = (request.get "args").items
+    result = controller.session_command session store name args
+    if let Err(message) = result
+      return failure 400 message
+    service.sessions[key] = session
+    return http.http_json 200 ((snapshot key session store).json.stringify)
+  failure 404 "The controller route does not exist"

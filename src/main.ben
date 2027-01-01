@@ -5,6 +5,7 @@ import env
 import ffi
 import fs
 import json
+import libc
 import sqlite
 import string
 import ui
@@ -96,13 +97,35 @@ def _remove_dir_all path:String -> ()
     if fn_rmdir != 0
       _ = ffi.call1 fn_rmdir (ffi.cstr path)
 
+def _test_little value:i64 bytes:i64 -> String
+  mut out = ""
+  mut remaining = value
+  mut index: i64 = 0
+  while index < bytes
+    out += str_from_byte (remaining % 256)
+    remaining /= 256
+    index += 1
+  out
+
 def _run_dispatch_tests -> i64
   env.set_env "KOG_NO_AUDIO" "1"
-  test_db_dir = "/tmp/kog_dispatch_test_db"
-  _remove_dir_all test_db_dir
+  test_db_dir = (fs.mkdtemp "kog-dispatch-") ?? ""
+  if test_db_dir.is_empty
+    return 1
   env.set_env "KOG_DATA_DIR" test_db_dir
   store = library.open_library
-  mut st = actions.init_app_state store [] "gui"
+  defer
+    sqlite.close store.db
+    _ = fs.remove_tree test_db_dir
+  ## The dispatch probe supplies its own real silent file. Production empty
+  ## libraries stay empty; probes must never depend on implicit demo tracks.
+  fixture_path = "$test_db_dir/silent.wav"
+  wav_header = "RIFF" + (_test_little 320036 4) + "WAVEfmt " + (_test_little 16 4) + (_test_little 1 2) + (_test_little 2 2) + (_test_little 8000 4) + (_test_little 32000 4) + (_test_little 4 2) + (_test_little 16 2) + "data" + (_test_little 320000 4)
+  content = wav_header + (string.repeat (str_from_byte 0) 320000)
+  if (fs.write_bytes fixture_path (libc.string_to_bytes content)).is_err
+    return 1
+  fixture = library.track_from_local_file store fixture_path
+  mut st = actions.init_app_state store [fixture] "gui"
   mut pass_n: i64 = 0
   mut fail_n: i64 = 0
 
@@ -266,8 +289,10 @@ def _run_dispatch_tests -> i64
   decs = player.probe_decoders
   covs = cover_art.probe_cover_decoders
   eq_af = native_audio.build_mpv_eq_filter true [2, 0, 0, -1, 0, 0, 0, 3, 0, 0]
-  _remove_dir_all test_db_dir
-  if (ab == "pulse-simple" or ab == "alsa" or ab == "pipewire") and decs.length >= 3 and covs.length >= 2 and (eq_af.starts_with "lavfi=[equalizer=") and (not (fs.path_exists test_db_dir))
+  cleanup_dir = "$test_db_dir/cleanup"
+  _ = fs.mkdir_p cleanup_dir
+  _remove_dir_all cleanup_dir
+  if (ab == "pulse-simple" or ab == "alsa" or ab == "pipewire") and decs.length >= 3 and covs.length >= 2 and (eq_af.starts_with "lavfi=[equalizer=") and (not (fs.path_exists cleanup_dir))
     pass_n += 1
   else
     fail_n += 1
@@ -299,8 +324,14 @@ def _run_background_tray store:LibraryStore -> i64
 
 def _run_tui_self_test -> i64
   env.set_env "KOG_NO_AUDIO" "1"
-  env.set_env "KOG_DATA_DIR" "/tmp/kog_tui_test_db"
+  test_dir = (fs.mkdtemp "kog-tui-") ?? ""
+  if test_dir.is_empty
+    return 1
+  env.set_env "KOG_DATA_DIR" test_dir
   store = library.open_library
+  defer
+    sqlite.close store.db
+    _ = fs.remove_tree test_dir
   mut st = actions.init_app_state store [] "tui"
   for tb in ["home", "queue", "equalizer", "inspector"]
     tree = app_state.build_tree st
@@ -315,8 +346,14 @@ def _run_tui_self_test -> i64
 
 def _run_server_self_test -> i64
   env.set_env "KOG_NO_AUDIO" "1"
-  env.set_env "KOG_DATA_DIR" "/tmp/kog_srv_test_db"
+  test_dir = (fs.mkdtemp "kog-server-") ?? ""
+  if test_dir.is_empty
+    return 1
+  env.set_env "KOG_DATA_DIR" test_dir
   store = library.open_library
+  defer
+    sqlite.close store.db
+    _ = fs.remove_tree test_dir
   mut st = actions.init_app_state store [] "web"
   html = server.render_web_page st
   tree = app_state.build_tree st

@@ -23,6 +23,20 @@ struct Track
   starred: bool
   byte_size: i64 = 0
 
+## Absence of a current track, used only with has_current=false.
+def empty_track -> Track
+  Track
+    id: ""
+    title: ""
+    artist: ""
+    album: ""
+    composer: ""
+    codec: ""
+    duration: 0
+    path: ""
+    starred: false
+
+
 struct Playlist
   id: i64
   key: String
@@ -256,9 +270,9 @@ def fallback_playlists -> Array[Playlist]
     Playlist { id: 13, key: "pl:13", name: "SNES Classics", count: 1017, kind: "user" }
   ]
 
-def load_playlists store:LibraryStore demo:bool=true -> Array[Playlist]
+def load_playlists store:LibraryStore demo:bool=false -> Array[Playlist]
   if not (sqlite.is_open store.db)
-    return fallback_playlists
+    return if demo then fallback_playlists else []
   mut out: Array[Playlist] = []
   mut fav_cnt: i64 = 0
   fav_rows = sqlite.query store.db "SELECT COUNT(*) FROM stars;"
@@ -547,18 +561,8 @@ def _probe_track_meta path:String codec:String def_title:String def_artist:Strin
     unsafe
       ffi.free tail_ptr
 
-  ## Compute duration from file size when header has no explicit length
-  if dur <= 0 and file_sz > 0
-    if codec == "MP3" or codec == "OGG" or codec == "AAC"
-      dur = file_sz / 24000
-    elif codec == "FLAC"
-      dur = file_sz / 105000
-    elif codec == "WAV"
-      dur = file_sz / 176400
-    else
-      dur = 60 + ((file_sz / 256) % 180)
-  if dur <= 0
-    dur = 120
+  ## Unknown compressed/chiptune durations stay unknown until a real decoder
+  ## or metadata cache supplies their length; file size is not a clock.
   [title, artist, album, "$dur"]
 
 static mut G_SONG_INFO_OPENED: bool = false
@@ -698,9 +702,9 @@ def _track_from_path store:LibraryStore path:String starred:bool fast_bulk:bool=
       title = meta[0]
       artist = meta[1]
       album = meta[2]
-      dur = meta[3].to_i64 ?? 120
+      dur = meta[3].to_i64 ?? 0
     else
-      dur = 120
+      dur = 0
   if composer.is_empty
     composer = artist
   Track { id: path, title: title, artist: artist, album: album, composer: composer, codec: codec, duration: dur, path: path, starred: starred }
@@ -747,7 +751,7 @@ def track_from_local_file_fast store:LibraryStore path:String -> Track
 
 def load_playlist_tracks store:LibraryStore pl_key:String complete:bool=false -> Array[Track]
   if not (sqlite.is_open store.db)
-    return fallback_tracks
+    return []
   mut out: Array[Track] = []
   if pl_key == "favorites"
     rows = sqlite.query store.db "SELECT path, COALESCE(entry, ''), COALESCE(fragment, '') FROM stars ORDER BY starred_at DESC LIMIT 200;"
@@ -776,7 +780,7 @@ def load_playlist_tracks store:LibraryStore pl_key:String complete:bool=false ->
         mut codec = r[6]
         if codec.is_empty
           codec = codec_for_path p
-        dur = (r[7].to_i64 ?? 120000) / 1000
+        dur = (r[7].to_i64 ?? 0) / 1000
         out.push (Track { id: p, title: title, artist: artist, album: album, composer: artist, codec: codec, duration: dur, path: p, starred: false })
     return out
   elif pl_key.starts_with "pl:"
@@ -791,7 +795,7 @@ def load_playlist_tracks store:LibraryStore pl_key:String complete:bool=false ->
         out.push (_track_from_path store p false true)
     return out
   if out.is_empty
-    return fallback_tracks
+    return []
   out
 
 def _json_str_opt obj:json.Json key:String -> String
@@ -802,9 +806,10 @@ def _json_str_opt obj:json.Json key:String -> String
     return ""
   v.to_str
 
-def load_queue_session store:LibraryStore max_rows:i64=5000 -> (Array[Track], i64)
+def load_queue_session store:LibraryStore max_rows:i64=5000 demo:bool=false -> (Array[Track], i64)
   mut out: Array[Track] = []
   mut saved_cur: i64 = -1
+  mut restored = false
   if sqlite.is_open store.db
     rows = sqlite.query store.db "SELECT value FROM app_state WHERE namespace = 'sessions' AND key = 'qt:default' LIMIT 1;"
     if rows.length > 0 and rows[0].length > 0
@@ -812,6 +817,7 @@ def load_queue_session store:LibraryStore max_rows:i64=5000 -> (Array[Track], i6
       if not raw.trim.is_empty
         sess = json.parse raw
         if sess.is_object
+          restored = true
           if sess.has "current"
             cv = sess.get "current"
             if not cv.is_null
@@ -868,7 +874,7 @@ def load_queue_session store:LibraryStore max_rows:i64=5000 -> (Array[Track], i6
               if sp_i > 0
                 codec = codec[0:sp_i]
               codec = codec.to_ascii_upper
-            mut dur: i64 = 60
+            mut dur: i64 = 0
             if has_m
               dur_f = (mi.get "duration").to_f64
               d0 = (trunc_i32 (dur_f + 0.5)) as i64
@@ -881,11 +887,15 @@ def load_queue_session store:LibraryStore max_rows:i64=5000 -> (Array[Track], i6
   if not out.is_empty
     cur = if saved_cur >= 0 and saved_cur < out.length then saved_cur else 0
     return (out, cur)
+  if restored
+    return ([], -1)
   favs = load_playlist_tracks store "favorites"
   if not favs.is_empty
     return (favs, 0)
-  fb = fallback_tracks
-  (fb, if fb.length > 0 then 0 else -1)
+  if demo
+    fb = fallback_tracks
+    return (fb, if fb.length > 0 then 0 else -1)
+  ([], -1)
 
 def load_queue_tracks store:LibraryStore max_rows:i64=5000 -> Array[Track]
   (load_queue_session store max_rows).0

@@ -1,0 +1,468 @@
+## Session-owned Kog workspace data and queries, shared by desktop and web.
+## No rendering, native window, audio-device, or server module dependencies.
+import json
+import library
+import fs
+import string
+from library import Track
+
+struct TabData
+  key: String
+  playlist_id: i64
+  name: String
+  readonly: bool
+  tracks: Array[Track]
+  selected: Array[i64]
+  generation: i64
+
+
+pub def tab_index tabs:Array[TabData] key:String -> i64
+  mut index: i64 = 0
+  for tab in tabs
+    if tab.key == key
+      return index
+    index += 1
+  -1
+
+pub def workspace tabs:Array[TabData] active:String queue_count:i64 current:i64 sel_n:i64 -> json.Json
+  mut tabs_arr: Array[json.Json] = []
+  for t in tabs
+    tabs_arr.push (json.from_entries [
+      ("key", json.from_str t.key),
+      ("playlist_id", json.from_i64 t.playlist_id),
+      ("name", json.from_str t.name),
+      ("readonly", json.from_bool t.readonly),
+      ("dirty", json.from_bool false),
+      ("loading", json.from_bool false),
+      ("saving", json.from_bool false),
+      ("count", json.from_i64 (if t.key == "queue" then queue_count else t.tracks.length))
+    ])
+  mut sel_arr: Array[json.Json] = []
+  mut entry_count: i64 = 0
+  if active == "queue"
+    entry_count = queue_count
+  else
+    act_idx = tab_index tabs active
+    if act_idx >= 0 and active != "home"
+      tab = tabs[act_idx]
+      entry_count = tab.tracks.length
+      for s in tab.selected
+        sel_arr.push (json.from_i64 s)
+  has_items = entry_count > 0
+  has_sel = sel_n > 0 or sel_arr.length > 0
+  actions_j = json.from_entries [
+    ("append", json.from_bool (active != "home")),
+    ("queue", json.from_bool has_sel),
+    ("save", json.from_bool false),
+    ("reload", json.from_bool (active != "home")),
+    ("add_play_queue", json.from_bool (active != "queue" and active != "home")),
+    ("add_queue_selection", json.from_bool (active != "queue" and active != "home" and sel_n > 0)),
+    ("remove", json.from_bool has_sel),
+    ("clear", json.from_bool has_items),
+    ("move_up", json.from_bool has_sel),
+    ("move_down", json.from_bool has_sel),
+    ("undo", json.from_bool false),
+    ("redo", json.from_bool false),
+    ("select_all", json.from_bool has_items),
+    ("clear_selection", json.from_bool has_sel)
+  ]
+  root_j = json.from_entries [
+    ("active", json.from_str active),
+    ("tabs", json.from_array tabs_arr),
+    ("entries", json.from_array []),
+    ("entry_count", json.from_i64 entry_count),
+    ("selected", json.from_array sel_arr),
+    ("current", json.from_i64 current),
+    ("can_undo", json.from_bool false),
+    ("can_redo", json.from_bool false),
+    ("pending_close", json.null_val),
+    ("error", json.null_val),
+    ("actions", actions_j)
+  ]
+  root_j
+
+
+pub def clock secs:i64 -> String
+  s = if secs < 0 then 0 else secs
+  h = s / 3600
+  m = (s % 3600) / 60
+  r = s % 60
+  rs = if r < 10 then "0$r" else "$r"
+  if h > 0
+    ms = if m < 10 then "0$m" else "$m"
+    "${h}:${ms}:${rs}"
+  else
+    "${m}:${rs}"
+
+
+pub def format_icon codec:String -> String
+  c = codec.to_ascii_upper
+  if c == "NSF" or c == "NSFE"
+    return "kog-format-nes"
+  if c == "SPC"
+    return "kog-format-snes"
+  if c == "SID" or c == "PSID" or c == "RSID"
+    return "kog-format-c64"
+  if c == "GBS"
+    return "kog-format-gameboy"
+  if c == "GSF"
+    return "kog-format-gba"
+  if c == "2SF" or c == "NCSF"
+    return "kog-format-ds"
+  if c == "USF"
+    return "kog-format-n64"
+  if c == "PSF"
+    return "kog-format-psx"
+  if c == "PSF2"
+    return "kog-format-ps2"
+  if c == "SSF"
+    return "kog-format-saturn"
+  if c == "HES"
+    return "kog-format-pcengine"
+  if c == "KSS"
+    return "kog-format-msx"
+  if c == "AY"
+    return "kog-format-spectrum"
+  if c == "SAP" or c == "YM"
+    return "kog-format-atari"
+  if c == "MIDI" or c == "MID"
+    return "kog-format-midi"
+  if c == "MOD" or c == "XM" or c == "IT" or c == "S3M" or c == "FUR"
+    return "kog-format-tracker"
+  if c == "VGM" or c == "VGZ" or c == "GYM"
+    return "kog-format-arcade"
+  if c == "FLAC" or c == "MP3" or c == "OGG" or c == "WAV"
+    return "kog-format-audio"
+  "kog-format-chip"
+
+
+pub def track_value t:Track row_num:i64 col:String -> String
+  if col == "index"
+    return "$row_num"
+  if col == "star"
+    return if t.starred then "★" else ""
+  if col == "title"
+    return t.title
+  if col == "artist"
+    return t.artist
+  if col == "albumartist"
+    return t.artist
+  if col == "composer"
+    return t.composer
+  if col == "album"
+    return t.album
+  if col == "length"
+    return if t.duration > 0 then clock t.duration else ""
+  if col == "codec" or col == "format"
+    return t.codec
+  if col == "format_icon"
+    return format_icon t.codec
+  if col == "path" or col == "source"
+    return t.path
+  if col == "filename"
+    return fs.basename t.path
+  if col == "genre"
+    return ""
+  if col == "track"
+    return "$row_num"
+  if col == "samplerate"
+    return ""
+  if col == "channels"
+    return ""
+  if col == "bitspersample"
+    return ""
+  if col == "bitrate"
+    return ""
+  ""
+
+
+## One browser client's workspace. It never owns a native audio device or the
+## desktop bridge's process-global state.
+struct Session
+  tracks: Array[Track]
+  visible: Array[i64]
+  tabs: Array[TabData]
+  active: String
+  current: i64
+  revision: i64
+  filter: String
+  touched: i64
+
+pub def new_session store:library.LibraryStore now:i64 -> Session
+  queue = library.load_queue_session store 5000 false
+  mut visible: Array[i64] = []
+  mut index: i64 = 0
+  while index < queue.0.length
+    visible.push index
+    index += 1
+  Session
+    tracks: queue.0
+    visible
+    tabs: [
+      TabData
+        key: "home"
+        playlist_id: -9999
+        name: "Home"
+        readonly: true
+        tracks: []
+        selected: []
+        generation: 1,
+      TabData
+        key: "queue"
+        playlist_id: -1
+        name: "Play Queue"
+        readonly: false
+        tracks: queue.0
+        selected: []
+        generation: 1
+    ]
+    active: "queue"
+    current: queue.1
+    revision: 1
+    filter: ""
+    touched: now
+
+pub def session_track session:Session key:String row:i64 column:String -> String
+  if row < 0
+    return ""
+  if key == "queue"
+    if row >= session.visible.length
+      return ""
+    source = session.visible[row]
+    if source < 0 or source >= session.tracks.length
+      return ""
+    return session.tracks[source].track_value (source + 1) column
+  index = session.tabs.tab_index key
+  if index < 0 or row >= session.tabs[index].tracks.length
+    return ""
+  session.tabs[index].tracks[row].track_value (row + 1) column
+
+pub def session_workspace session:Session selected:i64 -> json.Json
+  workspace session.tabs session.active session.visible.length session.current selected
+
+
+pub def session_rows session:Session -> json.Json
+  columns = ["index", "star", "title", "artist", "albumartist", "composer", "album", "length", "codec", "format", "format_icon", "path", "source", "filename", "genre", "track", "samplerate", "channels", "bitspersample", "bitrate", "status"]
+  mut tabs: Array[(String, json.Json)] = []
+  for tab in session.tabs
+    count = if tab.key == "queue" then session.visible.length else tab.tracks.length
+    mut rows: Array[json.Json] = []
+    mut index: i64 = 0
+    while index < count
+      mut fields: Array[(String, json.Json)] = []
+      for column in columns
+        fields.push (column, (session.session_track tab.key index column).json.from_str)
+      rows.push (fields.json.from_entries)
+      index += 1
+    tabs.push (tab.key, rows.json.from_array)
+  tabs.json.from_entries
+
+pub def playlist_snapshot playlists:Array[library.Playlist] -> json.Json
+  mut rows: Array[json.Json] = []
+  for playlist in playlists
+    id = if playlist.key == "favorites" then 0 else (if playlist.key == "history" then -9000 else playlist.id)
+    rows.push (json.from_entries [
+      ("id", id.json.from_i64),
+      ("name", playlist.name.json.from_str),
+      ("entryCount", playlist.count.json.from_i64)
+    ])
+  json.from_entries [("ok", true.json.from_bool), ("playlists", rows.json.from_array)]
+
+pub def session_properties session:Session store:library.LibraryStore -> json.Json
+  current = if session.current >= 0 and session.current < session.tracks.length then Some session.tracks[session.current] else None
+  mut seconds: i64 = 0
+  for index in session.visible
+    if index >= 0 and index < session.tracks.length
+      seconds += session.tracks[index].duration
+  json.from_entries [
+    ("playlist_count", session.visible.length.json.from_i64),
+    ("playlist_revision", session.revision.json.from_i64),
+    ("workspace_revision", session.revision.json.from_i64),
+    ("workspace_metadata_revision", session.revision.json.from_i64),
+    ("playlists_revision", session.revision.json.from_i64),
+    ("current_index", session.current.json.from_i64),
+    ("now_title", ((current.map (fn (track:Track) = track.title)) ?? "").json.from_str),
+    ("now_artist", ((current.map (fn (track:Track) = track.artist)) ?? "").json.from_str),
+    ("current_album", ((current.map (fn (track:Track) = track.album)) ?? "").json.from_str),
+    ("current_file", ((current.map (fn (track:Track) = track.path)) ?? "").json.from_str),
+    ("current_codec", ((current.map (fn (track:Track) = track.codec)) ?? "").json.from_str),
+    ("duration_seconds", ((current.map (fn (track:Track) = track.duration)) ?? 0).json.from_i64),
+    ("directory_path", store.music_dir.json.from_str),
+    ("music_directory_path", store.music_dir.json.from_str),
+    ("total_duration", seconds.clock.json.from_str)
+  ]
+
+## Pure getters use this allowlist, rather than dispatching arbitrary native
+## methods (which may access dialogs, local files, devices, or credentials).
+pub def session_query session:Session store:library.LibraryStore method:String args:Array[json.Json] -> Result[json.Json, String]
+  if method == "workspace_json" or method == "workspace_json_for_selection"
+    selected = if args.is_empty then 0 else args[0].to_i64
+    return Ok ((session.session_workspace selected).json.stringify.json.from_str)
+  if method == "playlists_json"
+    return Ok ((playlist_snapshot (library.load_playlists store false)).json.stringify.json.from_str)
+  if method == "selection_json"
+    index = session.tabs.tab_index session.active
+    selected = if index >= 0 then session.tabs[index].selected else []
+    values = selected.map (fn (row:i64) = row.json.from_i64)
+    anchor = if selected.is_empty then json.null_val else selected[0].json.from_i64
+    return Ok ((json.from_entries [("indices", values.json.from_array), ("anchor", anchor)]).json.stringify.json.from_str)
+  if method == "workspace_current_index"
+    return Ok session.current.json.from_i64
+  if method == "workspace_tab_generation"
+    if args.is_empty
+      return Err "workspace_tab_generation requires a tab key"
+    index = session.tabs.tab_index args[0].to_str
+    return Ok ((if index >= 0 then session.tabs[index].generation else 1).json.from_i64)
+  if method == "shown_total_time"
+    mut seconds: i64 = 0
+    if session.active == "queue"
+      for index in session.visible
+        if index >= 0 and index < session.tracks.length
+          seconds += session.tracks[index].duration
+    else
+      index = session.tabs.tab_index session.active
+      if index >= 0
+        for track in session.tabs[index].tracks
+          seconds += track.duration
+    return Ok seconds.clock.json.from_str
+  if method == "track_value_at" or method == "workspace_track_value_at"
+    if args.length < 2
+      return Err "$method requires a row and column"
+    key = if method == "track_value_at" then "queue" else session.active
+    return Ok ((session.session_track key args[0].to_i64 args[1].to_str).json.from_str)
+  if method == "workspace_tab_value_at"
+    if args.length < 3
+      return Err "workspace_tab_value_at requires a tab, row and column"
+    return Ok ((session.session_track args[0].to_str args[1].to_i64 args[2].to_str).json.from_str)
+  Err "Kog service does not expose the query '$method'"
+
+pub def session_command inout session:Session store:library.LibraryStore method:String args:Array[json.Json] -> Result[(), String]
+  if method == "filter_playlist"
+    if args.is_empty
+      return Err "filter_playlist requires a query"
+    query = args[0].to_str.trim.to_ascii_lower
+    session.filter = query
+    session.visible = []
+    mut index: i64 = 0
+    for track in session.tracks
+      if query.is_empty or track.title.to_ascii_lower.contains query or track.artist.to_ascii_lower.contains query or track.album.to_ascii_lower.contains query or track.codec.to_ascii_lower.contains query or track.path.to_ascii_lower.contains query
+        session.visible.push index
+      index += 1
+    session.revision += 1
+    return Ok ()
+  if method == "play_index" or method == "activate_playlist_index"
+    if args.is_empty
+      return Err "$method requires an index"
+    row = args[0].to_i64
+    if row < 0 or row >= session.visible.length
+      return Err "Track index is outside this session's queue"
+    session.current = session.visible[row]
+    session.revision += 1
+    return Ok ()
+  if method == "activate_workspace_index"
+    if args.is_empty
+      return Err "activate_workspace_index requires an index"
+    row = args[0].to_i64
+    index = session.tabs.tab_index session.active
+    if index < 0 or row < 0 or row >= session.tabs[index].tracks.length
+      return Err "Track index is outside this workspace tab"
+    session.tracks = session.tabs[index].tracks
+    session.visible = []
+    mut position: i64 = 0
+    while position < session.tracks.length
+      session.visible.push position
+      position += 1
+    session.active = "queue"
+    session.current = row
+    session.revision += 1
+    return Ok ()
+  if method == "set_current_index"
+    if args.is_empty
+      return Err "set_current_index requires an index"
+    index = args[0].to_i64
+    if index < -1 or index >= session.tracks.length
+      return Err "Track index is outside this session's queue"
+    session.current = index
+    session.revision += 1
+    return Ok ()
+  if method == "open_playlist_tab" or method == "load_playlist_into_pane"
+    if args.is_empty
+      return Err "$method requires a playlist id"
+    id = args[0].to_i64
+    key = if id == 0 then "favorites" else (if id == -9000 then "history" else "pl:$id")
+    playlists = library.load_playlists store false
+    mut found: Option[library.Playlist] = None
+    for playlist in playlists
+      if playlist.id == id or playlist.key == key
+        found = Some playlist
+    if found.is_none
+      return Err "The playlist does not exist"
+    playlist = found ?? (library.Playlist { id: id, key: key, name: "", count: 0, kind: "" })
+    tracks = library.load_playlist_tracks store key
+    index = session.tabs.tab_index key
+    if index < 0
+      session.tabs.push TabData
+        key
+        playlist_id: id
+        name: playlist.name
+        readonly: id <= 0
+        tracks
+        selected: []
+        generation: 1
+    else
+      session.tabs[index].tracks = tracks
+      session.tabs[index].generation += 1
+    session.active = key
+    session.revision += 1
+    return Ok ()
+  if method != "workspace_command" or args.is_empty
+    return Err "Kog service does not expose the command '$method'"
+  command = (json.try_parse args[0].to_str) ?? json.null_val
+  if not command.is_object
+    return Err "workspace_command requires a JSON command"
+  operation = (command.get "op").to_str
+  if operation == "focus"
+    key = (command.get "key").to_str
+    if session.tabs.tab_index key < 0
+      return Err "The workspace tab does not exist"
+    session.active = key
+  elif operation == "close"
+    key = (command.get "key").to_str
+    if key == "home" or key == "queue"
+      return Err "The built-in tab cannot be closed"
+    session.tabs = session.tabs.filter (fn (tab:TabData) = tab.key != key)
+    if session.active == key
+      session.active = "queue"
+  elif operation == "select"
+    index = session.tabs.tab_index session.active
+    if index < 0
+      return Err "The active tab does not exist"
+    mut selected: Array[i64] = []
+    maximum = if session.active == "queue" then session.visible.length else session.tabs[index].tracks.length
+    for value in (command.get "indices").items
+      row = value.to_i64
+      if row >= 0 and row < maximum and not (selected.contains row)
+        selected.push row
+    session.tabs[index].selected = selected
+  elif operation == "selection" and ((command.get "command").get "op").to_str == "clear"
+    index = session.tabs.tab_index session.active
+    if index >= 0
+      session.tabs[index].selected = []
+  elif operation == "clear"
+    if session.active == "queue"
+      session.tracks = []
+      session.visible = []
+      session.current = -1
+    else
+      index = session.tabs.tab_index session.active
+      if index < 0
+        return Err "The active tab does not exist"
+      if session.tabs[index].readonly
+        return Err "This playlist is read-only"
+      session.tabs[index].tracks = []
+      session.tabs[index].selected = []
+      session.tabs[index].generation += 1
+  else
+    return Err "Kog service does not expose workspace operation '$operation'"
+  session.revision += 1
+  Ok ()

@@ -34,19 +34,13 @@ def sort_tracks inout trs:Array[Track] field:String asc:bool -> ()
 
 def init_app_state store:LibraryStore extra_tracks:Array[Track] target:String="gui" -> AppState
   pls = library.load_playlists store
-  mut tracks = library.fallback_tracks
+  mut tracks: Array[Track] = []
   mut pl_key = "queue"
   mut pl_name = "Play Queue"
   if extra_tracks.length > 0
     tracks = extra_tracks
   else
-    qtrs = library.load_queue_tracks store
-    if qtrs.length > 0
-      tracks = qtrs
-    elif pls.length > 0
-      favs = library.load_playlist_tracks store "favorites"
-      if favs.length > 0
-        tracks = favs
+    tracks = library.load_queue_tracks store
 
   albs = library.group_albums tracks
   hjson = library.load_home_json store
@@ -56,7 +50,7 @@ def init_app_state store:LibraryStore extra_tracks:Array[Track] target:String="g
     expanded.push midi_dir
   dentries = library.scan_dir store.music_dir "" expanded
 
-  mut cur = library.fallback_tracks[0]
+  mut cur = library.empty_track
   mut has_c = false
   if tracks.length > 0
     cur = tracks[0]

@@ -222,7 +222,7 @@ def build_tree_into inout tree:UiTree st:AppState -> ()
   dark = st.theme_mode != "light"
   th = if dark then theme.dark_theme else theme.light_theme
   vis = _filtered_tracks st
-  mut rt = library.fallback_tracks[0]
+  mut rt = library.empty_track
   if st.has_current
     rt = st.current_track
   title_lbl = if st.render_target == "web" then "Kog Web" else "Kog 0.11.4"
@@ -483,7 +483,7 @@ def render_with_overlays c:i64 tree:UiTree st:AppState hovered:String -> ()
       elif n.action == "eq:canvas"
         icons.draw_eq_graph c r.x r.y r.w r.h st.ps.eq_bands st.ps.eq_enabled th
       elif n.action == "insp:roll"
-        mut rt = library.fallback_tracks[0]
+        mut rt = library.empty_track
         if st.has_current
           rt = st.current_track
         chs = player.snapshot_channels st.ps rt
