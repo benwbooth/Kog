@@ -1,4 +1,4 @@
-// Browser platform services for the actual Kog desktop QML. All workspace
+// Browser platform services for the actual Kog desktop BenUI scene. All workspace
 // queries and mutations use the shared native controller service; no web views
 // or separate workspace policy are maintained here.
 import {BrowserMedia} from './benui/media.mjs';

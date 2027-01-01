@@ -1,4 +1,4 @@
-// Browser audio export is a platform service for the shared ExportDialog.qml.
+// Browser audio export is a platform service for the shared ExportDialog.benui.
 // Decoding uses the browser's real codecs; PCM encoding runs in a worker.
 const workerSource = `onmessage=({data})=>{try{
  const {channels,rate}=data,frames=channels[0].length;

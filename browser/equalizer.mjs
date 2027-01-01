@@ -1,4 +1,4 @@
-// Browser DSP backend for the same 31 controls and presets as Equalizer.qml.
+// Browser DSP backend for the same 31 controls and presets as Equalizer.benui.
 // Each player owns its filter chain. The native audio device belongs to the
 // desktop process and is never touched by these settings.
 export function equalizer(media, app, config) {
