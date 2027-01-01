@@ -51,22 +51,14 @@ def view1 -> ui.Entry
         mut value6 = (ui.lookup s "clipText")
         if not (truthy value6)
           value6 = (ui.lookup s "wrap")
-        mut value7 = undefined
-        if truthy value6
-          value7 = (ui.lookup s "sourceText")
-        else
-          value7 = (get (ui.lookup s "metrics") "elidedText")
+        value7 = if truthy value6 then (ui.lookup s "sourceText") else (get (ui.lookup s "metrics") "elidedText")
         value5 = (call_method (ui.lookup s "searchModel") "highlightedName" [(ui.lookup s "sourceText"), (ui.lookup s "query"), value7, (ui.lookup s "wholeQuery")])
       else
         value5 = (ui.lookup s "sourceText")
       value5
     textFormat:
-      mut value8 = undefined
-      if truthy (ui.lookup s "highlighting")
-        value8 = (get (ui.lookup s "Text") "RichText")
-      else
-        value8 = (get (ui.lookup s "Text") "PlainText")
-      value8
+      value8 = if truthy (ui.lookup s "highlighting") then (get (ui.lookup s "Text") "RichText") else (get (ui.lookup s "Text") "PlainText")
+      if truthy (ui.lookup s "highlighting") then (get (ui.lookup s "Text") "RichText") else (get (ui.lookup s "Text") "PlainText")
     elide:
       mut value10 = (ui.lookup s "highlighting")
       if not (truthy value10)
@@ -74,20 +66,12 @@ def view1 -> ui.Entry
       mut value9 = value10
       if not (truthy value9)
         value9 = (ui.lookup s "wrap")
-      mut value11 = undefined
-      if truthy value9
-        value11 = (get (ui.lookup s "Text") "ElideNone")
-      else
-        value11 = (get (ui.lookup s "Text") "ElideRight")
-      value11
+      value11 = if truthy value9 then (get (ui.lookup s "Text") "ElideNone") else (get (ui.lookup s "Text") "ElideRight")
+      if truthy value9 then (get (ui.lookup s "Text") "ElideNone") else (get (ui.lookup s "Text") "ElideRight")
     clip: ui.lookup s "clipText"
     wrapMode:
-      mut value12 = undefined
-      if truthy (ui.lookup s "wrap")
-        value12 = (get (ui.lookup s "Text") "WrapAtWordBoundaryOrAnywhere")
-      else
-        value12 = (get (ui.lookup s "Text") "NoWrap")
-      value12
+      value12 = if truthy (ui.lookup s "wrap") then (get (ui.lookup s "Text") "WrapAtWordBoundaryOrAnywhere") else (get (ui.lookup s "Text") "NoWrap")
+      if truthy (ui.lookup s "wrap") then (get (ui.lookup s "Text") "WrapAtWordBoundaryOrAnywhere") else (get (ui.lookup s "Text") "NoWrap")
     @attached Accessible
       name: ui.lookup s "sourceText"
     TextMetrics
@@ -99,12 +83,8 @@ def view1 -> ui.Entry
         mut value14 = value15
         if truthy value14
           value14 = (lnot (get (ui.lookup s "label") "wrap"))
-        mut value16 = undefined
-        if truthy value14
-          value16 = (get (ui.lookup s "label") "sourceText")
-        else
-          value16 = (str "")
-        value16
+        value16 = if truthy value14 then (get (ui.lookup s "label") "sourceText") else (str "")
+        if truthy value14 then (get (ui.lookup s "label") "sourceText") else (str "")
       font: get (ui.lookup s "label") "font"
       elide: get (ui.lookup s "Text") "ElideRight"
       elideWidth:

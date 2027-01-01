@@ -2,7 +2,6 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
 
 
 pub def buildItem_handle buildRequest:ui_core.BuildReq -> i64

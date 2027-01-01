@@ -9,12 +9,8 @@ from ui_values import gt, div, seq
 
 pub def control_icon_name context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value0 = undefined
-  if truthy (lookup context scopeObject locals "ownIcon")
-    value0 = (str "")
-  else
-    value0 = (lookup context scopeObject locals "iconName")
-  value0
+  value0 = if truthy (lookup context scopeObject locals "ownIcon") then (str "") else (lookup context scopeObject locals "iconName")
+  if truthy (lookup context scopeObject locals "ownIcon") then (str "") else (lookup context scopeObject locals "iconName")
 
 pub def control_icon_source context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -23,11 +19,7 @@ pub def control_icon_source context:i64 scopeObject:i64 -> Value
     mut value2 = (lookup context scopeObject locals "forceLightIcon")
     if not (truthy value2)
       value2 = (lookup context scopeObject locals "useLightIcon")
-    mut value3 = undefined
-    if truthy value2
-      value3 = (str "-light")
-    else
-      value3 = (str "")
+    value3 = if truthy value2 then (str "-light") else (str "")
     value1 = (call_method (lookup context scopeObject locals "Qt") "resolvedUrl" [(add (add (add (str "icons/") (lookup context scopeObject locals "iconName")) value3) (str ".svg"))])
   else
     value1 = (str "")
@@ -71,12 +63,8 @@ def view1 -> ui.Entry
     ui.value "width" (num 20.0) "icon"
     ui.value "height" (num 20.0) "icon"
     display:
-      mut value4 = undefined
-      if truthy (gt (get (ui.lookup s "iconName") "length") (num 0.0))
-        value4 = (get (ui.lookup s "AbstractButton") "IconOnly")
-      else
-        value4 = (get (ui.lookup s "AbstractButton") "TextOnly")
-      value4
+      value4 = if truthy (gt (get (ui.lookup s "iconName") "length") (num 0.0)) then (get (ui.lookup s "AbstractButton") "IconOnly") else (get (ui.lookup s "AbstractButton") "TextOnly")
+      if truthy (gt (get (ui.lookup s "iconName") "length") (num 0.0)) then (get (ui.lookup s "AbstractButton") "IconOnly") else (get (ui.lookup s "AbstractButton") "TextOnly")
     ui.value "pixelSize" (num 18.0) "font"
     hoverEnabled: true
     @attached Accessible
@@ -106,11 +94,7 @@ def view1 -> ui.Entry
           mut value8 = (get (ui.lookup s "control") "hovered")
           if truthy value8
             value8 = (get (ui.lookup s "control") "enabled")
-          mut value9 = undefined
-          if truthy value8
-            value9 = (num 0.08)
-          else
-            value9 = (num 0.0)
+          value9 = if truthy value8 then (num 0.08) else (num 0.0)
           value7 = value9
         (call_method (ui.lookup s "Qt") "rgba" [(get (get (get (ui.lookup s "control") "palette") "buttonText") "r"), (get (get (get (ui.lookup s "control") "palette") "buttonText") "g"), (get (get (get (ui.lookup s "control") "palette") "buttonText") "b"), value7])
       Behavior
@@ -123,22 +107,14 @@ def view1 -> ui.Entry
       implicitWidth: get (get (ui.lookup s "control") "icon") "width"
       implicitHeight: get (get (ui.lookup s "control") "icon") "height"
       opacity:
-        mut value10 = undefined
-        if truthy (get (ui.lookup s "control") "enabled")
-          value10 = (num 1.0)
-        else
-          value10 = (num 0.38)
-        value10
+        value10 = if truthy (get (ui.lookup s "control") "enabled") then (num 1.0) else (num 0.38)
+        if truthy (get (ui.lookup s "control") "enabled") then (num 1.0) else (num 0.38)
       ControlsImpl.IconImage
         @readonly ratio: real = (num 0.0)
         @readonly side: real = (num 0.0)
         ratio:
-          mut value11 = undefined
-          if truthy (gt (get (ui.lookup s "Screen") "devicePixelRatio") (num 0.0))
-            value11 = (get (ui.lookup s "Screen") "devicePixelRatio")
-          else
-            value11 = (num 1.0)
-          value11
+          value11 = if truthy (gt (get (ui.lookup s "Screen") "devicePixelRatio") (num 0.0)) then (get (ui.lookup s "Screen") "devicePixelRatio") else (num 1.0)
+          if truthy (gt (get (ui.lookup s "Screen") "devicePixelRatio") (num 0.0)) then (get (ui.lookup s "Screen") "devicePixelRatio") else (num 1.0)
         side:
           (div (call_method (ui.lookup s "Math") "round" [(mul (get (get (ui.lookup s "control") "icon") "width") (ui.lookup s "ratio"))]) (ui.lookup s "ratio"))
         anchors.centerIn: ui.lookup s "parent"
@@ -150,19 +126,11 @@ def view1 -> ui.Entry
           (call_method (ui.lookup s "Qt") "size" [(ui.lookup s "side"), (ui.lookup s "side")])
         name: get (get (ui.lookup s "control") "icon") "name"
         source:
-          mut value12 = undefined
-          if truthy (gt (get (get (get (ui.lookup s "control") "icon") "name") "length") (num 0.0))
-            value12 = (str "")
-          else
-            value12 = (get (get (ui.lookup s "control") "icon") "source")
-          value12
+          value12 = if truthy (gt (get (get (get (ui.lookup s "control") "icon") "name") "length") (num 0.0)) then (str "") else (get (get (ui.lookup s "control") "icon") "source")
+          if truthy (gt (get (get (get (ui.lookup s "control") "icon") "name") "length") (num 0.0)) then (str "") else (get (get (ui.lookup s "control") "icon") "source")
         color:
-          mut value13 = undefined
-          if truthy (gt (get (get (get (ui.lookup s "control") "icon") "name") "length") (num 0.0))
-            value13 = (get (get (ui.lookup s "control") "palette") "buttonText")
-          else
-            value13 = (str "transparent")
-          value13
+          value13 = if truthy (gt (get (get (get (ui.lookup s "control") "icon") "name") "length") (num 0.0)) then (get (get (ui.lookup s "control") "palette") "buttonText") else (str "transparent")
+          if truthy (gt (get (get (get (ui.lookup s "control") "icon") "name") "length") (num 0.0)) then (get (get (ui.lookup s "control") "palette") "buttonText") else (str "transparent")
       Label
         anchors.centerIn: ui.lookup s "parent"
         visible:

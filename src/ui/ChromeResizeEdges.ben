@@ -37,11 +37,7 @@ pub def MouseArea_cursorShapeCallback context:i64 scopeObject:i64 parentEnv:Arc[
   mut value6 = (lookup context scopeObject locals "l")
   if not (truthy value6)
     value6 = (lookup context scopeObject locals "r")
-  mut value7 = undefined
-  if truthy value6
-    value7 = (get (lookup context scopeObject locals "Qt") "SizeHorCursor")
-  else
-    value7 = (get (lookup context scopeObject locals "Qt") "SizeVerCursor")
+  value7 = if truthy value6 then (get (lookup context scopeObject locals "Qt") "SizeHorCursor") else (get (lookup context scopeObject locals "Qt") "SizeVerCursor")
   return value7
   undefined
 

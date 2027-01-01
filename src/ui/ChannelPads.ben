@@ -9,12 +9,8 @@ from ui_values import sub, color, arr, div, fun, Call, arg, invoke
 
 pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value3 = undefined
-  if truthy (gt (get (lookup context scopeObject locals "pad") "level") (num 0.0))
-    value3 = (get (lookup context scopeObject locals "root") "accent")
-  else
-    value3 = (str "#33434d")
-  value3
+  value3 = if truthy (gt (get (lookup context scopeObject locals "pad") "level") (num 0.0)) then (get (lookup context scopeObject locals "root") "accent") else (str "#33434d")
+  if truthy (gt (get (lookup context scopeObject locals "pad") "level") (num 0.0)) then (get (lookup context scopeObject locals "root") "accent") else (str "#33434d")
 
 pub def buildRectangle_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
@@ -52,12 +48,8 @@ def view1 -> ui.Entry
       elide: get (ui.lookup s "Text") "ElideRight"
       text: get (get (ui.lookup s "parent") "pad") "label"
       color:
-        mut value4 = undefined
-        if truthy (gt (get (get (ui.lookup s "parent") "pad") "level") (num 0.0))
-          value4 = (str "#0c141b")
-        else
-          value4 = (str "#91aab8")
-        value4
+        value4 = if truthy (gt (get (get (ui.lookup s "parent") "pad") "level") (num 0.0)) then (str "#0c141b") else (str "#91aab8")
+        if truthy (gt (get (get (ui.lookup s "parent") "pad") "level") (num 0.0)) then (str "#0c141b") else (str "#91aab8")
       ui.value "pixelSize" (num 11.0) "font"
       ui.value "family" (str "monospace") "font"
 

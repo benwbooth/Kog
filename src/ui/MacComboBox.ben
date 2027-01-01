@@ -60,39 +60,23 @@ def view2 -> ui.Entry
           if truthy (get (ui.lookup s "box") "pressed")
             value3 = (num 0.20)
           else
-            mut value4 = undefined
-            if truthy (get (ui.lookup s "box") "hovered")
-              value4 = (num 0.16)
-            else
-              value4 = (num 0.12)
+            value4 = if truthy (get (ui.lookup s "box") "hovered") then (num 0.16) else (num 0.12)
             value3 = value4
           value2 = (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), value3])
         else
-          mut value5 = undefined
-          if truthy (get (ui.lookup s "box") "pressed")
-            value5 = (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.06)])
-          else
-            value5 = (str "#ffffff")
+          value5 = if truthy (get (ui.lookup s "box") "pressed") then (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.06)]) else (str "#ffffff")
           value2 = value5
         value2
       ui.value "width" (num 1.0) "border"
       ui.bind "color" Rectangle_border_color "border"
       opacity:
-        mut value7 = undefined
-        if truthy (get (ui.lookup s "box") "enabled")
-          value7 = (num 1.0)
-        else
-          value7 = (num 0.5)
-        value7
+        value7 = if truthy (get (ui.lookup s "box") "enabled") then (num 1.0) else (num 0.5)
+        if truthy (get (ui.lookup s "box") "enabled") then (num 1.0) else (num 0.5)
     Text
       text: get (ui.lookup s "box") "displayText"
       color:
-        mut value8 = undefined
-        if truthy (get (ui.lookup s "box") "enabled")
-          value8 = (get (get (ui.lookup s "box") "st") "fg")
-        else
-          value8 = (get (get (ui.lookup s "box") "st") "fgDisabled")
-        value8
+        value8 = if truthy (get (ui.lookup s "box") "enabled") then (get (get (ui.lookup s "box") "st") "fg") else (get (get (ui.lookup s "box") "st") "fgDisabled")
+        if truthy (get (ui.lookup s "box") "enabled") then (get (get (ui.lookup s "box") "st") "fg") else (get (get (ui.lookup s "box") "st") "fgDisabled")
       font.family: get (get (ui.lookup s "box") "st") "family"
       font.pixelSize: get (get (ui.lookup s "box") "st") "fontSize"
       font.letterSpacing: get (get (ui.lookup s "box") "st") "letterSpacing"
@@ -116,12 +100,8 @@ def view2 -> ui.Entry
         (call_method (ui.lookup s "Math") "round" [(mul (num 4.0) (get (get (ui.lookup s "box") "st") "pt"))])
       color: get (get (ui.lookup s "box") "st") "accent"
       opacity:
-        mut value9 = undefined
-        if truthy (get (ui.lookup s "box") "enabled")
-          value9 = (num 1.0)
-        else
-          value9 = (num 0.5)
-        value9
+        value9 = if truthy (get (ui.lookup s "box") "enabled") then (num 1.0) else (num 0.5)
+        if truthy (get (ui.lookup s "box") "enabled") then (num 1.0) else (num 0.5)
       Shape
         anchors.centerIn: ui.lookup s "parent"
         width: 7.0

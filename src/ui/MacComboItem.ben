@@ -57,12 +57,8 @@ def view1 -> ui.Entry
       mut value0 = value1
       if truthy value0
         value0 = (get (get (ui.lookup s "combo") "popup") "macStyle")
-      mut value2 = undefined
-      if truthy value0
-        value2 = (get (get (ui.lookup s "combo") "popup") "macStyle")
-      else
-        value2 = (ui.lookup s "ownStyle")
-      value2
+      value2 = if truthy value0 then (get (get (ui.lookup s "combo") "popup") "macStyle") else (ui.lookup s "ownStyle")
+      if truthy value0 then (get (get (ui.lookup s "combo") "popup") "macStyle") else (ui.lookup s "ownStyle")
     ui.bind "label" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = rootScope
       (row_labelCallback context scopeObject locals [])
@@ -84,20 +80,12 @@ def view1 -> ui.Entry
       if truthy (lnot (ui.lookup s "enabled"))
         value10 = (get (ui.lookup s "st") "fgDisabled")
       else
-        mut value11 = undefined
-        if truthy (ui.lookup s "lit")
-          value11 = (get (ui.lookup s "st") "accentText")
-        else
-          value11 = (get (ui.lookup s "st") "fg")
+        value11 = if truthy (ui.lookup s "lit") then (get (ui.lookup s "st") "accentText") else (get (ui.lookup s "st") "fg")
         value10 = value11
       value10
     width:
-      mut value12 = undefined
-      if truthy (get (ui.lookup s "ListView") "view")
-        value12 = (get (get (ui.lookup s "ListView") "view") "width")
-      else
-        value12 = (ui.lookup s "implicitWidth")
-      value12
+      value12 = if truthy (get (ui.lookup s "ListView") "view") then (get (get (ui.lookup s "ListView") "view") "width") else (ui.lookup s "implicitWidth")
+      if truthy (get (ui.lookup s "ListView") "view") then (get (get (ui.lookup s "ListView") "view") "width") else (ui.lookup s "implicitWidth")
     implicitWidth:
       (add (add (get (ui.lookup s "st") "gutter") (get (ui.lookup s "lbl") "implicitWidth")) (mul (num 2.0) (get (ui.lookup s "st") "textInset")))
     implicitHeight: get (ui.lookup s "st") "rowHeight"
@@ -114,12 +102,8 @@ def view1 -> ui.Entry
       radius: get (get (ui.lookup s "row") "st") "selectionRadius"
       color: get (get (ui.lookup s "row") "st") "accent"
       opacity:
-        mut value13 = undefined
-        if truthy (get (ui.lookup s "row") "lit")
-          value13 = (num 1.0)
-        else
-          value13 = (num 0.0)
-        value13
+        value13 = if truthy (get (ui.lookup s "row") "lit") then (num 1.0) else (num 0.0)
+        if truthy (get (ui.lookup s "row") "lit") then (num 1.0) else (num 0.0)
     Item
       Text
         x:

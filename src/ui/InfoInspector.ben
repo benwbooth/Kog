@@ -106,12 +106,8 @@ def view2 -> ui.Entry
             locals = rootScope
             (invoke context scopeObject locals "qsTr" [(str "Title")])
           value:
-            mut value7 = undefined
-            if truthy (seq (get (get (ui.lookup s "root") "app") "now_title") (str "Not Playing"))
-              value7 = (str "")
-            else
-              value7 = (get (get (ui.lookup s "root") "app") "now_title")
-            value7
+            value7 = if truthy (seq (get (get (ui.lookup s "root") "app") "now_title") (str "Not Playing")) then (str "") else (get (get (ui.lookup s "root") "app") "now_title")
+            if truthy (seq (get (get (ui.lookup s "root") "app") "now_title") (str "Not Playing")) then (str "") else (get (get (ui.lookup s "root") "app") "now_title")
         InfoInspector.InfoLine
           ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
             locals = rootScope

@@ -26,12 +26,8 @@ def view1 -> ui.Entry
       value0
     ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = rootScope
-      mut value2 = undefined
-      if truthy (lookup context scopeObject locals "active")
-        value2 = (lookup context scopeObject locals "trackTitle")
-      else
-        value2 = (invoke context scopeObject locals "qsTr" [(str "Kog")])
-      value2
+      value2 = if truthy (lookup context scopeObject locals "active") then (lookup context scopeObject locals "trackTitle") else (invoke context scopeObject locals "qsTr" [(str "Kog")])
+      if truthy (lookup context scopeObject locals "active") then (lookup context scopeObject locals "trackTitle") else (invoke context scopeObject locals "qsTr" [(str "Kog")])
     ui.bind "windowTitle" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = rootScope
       mut value3 = undefined

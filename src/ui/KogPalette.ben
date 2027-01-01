@@ -11,11 +11,7 @@ pub def Palette_disabled_windowText context:i64 scopeObject:i64 -> Value
   if truthy (seq (get (lookup context scopeObject locals "KogAppearance") "mode") (str "system"))
     value19 = (get (lookup context scopeObject locals "disabledColors") "windowText")
   else
-    mut value20 = undefined
-    if truthy (get (lookup context scopeObject locals "KogAppearance") "dark")
-      value20 = (str "#636a80")
-    else
-      value20 = (str "#8a90a3")
+    value20 = if truthy (get (lookup context scopeObject locals "KogAppearance") "dark") then (str "#636a80") else (str "#8a90a3")
     value19 = value20
   value19
 
@@ -25,11 +21,7 @@ pub def Palette_disabled_text context:i64 scopeObject:i64 -> Value
   if truthy (seq (get (lookup context scopeObject locals "KogAppearance") "mode") (str "system"))
     value21 = (get (lookup context scopeObject locals "disabledColors") "text")
   else
-    mut value22 = undefined
-    if truthy (get (lookup context scopeObject locals "KogAppearance") "dark")
-      value22 = (str "#636a80")
-    else
-      value22 = (str "#8a90a3")
+    value22 = if truthy (get (lookup context scopeObject locals "KogAppearance") "dark") then (str "#636a80") else (str "#8a90a3")
     value21 = value22
   value21
 
@@ -39,11 +31,7 @@ pub def Palette_disabled_buttonText context:i64 scopeObject:i64 -> Value
   if truthy (seq (get (lookup context scopeObject locals "KogAppearance") "mode") (str "system"))
     value23 = (get (lookup context scopeObject locals "disabledColors") "buttonText")
   else
-    mut value24 = undefined
-    if truthy (get (lookup context scopeObject locals "KogAppearance") "dark")
-      value24 = (str "#636a80")
-    else
-      value24 = (str "#8a90a3")
+    value24 = if truthy (get (lookup context scopeObject locals "KogAppearance") "dark") then (str "#636a80") else (str "#8a90a3")
     value23 = value24
   value23
 
@@ -53,11 +41,7 @@ pub def Palette_disabled_highlight context:i64 scopeObject:i64 -> Value
   if truthy (seq (get (lookup context scopeObject locals "KogAppearance") "mode") (str "system"))
     value25 = (get (lookup context scopeObject locals "disabledColors") "highlight")
   else
-    mut value26 = undefined
-    if truthy (get (lookup context scopeObject locals "KogAppearance") "dark")
-      value26 = (str "#1e2230")
-    else
-      value26 = (str "#d6d8e4")
+    value26 = if truthy (get (lookup context scopeObject locals "KogAppearance") "dark") then (str "#1e2230") else (str "#d6d8e4")
     value25 = value26
   value25
 
@@ -71,12 +55,8 @@ def view1 -> ui.Entry
     ui.reference "sys" 1
     ui.reference "disabledColors" 2
     window:
-      mut value0 = undefined
-      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
-        value0 = (get (ui.lookup s "sys") "window")
-      else
-        value0 = (get (get (ui.lookup s "KogAppearance") "colors") "window")
-      value0
+      value0 = if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system")) then (get (ui.lookup s "sys") "window") else (get (get (ui.lookup s "KogAppearance") "colors") "window")
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system")) then (get (ui.lookup s "sys") "window") else (get (get (ui.lookup s "KogAppearance") "colors") "window")
     windowText:
       mut value1 = undefined
       if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
@@ -85,12 +65,8 @@ def view1 -> ui.Entry
         value1 = (get (get (ui.lookup s "KogAppearance") "colors") "windowText")
       value1
     base:
-      mut value2 = undefined
-      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
-        value2 = (get (ui.lookup s "sys") "base")
-      else
-        value2 = (get (get (ui.lookup s "KogAppearance") "colors") "base")
-      value2
+      value2 = if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system")) then (get (ui.lookup s "sys") "base") else (get (get (ui.lookup s "KogAppearance") "colors") "base")
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system")) then (get (ui.lookup s "sys") "base") else (get (get (ui.lookup s "KogAppearance") "colors") "base")
     alternateBase:
       mut value3 = undefined
       if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
@@ -99,19 +75,11 @@ def view1 -> ui.Entry
         value3 = (get (get (ui.lookup s "KogAppearance") "colors") "alternateBase")
       value3
     text:
-      mut value4 = undefined
-      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
-        value4 = (get (ui.lookup s "sys") "text")
-      else
-        value4 = (get (get (ui.lookup s "KogAppearance") "colors") "text")
-      value4
+      value4 = if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system")) then (get (ui.lookup s "sys") "text") else (get (get (ui.lookup s "KogAppearance") "colors") "text")
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system")) then (get (ui.lookup s "sys") "text") else (get (get (ui.lookup s "KogAppearance") "colors") "text")
     button:
-      mut value5 = undefined
-      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
-        value5 = (get (ui.lookup s "sys") "button")
-      else
-        value5 = (get (get (ui.lookup s "KogAppearance") "colors") "button")
-      value5
+      value5 = if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system")) then (get (ui.lookup s "sys") "button") else (get (get (ui.lookup s "KogAppearance") "colors") "button")
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system")) then (get (ui.lookup s "sys") "button") else (get (get (ui.lookup s "KogAppearance") "colors") "button")
     buttonText:
       mut value6 = undefined
       if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
@@ -121,12 +89,8 @@ def view1 -> ui.Entry
       value6
     brightText: "#ffffff"
     light:
-      mut value7 = undefined
-      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
-        value7 = (get (ui.lookup s "sys") "light")
-      else
-        value7 = (get (get (ui.lookup s "KogAppearance") "colors") "light")
-      value7
+      value7 = if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system")) then (get (ui.lookup s "sys") "light") else (get (get (ui.lookup s "KogAppearance") "colors") "light")
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system")) then (get (ui.lookup s "sys") "light") else (get (get (ui.lookup s "KogAppearance") "colors") "light")
     midlight:
       mut value8 = undefined
       if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
@@ -135,26 +99,14 @@ def view1 -> ui.Entry
         value8 = (get (get (ui.lookup s "KogAppearance") "colors") "midlight")
       value8
     mid:
-      mut value9 = undefined
-      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
-        value9 = (get (ui.lookup s "sys") "mid")
-      else
-        value9 = (get (get (ui.lookup s "KogAppearance") "colors") "mid")
-      value9
+      value9 = if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system")) then (get (ui.lookup s "sys") "mid") else (get (get (ui.lookup s "KogAppearance") "colors") "mid")
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system")) then (get (ui.lookup s "sys") "mid") else (get (get (ui.lookup s "KogAppearance") "colors") "mid")
     dark:
-      mut value10 = undefined
-      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
-        value10 = (get (ui.lookup s "sys") "dark")
-      else
-        value10 = (get (get (ui.lookup s "KogAppearance") "colors") "dark")
-      value10
+      value10 = if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system")) then (get (ui.lookup s "sys") "dark") else (get (get (ui.lookup s "KogAppearance") "colors") "dark")
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system")) then (get (ui.lookup s "sys") "dark") else (get (get (ui.lookup s "KogAppearance") "colors") "dark")
     shadow:
-      mut value11 = undefined
-      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
-        value11 = (get (ui.lookup s "sys") "shadow")
-      else
-        value11 = (get (get (ui.lookup s "KogAppearance") "colors") "shadow")
-      value11
+      value11 = if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system")) then (get (ui.lookup s "sys") "shadow") else (get (get (ui.lookup s "KogAppearance") "colors") "shadow")
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system")) then (get (ui.lookup s "sys") "shadow") else (get (get (ui.lookup s "KogAppearance") "colors") "shadow")
     highlight:
       mut value12 = undefined
       if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
@@ -170,33 +122,17 @@ def view1 -> ui.Entry
         value13 = (get (get (ui.lookup s "KogAppearance") "colors") "highlightedText")
       value13
     accent:
-      mut value14 = undefined
-      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
-        value14 = (get (ui.lookup s "sys") "accent")
-      else
-        value14 = (get (get (ui.lookup s "KogAppearance") "colors") "accent")
-      value14
+      value14 = if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system")) then (get (ui.lookup s "sys") "accent") else (get (get (ui.lookup s "KogAppearance") "colors") "accent")
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system")) then (get (ui.lookup s "sys") "accent") else (get (get (ui.lookup s "KogAppearance") "colors") "accent")
     link:
-      mut value15 = undefined
-      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
-        value15 = (get (ui.lookup s "sys") "accent")
-      else
-        value15 = (get (get (ui.lookup s "KogAppearance") "colors") "accent")
-      value15
+      value15 = if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system")) then (get (ui.lookup s "sys") "accent") else (get (get (ui.lookup s "KogAppearance") "colors") "accent")
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system")) then (get (ui.lookup s "sys") "accent") else (get (get (ui.lookup s "KogAppearance") "colors") "accent")
     toolTipBase:
-      mut value16 = undefined
-      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
-        value16 = (get (ui.lookup s "sys") "button")
-      else
-        value16 = (get (get (ui.lookup s "KogAppearance") "colors") "button")
-      value16
+      value16 = if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system")) then (get (ui.lookup s "sys") "button") else (get (get (ui.lookup s "KogAppearance") "colors") "button")
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system")) then (get (ui.lookup s "sys") "button") else (get (get (ui.lookup s "KogAppearance") "colors") "button")
     toolTipText:
-      mut value17 = undefined
-      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
-        value17 = (get (ui.lookup s "sys") "text")
-      else
-        value17 = (get (get (ui.lookup s "KogAppearance") "colors") "text")
-      value17
+      value17 = if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system")) then (get (ui.lookup s "sys") "text") else (get (get (ui.lookup s "KogAppearance") "colors") "text")
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system")) then (get (ui.lookup s "sys") "text") else (get (get (ui.lookup s "KogAppearance") "colors") "text")
     placeholderText:
       mut value18 = undefined
       if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
