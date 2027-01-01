@@ -1,8 +1,9 @@
 """Run with python3 tests/tui_pty.py /path/to/kog [--native].
 
---native also checks decoder progress, seek and pause with a silent WAV.
+--native also checks decoder progress, seek and pause with silence and a muted six-band test signal.
 """
 import json
+import math
 import os
 import pty
 import re
@@ -56,7 +57,7 @@ def read_frame(fd, marker, width, height):
     return parts
 
 
-def check(binary, home, native=False, burst=False, archive=False):
+def check(binary, home, native=False, burst=False, archive=False, wide=False, meter=False):
     env = dict(os.environ, BEN_NO_CRASH_UI="1", BEN_CRASH_DIR=home, HOME=home, KOG_DATA_DIR=home, KOG_NO_AUDIO="1",
                DBUS_SESSION_BUS_ADDRESS="unix:path=" + home + "/bus")
     env.pop("KOG_TUI_DUMP", None)
@@ -70,11 +71,11 @@ def check(binary, home, native=False, burst=False, archive=False):
     (config / "music-directory").write_text(str(music))
     (music / "Subfolder" / "Nested").mkdir(parents=True)
     (music / "Subfolder" / "Nested" / "Leaf.flac").touch()
-    items = [dict(path=f"/test/{n}.flac", title=f"Track {n:02d} 界界\x1b[2J" + "x" * 60,
+    items = [dict(path=f"/test/{n}.flac", title=f"Track {n:02d} 界界\x1b[2J" + "x" * (100 if wide else 9),
                   duration=120, artist="Quartet", album="Test Album") for n in range(5000 if burst else 40)]
     if native or archive:
         env.pop("KOG_NO_AUDIO")
-        (config / "output-volume").write_text("0.32")
+        (config / "output-volume").write_text("0" if meter else "0.32")
         def chunk(tag, data):
             return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
         (music / "cover.png").write_bytes(
@@ -83,7 +84,13 @@ def check(binary, home, native=False, burst=False, archive=False):
         path = music / "silence.wav"
         with wave.open(str(path), "wb") as wav:
             wav.setparams((2, 2, 44100, 0, "NONE", ""))
-            wav.writeframes(bytes(44100 * 4 * 30))
+            if meter:
+                # Muted diagnostic signal, sampled before output gain.
+                samples = (int(sum(1400 * math.sin(math.tau * hz * i / 44100)
+                                   for hz in (50, 130, 350, 800, 2600, 7300))) for i in range(4410))
+                wav.writeframes(b"".join(struct.pack("<hh", x, x) for x in samples) * 300)
+            else:
+                wav.writeframes(bytes(44100 * 4 * 30))
         items = [dict(path=str(path), title="Track 00 界界 " + "x" * 60, artist="Silence",
                       album="Test", duration=30)]
     with sqlite3.connect(Path(home) / "kog.db") as db:
@@ -141,6 +148,35 @@ def check(binary, home, native=False, burst=False, archive=False):
             os.write(fd, keys)
             return read_frame(fd, marker, 112, 24)
 
+        if not wide and not native and not burst and "x"*9 not in rows[3]:
+            rows = read_frame(fd, "x"*9 + "│", 112, 24)
+        if wide:
+            if "‹" not in rows[18]:
+                rows = read_frame(fd, "‹", 112, 24)
+            assert "Album" not in rows[2] and "…" in rows[3][38:]
+            key(mouse(56, 3, 35), "x"*48)
+            assert b"\033[2J" not in read_frame.raw
+            key(mouse(1, 22, 35), "Track 00")
+            # Scroll by cells within a title wider than the entire viewport.
+            moved = key(mouse(60, 4, 67), "││Status")
+            assert moved[2].index("Title") == rows[2].index("Title") - 4, (rows[2], moved[2])
+            moved = key(mouse(60, 4, 66), "   1│")
+            assert moved[2] == rows[2]
+            shifted = key(b"\x1b[1;2C", "││Status")
+            assert shifted[2].index("Title") == rows[2].index("Title") - 4
+            assert key(b"\x1b[1;2D", "   1│")[2] == rows[2]
+            moved = key(mouse(39, 18) + mouse(110, 18, 32) + mouse(110, 18, end="m"), "Test Album")
+            assert "Artist" in moved[2] and "Time" in moved[2]
+            assert moved[2].index("Album") == moved[3].index("Test Album")
+            assert "2:00" in moved[3]
+            termios.tcsetwinsize(slave, (24, 260))
+            rows = read_frame(fd, "Test Album", 260, 24)
+            assert "‹" not in rows[18] and "x"*100 in rows[3]
+            assert "Title" in rows[2] and "Time" in rows[2]
+            os.write(fd, b"q")
+            assert proc.wait(timeout=5) == 0
+            return
+
         if burst:
             # A burst can complete earlier searches while the last is pending.
             start = time.monotonic()
@@ -153,11 +189,25 @@ def check(binary, home, native=False, burst=False, archive=False):
             return
 
         if native:
-            assert "32%" in rows[-4]
+            assert (" 0%" if meter else "32%") in rows[-4]
             os.write(fd, (mouse(45, 3) + mouse(45, 3, end="m")) * 2)
             rows = read_frame(fd, "0:01", 112, 24)
             assert "⏸" in rows[-4]
-            assert re.search(r"▶ [▁▂▃▄▅▆▇█]{4}", rows[3]), rows[3]
+            if meter:
+                bars = re.findall(r"\x1b\[38;2;66;(\d+);(\d+)m([▁▂▃▄▅▆▇█])", read_frame.raw.decode())
+                print("Kog six-band meter", bars[-6:])
+                assert re.search(r"▶[▁▂▃▄▅▆▇█]{6}", rows[3]), rows[3]
+                assert len(set(bars[-6:])) > 1
+                assert all("240" in (g, b) for g, b, _ in bars)
+                click(rows[2].index("Status") + 2, 3, "[1 Waveform]")
+                assert b"\033[38;2;66;223;163m" in read_frame.raw
+                assert b"\033[38;2;69;186;255m" in read_frame.raw
+                key(b"\x1b", "Track 00")
+                os.write(fd, b"q")
+                assert proc.wait(timeout=5) == 0
+                return
+            assert "▶      " in rows[3], rows[3]
+            assert read_frame.raw.count(b"\033[38;2;66;153;240m ") >= 6
             color = "\x1b[38;2;200;50;100;48;2;200;50;100m▀"
             assert ("\x1b[21;2H" + color).encode() in read_frame.raw, read_frame.raw[-350:]
             # Only the footer scrolls, even with wide characters in the title.
@@ -175,12 +225,8 @@ def check(binary, home, native=False, burst=False, archive=False):
             return
 
         assert "Files" in rows[1] and "Search files" in rows[3] and "Artist" in rows[2] and "Album" in rows[2]
-        assert "   1│" in rows[3] and "界界" in rows[3] and "…" in rows[3]
+        assert "   1│" in rows[3] and "界界" in rows[3] and "…" not in rows[3][38:], rows[3]
         assert "Track 00" in rows[-4] and "75%" in rows[-4] and "keys" in rows[-1]
-        key(mouse(56, 3, 35), "x"*48)
-        assert b"\033[2J" not in read_frame.raw
-        key(mouse(1, 22, 35), "Track 00")
-
         # A click selects without moving the viewport. A double click starts playback.
         rows = click(44, 15, "  13│")
         assert "Track 12" in rows[15] and "Track 00" in rows[-4]
@@ -388,11 +434,15 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as directory:
         check(sys.argv[1], directory)
     with tempfile.TemporaryDirectory() as directory:
+        check(sys.argv[1], directory, wide=True)
+    with tempfile.TemporaryDirectory() as directory:
         check(sys.argv[1], directory, burst=True)
     with tempfile.TemporaryDirectory() as directory:
         check(sys.argv[1], directory, archive=True)
     if "--native" in sys.argv[2:]:
         with tempfile.TemporaryDirectory() as directory:
             check(sys.argv[1], directory, native=True)
+        with tempfile.TemporaryDirectory() as directory:
+            check(sys.argv[1], directory, native=True, meter=True)
         print("Kog native playback, seek and pause passed")
     print("Kog PTY layout, mouse and keyboard navigation passed")

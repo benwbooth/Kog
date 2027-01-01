@@ -470,7 +470,7 @@ def command inout st:AppState store:LibraryStore tree:UiTree act:String -> bool
   elif act == "cover"
     st.edit.enlarged = true
   elif act == "scroll:left" or act == "scroll:right"
-    st.edit.xscroll = math.max_i64 0 (math.min_i64 3 (st.edit.xscroll + (if act == "scroll:left" then -1 else 1)))
+    st.edit.xscroll = math.max_i64 0 (math.min_i64 (tui_view.max_scroll st) (st.edit.xscroll + (if act == "scroll:left" then -4 else 4)))
   elif act == "mute"
     st.ps.muted = not st.ps.muted
     player.apply_live_volume st.ps
@@ -639,7 +639,7 @@ def slider inout st:AppState hit:Hit x:i64 y:i64 -> ()
     player.set_eq_band st.ps idx ((pos * 24 + span / 2) / span - 12)
     player.apply_live_eq st.ps
   elif hit.action == "scroll:x"
-    st.edit.xscroll = (pos * 3 + span / 2) / span
+    st.edit.xscroll = (pos * (tui_view.max_scroll st) + span / 2) / span
   elif hit.action == "scroll"
     page = tui_view.table_page st
     limit = math.max_i64 0 ((app_state._filtered_tracks st).length - page)
@@ -835,7 +835,7 @@ def run_tui -> i64
     sz = _term_size
     live_inspector = st.ps.playing and st.active_tab == "inspector"
     if st.edit.menus.is_empty and st.ps.playing and tick >= next_wave and (st.edit.visualizer or st.active_tab == "queue")
-      next_wave = tick + (if st.edit.visualizer then 75 else 180)
+      next_wave = tick + 75
       redraw = true
     if redraw or live_inspector or (last_second != st.ps.position_sec and st.edit.menus.is_empty) or st.tui_cols != sz[0] or st.tui_rows != sz[1]
       last_second = st.ps.position_sec
@@ -853,6 +853,7 @@ def run_tui -> i64
         last_target = ""
         if not st.show_menu and (st.tui_folder_mode or st.active_tab == "queue")
           move_cursor st 0
+      st.edit.xscroll = math.min_i64 st.edit.xscroll (tui_view.max_scroll st)
       hits = []
       base_frame = tui_view.render_base st hits
       mut frame = base_frame
@@ -897,7 +898,7 @@ def run_tui -> i64
                 _ -> ()
             MouseEventKind.Moved ->
               motion = true
-              if dragging == "volume"
+              if dragging == "volume" or dragging == "scroll:x"
                 drag = true
               if not st.edit.menus.is_empty and st.tui_cols >= 28 and st.tui_rows >= 10
                 old_bounds = tui_menu.bounds st
@@ -1021,7 +1022,7 @@ def run_tui -> i64
                 st.edit.drag_x = x
                 for h in hits
                   if h.action == "column:${st.edit.col}"
-                    st.edit.drag_width = h.w
+                    st.edit.drag_width = (tui_columns.widths st)[st.edit.col]
               elif act.starts_with "open:"
                 dragging = act
                 st.edit.tab_marker = ""
@@ -1034,7 +1035,10 @@ def run_tui -> i64
                 running = not (command st store tree act)
             else
               if delta != 0
-                wheel st x y delta
+                if (mouse.modifiers.bits & 1) != 0 and x >= (tui_view.side_width st) and st.active_tab == "queue"
+                  _ = command st store tree (if delta < 0 then "scroll:left" else "scroll:right")
+                else
+                  wheel st x y delta
                 last_target = ""
               if drag and not dragging.is_empty
                 st.edit.dragged = true
@@ -1049,7 +1053,7 @@ def run_tui -> i64
                 elif up and not st.edit.dragged and act == dragging
                   activate st store tree act
               elif dragging.starts_with "edge:" and drag
-                st.edit.column_widths.set st.edit.col (math.max_i64 3 (math.min_i64 100 (st.edit.drag_width + x - st.edit.drag_x)))
+                st.edit.column_widths.set st.edit.col (math.max_i64 3 (math.min_i64 (math.max_i64 256 st.edit.drag_width) (st.edit.drag_width + x - st.edit.drag_x)))
               elif dragging.starts_with "column:" and up
                 if st.edit.dragged and act.starts_with "column:"
                   mut dest: i64 = 0
@@ -1110,7 +1114,7 @@ def run_tui -> i64
                     st.edit.pane = "tracks"
                 else
                   st.edit.drop = -1
-              elif (drag or (up and dragging == "volume")) and not dragging.is_empty
+              elif (drag or (up and (dragging == "volume" or dragging == "scroll:x"))) and not dragging.is_empty
                 for h in hits
                   if h.action == dragging
                     slider st h x y
@@ -1335,8 +1339,8 @@ def run_tui -> i64
               KeyCode.End -> delta = 1000000
               KeyCode.PageDown -> delta = st.tui_rows - 7
               KeyCode.PageUp -> delta = 7 - st.tui_rows
-              KeyCode.Left -> act = "tui:pl:prev"
-              KeyCode.Right -> act = "tui:pl:next"
+              KeyCode.Left -> act = if (ev.modifiers.bits & 1) != 0 then "scroll:left" else "tui:pl:prev"
+              KeyCode.Right -> act = if (ev.modifiers.bits & 1) != 0 then "scroll:right" else "tui:pl:next"
               KeyCode.Tab -> cycle = if st.edit.pane == "tracks" and st.tui_sel_pl > 0 then -1 else 1
               KeyCode.BackTab -> cycle = -1
               KeyCode.Delete ->

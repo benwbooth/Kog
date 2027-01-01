@@ -1,5 +1,6 @@
 ## Fit once per playlist revision, never per keypress or per painted row.
 import library
+import theme
 import app_state
 import unicode_width
 import math
@@ -72,6 +73,7 @@ def measure job:Job -> ResultSet
     widths.set 2 (math.max_i64 widths[2] (3 + (unicode_width.width tr.title)))
     widths.set 3 (math.max_i64 widths[3] (unicode_width.width tr.album))
     widths.set 4 (math.max_i64 widths[4] (unicode_width.width tr.artist))
+    widths.set 5 (math.max_i64 widths[5] (theme.format_duration tr.duration).length)
     widths.set 6 (math.max_i64 widths[6] (size_text tr.byte_size).length)
   if not tracks.is_empty
     widths.set 0 (math.max_i64 3 (2 + tracks.length.to_str.length))
@@ -126,25 +128,22 @@ def icon path:String -> String
     return "▦"
   "♫"
 
-def widths st:AppState w:i64 -> Array[i64]
+## Natural widths belong to the playlist, independent of viewport size.
+def widths st:AppState -> Array[i64]
   mut widths = st.edit.fitted
-  mut used: i64 = 0
   for col in st.edit.column_order
-    mut size = if st.edit.column_widths[col] > 0 then st.edit.column_widths[col] else widths[col]
-    if (col == 1 or col == 5) and not st.has_current and st.edit.column_widths[col] == 0
-      size = 0
-    if (col == 1 and w < 46) or (col == 3 and w < 57) or (col == 4 and w < 40)
-      size = 0
+    if st.edit.column_widths[col] > 0
+      widths.set col st.edit.column_widths[col]
+    elif (col == 1 or col == 5) and not st.has_current
+      widths.set col 0
     for hidden in st.edit.hidden
       if col == hidden
-        size = 0
-    if size > 0
-      used += size + 1
-    widths.set col size
-  for col in [2,3,4]
-    if used > w and widths[col] > 0 and st.edit.column_widths[col] == 0
-      keep = if col == 2 then (math.max_i64 8 (w / 3)) else 6
-      shrink = math.max_i64 0 (math.min_i64 (used - w) (widths[col] - keep))
-      widths.set col (widths[col] - shrink)
-      used -= shrink
+        widths.set col 0
   widths
+
+def scroll_limit sizes:Array[i64] viewport:i64 -> i64
+  mut full: i64 = -1
+  for size in sizes
+    if size > 0
+      full += size + 1
+  math.max_i64 0 (full - viewport)

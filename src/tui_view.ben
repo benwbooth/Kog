@@ -19,17 +19,31 @@ from app_state import AppState
 
 ## A cell owns exactly w terminal columns. Never emit controls from file names or tags.
 def cell s:String w:i64 -> String
+  slice_cell s 0 w
+
+## A wide glyph straddling the left edge occupies one blank visible cell.
+def slice_cell s:String offset:i64 w:i64 -> String
   if w <= 0
     return ""
   mut used: i64 = 0
   mut i: i64 = 0
   mut out = ""
+  mut skip = offset
   while i < s.length
     d = unicode_width.decode_cp s i
     cp = d[0]
     n = d[1]
     if cp >= 32 and (cp < 127 or cp >= 160)
       cw = if cp == 128448 then 1 else (unicode_width.cp_width cp)
+      if skip > 0
+        skip -= cw
+        if skip < 0
+          out = " "
+          used = 1
+        i += n
+        continue
+      if used >= w and cw > 0
+        break
       if used + cw > w or (used + cw == w and i + n < s.length)
         out += "…"
         used += 1
@@ -220,7 +234,7 @@ def tabs inout hits:Array[Hit] st:AppState x:i64 w:i64 -> String
 def waveform w:i64 height:i64 -> Array[String]
   frame = json.parse native_audio.kog_dec_visualizer_json
   samples = (frame.get "wave").items
-  levels = ["▁","▁","▂","▃","▄","▅","▆","▇","█"]
+  levels = [" ","▁","▂","▃","▄","▅","▆","▇","█"]
   mut peaks: Array[i64] = []
   mut x: i64 = 0
   while x < w
@@ -240,9 +254,15 @@ def waveform w:i64 height:i64 -> Array[String]
   while row > 0
     row -= 1
     mut line = ""
+    mut col: i64 = 0
+    span = math.max_i64 1 (w - 1)
     for peak in peaks
       n = math.max_i64 0 (math.min_i64 8 (peak - row * 8))
-      line += if n == 0 and row > 0 then " " else levels[n]
+      red = 66 + (3 * col + span / 2) / span
+      green = 186 + (37 * (span - col) + span / 2) / span
+      blue = 163 + (92 * col + span / 2) / span
+      line += if n == 0 then " " else ("${ansi.esc}[38;2;$red;$green;${blue}m" + levels[n])
+      col += 1
     lines.push line
   lines
 
@@ -260,6 +280,29 @@ def visualizer st:AppState -> String
     out += "${e}[${y};${x}H" + (paint "accent") + " $line "
   out
 
+## Rust's 210° to 120° HSL ramp at 85% saturation and 60% lightness.
+def status_meter levels:Array[f64] offset:i64 size:i64 role:String -> String
+  blocks = [" ","▁","▂","▃","▄","▅","▆","▇","█"]
+  mut line = ""
+  mut i = offset
+  while i < offset + size
+    if i == 0
+      line += "▶"
+    elif i <= 6 and i <= levels.length
+      raw = levels[i - 1]
+      level = if raw > 1.0 then 1.0 else (if raw > 0.02 then raw else 0.0)
+      mut n: i64 = 0
+      while n < 8 and (n as f64) < 8.0 * level
+        n += 1
+      hue = 3.5 - 1.5 * level
+      g = if hue <= 3.0 then 240 else (((0.26 + 0.68 * (4.0 - hue)) * 255.0 + 0.5) as i64)
+      b = if hue >= 3.0 then 240 else (((0.26 + 0.68 * (hue - 2.0)) * 255.0 + 0.5) as i64)
+      line += "${ansi.esc}[38;2;66;$g;${b}m" + blocks[n]
+    else
+      line += " "
+    i += 1
+  line + (paint role)
+
 def table_row inout hits:Array[Hit] st:AppState x:i64 y:i64 w:i64 widths:Array[i64] role:String values:Array[String] -> String
   mut used: i64 = 0
   mut line = ""
@@ -271,21 +314,27 @@ def table_row inout hits:Array[Hit] st:AppState x:i64 y:i64 w:i64 widths:Array[i
   for col in st.edit.column_order
     if widths[col] == 0
       continue
-    if skip > 0
-      skip -= 1
+    if skip > widths[col]
+      skip -= widths[col] + 1
       continue
-    size = math.min_i64 widths[col] (w - used)
-    if size <= 0
+    offset = skip
+    skip = 0
+    size = math.min_i64 (widths[col] - offset) (w - used)
+    if used >= w
       break
     if y == 2
       region hits (x + used) y size "column:$col"
-    elif col == 1 and (values[col].starts_with "▶" or values[col].starts_with " ❚❚")
+    if col == 1 and values[col] == "▶"
       region hits (x + used) y size "waveform"
-    tip hits (x + used) y size values[col]
-    if col == 0 and y != 2
-      line += (string.repeat " " (math.max_i64 0 (size - values[col].length))) + (cell values[col] (math.min_i64 size values[col].length))
+      line += status_meter native_audio.kog_dec_get_levels_6 offset size role
     else
-      line += cell values[col] size
+      if col == 1 and values[col] == " ❚❚"
+        region hits (x + used) y size "waveform"
+      tip hits (x + used) y size values[col]
+      mut text = values[col]
+      if col == 0 and y != 2
+        text = (string.repeat " " (math.max_i64 0 (widths[col] - text.length))) + text
+      line += slice_cell text offset size
     used += size
     if used < w and col != last
       if y == 2
@@ -429,13 +478,11 @@ def footer inout hits:Array[Hit] st:AppState inout lines:Array[String] count:i64
   tip hits 0 (y + 3) cols hint
   lines.push ((paint "toolbar") + (cell hint cols))
 
+def max_scroll st:AppState -> i64
+  tui_columns.scroll_limit (tui_columns.widths st) (st.tui_cols - (side_width st) - 1)
+
 def table_page st:AppState -> i64
-  w = st.tui_cols - (side_width st)
-  mut full: i64 = 0
-  for size in (tui_columns.widths st (w - 1))
-    if size > 0
-      full += size + 1
-  extra = if (full > w or st.edit.xscroll > 0) and st.tui_rows >= 14 then 1 else 0
+  extra = if (max_scroll st) > 0 and st.tui_rows >= 14 then 1 else 0
   math.max_i64 2 (st.tui_rows - (if st.tui_rows >= 12 then 8 else 7) - extra)
 
 def render_base st:AppState inout hits:Array[Hit] -> String
@@ -447,13 +494,10 @@ def render_base st:AppState inout hits:Array[Hit] -> String
   page = rows - 7
   side = side_width st
   w = cols - side
-  widths = tui_columns.widths st (w - 1)
+  widths = tui_columns.widths st
   tracks = app_state._filtered_tracks st
-  mut full: i64 = 0
-  for size in widths
-    if size > 0
-      full += size + 1
-  overflow = full > w or st.edit.xscroll > 0
+  limit = tui_columns.scroll_limit widths (w - 1)
+  overflow = limit > 0
   capacity = table_page st
   start = clamp_top st.scroll_y tracks.length (if st.edit.drop >= 0 then (capacity - 1) else capacity)
   mut lines: Array[String] = []
@@ -541,7 +585,7 @@ def render_base st:AppState inout hits:Array[Hit] -> String
       elif y == 0
         line = " No files"
     elif overflow and rows >= 14 and y == page - 1
-      line = (button hits side (y + 2) 1 "scroll:left" "‹" "accent") + (button hits (side + 1) (y + 2) (w - 2) "scroll:x" (meter st.edit.xscroll (st.edit.column_order.length - 1) (w - 2)) "muted") + (button hits (cols - 1) (y + 2) 1 "scroll:right" "›" "accent")
+      line = (button hits side (y + 2) 1 "scroll:left" "‹" "accent") + (button hits (side + 1) (y + 2) (w - 2) "scroll:x" (meter st.edit.xscroll limit (w - 2)) "muted") + (button hits (cols - 1) (y + 2) 1 "scroll:right" "›" "accent")
     elif y == 0
       role = "heading"
       labels = ["#", "Status", "Title", "Album", "Artist", "Time", "Size"]
@@ -561,7 +605,7 @@ def render_base st:AppState inout hits:Array[Hit] -> String
           current = tui_edit.current_row st (tui_edit.source st i)
           mut status = if tr.starred then " ★" else ""
           if current
-            status = if st.ps.playing then ("▶ " + (waveform 4 1)[0]) else " ❚❚"
+            status = if st.ps.playing then "▶" else " ❚❚"
           if tui_edit.contains st.edit.selected i
             role = "selected"
           elif i == st.selected_track_idx and st.edit.pane == "tracks"
