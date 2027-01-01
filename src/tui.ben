@@ -1,8 +1,10 @@
 ## Pure-BenLang Kog Interactive Terminal UI (--tui / kog-tui)
 ## Terminal layout shares AppState and dispatched actions with desktop and web.
 import tui_view
+from tui_view import Hit
+import unicode_width
 import crossterm
-from crossterm import Event, KeyCode
+from crossterm import Event, KeyCode, MouseButton, MouseEventKind
 import env
 import ffi
 import math
@@ -15,6 +17,7 @@ import library
 import player
 import app_state
 from app_state import AppState
+from library import Playlist
 
 def is_tty -> bool
   mut ok_in = false
@@ -61,7 +64,8 @@ def _write_stdout txt:String -> ()
       _ = ffi.call3 fn_write 1 (ffi.cstr txt) txt.length
 
 def render_tui_frame st:AppState -> String
-  tui_view.render st
+  mut hits: Array[Hit] = []
+  tui_view.render st hits
 
 def _dump_headless_frames inout st:AppState store:LibraryStore -> ()
   tabs = ["home", "queue", "equalizer", "inspector"]
@@ -176,6 +180,137 @@ def _tui_mpris_key st:AppState -> String
   cur_id = if st.has_current then st.current_track.id else ""
   "${st.ps.playing}|${st.ps.active_decoder}|${st.ps.repeat_mode}|${st.ps.shuffle_mode}|${st.ps.volume_pct}|${st.ps.muted}|${cur_id}|${st.tracks.length}"
 
+def reveal top:i64 idx:i64 page:i64 -> i64
+  math.max_i64 0 (math.min_i64 idx (math.max_i64 top (idx - page + 1)))
+
+def move_cursor inout st:AppState delta:i64 -> ()
+  page = math.max_i64 1 (st.tui_rows - 6)
+  if st.tui_folder_mode
+    st.tui_sel_dir = math.max_i64 0 (math.min_i64 (st.dir_entries.length - 1) (st.tui_sel_dir + delta))
+    st.sidebar_scroll_y = reveal st.sidebar_scroll_y st.tui_sel_dir (page + 1)
+  else
+    tracks = app_state._filtered_tracks st
+    st.selected_track_idx = math.max_i64 0 (math.min_i64 (tracks.length - 1) (st.selected_track_idx + delta))
+    st.scroll_y = reveal st.scroll_y st.selected_track_idx page
+
+def edit_search inout st:AppState key:KeyCode -> ()
+  files = st.focus_input == "input:file_search"
+  mut query = if files then st.file_search else st.playlist_search
+  match key
+    KeyCode.Char(c) -> query += c
+    KeyCode.Backspace ->
+      mut i: i64 = 0
+      mut last: i64 = 0
+      while i < query.length
+        last = i
+        d = unicode_width.decode_cp query i
+        i += d[1]
+      query = string.substr query 0 last
+    KeyCode.Esc ->
+      query = ""
+      st.focus_input = ""
+    KeyCode.Enter ->
+      st.focus_input = ""
+      return ()
+    _ -> return ()
+  if files
+    st.file_search = query
+    st.sidebar_scroll_y = 0
+    st.tui_sel_dir = 0
+    actions.refresh_dirs st
+  else
+    st.playlist_search = query
+    st.selected_track_idx = 0
+    st.scroll_y = 0
+
+def wheel inout st:AppState x:i64 y:i64 delta:i64 -> ()
+  rows = st.tui_rows
+  split = (rows - 4) / 2
+  if y >= rows - 3
+    player.adjust_volume st.ps (-delta)
+    player.apply_live_volume st.ps
+  elif x < (tui_view.side_width st) and y > split
+    st.tui_list_top = tui_view.clamp_top (st.tui_list_top + delta) st.playlists.length (rows - split - 5)
+  elif (x < (tui_view.side_width st) or st.tui_folder_mode) and not st.show_menu
+    page = if st.tui_folder_mode then (rows - 5) else (split - 2)
+    st.sidebar_scroll_y = tui_view.clamp_top (st.sidebar_scroll_y + delta) st.dir_entries.length page
+  else
+    mut page = rows - 5
+    mut count: i64 = 10
+    if not st.show_menu
+      if st.active_tab == "queue"
+        count = (app_state._filtered_tracks st).length
+        page -= 1
+      elif st.active_tab == "home"
+        count = (library.group_albums (app_state._filtered_tracks st)).length
+      elif st.active_tab == "inspector"
+        count = if st.has_current then (player.snapshot_channels st.ps st.current_track).length else 0
+    st.scroll_y = tui_view.clamp_top (st.scroll_y + delta) count page
+
+def activate inout st:AppState store:LibraryStore tree:UiTree action:String -> ()
+  st.focus_input = ""
+  if action == "input:playlist_search"
+    st.tui_folder_mode = false
+    st.active_tab = "queue"
+  if action == "input:clear_file" or action == "dir:home" or action.starts_with "dir:item:"
+    st.sidebar_scroll_y = 0
+    st.tui_sel_dir = 0
+  if action == "input:clear_playlist"
+    st.selected_track_idx = 0
+  if action == "menu:toggle" or st.show_menu
+    st.scroll_y = 0
+  if action.starts_with "pl:sel:" or action.starts_with "tui:pl:" or (action == "tab:queue" and st.active_playlist_key != "queue")
+    st.tui_folder_mode = false
+    st.show_menu = false
+    st.playlist_search = ""
+    mut key = "queue"
+    if action.starts_with "tui:pl:"
+      step = if action == "tui:pl:next" then 1 else -1
+      n = st.playlists.length
+      key = st.playlists[(st.tui_sel_pl + step + n) % n].key
+    elif action.starts_with "pl:sel:"
+      key = action[7:]
+    if st.active_playlist_key == "queue"
+      st.tui_queue = st.tracks
+    if key == "queue"
+      st.active_playlist_key = key
+      st.active_playlist_name = "Play Queue"
+      st.tracks = st.tui_queue
+      st.albums = library.group_albums st.tracks
+      st.tui_sel_pl = 0
+      st.selected_track_idx = 0
+      st.active_tab = "queue"
+      st.scroll_y = 0
+    else
+      actions.select_playlist st store key
+  elif action == "sort:set:${st.sort_field}"
+    _ = actions.dispatch_action st store tree "sort:dir" 0 0
+  else
+    _ = actions.dispatch_action st store tree action 0 0
+  if action.starts_with "tui:pl:" or action == "tab:queue"
+    st.tui_list_top = reveal st.tui_list_top st.tui_sel_pl (st.tui_rows - 5 - (st.tui_rows - 4) / 2)
+  if action.starts_with "tab:" or action == "menu:toggle" or action == "player:next" or action == "player:prev" or action == "tui:folders:toggle"
+    if not st.show_menu and st.active_tab == "queue"
+      move_cursor st 0
+
+def slider inout st:AppState hit:Hit x:i64 y:i64 -> ()
+  span = math.max_i64 1 (hit.w - 1)
+  pos = math.max_i64 0 (math.min_i64 span (x - hit.x))
+  if hit.action == "volume"
+    st.ps.volume_pct = (pos * 100 + span / 2) / span
+    st.ps.muted = st.ps.volume_pct == 0
+    player.apply_live_volume st.ps
+  elif hit.action == "seek" and st.has_current and st.current_track.duration > 0
+    player.seek_audio st.ps st.current_track ((pos * st.current_track.duration) / span)
+  elif hit.action.starts_with "band:"
+    idx = hit.action[5:].to_i64 ?? -1
+    player.set_eq_band st.ps idx ((pos * 24 + span / 2) / span - 12)
+    player.apply_live_eq st.ps
+  elif hit.action == "scroll"
+    page = st.tui_rows - 6
+    limit = math.max_i64 0 ((app_state._filtered_tracks st).length - page)
+    st.scroll_y = math.max_i64 0 (math.min_i64 limit (((y - 3) * limit) / (page - 1)))
+
 def run_tui -> i64
   dump_mode = not (env.get "KOG_TUI_DUMP" ?? "").is_empty
   if not dump_mode and not is_tty
@@ -184,6 +319,11 @@ def run_tui -> i64
 
   store = library.open_library
   mut st = actions.init_app_state store [] "tui"
+  st.sidebar_visible = true
+  mut lists = [Playlist { id: 0, key: "queue", name: "Play Queue", count: st.tracks.length, kind: "queue" }]
+  for pl in st.playlists
+    lists.push pl
+  st.playlists = lists
   if not dump_mode
     sz = _term_size
     st.tui_cols = sz[0]
@@ -201,11 +341,17 @@ def run_tui -> i64
   _ = crossterm.enable_raw_mode
   crossterm.enter_alternate_screen
   crossterm.hide_cursor
+  _ = crossterm.set_mouse true
+  mut hits: Array[Hit] = []
+  mut dragging = ""
+  mut last_target = ""
+  mut last_click: i64 = 0
   mut running = true
   ## The keyboard actions below never query GUI node geometry.
   tree = ui.ui_tree_new ui.breeze_theme
   mut redraw = true
   mut last_frame = ""
+  mut last_second: i64 = -1
   while running
     if st.ps.playing
       if player.poll_playback_progress st.ps
@@ -302,10 +448,21 @@ def run_tui -> i64
     if not running
       break
     sz = _term_size
-    if redraw or st.ps.playing or st.tui_cols != sz[0] or st.tui_rows != sz[1]
+    live_inspector = st.ps.playing and st.active_tab == "inspector"
+    if redraw or live_inspector or last_second != st.ps.position_sec or st.tui_cols != sz[0] or st.tui_rows != sz[1]
+      last_second = st.ps.position_sec
+      resized = st.tui_cols != sz[0] or st.tui_rows != sz[1]
       st.tui_cols = sz[0]
       st.tui_rows = sz[1]
-      frame = render_tui_frame st
+      if resized
+        if st.focus_input == "input:file_search" and (tui_view.side_width st) == 0
+          st.tui_folder_mode = true
+        dragging = ""
+        last_target = ""
+        if not st.show_menu and (st.tui_folder_mode or st.active_tab == "queue")
+          move_cursor st 0
+      hits = []
+      frame = tui_view.render st hits
       if frame != last_frame
         _write_stdout frame
         last_frame = frame
@@ -317,87 +474,144 @@ def run_tui -> i64
     ev_opt = ev_res.unwrap
     if ev_opt.is_some
       match ev_opt.unwrap
+        Event.Mouse(mouse) ->
+          x = mouse.column
+          y = mouse.row
+          mut down = false
+          mut drag = false
+          mut delta: i64 = 0
+          match mouse.kind
+            MouseEventKind.Down(btn) ->
+              match btn
+                MouseButton.Left -> down = true
+                _ -> ()
+            MouseEventKind.Drag(btn) ->
+              match btn
+                MouseButton.Left -> drag = true
+                _ -> ()
+            MouseEventKind.Up(_) -> dragging = ""
+            MouseEventKind.ScrollUp -> delta = -3
+            MouseEventKind.ScrollDown -> delta = 3
+            _ -> ()
+          if st.tui_cols >= 28 and st.tui_rows >= 10
+            if delta != 0
+              wheel st x y delta
+              last_target = ""
+              redraw = true
+            elif down or drag
+              if down
+                dragging = ""
+                st.focus_input = ""
+              redraw = true
+              for hit in hits
+                if drag
+                  if not dragging.is_empty and hit.action == dragging
+                    slider st hit x y
+                    break
+                elif y == hit.y and x >= hit.x and x < hit.x + hit.w
+                  act = hit.action
+                  now = os_monotonic_ms
+                  twice = last_target == act and now - last_click <= 450
+                  last_target = ""
+                  if act == "quit"
+                    running = false
+                  elif act.starts_with "track:"
+                    idx = act[6:].to_i64 ?? 0
+                    st.selected_track_idx = idx
+                    if twice
+                      actions.play_at_index st idx
+                    else
+                      last_target = act
+                      last_click = now
+                  elif act.starts_with "pl:sel:" and not twice
+                    mut pi: i64 = 0
+                    for pl in st.playlists
+                      if act == "pl:sel:${pl.key}"
+                        st.tui_sel_pl = pi
+                        break
+                      pi += 1
+                    last_target = act
+                    last_click = now
+                  elif act.starts_with "dir:item:" and not twice
+                    idx = act[9:].to_i64 ?? 0
+                    if st.dir_entries[idx].is_dir
+                      activate st store tree act
+                    else
+                      st.tui_sel_dir = idx
+                      last_target = act
+                      last_click = now
+                  elif act == "mute"
+                    st.ps.muted = not st.ps.muted
+                    player.apply_live_volume st.ps
+                  elif act == "volume" or act == "seek" or act == "scroll" or act.starts_with "band:"
+                    dragging = act
+                    slider st hit x y
+                  else
+                    activate st store tree act
+                  break
         Event.Key(ev) ->
           redraw = true
-          match ev.code
-            KeyCode.Char(c) ->
-              if c == "q" or c == "Q"
-                running = false
-              elif c == "1"
-                _ = actions.dispatch_action st store tree "tab:home" 0 0
-              elif c == "2"
-                _ = actions.dispatch_action st store tree "tab:queue" 0 0
-              elif c == "3"
-                _ = actions.dispatch_action st store tree "tab:equalizer" 0 0
-              elif c == "4"
-                _ = actions.dispatch_action st store tree "tab:inspector" 0 0
-              elif c == "f"
-                _ = actions.dispatch_action st store tree "tui:folders:toggle" 0 0
-              elif c == "m"
-                _ = actions.dispatch_action st store tree "menu:toggle" 0 0
-              elif c == "p"
-                _ = actions.dispatch_action st store tree "eq:preset" 0 0
-              elif c == "e"
-                _ = actions.dispatch_action st store tree "eq:toggle" 0 0
-              elif c == "j"
+          last_target = ""
+          if not st.focus_input.is_empty
+            edit_search st ev.code
+          else
+            mut act = ""
+            match ev.code
+              KeyCode.Char(c) ->
+                if c == "q" or c == "Q"
+                  running = false
+                elif c == "1"
+                  act = "tab:home"
+                elif c == "2"
+                  act = "tab:queue"
+                elif c == "3"
+                  act = "tab:equalizer"
+                elif c == "4"
+                  act = "tab:inspector"
+                elif c == "/"
+                  act = if st.tui_folder_mode then "input:file_search" else "input:playlist_search"
+                elif c == "f"
+                  act = "tui:folders:toggle"
+                elif c == "m"
+                  act = "menu:toggle"
+                elif c == "p"
+                  act = "eq:preset"
+                elif c == "e"
+                  act = "eq:toggle"
+                elif c == "j"
+                  move_cursor st 1
+                elif c == "k"
+                  move_cursor st -1
+                elif c == "l"
+                  act = "tui:pl:next"
+                elif c == "h"
+                  act = "tui:pl:prev"
+                elif c == " "
+                  act = "player:toggle"
+                elif c == "s"
+                  act = "player:shuffle"
+                elif c == "r"
+                  act = "player:repeat"
+              KeyCode.Down -> move_cursor st 1
+              KeyCode.Up -> move_cursor st -1
+              KeyCode.Left -> act = "tui:pl:prev"
+              KeyCode.Tab -> act = "tui:pl:next"
+              KeyCode.Right -> act = "tui:pl:next"
+              KeyCode.Enter ->
                 if st.tui_folder_mode
-                  if st.tui_sel_dir + 1 < st.dir_entries.length
-                    st.tui_sel_dir += 1
+                  act = "dir:item:${st.tui_sel_dir}"
                 else
-                  vis = app_state._filtered_tracks st
-                  if st.selected_track_idx + 1 < vis.length
-                    st.selected_track_idx += 1
-              elif c == "k"
-                if st.tui_folder_mode
-                  if st.tui_sel_dir > 0
-                    st.tui_sel_dir -= 1
+                  actions.play_at_index st st.selected_track_idx
+              KeyCode.Esc ->
+                if st.show_menu
+                  act = "menu:toggle"
+                elif st.tui_folder_mode
+                  act = "tui:folders:toggle"
                 else
-                  if st.selected_track_idx > 0
-                    st.selected_track_idx -= 1
-              elif c == "l" or c == "\t"
-                _ = actions.dispatch_action st store tree "tui:pl:next" 0 0
-              elif c == "h"
-                _ = actions.dispatch_action st store tree "tui:pl:prev" 0 0
-              elif c == " "
-                _ = actions.dispatch_action st store tree "player:toggle" 0 0
-              elif c == "s"
-                _ = actions.dispatch_action st store tree "player:shuffle" 0 0
-              elif c == "r"
-                _ = actions.dispatch_action st store tree "player:repeat" 0 0
-            KeyCode.Down ->
-              if st.tui_folder_mode
-                if st.tui_sel_dir + 1 < st.dir_entries.length
-                  st.tui_sel_dir += 1
-              else
-                vis = app_state._filtered_tracks st
-                if st.selected_track_idx + 1 < vis.length
-                  st.selected_track_idx += 1
-            KeyCode.Up ->
-              if st.tui_folder_mode
-                if st.tui_sel_dir > 0
-                  st.tui_sel_dir -= 1
-              else
-                if st.selected_track_idx > 0
-                  st.selected_track_idx -= 1
-            KeyCode.Left ->
-              _ = actions.dispatch_action st store tree "tui:pl:prev" 0 0
-            KeyCode.Tab ->
-              _ = actions.dispatch_action st store tree "tui:pl:next" 0 0
-            KeyCode.Right ->
-              _ = actions.dispatch_action st store tree "tui:pl:next" 0 0
-            KeyCode.Enter ->
-              if st.tui_folder_mode and st.tui_sel_dir >= 0 and st.tui_sel_dir < st.dir_entries.length
-                _ = actions.dispatch_action st store tree "dir:item:${st.tui_sel_dir}" 0 0
-              else
-                actions.play_at_index st st.selected_track_idx
-            KeyCode.Esc ->
-              if st.show_menu
-                st.show_menu = false
-              elif st.tui_folder_mode
-                st.tui_folder_mode = false
-              else
-                running = false
-            _ -> ()
+                  running = false
+              _ -> ()
+            if not act.is_empty
+              activate st store tree act
         _ -> ()
       mk_post = _tui_mpris_key st
       if mk_post != last_mpris_key
@@ -406,6 +620,7 @@ def run_tui -> i64
         mpris.publish mpris_svc last_mpris_snap
   mpris.stop mpris_svc
   player.stop_audio_proc st.ps
+  _ = crossterm.set_mouse false
   crossterm.show_cursor
   crossterm.leave_alternate_screen
   _ = crossterm.disable_raw_mode

@@ -3,6 +3,8 @@ import ansi
 import math
 import string
 import theme
+import library
+import fs
 import unicode_width
 import player
 import app_state
@@ -56,135 +58,279 @@ def columns w:i64 idx:String title:String artist:String album:String duration:St
   album_col = if bw > 0 then ((cell album (bw - 1)) + " ") else ""
   (cell idx 7) + (cell title tw) + " " + artist_col + album_col + (cell duration 7)
 
-def offset selected:i64 total:i64 page:i64 -> i64
-  math.max_i64 0 (math.min_i64 (total - page) (selected - page / 2))
+## Record each control in terminal cells, alongside the text that owns it.
+struct Hit
+  x: i64
+  y: i64
+  w: i64
+  action: String
+
+def region inout hits:Array[Hit] x:i64 y:i64 w:i64 action:String -> ()
+  if w > 0 and not action.is_empty
+    hits.push (Hit { x, y, w, action })
+
+def button inout hits:Array[Hit] x:i64 y:i64 w:i64 action:String label:String role:String -> String
+  region hits x y w action
+  (paint role) + (cell label w)
+
+def clamp_top top:i64 count:i64 page:i64 -> i64
+  math.max_i64 0 (math.min_i64 top (count - page))
+
+def side_width st:AppState -> i64
+  if st.tui_cols >= 76 and not st.tui_folder_mode and st.sidebar_visible
+    return math.min_i64 34 (st.tui_cols / 4)
+  0
 
 def directory st:AppState i:i64 -> String
   d = st.dir_entries[i]
-  icon = if d.is_dir then (if d.expanded then "▾" else "▸") else " "
+  if d.name == ".."
+    return " ↑ .."
+  icon = if d.is_dir then (if d.expanded then "▾" else "▸") else "♫"
   indent = string.repeat " " (math.min_i64 12 (d.depth * 2))
   " $indent$icon ${d.name}"
 
-def sidebar st:AppState y:i64 height:i64 w:i64 -> String
-  split = height / 2
-  if y == 0
-    return (paint "accent") + (cell " Files  [f]" w)
-  if y == split
-    return (paint "accent") + (cell " Playlists  [h/l]" w)
+def search_box inout hits:Array[Hit] st:AppState x:i64 y:i64 w:i64 files:bool -> String
+  action = if files then "input:file_search" else "input:playlist_search"
+  clear = if files then "input:clear_file" else "input:clear_playlist"
+  query = if files then st.file_search else st.playlist_search
+  mut label = if files then "Search files" else "Search playlist"
+  mut role = "muted"
+  if st.focus_input == action
+    label = query + "▏"
+    role = "selected"
+  elif not query.is_empty
+    label = query
+    role = "accent"
+  close = if query.is_empty then "" else " × "
+  (button hits x y (w - 3) action " ⌕ $label" role) + (button hits (x + w - 3) y 3 clear close role)
+
+def toolbar inout hits:Array[Hit] st:AppState -> String
+  cols = st.tui_cols
+  wide = cols >= 86
+  if cols < 36 and not st.focus_input.is_empty
+    return search_box hits st 0 0 cols st.tui_folder_mode
+  mut labels = [" ≡ ", " Home ", " Queue ", " EQ ", " Info "]
+  if wide
+    labels = [" ⚙ Kog 0.11.4 ≡ ", " 1 Home ", " 2 Play Queue ", " 3 Equalizer ", " 4 Inspector "]
+  actions = ["menu:toggle", "tab:home", "tab:queue", "tab:equalizer", "tab:inspector"]
   mut line = ""
-  mut role = "side"
-  if y < split
-    if y <= st.dir_entries.length
-      line = directory st (y - 1)
-    elif y == 1
-      line = " No files"
+  mut x: i64 = 0
+  mut i: i64 = 0
+  for label in labels
+    w = unicode_width.width label
+    mut role = if i == 0 then "accent" else "toolbar"
+    if (st.show_menu and i == 0) or (not st.show_menu and not st.tui_folder_mode and actions[i] == "tab:${st.active_tab}")
+      role = "selected"
+    line += button hits x 0 w actions[i] label role
+    x += w
+    i += 1
+  if cols - x >= 10
+    line += search_box hits st x 0 (cols - x) st.tui_folder_mode
   else
-    i = y - split - 1 + (offset st.tui_sel_pl st.playlists.length (height - split - 1))
+    action = if st.tui_folder_mode then "input:file_search" else "input:playlist_search"
+    line += button hits x 0 (cols - x) action "⌕" "accent"
+  line
+
+def sidebar inout hits:Array[Hit] st:AppState y:i64 w:i64 -> String
+  split = (st.tui_rows - 4) / 2
+  if y == 1
+    return (button hits 0 y 9 "tui:folders:toggle" " ▾ Files " "accent") + (button hits 9 y (w - 12) "dir:home" (fs.basename st.current_dir) "muted") + (button hits (w - 3) y 3 "dir:refresh" " ↻ " "accent")
+  if y == 2
+    return search_box hits st 0 y w true
+  if y <= split
+    i = y - 3 + (clamp_top st.sidebar_scroll_y st.dir_entries.length (split - 2))
+    if i < st.dir_entries.length
+      role = if i == st.tui_sel_dir and i > 0 then "selected" else "side"
+      return button hits 0 y w "dir:item:$i" (directory st i) role
+    if y == 3
+      return (paint "side") + (cell " No files" w)
+  elif y == split + 1
+    return button hits 0 y w "sec:playlists" (if st.playlists_expanded then " ▾ Playlists" else " ▸ Playlists") "accent"
+  elif st.playlists_expanded
+    i = y - split - 2 + (clamp_top st.tui_list_top st.playlists.length (st.tui_rows - split - 5))
     if i < st.playlists.length
       pl = st.playlists[i]
-      if st.active_playlist_key == pl.key
-        role = "selected"
-      line = " ${pl.name}  ${pl.count}"
-  (paint role) + (cell line w)
+      active = st.active_playlist_key == pl.key
+      role = if i == st.tui_sel_pl then "selected" else "side"
+      mark = if active then " › " else "   "
+      n = if active then st.tracks.length else (if pl.key == "queue" then st.tui_queue.length else pl.count)
+      count = " $n "
+      label = (cell "$mark${pl.name}" (w - count.length)) + count
+      return button hits 0 y w "pl:sel:${pl.key}" label role
+  (paint "side") + (cell "" w)
 
-def render st:AppState -> String
+def meter value:i64 maximum:i64 w:i64 -> String
+  pos = math.max_i64 0 (math.min_i64 (w - 1) (((w - 1) * value) / (math.max_i64 1 maximum)))
+  (string.repeat "━" pos) + "●" + (string.repeat "─" (w - pos - 1))
+
+def footer inout hits:Array[Hit] st:AppState inout lines:Array[String] -> ()
+  cols = st.tui_cols
+  y = st.tui_rows - 3
+  mut playing = " Kog"
+  mut duration: i64 = 0
+  if st.has_current
+    playing = " ${st.current_track.title}  —  ${st.current_track.artist}"
+    duration = st.current_track.duration
+  mut controls = button hits 0 y 4 "player:prev" " |◀ " "toolbar"
+  controls += button hits 4 y 5 "player:toggle" (if st.ps.playing then "  Ⅱ  " else "  ▶  ") "selected"
+  controls += button hits 9 y 4 "player:next" " ▶| " "toolbar"
+  controls += button hits 13 y 3 "player:stop" " ■ " "toolbar"
+  controls += (paint "accent") + (cell playing (cols - 16))
+  lines.push controls
+  vol_w = if cols >= 58 then (math.min_i64 20 (cols / 6)) else 0
+  bar_w = cols - 25 - vol_w
+  time = theme.format_duration st.ps.position_sec
+  total = theme.format_duration duration
+  mut seek = (paint "toolbar") + (cell " $time" 7)
+  seek += button hits 7 (y + 1) bar_w "seek" (meter st.ps.position_sec duration bar_w) "accent"
+  seek += (paint "toolbar") + (cell " $total" 8)
+  vol = if st.ps.muted then "Mute" else " Vol"
+  seek += button hits (cols - vol_w - 10) (y + 1) 5 "mute" "$vol " "toolbar"
+  if vol_w > 0
+    seek += button hits (cols - vol_w - 5) (y + 1) vol_w "volume" (meter st.ps.volume_pct 100 vol_w) "accent"
+  seek += button hits (cols - 5) (y + 1) 5 "mute" " ${st.ps.volume_pct}%" "toolbar"
+  lines.push seek
+  mut bottom = button hits 0 (y + 2) 8 "menu:toggle" " ≡ Menu " "accent"
+  bottom += button hits 8 (y + 2) 8 "tui:folders:toggle" " f Files" "muted"
+  mut x: i64 = 16
+  if cols >= 60
+    bottom += button hits x (y + 2) 19 "player:shuffle" " s Shuffle ${st.ps.shuffle_mode}" "muted"
+    bottom += button hits (x + 19) (y + 2) 18 "player:repeat" " r Repeat ${st.ps.repeat_mode}" "muted"
+    x += 37
+  hint = if st.focus_input.is_empty then "  Enter play · Space pause · / find" else "  Enter finish · Esc clear"
+  bottom += (paint "muted") + (cell hint (cols - x - 7))
+  bottom += button hits (cols - 7) (y + 2) 7 "quit" " q Quit" "toolbar"
+  lines.push bottom
+def render st:AppState inout hits:Array[Hit] -> String
   e = ansi.esc
   cols = st.tui_cols
   rows = st.tui_rows
   if cols < 28 or rows < 10
     return "${e}[H${e}[2J" + (cell "Kog · Enlarge terminal" cols)
   page = rows - 6
-  side = if cols >= 76 and not st.tui_folder_mode then (math.min_i64 32 (cols / 4)) else 0
+  side = side_width st
   w = cols - side
   tracks = app_state._filtered_tracks st
-  start = offset st.selected_track_idx tracks.length page
+  start = clamp_top st.scroll_y tracks.length page
   mut lines: Array[String] = []
-  mut top = " Kog 0.11.4    1 Home    2 Play Queue    3 Equalizer    4 Inspector    m Menu"
-  if cols < 76
-    top = " Kog   1 Home  2 Queue  3 EQ  4 Info  m Menu"
-  lines.push ((paint "accent") + (cell top cols))
-  mut heading = " ${st.active_playlist_name}   ·   ${tracks.length} tracks"
+  lines.push (toolbar hits st)
+  menu_actions = ["tab:home", "tab:queue", "tab:equalizer", "tab:inspector", "tui:folders:toggle", "tui:pl:next", "player:toggle", "player:shuffle", "player:repeat", "quit"]
+  mut heading = ""
   mut info: Array[String] = []
   if st.show_menu
     heading = " Menu   ·   Esc to close"
-    info = [" 1  Home", " 2  Play Queue", " 3  Equalizer", " 4  Channel Inspector", " f  Files", " h/l  Change playlist", " Space  Play / pause", " s  Shuffle", " r  Repeat", " q  Quit"]
+    info = [" 1  Home", " 2  Play Queue", " 3  Equalizer", " 4  Channel Inspector", " f  Files", " l  Next playlist", " Space  Play / pause", " s  Shuffle", " r  Repeat", " q  Quit"]
   elif st.tui_folder_mode
     heading = " Files   ·   ${st.current_dir}"
   elif st.active_tab == "equalizer"
-    status = if st.ps.eq_enabled then "On" else "Off"
-    heading = " Equalizer   ·   $status   ·   ${st.ps.eq_preset}   [e] Toggle   [p] Preset"
     bands = ["32", "64", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"]
     mut i: i64 = 0
     for gain in st.ps.eq_bands
       if i < bands.length
-        bar = string.repeat "━" (math.max_i64 0 (12 + gain))
-        info.push (" " + (cell bands[i] 5) + "Hz   " + (cell "$gain dB" 7) + " $bar")
+        bar = meter (gain + 12) 24 (math.min_i64 25 (w - 18))
+        info.push (" " + (cell bands[i] 5) + "Hz   " + (cell "$gain dB" 7) + bar)
       i += 1
   elif st.active_tab == "inspector"
     heading = " Channel Inspector   ·   ${st.ps.active_decoder}"
     if st.has_current
       for ch in (player.snapshot_channels st.ps st.current_track)
-        info.push (" " + (cell ch.name 14) + (cell ch.chip 12) + " ${ch.note_label}   ${ch.volume_pct}%")
+        mark = if ch.muted then "×" else "♪"
+        info.push ("$mark " + (cell ch.name 14) + (cell ch.chip 12) + " ${ch.note_label}   ${ch.volume_pct}%")
     else
       info.push " No track selected"
   elif st.active_tab == "home"
     heading = " Home   ·   Albums in ${st.active_playlist_name}"
-    for a in st.albums
-      info.push " ${a.title}   ·   ${a.subtitle}   ·   ${a.count} tracks"
-      if info.length >= page
-        break
-  lines.push ((paint "toolbar") + (cell heading cols))
+    albums = if st.playlist_search.is_empty then st.albums else (library.group_albums tracks)
+    for a in albums
+      info.push " ▶  ${a.title}   ·   ${a.subtitle}"
+
+  mut title_row = ""
+  if side > 0
+    title_row = (sidebar hits st 1 (side - 1)) + (paint "muted") + "│"
+  if st.show_menu
+    title_row += button hits side 1 w "menu:toggle" heading "selected"
+  elif st.tui_folder_mode
+    title_row += button hits 0 1 w "tui:folders:toggle" " ‹ $heading" "selected"
+  elif st.active_tab == "equalizer"
+    status = if st.ps.eq_enabled then "On" else "Off"
+    title_row += button hits side 1 11 "eq:toggle" " [e] $status" "selected"
+    title_row += button hits (side + 11) 1 (w - 11) "eq:preset" " [p] ${st.ps.eq_preset}" "accent"
+  elif st.active_tab == "queue"
+    count = if tracks.length == 1 then "1 track " else "${tracks.length} tracks "
+    title_row += button hits side 1 (w - count.length) "view:sidebar" " ▤  ${st.active_playlist_name}" "accent"
+    title_row += (paint "muted") + count
+  else
+    title_row += (paint "accent") + (cell heading w)
+  lines.push title_row
   mut y: i64 = 0
   while y <= page
     mut prefix = ""
     if side > 0
-      prefix = sidebar st y (page + 1) side
+      prefix = (sidebar hits st (y + 2) (side - 1)) + (paint "muted") + "│"
     mut role = if y % 2 == 0 then "alt" else "main"
     mut line = ""
     if st.show_menu or (not st.tui_folder_mode and st.active_tab != "queue")
-      if y < info.length
-        line = info[y]
+      j = y + (clamp_top st.scroll_y info.length (page + 1))
+      if j < info.length
+        line = info[j]
+        if st.show_menu
+          region hits side (y + 2) w menu_actions[j]
+        elif st.active_tab == "home"
+          region hits side (y + 2) w "album:play:$j"
+        elif st.active_tab == "inspector" and st.has_current
+          region hits side (y + 2) w "insp:mute:$j"
+        elif st.active_tab == "equalizer"
+          region hits (side + 18) (y + 2) (math.min_i64 25 (w - 18)) "band:$j"
     elif st.tui_folder_mode
-      j = y + (offset st.tui_sel_dir st.dir_entries.length (page + 1))
+      j = y + (clamp_top st.sidebar_scroll_y st.dir_entries.length (page + 1))
       if j < st.dir_entries.length
         line = directory st j
+        region hits 0 (y + 2) cols "dir:item:$j"
         if j == st.tui_sel_dir
           role = "selected"
       elif y == 0
         line = " No files"
     elif y == 0
       role = "muted"
-      line = columns w "  #" "Title" "Artist" "Album" "Time"
+      aw = if w >= 45 then ((w - 1) / 4) else 0
+      bw = if w >= 71 then ((w - 1) / 4) else 0
+      region hits side 2 (w - aw - bw - 8) "sort:set:Title"
+      region hits (cols - aw - bw - 8) 2 aw "sort:set:Artist"
+      region hits (cols - bw - 8) 2 bw "sort:set:Album"
+      region hits (cols - 8) 2 7 "sort:set:Duration"
+      arrow = if st.sort_asc then " ↑" else " ↓"
+      title = if st.sort_field == "Title" then "Title$arrow" else "Title"
+      artist = if st.sort_field == "Artist" then "Artist$arrow" else "Artist"
+      album = if st.sort_field == "Album" then "Album$arrow" else "Album"
+      time = if st.sort_field == "Duration" then "Time$arrow" else "Time"
+      line = (columns (w - 1) "  #" title artist album time) + " "
     else
       i = start + y - 1
       if i < tracks.length
+        region hits side (y + 2) (w - 1) "track:$i"
         tr = tracks[i]
-        mut marker = if st.has_current and st.current_track.id == tr.id then "▶" else " "
+        current = st.has_current and st.current_track.id == tr.id
+        mut marker = " "
+        if current
+          marker = if st.ps.playing then "▶" else "Ⅱ"
         if i == st.selected_track_idx
           role = "selected"
           marker = "›"
-        line = columns w " $marker${i + 1}" tr.title tr.artist tr.album (theme.format_duration tr.duration)
+        now = if current and st.ps.playing and i == st.selected_track_idx then "▶" else " "
+        line = columns (w - 1) "$now$marker${i + 1}" tr.title tr.artist tr.album (theme.format_duration tr.duration)
       elif y == 1
         line = " Empty playlist"
     ## Queue columns are already measured and padded.
     if st.show_menu or st.tui_folder_mode or st.active_tab != "queue" or (y > 0 and start + y > tracks.length)
       line = cell line w
+    if not st.show_menu and not st.tui_folder_mode and st.active_tab == "queue" and y > 0 and start + y <= tracks.length
+      thumb = (start * (page - 1)) / (math.max_i64 1 (tracks.length - page))
+      glyph = if tracks.length <= page then " " else (if y - 1 == thumb then "┃" else "│")
+      region hits (cols - 1) (y + 2) 1 "scroll"
+      line += (paint "accent") + glyph
     lines.push (prefix + (paint role) + line)
     y += 1
-  mut playing = " No track selected"
-  mut duration: i64 = 0
-  if st.has_current
-    playing = " ${st.current_track.title}  —  ${st.current_track.artist}"
-    duration = st.current_track.duration
-  status = if st.ps.playing then " Playing " else " Paused  "
-  lines.push ((paint "selected") + status + (paint "toolbar") + (cell playing (cols - 9)))
-  time = theme.format_duration st.ps.position_sec
-  total = theme.format_duration duration
-  bar_w = cols - 28
-  progress = math.max_i64 0 (math.min_i64 bar_w ((bar_w * st.ps.position_sec) / (math.max_i64 1 duration)))
-  bar = (string.repeat "━" progress) + (string.repeat "─" (bar_w - progress))
-  lines.push ((paint "accent") + (cell " $time $bar $total   Vol ${st.ps.volume_pct}%" cols))
-  lines.push ((paint "muted") + (cell " q Quit  m Menu  f Files  Space Play/Pause  s Shuffle ${st.ps.shuffle_mode}  r Repeat ${st.ps.repeat_mode}" cols))
+  footer hits st lines
   mut out = ""
   mut row: i64 = 1
   for line in lines

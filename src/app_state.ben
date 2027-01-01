@@ -54,6 +54,8 @@ struct AppState
   render_target: String = "gui"
   tui_folder_mode: bool = false
   tui_sel_pl: i64 = 0
+  tui_list_top: i64 = 0
+  tui_queue: Array[Track] = []
   tui_sel_dir: i64 = 0
   tui_cols: i64 = 104
   tui_rows: i64 = 24
