@@ -2,88 +2,48 @@
 import ui_core
 import ui_items
 import ui_js
+import ui_qml
 
-pub def _q_env_root -> Arc[ui_js.JsObj]
-  ui_js.new_obj
 
-pub def _q_env_new _q_p:Arc[ui_js.JsObj] -> Arc[ui_js.JsObj]
-  _q_e = ui_js.new_obj
-  ui_js.obj_put _q_e "@p" (ui_js.Val.Obj _q_p)
-  _q_e
-
-pub def _q_env_get _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      return _q_cur.vals[_q_k]
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup _q_ctx _q_scope _q_k
-
-pub def _q_env_set _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_v:ui_js.Val -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      _q_cur.vals[_q_k] = _q_v
-      return _q_v
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup_assign _q_ctx _q_scope _q_k _q_v
-
-pub def _q_env_call _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_args:Array[ui_js.Val] -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      return ui_js.call _q_cur.vals[_q_k] _q_args
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup_call _q_ctx _q_scope _q_k _q_args
-
-pub def _q_hdl_0 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  if ui_js.truthy (ui_js.lt (_q_env_get _q_ctx _q_scope _q_env "size") (ui_js.num 0.999))
-    ui_js.obj_put _q_env "now" (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Date") "now" [])
-    mut _q_t0 = (_q_env_get _q_ctx _q_scope _q_env "scrolling")
+pub def handle_flash_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  if ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "size") (ui_js.num 0.999))
+    ui_js.obj_put locals "now" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Date") "now" [])
+    mut _q_t0 = (ui_qml.env_get qmlContext scopeObject locals "scrolling")
     if ui_js.truthy _q_t0
-      _q_t0 = (ui_js.lt (ui_js.sub (_q_env_get _q_ctx _q_scope _q_env "now") (_q_env_get _q_ctx _q_scope _q_env "lastFlashMs")) (ui_js.num 150.0))
+      _q_t0 = (ui_js.lt (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "now") (ui_qml.env_get qmlContext scopeObject locals "lastFlashMs")) (ui_js.num 150.0))
     if ui_js.truthy _q_t0
       return ui_js.Val.Undef
-    _ = (_q_env_set _q_ctx _q_scope _q_env "scrolling" (ui_js.bool true))
-    _ = (_q_env_set _q_ctx _q_scope _q_env "lastFlashMs" (_q_env_get _q_ctx _q_scope _q_env "now"))
-    _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "idle") "restart" [])
+    _ = (ui_qml.env_set qmlContext scopeObject locals "scrolling" (ui_js.bool true))
+    _ = (ui_qml.env_set qmlContext scopeObject locals "lastFlashMs" (ui_qml.env_get qmlContext scopeObject locals "now"))
+    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "idle") "restart" [])
   ui_js.Val.Undef
 
-pub def _q_bind_1 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.sne (_q_env_get _q_ctx _q_scope _q_env "orientation") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "Horizontal"))
+pub def bind_isVert_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "orientation") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "Horizontal"))
 
-pub def _q_bind_2 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t1 = (ui_js.lt (_q_env_get _q_ctx _q_scope _q_env "size") (ui_js.num 0.999))
+pub def bind_shown_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t1 = (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "size") (ui_js.num 0.999))
   if ui_js.truthy _q_t1
-    mut _q_t4 = (_q_env_get _q_ctx _q_scope _q_env "active")
+    mut _q_t4 = (ui_qml.env_get qmlContext scopeObject locals "active")
     if not (ui_js.truthy _q_t4)
-      _q_t4 = (_q_env_get _q_ctx _q_scope _q_env "scrolling")
+      _q_t4 = (ui_qml.env_get qmlContext scopeObject locals "scrolling")
     mut _q_t3 = _q_t4
     if not (ui_js.truthy _q_t3)
-      _q_t3 = (_q_env_get _q_ctx _q_scope _q_env "hovered")
+      _q_t3 = (ui_qml.env_get qmlContext scopeObject locals "hovered")
     mut _q_t2 = _q_t3
     if not (ui_js.truthy _q_t2)
-      _q_t2 = (_q_env_get _q_ctx _q_scope _q_env "pressed")
+      _q_t2 = (ui_qml.env_get qmlContext scopeObject locals "pressed")
     _q_t1 = _q_t2
   _q_t1
 
-pub def _q_bind_3 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t5 = (_q_env_get _q_ctx _q_scope _q_env "hovered")
+pub def bind_thickness_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t5 = (ui_qml.env_get qmlContext scopeObject locals "hovered")
   if not (ui_js.truthy _q_t5)
-    _q_t5 = (_q_env_get _q_ctx _q_scope _q_env "pressed")
+    _q_t5 = (ui_qml.env_get qmlContext scopeObject locals "pressed")
   mut _q_t6 = ui_js.Val.Undef
   if ui_js.truthy _q_t5
     _q_t6 = (ui_js.num 7.0)
@@ -91,23 +51,23 @@ pub def _q_bind_3 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
     _q_t6 = (ui_js.num 5.0)
   _q_t6
 
-pub def _q_bind_4 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t7 = (_q_env_get _q_ctx _q_scope _q_env "hovered")
+pub def bind_stripWidth_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t7 = (ui_qml.env_get qmlContext scopeObject locals "hovered")
   if not (ui_js.truthy _q_t7)
-    _q_t7 = (_q_env_get _q_ctx _q_scope _q_env "pressed")
+    _q_t7 = (ui_qml.env_get qmlContext scopeObject locals "pressed")
   mut _q_t8 = ui_js.Val.Undef
   if ui_js.truthy _q_t7
     _q_t8 = (ui_js.num 11.0)
   else
     _q_t8 = (ui_js.num 8.0)
-  (ui_js.add _q_t8 (_q_env_get _q_ctx _q_scope _q_env "edgeInset"))
+  (ui_js.add _q_t8 (ui_qml.env_get qmlContext scopeObject locals "edgeInset"))
 
-pub def _q_bind_5 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t9 = (_q_env_get _q_ctx _q_scope _q_env "hovered")
+pub def bind_stripHeight_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t9 = (ui_qml.env_get qmlContext scopeObject locals "hovered")
   if not (ui_js.truthy _q_t9)
-    _q_t9 = (_q_env_get _q_ctx _q_scope _q_env "pressed")
+    _q_t9 = (ui_qml.env_get qmlContext scopeObject locals "pressed")
   mut _q_t10 = ui_js.Val.Undef
   if ui_js.truthy _q_t9
     _q_t10 = (ui_js.num 11.0)
@@ -115,27 +75,27 @@ pub def _q_bind_5 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
     _q_t10 = (ui_js.num 8.0)
   _q_t10
 
-pub def _q_bind_6 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_policy_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t11 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.lt (_q_env_get _q_ctx _q_scope _q_env "size") (ui_js.num 0.999))
-    _q_t11 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "ScrollBar") "AlwaysOn")
+  if ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "size") (ui_js.num 0.999))
+    _q_t11 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "ScrollBar") "AlwaysOn")
   else
-    _q_t11 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "ScrollBar") "AlwaysOff")
+    _q_t11 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "ScrollBar") "AlwaysOff")
   _q_t11
 
-pub def _q_bind_7 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_x_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t12 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "isVert")
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "isVert")
     mut _q_t13 = ui_js.Val.Undef
-    if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "parent")
+    if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "parent")
       mut _q_t14 = ui_js.Val.Undef
-      if ui_js.truthy (ui_js.gt (_q_env_get _q_ctx _q_scope _q_env "edgeInset") (ui_js.num 0.0))
+      if ui_js.truthy (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "edgeInset") (ui_js.num 0.0))
         _q_t14 = (ui_js.num 0.0)
       else
         _q_t14 = (ui_js.num 2.0)
-      _q_t13 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "width") (_q_env_get _q_ctx _q_scope _q_env "width")) _q_t14)])
+      _q_t13 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "width") (ui_qml.env_get qmlContext scopeObject locals "width")) _q_t14)])
     else
       _q_t13 = (ui_js.num 0.0)
     _q_t12 = _q_t13
@@ -143,257 +103,257 @@ pub def _q_bind_7 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
     _q_t12 = (ui_js.num 2.0)
   _q_t12
 
-pub def _q_bind_8 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_y_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t15 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "isVert")
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "isVert")
     _q_t15 = (ui_js.num 2.0)
   else
     mut _q_t16 = ui_js.Val.Undef
-    if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "parent")
-      _q_t16 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "height") (_q_env_get _q_ctx _q_scope _q_env "height")) (ui_js.num 2.0))])
+    if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "parent")
+      _q_t16 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "height") (ui_qml.env_get qmlContext scopeObject locals "height")) (ui_js.num 2.0))])
     else
       _q_t16 = (ui_js.num 0.0)
     _q_t15 = _q_t16
   _q_t15
 
-pub def _q_bind_9 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_width_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t17 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "isVert")
-    _q_t17 = (_q_env_get _q_ctx _q_scope _q_env "stripWidth")
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "isVert")
+    _q_t17 = (ui_qml.env_get qmlContext scopeObject locals "stripWidth")
   else
     mut _q_t18 = ui_js.Val.Undef
-    if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "parent")
-      _q_t18 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "width") (ui_js.num 4.0))])
+    if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "parent")
+      _q_t18 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "width") (ui_js.num 4.0))])
     else
       _q_t18 = (ui_js.num 100.0)
     _q_t17 = _q_t18
   _q_t17
 
-pub def _q_bind_10 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_height_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t19 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "isVert")
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "isVert")
     mut _q_t20 = ui_js.Val.Undef
-    if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "parent")
-      _q_t20 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "height") (ui_js.num 4.0))])
+    if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "parent")
+      _q_t20 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "height") (ui_js.num 4.0))])
     else
       _q_t20 = (ui_js.num 100.0)
     _q_t19 = _q_t20
   else
-    _q_t19 = (_q_env_get _q_ctx _q_scope _q_env "stripHeight")
+    _q_t19 = (ui_qml.env_get qmlContext scopeObject locals "stripHeight")
   _q_t19
 
-pub def _q_bind_11 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_implicitWidth_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t21 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "isVert")
-    _q_t21 = (ui_js.add (ui_js.num 8.0) (_q_env_get _q_ctx _q_scope _q_env "edgeInset"))
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "isVert")
+    _q_t21 = (ui_js.add (ui_js.num 8.0) (ui_qml.env_get qmlContext scopeObject locals "edgeInset"))
   else
     _q_t21 = (ui_js.num 0.0)
   _q_t21
 
-pub def _q_bind_12 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_implicitHeight_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t22 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "isVert")
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "isVert")
     _q_t22 = (ui_js.num 0.0)
   else
     _q_t22 = (ui_js.num 8.0)
   _q_t22
 
-pub def _q_bind_13 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_leftPadding_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t23 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "isVert")
-    _q_t23 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.sub (_q_env_get _q_ctx _q_scope _q_env "stripWidth") (_q_env_get _q_ctx _q_scope _q_env "rightPadding")) (_q_env_get _q_ctx _q_scope _q_env "thickness"))])
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "isVert")
+    _q_t23 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "stripWidth") (ui_qml.env_get qmlContext scopeObject locals "rightPadding")) (ui_qml.env_get qmlContext scopeObject locals "thickness"))])
   else
     _q_t23 = (ui_js.num 0.0)
   _q_t23
 
-pub def _q_bind_14 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_rightPadding_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t24 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "isVert")
-    _q_t24 = (ui_js.add (_q_env_get _q_ctx _q_scope _q_env "edgeInset") (ui_js.num 1.0))
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "isVert")
+    _q_t24 = (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "edgeInset") (ui_js.num 1.0))
   else
     _q_t24 = (ui_js.num 0.0)
   _q_t24
 
-pub def _q_bind_15 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_topPadding_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t25 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "isVert")
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "isVert")
     _q_t25 = (ui_js.num 0.0)
   else
-    _q_t25 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.sub (_q_env_get _q_ctx _q_scope _q_env "stripHeight") (_q_env_get _q_ctx _q_scope _q_env "bottomPadding")) (_q_env_get _q_ctx _q_scope _q_env "thickness"))])
+    _q_t25 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "stripHeight") (ui_qml.env_get qmlContext scopeObject locals "bottomPadding")) (ui_qml.env_get qmlContext scopeObject locals "thickness"))])
   _q_t25
 
-pub def _q_bind_16 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_bottomPadding_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t26 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "isVert")
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "isVert")
     _q_t26 = (ui_js.num 0.0)
   else
     _q_t26 = (ui_js.num 1.0)
   _q_t26
 
-pub def _q_bind_17 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.lt (_q_env_get _q_ctx _q_scope _q_env "size") (ui_js.num 0.999))
+pub def bind_visible_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "size") (ui_js.num 0.999))
 
-pub def _q_bind_18 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_implicitWidth_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t27 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "isVert")
-    _q_t27 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "thickness")
+  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bar") "isVert")
+    _q_t27 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bar") "thickness")
   else
     _q_t27 = (ui_js.num 28.0)
   _q_t27
 
-pub def _q_bind_19 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_implicitHeight_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t28 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "isVert")
+  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bar") "isVert")
     _q_t28 = (ui_js.num 28.0)
   else
-    _q_t28 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "thickness")
+    _q_t28 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bar") "thickness")
   _q_t28
 
-pub def _q_bind_20 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.div (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "thickness") (ui_js.num 2.0))
+pub def bind_radius_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.div (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bar") "thickness") (ui_js.num 2.0))
 
-pub def _q_bind_21 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "palette") "text")
+pub def bind_color_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bar") "palette") "text")
 
-pub def _q_bind_22 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_opacity_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t29 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "pressed")
+  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bar") "pressed")
     _q_t29 = (ui_js.num 0.72)
   else
     mut _q_t30 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "hovered")
+    if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bar") "hovered")
       _q_t30 = (ui_js.num 0.62)
     else
       _q_t30 = (ui_js.num 0.48)
     _q_t29 = _q_t30
   _q_t29
 
-pub def _q_bind_23 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_opacity_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t31 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "shown")
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "shown")
     _q_t31 = (ui_js.num 1.0)
   else
     _q_t31 = (ui_js.num 0.0)
   _q_t31
 
-pub def _q_hdl_24 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  if ui_js.truthy (ui_js.lnot (_q_env_get _q_ctx _q_scope _q_env "pressed"))
-    _ = (_q_env_call _q_ctx _q_scope _q_env "flash" [])
+pub def handle_positionChanged_24 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "pressed"))
+    _ = (ui_qml.env_call qmlContext scopeObject locals "flash" [])
   ui_js.Val.Undef
 
-pub def _q_hdl_25 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "active")
-    _ = (_q_env_call _q_ctx _q_scope _q_env "flash" [])
+pub def handle_activeChanged_25 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "active")
+    _ = (ui_qml.env_call qmlContext scopeObject locals "flash" [])
   ui_js.Val.Undef
 
-pub def _q_hdl_26 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (_q_env_call _q_ctx _q_scope _q_env "flash" [])
+pub def handle_pressedChanged_26 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  _ = (ui_qml.env_call qmlContext scopeObject locals "flash" [])
   ui_js.Val.Undef
 
-pub def _q_bind_27 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_duration_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t32 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "shown")
+  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bar") "shown")
     _q_t32 = (ui_js.num 80.0)
   else
     _q_t32 = (ui_js.num 320.0)
   _q_t32
 
-pub def _q_bind_28 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Easing") "OutCubic")
+pub def bind_easing_28 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Easing") "OutCubic")
 
-pub def _q_hdl_29 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (ui_js.set (_q_env_get _q_ctx _q_scope _q_env "bar") "scrolling" (ui_js.bool false))
+pub def handle_triggered_29 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "bar") "scrolling" (ui_js.bool false))
   ui_js.Val.Undef
 
-pub def build_FadingScrollBar _q_req:ui_core.BuildReq -> i64
-  _q_ctx = ui_core.ctx_new _q_req.ctx
-  _q_o0 = ui_core.begin_root "FadingScrollBar" "ScrollBar" _q_req
-  ui_core.set_ctx_root _q_ctx _q_o0
-  ui_core.set_id _q_ctx "bar" _q_o0
-  _ = ui_core.declare _q_o0 "scrolling" "bool" (ui_js.bool false)
-  _ = ui_core.declare _q_o0 "edgeInset" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly _q_o0 "isVert" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly _q_o0 "shown" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly _q_o0 "thickness" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly _q_o0 "stripWidth" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly _q_o0 "stripHeight" "real" (ui_js.num 0.0)
-  _ = ui_core.declare _q_o0 "lastFlashMs" "double" (ui_js.num 0.0)
-  ui_core.declare_method _q_o0 "flash" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_0 _q_ctx _q_o0 _q_call.args)
-  _q_o1 = ui_core.child "Item" _q_ctx _q_o0
-  _q_o2 = ui_core.child "Rectangle" _q_ctx _q_o0
-  _q_o3 = ui_core.child "Behavior" _q_ctx _q_o0
-  _q_o4 = ui_core.child "NumberAnimation" _q_ctx _q_o3
-  _q_o5 = ui_core.child "Timer" _q_ctx _q_o0
-  ui_core.set_id _q_ctx "idle" _q_o5
+pub def build_FadingScrollBar buildRequest:ui_core.BuildReq -> i64
+  qmlContext = ui_core.ctx_new buildRequest.ctx
+  item_FadingScrollBar_0 = ui_core.begin_root "FadingScrollBar" "ScrollBar" buildRequest
+  ui_core.set_ctx_root qmlContext item_FadingScrollBar_0
+  ui_core.set_id qmlContext "bar" item_FadingScrollBar_0
+  _ = ui_core.declare item_FadingScrollBar_0 "scrolling" "bool" (ui_js.bool false)
+  _ = ui_core.declare item_FadingScrollBar_0 "edgeInset" "real" (ui_js.num 0.0)
+  _ = ui_core.declare_readonly item_FadingScrollBar_0 "isVert" "bool" (ui_js.bool false)
+  _ = ui_core.declare_readonly item_FadingScrollBar_0 "shown" "bool" (ui_js.bool false)
+  _ = ui_core.declare_readonly item_FadingScrollBar_0 "thickness" "real" (ui_js.num 0.0)
+  _ = ui_core.declare_readonly item_FadingScrollBar_0 "stripWidth" "real" (ui_js.num 0.0)
+  _ = ui_core.declare_readonly item_FadingScrollBar_0 "stripHeight" "real" (ui_js.num 0.0)
+  _ = ui_core.declare item_FadingScrollBar_0 "lastFlashMs" "double" (ui_js.num 0.0)
+  ui_core.declare_method item_FadingScrollBar_0 "flash" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_flash_0 qmlContext item_FadingScrollBar_0 invocation.args)
+  item_Item_1 = ui_core.child "Item" qmlContext item_FadingScrollBar_0
+  item_Rectangle_2 = ui_core.child "Rectangle" qmlContext item_FadingScrollBar_0
+  item_Behavior_3 = ui_core.child "Behavior" qmlContext item_FadingScrollBar_0
+  item_NumberAnimation_4 = ui_core.child "NumberAnimation" qmlContext item_Behavior_3
+  item_Timer_5 = ui_core.child "Timer" qmlContext item_FadingScrollBar_0
+  ui_core.set_id qmlContext "idle" item_Timer_5
   ui_core.defer_bindings_begin
-  ui_core.set_value _q_o0 "scrolling" (ui_js.bool false)
-  ui_core.set_value _q_o0 "edgeInset" (ui_js.num 0.0)
-  ui_core.bind _q_o0 "isVert" (fn () -> ui_js.Val = _q_bind_1 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "shown" (fn () -> ui_js.Val = _q_bind_2 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "thickness" (fn () -> ui_js.Val = _q_bind_3 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "stripWidth" (fn () -> ui_js.Val = _q_bind_4 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "stripHeight" (fn () -> ui_js.Val = _q_bind_5 _q_ctx _q_o0)
-  ui_core.set_value _q_o0 "lastFlashMs" (ui_js.num 0.0)
-  ui_core.bind _q_o0 "policy" (fn () -> ui_js.Val = _q_bind_6 _q_ctx _q_o0)
-  ui_core.set_value _q_o0 "minimumSize" (ui_js.num 0.04)
-  ui_core.set_value _q_o0 "padding" (ui_js.num 0.0)
-  ui_core.set_value _q_o0 "hoverEnabled" (ui_js.bool true)
-  ui_core.set_value _q_o0 "z" (ui_js.num 20.0)
-  ui_core.bind _q_o0 "x" (fn () -> ui_js.Val = _q_bind_7 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "y" (fn () -> ui_js.Val = _q_bind_8 _q_ctx _q_o0)
-  ui_items.mark_explicit_w _q_o0
-  ui_core.bind _q_o0 "width" (fn () -> ui_js.Val = _q_bind_9 _q_ctx _q_o0)
-  ui_items.mark_explicit_h _q_o0
-  ui_core.bind _q_o0 "height" (fn () -> ui_js.Val = _q_bind_10 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "implicitWidth" (fn () -> ui_js.Val = _q_bind_11 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "implicitHeight" (fn () -> ui_js.Val = _q_bind_12 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "leftPadding" (fn () -> ui_js.Val = _q_bind_13 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "rightPadding" (fn () -> ui_js.Val = _q_bind_14 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "topPadding" (fn () -> ui_js.Val = _q_bind_15 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "bottomPadding" (fn () -> ui_js.Val = _q_bind_16 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "visible" (fn () -> ui_js.Val = _q_bind_17 _q_ctx _q_o0)
-  ui_core.set_value _q_o0 "background" (ui_js.ref _q_o1)
-  ui_core.set_value _q_o0 "contentItem" (ui_js.ref _q_o2)
-  ui_core.bind _q_o2 "implicitWidth" (fn () -> ui_js.Val = _q_bind_18 _q_ctx _q_o2)
-  ui_core.bind _q_o2 "implicitHeight" (fn () -> ui_js.Val = _q_bind_19 _q_ctx _q_o2)
-  ui_core.bind _q_o2 "radius" (fn () -> ui_js.Val = _q_bind_20 _q_ctx _q_o2)
-  ui_core.bind _q_o2 "color" (fn () -> ui_js.Val = _q_bind_21 _q_ctx _q_o2)
-  ui_core.bind _q_o2 "opacity" (fn () -> ui_js.Val = _q_bind_22 _q_ctx _q_o2)
-  ui_core.bind _q_o0 "opacity" (fn () -> ui_js.Val = _q_bind_23 _q_ctx _q_o0)
-  ui_core.on _q_o0 "positionChanged" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_24 _q_ctx _q_o0 _q_args)
-  ui_core.on _q_o0 "activeChanged" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_25 _q_ctx _q_o0 _q_args)
-  ui_core.on _q_o0 "pressedChanged" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_26 _q_ctx _q_o0 _q_args)
-  ui_core.bind _q_o4 "duration" (fn () -> ui_js.Val = _q_bind_27 _q_ctx _q_o4)
-  ui_core.bind_sub _q_o4 "easing" "type" (fn () -> ui_js.Val = _q_bind_28 _q_ctx _q_o4)
-  ui_core.set_value _q_o3 "animation" (ui_js.ref _q_o4)
-  ui_core.set_value _q_o4 "target" (ui_js.ref _q_o0)
-  ui_core.set_value _q_o4 "property" (ui_js.str "opacity")
-  ui_core.set_value _q_o5 "interval" (ui_js.num 900.0)
-  ui_core.on _q_o5 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_29 _q_ctx _q_o5 _q_args)
+  ui_core.set_value item_FadingScrollBar_0 "scrolling" (ui_js.bool false)
+  ui_core.set_value item_FadingScrollBar_0 "edgeInset" (ui_js.num 0.0)
+  ui_core.bind item_FadingScrollBar_0 "isVert" (fn () -> ui_js.Val = bind_isVert_1 qmlContext item_FadingScrollBar_0)
+  ui_core.bind item_FadingScrollBar_0 "shown" (fn () -> ui_js.Val = bind_shown_2 qmlContext item_FadingScrollBar_0)
+  ui_core.bind item_FadingScrollBar_0 "thickness" (fn () -> ui_js.Val = bind_thickness_3 qmlContext item_FadingScrollBar_0)
+  ui_core.bind item_FadingScrollBar_0 "stripWidth" (fn () -> ui_js.Val = bind_stripWidth_4 qmlContext item_FadingScrollBar_0)
+  ui_core.bind item_FadingScrollBar_0 "stripHeight" (fn () -> ui_js.Val = bind_stripHeight_5 qmlContext item_FadingScrollBar_0)
+  ui_core.set_value item_FadingScrollBar_0 "lastFlashMs" (ui_js.num 0.0)
+  ui_core.bind item_FadingScrollBar_0 "policy" (fn () -> ui_js.Val = bind_policy_6 qmlContext item_FadingScrollBar_0)
+  ui_core.set_value item_FadingScrollBar_0 "minimumSize" (ui_js.num 0.04)
+  ui_core.set_value item_FadingScrollBar_0 "padding" (ui_js.num 0.0)
+  ui_core.set_value item_FadingScrollBar_0 "hoverEnabled" (ui_js.bool true)
+  ui_core.set_value item_FadingScrollBar_0 "z" (ui_js.num 20.0)
+  ui_core.bind item_FadingScrollBar_0 "x" (fn () -> ui_js.Val = bind_x_7 qmlContext item_FadingScrollBar_0)
+  ui_core.bind item_FadingScrollBar_0 "y" (fn () -> ui_js.Val = bind_y_8 qmlContext item_FadingScrollBar_0)
+  ui_items.mark_explicit_w item_FadingScrollBar_0
+  ui_core.bind item_FadingScrollBar_0 "width" (fn () -> ui_js.Val = bind_width_9 qmlContext item_FadingScrollBar_0)
+  ui_items.mark_explicit_h item_FadingScrollBar_0
+  ui_core.bind item_FadingScrollBar_0 "height" (fn () -> ui_js.Val = bind_height_10 qmlContext item_FadingScrollBar_0)
+  ui_core.bind item_FadingScrollBar_0 "implicitWidth" (fn () -> ui_js.Val = bind_implicitWidth_11 qmlContext item_FadingScrollBar_0)
+  ui_core.bind item_FadingScrollBar_0 "implicitHeight" (fn () -> ui_js.Val = bind_implicitHeight_12 qmlContext item_FadingScrollBar_0)
+  ui_core.bind item_FadingScrollBar_0 "leftPadding" (fn () -> ui_js.Val = bind_leftPadding_13 qmlContext item_FadingScrollBar_0)
+  ui_core.bind item_FadingScrollBar_0 "rightPadding" (fn () -> ui_js.Val = bind_rightPadding_14 qmlContext item_FadingScrollBar_0)
+  ui_core.bind item_FadingScrollBar_0 "topPadding" (fn () -> ui_js.Val = bind_topPadding_15 qmlContext item_FadingScrollBar_0)
+  ui_core.bind item_FadingScrollBar_0 "bottomPadding" (fn () -> ui_js.Val = bind_bottomPadding_16 qmlContext item_FadingScrollBar_0)
+  ui_core.bind item_FadingScrollBar_0 "visible" (fn () -> ui_js.Val = bind_visible_17 qmlContext item_FadingScrollBar_0)
+  ui_core.set_value item_FadingScrollBar_0 "background" (ui_js.ref item_Item_1)
+  ui_core.set_value item_FadingScrollBar_0 "contentItem" (ui_js.ref item_Rectangle_2)
+  ui_core.bind item_Rectangle_2 "implicitWidth" (fn () -> ui_js.Val = bind_implicitWidth_18 qmlContext item_Rectangle_2)
+  ui_core.bind item_Rectangle_2 "implicitHeight" (fn () -> ui_js.Val = bind_implicitHeight_19 qmlContext item_Rectangle_2)
+  ui_core.bind item_Rectangle_2 "radius" (fn () -> ui_js.Val = bind_radius_20 qmlContext item_Rectangle_2)
+  ui_core.bind item_Rectangle_2 "color" (fn () -> ui_js.Val = bind_color_21 qmlContext item_Rectangle_2)
+  ui_core.bind item_Rectangle_2 "opacity" (fn () -> ui_js.Val = bind_opacity_22 qmlContext item_Rectangle_2)
+  ui_core.bind item_FadingScrollBar_0 "opacity" (fn () -> ui_js.Val = bind_opacity_23 qmlContext item_FadingScrollBar_0)
+  ui_core.on item_FadingScrollBar_0 "positionChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_positionChanged_24 qmlContext item_FadingScrollBar_0 arguments)
+  ui_core.on item_FadingScrollBar_0 "activeChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_activeChanged_25 qmlContext item_FadingScrollBar_0 arguments)
+  ui_core.on item_FadingScrollBar_0 "pressedChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_pressedChanged_26 qmlContext item_FadingScrollBar_0 arguments)
+  ui_core.bind item_NumberAnimation_4 "duration" (fn () -> ui_js.Val = bind_duration_27 qmlContext item_NumberAnimation_4)
+  ui_core.bind_sub item_NumberAnimation_4 "easing" "type" (fn () -> ui_js.Val = bind_easing_28 qmlContext item_NumberAnimation_4)
+  ui_core.set_value item_Behavior_3 "animation" (ui_js.ref item_NumberAnimation_4)
+  ui_core.set_value item_NumberAnimation_4 "target" (ui_js.ref item_FadingScrollBar_0)
+  ui_core.set_value item_NumberAnimation_4 "property" (ui_js.str "opacity")
+  ui_core.set_value item_Timer_5 "interval" (ui_js.num 900.0)
+  ui_core.on item_Timer_5 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_29 qmlContext item_Timer_5 arguments)
   ui_core.defer_bindings_end
-  _q_o0
+  item_FadingScrollBar_0
 
 pub def register -> ()
   ui_items.init

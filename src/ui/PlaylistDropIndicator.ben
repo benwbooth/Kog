@@ -2,147 +2,107 @@
 import ui_core
 import ui_items
 import ui_js
+import ui_qml
 
-pub def _q_env_root -> Arc[ui_js.JsObj]
-  ui_js.new_obj
 
-pub def _q_env_new _q_p:Arc[ui_js.JsObj] -> Arc[ui_js.JsObj]
-  _q_e = ui_js.new_obj
-  ui_js.obj_put _q_e "@p" (ui_js.Val.Obj _q_p)
-  _q_e
+pub def bind_parent_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_qml.env_get qmlContext scopeObject locals "view")
 
-pub def _q_env_get _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      return _q_cur.vals[_q_k]
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup _q_ctx _q_scope _q_k
+pub def bind_width_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "width")
 
-pub def _q_env_set _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_v:ui_js.Val -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      _q_cur.vals[_q_k] = _q_v
-      return _q_v
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup_assign _q_ctx _q_scope _q_k _q_v
+pub def bind_height_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "height") (ui_qml.env_get qmlContext scopeObject locals "bottomInset"))])
 
-pub def _q_env_call _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_args:Array[ui_js.Val] -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      return ui_js.call _q_cur.vals[_q_k] _q_args
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup_call _q_ctx _q_scope _q_k _q_args
-
-pub def _q_bind_0 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (_q_env_get _q_ctx _q_scope _q_env "view")
-
-pub def _q_bind_1 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "view") "width")
-
-pub def _q_bind_2 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "view") "height") (_q_env_get _q_ctx _q_scope _q_env "bottomInset"))])
-
-pub def _q_bind_3 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t1 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "view") "visible")
+pub def bind_visible_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t1 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "visible")
   if ui_js.truthy _q_t1
-    _q_t1 = (ui_js.ge (_q_env_get _q_ctx _q_scope _q_env "target") (ui_js.num 0.0))
+    _q_t1 = (ui_js.ge (ui_qml.env_get qmlContext scopeObject locals "target") (ui_js.num 0.0))
   mut _q_t0 = _q_t1
   if ui_js.truthy _q_t0
-    _q_t0 = (ui_js.le (_q_env_get _q_ctx _q_scope _q_env "target") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "view") "count"))
+    _q_t0 = (ui_js.le (ui_qml.env_get qmlContext scopeObject locals "target") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "count"))
   _q_t0
 
-pub def _q_fn_5 _q_ctx:i64 _q_scope:i64 _q_penv:Arc[ui_js.JsObj] _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_new _q_penv
-  if ui_js.truthy (ui_js.lnot (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "indicator") "visible"))
+pub def _q_fn_5 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_new parentEnv
+  if ui_js.truthy (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "indicator") "visible"))
     return (ui_js.num 0.0)
-  ui_js.obj_put _q_env "view" (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "indicator") "view")
-  ui_js.obj_put _q_env "count" (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "view") "count")
-  mut _q_t2 = (ui_js.gt (_q_env_get _q_ctx _q_scope _q_env "count") (ui_js.num 0.0))
+  ui_js.obj_put locals "view" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "indicator") "view")
+  ui_js.obj_put locals "count" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "count")
+  mut _q_t2 = (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "count") (ui_js.num 0.0))
   if ui_js.truthy _q_t2
-    _q_t2 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "view") "itemAtIndex")
+    _q_t2 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "itemAtIndex")
   mut _q_t3 = ui_js.Val.Undef
   if ui_js.truthy _q_t2
-    _q_t3 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "view") "itemAtIndex" [(ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "min" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "indicator") "target"), (ui_js.sub (_q_env_get _q_ctx _q_scope _q_env "count") (ui_js.num 1.0))])])
+    _q_t3 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "view") "itemAtIndex" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "indicator") "target"), (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "count") (ui_js.num 1.0))])])
   else
     _q_t3 = ui_js.Val.Null
-  ui_js.obj_put _q_env "item" _q_t3
+  ui_js.obj_put locals "item" _q_t3
   mut _q_t4 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "item")
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "item")
     mut _q_t5 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.lt (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "indicator") "target") (_q_env_get _q_ctx _q_scope _q_env "count"))
-      _q_t5 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "item") "y")
+    if ui_js.truthy (ui_js.lt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "indicator") "target") (ui_qml.env_get qmlContext scopeObject locals "count"))
+      _q_t5 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "item") "y")
     else
-      _q_t5 = (ui_js.add (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "item") "y") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "item") "height"))
+      _q_t5 = (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "item") "y") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "item") "height"))
     _q_t4 = _q_t5
   else
-    _q_t4 = (ui_js.add (ui_js.mul (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "indicator") "target") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "indicator") "rowHeight")) (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "view") "originY"))
-  ui_js.obj_put _q_env "edge" _q_t4
-  return (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "min" [(ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "indicator") "height") (_q_env_get _q_ctx _q_scope _q_env "height")), (ui_js.sub (ui_js.sub (_q_env_get _q_ctx _q_scope _q_env "edge") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "view") "contentY")) (ui_js.div (_q_env_get _q_ctx _q_scope _q_env "height") (ui_js.num 2.0)))])])
+    _q_t4 = (ui_js.add (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "indicator") "target") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "indicator") "rowHeight")) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "originY"))
+  ui_js.obj_put locals "edge" _q_t4
+  return (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "indicator") "height") (ui_qml.env_get qmlContext scopeObject locals "height")), (ui_js.sub (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "edge") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "view") "contentY")) (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 2.0)))])])
   ui_js.Val.Undef
 
-pub def _q_bind_4 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (_q_fn_5 _q_ctx _q_scope _q_env [])
+pub def bind_y_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (_q_fn_5 qmlContext scopeObject locals [])
 
-pub def _q_bind_6 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "indicator") "width") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "indicator") "rightInset")) (ui_js.num 8.0))])
+pub def bind_width_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "indicator") "width") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "indicator") "rightInset")) (ui_js.num 8.0))])
 
-pub def _q_bind_7 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "indicator") "color")
+pub def bind_color_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "indicator") "color")
 
-pub def build_PlaylistDropIndicator _q_req:ui_core.BuildReq -> i64
-  _q_ctx = ui_core.ctx_new _q_req.ctx
-  _q_o0 = ui_core.begin_root "PlaylistDropIndicator" "Item" _q_req
-  ui_core.set_ctx_root _q_ctx _q_o0
-  ui_core.set_id _q_ctx "indicator" _q_o0
-  _ = ui_core.declare_required _q_o0 "view" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_required _q_o0 "target" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_required _q_o0 "color" "color" (ui_js.color 0)
-  _ = ui_core.declare _q_o0 "rowHeight" "real" (ui_js.num 0.0)
-  _ = ui_core.declare _q_o0 "rightInset" "real" (ui_js.num 0.0)
-  _ = ui_core.declare _q_o0 "bottomInset" "real" (ui_js.num 0.0)
-  _q_o1 = ui_core.child "Rectangle" _q_ctx _q_o0
+pub def build_PlaylistDropIndicator buildRequest:ui_core.BuildReq -> i64
+  qmlContext = ui_core.ctx_new buildRequest.ctx
+  item_PlaylistDropIndicator_0 = ui_core.begin_root "PlaylistDropIndicator" "Item" buildRequest
+  ui_core.set_ctx_root qmlContext item_PlaylistDropIndicator_0
+  ui_core.set_id qmlContext "indicator" item_PlaylistDropIndicator_0
+  _ = ui_core.declare_required item_PlaylistDropIndicator_0 "view" "var" (ui_js.Val.Undef)
+  _ = ui_core.declare_required item_PlaylistDropIndicator_0 "target" "int" (ui_js.num 0.0)
+  _ = ui_core.declare_required item_PlaylistDropIndicator_0 "color" "color" (ui_js.color 0)
+  _ = ui_core.declare item_PlaylistDropIndicator_0 "rowHeight" "real" (ui_js.num 0.0)
+  _ = ui_core.declare item_PlaylistDropIndicator_0 "rightInset" "real" (ui_js.num 0.0)
+  _ = ui_core.declare item_PlaylistDropIndicator_0 "bottomInset" "real" (ui_js.num 0.0)
+  item_Rectangle_1 = ui_core.child "Rectangle" qmlContext item_PlaylistDropIndicator_0
   ui_core.defer_bindings_begin
-  ui_core.set_value _q_o0 "rowHeight" (ui_js.num 24.0)
-  ui_core.set_value _q_o0 "rightInset" (ui_js.num 0.0)
-  ui_core.set_value _q_o0 "bottomInset" (ui_js.num 0.0)
-  ui_core.bind _q_o0 "parent" (fn () -> ui_js.Val = _q_bind_0 _q_ctx _q_o0)
-  ui_items.mark_explicit_w _q_o0
-  ui_core.bind _q_o0 "width" (fn () -> ui_js.Val = _q_bind_1 _q_ctx _q_o0)
-  ui_items.mark_explicit_h _q_o0
-  ui_core.bind _q_o0 "height" (fn () -> ui_js.Val = _q_bind_2 _q_ctx _q_o0)
-  ui_core.set_value _q_o0 "z" (ui_js.num 50.0)
-  ui_core.set_value _q_o0 "clip" (ui_js.bool true)
-  ui_core.bind _q_o0 "visible" (fn () -> ui_js.Val = _q_bind_3 _q_ctx _q_o0)
-  ui_core.set_value _q_o1 "objectName" (ui_js.str "insertionLine")
-  ui_core.set_value _q_o1 "x" (ui_js.num 4.0)
-  ui_core.bind _q_o1 "y" (fn () -> ui_js.Val = _q_bind_4 _q_ctx _q_o1)
-  ui_items.mark_explicit_w _q_o1
-  ui_core.bind _q_o1 "width" (fn () -> ui_js.Val = _q_bind_6 _q_ctx _q_o1)
-  ui_items.mark_explicit_h _q_o1
-  ui_core.set_value _q_o1 "height" (ui_js.num 3.0)
-  ui_core.set_value _q_o1 "radius" (ui_js.num 1.0)
-  ui_core.bind _q_o1 "color" (fn () -> ui_js.Val = _q_bind_7 _q_ctx _q_o1)
+  ui_core.set_value item_PlaylistDropIndicator_0 "rowHeight" (ui_js.num 24.0)
+  ui_core.set_value item_PlaylistDropIndicator_0 "rightInset" (ui_js.num 0.0)
+  ui_core.set_value item_PlaylistDropIndicator_0 "bottomInset" (ui_js.num 0.0)
+  ui_core.bind item_PlaylistDropIndicator_0 "parent" (fn () -> ui_js.Val = bind_parent_0 qmlContext item_PlaylistDropIndicator_0)
+  ui_items.mark_explicit_w item_PlaylistDropIndicator_0
+  ui_core.bind item_PlaylistDropIndicator_0 "width" (fn () -> ui_js.Val = bind_width_1 qmlContext item_PlaylistDropIndicator_0)
+  ui_items.mark_explicit_h item_PlaylistDropIndicator_0
+  ui_core.bind item_PlaylistDropIndicator_0 "height" (fn () -> ui_js.Val = bind_height_2 qmlContext item_PlaylistDropIndicator_0)
+  ui_core.set_value item_PlaylistDropIndicator_0 "z" (ui_js.num 50.0)
+  ui_core.set_value item_PlaylistDropIndicator_0 "clip" (ui_js.bool true)
+  ui_core.bind item_PlaylistDropIndicator_0 "visible" (fn () -> ui_js.Val = bind_visible_3 qmlContext item_PlaylistDropIndicator_0)
+  ui_core.set_value item_Rectangle_1 "objectName" (ui_js.str "insertionLine")
+  ui_core.set_value item_Rectangle_1 "x" (ui_js.num 4.0)
+  ui_core.bind item_Rectangle_1 "y" (fn () -> ui_js.Val = bind_y_4 qmlContext item_Rectangle_1)
+  ui_items.mark_explicit_w item_Rectangle_1
+  ui_core.bind item_Rectangle_1 "width" (fn () -> ui_js.Val = bind_width_6 qmlContext item_Rectangle_1)
+  ui_items.mark_explicit_h item_Rectangle_1
+  ui_core.set_value item_Rectangle_1 "height" (ui_js.num 3.0)
+  ui_core.set_value item_Rectangle_1 "radius" (ui_js.num 1.0)
+  ui_core.bind item_Rectangle_1 "color" (fn () -> ui_js.Val = bind_color_7 qmlContext item_Rectangle_1)
   ui_core.defer_bindings_end
-  _q_o0
+  item_PlaylistDropIndicator_0
 
 pub def register -> ()
   ui_items.init

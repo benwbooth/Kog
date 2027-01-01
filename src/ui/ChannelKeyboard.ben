@@ -2,81 +2,41 @@
 import ui_core
 import ui_items
 import ui_js
+import ui_qml
 
-pub def _q_env_root -> Arc[ui_js.JsObj]
-  ui_js.new_obj
 
-pub def _q_env_new _q_p:Arc[ui_js.JsObj] -> Arc[ui_js.JsObj]
-  _q_e = ui_js.new_obj
-  ui_js.obj_put _q_e "@p" (ui_js.Val.Obj _q_p)
-  _q_e
-
-pub def _q_env_get _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      return _q_cur.vals[_q_k]
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup _q_ctx _q_scope _q_k
-
-pub def _q_env_set _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_v:ui_js.Val -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      _q_cur.vals[_q_k] = _q_v
-      return _q_v
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup_assign _q_ctx _q_scope _q_k _q_v
-
-pub def _q_env_call _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_args:Array[ui_js.Val] -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      return ui_js.call _q_cur.vals[_q_k] _q_args
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup_call _q_ctx _q_scope _q_k _q_args
-
-pub def _q_hdl_0 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  ui_js.obj_put _q_env "key" (ui_js.arg _q_args 0)
-  return (ui_js.ge (ui_js.call_method (ui_js.arr [(ui_js.num 1.0), (ui_js.num 3.0), (ui_js.num 6.0), (ui_js.num 8.0), (ui_js.num 10.0)]) "indexOf" [(ui_js.mod (ui_js.add (ui_js.mod (_q_env_get _q_ctx _q_scope _q_env "key") (ui_js.num 12.0)) (ui_js.num 12.0)) (ui_js.num 12.0))]) (ui_js.num 0.0))
+pub def handle_black_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  ui_js.obj_put locals "key" (ui_js.arg arguments 0)
+  return (ui_js.ge (ui_js.call_method (ui_js.arr [(ui_js.num 1.0), (ui_js.num 3.0), (ui_js.num 6.0), (ui_js.num 8.0), (ui_js.num 10.0)]) "indexOf" [(ui_js.mod (ui_js.add (ui_js.mod (ui_qml.env_get qmlContext scopeObject locals "key") (ui_js.num 12.0)) (ui_js.num 12.0)) (ui_js.num 12.0))]) (ui_js.num 0.0))
   ui_js.Val.Undef
 
-pub def _q_hdl_1 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  ui_js.obj_put _q_env "key" (ui_js.arg _q_args 0)
-  ui_js.obj_put _q_env "count" (ui_js.num 0.0)
-  ui_js.obj_put _q_env "k" (_q_env_get _q_ctx _q_scope _q_env "firstKey")
+pub def handle_whiteIndex_1 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  ui_js.obj_put locals "key" (ui_js.arg arguments 0)
+  ui_js.obj_put locals "count" (ui_js.num 0.0)
+  ui_js.obj_put locals "k" (ui_qml.env_get qmlContext scopeObject locals "firstKey")
   mut _q_t0 = true
   while true
     if not _q_t0
-      _q_t1 = ui_js.num (ui_js.to_num (_q_env_get _q_ctx _q_scope _q_env "k"))
+      _q_t1 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "k"))
       _q_t2 = ui_js.add _q_t1 (ui_js.num 1.0)
-      _ = _q_env_set _q_ctx _q_scope _q_env "k" _q_t2
+      _ = ui_qml.env_set qmlContext scopeObject locals "k" _q_t2
       _ = _q_t2
     _q_t0 = false
-    if not (ui_js.truthy (ui_js.lt (_q_env_get _q_ctx _q_scope _q_env "k") (_q_env_get _q_ctx _q_scope _q_env "key")))
+    if not (ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "k") (ui_qml.env_get qmlContext scopeObject locals "key")))
       break
-    if ui_js.truthy (ui_js.lnot (_q_env_call _q_ctx _q_scope _q_env "black" [(_q_env_get _q_ctx _q_scope _q_env "k")]))
-      _q_t3 = ui_js.num (ui_js.to_num (_q_env_get _q_ctx _q_scope _q_env "count"))
+    if ui_js.truthy (ui_js.lnot (ui_qml.env_call qmlContext scopeObject locals "black" [(ui_qml.env_get qmlContext scopeObject locals "k")]))
+      _q_t3 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "count"))
       _q_t4 = ui_js.add _q_t3 (ui_js.num 1.0)
-      _ = _q_env_set _q_ctx _q_scope _q_env "count" _q_t4
+      _ = ui_qml.env_set qmlContext scopeObject locals "count" _q_t4
       _ = _q_t3
-  return (_q_env_get _q_ctx _q_scope _q_env "count")
+  return (ui_qml.env_get qmlContext scopeObject locals "count")
   ui_js.Val.Undef
 
-pub def _q_bind_3 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t5 = (ui_js.get_idx (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "notes") (_q_env_get _q_ctx _q_scope _q_env "index"))
+pub def bind_note_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t5 = (ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "notes") (ui_qml.env_get qmlContext scopeObject locals "index"))
   if not (ui_js.truthy _q_t5)
     _q_t6 = ui_js.new_obj
     ui_js.obj_put _q_t6 "key" (ui_js.neg (ui_js.num 1.0))
@@ -84,425 +44,425 @@ pub def _q_bind_3 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
     _q_t5 = (ui_js.Val.Obj _q_t6)
   _q_t5
 
-pub def _q_bind_4 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "round" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "note") "key")])
+pub def bind_key_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "note") "key")])
 
-pub def _q_bind_5 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "root") "black" [(_q_env_get _q_ctx _q_scope _q_env "key")])
+pub def bind_blackKey_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "black" [(ui_qml.env_get qmlContext scopeObject locals "key")])
 
-pub def _q_bind_6 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_fill_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t7 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "note") "held")
-    _q_t7 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "accent")
+  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "note") "held")
+    _q_t7 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "accent")
   else
     _q_t7 = (ui_js.str "#83d4bb")
   _q_t7
 
-pub def _q_bind_7 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t8 = (ui_js.ge (_q_env_get _q_ctx _q_scope _q_env "key") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "firstKey"))
+pub def bind_visible_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t8 = (ui_js.ge (ui_qml.env_get qmlContext scopeObject locals "key") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "firstKey"))
   if ui_js.truthy _q_t8
-    _q_t8 = (ui_js.le (_q_env_get _q_ctx _q_scope _q_env "key") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "lastKey"))
+    _q_t8 = (ui_js.le (ui_qml.env_get qmlContext scopeObject locals "key") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "lastKey"))
   _q_t8
 
-pub def _q_bind_8 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_x_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t9 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "blackKey")
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "blackKey")
     _q_t9 = (ui_js.num 0.31)
   else
     _q_t9 = (ui_js.num 0.0)
-  (ui_js.add (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "leftInset") (ui_js.mul (ui_js.sub (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "root") "whiteIndex" [(_q_env_get _q_ctx _q_scope _q_env "key")]) _q_t9) (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "keyWidth")))
+  (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "leftInset") (ui_js.mul (ui_js.sub (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "whiteIndex" [(ui_qml.env_get qmlContext scopeObject locals "key")]) _q_t9) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "keyWidth")))
 
-pub def _q_bind_9 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "topInset")
+pub def bind_y_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "topInset")
 
-pub def _q_bind_10 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_width_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t10 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "blackKey")
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "blackKey")
     _q_t10 = (ui_js.num 0.62)
   else
     _q_t10 = (ui_js.num 1.0)
-  (ui_js.mul (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "keyWidth") _q_t10)
+  (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "keyWidth") _q_t10)
 
-pub def _q_bind_11 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_height_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t11 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "blackKey")
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "blackKey")
     _q_t11 = (ui_js.num 0.62)
   else
     _q_t11 = (ui_js.num 1.0)
-  (ui_js.mul (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "keyHeight") _q_t11)
+  (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "keyHeight") _q_t11)
 
-pub def _q_bind_12 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t12 = (ui_js.lnot (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "highlight") "blackKey"))
+pub def bind_x_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t12 = (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "highlight") "blackKey"))
   if ui_js.truthy _q_t12
-    _q_t12 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "root") "black" [(ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "highlight") "key") (ui_js.num 1.0))])
+    _q_t12 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "black" [(ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "highlight") "key") (ui_js.num 1.0))])
   mut _q_t13 = ui_js.Val.Undef
   if ui_js.truthy _q_t12
-    _q_t13 = (ui_js.add (ui_js.mul (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "keyWidth") (ui_js.num 0.31)) (ui_js.num 1.0))
+    _q_t13 = (ui_js.add (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "keyWidth") (ui_js.num 0.31)) (ui_js.num 1.0))
   else
     _q_t13 = (ui_js.num 1.0)
   _q_t13
 
-pub def _q_bind_13 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_width_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t14 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "highlight") "blackKey")
-    _q_t14 = (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "width") (ui_js.num 2.0))
+  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "highlight") "blackKey")
+    _q_t14 = (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "width") (ui_js.num 2.0))
   else
     mut _q_t15 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "root") "black" [(ui_js.add (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "highlight") "key") (ui_js.num 1.0))])
-      _q_t15 = (ui_js.add (ui_js.mul (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "keyWidth") (ui_js.num 0.31)) (ui_js.num 1.0))
+    if ui_js.truthy (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "black" [(ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "highlight") "key") (ui_js.num 1.0))])
+      _q_t15 = (ui_js.add (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "keyWidth") (ui_js.num 0.31)) (ui_js.num 1.0))
     else
       _q_t15 = (ui_js.num 1.0)
-    _q_t14 = (ui_js.sub (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "keyWidth") (_q_env_get _q_ctx _q_scope _q_env "x")) _q_t15)
+    _q_t14 = (ui_js.sub (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "keyWidth") (ui_qml.env_get qmlContext scopeObject locals "x")) _q_t15)
   _q_t14
 
-pub def _q_bind_14 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_height_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t16 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "highlight") "blackKey")
-    _q_t16 = (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "height") (ui_js.num 2.0))
+  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "highlight") "blackKey")
+    _q_t16 = (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "height") (ui_js.num 2.0))
   else
-    _q_t16 = (ui_js.mul (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "keyHeight") (ui_js.num 0.62))
+    _q_t16 = (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "keyHeight") (ui_js.num 0.62))
   _q_t16
 
-pub def _q_bind_15 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "highlight") "fill")
+pub def bind_color_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "highlight") "fill")
 
-pub def _q_bind_16 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.lnot (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "highlight") "blackKey"))
+pub def bind_visible_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "highlight") "blackKey"))
 
-pub def _q_bind_17 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.add (ui_js.mul (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "keyHeight") (ui_js.num 0.62)) (ui_js.num 1.0))
+pub def bind_y_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.add (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "keyHeight") (ui_js.num 0.62)) (ui_js.num 1.0))
 
-pub def _q_bind_18 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "width") (ui_js.num 2.0))
+pub def bind_width_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "width") (ui_js.num 2.0))
 
-pub def _q_bind_19 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.sub (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "height") (_q_env_get _q_ctx _q_scope _q_env "y")) (ui_js.num 1.0))
+pub def bind_height_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.sub (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "height") (ui_qml.env_get qmlContext scopeObject locals "y")) (ui_js.num 1.0))
 
-pub def _q_bind_20 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "highlight") "fill")
+pub def bind_color_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "highlight") "fill")
 
-pub def _q_bind_21 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t17 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "showPitchOffsets")
+pub def bind_visible_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t17 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "showPitchOffsets")
   if ui_js.truthy _q_t17
-    _q_t17 = (ui_js.gt (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "abs" [(ui_js.sub (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "highlight") "note") "key") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "highlight") "key"))]) (ui_js.num 0.25))
+    _q_t17 = (ui_js.gt (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "abs" [(ui_js.sub (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "highlight") "note") "key") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "highlight") "key"))]) (ui_js.num 0.25))
   _q_t17
 
-pub def _q_bind_22 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.sub (ui_js.mul (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "width") (ui_js.sub (ui_js.add (ui_js.num 0.5) (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "highlight") "note") "key")) (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "highlight") "key"))) (ui_js.num 1.0))
+pub def bind_x_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.sub (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "width") (ui_js.sub (ui_js.add (ui_js.num 0.5) (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "highlight") "note") "key")) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "highlight") "key"))) (ui_js.num 1.0))
 
-pub def _q_bind_23 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.mul (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "height") (ui_js.num 0.7))
+pub def bind_y_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "height") (ui_js.num 0.7))
 
-pub def _q_bind_24 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.mul (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "height") (ui_js.num 0.22))
+pub def bind_height_24 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "height") (ui_js.num 0.22))
 
-pub def _q_comp_2 _q_req:ui_core.BuildReq -> i64
-  _q_ctx = ui_core.ctx_new _q_req.ctx
-  _q_o4 = ui_core.create "Item" _q_ctx _q_req.parent
-  ui_core.set_ctx_root _q_ctx _q_o4
-  ui_core.set_id _q_ctx "highlight" _q_o4
-  _ = ui_core.declare_required _q_o4 "index" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly _q_o4 "note" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_readonly _q_o4 "key" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly _q_o4 "blackKey" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly _q_o4 "fill" "color" (ui_js.color 0)
-  _q_o5 = ui_core.child "Rectangle" _q_ctx _q_o4
-  _q_o6 = ui_core.child "Rectangle" _q_ctx _q_o4
-  _q_o7 = ui_core.child "Rectangle" _q_ctx _q_o4
+pub def _q_comp_2 buildRequest:ui_core.BuildReq -> i64
+  qmlContext = ui_core.ctx_new buildRequest.ctx
+  item_Item_4 = ui_core.create "Item" qmlContext buildRequest.parent
+  ui_core.set_ctx_root qmlContext item_Item_4
+  ui_core.set_id qmlContext "highlight" item_Item_4
+  _ = ui_core.declare_required item_Item_4 "index" "int" (ui_js.num 0.0)
+  _ = ui_core.declare_readonly item_Item_4 "note" "var" (ui_js.Val.Undef)
+  _ = ui_core.declare_readonly item_Item_4 "key" "int" (ui_js.num 0.0)
+  _ = ui_core.declare_readonly item_Item_4 "blackKey" "bool" (ui_js.bool false)
+  _ = ui_core.declare_readonly item_Item_4 "fill" "color" (ui_js.color 0)
+  item_Rectangle_5 = ui_core.child "Rectangle" qmlContext item_Item_4
+  item_Rectangle_6 = ui_core.child "Rectangle" qmlContext item_Item_4
+  item_Rectangle_7 = ui_core.child "Rectangle" qmlContext item_Item_4
   ui_core.defer_bindings_begin
-  ui_core.bind _q_o4 "note" (fn () -> ui_js.Val = _q_bind_3 _q_ctx _q_o4)
-  ui_core.bind _q_o4 "key" (fn () -> ui_js.Val = _q_bind_4 _q_ctx _q_o4)
-  ui_core.bind _q_o4 "blackKey" (fn () -> ui_js.Val = _q_bind_5 _q_ctx _q_o4)
-  ui_core.bind _q_o4 "fill" (fn () -> ui_js.Val = _q_bind_6 _q_ctx _q_o4)
-  ui_core.set_value _q_o4 "objectName" (ui_js.str "channelKeyHighlight")
-  ui_core.bind _q_o4 "visible" (fn () -> ui_js.Val = _q_bind_7 _q_ctx _q_o4)
-  ui_core.bind _q_o4 "x" (fn () -> ui_js.Val = _q_bind_8 _q_ctx _q_o4)
-  ui_core.bind _q_o4 "y" (fn () -> ui_js.Val = _q_bind_9 _q_ctx _q_o4)
-  ui_items.mark_explicit_w _q_o4
-  ui_core.bind _q_o4 "width" (fn () -> ui_js.Val = _q_bind_10 _q_ctx _q_o4)
-  ui_items.mark_explicit_h _q_o4
-  ui_core.bind _q_o4 "height" (fn () -> ui_js.Val = _q_bind_11 _q_ctx _q_o4)
-  ui_core.bind _q_o5 "x" (fn () -> ui_js.Val = _q_bind_12 _q_ctx _q_o5)
-  ui_core.set_value _q_o5 "y" (ui_js.num 1.0)
-  ui_items.mark_explicit_w _q_o5
-  ui_core.bind _q_o5 "width" (fn () -> ui_js.Val = _q_bind_13 _q_ctx _q_o5)
-  ui_items.mark_explicit_h _q_o5
-  ui_core.bind _q_o5 "height" (fn () -> ui_js.Val = _q_bind_14 _q_ctx _q_o5)
-  ui_core.bind _q_o5 "color" (fn () -> ui_js.Val = _q_bind_15 _q_ctx _q_o5)
-  ui_core.bind _q_o6 "visible" (fn () -> ui_js.Val = _q_bind_16 _q_ctx _q_o6)
-  ui_core.set_value _q_o6 "x" (ui_js.num 1.0)
-  ui_core.bind _q_o6 "y" (fn () -> ui_js.Val = _q_bind_17 _q_ctx _q_o6)
-  ui_items.mark_explicit_w _q_o6
-  ui_core.bind _q_o6 "width" (fn () -> ui_js.Val = _q_bind_18 _q_ctx _q_o6)
-  ui_items.mark_explicit_h _q_o6
-  ui_core.bind _q_o6 "height" (fn () -> ui_js.Val = _q_bind_19 _q_ctx _q_o6)
-  ui_core.bind _q_o6 "color" (fn () -> ui_js.Val = _q_bind_20 _q_ctx _q_o6)
-  ui_core.set_value _q_o7 "objectName" (ui_js.str "channelPitchOffset")
-  ui_core.bind _q_o7 "visible" (fn () -> ui_js.Val = _q_bind_21 _q_ctx _q_o7)
-  ui_core.set_value _q_o7 "color" (ui_js.str "#e66b33")
-  ui_core.bind _q_o7 "x" (fn () -> ui_js.Val = _q_bind_22 _q_ctx _q_o7)
-  ui_core.bind _q_o7 "y" (fn () -> ui_js.Val = _q_bind_23 _q_ctx _q_o7)
-  ui_items.mark_explicit_w _q_o7
-  ui_core.set_value _q_o7 "width" (ui_js.num 2.0)
-  ui_items.mark_explicit_h _q_o7
-  ui_core.bind _q_o7 "height" (fn () -> ui_js.Val = _q_bind_24 _q_ctx _q_o7)
+  ui_core.bind item_Item_4 "note" (fn () -> ui_js.Val = bind_note_3 qmlContext item_Item_4)
+  ui_core.bind item_Item_4 "key" (fn () -> ui_js.Val = bind_key_4 qmlContext item_Item_4)
+  ui_core.bind item_Item_4 "blackKey" (fn () -> ui_js.Val = bind_blackKey_5 qmlContext item_Item_4)
+  ui_core.bind item_Item_4 "fill" (fn () -> ui_js.Val = bind_fill_6 qmlContext item_Item_4)
+  ui_core.set_value item_Item_4 "objectName" (ui_js.str "channelKeyHighlight")
+  ui_core.bind item_Item_4 "visible" (fn () -> ui_js.Val = bind_visible_7 qmlContext item_Item_4)
+  ui_core.bind item_Item_4 "x" (fn () -> ui_js.Val = bind_x_8 qmlContext item_Item_4)
+  ui_core.bind item_Item_4 "y" (fn () -> ui_js.Val = bind_y_9 qmlContext item_Item_4)
+  ui_items.mark_explicit_w item_Item_4
+  ui_core.bind item_Item_4 "width" (fn () -> ui_js.Val = bind_width_10 qmlContext item_Item_4)
+  ui_items.mark_explicit_h item_Item_4
+  ui_core.bind item_Item_4 "height" (fn () -> ui_js.Val = bind_height_11 qmlContext item_Item_4)
+  ui_core.bind item_Rectangle_5 "x" (fn () -> ui_js.Val = bind_x_12 qmlContext item_Rectangle_5)
+  ui_core.set_value item_Rectangle_5 "y" (ui_js.num 1.0)
+  ui_items.mark_explicit_w item_Rectangle_5
+  ui_core.bind item_Rectangle_5 "width" (fn () -> ui_js.Val = bind_width_13 qmlContext item_Rectangle_5)
+  ui_items.mark_explicit_h item_Rectangle_5
+  ui_core.bind item_Rectangle_5 "height" (fn () -> ui_js.Val = bind_height_14 qmlContext item_Rectangle_5)
+  ui_core.bind item_Rectangle_5 "color" (fn () -> ui_js.Val = bind_color_15 qmlContext item_Rectangle_5)
+  ui_core.bind item_Rectangle_6 "visible" (fn () -> ui_js.Val = bind_visible_16 qmlContext item_Rectangle_6)
+  ui_core.set_value item_Rectangle_6 "x" (ui_js.num 1.0)
+  ui_core.bind item_Rectangle_6 "y" (fn () -> ui_js.Val = bind_y_17 qmlContext item_Rectangle_6)
+  ui_items.mark_explicit_w item_Rectangle_6
+  ui_core.bind item_Rectangle_6 "width" (fn () -> ui_js.Val = bind_width_18 qmlContext item_Rectangle_6)
+  ui_items.mark_explicit_h item_Rectangle_6
+  ui_core.bind item_Rectangle_6 "height" (fn () -> ui_js.Val = bind_height_19 qmlContext item_Rectangle_6)
+  ui_core.bind item_Rectangle_6 "color" (fn () -> ui_js.Val = bind_color_20 qmlContext item_Rectangle_6)
+  ui_core.set_value item_Rectangle_7 "objectName" (ui_js.str "channelPitchOffset")
+  ui_core.bind item_Rectangle_7 "visible" (fn () -> ui_js.Val = bind_visible_21 qmlContext item_Rectangle_7)
+  ui_core.set_value item_Rectangle_7 "color" (ui_js.str "#e66b33")
+  ui_core.bind item_Rectangle_7 "x" (fn () -> ui_js.Val = bind_x_22 qmlContext item_Rectangle_7)
+  ui_core.bind item_Rectangle_7 "y" (fn () -> ui_js.Val = bind_y_23 qmlContext item_Rectangle_7)
+  ui_items.mark_explicit_w item_Rectangle_7
+  ui_core.set_value item_Rectangle_7 "width" (ui_js.num 2.0)
+  ui_items.mark_explicit_h item_Rectangle_7
+  ui_core.bind item_Rectangle_7 "height" (fn () -> ui_js.Val = bind_height_24 qmlContext item_Rectangle_7)
   ui_core.defer_bindings_end
-  _q_o4
+  item_Item_4
 
-pub def _q_bind_26 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.mul (ui_js.add (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "ceil" [(ui_js.div (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "firstKey") (ui_js.num 12.0))]) (_q_env_get _q_ctx _q_scope _q_env "index")) (ui_js.num 12.0))
+pub def bind_key_26 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.mul (ui_js.add (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "ceil" [(ui_js.div (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "firstKey") (ui_js.num 12.0))]) (ui_qml.env_get qmlContext scopeObject locals "index")) (ui_js.num 12.0))
 
-pub def _q_bind_27 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.add (ui_js.add (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "leftInset") (ui_js.mul (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "root") "whiteIndex" [(_q_env_get _q_ctx _q_scope _q_env "key")]) (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "keyWidth"))) (ui_js.num 1.0))
+pub def bind_x_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.add (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "leftInset") (ui_js.mul (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "whiteIndex" [(ui_qml.env_get qmlContext scopeObject locals "key")]) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "keyWidth"))) (ui_js.num 1.0))
 
-pub def _q_bind_28 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.sub (ui_js.sub (ui_js.add (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "topInset") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "keyHeight")) (_q_env_get _q_ctx _q_scope _q_env "height")) (ui_js.num 1.0))
+pub def bind_y_28 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.sub (ui_js.sub (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "topInset") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "keyHeight")) (ui_qml.env_get qmlContext scopeObject locals "height")) (ui_js.num 1.0))
 
-pub def _q_bind_29 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "keyWidth") (ui_js.num 3.0))
+pub def bind_width_29 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "keyWidth") (ui_js.num 3.0))
 
-pub def _q_bind_30 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.add (ui_js.str "C") (ui_js.sub (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "floor" [(ui_js.div (_q_env_get _q_ctx _q_scope _q_env "key") (ui_js.num 12.0))]) (ui_js.num 1.0)))
+pub def bind_text_30 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.add (ui_js.str "C") (ui_js.sub (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "floor" [(ui_js.div (ui_qml.env_get qmlContext scopeObject locals "key") (ui_js.num 12.0))]) (ui_js.num 1.0)))
 
-pub def _q_bind_31 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Text") "HorizontalFit")
+pub def bind_fontSizeMode_31 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "HorizontalFit")
 
-pub def _q_comp_25 _q_req:ui_core.BuildReq -> i64
-  _q_ctx = ui_core.ctx_new _q_req.ctx
-  _q_o10 = ui_core.create "Text" _q_ctx _q_req.parent
-  ui_core.set_ctx_root _q_ctx _q_o10
-  _ = ui_core.declare_required _q_o10 "index" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly _q_o10 "key" "int" (ui_js.num 0.0)
+pub def _q_comp_25 buildRequest:ui_core.BuildReq -> i64
+  qmlContext = ui_core.ctx_new buildRequest.ctx
+  item_Text_10 = ui_core.create "Text" qmlContext buildRequest.parent
+  ui_core.set_ctx_root qmlContext item_Text_10
+  _ = ui_core.declare_required item_Text_10 "index" "int" (ui_js.num 0.0)
+  _ = ui_core.declare_readonly item_Text_10 "key" "int" (ui_js.num 0.0)
   ui_core.defer_bindings_begin
-  ui_core.bind _q_o10 "key" (fn () -> ui_js.Val = _q_bind_26 _q_ctx _q_o10)
-  ui_core.bind _q_o10 "x" (fn () -> ui_js.Val = _q_bind_27 _q_ctx _q_o10)
-  ui_core.bind _q_o10 "y" (fn () -> ui_js.Val = _q_bind_28 _q_ctx _q_o10)
-  ui_items.mark_explicit_w _q_o10
-  ui_core.bind _q_o10 "width" (fn () -> ui_js.Val = _q_bind_29 _q_ctx _q_o10)
-  ui_core.bind _q_o10 "text" (fn () -> ui_js.Val = _q_bind_30 _q_ctx _q_o10)
-  ui_core.set_value _q_o10 "color" (ui_js.str "#32424e")
-  ui_core.set_sub _q_o10 "font" "pixelSize" (ui_js.num 12.0)
-  ui_core.set_value _q_o10 "minimumPixelSize" (ui_js.num 6.0)
-  ui_core.bind _q_o10 "fontSizeMode" (fn () -> ui_js.Val = _q_bind_31 _q_ctx _q_o10)
+  ui_core.bind item_Text_10 "key" (fn () -> ui_js.Val = bind_key_26 qmlContext item_Text_10)
+  ui_core.bind item_Text_10 "x" (fn () -> ui_js.Val = bind_x_27 qmlContext item_Text_10)
+  ui_core.bind item_Text_10 "y" (fn () -> ui_js.Val = bind_y_28 qmlContext item_Text_10)
+  ui_items.mark_explicit_w item_Text_10
+  ui_core.bind item_Text_10 "width" (fn () -> ui_js.Val = bind_width_29 qmlContext item_Text_10)
+  ui_core.bind item_Text_10 "text" (fn () -> ui_js.Val = bind_text_30 qmlContext item_Text_10)
+  ui_core.set_value item_Text_10 "color" (ui_js.str "#32424e")
+  ui_core.set_sub item_Text_10 "font" "pixelSize" (ui_js.num 12.0)
+  ui_core.set_value item_Text_10 "minimumPixelSize" (ui_js.num 6.0)
+  ui_core.bind item_Text_10 "fontSizeMode" (fn () -> ui_js.Val = bind_fontSizeMode_31 qmlContext item_Text_10)
   ui_core.defer_bindings_end
-  _q_o10
+  item_Text_10
 
-pub def _q_bind_32 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_notes_32 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   (ui_js.arr [])
 
-pub def _q_bind_33 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (_q_env_call _q_ctx _q_scope _q_env "whiteIndex" [(ui_js.add (_q_env_get _q_ctx _q_scope _q_env "lastKey") (ui_js.num 1.0))])
+pub def bind_whiteCount_33 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_qml.env_call qmlContext scopeObject locals "whiteIndex" [(ui_js.add (ui_qml.env_get qmlContext scopeObject locals "lastKey") (ui_js.num 1.0))])
 
-pub def _q_bind_34 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "min" [(ui_js.div (_q_env_get _q_ctx _q_scope _q_env "width") (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 1.0), (_q_env_get _q_ctx _q_scope _q_env "whiteCount")])), (ui_js.div (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "height") (ui_js.num 1520.0)) (ui_js.mul (ui_js.num 75.0) (ui_js.num 64.0)))])
+pub def bind_keyWidth_34 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.div (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 1.0), (ui_qml.env_get qmlContext scopeObject locals "whiteCount")])), (ui_js.div (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 1520.0)) (ui_js.mul (ui_js.num 75.0) (ui_js.num 64.0)))])
 
-pub def _q_bind_35 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.div (ui_js.mul (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "keyWidth") (ui_js.num 75.0)) (ui_js.num 64.0)) (ui_js.num 1520.0))
+pub def bind_keyHeight_35 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.div (ui_js.mul (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "keyWidth") (ui_js.num 75.0)) (ui_js.num 64.0)) (ui_js.num 1520.0))
 
-pub def _q_bind_36 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.div (ui_js.sub (_q_env_get _q_ctx _q_scope _q_env "width") (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "keyWidth") (_q_env_get _q_ctx _q_scope _q_env "whiteCount"))) (ui_js.num 2.0))
+pub def bind_leftInset_36 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.div (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "keyWidth") (ui_qml.env_get qmlContext scopeObject locals "whiteCount"))) (ui_js.num 2.0))
 
-pub def _q_bind_37 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.div (ui_js.sub (_q_env_get _q_ctx _q_scope _q_env "height") (_q_env_get _q_ctx _q_scope _q_env "keyHeight")) (ui_js.num 2.0))
+pub def bind_topInset_37 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.div (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "height") (ui_qml.env_get qmlContext scopeObject locals "keyHeight")) (ui_js.num 2.0))
 
-pub def _q_bind_38 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Accessible") "Graphic")
+pub def bind_role_38 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Accessible") "Graphic")
 
-pub def _q_fn_40 _q_ctx:i64 _q_scope:i64 _q_penv:Arc[ui_js.JsObj] _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_new _q_penv
-  ui_js.obj_put _q_env "n" (ui_js.arg _q_args 0)
-  (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "round" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "n") "key")])
+pub def _q_fn_40 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_new parentEnv
+  ui_js.obj_put locals "n" (ui_js.arg arguments 0)
+  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "n") "key")])
 
-pub def _q_bind_39 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t20 = (ui_js.call_method (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "notes") "map" [(ui_js.fun "" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_fn_40 _q_ctx _q_scope _q_env _q_call.args))]) "join" [(ui_js.str ", ")])
+pub def bind_name_39 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t20 = (ui_js.call_method (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "notes") "map" [(ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_40 qmlContext scopeObject locals invocation.args))]) "join" [(ui_js.str ", ")])
   if not (ui_js.truthy _q_t20)
-    _q_t20 = (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "none")])
-  (ui_js.call_method (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "Active keys: %1")]) "arg" [_q_t20])
+    _q_t20 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "none")])
+  (ui_js.call_method (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Active keys: %1")]) "arg" [_q_t20])
 
-pub def _q_bind_41 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (_q_env_get _q_ctx _q_scope _q_env "parent")
+pub def bind_anchors_41 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_qml.env_get qmlContext scopeObject locals "parent")
 
-pub def _q_hdl_42 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (_q_env_call _q_ctx _q_scope _q_env "requestPaint" [])
+pub def handle_widthChanged_42 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  _ = (ui_qml.env_call qmlContext scopeObject locals "requestPaint" [])
   ui_js.Val.Undef
 
-pub def _q_hdl_43 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (_q_env_call _q_ctx _q_scope _q_env "requestPaint" [])
+pub def handle_heightChanged_43 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  _ = (ui_qml.env_call qmlContext scopeObject locals "requestPaint" [])
   ui_js.Val.Undef
 
-pub def _q_hdl_44 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  ui_js.obj_put _q_env "ctx" (_q_env_call _q_ctx _q_scope _q_env "getContext" [(ui_js.str "2d")])
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "ctx") "clearRect" [(ui_js.num 0.0), (ui_js.num 0.0), (_q_env_get _q_ctx _q_scope _q_env "width"), (_q_env_get _q_ctx _q_scope _q_env "height")])
-  ui_js.obj_put _q_env "w" (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "keyWidth")
-  ui_js.obj_put _q_env "h" (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "keyHeight")
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "ctx") "save" [])
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "ctx") "translate" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "leftInset"), (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "topInset")])
-  _ = (ui_js.set (_q_env_get _q_ctx _q_scope _q_env "ctx") "lineWidth" (ui_js.num 1.0))
-  ui_js.obj_put _q_env "white" (ui_js.num 0.0)
-  ui_js.obj_put _q_env "k" (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "firstKey")
+pub def handle_paint_44 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  ui_js.obj_put locals "ctx" (ui_qml.env_call qmlContext scopeObject locals "getContext" [(ui_js.str "2d")])
+  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "clearRect" [(ui_js.num 0.0), (ui_js.num 0.0), (ui_qml.env_get qmlContext scopeObject locals "width"), (ui_qml.env_get qmlContext scopeObject locals "height")])
+  ui_js.obj_put locals "w" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "keyWidth")
+  ui_js.obj_put locals "h" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "keyHeight")
+  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "save" [])
+  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "translate" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "leftInset"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "topInset")])
+  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "ctx") "lineWidth" (ui_js.num 1.0))
+  ui_js.obj_put locals "white" (ui_js.num 0.0)
+  ui_js.obj_put locals "k" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "firstKey")
   mut _q_t21 = true
   while true
     if not _q_t21
-      _q_t22 = ui_js.num (ui_js.to_num (_q_env_get _q_ctx _q_scope _q_env "k"))
+      _q_t22 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "k"))
       _q_t23 = ui_js.add _q_t22 (ui_js.num 1.0)
-      _ = _q_env_set _q_ctx _q_scope _q_env "k" _q_t23
+      _ = ui_qml.env_set qmlContext scopeObject locals "k" _q_t23
       _ = _q_t23
     _q_t21 = false
-    if not (ui_js.truthy (ui_js.le (_q_env_get _q_ctx _q_scope _q_env "k") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "lastKey")))
+    if not (ui_js.truthy (ui_js.le (ui_qml.env_get qmlContext scopeObject locals "k") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "lastKey")))
       break
-    if ui_js.truthy (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "root") "black" [(_q_env_get _q_ctx _q_scope _q_env "k")])
+    if ui_js.truthy (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "black" [(ui_qml.env_get qmlContext scopeObject locals "k")])
       continue
-    _ = (ui_js.set (_q_env_get _q_ctx _q_scope _q_env "ctx") "fillStyle" (ui_js.str "#dde4e8"))
-    _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "ctx") "fillRect" [(ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "white") (_q_env_get _q_ctx _q_scope _q_env "w")), (ui_js.num 0.0), (ui_js.sub (_q_env_get _q_ctx _q_scope _q_env "w") (ui_js.num 0.5)), (_q_env_get _q_ctx _q_scope _q_env "h")])
-    _ = (ui_js.set (_q_env_get _q_ctx _q_scope _q_env "ctx") "strokeStyle" (ui_js.str "#33434d"))
-    _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "ctx") "strokeRect" [(ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "white") (_q_env_get _q_ctx _q_scope _q_env "w")), (ui_js.num 0.0), (_q_env_get _q_ctx _q_scope _q_env "w"), (_q_env_get _q_ctx _q_scope _q_env "h")])
-    _q_t24 = ui_js.num (ui_js.to_num (_q_env_get _q_ctx _q_scope _q_env "white"))
+    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "ctx") "fillStyle" (ui_js.str "#dde4e8"))
+    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "fillRect" [(ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "white") (ui_qml.env_get qmlContext scopeObject locals "w")), (ui_js.num 0.0), (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "w") (ui_js.num 0.5)), (ui_qml.env_get qmlContext scopeObject locals "h")])
+    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "ctx") "strokeStyle" (ui_js.str "#33434d"))
+    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "strokeRect" [(ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "white") (ui_qml.env_get qmlContext scopeObject locals "w")), (ui_js.num 0.0), (ui_qml.env_get qmlContext scopeObject locals "w"), (ui_qml.env_get qmlContext scopeObject locals "h")])
+    _q_t24 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "white"))
     _q_t25 = ui_js.add _q_t24 (ui_js.num 1.0)
-    _ = _q_env_set _q_ctx _q_scope _q_env "white" _q_t25
+    _ = ui_qml.env_set qmlContext scopeObject locals "white" _q_t25
     _ = _q_t24
-  _ = (_q_env_set _q_ctx _q_scope _q_env "white" (ui_js.num 0.0))
-  ui_js.obj_put _q_env "k" (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "firstKey")
+  _ = (ui_qml.env_set qmlContext scopeObject locals "white" (ui_js.num 0.0))
+  ui_js.obj_put locals "k" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "firstKey")
   mut _q_t26 = true
   while true
     if not _q_t26
-      _q_t27 = ui_js.num (ui_js.to_num (_q_env_get _q_ctx _q_scope _q_env "k"))
+      _q_t27 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "k"))
       _q_t28 = ui_js.add _q_t27 (ui_js.num 1.0)
-      _ = _q_env_set _q_ctx _q_scope _q_env "k" _q_t28
+      _ = ui_qml.env_set qmlContext scopeObject locals "k" _q_t28
       _ = _q_t28
     _q_t26 = false
-    if not (ui_js.truthy (ui_js.le (_q_env_get _q_ctx _q_scope _q_env "k") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "lastKey")))
+    if not (ui_js.truthy (ui_js.le (ui_qml.env_get qmlContext scopeObject locals "k") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "lastKey")))
       break
-    if ui_js.truthy (ui_js.lnot (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "root") "black" [(_q_env_get _q_ctx _q_scope _q_env "k")]))
-      _q_t29 = ui_js.num (ui_js.to_num (_q_env_get _q_ctx _q_scope _q_env "white"))
+    if ui_js.truthy (ui_js.lnot (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "root") "black" [(ui_qml.env_get qmlContext scopeObject locals "k")]))
+      _q_t29 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "white"))
       _q_t30 = ui_js.add _q_t29 (ui_js.num 1.0)
-      _ = _q_env_set _q_ctx _q_scope _q_env "white" _q_t30
+      _ = ui_qml.env_set qmlContext scopeObject locals "white" _q_t30
       _ = _q_t29
       continue
-    _ = (ui_js.set (_q_env_get _q_ctx _q_scope _q_env "ctx") "fillStyle" (ui_js.str "#18242d"))
-    _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "ctx") "fillRect" [(ui_js.sub (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "white") (_q_env_get _q_ctx _q_scope _q_env "w")) (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "w") (ui_js.num 0.31))), (ui_js.num 0.0), (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "w") (ui_js.num 0.62)), (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "h") (ui_js.num 0.62))])
-    _ = (ui_js.set (_q_env_get _q_ctx _q_scope _q_env "ctx") "strokeStyle" (ui_js.str "#0c141b"))
-    _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "ctx") "strokeRect" [(ui_js.sub (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "white") (_q_env_get _q_ctx _q_scope _q_env "w")) (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "w") (ui_js.num 0.31))), (ui_js.num 0.0), (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "w") (ui_js.num 0.62)), (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "h") (ui_js.num 0.62))])
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "ctx") "restore" [])
+    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "ctx") "fillStyle" (ui_js.str "#18242d"))
+    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "fillRect" [(ui_js.sub (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "white") (ui_qml.env_get qmlContext scopeObject locals "w")) (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "w") (ui_js.num 0.31))), (ui_js.num 0.0), (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "w") (ui_js.num 0.62)), (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "h") (ui_js.num 0.62))])
+    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "ctx") "strokeStyle" (ui_js.str "#0c141b"))
+    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "strokeRect" [(ui_js.sub (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "white") (ui_qml.env_get qmlContext scopeObject locals "w")) (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "w") (ui_js.num 0.31))), (ui_js.num 0.0), (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "w") (ui_js.num 0.62)), (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "h") (ui_js.num 0.62))])
+  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "restore" [])
   ui_js.Val.Undef
 
-pub def _q_bind_45 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (_q_env_get _q_ctx _q_scope _q_env "root")
+pub def bind_target_45 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_qml.env_get qmlContext scopeObject locals "root")
 
-pub def _q_hdl_46 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "background") "requestPaint" [])
+pub def handle_firstKeyChanged_46 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "background") "requestPaint" [])
   ui_js.Val.Undef
 
-pub def _q_hdl_47 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "background") "requestPaint" [])
+pub def handle_lastKeyChanged_47 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "background") "requestPaint" [])
   ui_js.Val.Undef
 
-pub def _q_bind_48 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "notes") "length")
+pub def bind_model_48 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "notes") "length")
 
-pub def _q_bind_49 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.add (ui_js.sub (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "floor" [(ui_js.div (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "lastKey") (ui_js.num 12.0))]) (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "ceil" [(ui_js.div (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "firstKey") (ui_js.num 12.0))])) (ui_js.num 1.0))])
+pub def bind_model_49 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.add (ui_js.sub (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "floor" [(ui_js.div (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "lastKey") (ui_js.num 12.0))]) (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "ceil" [(ui_js.div (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "firstKey") (ui_js.num 12.0))])) (ui_js.num 1.0))])
 
-pub def build_ChannelKeyboard _q_req:ui_core.BuildReq -> i64
-  _q_ctx = ui_core.ctx_new _q_req.ctx
-  _q_o0 = ui_core.begin_root "ChannelKeyboard" "Item" _q_req
-  ui_core.set_ctx_root _q_ctx _q_o0
-  ui_core.set_id _q_ctx "root" _q_o0
-  _ = ui_core.declare _q_o0 "notes" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare _q_o0 "firstKey" "int" (ui_js.num 0.0)
-  _ = ui_core.declare _q_o0 "lastKey" "int" (ui_js.num 0.0)
-  _ = ui_core.declare _q_o0 "accent" "color" (ui_js.color 0)
-  _ = ui_core.declare _q_o0 "showPitchOffsets" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly _q_o0 "whiteCount" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly _q_o0 "keyWidth" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly _q_o0 "keyHeight" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly _q_o0 "leftInset" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly _q_o0 "topInset" "real" (ui_js.num 0.0)
-  ui_core.declare_method _q_o0 "black" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_0 _q_ctx _q_o0 _q_call.args)
-  ui_core.declare_method _q_o0 "whiteIndex" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_1 _q_ctx _q_o0 _q_call.args)
-  _q_o1 = ui_core.child "Canvas" _q_ctx _q_o0
-  ui_core.set_id _q_ctx "background" _q_o1
-  _q_o2 = ui_core.child "Connections" _q_ctx _q_o1
-  _q_o3 = ui_core.child "Repeater" _q_ctx _q_o0
-  _q_o8 = ui_js.raw_ref (ui_core.component "Item" _q_ctx _q_comp_2)
-  ui_core.set_id _q_ctx "highlight" _q_o8
-  _q_o9 = ui_core.child "Repeater" _q_ctx _q_o0
-  _q_o11 = ui_js.raw_ref (ui_core.component "Text" _q_ctx _q_comp_25)
+pub def build_ChannelKeyboard buildRequest:ui_core.BuildReq -> i64
+  qmlContext = ui_core.ctx_new buildRequest.ctx
+  item_ChannelKeyboard_0 = ui_core.begin_root "ChannelKeyboard" "Item" buildRequest
+  ui_core.set_ctx_root qmlContext item_ChannelKeyboard_0
+  ui_core.set_id qmlContext "root" item_ChannelKeyboard_0
+  _ = ui_core.declare item_ChannelKeyboard_0 "notes" "var" (ui_js.Val.Undef)
+  _ = ui_core.declare item_ChannelKeyboard_0 "firstKey" "int" (ui_js.num 0.0)
+  _ = ui_core.declare item_ChannelKeyboard_0 "lastKey" "int" (ui_js.num 0.0)
+  _ = ui_core.declare item_ChannelKeyboard_0 "accent" "color" (ui_js.color 0)
+  _ = ui_core.declare item_ChannelKeyboard_0 "showPitchOffsets" "bool" (ui_js.bool false)
+  _ = ui_core.declare_readonly item_ChannelKeyboard_0 "whiteCount" "int" (ui_js.num 0.0)
+  _ = ui_core.declare_readonly item_ChannelKeyboard_0 "keyWidth" "real" (ui_js.num 0.0)
+  _ = ui_core.declare_readonly item_ChannelKeyboard_0 "keyHeight" "real" (ui_js.num 0.0)
+  _ = ui_core.declare_readonly item_ChannelKeyboard_0 "leftInset" "real" (ui_js.num 0.0)
+  _ = ui_core.declare_readonly item_ChannelKeyboard_0 "topInset" "real" (ui_js.num 0.0)
+  ui_core.declare_method item_ChannelKeyboard_0 "black" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_black_0 qmlContext item_ChannelKeyboard_0 invocation.args)
+  ui_core.declare_method item_ChannelKeyboard_0 "whiteIndex" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_whiteIndex_1 qmlContext item_ChannelKeyboard_0 invocation.args)
+  item_Canvas_1 = ui_core.child "Canvas" qmlContext item_ChannelKeyboard_0
+  ui_core.set_id qmlContext "background" item_Canvas_1
+  item_Connections_2 = ui_core.child "Connections" qmlContext item_Canvas_1
+  item_Repeater_3 = ui_core.child "Repeater" qmlContext item_ChannelKeyboard_0
+  _q_o8 = ui_js.raw_ref (ui_core.component "Item" qmlContext _q_comp_2)
+  ui_core.set_id qmlContext "highlight" _q_o8
+  item_Repeater_9 = ui_core.child "Repeater" qmlContext item_ChannelKeyboard_0
+  _q_o11 = ui_js.raw_ref (ui_core.component "Text" qmlContext _q_comp_25)
   ui_core.defer_bindings_begin
-  ui_core.bind _q_o0 "notes" (fn () -> ui_js.Val = _q_bind_32 _q_ctx _q_o0)
-  ui_core.set_value _q_o0 "firstKey" (ui_js.num 0.0)
-  ui_core.set_value _q_o0 "lastKey" (ui_js.num 127.0)
-  ui_core.set_value _q_o0 "accent" (ui_js.str "#50c8ef")
-  ui_core.set_value _q_o0 "showPitchOffsets" (ui_js.bool true)
-  ui_core.bind _q_o0 "whiteCount" (fn () -> ui_js.Val = _q_bind_33 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "keyWidth" (fn () -> ui_js.Val = _q_bind_34 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "keyHeight" (fn () -> ui_js.Val = _q_bind_35 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "leftInset" (fn () -> ui_js.Val = _q_bind_36 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "topInset" (fn () -> ui_js.Val = _q_bind_37 _q_ctx _q_o0)
-  ui_core.set_value _q_o0 "implicitWidth" (ui_js.num 1520.0)
-  ui_core.set_value _q_o0 "implicitHeight" (ui_js.num 64.0)
-  _q_t18 = ui_core.attached _q_o0 "Accessible"
-  ui_core.bind _q_t18 "role" (fn () -> ui_js.Val = _q_bind_38 _q_ctx _q_o0)
-  _q_t19 = ui_core.attached _q_o0 "Accessible"
-  ui_core.bind _q_t19 "name" (fn () -> ui_js.Val = _q_bind_39 _q_ctx _q_o0)
-  ui_core.set_value _q_o1 "objectName" (ui_js.str "channelKeyboardBackground")
-  ui_core.bind_sub _q_o1 "anchors" "fill" (fn () -> ui_js.Val = _q_bind_41 _q_ctx _q_o1)
-  ui_core.on _q_o1 "widthChanged" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_42 _q_ctx _q_o1 _q_args)
-  ui_core.on _q_o1 "heightChanged" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_43 _q_ctx _q_o1 _q_args)
-  ui_core.on _q_o1 "paint" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_44 _q_ctx _q_o1 _q_args)
-  ui_core.bind _q_o2 "target" (fn () -> ui_js.Val = _q_bind_45 _q_ctx _q_o2)
-  ui_items.register_connection _q_o2 "firstKeyChanged" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_46 _q_ctx _q_o2 _q_args)
-  ui_items.register_connection _q_o2 "lastKeyChanged" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_47 _q_ctx _q_o2 _q_args)
-  ui_core.set_value _q_o3 "objectName" (ui_js.str "channelKeyHighlights")
-  ui_core.bind _q_o3 "model" (fn () -> ui_js.Val = _q_bind_48 _q_ctx _q_o3)
-  ui_core.set_value _q_o3 "delegate" (ui_js.ref _q_o8)
-  ui_core.bind _q_o9 "model" (fn () -> ui_js.Val = _q_bind_49 _q_ctx _q_o9)
-  ui_core.set_value _q_o9 "delegate" (ui_js.ref _q_o11)
+  ui_core.bind item_ChannelKeyboard_0 "notes" (fn () -> ui_js.Val = bind_notes_32 qmlContext item_ChannelKeyboard_0)
+  ui_core.set_value item_ChannelKeyboard_0 "firstKey" (ui_js.num 0.0)
+  ui_core.set_value item_ChannelKeyboard_0 "lastKey" (ui_js.num 127.0)
+  ui_core.set_value item_ChannelKeyboard_0 "accent" (ui_js.str "#50c8ef")
+  ui_core.set_value item_ChannelKeyboard_0 "showPitchOffsets" (ui_js.bool true)
+  ui_core.bind item_ChannelKeyboard_0 "whiteCount" (fn () -> ui_js.Val = bind_whiteCount_33 qmlContext item_ChannelKeyboard_0)
+  ui_core.bind item_ChannelKeyboard_0 "keyWidth" (fn () -> ui_js.Val = bind_keyWidth_34 qmlContext item_ChannelKeyboard_0)
+  ui_core.bind item_ChannelKeyboard_0 "keyHeight" (fn () -> ui_js.Val = bind_keyHeight_35 qmlContext item_ChannelKeyboard_0)
+  ui_core.bind item_ChannelKeyboard_0 "leftInset" (fn () -> ui_js.Val = bind_leftInset_36 qmlContext item_ChannelKeyboard_0)
+  ui_core.bind item_ChannelKeyboard_0 "topInset" (fn () -> ui_js.Val = bind_topInset_37 qmlContext item_ChannelKeyboard_0)
+  ui_core.set_value item_ChannelKeyboard_0 "implicitWidth" (ui_js.num 1520.0)
+  ui_core.set_value item_ChannelKeyboard_0 "implicitHeight" (ui_js.num 64.0)
+  _q_t18 = ui_core.attached item_ChannelKeyboard_0 "Accessible"
+  ui_core.bind _q_t18 "role" (fn () -> ui_js.Val = bind_role_38 qmlContext item_ChannelKeyboard_0)
+  _q_t19 = ui_core.attached item_ChannelKeyboard_0 "Accessible"
+  ui_core.bind _q_t19 "name" (fn () -> ui_js.Val = bind_name_39 qmlContext item_ChannelKeyboard_0)
+  ui_core.set_value item_Canvas_1 "objectName" (ui_js.str "channelKeyboardBackground")
+  ui_core.bind_sub item_Canvas_1 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_41 qmlContext item_Canvas_1)
+  ui_core.on item_Canvas_1 "widthChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_widthChanged_42 qmlContext item_Canvas_1 arguments)
+  ui_core.on item_Canvas_1 "heightChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_heightChanged_43 qmlContext item_Canvas_1 arguments)
+  ui_core.on item_Canvas_1 "paint" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_paint_44 qmlContext item_Canvas_1 arguments)
+  ui_core.bind item_Connections_2 "target" (fn () -> ui_js.Val = bind_target_45 qmlContext item_Connections_2)
+  ui_items.register_connection item_Connections_2 "firstKeyChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_firstKeyChanged_46 qmlContext item_Connections_2 arguments)
+  ui_items.register_connection item_Connections_2 "lastKeyChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_lastKeyChanged_47 qmlContext item_Connections_2 arguments)
+  ui_core.set_value item_Repeater_3 "objectName" (ui_js.str "channelKeyHighlights")
+  ui_core.bind item_Repeater_3 "model" (fn () -> ui_js.Val = bind_model_48 qmlContext item_Repeater_3)
+  ui_core.set_value item_Repeater_3 "delegate" (ui_js.ref _q_o8)
+  ui_core.bind item_Repeater_9 "model" (fn () -> ui_js.Val = bind_model_49 qmlContext item_Repeater_9)
+  ui_core.set_value item_Repeater_9 "delegate" (ui_js.ref _q_o11)
   ui_core.defer_bindings_end
-  _q_o0
+  item_ChannelKeyboard_0
 
 pub def register -> ()
   ui_items.init

@@ -2,112 +2,72 @@
 import ui_core
 import ui_items
 import ui_js
+import ui_qml
 
-pub def _q_env_root -> Arc[ui_js.JsObj]
-  ui_js.new_obj
 
-pub def _q_env_new _q_p:Arc[ui_js.JsObj] -> Arc[ui_js.JsObj]
-  _q_e = ui_js.new_obj
-  ui_js.obj_put _q_e "@p" (ui_js.Val.Obj _q_p)
-  _q_e
+pub def bind_title_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Lyrics")])
 
-pub def _q_env_get _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      return _q_cur.vals[_q_k]
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup _q_ctx _q_scope _q_k
+pub def bind_color_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "palette") "window")
 
-pub def _q_env_set _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_v:ui_js.Val -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      _q_cur.vals[_q_k] = _q_v
-      return _q_v
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup_assign _q_ctx _q_scope _q_k _q_v
+pub def bind_anchors_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_qml.env_get qmlContext scopeObject locals "parent")
 
-pub def _q_env_call _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_args:Array[ui_js.Val] -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      return ui_js.call _q_cur.vals[_q_k] _q_args
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup_call _q_ctx _q_scope _q_k _q_args
+pub def bind_text_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "app") "current_lyrics")
 
-pub def _q_bind_0 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "Lyrics")])
+pub def bind_placeholderText_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "No lyrics available for this track.")])
 
-pub def _q_bind_1 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "palette") "window")
+pub def bind_wrapMode_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "TextEdit") "Wrap")
 
-pub def _q_bind_2 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (_q_env_get _q_ctx _q_scope _q_env "parent")
+pub def bind_name_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Lyrics for the current track")])
 
-pub def _q_bind_3 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "app") "current_lyrics")
-
-pub def _q_bind_4 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "No lyrics available for this track.")])
-
-pub def _q_bind_5 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "TextEdit") "Wrap")
-
-pub def _q_bind_6 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "Lyrics for the current track")])
-
-pub def build_Lyrics _q_req:ui_core.BuildReq -> i64
-  _q_ctx = ui_core.ctx_new _q_req.ctx
-  _q_o0 = ui_core.begin_root "Lyrics" "Window" _q_req
-  ui_core.set_ctx_root _q_ctx _q_o0
-  ui_core.set_id _q_ctx "root" _q_o0
-  _ = ui_core.declare_required _q_o0 "app" "var" (ui_js.Val.Undef)
-  _q_o1 = ui_core.child "KogPalette" _q_ctx _q_o0
-  _q_t0 = ui_core.peek_ref _q_o0 "contentItem"
-  _q_o2 = ui_core.child "ScrollView" _q_ctx _q_t0
-  _q_o3 = ui_core.child "TextArea" _q_ctx _q_o2
-  ui_core.set_id _q_ctx "lyricsText" _q_o3
+pub def build_Lyrics buildRequest:ui_core.BuildReq -> i64
+  qmlContext = ui_core.ctx_new buildRequest.ctx
+  item_Lyrics_0 = ui_core.begin_root "Lyrics" "Window" buildRequest
+  ui_core.set_ctx_root qmlContext item_Lyrics_0
+  ui_core.set_id qmlContext "root" item_Lyrics_0
+  _ = ui_core.declare_required item_Lyrics_0 "app" "var" (ui_js.Val.Undef)
+  item_KogPalette_1 = ui_core.child "KogPalette" qmlContext item_Lyrics_0
+  _q_t0 = ui_core.peek_ref item_Lyrics_0 "contentItem"
+  item_ScrollView_2 = ui_core.child "ScrollView" qmlContext _q_t0
+  item_TextArea_3 = ui_core.child "TextArea" qmlContext item_ScrollView_2
+  ui_core.set_id qmlContext "lyricsText" item_TextArea_3
   ui_core.defer_bindings_begin
-  ui_core.set_value _q_o0 "palette" (ui_js.ref _q_o1)
-  ui_items.mark_explicit_w _q_o0
-  ui_core.set_value _q_o0 "width" (ui_js.num 480.0)
-  ui_items.mark_explicit_h _q_o0
-  ui_core.set_value _q_o0 "height" (ui_js.num 270.0)
-  ui_core.set_value _q_o0 "minimumWidth" (ui_js.num 320.0)
-  ui_core.set_value _q_o0 "minimumHeight" (ui_js.num 180.0)
-  ui_core.bind _q_o0 "title" (fn () -> ui_js.Val = _q_bind_0 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "color" (fn () -> ui_js.Val = _q_bind_1 _q_ctx _q_o0)
-  ui_core.bind_sub _q_o2 "anchors" "fill" (fn () -> ui_js.Val = _q_bind_2 _q_ctx _q_o2)
-  ui_core.set_value _q_o2 "clip" (ui_js.bool true)
-  ui_core.bind _q_o3 "text" (fn () -> ui_js.Val = _q_bind_3 _q_ctx _q_o3)
-  ui_core.bind _q_o3 "placeholderText" (fn () -> ui_js.Val = _q_bind_4 _q_ctx _q_o3)
-  ui_core.set_value _q_o3 "readOnly" (ui_js.bool true)
-  ui_core.set_value _q_o3 "selectByMouse" (ui_js.bool true)
-  ui_core.set_value _q_o3 "persistentSelection" (ui_js.bool true)
-  ui_core.bind _q_o3 "wrapMode" (fn () -> ui_js.Val = _q_bind_5 _q_ctx _q_o3)
-  ui_core.set_value _q_o3 "padding" (ui_js.num 12.0)
-  ui_core.set_sub _q_o3 "font" "pixelSize" (ui_js.num 14.0)
-  _q_t1 = ui_core.attached _q_o3 "Accessible"
-  ui_core.bind _q_t1 "name" (fn () -> ui_js.Val = _q_bind_6 _q_ctx _q_o3)
+  ui_core.set_value item_Lyrics_0 "palette" (ui_js.ref item_KogPalette_1)
+  ui_items.mark_explicit_w item_Lyrics_0
+  ui_core.set_value item_Lyrics_0 "width" (ui_js.num 480.0)
+  ui_items.mark_explicit_h item_Lyrics_0
+  ui_core.set_value item_Lyrics_0 "height" (ui_js.num 270.0)
+  ui_core.set_value item_Lyrics_0 "minimumWidth" (ui_js.num 320.0)
+  ui_core.set_value item_Lyrics_0 "minimumHeight" (ui_js.num 180.0)
+  ui_core.bind item_Lyrics_0 "title" (fn () -> ui_js.Val = bind_title_0 qmlContext item_Lyrics_0)
+  ui_core.bind item_Lyrics_0 "color" (fn () -> ui_js.Val = bind_color_1 qmlContext item_Lyrics_0)
+  ui_core.bind_sub item_ScrollView_2 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_2 qmlContext item_ScrollView_2)
+  ui_core.set_value item_ScrollView_2 "clip" (ui_js.bool true)
+  ui_core.bind item_TextArea_3 "text" (fn () -> ui_js.Val = bind_text_3 qmlContext item_TextArea_3)
+  ui_core.bind item_TextArea_3 "placeholderText" (fn () -> ui_js.Val = bind_placeholderText_4 qmlContext item_TextArea_3)
+  ui_core.set_value item_TextArea_3 "readOnly" (ui_js.bool true)
+  ui_core.set_value item_TextArea_3 "selectByMouse" (ui_js.bool true)
+  ui_core.set_value item_TextArea_3 "persistentSelection" (ui_js.bool true)
+  ui_core.bind item_TextArea_3 "wrapMode" (fn () -> ui_js.Val = bind_wrapMode_5 qmlContext item_TextArea_3)
+  ui_core.set_value item_TextArea_3 "padding" (ui_js.num 12.0)
+  ui_core.set_sub item_TextArea_3 "font" "pixelSize" (ui_js.num 14.0)
+  _q_t1 = ui_core.attached item_TextArea_3 "Accessible"
+  ui_core.bind _q_t1 "name" (fn () -> ui_js.Val = bind_name_6 qmlContext item_TextArea_3)
   ui_core.defer_bindings_end
-  _q_o0
+  item_Lyrics_0
 
 pub def register -> ()
   ui_items.init

@@ -2,217 +2,177 @@
 import ui_core
 import ui_items
 import ui_js
+import ui_qml
 
-pub def _q_env_root -> Arc[ui_js.JsObj]
-  ui_js.new_obj
 
-pub def _q_env_new _q_p:Arc[ui_js.JsObj] -> Arc[ui_js.JsObj]
-  _q_e = ui_js.new_obj
-  ui_js.obj_put _q_e "@p" (ui_js.Val.Obj _q_p)
-  _q_e
-
-pub def _q_env_get _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      return _q_cur.vals[_q_k]
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup _q_ctx _q_scope _q_k
-
-pub def _q_env_set _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_v:ui_js.Val -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      _q_cur.vals[_q_k] = _q_v
-      return _q_v
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup_assign _q_ctx _q_scope _q_k _q_v
-
-pub def _q_env_call _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_args:Array[ui_js.Val] -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      return ui_js.call _q_cur.vals[_q_k] _q_args
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup_call _q_ctx _q_scope _q_k _q_args
-
-pub def _q_hdl_0 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
+pub def handle_toggleMaximized_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t0 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "maximized")
-    _q_t0 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "window") "showNormal" [])
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "maximized")
+    _q_t0 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "window") "showNormal" [])
   else
-    _q_t0 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "window") "showMaximized" [])
+    _q_t0 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "window") "showMaximized" [])
   _ = _q_t0
   ui_js.Val.Undef
 
-pub def _q_bind_1 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t3 = (_q_env_get _q_ctx _q_scope _q_env "window")
+pub def bind_maximized_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t3 = (ui_qml.env_get qmlContext scopeObject locals "window")
   if ui_js.truthy _q_t3
-    _q_t3 = (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "window") "visibility") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Window") "Maximized"))
+    _q_t3 = (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "window") "visibility") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Window") "Maximized"))
   _q_t3
 
-pub def _q_bind_2 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "LeftButton")
+pub def bind_acceptedButtons_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "LeftButton")
 
-pub def _q_bind_3 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "PointerHandler") "CanTakeOverFromAnything")
+pub def bind_grabPermissions_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "PointerHandler") "CanTakeOverFromAnything")
 
-pub def _q_hdl_4 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  if ui_js.truthy (ui_js.lnot (_q_env_get _q_ctx _q_scope _q_env "active"))
+pub def handle_activeChanged_4 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "active"))
     return ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "ta") "maximized")
-    _ = (ui_js.call_method (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "ta") "window") "showNormal" [])
-  _ = (ui_js.call_method (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "ta") "window") "startSystemMove" [])
+  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "ta") "maximized")
+    _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "ta") "window") "showNormal" [])
+  _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "ta") "window") "startSystemMove" [])
   ui_js.Val.Undef
 
-pub def _q_bind_5 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "LeftButton")
+pub def bind_acceptedButtons_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "LeftButton")
 
-pub def _q_hdl_6 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "ta") "toggleMaximized" [])
+pub def handle_doubleTapped_6 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ta") "toggleMaximized" [])
   ui_js.Val.Undef
 
-pub def _q_bind_7 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "RightButton")
+pub def bind_acceptedButtons_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "RightButton")
 
-pub def _q_hdl_8 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  ui_js.obj_put _q_env "point" (ui_js.arg _q_args 0)
-  (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "winMenu") "popup" [(_q_env_get _q_ctx _q_scope _q_env "ta"), (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "point") "position") "x"), (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "point") "position") "y")])
+pub def handle_tapped_8 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  ui_js.obj_put locals "point" (ui_js.arg arguments 0)
+  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "winMenu") "popup" [(ui_qml.env_get qmlContext scopeObject locals "ta"), (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "point") "position") "x"), (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "point") "position") "y")])
 
-pub def _q_bind_9 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "Minimize")])
+pub def bind_text_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Minimize")])
 
-pub def _q_hdl_10 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (ui_js.call_method (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "ta") "window") "showMinimized" [])
+pub def handle_triggered_10 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "ta") "window") "showMinimized" [])
   ui_js.Val.Undef
 
-pub def _q_bind_11 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_text_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t4 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "ta") "maximized")
-    _q_t4 = (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "Restore")])
+  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "ta") "maximized")
+    _q_t4 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Restore")])
   else
-    _q_t4 = (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "Maximize")])
+    _q_t4 = (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Maximize")])
   _q_t4
 
-pub def _q_bind_12 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_icon_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t5 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "ta") "maximized")
+  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "ta") "maximized")
     _q_t5 = (ui_js.str "window-restore")
   else
     _q_t5 = (ui_js.str "window-maximize")
   _q_t5
 
-pub def _q_hdl_13 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "ta") "toggleMaximized" [])
+pub def handle_triggered_13 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ta") "toggleMaximized" [])
   ui_js.Val.Undef
 
-pub def _q_bind_14 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "Keep Above Others")])
+pub def bind_text_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Keep Above Others")])
 
-pub def _q_bind_15 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t6 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "ta") "window")
+pub def bind_checked_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t6 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "ta") "window")
   if ui_js.truthy _q_t6
-    _q_t6 = (ui_js.sne (ui_js.band (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "ta") "window") "flags") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "WindowStaysOnTopHint")) (ui_js.num 0.0))
+    _q_t6 = (ui_js.sne (ui_js.band (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "ta") "window") "flags") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "WindowStaysOnTopHint")) (ui_js.num 0.0))
   _q_t6
 
-pub def _q_hdl_16 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
+pub def handle_triggered_16 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t7 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "checked")
-    _q_t7 = (ui_js.bor (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "ta") "window") "flags") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "WindowStaysOnTopHint"))
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "checked")
+    _q_t7 = (ui_js.bor (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "ta") "window") "flags") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "WindowStaysOnTopHint"))
   else
-    _q_t7 = (ui_js.band (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "ta") "window") "flags") (ui_js.bnot (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "WindowStaysOnTopHint")))
-  _ = (ui_js.set (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "ta") "window") "flags" _q_t7)
+    _q_t7 = (ui_js.band (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "ta") "window") "flags") (ui_js.bnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "WindowStaysOnTopHint")))
+  _ = (ui_js.set (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "ta") "window") "flags" _q_t7)
   ui_js.Val.Undef
 
-pub def _q_bind_17 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (_q_env_call _q_ctx _q_scope _q_env "qsTr" [(ui_js.str "Close")])
+pub def bind_text_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_qml.env_call qmlContext scopeObject locals "qsTr" [(ui_js.str "Close")])
 
-pub def _q_hdl_18 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (ui_js.call_method (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "ta") "window") "close" [])
+pub def handle_triggered_18 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "ta") "window") "close" [])
   ui_js.Val.Undef
 
-pub def build_ChromeTitleArea _q_req:ui_core.BuildReq -> i64
-  _q_ctx = ui_core.ctx_new _q_req.ctx
-  _q_o0 = ui_core.begin_root "ChromeTitleArea" "Item" _q_req
-  ui_core.set_ctx_root _q_ctx _q_o0
-  ui_core.set_id _q_ctx "ta" _q_o0
-  _ = ui_core.declare_required _q_o0 "window" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_readonly _q_o0 "maximized" "bool" (ui_js.bool false)
-  ui_core.declare_method _q_o0 "toggleMaximized" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_0 _q_ctx _q_o0 _q_call.args)
-  _q_o1 = ui_core.child "DragHandler" _q_ctx _q_o0
-  _q_o2 = ui_core.child "TapHandler" _q_ctx _q_o0
-  _q_o3 = ui_core.child "TapHandler" _q_ctx _q_o0
-  _q_o4 = ui_core.child "MacMenu" _q_ctx _q_o0
-  ui_core.set_id _q_ctx "winMenu" _q_o4
-  _q_o5 = ui_core.child "MacMenuItem" _q_ctx _q_o4
-  _q_o6 = ui_core.child "MacMenuItem" _q_ctx _q_o4
-  _q_o7 = ui_core.child "MacMenuItem" _q_ctx _q_o4
-  _q_o8 = ui_core.child "MacMenuSeparator" _q_ctx _q_o4
-  _q_o9 = ui_core.child "MacMenuItem" _q_ctx _q_o4
-  _q_t1 = ui_js.raw_ref (ui_core.id_of _q_ctx "winMenu")
+pub def build_ChromeTitleArea buildRequest:ui_core.BuildReq -> i64
+  qmlContext = ui_core.ctx_new buildRequest.ctx
+  item_ChromeTitleArea_0 = ui_core.begin_root "ChromeTitleArea" "Item" buildRequest
+  ui_core.set_ctx_root qmlContext item_ChromeTitleArea_0
+  ui_core.set_id qmlContext "ta" item_ChromeTitleArea_0
+  _ = ui_core.declare_required item_ChromeTitleArea_0 "window" "var" (ui_js.Val.Undef)
+  _ = ui_core.declare_readonly item_ChromeTitleArea_0 "maximized" "bool" (ui_js.bool false)
+  ui_core.declare_method item_ChromeTitleArea_0 "toggleMaximized" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_toggleMaximized_0 qmlContext item_ChromeTitleArea_0 invocation.args)
+  item_DragHandler_1 = ui_core.child "DragHandler" qmlContext item_ChromeTitleArea_0
+  item_TapHandler_2 = ui_core.child "TapHandler" qmlContext item_ChromeTitleArea_0
+  item_TapHandler_3 = ui_core.child "TapHandler" qmlContext item_ChromeTitleArea_0
+  item_MacMenu_4 = ui_core.child "MacMenu" qmlContext item_ChromeTitleArea_0
+  ui_core.set_id qmlContext "winMenu" item_MacMenu_4
+  item_MacMenuItem_5 = ui_core.child "MacMenuItem" qmlContext item_MacMenu_4
+  item_MacMenuItem_6 = ui_core.child "MacMenuItem" qmlContext item_MacMenu_4
+  item_MacMenuItem_7 = ui_core.child "MacMenuItem" qmlContext item_MacMenu_4
+  item_MacMenuSeparator_8 = ui_core.child "MacMenuSeparator" qmlContext item_MacMenu_4
+  item_MacMenuItem_9 = ui_core.child "MacMenuItem" qmlContext item_MacMenu_4
+  _q_t1 = ui_js.raw_ref (ui_core.id_of qmlContext "winMenu")
   if _q_t1 < 0
-    ui_core.alias _q_o0 "menuDark" (ui_core.peek_ref _q_o0 "winMenu") "dark"
+    ui_core.alias item_ChromeTitleArea_0 "menuDark" (ui_core.peek_ref item_ChromeTitleArea_0 "winMenu") "dark"
   else
-    ui_core.alias _q_o0 "menuDark" _q_t1 "dark"
-  _q_t2 = ui_js.raw_ref (ui_core.id_of _q_ctx "winMenu")
+    ui_core.alias item_ChromeTitleArea_0 "menuDark" _q_t1 "dark"
+  _q_t2 = ui_js.raw_ref (ui_core.id_of qmlContext "winMenu")
   if _q_t2 < 0
-    ui_core.alias _q_o0 "menuAccent" (ui_core.peek_ref _q_o0 "winMenu") "accent"
+    ui_core.alias item_ChromeTitleArea_0 "menuAccent" (ui_core.peek_ref item_ChromeTitleArea_0 "winMenu") "accent"
   else
-    ui_core.alias _q_o0 "menuAccent" _q_t2 "accent"
+    ui_core.alias item_ChromeTitleArea_0 "menuAccent" _q_t2 "accent"
   ui_core.defer_bindings_begin
-  ui_core.bind _q_o0 "maximized" (fn () -> ui_js.Val = _q_bind_1 _q_ctx _q_o0)
-  ui_core.set_value _q_o1 "target" (ui_js.Val.Null)
-  ui_core.bind _q_o1 "acceptedButtons" (fn () -> ui_js.Val = _q_bind_2 _q_ctx _q_o1)
-  ui_core.bind _q_o1 "grabPermissions" (fn () -> ui_js.Val = _q_bind_3 _q_ctx _q_o1)
-  ui_core.on _q_o1 "activeChanged" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_4 _q_ctx _q_o1 _q_args)
-  ui_core.bind _q_o2 "acceptedButtons" (fn () -> ui_js.Val = _q_bind_5 _q_ctx _q_o2)
-  ui_core.on _q_o2 "doubleTapped" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_6 _q_ctx _q_o2 _q_args)
-  ui_core.bind _q_o3 "acceptedButtons" (fn () -> ui_js.Val = _q_bind_7 _q_ctx _q_o3)
-  ui_core.on _q_o3 "tapped" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_8 _q_ctx _q_o3 _q_args)
-  ui_core.bind _q_o5 "text" (fn () -> ui_js.Val = _q_bind_9 _q_ctx _q_o5)
-  ui_core.set_sub _q_o5 "icon" "name" (ui_js.str "window-minimize")
-  ui_core.on _q_o5 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_10 _q_ctx _q_o5 _q_args)
-  ui_core.bind _q_o6 "text" (fn () -> ui_js.Val = _q_bind_11 _q_ctx _q_o6)
-  ui_core.bind_sub _q_o6 "icon" "name" (fn () -> ui_js.Val = _q_bind_12 _q_ctx _q_o6)
-  ui_core.on _q_o6 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_13 _q_ctx _q_o6 _q_args)
-  ui_core.bind _q_o7 "text" (fn () -> ui_js.Val = _q_bind_14 _q_ctx _q_o7)
-  ui_core.set_sub _q_o7 "icon" "name" (ui_js.str "window-keep-above")
-  ui_core.set_value _q_o7 "checkable" (ui_js.bool true)
-  ui_core.bind _q_o7 "checked" (fn () -> ui_js.Val = _q_bind_15 _q_ctx _q_o7)
-  ui_core.on _q_o7 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_16 _q_ctx _q_o7 _q_args)
-  ui_core.bind _q_o9 "text" (fn () -> ui_js.Val = _q_bind_17 _q_ctx _q_o9)
-  ui_core.set_sub _q_o9 "icon" "name" (ui_js.str "window-close")
-  ui_core.on _q_o9 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_18 _q_ctx _q_o9 _q_args)
+  ui_core.bind item_ChromeTitleArea_0 "maximized" (fn () -> ui_js.Val = bind_maximized_1 qmlContext item_ChromeTitleArea_0)
+  ui_core.set_value item_DragHandler_1 "target" (ui_js.Val.Null)
+  ui_core.bind item_DragHandler_1 "acceptedButtons" (fn () -> ui_js.Val = bind_acceptedButtons_2 qmlContext item_DragHandler_1)
+  ui_core.bind item_DragHandler_1 "grabPermissions" (fn () -> ui_js.Val = bind_grabPermissions_3 qmlContext item_DragHandler_1)
+  ui_core.on item_DragHandler_1 "activeChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_activeChanged_4 qmlContext item_DragHandler_1 arguments)
+  ui_core.bind item_TapHandler_2 "acceptedButtons" (fn () -> ui_js.Val = bind_acceptedButtons_5 qmlContext item_TapHandler_2)
+  ui_core.on item_TapHandler_2 "doubleTapped" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_doubleTapped_6 qmlContext item_TapHandler_2 arguments)
+  ui_core.bind item_TapHandler_3 "acceptedButtons" (fn () -> ui_js.Val = bind_acceptedButtons_7 qmlContext item_TapHandler_3)
+  ui_core.on item_TapHandler_3 "tapped" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_tapped_8 qmlContext item_TapHandler_3 arguments)
+  ui_core.bind item_MacMenuItem_5 "text" (fn () -> ui_js.Val = bind_text_9 qmlContext item_MacMenuItem_5)
+  ui_core.set_sub item_MacMenuItem_5 "icon" "name" (ui_js.str "window-minimize")
+  ui_core.on item_MacMenuItem_5 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_10 qmlContext item_MacMenuItem_5 arguments)
+  ui_core.bind item_MacMenuItem_6 "text" (fn () -> ui_js.Val = bind_text_11 qmlContext item_MacMenuItem_6)
+  ui_core.bind_sub item_MacMenuItem_6 "icon" "name" (fn () -> ui_js.Val = bind_icon_12 qmlContext item_MacMenuItem_6)
+  ui_core.on item_MacMenuItem_6 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_13 qmlContext item_MacMenuItem_6 arguments)
+  ui_core.bind item_MacMenuItem_7 "text" (fn () -> ui_js.Val = bind_text_14 qmlContext item_MacMenuItem_7)
+  ui_core.set_sub item_MacMenuItem_7 "icon" "name" (ui_js.str "window-keep-above")
+  ui_core.set_value item_MacMenuItem_7 "checkable" (ui_js.bool true)
+  ui_core.bind item_MacMenuItem_7 "checked" (fn () -> ui_js.Val = bind_checked_15 qmlContext item_MacMenuItem_7)
+  ui_core.on item_MacMenuItem_7 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_16 qmlContext item_MacMenuItem_7 arguments)
+  ui_core.bind item_MacMenuItem_9 "text" (fn () -> ui_js.Val = bind_text_17 qmlContext item_MacMenuItem_9)
+  ui_core.set_sub item_MacMenuItem_9 "icon" "name" (ui_js.str "window-close")
+  ui_core.on item_MacMenuItem_9 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_18 qmlContext item_MacMenuItem_9 arguments)
   ui_core.defer_bindings_end
-  _q_o0
+  item_ChromeTitleArea_0
 
 pub def register -> ()
   ui_items.init

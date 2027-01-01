@@ -2,67 +2,27 @@
 import ui_core
 import ui_items
 import ui_js
+import ui_qml
 
-pub def _q_env_root -> Arc[ui_js.JsObj]
-  ui_js.new_obj
 
-pub def _q_env_new _q_p:Arc[ui_js.JsObj] -> Arc[ui_js.JsObj]
-  _q_e = ui_js.new_obj
-  ui_js.obj_put _q_e "@p" (ui_js.Val.Obj _q_p)
-  _q_e
+pub def bind_sourceClipRect_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rect" [(ui_qml.env_get qmlContext scopeObject locals "sheetX"), (ui_qml.env_get qmlContext scopeObject locals "sheetY"), (ui_qml.env_get qmlContext scopeObject locals "width"), (ui_qml.env_get qmlContext scopeObject locals "height")])
 
-pub def _q_env_get _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      return _q_cur.vals[_q_k]
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup _q_ctx _q_scope _q_k
-
-pub def _q_env_set _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_v:ui_js.Val -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      _q_cur.vals[_q_k] = _q_v
-      return _q_v
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup_assign _q_ctx _q_scope _q_k _q_v
-
-pub def _q_env_call _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_args:Array[ui_js.Val] -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      return ui_js.call _q_cur.vals[_q_k] _q_args
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup_call _q_ctx _q_scope _q_k _q_args
-
-pub def _q_bind_0 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Qt") "rect" [(_q_env_get _q_ctx _q_scope _q_env "sheetX"), (_q_env_get _q_ctx _q_scope _q_env "sheetY"), (_q_env_get _q_ctx _q_scope _q_env "width"), (_q_env_get _q_ctx _q_scope _q_env "height")])
-
-pub def build_SkinSprite _q_req:ui_core.BuildReq -> i64
-  _q_ctx = ui_core.ctx_new _q_req.ctx
-  _q_o0 = ui_core.begin_root "SkinSprite" "Image" _q_req
-  ui_core.set_ctx_root _q_ctx _q_o0
-  _ = ui_core.declare _q_o0 "sheetX" "int" (ui_js.num 0.0)
-  _ = ui_core.declare _q_o0 "sheetY" "int" (ui_js.num 0.0)
-  _ = ui_core.declare _q_o0 "sourceClipRect" "var" (ui_js.Val.Undef)
+pub def build_SkinSprite buildRequest:ui_core.BuildReq -> i64
+  qmlContext = ui_core.ctx_new buildRequest.ctx
+  item_SkinSprite_0 = ui_core.begin_root "SkinSprite" "Image" buildRequest
+  ui_core.set_ctx_root qmlContext item_SkinSprite_0
+  _ = ui_core.declare item_SkinSprite_0 "sheetX" "int" (ui_js.num 0.0)
+  _ = ui_core.declare item_SkinSprite_0 "sheetY" "int" (ui_js.num 0.0)
+  _ = ui_core.declare item_SkinSprite_0 "sourceClipRect" "var" (ui_js.Val.Undef)
   ui_core.defer_bindings_begin
-  ui_core.set_value _q_o0 "sheetX" (ui_js.num 0.0)
-  ui_core.set_value _q_o0 "sheetY" (ui_js.num 0.0)
-  ui_core.bind _q_o0 "sourceClipRect" (fn () -> ui_js.Val = _q_bind_0 _q_ctx _q_o0)
-  ui_core.set_value _q_o0 "smooth" (ui_js.bool false)
+  ui_core.set_value item_SkinSprite_0 "sheetX" (ui_js.num 0.0)
+  ui_core.set_value item_SkinSprite_0 "sheetY" (ui_js.num 0.0)
+  ui_core.bind item_SkinSprite_0 "sourceClipRect" (fn () -> ui_js.Val = bind_sourceClipRect_0 qmlContext item_SkinSprite_0)
+  ui_core.set_value item_SkinSprite_0 "smooth" (ui_js.bool false)
   ui_core.defer_bindings_end
-  _q_o0
+  item_SkinSprite_0
 
 pub def register -> ()
   ui_items.init

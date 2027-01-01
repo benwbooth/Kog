@@ -2,312 +2,272 @@
 import ui_core
 import ui_items
 import ui_js
+import ui_qml
 
-pub def _q_env_root -> Arc[ui_js.JsObj]
-  ui_js.new_obj
 
-pub def _q_env_new _q_p:Arc[ui_js.JsObj] -> Arc[ui_js.JsObj]
-  _q_e = ui_js.new_obj
-  ui_js.obj_put _q_e "@p" (ui_js.Val.Obj _q_p)
-  _q_e
-
-pub def _q_env_get _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      return _q_cur.vals[_q_k]
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup _q_ctx _q_scope _q_k
-
-pub def _q_env_set _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_v:ui_js.Val -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      _q_cur.vals[_q_k] = _q_v
-      return _q_v
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup_assign _q_ctx _q_scope _q_k _q_v
-
-pub def _q_env_call _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_args:Array[ui_js.Val] -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      return ui_js.call _q_cur.vals[_q_k] _q_args
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup_call _q_ctx _q_scope _q_k _q_args
-
-pub def _q_bind_0 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_window_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t2 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "pop") "combo")
-    _q_t2 = (ui_js.get (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "pop") "combo") "palette") "window")
+  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pop") "combo")
+    _q_t2 = (ui_js.get (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pop") "combo") "palette") "window")
   else
     _q_t2 = (ui_js.str "#2a2a2e")
   _q_t2
 
-pub def _q_bind_1 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_highlight_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t3 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "pop") "combo")
-    _q_t3 = (ui_js.get (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "pop") "combo") "palette") "highlight")
+  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pop") "combo")
+    _q_t3 = (ui_js.get (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pop") "combo") "palette") "highlight")
   else
     _q_t3 = (ui_js.str "#0a84ff")
   _q_t3
 
-pub def _q_bind_2 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_textX_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t4 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "combo")
-    _q_t4 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "combo") "leftPadding")
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "combo")
+    _q_t4 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "combo") "leftPadding")
   else
     _q_t4 = (ui_js.num 0.0)
   _q_t4
 
-pub def _q_bind_3 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_below_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t5 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "combo")
-    _q_t5 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "combo") "editable")
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "combo")
+    _q_t5 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "combo") "editable")
   else
     _q_t5 = (ui_js.bool false)
   _q_t5
 
-pub def _q_bind_4 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Popup") "Item")
+pub def bind_popupType_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Popup") "Item")
 
-pub def _q_bind_5 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "style") "padding")
+pub def bind_padding_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "style") "padding")
 
-pub def _q_bind_6 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.add (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "style") "padding") (ui_js.num 0.001))
+pub def bind_topPadding_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "style") "padding") (ui_js.num 0.001))
 
-pub def _q_bind_7 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.add (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "style") "padding") (ui_js.num 0.001))
+pub def bind_leftPadding_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "style") "padding") (ui_js.num 0.001))
 
-pub def _q_bind_8 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "round" [(ui_js.mul (ui_js.num 4.0) (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "style") "pt"))])
+pub def bind_margins_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.mul (ui_js.num 4.0) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "style") "pt"))])
 
-pub def _q_bind_9 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_x_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t6 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "below")
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "below")
     _q_t6 = (ui_js.num 0.0)
   else
-    _q_t6 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "round" [(ui_js.sub (ui_js.sub (_q_env_get _q_ctx _q_scope _q_env "textX") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "style") "gutter")) (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "style") "padding"))])
+    _q_t6 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.sub (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "textX") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "style") "gutter")) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "style") "padding"))])
   _q_t6
 
-pub def _q_bind_10 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_y_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t7 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.lnot (_q_env_get _q_ctx _q_scope _q_env "combo"))
+  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "combo"))
     _q_t7 = (ui_js.num 0.0)
   else
     mut _q_t8 = ui_js.Val.Undef
-    if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "below")
-      _q_t8 = (ui_js.add (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "combo") "height") (ui_js.num 2.0))
+    if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "below")
+      _q_t8 = (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "combo") "height") (ui_js.num 2.0))
     else
-      _q_t8 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "round" [(ui_js.sub (ui_js.sub (ui_js.div (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "combo") "height") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "style") "rowHeight")) (ui_js.num 2.0)) (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "style") "padding")) (ui_js.mul (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "combo") "currentIndex")]) (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "style") "rowHeight")))])
+      _q_t8 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.sub (ui_js.sub (ui_js.div (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "combo") "height") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "style") "rowHeight")) (ui_js.num 2.0)) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "style") "padding")) (ui_js.mul (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "combo") "currentIndex")]) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "style") "rowHeight")))])
     _q_t7 = _q_t8
   _q_t7
 
-pub def _q_bind_11 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_width_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t9 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "combo")
-    _q_t9 = (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "combo") "width") (_q_env_get _q_ctx _q_scope _q_env "x"))
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "combo")
+    _q_t9 = (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "combo") "width") (ui_qml.env_get qmlContext scopeObject locals "x"))
   else
     _q_t9 = (ui_js.num 0.0)
-  (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [_q_t9, (ui_js.add (ui_js.add (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "list") "implicitWidth") (_q_env_get _q_ctx _q_scope _q_env "leftPadding")) (_q_env_get _q_ctx _q_scope _q_env "rightPadding"))])
+  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [_q_t9, (ui_js.add (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "list") "implicitWidth") (ui_qml.env_get qmlContext scopeObject locals "leftPadding")) (ui_qml.env_get qmlContext scopeObject locals "rightPadding"))])
 
-pub def _q_bind_12 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.add (ui_js.add (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "min" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "list") "contentHeight"), (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "maxRows") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "style") "rowHeight"))]) (_q_env_get _q_ctx _q_scope _q_env "topPadding")) (_q_env_get _q_ctx _q_scope _q_env "bottomPadding"))
+pub def bind_implicitHeight_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.add (ui_js.add (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "list") "contentHeight"), (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "maxRows") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "style") "rowHeight"))]) (ui_qml.env_get qmlContext scopeObject locals "topPadding")) (ui_qml.env_get qmlContext scopeObject locals "bottomPadding"))
 
-pub def _q_bind_13 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "style") "family")
+pub def bind_font_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "style") "family")
 
-pub def _q_bind_14 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "style") "fontSize")
+pub def bind_font_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "style") "fontSize")
 
-pub def _q_bind_15 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "pop") "macStyle")
+pub def bind_style_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pop") "macStyle")
 
-pub def _q_bind_16 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (_q_env_get _q_ctx _q_scope _q_env "pop")
+pub def bind_popup_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_qml.env_get qmlContext scopeObject locals "pop")
 
-pub def _q_bind_17 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (_q_env_get _q_ctx _q_scope _q_env "contentHeight")
+pub def bind_implicitHeight_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_qml.env_get qmlContext scopeObject locals "contentHeight")
 
-pub def _q_fn_19 _q_ctx:i64 _q_scope:i64 _q_penv:Arc[ui_js.JsObj] _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_new _q_penv
-  _ = (_q_env_get _q_ctx _q_scope _q_env "count")
+pub def _q_fn_19 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_new parentEnv
+  _ = (ui_qml.env_get qmlContext scopeObject locals "count")
   _ = ui_js.Val.Undef
-  ui_js.obj_put _q_env "w" (ui_js.num 0.0)
-  ui_js.obj_put _q_env "i" (ui_js.num 0.0)
+  ui_js.obj_put locals "w" (ui_js.num 0.0)
+  ui_js.obj_put locals "i" (ui_js.num 0.0)
   mut _q_t10 = true
   while true
     if not _q_t10
-      _q_t11 = ui_js.num (ui_js.to_num (_q_env_get _q_ctx _q_scope _q_env "i"))
+      _q_t11 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "i"))
       _q_t12 = ui_js.add _q_t11 (ui_js.num 1.0)
-      _ = _q_env_set _q_ctx _q_scope _q_env "i" _q_t12
+      _ = ui_qml.env_set qmlContext scopeObject locals "i" _q_t12
       _ = _q_t11
     _q_t10 = false
-    if not (ui_js.truthy (ui_js.lt (_q_env_get _q_ctx _q_scope _q_env "i") (_q_env_get _q_ctx _q_scope _q_env "count")))
+    if not (ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "i") (ui_qml.env_get qmlContext scopeObject locals "count")))
       break
-    ui_js.obj_put _q_env "it" (_q_env_call _q_ctx _q_scope _q_env "itemAtIndex" [(_q_env_get _q_ctx _q_scope _q_env "i")])
-    if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "it")
-      _ = (_q_env_set _q_ctx _q_scope _q_env "w" (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(_q_env_get _q_ctx _q_scope _q_env "w"), (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "it") "implicitWidth")]))
-  return (_q_env_get _q_ctx _q_scope _q_env "w")
+    ui_js.obj_put locals "it" (ui_qml.env_call qmlContext scopeObject locals "itemAtIndex" [(ui_qml.env_get qmlContext scopeObject locals "i")])
+    if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "it")
+      _ = (ui_qml.env_set qmlContext scopeObject locals "w" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_qml.env_get qmlContext scopeObject locals "w"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "it") "implicitWidth")]))
+  return (ui_qml.env_get qmlContext scopeObject locals "w")
   ui_js.Val.Undef
 
-pub def _q_bind_18 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (_q_fn_19 _q_ctx _q_scope _q_env [])
+pub def bind_implicitWidth_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (_q_fn_19 qmlContext scopeObject locals [])
 
-pub def _q_bind_20 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t13 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "pop") "combo")
+pub def bind_model_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t13 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pop") "combo")
   if ui_js.truthy _q_t13
-    _q_t13 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "pop") "visible")
+    _q_t13 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pop") "visible")
   mut _q_t14 = ui_js.Val.Undef
   if ui_js.truthy _q_t13
-    _q_t14 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "pop") "combo") "delegateModel")
+    _q_t14 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pop") "combo") "delegateModel")
   else
     _q_t14 = ui_js.Val.Null
   _q_t14
 
-pub def _q_bind_21 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_currentIndex_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t15 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "pop") "combo")
-    _q_t15 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "pop") "combo") "highlightedIndex")
+  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pop") "combo")
+    _q_t15 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "pop") "combo") "highlightedIndex")
   else
     _q_t15 = (ui_js.neg (ui_js.num 1.0))
   _q_t15
 
-pub def _q_bind_22 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Flickable") "StopAtBounds")
+pub def bind_boundsBehavior_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Flickable") "StopAtBounds")
 
-pub def _q_bind_23 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "style") "inMs")
+pub def bind_duration_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "style") "inMs")
 
-pub def _q_bind_24 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Easing") "OutCubic")
+pub def bind_easing_24 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Easing") "OutCubic")
 
-pub def _q_bind_25 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.mul (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "style") "blinkMs") (ui_js.num 2.0))
+pub def bind_duration_25 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "style") "blinkMs") (ui_js.num 2.0))
 
-pub def _q_bind_26 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "style") "outMs")
+pub def bind_duration_26 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "style") "outMs")
 
-pub def _q_bind_27 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Easing") "InCubic")
+pub def bind_easing_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Easing") "InCubic")
 
-pub def build_MacComboPopup _q_req:ui_core.BuildReq -> i64
-  _q_ctx = ui_core.ctx_new _q_req.ctx
-  _q_o0 = ui_core.begin_root "MacComboPopup" "Popup" _q_req
-  ui_core.set_ctx_root _q_ctx _q_o0
-  ui_core.set_id _q_ctx "pop" _q_o0
-  _ = ui_core.declare _q_o0 "combo" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_readonly _q_o0 "macStyle" "var" (ui_js.Val.Undef)
-  _q_o1 = ui_core.child "MacMenuStyle" _q_ctx _q_o0
-  ui_core.set_id _q_ctx "style" _q_o1
-  _ = ui_core.declare _q_o0 "textX" "real" (ui_js.num 0.0)
-  _ = ui_core.declare _q_o0 "below" "bool" (ui_js.bool false)
-  _ = ui_core.declare _q_o0 "maxRows" "int" (ui_js.num 0.0)
-  _q_o2 = ui_core.child "MacMenuBackground" _q_ctx _q_o0
-  _q_o3 = ui_core.child "ListView" _q_ctx _q_o0
-  ui_core.set_id _q_ctx "list" _q_o3
-  _q_o4 = ui_core.child "ScrollIndicator" _q_ctx _q_o3
-  _q_o5 = ui_core.child "Transition" _q_ctx _q_o0
-  _q_o6 = ui_core.child "NumberAnimation" _q_ctx _q_o5
-  _q_o7 = ui_core.child "Transition" _q_ctx _q_o0
-  _q_o8 = ui_core.child "SequentialAnimation" _q_ctx _q_o7
-  _q_o9 = ui_core.child "PauseAnimation" _q_ctx _q_o8
-  _q_o10 = ui_core.child "NumberAnimation" _q_ctx _q_o8
-  _q_t0 = ui_js.raw_ref (ui_core.id_of _q_ctx "style")
+pub def build_MacComboPopup buildRequest:ui_core.BuildReq -> i64
+  qmlContext = ui_core.ctx_new buildRequest.ctx
+  item_MacComboPopup_0 = ui_core.begin_root "MacComboPopup" "Popup" buildRequest
+  ui_core.set_ctx_root qmlContext item_MacComboPopup_0
+  ui_core.set_id qmlContext "pop" item_MacComboPopup_0
+  _ = ui_core.declare item_MacComboPopup_0 "combo" "var" (ui_js.Val.Undef)
+  _ = ui_core.declare_readonly item_MacComboPopup_0 "macStyle" "var" (ui_js.Val.Undef)
+  item_MacMenuStyle_1 = ui_core.child "MacMenuStyle" qmlContext item_MacComboPopup_0
+  ui_core.set_id qmlContext "style" item_MacMenuStyle_1
+  _ = ui_core.declare item_MacComboPopup_0 "textX" "real" (ui_js.num 0.0)
+  _ = ui_core.declare item_MacComboPopup_0 "below" "bool" (ui_js.bool false)
+  _ = ui_core.declare item_MacComboPopup_0 "maxRows" "int" (ui_js.num 0.0)
+  item_MacMenuBackground_2 = ui_core.child "MacMenuBackground" qmlContext item_MacComboPopup_0
+  item_ListView_3 = ui_core.child "ListView" qmlContext item_MacComboPopup_0
+  ui_core.set_id qmlContext "list" item_ListView_3
+  item_ScrollIndicator_4 = ui_core.child "ScrollIndicator" qmlContext item_ListView_3
+  item_Transition_5 = ui_core.child "Transition" qmlContext item_MacComboPopup_0
+  item_NumberAnimation_6 = ui_core.child "NumberAnimation" qmlContext item_Transition_5
+  item_Transition_7 = ui_core.child "Transition" qmlContext item_MacComboPopup_0
+  item_SequentialAnimation_8 = ui_core.child "SequentialAnimation" qmlContext item_Transition_7
+  item_PauseAnimation_9 = ui_core.child "PauseAnimation" qmlContext item_SequentialAnimation_8
+  item_NumberAnimation_10 = ui_core.child "NumberAnimation" qmlContext item_SequentialAnimation_8
+  _q_t0 = ui_js.raw_ref (ui_core.id_of qmlContext "style")
   if _q_t0 < 0
-    ui_core.alias _q_o0 "dark" (ui_core.peek_ref _q_o0 "style") "dark"
+    ui_core.alias item_MacComboPopup_0 "dark" (ui_core.peek_ref item_MacComboPopup_0 "style") "dark"
   else
-    ui_core.alias _q_o0 "dark" _q_t0 "dark"
-  _q_t1 = ui_js.raw_ref (ui_core.id_of _q_ctx "style")
+    ui_core.alias item_MacComboPopup_0 "dark" _q_t0 "dark"
+  _q_t1 = ui_js.raw_ref (ui_core.id_of qmlContext "style")
   if _q_t1 < 0
-    ui_core.alias _q_o0 "accent" (ui_core.peek_ref _q_o0 "style") "appAccent"
+    ui_core.alias item_MacComboPopup_0 "accent" (ui_core.peek_ref item_MacComboPopup_0 "style") "appAccent"
   else
-    ui_core.alias _q_o0 "accent" _q_t1 "appAccent"
+    ui_core.alias item_MacComboPopup_0 "accent" _q_t1 "appAccent"
   ui_core.defer_bindings_begin
-  ui_core.set_value _q_o0 "combo" (ui_js.Val.Null)
-  ui_core.set_value _q_o0 "macStyle" (ui_js.ref _q_o1)
-  ui_core.bind _q_o1 "window" (fn () -> ui_js.Val = _q_bind_0 _q_ctx _q_o1)
-  ui_core.bind _q_o1 "highlight" (fn () -> ui_js.Val = _q_bind_1 _q_ctx _q_o1)
-  ui_core.bind _q_o0 "textX" (fn () -> ui_js.Val = _q_bind_2 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "below" (fn () -> ui_js.Val = _q_bind_3 _q_ctx _q_o0)
-  ui_core.set_value _q_o0 "maxRows" (ui_js.num 16.0)
-  ui_core.bind _q_o0 "popupType" (fn () -> ui_js.Val = _q_bind_4 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "padding" (fn () -> ui_js.Val = _q_bind_5 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "topPadding" (fn () -> ui_js.Val = _q_bind_6 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "leftPadding" (fn () -> ui_js.Val = _q_bind_7 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "margins" (fn () -> ui_js.Val = _q_bind_8 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "x" (fn () -> ui_js.Val = _q_bind_9 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "y" (fn () -> ui_js.Val = _q_bind_10 _q_ctx _q_o0)
-  ui_items.mark_explicit_w _q_o0
-  ui_core.bind _q_o0 "width" (fn () -> ui_js.Val = _q_bind_11 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "implicitHeight" (fn () -> ui_js.Val = _q_bind_12 _q_ctx _q_o0)
-  ui_core.bind_sub _q_o0 "font" "family" (fn () -> ui_js.Val = _q_bind_13 _q_ctx _q_o0)
-  ui_core.bind_sub _q_o0 "font" "pixelSize" (fn () -> ui_js.Val = _q_bind_14 _q_ctx _q_o0)
-  ui_core.set_value _q_o0 "background" (ui_js.ref _q_o2)
-  ui_core.bind _q_o2 "style" (fn () -> ui_js.Val = _q_bind_15 _q_ctx _q_o2)
-  ui_core.bind _q_o2 "popup" (fn () -> ui_js.Val = _q_bind_16 _q_ctx _q_o2)
-  ui_core.set_value _q_o0 "contentItem" (ui_js.ref _q_o3)
-  ui_core.set_value _q_o3 "clip" (ui_js.bool true)
-  ui_core.bind _q_o3 "implicitHeight" (fn () -> ui_js.Val = _q_bind_17 _q_ctx _q_o3)
-  ui_core.bind _q_o3 "implicitWidth" (fn () -> ui_js.Val = _q_bind_18 _q_ctx _q_o3)
-  ui_core.bind _q_o3 "model" (fn () -> ui_js.Val = _q_bind_20 _q_ctx _q_o3)
-  ui_core.bind _q_o3 "currentIndex" (fn () -> ui_js.Val = _q_bind_21 _q_ctx _q_o3)
-  ui_core.set_value _q_o3 "highlightMoveDuration" (ui_js.num 0.0)
-  ui_core.bind _q_o3 "boundsBehavior" (fn () -> ui_js.Val = _q_bind_22 _q_ctx _q_o3)
-  _q_t16 = ui_core.attached _q_o3 "ScrollIndicator"
-  ui_core.set_value _q_t16 "vertical" (ui_js.ref _q_o4)
-  ui_core.set_value _q_o0 "enter" (ui_js.ref _q_o5)
-  ui_core.set_value _q_o6 "property" (ui_js.str "opacity")
-  ui_core.set_value _q_o6 "from" (ui_js.num 0.0)
-  ui_core.set_value _q_o6 "to" (ui_js.num 1.0)
-  ui_core.bind _q_o6 "duration" (fn () -> ui_js.Val = _q_bind_23 _q_ctx _q_o6)
-  ui_core.bind_sub _q_o6 "easing" "type" (fn () -> ui_js.Val = _q_bind_24 _q_ctx _q_o6)
-  ui_core.set_value _q_o0 "exit" (ui_js.ref _q_o7)
-  ui_core.bind _q_o9 "duration" (fn () -> ui_js.Val = _q_bind_25 _q_ctx _q_o9)
-  ui_core.set_value _q_o10 "property" (ui_js.str "opacity")
-  ui_core.set_value _q_o10 "from" (ui_js.num 1.0)
-  ui_core.set_value _q_o10 "to" (ui_js.num 0.0)
-  ui_core.bind _q_o10 "duration" (fn () -> ui_js.Val = _q_bind_26 _q_ctx _q_o10)
-  ui_core.bind_sub _q_o10 "easing" "type" (fn () -> ui_js.Val = _q_bind_27 _q_ctx _q_o10)
+  ui_core.set_value item_MacComboPopup_0 "combo" (ui_js.Val.Null)
+  ui_core.set_value item_MacComboPopup_0 "macStyle" (ui_js.ref item_MacMenuStyle_1)
+  ui_core.bind item_MacMenuStyle_1 "window" (fn () -> ui_js.Val = bind_window_0 qmlContext item_MacMenuStyle_1)
+  ui_core.bind item_MacMenuStyle_1 "highlight" (fn () -> ui_js.Val = bind_highlight_1 qmlContext item_MacMenuStyle_1)
+  ui_core.bind item_MacComboPopup_0 "textX" (fn () -> ui_js.Val = bind_textX_2 qmlContext item_MacComboPopup_0)
+  ui_core.bind item_MacComboPopup_0 "below" (fn () -> ui_js.Val = bind_below_3 qmlContext item_MacComboPopup_0)
+  ui_core.set_value item_MacComboPopup_0 "maxRows" (ui_js.num 16.0)
+  ui_core.bind item_MacComboPopup_0 "popupType" (fn () -> ui_js.Val = bind_popupType_4 qmlContext item_MacComboPopup_0)
+  ui_core.bind item_MacComboPopup_0 "padding" (fn () -> ui_js.Val = bind_padding_5 qmlContext item_MacComboPopup_0)
+  ui_core.bind item_MacComboPopup_0 "topPadding" (fn () -> ui_js.Val = bind_topPadding_6 qmlContext item_MacComboPopup_0)
+  ui_core.bind item_MacComboPopup_0 "leftPadding" (fn () -> ui_js.Val = bind_leftPadding_7 qmlContext item_MacComboPopup_0)
+  ui_core.bind item_MacComboPopup_0 "margins" (fn () -> ui_js.Val = bind_margins_8 qmlContext item_MacComboPopup_0)
+  ui_core.bind item_MacComboPopup_0 "x" (fn () -> ui_js.Val = bind_x_9 qmlContext item_MacComboPopup_0)
+  ui_core.bind item_MacComboPopup_0 "y" (fn () -> ui_js.Val = bind_y_10 qmlContext item_MacComboPopup_0)
+  ui_items.mark_explicit_w item_MacComboPopup_0
+  ui_core.bind item_MacComboPopup_0 "width" (fn () -> ui_js.Val = bind_width_11 qmlContext item_MacComboPopup_0)
+  ui_core.bind item_MacComboPopup_0 "implicitHeight" (fn () -> ui_js.Val = bind_implicitHeight_12 qmlContext item_MacComboPopup_0)
+  ui_core.bind_sub item_MacComboPopup_0 "font" "family" (fn () -> ui_js.Val = bind_font_13 qmlContext item_MacComboPopup_0)
+  ui_core.bind_sub item_MacComboPopup_0 "font" "pixelSize" (fn () -> ui_js.Val = bind_font_14 qmlContext item_MacComboPopup_0)
+  ui_core.set_value item_MacComboPopup_0 "background" (ui_js.ref item_MacMenuBackground_2)
+  ui_core.bind item_MacMenuBackground_2 "style" (fn () -> ui_js.Val = bind_style_15 qmlContext item_MacMenuBackground_2)
+  ui_core.bind item_MacMenuBackground_2 "popup" (fn () -> ui_js.Val = bind_popup_16 qmlContext item_MacMenuBackground_2)
+  ui_core.set_value item_MacComboPopup_0 "contentItem" (ui_js.ref item_ListView_3)
+  ui_core.set_value item_ListView_3 "clip" (ui_js.bool true)
+  ui_core.bind item_ListView_3 "implicitHeight" (fn () -> ui_js.Val = bind_implicitHeight_17 qmlContext item_ListView_3)
+  ui_core.bind item_ListView_3 "implicitWidth" (fn () -> ui_js.Val = bind_implicitWidth_18 qmlContext item_ListView_3)
+  ui_core.bind item_ListView_3 "model" (fn () -> ui_js.Val = bind_model_20 qmlContext item_ListView_3)
+  ui_core.bind item_ListView_3 "currentIndex" (fn () -> ui_js.Val = bind_currentIndex_21 qmlContext item_ListView_3)
+  ui_core.set_value item_ListView_3 "highlightMoveDuration" (ui_js.num 0.0)
+  ui_core.bind item_ListView_3 "boundsBehavior" (fn () -> ui_js.Val = bind_boundsBehavior_22 qmlContext item_ListView_3)
+  _q_t16 = ui_core.attached item_ListView_3 "ScrollIndicator"
+  ui_core.set_value _q_t16 "vertical" (ui_js.ref item_ScrollIndicator_4)
+  ui_core.set_value item_MacComboPopup_0 "enter" (ui_js.ref item_Transition_5)
+  ui_core.set_value item_NumberAnimation_6 "property" (ui_js.str "opacity")
+  ui_core.set_value item_NumberAnimation_6 "from" (ui_js.num 0.0)
+  ui_core.set_value item_NumberAnimation_6 "to" (ui_js.num 1.0)
+  ui_core.bind item_NumberAnimation_6 "duration" (fn () -> ui_js.Val = bind_duration_23 qmlContext item_NumberAnimation_6)
+  ui_core.bind_sub item_NumberAnimation_6 "easing" "type" (fn () -> ui_js.Val = bind_easing_24 qmlContext item_NumberAnimation_6)
+  ui_core.set_value item_MacComboPopup_0 "exit" (ui_js.ref item_Transition_7)
+  ui_core.bind item_PauseAnimation_9 "duration" (fn () -> ui_js.Val = bind_duration_25 qmlContext item_PauseAnimation_9)
+  ui_core.set_value item_NumberAnimation_10 "property" (ui_js.str "opacity")
+  ui_core.set_value item_NumberAnimation_10 "from" (ui_js.num 1.0)
+  ui_core.set_value item_NumberAnimation_10 "to" (ui_js.num 0.0)
+  ui_core.bind item_NumberAnimation_10 "duration" (fn () -> ui_js.Val = bind_duration_26 qmlContext item_NumberAnimation_10)
+  ui_core.bind_sub item_NumberAnimation_10 "easing" "type" (fn () -> ui_js.Val = bind_easing_27 qmlContext item_NumberAnimation_10)
   ui_core.defer_bindings_end
-  _q_o0
+  item_MacComboPopup_0
 
 pub def register -> ()
   ui_items.init
