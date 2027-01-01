@@ -2,67 +2,65 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, truthy, seq, lookup, undefined, obj_put, assign
+from ui_values import invoke, call_method, num, sub, arg, lt, ge, get
+from ui_values import le, add
 
 
-pub def syncRowCount context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "model") (dataValue.lookup context scopeObject locals "rowCount"))
-    return dataValue.undefined
-  dataValue.obj_put locals "previousY" (dataValue.lookup context scopeObject locals "contentY")
-  dataValue.obj_put locals "previousX" (dataValue.lookup context scopeObject locals "contentX")
-  _ = (dataValue.assign context scopeObject locals "model" (dataValue.lookup context scopeObject locals "rowCount"))
-  _ = (dataValue.invoke context scopeObject locals "forceLayout" [])
-  _ = (dataValue.assign context scopeObject locals "contentY" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.lookup context scopeObject locals "previousY"), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.sub (dataValue.lookup context scopeObject locals "contentHeight") (dataValue.lookup context scopeObject locals "height"))])]))
-  _ = (dataValue.assign context scopeObject locals "contentX" (dataValue.lookup context scopeObject locals "previousX"))
-  dataValue.undefined
+pub def syncRowCount context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  if truthy (seq (lookup context scopeObject locals "model") (lookup context scopeObject locals "rowCount"))
+    return undefined
+  obj_put locals "previousY" (lookup context scopeObject locals "contentY")
+  obj_put locals "previousX" (lookup context scopeObject locals "contentX")
+  assign context scopeObject locals "model" (lookup context scopeObject locals "rowCount")
+  invoke context scopeObject locals "forceLayout" []
+  assign context scopeObject locals "contentY" (call_method (lookup context scopeObject locals "Math") "min" [(lookup context scopeObject locals "previousY"), (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (sub (lookup context scopeObject locals "contentHeight") (lookup context scopeObject locals "height"))])])
+  assign context scopeObject locals "contentX" (lookup context scopeObject locals "previousX")
+  undefined
 
-pub def revealRowFully context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "index" (dataValue.arg arguments 0)
-  mut _q_t0 = (dataValue.lt (dataValue.lookup context scopeObject locals "index") (dataValue.num 0.0))
-  if not (dataValue.truthy _q_t0)
-    _q_t0 = (dataValue.ge (dataValue.lookup context scopeObject locals "index") (dataValue.lookup context scopeObject locals "count"))
-  if dataValue.truthy _q_t0
-    return dataValue.undefined
-  _ = (dataValue.invoke context scopeObject locals "forceLayout" [])
-  dataValue.obj_put locals "item" (dataValue.invoke context scopeObject locals "itemAtIndex" [(dataValue.lookup context scopeObject locals "index")])
-  mut _q_t1 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "footerItem")
-    _q_t1 = (dataValue.get (dataValue.lookup context scopeObject locals "footerItem") "height")
-  else
-    _q_t1 = (dataValue.num 0.0)
-  dataValue.obj_put locals "bottomInset" _q_t1
-  mut _q_t3 = (dataValue.lookup context scopeObject locals "item")
-  if dataValue.truthy _q_t3
-    _q_t3 = (dataValue.ge (dataValue.get (dataValue.lookup context scopeObject locals "item") "y") (dataValue.lookup context scopeObject locals "contentY"))
-  mut _q_t2 = _q_t3
-  if dataValue.truthy _q_t2
-    _q_t2 = (dataValue.le (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "item") "y") (dataValue.get (dataValue.lookup context scopeObject locals "item") "height")) (dataValue.sub (dataValue.add (dataValue.lookup context scopeObject locals "contentY") (dataValue.lookup context scopeObject locals "height")) (dataValue.lookup context scopeObject locals "bottomInset")))
-  if dataValue.truthy _q_t2
-    return dataValue.undefined
-  _ = (dataValue.invoke context scopeObject locals "positionViewAtIndex" [(dataValue.lookup context scopeObject locals "index"), (dataValue.get (dataValue.lookup context scopeObject locals "ListView") "Center")])
-  dataValue.undefined
+pub def revealRowFully context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "index" (arg arguments 0)
+  mut value0 = (lt (lookup context scopeObject locals "index") (num 0.0))
+  if not (truthy value0)
+    value0 = (ge (lookup context scopeObject locals "index") (lookup context scopeObject locals "count"))
+  if truthy value0
+    return undefined
+  invoke context scopeObject locals "forceLayout" []
+  obj_put locals "item" (invoke context scopeObject locals "itemAtIndex" [(lookup context scopeObject locals "index")])
+  value1 = if truthy (lookup context scopeObject locals "footerItem") then (get (lookup context scopeObject locals "footerItem") "height") else (num 0.0)
+  obj_put locals "bottomInset" value1
+  mut value3 = (lookup context scopeObject locals "item")
+  if truthy value3
+    value3 = (ge (get (lookup context scopeObject locals "item") "y") (lookup context scopeObject locals "contentY"))
+  mut value2 = value3
+  if truthy value2
+    value2 = (le (add (get (lookup context scopeObject locals "item") "y") (get (lookup context scopeObject locals "item") "height")) (sub (add (lookup context scopeObject locals "contentY") (lookup context scopeObject locals "height")) (lookup context scopeObject locals "bottomInset")))
+  if truthy value2
+    return undefined
+  invoke context scopeObject locals "positionViewAtIndex" [(lookup context scopeObject locals "index"), (get (lookup context scopeObject locals "ListView") "Center")]
+  undefined
 
 pub def build_CountPreservingListView buildRequest:ui_core.BuildReq -> i64
   ui.mount "CountPreservingListView" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "ListView"
-    ui.id "view"
-    ui.property "rowCount" "int" (dataValue.num 0.0)
+  ListView
+    @id view
+    @property rowCount: int = (num 0.0)
     ui.method "syncRowCount" syncRowCount
     ui.method "revealRowFully" revealRowFully
-    ui.num "rowCount" 0.0
-    ui.num "model" 0.0
+    rowCount: 0.0
+    model: 0.0
     ui.on "rowCountChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.invoke context scopeObject locals "syncRowCount" [])
-      dataValue.undefined
+      locals = rootScope
+      invoke context scopeObject locals "syncRowCount" []
+      undefined
     ui.on "completed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.invoke context scopeObject locals "syncRowCount" [])
-      dataValue.undefined
+      locals = rootScope
+      invoke context scopeObject locals "syncRowCount" []
+      undefined
 
 pub def register -> ()
   ui_items.init

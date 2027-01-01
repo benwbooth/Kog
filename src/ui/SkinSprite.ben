@@ -2,22 +2,22 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import num, undefined, call_method
 
 
 pub def build_SkinSprite buildRequest:ui_core.BuildReq -> i64
   ui.mount "SkinSprite" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Image"
-    ui.property "sheetX" "int" (dataValue.num 0.0)
-    ui.property "sheetY" "int" (dataValue.num 0.0)
-    ui.property "sourceClipRect" "var" (dataValue.undefined)
-    ui.num "sheetX" 0.0
-    ui.num "sheetY" 0.0
-    ui.live "sourceClipRect" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Qt") "rect" [(ui.lookup s "sheetX"), (ui.lookup s "sheetY"), (ui.lookup s "width"), (ui.lookup s "height")])
-    ui.flag "smooth" false
+  Image
+    @property sheetX: int = (num 0.0)
+    @property sheetY: int = (num 0.0)
+    @property sourceClipRect: var = (undefined)
+    sheetX: 0.0
+    sheetY: 0.0
+    sourceClipRect:
+      (call_method (ui.lookup s "Qt") "rect" [(ui.lookup s "sheetX"), (ui.lookup s "sheetY"), (ui.lookup s "width"), (ui.lookup s "height")])
+    smooth: false
 
 pub def register -> ()
   ui_items.init

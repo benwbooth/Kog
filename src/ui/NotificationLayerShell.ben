@@ -2,36 +2,38 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Object, Value, childScope, new_obj, obj_put, num, call_method, lookup
+from ui_values import get, object, undefined, rootScope, set, bor, bool, str
+from ui_values import fun, Call
 
 
-pub def QtObject_completedCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  _q_t0 = dataValue.new_obj
-  dataValue.obj_put _q_t0 "left" (dataValue.num 0.0)
-  dataValue.obj_put _q_t0 "top" (dataValue.num 0.0)
-  dataValue.obj_put _q_t0 "right" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.get (dataValue.lookup context scopeObject locals "target") "rightMargin")])
-  dataValue.obj_put _q_t0 "bottom" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.get (dataValue.lookup context scopeObject locals "target") "bottomMargin")])
-  (dataValue.object _q_t0)
+pub def QtObject_completedCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  value0 = new_obj
+  obj_put value0 "left" (num 0.0)
+  obj_put value0 "top" (num 0.0)
+  obj_put value0 "right" (call_method (lookup context scopeObject locals "Math") "round" [(get (lookup context scopeObject locals "target") "rightMargin")])
+  obj_put value0 "bottom" (call_method (lookup context scopeObject locals "Math") "round" [(get (lookup context scopeObject locals "target") "bottomMargin")])
+  (object value0)
 
 pub def build_NotificationLayerShell buildRequest:ui_core.BuildReq -> i64
   ui.mount "NotificationLayerShell" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "QtObject"
-    ui.required "target" "var" (dataValue.undefined)
-    ui.readonly "surface" "var" (dataValue.undefined)
-    ui.live "surface" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "target") "LayerShell") "Window")
+  QtObject
+    @required target: var = (undefined)
+    @readonly surface: var = (undefined)
+    surface: get (get (ui.lookup s "target") "LayerShell") "Window"
     ui.on "completed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "surface") "anchors" (dataValue.bor (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "LayerShell") "Window") "AnchorBottom") (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "LayerShell") "Window") "AnchorRight")))
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "surface") "layer" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "LayerShell") "Window") "LayerOverlay"))
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "surface") "exclusionZone" (dataValue.num 0.0))
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "surface") "keyboardInteractivity" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "LayerShell") "Window") "KeyboardInteractivityNone"))
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "surface") "activateOnShow" (dataValue.bool false))
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "surface") "scope" (dataValue.str "kog-notification"))
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "surface") "margins" (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "binding" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = QtObject_completedCallback context scopeObject locals invocation.args))]))
-      dataValue.undefined
+      locals = rootScope
+      set (lookup context scopeObject locals "surface") "anchors" (bor (get (get (lookup context scopeObject locals "LayerShell") "Window") "AnchorBottom") (get (get (lookup context scopeObject locals "LayerShell") "Window") "AnchorRight"))
+      set (lookup context scopeObject locals "surface") "layer" (get (get (lookup context scopeObject locals "LayerShell") "Window") "LayerOverlay")
+      set (lookup context scopeObject locals "surface") "exclusionZone" (num 0.0)
+      set (lookup context scopeObject locals "surface") "keyboardInteractivity" (get (get (lookup context scopeObject locals "LayerShell") "Window") "KeyboardInteractivityNone")
+      set (lookup context scopeObject locals "surface") "activateOnShow" (bool false)
+      set (lookup context scopeObject locals "surface") "scope" (str "kog-notification")
+      set (lookup context scopeObject locals "surface") "margins" (call_method (lookup context scopeObject locals "Qt") "binding" [(fun "" (fn (invocation:Call) -> Value = QtObject_completedCallback context scopeObject locals invocation.args))])
+      undefined
 
 pub def register -> ()
   ui_items.init

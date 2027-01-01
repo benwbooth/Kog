@@ -2,95 +2,94 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, undefined, truthy, gt, get, lookup, num
+from ui_values import str, get_idx, new_obj, obj_put, object, call_method, add, mul
+from ui_values import sub, color, arr, div, fun, Call, arg, invoke
 
 
-pub def Rectangle_border_color context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t3 = dataValue.undefined
-  if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "pad") "level") (dataValue.num 0.0))
-    _q_t3 = (dataValue.get (dataValue.lookup context scopeObject locals "root") "accent")
+pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value3 = undefined
+  if truthy (gt (get (lookup context scopeObject locals "pad") "level") (num 0.0))
+    value3 = (get (lookup context scopeObject locals "root") "accent")
   else
-    _q_t3 = (dataValue.str "#33434d")
-  _q_t3
+    value3 = (str "#33434d")
+  value3
 
 pub def buildRectangle_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Rectangle"
-    ui.required "index" "int" (dataValue.num 0.0)
-    ui.readonly "pad" "var" (dataValue.undefined)
-    ui.live "pad" fn (s:ui.Scope) -> ui.Value
-      mut _q_t0 = (dataValue.get_idx (dataValue.get (ui.lookup s "root") "pads") (ui.lookup s "index"))
-      if not (dataValue.truthy _q_t0)
-        _q_t1 = dataValue.new_obj
-        dataValue.obj_put _q_t1 "label" (dataValue.str "")
-        dataValue.obj_put _q_t1 "level" (dataValue.num 0.0)
-        _q_t0 = (dataValue.object _q_t1)
-      _q_t0
-    ui.text "objectName" "channelPad"
-    ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "padWidth")
-    ui.explicit "height"
-    ui.live "height" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.get (ui.lookup s "root") "height"), (dataValue.num 44.0)])
-    ui.num "radius" 5.0
-    ui.live "color" fn (s:ui.Scope) -> ui.Value
-      mut _q_t2 = dataValue.undefined
-      if dataValue.truthy (dataValue.gt (dataValue.get (ui.lookup s "pad") "level") (dataValue.num 0.0))
-        _q_t2 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.get (dataValue.get (ui.lookup s "root") "accent") "r"), (dataValue.get (dataValue.get (ui.lookup s "root") "accent") "g"), (dataValue.get (dataValue.get (ui.lookup s "root") "accent") "b"), (dataValue.add (dataValue.num 0.35) (dataValue.mul (dataValue.num 0.65) (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.num 1.0), (dataValue.get (ui.lookup s "pad") "level")])))])
+  Rectangle
+    @required index: int = (num 0.0)
+    @readonly pad: var = (undefined)
+    pad:
+      mut value0 = (get_idx (get (ui.lookup s "root") "pads") (ui.lookup s "index"))
+      if not (truthy value0)
+        value1 = new_obj
+        obj_put value1 "label" (str "")
+        obj_put value1 "level" (num 0.0)
+        value0 = (object value1)
+      value0
+    objectName: "channelPad"
+    width: get (ui.lookup s "root") "padWidth"
+    height:
+      (call_method (ui.lookup s "Math") "min" [(get (ui.lookup s "root") "height"), (num 44.0)])
+    radius: 5.0
+    color:
+      mut value2 = undefined
+      if truthy (gt (get (ui.lookup s "pad") "level") (num 0.0))
+        value2 = (call_method (ui.lookup s "Qt") "rgba" [(get (get (ui.lookup s "root") "accent") "r"), (get (get (ui.lookup s "root") "accent") "g"), (get (get (ui.lookup s "root") "accent") "b"), (add (num 0.35) (mul (num 0.65) (call_method (ui.lookup s "Math") "min" [(num 1.0), (get (ui.lookup s "pad") "level")])))])
       else
-        _q_t2 = (dataValue.str "#22323c")
-      _q_t2
-    ui.value "width" (dataValue.num 1.0) "border"
+        value2 = (str "#22323c")
+      value2
+    ui.value "width" (num 1.0) "border"
     ui.bind "color" Rectangle_border_color "border"
-    ui.Widget "Text"
-      ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 6.0))
-      ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
-      ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "parent") "pad") "label")
-      ui.live "color" fn (s:ui.Scope) -> ui.Value
-        mut _q_t4 = dataValue.undefined
-        if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "parent") "pad") "level") (dataValue.num 0.0))
-          _q_t4 = (dataValue.str "#0c141b")
+    Text
+      anchors.centerIn: ui.lookup s "parent"
+      width: sub (get (ui.lookup s "parent") "width") (num 6.0)
+      horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
+      elide: get (ui.lookup s "Text") "ElideRight"
+      text: get (get (ui.lookup s "parent") "pad") "label"
+      color:
+        mut value4 = undefined
+        if truthy (gt (get (get (ui.lookup s "parent") "pad") "level") (num 0.0))
+          value4 = (str "#0c141b")
         else
-          _q_t4 = (dataValue.str "#91aab8")
-        _q_t4
-      ui.value "pixelSize" (dataValue.num 11.0) "font"
-      ui.value "family" (dataValue.str "monospace") "font"
+          value4 = (str "#91aab8")
+        value4
+      ui.value "pixelSize" (num 11.0) "font"
+      ui.value "family" (str "monospace") "font"
 
 pub def build_ChannelPads buildRequest:ui_core.BuildReq -> i64
   ui.mount "ChannelPads" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "root"
-    ui.property "pads" "var" (dataValue.undefined)
-    ui.property "accent" "color" (dataValue.color 0)
-    ui.readonly "padWidth" "real" (dataValue.num 0.0)
-    ui.live "pads" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
-    ui.text "accent" "#50c8ef"
-    ui.live "padWidth" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.num 88.0), (dataValue.div (dataValue.sub (ui.lookup s "width") (dataValue.mul (dataValue.num 4.0) (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), (dataValue.sub (dataValue.get (ui.lookup s "pads") "length") (dataValue.num 1.0))]))) (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 1.0), (dataValue.get (ui.lookup s "pads") "length")]))])
-    ui.num "implicitWidth" 1520.0
-    ui.num "implicitHeight" 64.0
-    ui.Attached "Accessible"
-      ui.live "role" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Accessible") "Graphic")
-    ui.Attached "Accessible"
+  Item
+    @id root
+    @property pads: var = (undefined)
+    @property accent: color = (color 0)
+    @readonly padWidth: real = (num 0.0)
+    pads: arr []
+    accent: "#50c8ef"
+    padWidth:
+      (call_method (ui.lookup s "Math") "min" [(num 88.0), (div (sub (ui.lookup s "width") (mul (num 4.0) (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (get (ui.lookup s "pads") "length") (num 1.0))]))) (call_method (ui.lookup s "Math") "max" [(num 1.0), (get (ui.lookup s "pads") "length")]))])
+    implicitWidth: 1520.0
+    implicitHeight: 64.0
+    @attached Accessible
+      role: get (ui.lookup s "Accessible") "Graphic"
+    @attached Accessible
       ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-        locals = dataValue.rootScope
-        mut _q_t7 = (dataValue.call_method (dataValue.call_method (dataValue.call_method (dataValue.lookup context scopeObject locals "pads") "filter" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.gt (dataValue.get (dataValue.arg invocation.args 0) "level") (dataValue.num 0.0))))]) "map" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.get (dataValue.arg invocation.args 0) "label")))]) "join" [(dataValue.str ", ")])
-        if not (dataValue.truthy _q_t7)
-          _q_t7 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "none")])
-        (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Sounding: %1")]) "arg" [_q_t7])
-    ui.Widget "Row"
-      ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.num "spacing" 4.0
-      ui.Widget "Repeater"
-        ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "pads") "length")
+        locals = rootScope
+        mut value7 = (call_method (call_method (call_method (lookup context scopeObject locals "pads") "filter" [(fun "" (fn (invocation:Call) -> Value = (gt (get (arg invocation.args 0) "level") (num 0.0))))]) "map" [(fun "" (fn (invocation:Call) -> Value = (get (arg invocation.args 0) "label")))]) "join" [(str ", ")])
+        if not (truthy value7)
+          value7 = (invoke context scopeObject locals "qsTr" [(str "none")])
+        (call_method (invoke context scopeObject locals "qsTr" [(str "Sounding: %1")]) "arg" [value7])
+    Row
+      anchors.centerIn: ui.lookup s "parent"
+      spacing: 4.0
+      Repeater
+        model: get (get (ui.lookup s "root") "pads") "length"
         ui.delegate "delegate" "Rectangle" buildRectangle_delegate
 
 pub def register -> ()

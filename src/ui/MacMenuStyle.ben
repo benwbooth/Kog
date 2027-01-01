@@ -2,301 +2,241 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, obj_put, arg, truthy, lookup, invoke, str
+from ui_values import assign, lnot, Call, childScope, call_method, sne, fun, new_obj
+from ui_values import object, arr, for_of_values, get_idx, seq, get, num, spread_into
+from ui_values import construct, sub, undefined, Object, color, bool, lt, div
+from ui_values import mul, neg
 
 
-pub def pcShortcut context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "s" (dataValue.arg arguments 0)
-  mut _q_t0 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "s")
-    _q_t0 = (dataValue.invoke context scopeObject locals "String" [(dataValue.lookup context scopeObject locals "s")])
-  else
-    _q_t0 = (dataValue.str "")
-  _ = (dataValue.assign context scopeObject locals "s" _q_t0)
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "s"))
-    return (dataValue.str "")
-  onResult1 = fn (inputs1:dataValue.Call) -> dataValue.Value
-    callbackScope1 = dataValue.childScope locals
-    dataValue.obj_put callbackScope1 "x" (dataValue.arg inputs1.args 0)
-    (dataValue.call_method (dataValue.lookup context scopeObject callbackScope1 "x") "trim" [])
-  onResult2 = fn (inputs2:dataValue.Call) -> dataValue.Value
-    callbackScope2 = dataValue.childScope locals
-    dataValue.obj_put callbackScope2 "x" (dataValue.arg inputs2.args 0)
-    (dataValue.sne (dataValue.lookup context scopeObject callbackScope2 "x") (dataValue.str ""))
-  dataValue.obj_put locals "parts" (dataValue.call_method (dataValue.call_method (dataValue.call_method (dataValue.lookup context scopeObject locals "s") "split" [(dataValue.str "+")]) "map" [(dataValue.fun "" onResult1)]) "filter" [(dataValue.fun "" onResult2)])
-  if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "s") "endsWith" [(dataValue.str "++")])
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "parts") "push" [(dataValue.str "+")])
-  _q_t1 = dataValue.new_obj
-  dataValue.obj_put _q_t1 "ctrl" (dataValue.str "Ctrl")
-  dataValue.obj_put _q_t1 "control" (dataValue.str "Ctrl")
-  dataValue.obj_put _q_t1 "alt" (dataValue.str "Alt")
-  dataValue.obj_put _q_t1 "option" (dataValue.str "Alt")
-  dataValue.obj_put _q_t1 "shift" (dataValue.str "Shift")
-  dataValue.obj_put _q_t1 "super" (dataValue.str "Super")
-  dataValue.obj_put _q_t1 "meta" (dataValue.str "Super")
-  dataValue.obj_put _q_t1 "cmd" (dataValue.str "Super")
-  dataValue.obj_put _q_t1 "win" (dataValue.str "Super")
-  dataValue.obj_put _q_t1 "logo" (dataValue.str "Super")
-  dataValue.obj_put _q_t1 "mod" (dataValue.str "Super")
-  dataValue.obj_put locals "mods" (dataValue.object _q_t1)
-  dataValue.obj_put locals "order" (dataValue.arr [(dataValue.str "Ctrl"), (dataValue.str "Alt"), (dataValue.str "Shift"), (dataValue.str "Super")])
-  _q_t2 = dataValue.new_obj
-  dataValue.obj_put _q_t2 "return" (dataValue.str "Enter")
-  dataValue.obj_put _q_t2 "enter" (dataValue.str "Enter")
-  dataValue.obj_put _q_t2 "backspace" (dataValue.str "Backspace")
-  dataValue.obj_put _q_t2 "delete" (dataValue.str "Del")
-  dataValue.obj_put _q_t2 "del" (dataValue.str "Del")
-  dataValue.obj_put _q_t2 "escape" (dataValue.str "Esc")
-  dataValue.obj_put _q_t2 "esc" (dataValue.str "Esc")
-  dataValue.obj_put _q_t2 "tab" (dataValue.str "Tab")
-  dataValue.obj_put _q_t2 "left" (dataValue.str "←")
-  dataValue.obj_put _q_t2 "right" (dataValue.str "→")
-  dataValue.obj_put _q_t2 "up" (dataValue.str "↑")
-  dataValue.obj_put _q_t2 "down" (dataValue.str "↓")
-  dataValue.obj_put _q_t2 "pgup" (dataValue.str "PgUp")
-  dataValue.obj_put _q_t2 "pageup" (dataValue.str "PgUp")
-  dataValue.obj_put _q_t2 "pgdown" (dataValue.str "PgDn")
-  dataValue.obj_put _q_t2 "pagedown" (dataValue.str "PgDn")
-  dataValue.obj_put _q_t2 "page_up" (dataValue.str "PgUp")
-  dataValue.obj_put _q_t2 "page_down" (dataValue.str "PgDn")
-  dataValue.obj_put _q_t2 "home" (dataValue.str "Home")
-  dataValue.obj_put _q_t2 "end" (dataValue.str "End")
-  dataValue.obj_put _q_t2 "space" (dataValue.str "Space")
-  dataValue.obj_put _q_t2 "print" (dataValue.str "PrtSc")
-  dataValue.obj_put _q_t2 "ins" (dataValue.str "Ins")
-  dataValue.obj_put _q_t2 "insert" (dataValue.str "Ins")
-  dataValue.obj_put locals "keys" (dataValue.object _q_t2)
-  dataValue.obj_put locals "m" (dataValue.arr [])
-  dataValue.obj_put locals "k" (dataValue.arr [])
-  for _q_t3 in dataValue.for_of_values (dataValue.lookup context scopeObject locals "parts")
-    dataValue.obj_put locals "p" _q_t3
-    dataValue.obj_put locals "l" (dataValue.call_method (dataValue.lookup context scopeObject locals "p") "toLowerCase" [])
-    if dataValue.truthy (dataValue.get_idx (dataValue.lookup context scopeObject locals "mods") (dataValue.lookup context scopeObject locals "l"))
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "m") "push" [(dataValue.get_idx (dataValue.lookup context scopeObject locals "mods") (dataValue.lookup context scopeObject locals "l"))])
+pub def pcShortcut context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "s" (arg arguments 0)
+  value0 = if truthy (lookup context scopeObject locals "s") then (invoke context scopeObject locals "String" [(lookup context scopeObject locals "s")]) else (str "")
+  assign context scopeObject locals "s" value0
+  if truthy (lnot (lookup context scopeObject locals "s"))
+    return (str "")
+  onResult1 = fn (inputs1:Call) -> Value
+    callbackScope1 = childScope locals
+    obj_put callbackScope1 "x" (arg inputs1.args 0)
+    (call_method (lookup context scopeObject callbackScope1 "x") "trim" [])
+  onResult2 = fn (inputs2:Call) -> Value
+    callbackScope2 = childScope locals
+    obj_put callbackScope2 "x" (arg inputs2.args 0)
+    (sne (lookup context scopeObject callbackScope2 "x") (str ""))
+  obj_put locals "parts" (call_method (call_method (call_method (lookup context scopeObject locals "s") "split" [(str "+")]) "map" [(fun "" onResult1)]) "filter" [(fun "" onResult2)])
+  if truthy (call_method (lookup context scopeObject locals "s") "endsWith" [(str "++")])
+    call_method (lookup context scopeObject locals "parts") "push" [(str "+")]
+  value1 = new_obj
+  obj_put value1 "ctrl" (str "Ctrl")
+  obj_put value1 "control" (str "Ctrl")
+  obj_put value1 "alt" (str "Alt")
+  obj_put value1 "option" (str "Alt")
+  obj_put value1 "shift" (str "Shift")
+  obj_put value1 "super" (str "Super")
+  obj_put value1 "meta" (str "Super")
+  obj_put value1 "cmd" (str "Super")
+  obj_put value1 "win" (str "Super")
+  obj_put value1 "logo" (str "Super")
+  obj_put value1 "mod" (str "Super")
+  obj_put locals "mods" (object value1)
+  obj_put locals "order" (arr [(str "Ctrl"), (str "Alt"), (str "Shift"), (str "Super")])
+  value2 = new_obj
+  obj_put value2 "return" (str "Enter")
+  obj_put value2 "enter" (str "Enter")
+  obj_put value2 "backspace" (str "Backspace")
+  obj_put value2 "delete" (str "Del")
+  obj_put value2 "del" (str "Del")
+  obj_put value2 "escape" (str "Esc")
+  obj_put value2 "esc" (str "Esc")
+  obj_put value2 "tab" (str "Tab")
+  obj_put value2 "left" (str "←")
+  obj_put value2 "right" (str "→")
+  obj_put value2 "up" (str "↑")
+  obj_put value2 "down" (str "↓")
+  obj_put value2 "pgup" (str "PgUp")
+  obj_put value2 "pageup" (str "PgUp")
+  obj_put value2 "pgdown" (str "PgDn")
+  obj_put value2 "pagedown" (str "PgDn")
+  obj_put value2 "page_up" (str "PgUp")
+  obj_put value2 "page_down" (str "PgDn")
+  obj_put value2 "home" (str "Home")
+  obj_put value2 "end" (str "End")
+  obj_put value2 "space" (str "Space")
+  obj_put value2 "print" (str "PrtSc")
+  obj_put value2 "ins" (str "Ins")
+  obj_put value2 "insert" (str "Ins")
+  obj_put locals "keys" (object value2)
+  obj_put locals "m" (arr [])
+  obj_put locals "k" (arr [])
+  for value3 in for_of_values (lookup context scopeObject locals "parts")
+    obj_put locals "p" value3
+    obj_put locals "l" (call_method (lookup context scopeObject locals "p") "toLowerCase" [])
+    if truthy (get_idx (lookup context scopeObject locals "mods") (lookup context scopeObject locals "l"))
+      call_method (lookup context scopeObject locals "m") "push" [(get_idx (lookup context scopeObject locals "mods") (lookup context scopeObject locals "l"))]
     else
-      mut _q_t4 = (dataValue.get_idx (dataValue.lookup context scopeObject locals "keys") (dataValue.lookup context scopeObject locals "l"))
-      if not (dataValue.truthy _q_t4)
-        mut _q_t5 = dataValue.undefined
-        if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "p") "length") (dataValue.num 1.0))
-          _q_t5 = (dataValue.call_method (dataValue.lookup context scopeObject locals "p") "toUpperCase" [])
-        else
-          _q_t5 = (dataValue.lookup context scopeObject locals "p")
-        _q_t4 = _q_t5
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "k") "push" [_q_t4])
-  mut _q_t6: Array[dataValue.Value] = []
-  dataValue.spread_into _q_t6 (dataValue.construct (dataValue.lookup context scopeObject locals "Set") [(dataValue.lookup context scopeObject locals "m")])
-  onResult3 = fn (inputs3:dataValue.Call) -> dataValue.Value
-    callbackScope3 = dataValue.childScope locals
-    dataValue.obj_put callbackScope3 "a" (dataValue.arg inputs3.args 0)
-    dataValue.obj_put callbackScope3 "b" (dataValue.arg inputs3.args 1)
-    (dataValue.sub (dataValue.call_method (dataValue.lookup context scopeObject callbackScope3 "order") "indexOf" [(dataValue.lookup context scopeObject callbackScope3 "a")]) (dataValue.call_method (dataValue.lookup context scopeObject callbackScope3 "order") "indexOf" [(dataValue.lookup context scopeObject callbackScope3 "b")]))
-  _ = (dataValue.assign context scopeObject locals "m" (dataValue.call_method (dataValue.arr _q_t6) "sort" [(dataValue.fun "" onResult3)]))
-  return (dataValue.call_method (dataValue.call_method (dataValue.lookup context scopeObject locals "m") "concat" [(dataValue.lookup context scopeObject locals "k")]) "join" [(dataValue.str "+")])
-  dataValue.undefined
+      mut value4 = (get_idx (lookup context scopeObject locals "keys") (lookup context scopeObject locals "l"))
+      if not (truthy value4)
+        value5 = if truthy (seq (get (lookup context scopeObject locals "p") "length") (num 1.0)) then (call_method (lookup context scopeObject locals "p") "toUpperCase" []) else (lookup context scopeObject locals "p")
+        value4 = value5
+      call_method (lookup context scopeObject locals "k") "push" [value4]
+  mut value6: Array[Value] = []
+  spread_into value6 (construct (lookup context scopeObject locals "Set") [(lookup context scopeObject locals "m")])
+  onResult3 = fn (inputs3:Call) -> Value
+    callbackScope3 = childScope locals
+    obj_put callbackScope3 "a" (arg inputs3.args 0)
+    obj_put callbackScope3 "b" (arg inputs3.args 1)
+    (sub (call_method (lookup context scopeObject callbackScope3 "order") "indexOf" [(lookup context scopeObject callbackScope3 "a")]) (call_method (lookup context scopeObject callbackScope3 "order") "indexOf" [(lookup context scopeObject callbackScope3 "b")]))
+  assign context scopeObject locals "m" (call_method (arr value6) "sort" [(fun "" onResult3)])
+  return (call_method (call_method (lookup context scopeObject locals "m") "concat" [(lookup context scopeObject locals "k")]) "join" [(str "+")])
+  undefined
 
-pub def QtObject_familyCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  for _q_t8 in dataValue.for_of_values (dataValue.arr [(dataValue.lookup context scopeObject locals "sfPro"), (dataValue.lookup context scopeObject locals "sfProText"), (dataValue.lookup context scopeObject locals "inter"), (dataValue.lookup context scopeObject locals "interVariable")])
-    dataValue.obj_put locals "f" _q_t8
-    if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "f") "family") (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "f") "font") "family"))
-      return (dataValue.get (dataValue.lookup context scopeObject locals "f") "family")
-  return (dataValue.str "Noto Sans")
-  dataValue.undefined
+pub def QtObject_familyCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  for value8 in for_of_values (arr [(lookup context scopeObject locals "sfPro"), (lookup context scopeObject locals "sfProText"), (lookup context scopeObject locals "inter"), (lookup context scopeObject locals "interVariable")])
+    obj_put locals "f" value8
+    if truthy (seq (get (lookup context scopeObject locals "f") "family") (get (get (lookup context scopeObject locals "f") "font") "family"))
+      return (get (lookup context scopeObject locals "f") "family")
+  return (str "Noto Sans")
+  undefined
 
 pub def build_MacMenuStyle buildRequest:ui_core.BuildReq -> i64
   ui.mount "MacMenuStyle" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "QtObject"
-    ui.property "window" "color" (dataValue.color 0)
-    ui.property "highlight" "color" (dataValue.color 0)
-    ui.property "dark" "bool" (dataValue.bool false)
-    ui.property "appAccent" "color" (dataValue.color 0)
-    ui.readonly "accent" "color" (dataValue.color 0)
-    ui.readonly "pt" "real" (dataValue.num 0.0)
-    ui.readonly "sfPro" "var" (dataValue.undefined)
-    ui.readonly "sfProText" "var" (dataValue.undefined)
-    ui.readonly "inter" "var" (dataValue.undefined)
-    ui.readonly "interVariable" "var" (dataValue.undefined)
-    ui.readonly "family" "string" (dataValue.str "")
-    ui.readonly "fontSize" "real" (dataValue.num 0.0)
-    ui.readonly "letterSpacing" "real" (dataValue.num 0.0)
-    ui.readonly "keySpacing" "real" (dataValue.num 0.0)
-    ui.readonly "fg" "color" (dataValue.color 0)
-    ui.readonly "fgSecondary" "color" (dataValue.color 0)
-    ui.readonly "fgDisabled" "color" (dataValue.color 0)
-    ui.readonly "accentText" "color" (dataValue.color 0)
-    ui.readonly "accentDim" "color" (dataValue.color 0)
-    ui.readonly "separator" "color" (dataValue.color 0)
-    ui.readonly "glassTint" "color" (dataValue.color 0)
-    ui.readonly "glassSolid" "color" (dataValue.color 0)
-    ui.readonly "glassRim" "color" (dataValue.color 0)
-    ui.readonly "glassSpecular" "color" (dataValue.color 0)
-    ui.readonly "backdropBlur" "real" (dataValue.num 0.0)
-    ui.readonly "backdropSaturation" "real" (dataValue.num 0.0)
-    ui.readonly "backdropBrightness" "real" (dataValue.num 0.0)
-    ui.readonly "glassEdge" "color" (dataValue.color 0)
-    ui.readonly "shadow" "color" (dataValue.color 0)
-    ui.readonly "shadowBlur" "real" (dataValue.num 0.0)
-    ui.readonly "shadowY" "real" (dataValue.num 0.0)
-    ui.readonly "radius" "int" (dataValue.num 0.0)
-    ui.readonly "padding" "int" (dataValue.num 0.0)
-    ui.readonly "rowHeight" "int" (dataValue.num 0.0)
-    ui.readonly "selectionRadius" "int" (dataValue.num 0.0)
-    ui.readonly "textInset" "int" (dataValue.num 0.0)
-    ui.readonly "gutter" "int" (dataValue.num 0.0)
-    ui.readonly "separatorHeight" "int" (dataValue.num 0.0)
-    ui.readonly "minWidth" "int" (dataValue.num 0.0)
-    ui.readonly "inMs" "int" (dataValue.num 0.0)
-    ui.readonly "outMs" "int" (dataValue.num 0.0)
-    ui.readonly "blinkMs" "int" (dataValue.num 0.0)
+  QtObject
+    @property window: color = (color 0)
+    @property highlight: color = (color 0)
+    @property dark: bool = (bool false)
+    @property appAccent: color = (color 0)
+    @readonly accent: color = (color 0)
+    @readonly pt: real = (num 0.0)
+    @readonly sfPro: var = (undefined)
+    @readonly sfProText: var = (undefined)
+    @readonly inter: var = (undefined)
+    @readonly interVariable: var = (undefined)
+    @readonly family: string = (str "")
+    @readonly fontSize: real = (num 0.0)
+    @readonly letterSpacing: real = (num 0.0)
+    @readonly keySpacing: real = (num 0.0)
+    @readonly fg: color = (color 0)
+    @readonly fgSecondary: color = (color 0)
+    @readonly fgDisabled: color = (color 0)
+    @readonly accentText: color = (color 0)
+    @readonly accentDim: color = (color 0)
+    @readonly separator: color = (color 0)
+    @readonly glassTint: color = (color 0)
+    @readonly glassSolid: color = (color 0)
+    @readonly glassRim: color = (color 0)
+    @readonly glassSpecular: color = (color 0)
+    @readonly backdropBlur: real = (num 0.0)
+    @readonly backdropSaturation: real = (num 0.0)
+    @readonly backdropBrightness: real = (num 0.0)
+    @readonly glassEdge: color = (color 0)
+    @readonly shadow: color = (color 0)
+    @readonly shadowBlur: real = (num 0.0)
+    @readonly shadowY: real = (num 0.0)
+    @readonly radius: int = (num 0.0)
+    @readonly padding: int = (num 0.0)
+    @readonly rowHeight: int = (num 0.0)
+    @readonly selectionRadius: int = (num 0.0)
+    @readonly textInset: int = (num 0.0)
+    @readonly gutter: int = (num 0.0)
+    @readonly separatorHeight: int = (num 0.0)
+    @readonly minWidth: int = (num 0.0)
+    @readonly inMs: int = (num 0.0)
+    @readonly outMs: int = (num 0.0)
+    @readonly blinkMs: int = (num 0.0)
     ui.method "pcShortcut" pcShortcut
-    ui.text "window" "#2a2a2e"
-    ui.text "highlight" "#0a84ff"
-    ui.live "dark" fn (s:ui.Scope) -> ui.Value
-      (dataValue.lt (dataValue.get (ui.lookup s "window") "hslLightness") (dataValue.num 0.5))
-    ui.live "appAccent" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "highlight")
-    ui.live "accent" fn (s:ui.Scope) -> ui.Value
-      mut _q_t7 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "dark")
-        _q_t7 = (dataValue.str "#0a84ff")
-      else
-        _q_t7 = (dataValue.str "#007aff")
-      _q_t7
-    ui.num "pt" 1.125
+    window: "#2a2a2e"
+    highlight: "#0a84ff"
+    dark:
+      (lt (get (ui.lookup s "window") "hslLightness") (num 0.5))
+    appAccent: ui.lookup s "highlight"
+    accent:
+      value7 = if truthy (ui.lookup s "dark") then (str "#0a84ff") else (str "#007aff")
+      value7
+    pt: 1.125
     ui.reference "sfPro" 1
     ui.reference "sfProText" 2
     ui.reference "inter" 3
     ui.reference "interVariable" 4
     ui.bind "family" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
+      locals = rootScope
       (QtObject_familyCallback context scopeObject locals [])
-    ui.live "fontSize" fn (s:ui.Scope) -> ui.Value
-      mut _q_t9 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.call_method (ui.lookup s "family") "indexOf" [(dataValue.str "Inter")]) (dataValue.num 0.0))
-        _q_t9 = (dataValue.num 0.962)
-      else
-        _q_t9 = (dataValue.num 1.0)
-      (dataValue.div (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.mul (dataValue.mul (dataValue.num 13.0) (ui.lookup s "pt")) _q_t9) (dataValue.num 10.0))]) (dataValue.num 10.0))
-    ui.live "letterSpacing" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 0.09))
-    ui.num "keySpacing" 0.6
-    ui.live "fg" fn (s:ui.Scope) -> ui.Value
-      mut _q_t10 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "dark")
-        _q_t10 = (dataValue.str "#f5f5f7")
-      else
-        _q_t10 = (dataValue.str "#1d1d1f")
-      _q_t10
-    ui.live "fgSecondary" fn (s:ui.Scope) -> ui.Value
-      mut _q_t11 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "dark")
-        _q_t11 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.55)])
-      else
-        _q_t11 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.5)])
-      _q_t11
-    ui.live "fgDisabled" fn (s:ui.Scope) -> ui.Value
-      mut _q_t12 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "dark")
-        _q_t12 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.28)])
-      else
-        _q_t12 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.26)])
-      _q_t12
-    ui.text "accentText" "#ffffff"
-    ui.live "accentDim" fn (s:ui.Scope) -> ui.Value
-      mut _q_t13 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "dark")
-        _q_t13 = (dataValue.num 0.35)
-      else
-        _q_t13 = (dataValue.num 0.25)
-      (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.get (ui.lookup s "accent") "r"), (dataValue.get (ui.lookup s "accent") "g"), (dataValue.get (ui.lookup s "accent") "b"), _q_t13])
-    ui.live "separator" fn (s:ui.Scope) -> ui.Value
-      mut _q_t14 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "dark")
-        _q_t14 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.13)])
-      else
-        _q_t14 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.11)])
-      _q_t14
-    ui.live "glassTint" fn (s:ui.Scope) -> ui.Value
-      mut _q_t15 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "dark")
-        _q_t15 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.15), (dataValue.num 0.155), (dataValue.num 0.17), (dataValue.num 0.74)])
-      else
-        _q_t15 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.975), (dataValue.num 0.975), (dataValue.num 0.98), (dataValue.num 0.74)])
-      _q_t15
-    ui.live "glassSolid" fn (s:ui.Scope) -> ui.Value
-      mut _q_t16 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "dark")
-        _q_t16 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.17), (dataValue.num 0.175), (dataValue.num 0.19), (dataValue.num 0.985)])
-      else
-        _q_t16 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.975), (dataValue.num 0.975), (dataValue.num 0.98), (dataValue.num 0.985)])
-      _q_t16
-    ui.live "glassRim" fn (s:ui.Scope) -> ui.Value
-      mut _q_t17 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "dark")
-        _q_t17 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.05)])
-      else
-        _q_t17 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.40)])
-      _q_t17
-    ui.live "glassSpecular" fn (s:ui.Scope) -> ui.Value
-      mut _q_t18 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "dark")
-        _q_t18 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.20)])
-      else
-        _q_t18 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.85)])
-      _q_t18
-    ui.num "backdropBlur" 20.0
-    ui.num "backdropSaturation" 0.75
-    ui.live "backdropBrightness" fn (s:ui.Scope) -> ui.Value
-      mut _q_t19 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "dark")
-        _q_t19 = (dataValue.num 0.0)
-      else
-        _q_t19 = (dataValue.num 0.04)
-      _q_t19
-    ui.live "glassEdge" fn (s:ui.Scope) -> ui.Value
-      mut _q_t20 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "dark")
-        _q_t20 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.28)])
-      else
-        _q_t20 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.09)])
-      _q_t20
-    ui.live "shadow" fn (s:ui.Scope) -> ui.Value
-      mut _q_t21 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "dark")
-        _q_t21 = (dataValue.num 0.32)
-      else
-        _q_t21 = (dataValue.num 0.2)
-      (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), _q_t21])
-    ui.num "shadowBlur" 26.0
-    ui.num "shadowY" 9.0
-    ui.live "radius" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 12.0) (ui.lookup s "pt"))])
-    ui.live "padding" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 4.0) (ui.lookup s "pt"))])
-    ui.live "rowHeight" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 24.0) (ui.lookup s "pt"))])
-    ui.live "selectionRadius" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 8.0) (ui.lookup s "pt"))])
-    ui.live "textInset" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 10.0) (ui.lookup s "pt"))])
-    ui.live "gutter" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 24.0) (ui.lookup s "pt"))])
-    ui.live "separatorHeight" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 9.0) (ui.lookup s "pt"))])
-    ui.live "minWidth" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 180.0) (ui.lookup s "pt"))])
-    ui.num "inMs" 100.0
-    ui.num "outMs" 180.0
-    ui.num "blinkMs" 55.0
-    ui.Widget "FontInfo"
-      ui.value "family" (dataValue.str "SF Pro") "font"
-    ui.Widget "FontInfo"
-      ui.value "family" (dataValue.str "SF Pro Text") "font"
-    ui.Widget "FontInfo"
-      ui.value "family" (dataValue.str "Inter") "font"
-    ui.Widget "FontInfo"
-      ui.value "family" (dataValue.str "Inter Variable") "font"
+    fontSize:
+      value9 = if truthy (seq (call_method (ui.lookup s "family") "indexOf" [(str "Inter")]) (num 0.0)) then (num 0.962) else (num 1.0)
+      (div (call_method (ui.lookup s "Math") "round" [(mul (mul (mul (num 13.0) (ui.lookup s "pt")) value9) (num 10.0))]) (num 10.0))
+    letterSpacing: neg (num 0.09)
+    keySpacing: 0.6
+    fg:
+      value10 = if truthy (ui.lookup s "dark") then (str "#f5f5f7") else (str "#1d1d1f")
+      value10
+    fgSecondary:
+      value11 = if truthy (ui.lookup s "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.55)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.5)])
+      value11
+    fgDisabled:
+      value12 = if truthy (ui.lookup s "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.28)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.26)])
+      value12
+    accentText: "#ffffff"
+    accentDim:
+      value13 = if truthy (ui.lookup s "dark") then (num 0.35) else (num 0.25)
+      (call_method (ui.lookup s "Qt") "rgba" [(get (ui.lookup s "accent") "r"), (get (ui.lookup s "accent") "g"), (get (ui.lookup s "accent") "b"), value13])
+    separator:
+      value14 = if truthy (ui.lookup s "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.13)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.11)])
+      value14
+    glassTint:
+      value15 = if truthy (ui.lookup s "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 0.15), (num 0.155), (num 0.17), (num 0.74)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 0.975), (num 0.975), (num 0.98), (num 0.74)])
+      value15
+    glassSolid:
+      value16 = if truthy (ui.lookup s "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 0.17), (num 0.175), (num 0.19), (num 0.985)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 0.975), (num 0.975), (num 0.98), (num 0.985)])
+      value16
+    glassRim:
+      value17 = if truthy (ui.lookup s "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.05)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.40)])
+      value17
+    glassSpecular:
+      value18 = if truthy (ui.lookup s "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.20)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.85)])
+      value18
+    backdropBlur: 20.0
+    backdropSaturation: 0.75
+    backdropBrightness:
+      value19 = if truthy (ui.lookup s "dark") then (num 0.0) else (num 0.04)
+      value19
+    glassEdge:
+      value20 = if truthy (ui.lookup s "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.28)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.09)])
+      value20
+    shadow:
+      value21 = if truthy (ui.lookup s "dark") then (num 0.32) else (num 0.2)
+      (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), value21])
+    shadowBlur: 26.0
+    shadowY: 9.0
+    radius:
+      (call_method (ui.lookup s "Math") "round" [(mul (num 12.0) (ui.lookup s "pt"))])
+    padding:
+      (call_method (ui.lookup s "Math") "round" [(mul (num 4.0) (ui.lookup s "pt"))])
+    rowHeight:
+      (call_method (ui.lookup s "Math") "round" [(mul (num 24.0) (ui.lookup s "pt"))])
+    selectionRadius:
+      (call_method (ui.lookup s "Math") "round" [(mul (num 8.0) (ui.lookup s "pt"))])
+    textInset:
+      (call_method (ui.lookup s "Math") "round" [(mul (num 10.0) (ui.lookup s "pt"))])
+    gutter:
+      (call_method (ui.lookup s "Math") "round" [(mul (num 24.0) (ui.lookup s "pt"))])
+    separatorHeight:
+      (call_method (ui.lookup s "Math") "round" [(mul (num 9.0) (ui.lookup s "pt"))])
+    minWidth:
+      (call_method (ui.lookup s "Math") "round" [(mul (num 180.0) (ui.lookup s "pt"))])
+    inMs: 100.0
+    outMs: 180.0
+    blinkMs: 55.0
+    FontInfo
+      ui.value "family" (str "SF Pro") "font"
+    FontInfo
+      ui.value "family" (str "SF Pro Text") "font"
+    FontInfo
+      ui.value "family" (str "Inter") "font"
+    FontInfo
+      ui.value "family" (str "Inter Variable") "font"
 
 pub def register -> ()
   ui_items.init

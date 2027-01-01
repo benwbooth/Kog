@@ -2,478 +2,411 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, obj_put, arg, div, call_method, lookup, mul
+from ui_values import num, truthy, gt, str, mod, add, undefined, lnot
+from ui_values import get, sub, seq, Object, childScope, get_idx, neg, invoke
+from ui_values import arr
 
 
-pub def dbLabel context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "value" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "rounded" (dataValue.div (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.mul (dataValue.lookup context scopeObject locals "value") (dataValue.num 10.0))]) (dataValue.num 10.0))
-  mut _q_t0 = dataValue.undefined
-  if dataValue.truthy (dataValue.gt (dataValue.lookup context scopeObject locals "rounded") (dataValue.num 0.0))
-    _q_t0 = (dataValue.str "+")
-  else
-    _q_t0 = (dataValue.str "")
-  mut _q_t1 = dataValue.undefined
-  if dataValue.truthy (dataValue.gt (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.mod (dataValue.lookup context scopeObject locals "rounded") (dataValue.num 1.0))]) (dataValue.num 0.01))
-    _q_t1 = (dataValue.num 1.0)
-  else
-    _q_t1 = (dataValue.num 0.0)
-  return (dataValue.add (dataValue.add _q_t0 (dataValue.call_method (dataValue.lookup context scopeObject locals "rounded") "toFixed" [_q_t1])) (dataValue.str " dB"))
-  dataValue.undefined
+pub def dbLabel context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "value" (arg arguments 0)
+  obj_put locals "rounded" (div (call_method (lookup context scopeObject locals "Math") "round" [(mul (lookup context scopeObject locals "value") (num 10.0))]) (num 10.0))
+  value0 = if truthy (gt (lookup context scopeObject locals "rounded") (num 0.0)) then (str "+") else (str "")
+  value1 = if truthy (gt (call_method (lookup context scopeObject locals "Math") "abs" [(mod (lookup context scopeObject locals "rounded") (num 1.0))]) (num 0.01)) then (num 1.0) else (num 0.0)
+  return (add (add value0 (call_method (lookup context scopeObject locals "rounded") "toFixed" [value1])) (str " dB"))
+  undefined
 
-pub def bandCenterForGain context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "gain" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "firstBand" (dataValue.call_method (dataValue.lookup context scopeObject locals "bandsRepeater") "itemAt" [(dataValue.num 0.0)])
-  mut _q_t3 = (dataValue.lnot (dataValue.lookup context scopeObject locals "firstBand"))
-  if not (dataValue.truthy _q_t3)
-    _q_t3 = (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "firstBand") "sliderControl"))
-  if dataValue.truthy _q_t3
-    return (dataValue.add (dataValue.num 52.0) (dataValue.mul (dataValue.div (dataValue.sub (dataValue.num 20.0) (dataValue.lookup context scopeObject locals "gain")) (dataValue.num 40.0)) (dataValue.sub (dataValue.lookup context scopeObject locals "height") (dataValue.num 76.0))))
-  dataValue.obj_put locals "slider" (dataValue.get (dataValue.lookup context scopeObject locals "firstBand") "sliderControl")
-  mut _q_t4 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "slider") "handle")
-    _q_t4 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "slider") "handle") "height")
-  else
-    _q_t4 = (dataValue.num 0.0)
-  dataValue.obj_put locals "handleHeight" _q_t4
-  dataValue.obj_put locals "travel" (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "slider") "availableHeight") (dataValue.lookup context scopeObject locals "handleHeight"))
-  return (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "bandsArea") "y") (dataValue.get (dataValue.lookup context scopeObject locals "slider") "y")) (dataValue.get (dataValue.lookup context scopeObject locals "slider") "topPadding")) (dataValue.div (dataValue.lookup context scopeObject locals "handleHeight") (dataValue.num 2.0))) (dataValue.mul (dataValue.div (dataValue.sub (dataValue.num 20.0) (dataValue.lookup context scopeObject locals "gain")) (dataValue.num 40.0)) (dataValue.lookup context scopeObject locals "travel")))
-  dataValue.undefined
+pub def bandCenterForGain context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "gain" (arg arguments 0)
+  obj_put locals "firstBand" (call_method (lookup context scopeObject locals "bandsRepeater") "itemAt" [(num 0.0)])
+  mut value3 = (lnot (lookup context scopeObject locals "firstBand"))
+  if not (truthy value3)
+    value3 = (lnot (get (lookup context scopeObject locals "firstBand") "sliderControl"))
+  if truthy value3
+    return (add (num 52.0) (mul (div (sub (num 20.0) (lookup context scopeObject locals "gain")) (num 40.0)) (sub (lookup context scopeObject locals "height") (num 76.0))))
+  obj_put locals "slider" (get (lookup context scopeObject locals "firstBand") "sliderControl")
+  value4 = if truthy (get (lookup context scopeObject locals "slider") "handle") then (get (get (lookup context scopeObject locals "slider") "handle") "height") else (num 0.0)
+  obj_put locals "handleHeight" value4
+  obj_put locals "travel" (sub (get (lookup context scopeObject locals "slider") "availableHeight") (lookup context scopeObject locals "handleHeight"))
+  return (add (add (add (add (get (lookup context scopeObject locals "bandsArea") "y") (get (lookup context scopeObject locals "slider") "y")) (get (lookup context scopeObject locals "slider") "topPadding")) (div (lookup context scopeObject locals "handleHeight") (num 2.0))) (mul (div (sub (num 20.0) (lookup context scopeObject locals "gain")) (num 40.0)) (lookup context scopeObject locals "travel")))
+  undefined
 
 pub def buildRectangle_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Rectangle"
-    ui.required "index" "int" (dataValue.num 0.0)
-    ui.num "x" 42.0
-    ui.live "y" fn (s:ui.Scope) -> ui.Value
-      (dataValue.sub (dataValue.call_method (ui.lookup s "graph") "bandCenterForGain" [(dataValue.sub (dataValue.num 20.0) (dataValue.mul (ui.lookup s "index") (dataValue.num 5.0)))]) (dataValue.div (ui.lookup s "height") (dataValue.num 2.0)))
-    ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.get (ui.lookup s "graph") "width") (dataValue.num 51.0))
-    ui.explicit "height"
-    ui.live "height" fn (s:ui.Scope) -> ui.Value
-      mut _q_t5 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (ui.lookup s "index") (dataValue.num 4.0))
-        _q_t5 = (dataValue.num 2.0)
-      else
-        _q_t5 = (dataValue.num 1.0)
-      _q_t5
-    ui.live "color" fn (s:ui.Scope) -> ui.Value
-      mut _q_t6 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (ui.lookup s "index") (dataValue.num 4.0))
-        _q_t6 = (dataValue.get (dataValue.get (ui.lookup s "root") "palette") "mid")
-      else
-        _q_t6 = (dataValue.get (dataValue.get (ui.lookup s "root") "palette") "alternateBase")
-      _q_t6
-    ui.Widget "Label"
-      ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "left") "anchors"
-      ui.value "rightMargin" (dataValue.num 6.0) "anchors"
-      ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-      ui.live "text" fn (s:ui.Scope) -> ui.Value
-        (dataValue.call_method (ui.lookup s "root") "dbLabel" [(dataValue.sub (dataValue.num 20.0) (dataValue.mul (dataValue.get (ui.lookup s "parent") "index") (dataValue.num 5.0)))])
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
-      ui.value "pixelSize" (dataValue.num 9.0) "font"
+  Rectangle
+    @required index: int = (num 0.0)
+    x: 42.0
+    y:
+      (sub (call_method (ui.lookup s "graph") "bandCenterForGain" [(sub (num 20.0) (mul (ui.lookup s "index") (num 5.0)))]) (div (ui.lookup s "height") (num 2.0)))
+    width: sub (get (ui.lookup s "graph") "width") (num 51.0)
+    height:
+      value5 = if truthy (seq (ui.lookup s "index") (num 4.0)) then (num 2.0) else (num 1.0)
+      value5
+    color:
+      value6 = if truthy (seq (ui.lookup s "index") (num 4.0)) then (get (get (ui.lookup s "root") "palette") "mid") else (get (get (ui.lookup s "root") "palette") "alternateBase")
+      value6
+    Label
+      anchors.right: get (ui.lookup s "parent") "left"
+      ui.value "rightMargin" (num 6.0) "anchors"
+      anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+      text:
+        (call_method (ui.lookup s "root") "dbLabel" [(sub (num 20.0) (mul (get (ui.lookup s "parent") "index") (num 5.0)))])
+      color: get (get (ui.lookup s "root") "palette") "placeholderText"
+      ui.value "pixelSize" (num 9.0) "font"
 
-pub def Label_anchors_topMargin context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t8 = dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.mod (dataValue.get (dataValue.lookup context scopeObject locals "band") "index") (dataValue.num 2.0)) (dataValue.num 0.0))
-    _q_t8 = (dataValue.num 0.0)
-  else
-    _q_t8 = (dataValue.num 13.0)
-  _q_t8
+pub def Label_anchors_topMargin context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value8 = if truthy (seq (mod (get (lookup context scopeObject locals "band") "index") (num 2.0)) (num 0.0)) then (num 0.0) else (num 13.0)
+  value8
 
-pub def bandSlider_valueCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "revision" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "equalizer_revision")
-  return (dataValue.add (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "equalizer_band_gain" [(dataValue.get (dataValue.lookup context scopeObject locals "band") "index")]) (dataValue.mul (dataValue.lookup context scopeObject locals "revision") (dataValue.num 0.0)))
-  dataValue.undefined
+pub def bandSlider_valueCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "revision" (get (get (lookup context scopeObject locals "root") "app") "equalizer_revision")
+  return (add (call_method (get (lookup context scopeObject locals "root") "app") "equalizer_band_gain" [(get (lookup context scopeObject locals "band") "index")]) (mul (lookup context scopeObject locals "revision") (num 0.0)))
+  undefined
 
-pub def Rectangle_border_color context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t10 = (dataValue.get (dataValue.lookup context scopeObject locals "bandSlider") "hovered")
-  if not (dataValue.truthy _q_t10)
-    _q_t10 = (dataValue.get (dataValue.lookup context scopeObject locals "bandSlider") "pressed")
-  mut _q_t11 = dataValue.undefined
-  if dataValue.truthy _q_t10
-    _q_t11 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "palette") "highlight")
-  else
-    _q_t11 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "palette") "placeholderText")
-  _q_t11
+pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value10 = (get (lookup context scopeObject locals "bandSlider") "hovered")
+  if not (truthy value10)
+    value10 = (get (lookup context scopeObject locals "bandSlider") "pressed")
+  value11 = if truthy value10 then (get (get (lookup context scopeObject locals "root") "palette") "highlight") else (get (get (lookup context scopeObject locals "root") "palette") "placeholderText")
+  value11
 
 pub def buildItem_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "band"
-    ui.required "index" "int" (dataValue.num 0.0)
+  Item
+    @id band
+    @required index: int = (num 0.0)
     ui.alias "sliderControl" "bandSlider" ""
-    ui.explicit "width"
-    ui.live "width" fn (s:ui.Scope) -> ui.Value
-      (dataValue.div (dataValue.get (ui.lookup s "bandsArea") "width") (dataValue.num 31.0))
-    ui.explicit "height"
-    ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bandsArea") "height")
-    ui.Widget "Label"
-      ui.live "top" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "top") "anchors"
+    width:
+      (div (get (ui.lookup s "bandsArea") "width") (num 31.0))
+    height: get (ui.lookup s "bandsArea") "height"
+    Label
+      anchors.top: get (ui.lookup s "parent") "top"
       ui.bind "topMargin" Label_anchors_topMargin "anchors"
-      ui.live "horizontalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "horizontalCenter") "anchors"
-      ui.live "text" fn (s:ui.Scope) -> ui.Value
-        (dataValue.get_idx (dataValue.get (ui.lookup s "root") "bandLabels") (dataValue.get (ui.lookup s "band") "index"))
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "windowText")
-      ui.value "pixelSize" (dataValue.num 8.0) "font"
-    ui.Widget "Slider"
-      ui.id "bandSlider"
-      ui.live "top" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "top") "anchors"
-      ui.value "topMargin" (dataValue.num 28.0) "anchors"
-      ui.live "bottom" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "bottom") "anchors"
-      ui.live "horizontalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "horizontalCenter") "anchors"
-      ui.explicit "width"
-      ui.live "width" fn (s:ui.Scope) -> ui.Value
-        (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 14.0), (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.num 18.0), (dataValue.sub (dataValue.get (ui.lookup s "band") "width") (dataValue.num 2.0))])])
-      ui.num "padding" 0.0
-      ui.live "orientation" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "Vertical")
-      ui.live "from" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 20.0))
-      ui.num "to" 20.0
-      ui.num "stepSize" 0.1
+      anchors.horizontalCenter: get (ui.lookup s "parent") "horizontalCenter"
+      text:
+        (get_idx (get (ui.lookup s "root") "bandLabels") (get (ui.lookup s "band") "index"))
+      color: get (get (ui.lookup s "root") "palette") "windowText"
+      ui.value "pixelSize" (num 8.0) "font"
+    Slider
+      @id bandSlider
+      anchors.top: get (ui.lookup s "parent") "top"
+      ui.value "topMargin" (num 28.0) "anchors"
+      anchors.bottom: get (ui.lookup s "parent") "bottom"
+      anchors.horizontalCenter: get (ui.lookup s "parent") "horizontalCenter"
+      width:
+        (call_method (ui.lookup s "Math") "max" [(num 14.0), (call_method (ui.lookup s "Math") "min" [(num 18.0), (sub (get (ui.lookup s "band") "width") (num 2.0))])])
+      padding: 0.0
+      orientation: get (ui.lookup s "Qt") "Vertical"
+      from: neg (num 20.0)
+      to: 20.0
+      stepSize: 0.1
       ui.bind "value" fn (context:i64, scopeObject:i64) -> ui.Value
-        locals = dataValue.rootScope
+        locals = rootScope
         (bandSlider_valueCallback context scopeObject locals [])
       ui.reference "background" 3
       ui.reference "handle" 4
-      ui.Attached "ToolTip"
-        ui.live "visible" fn (s:ui.Scope) -> ui.Value
-          mut _q_t13 = (ui.lookup s "hovered")
-          if not (dataValue.truthy _q_t13)
-            _q_t13 = (ui.lookup s "pressed")
-          _q_t13
-      ui.Attached "ToolTip"
-        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "root") "dbLabel" [(ui.lookup s "value")])
-      ui.Attached "Accessible"
+      @attached ToolTip
+        visible:
+          mut value13 = (ui.lookup s "hovered")
+          if not (truthy value13)
+            value13 = (ui.lookup s "pressed")
+          value13
+      @attached ToolTip
+        text: call_method (ui.lookup s "root") "dbLabel" [(ui.lookup s "value")]
+      @attached Accessible
         ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-          locals = dataValue.rootScope
-          (dataValue.add (dataValue.get_idx (dataValue.get (dataValue.lookup context scopeObject locals "root") "bandLabels") (dataValue.get (dataValue.lookup context scopeObject locals "band") "index")) (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str " Hz equalizer band")]))
+          locals = rootScope
+          (add (get_idx (get (lookup context scopeObject locals "root") "bandLabels") (get (lookup context scopeObject locals "band") "index")) (invoke context scopeObject locals "qsTr" [(str " Hz equalizer band")]))
       ui.on "moved" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "update_equalizer_band" [(dataValue.get (dataValue.lookup context scopeObject locals "band") "index"), (dataValue.lookup context scopeObject locals "value")])
-        dataValue.undefined
-      ui.Widget "Rectangle"
-        ui.live "x" fn (s:ui.Scope) -> ui.Value
-          (dataValue.sub (dataValue.add (dataValue.get (ui.lookup s "bandSlider") "leftPadding") (dataValue.div (dataValue.get (ui.lookup s "bandSlider") "availableWidth") (dataValue.num 2.0))) (dataValue.div (ui.lookup s "width") (dataValue.num 2.0)))
-        ui.live "y" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bandSlider") "topPadding")
-        ui.num "implicitWidth" 4.0
-        ui.num "implicitHeight" 160.0
-        ui.explicit "width"
-        ui.num "width" 4.0
-        ui.explicit "height"
-        ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bandSlider") "availableHeight")
-        ui.num "radius" 2.0
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "mid")
-      ui.Widget "Rectangle"
-        ui.live "x" fn (s:ui.Scope) -> ui.Value
-          (dataValue.sub (dataValue.add (dataValue.get (ui.lookup s "bandSlider") "leftPadding") (dataValue.div (dataValue.get (ui.lookup s "bandSlider") "availableWidth") (dataValue.num 2.0))) (dataValue.div (ui.lookup s "width") (dataValue.num 2.0)))
-        ui.live "y" fn (s:ui.Scope) -> ui.Value
-          (dataValue.add (dataValue.get (ui.lookup s "bandSlider") "topPadding") (dataValue.mul (dataValue.sub (dataValue.num 1.0) (dataValue.get (ui.lookup s "bandSlider") "position")) (dataValue.sub (dataValue.get (ui.lookup s "bandSlider") "availableHeight") (ui.lookup s "height"))))
-        ui.num "implicitWidth" 12.0
-        ui.num "implicitHeight" 12.0
-        ui.explicit "width"
-        ui.num "width" 12.0
-        ui.explicit "height"
-        ui.num "height" 12.0
-        ui.num "radius" 6.0
-        ui.live "color" fn (s:ui.Scope) -> ui.Value
-          mut _q_t9 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "bandSlider") "pressed")
-            _q_t9 = (dataValue.get (dataValue.get (ui.lookup s "root") "palette") "highlight")
-          else
-            _q_t9 = (dataValue.get (dataValue.get (ui.lookup s "root") "palette") "button")
-          _q_t9
-        ui.value "width" (dataValue.num 1.0) "border"
+        locals = rootScope
+        call_method (get (lookup context scopeObject locals "root") "app") "update_equalizer_band" [(get (lookup context scopeObject locals "band") "index"), (lookup context scopeObject locals "value")]
+        undefined
+      Rectangle
+        x:
+          (sub (add (get (ui.lookup s "bandSlider") "leftPadding") (div (get (ui.lookup s "bandSlider") "availableWidth") (num 2.0))) (div (ui.lookup s "width") (num 2.0)))
+        y: get (ui.lookup s "bandSlider") "topPadding"
+        implicitWidth: 4.0
+        implicitHeight: 160.0
+        width: 4.0
+        height: get (ui.lookup s "bandSlider") "availableHeight"
+        radius: 2.0
+        color: get (get (ui.lookup s "root") "palette") "mid"
+      Rectangle
+        x:
+          (sub (add (get (ui.lookup s "bandSlider") "leftPadding") (div (get (ui.lookup s "bandSlider") "availableWidth") (num 2.0))) (div (ui.lookup s "width") (num 2.0)))
+        y:
+          (add (get (ui.lookup s "bandSlider") "topPadding") (mul (sub (num 1.0) (get (ui.lookup s "bandSlider") "position")) (sub (get (ui.lookup s "bandSlider") "availableHeight") (ui.lookup s "height"))))
+        implicitWidth: 12.0
+        implicitHeight: 12.0
+        width: 12.0
+        height: 12.0
+        radius: 6.0
+        color:
+          value9 = if truthy (get (ui.lookup s "bandSlider") "pressed") then (get (get (ui.lookup s "root") "palette") "highlight") else (get (get (ui.lookup s "root") "palette") "button")
+          value9
+        ui.value "width" (num 1.0) "border"
         ui.bind "color" Rectangle_border_color "border"
 
-pub def drawAt context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "position" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "index" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.num 30.0), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [(dataValue.mul (dataValue.div (dataValue.get (dataValue.lookup context scopeObject locals "position") "x") (dataValue.lookup context scopeObject locals "width")) (dataValue.num 31.0))])])])
-  dataValue.obj_put locals "sliderTop" (dataValue.num 28.0)
-  dataValue.obj_put locals "usableHeight" (dataValue.sub (dataValue.lookup context scopeObject locals "height") (dataValue.lookup context scopeObject locals "sliderTop"))
-  dataValue.obj_put locals "gain" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.neg (dataValue.num 20.0)), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.num 20.0), (dataValue.sub (dataValue.num 20.0) (dataValue.mul (dataValue.div (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "position") "y") (dataValue.lookup context scopeObject locals "sliderTop")) (dataValue.lookup context scopeObject locals "usableHeight")) (dataValue.num 40.0)))])])
-  _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "update_equalizer_band" [(dataValue.lookup context scopeObject locals "index"), (dataValue.lookup context scopeObject locals "gain")])
-  dataValue.undefined
+pub def drawAt context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "position" (arg arguments 0)
+  obj_put locals "index" (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "Math") "min" [(num 30.0), (call_method (lookup context scopeObject locals "Math") "floor" [(mul (div (get (lookup context scopeObject locals "position") "x") (lookup context scopeObject locals "width")) (num 31.0))])])])
+  obj_put locals "sliderTop" (num 28.0)
+  obj_put locals "usableHeight" (sub (lookup context scopeObject locals "height") (lookup context scopeObject locals "sliderTop"))
+  obj_put locals "gain" (call_method (lookup context scopeObject locals "Math") "max" [(neg (num 20.0)), (call_method (lookup context scopeObject locals "Math") "min" [(num 20.0), (sub (num 20.0) (mul (div (sub (get (lookup context scopeObject locals "position") "y") (lookup context scopeObject locals "sliderTop")) (lookup context scopeObject locals "usableHeight")) (num 40.0)))])])
+  call_method (get (lookup context scopeObject locals "root") "app") "update_equalizer_band" [(lookup context scopeObject locals "index"), (lookup context scopeObject locals "gain")]
+  undefined
 
-pub def Rectangle_border_color2 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t25 = (dataValue.get (dataValue.lookup context scopeObject locals "preampSlider") "hovered")
-  if not (dataValue.truthy _q_t25)
-    _q_t25 = (dataValue.get (dataValue.lookup context scopeObject locals "preampSlider") "pressed")
-  mut _q_t26 = dataValue.undefined
-  if dataValue.truthy _q_t25
-    _q_t26 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "palette") "highlight")
-  else
-    _q_t26 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "palette") "placeholderText")
-  _q_t26
+pub def Rectangle_border_color2 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value25 = (get (lookup context scopeObject locals "preampSlider") "hovered")
+  if not (truthy value25)
+    value25 = (get (lookup context scopeObject locals "preampSlider") "pressed")
+  value26 = if truthy value25 then (get (get (lookup context scopeObject locals "root") "palette") "highlight") else (get (get (lookup context scopeObject locals "root") "palette") "placeholderText")
+  value26
 
 pub def build_Equalizer buildRequest:ui_core.BuildReq -> i64
   ui.mount "Equalizer" buildRequest view3
 
 def view3 -> ui.Entry
-  ui.Widget "Window"
-    ui.id "root"
-    ui.required "app" "var" (dataValue.undefined)
-    ui.readonly "bandLabels" "var" (dataValue.undefined)
-    ui.readonly "presetNames" "var" (dataValue.undefined)
+  Window
+    @id root
+    @required app: var = (undefined)
+    @readonly bandLabels: var = (undefined)
+    @readonly presetNames: var = (undefined)
     ui.method "dbLabel" dbLabel
-    ui.live "bandLabels" fn (s:ui.Scope) -> ui.Value
-      (dataValue.arr [(dataValue.str "20"), (dataValue.str "25"), (dataValue.str "31.5"), (dataValue.str "40"), (dataValue.str "50"), (dataValue.str "63"), (dataValue.str "80"), (dataValue.str "100"), (dataValue.str "125"), (dataValue.str "160"), (dataValue.str "200"), (dataValue.str "250"), (dataValue.str "315"), (dataValue.str "400"), (dataValue.str "500"), (dataValue.str "630"), (dataValue.str "800"), (dataValue.str "1k"), (dataValue.str "1.2k"), (dataValue.str "1.6k"), (dataValue.str "2k"), (dataValue.str "2.5k"), (dataValue.str "3.1k"), (dataValue.str "4k"), (dataValue.str "5k"), (dataValue.str "6.3k"), (dataValue.str "8k"), (dataValue.str "10k"), (dataValue.str "12k"), (dataValue.str "16k"), (dataValue.str "20k")])
-    ui.live "presetNames" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (dataValue.get (ui.lookup s "app") "equalizer_preset_names") "split" [(dataValue.str "\n")])
+    bandLabels:
+      (arr [(str "20"), (str "25"), (str "31.5"), (str "40"), (str "50"), (str "63"), (str "80"), (str "100"), (str "125"), (str "160"), (str "200"), (str "250"), (str "315"), (str "400"), (str "500"), (str "630"), (str "800"), (str "1k"), (str "1.2k"), (str "1.6k"), (str "2k"), (str "2.5k"), (str "3.1k"), (str "4k"), (str "5k"), (str "6.3k"), (str "8k"), (str "10k"), (str "12k"), (str "16k"), (str "20k")])
+    presetNames:
+      (call_method (get (ui.lookup s "app") "equalizer_preset_names") "split" [(str "\n")])
     ui.reference "palette" 1
-    ui.explicit "width"
-    ui.num "width" 820.0
-    ui.explicit "height"
-    ui.num "height" 460.0
-    ui.num "minimumWidth" 820.0
-    ui.num "maximumWidth" 820.0
-    ui.num "minimumHeight" 460.0
-    ui.num "maximumHeight" 460.0
+    width: 820.0
+    height: 460.0
+    minimumWidth: 820.0
+    maximumWidth: 820.0
+    minimumHeight: 460.0
+    maximumHeight: 460.0
     ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Equalizer")])
-    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "palette") "window")
-    ui.live "flags" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "Dialog")
+      locals = rootScope
+      (invoke context scopeObject locals "qsTr" [(str "Equalizer")])
+    color: get (ui.lookup s "palette") "window"
+    flags: get (ui.lookup s "Qt") "Dialog"
     ui.leaf "KogPalette"
     ui.Content "contentItem"
-      ui.Widget "ColumnLayout"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.value "margins" (dataValue.num 12.0) "anchors"
-        ui.num "spacing" 8.0
-        ui.Widget "RowLayout"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.num "spacing" 8.0
-          ui.Widget "CheckBox"
-            ui.id "enabledCheck"
+      ColumnLayout
+        anchors.fill: ui.lookup s "parent"
+        ui.value "margins" (num 12.0) "anchors"
+        spacing: 8.0
+        RowLayout
+          @attached Layout
+            fillWidth: true
+          spacing: 8.0
+          CheckBox
+            @id enabledCheck
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Enabled")])
-            ui.live "checked" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "equalizer_enabled")
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Enabled")])
+            checked: get (get (ui.lookup s "root") "app") "equalizer_enabled"
             ui.reference "contentItem" 5
-            ui.action "toggled" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "update_equalizer_enabled" [(ui.lookup s "checked")]))
-            ui.Widget "Label"
-              ui.live "leftPadding" fn (s:ui.Scope) -> ui.Value
-                (dataValue.add (dataValue.get (dataValue.get (ui.lookup s "enabledCheck") "indicator") "width") (dataValue.get (ui.lookup s "enabledCheck") "spacing"))
-              ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "enabledCheck") "text")
-              ui.live "color" fn (s:ui.Scope) -> ui.Value
-                mut _q_t17 = dataValue.undefined
-                if dataValue.truthy (dataValue.get (ui.lookup s "enabledCheck") "enabled")
-                  _q_t17 = (dataValue.get (dataValue.get (ui.lookup s "root") "palette") "windowText")
-                else
-                  _q_t17 = (dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
-                _q_t17
-              ui.live "font" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "enabledCheck") "font")
-              ui.live "verticalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignVCenter")
-          ui.Widget "CheckBox"
-            ui.id "genreTrackingCheck"
+            ui.action "toggled" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "update_equalizer_enabled" [(ui.lookup s "checked")]))
+            Label
+              leftPadding:
+                (add (get (get (ui.lookup s "enabledCheck") "indicator") "width") (get (ui.lookup s "enabledCheck") "spacing"))
+              text: get (ui.lookup s "enabledCheck") "text"
+              color:
+                value17 = if truthy (get (ui.lookup s "enabledCheck") "enabled") then (get (get (ui.lookup s "root") "palette") "windowText") else (get (get (ui.lookup s "root") "palette") "placeholderText")
+                value17
+              font: get (ui.lookup s "enabledCheck") "font"
+              verticalAlignment: get (ui.lookup s "Text") "AlignVCenter"
+          CheckBox
+            @id genreTrackingCheck
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Tracking genre tags")])
-            ui.live "checked" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "equalizer_track_genre")
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Tracking genre tags")])
+            checked: get (get (ui.lookup s "root") "app") "equalizer_track_genre"
             ui.reference "contentItem" 7
-            ui.action "toggled" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "update_equalizer_tracking" [(ui.lookup s "checked")]))
-            ui.Widget "Label"
-              ui.live "leftPadding" fn (s:ui.Scope) -> ui.Value
-                (dataValue.add (dataValue.get (dataValue.get (ui.lookup s "genreTrackingCheck") "indicator") "width") (dataValue.get (ui.lookup s "genreTrackingCheck") "spacing"))
-              ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "genreTrackingCheck") "text")
-              ui.live "color" fn (s:ui.Scope) -> ui.Value
-                mut _q_t18 = dataValue.undefined
-                if dataValue.truthy (dataValue.get (ui.lookup s "genreTrackingCheck") "enabled")
-                  _q_t18 = (dataValue.get (dataValue.get (ui.lookup s "root") "palette") "windowText")
-                else
-                  _q_t18 = (dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
-                _q_t18
-              ui.live "font" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "genreTrackingCheck") "font")
-              ui.live "verticalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignVCenter")
-          ui.Widget "Item"
-            ui.Attached "Layout"
-              ui.flag "fillWidth" true
-          ui.Widget "Button"
+            ui.action "toggled" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "update_equalizer_tracking" [(ui.lookup s "checked")]))
+            Label
+              leftPadding:
+                (add (get (get (ui.lookup s "genreTrackingCheck") "indicator") "width") (get (ui.lookup s "genreTrackingCheck") "spacing"))
+              text: get (ui.lookup s "genreTrackingCheck") "text"
+              color:
+                value18 = if truthy (get (ui.lookup s "genreTrackingCheck") "enabled") then (get (get (ui.lookup s "root") "palette") "windowText") else (get (get (ui.lookup s "root") "palette") "placeholderText")
+                value18
+              font: get (ui.lookup s "genreTrackingCheck") "font"
+              verticalAlignment: get (ui.lookup s "Text") "AlignVCenter"
+          Item
+            @attached Layout
+              fillWidth: true
+          Button
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Flatten EQ")])
-            ui.value "name" (dataValue.str "edit-clear") "icon"
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "flatten_equalizer" []))
-          ui.Widget "Button"
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Flatten EQ")])
+            ui.value "name" (str "edit-clear") "icon"
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "flatten_equalizer" []))
+          Button
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Level Preamp")])
-            ui.value "name" (dataValue.str "audio-volume-high") "icon"
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "level_equalizer_preamp" []))
-          ui.Widget "Label"
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Level Preamp")])
+            ui.value "name" (str "audio-volume-high") "icon"
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "level_equalizer_preamp" []))
+          Label
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Preset:")])
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "windowText")
-          ui.Widget "MacComboBox"
-            ui.id "presetSelector"
-            ui.Attached "Layout"
-              ui.num "preferredWidth" 140.0
-            ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "presetNames")
-            ui.live "currentIndex" fn (s:ui.Scope) -> ui.Value
-              (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (dataValue.get (ui.lookup s "root") "presetNames") "indexOf" [(dataValue.get (dataValue.get (ui.lookup s "root") "app") "equalizer_preset")])])
-            ui.Attached "Accessible"
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Preset:")])
+            color: get (get (ui.lookup s "root") "palette") "windowText"
+          MacComboBox
+            @id presetSelector
+            @attached Layout
+              preferredWidth: 140.0
+            model: get (ui.lookup s "root") "presetNames"
+            currentIndex:
+              (call_method (ui.lookup s "Math") "max" [(num 0.0), (call_method (get (ui.lookup s "root") "presetNames") "indexOf" [(get (get (ui.lookup s "root") "app") "equalizer_preset")])])
+            @attached Accessible
               ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-                locals = dataValue.rootScope
-                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Equalizer preset")])
+                locals = rootScope
+                (invoke context scopeObject locals "qsTr" [(str "Equalizer preset")])
             ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-              locals = dataValue.rootScope
-              dataValue.obj_put locals "index" (dataValue.arg arguments 0)
-              (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "select_equalizer_preset" [(dataValue.get_idx (dataValue.get (dataValue.lookup context scopeObject locals "root") "presetNames") (dataValue.lookup context scopeObject locals "index"))])
-        ui.Widget "Rectangle"
-          ui.id "graph"
+              locals = rootScope
+              obj_put locals "index" (arg arguments 0)
+              (call_method (get (lookup context scopeObject locals "root") "app") "select_equalizer_preset" [(get_idx (get (lookup context scopeObject locals "root") "presetNames") (lookup context scopeObject locals "index"))])
+        Rectangle
+          @id graph
           ui.method "bandCenterForGain" bandCenterForGain
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.Attached "Layout"
-            ui.flag "fillHeight" true
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "base")
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "mid") "border"
-          ui.num "radius" 3.0
-          ui.Widget "Repeater"
-            ui.num "model" 9.0
+          @attached Layout
+            fillWidth: true
+          @attached Layout
+            fillHeight: true
+          color: get (get (ui.lookup s "root") "palette") "base"
+          border.color: get (get (ui.lookup s "root") "palette") "mid"
+          radius: 3.0
+          Repeater
+            model: 9.0
             ui.delegate "delegate" "Rectangle" buildRectangle_delegate
-          ui.Widget "Item"
-            ui.id "preampArea"
-            ui.num "x" 42.0
-            ui.num "y" 19.0
-            ui.explicit "width"
-            ui.num "width" 42.0
-            ui.explicit "height"
-            ui.live "height" fn (s:ui.Scope) -> ui.Value
-              (dataValue.sub (dataValue.get (ui.lookup s "graph") "height") (dataValue.num 38.0))
-            ui.Widget "Label"
-              ui.live "top" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "top") "anchors"
-              ui.live "horizontalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "horizontalCenter") "anchors"
+          Item
+            @id preampArea
+            x: 42.0
+            y: 19.0
+            width: 42.0
+            height:
+              (sub (get (ui.lookup s "graph") "height") (num 38.0))
+            Label
+              anchors.top: get (ui.lookup s "parent") "top"
+              anchors.horizontalCenter: get (ui.lookup s "parent") "horizontalCenter"
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                locals = dataValue.rootScope
-                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Preamp")])
-              ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "windowText")
-              ui.value "pixelSize" (dataValue.num 9.0) "font"
-            ui.Widget "Slider"
-              ui.id "preampSlider"
-              ui.live "top" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "top") "anchors"
-              ui.value "topMargin" (dataValue.num 18.0) "anchors"
-              ui.live "bottom" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "bottom") "anchors"
-              ui.live "horizontalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "horizontalCenter") "anchors"
-              ui.explicit "width"
-              ui.num "width" 18.0
-              ui.num "padding" 0.0
-              ui.live "orientation" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "Vertical")
-              ui.live "from" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 20.0))
-              ui.num "to" 20.0
-              ui.num "stepSize" 0.1
-              ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "equalizer_preamp_db")
+                locals = rootScope
+                (invoke context scopeObject locals "qsTr" [(str "Preamp")])
+              color: get (get (ui.lookup s "root") "palette") "windowText"
+              ui.value "pixelSize" (num 9.0) "font"
+            Slider
+              @id preampSlider
+              anchors.top: get (ui.lookup s "parent") "top"
+              ui.value "topMargin" (num 18.0) "anchors"
+              anchors.bottom: get (ui.lookup s "parent") "bottom"
+              anchors.horizontalCenter: get (ui.lookup s "parent") "horizontalCenter"
+              width: 18.0
+              padding: 0.0
+              orientation: get (ui.lookup s "Qt") "Vertical"
+              from: neg (num 20.0)
+              to: 20.0
+              stepSize: 0.1
+              value: get (get (ui.lookup s "root") "app") "equalizer_preamp_db"
               ui.reference "background" 18
               ui.reference "handle" 19
-              ui.Attached "ToolTip"
-                ui.live "visible" fn (s:ui.Scope) -> ui.Value
-                  mut _q_t28 = (ui.lookup s "hovered")
-                  if not (dataValue.truthy _q_t28)
-                    _q_t28 = (ui.lookup s "pressed")
-                  _q_t28
-              ui.Attached "ToolTip"
-                ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "root") "dbLabel" [(ui.lookup s "value")])
-              ui.Attached "Accessible"
+              @attached ToolTip
+                visible:
+                  mut value28 = (ui.lookup s "hovered")
+                  if not (truthy value28)
+                    value28 = (ui.lookup s "pressed")
+                  value28
+              @attached ToolTip
+                text: call_method (ui.lookup s "root") "dbLabel" [(ui.lookup s "value")]
+              @attached Accessible
                 ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-                  locals = dataValue.rootScope
-                  (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Equalizer preamp")])
-              ui.action "moved" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "update_equalizer_preamp" [(ui.lookup s "value")]))
-              ui.Widget "Rectangle"
-                ui.live "x" fn (s:ui.Scope) -> ui.Value
-                  (dataValue.sub (dataValue.add (dataValue.get (ui.lookup s "preampSlider") "leftPadding") (dataValue.div (dataValue.get (ui.lookup s "preampSlider") "availableWidth") (dataValue.num 2.0))) (dataValue.div (ui.lookup s "width") (dataValue.num 2.0)))
-                ui.live "y" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "preampSlider") "topPadding")
-                ui.num "implicitWidth" 4.0
-                ui.num "implicitHeight" 160.0
-                ui.explicit "width"
-                ui.num "width" 4.0
-                ui.explicit "height"
-                ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "preampSlider") "availableHeight")
-                ui.num "radius" 2.0
-                ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "mid")
-              ui.Widget "Rectangle"
-                ui.live "x" fn (s:ui.Scope) -> ui.Value
-                  (dataValue.sub (dataValue.add (dataValue.get (ui.lookup s "preampSlider") "leftPadding") (dataValue.div (dataValue.get (ui.lookup s "preampSlider") "availableWidth") (dataValue.num 2.0))) (dataValue.div (ui.lookup s "width") (dataValue.num 2.0)))
-                ui.live "y" fn (s:ui.Scope) -> ui.Value
-                  (dataValue.add (dataValue.get (ui.lookup s "preampSlider") "topPadding") (dataValue.mul (dataValue.sub (dataValue.num 1.0) (dataValue.get (ui.lookup s "preampSlider") "position")) (dataValue.sub (dataValue.get (ui.lookup s "preampSlider") "availableHeight") (ui.lookup s "height"))))
-                ui.num "implicitWidth" 14.0
-                ui.num "implicitHeight" 14.0
-                ui.explicit "width"
-                ui.num "width" 14.0
-                ui.explicit "height"
-                ui.num "height" 14.0
-                ui.num "radius" 7.0
-                ui.live "color" fn (s:ui.Scope) -> ui.Value
-                  mut _q_t24 = dataValue.undefined
-                  if dataValue.truthy (dataValue.get (ui.lookup s "preampSlider") "pressed")
-                    _q_t24 = (dataValue.get (dataValue.get (ui.lookup s "root") "palette") "highlight")
-                  else
-                    _q_t24 = (dataValue.get (dataValue.get (ui.lookup s "root") "palette") "button")
-                  _q_t24
-                ui.value "width" (dataValue.num 1.0) "border"
+                  locals = rootScope
+                  (invoke context scopeObject locals "qsTr" [(str "Equalizer preamp")])
+              ui.action "moved" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "update_equalizer_preamp" [(ui.lookup s "value")]))
+              Rectangle
+                x:
+                  (sub (add (get (ui.lookup s "preampSlider") "leftPadding") (div (get (ui.lookup s "preampSlider") "availableWidth") (num 2.0))) (div (ui.lookup s "width") (num 2.0)))
+                y: get (ui.lookup s "preampSlider") "topPadding"
+                implicitWidth: 4.0
+                implicitHeight: 160.0
+                width: 4.0
+                height: get (ui.lookup s "preampSlider") "availableHeight"
+                radius: 2.0
+                color: get (get (ui.lookup s "root") "palette") "mid"
+              Rectangle
+                x:
+                  (sub (add (get (ui.lookup s "preampSlider") "leftPadding") (div (get (ui.lookup s "preampSlider") "availableWidth") (num 2.0))) (div (ui.lookup s "width") (num 2.0)))
+                y:
+                  (add (get (ui.lookup s "preampSlider") "topPadding") (mul (sub (num 1.0) (get (ui.lookup s "preampSlider") "position")) (sub (get (ui.lookup s "preampSlider") "availableHeight") (ui.lookup s "height"))))
+                implicitWidth: 14.0
+                implicitHeight: 14.0
+                width: 14.0
+                height: 14.0
+                radius: 7.0
+                color:
+                  value24 = if truthy (get (ui.lookup s "preampSlider") "pressed") then (get (get (ui.lookup s "root") "palette") "highlight") else (get (get (ui.lookup s "root") "palette") "button")
+                  value24
+                ui.value "width" (num 1.0) "border"
                 ui.bind "color" Rectangle_border_color2 "border"
-          ui.Widget "Rectangle"
-            ui.live "x" fn (s:ui.Scope) -> ui.Value
-              (dataValue.add (dataValue.get (ui.lookup s "preampArea") "x") (dataValue.get (ui.lookup s "preampArea") "width"))
-            ui.num "y" 20.0
-            ui.explicit "width"
-            ui.num "width" 1.0
-            ui.explicit "height"
-            ui.live "height" fn (s:ui.Scope) -> ui.Value
-              (dataValue.sub (dataValue.get (ui.lookup s "graph") "height") (dataValue.num 40.0))
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "mid")
-          ui.Widget "Item"
-            ui.id "bandsArea"
-            ui.num "x" 91.0
-            ui.num "y" 18.0
-            ui.explicit "width"
-            ui.live "width" fn (s:ui.Scope) -> ui.Value
-              (dataValue.sub (dataValue.sub (dataValue.get (ui.lookup s "graph") "width") (ui.lookup s "x")) (dataValue.num 8.0))
-            ui.explicit "height"
-            ui.live "height" fn (s:ui.Scope) -> ui.Value
-              (dataValue.sub (dataValue.get (ui.lookup s "graph") "height") (dataValue.num 36.0))
-            ui.Widget "Row"
-              ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-              ui.num "spacing" 0.0
-              ui.Widget "Repeater"
-                ui.id "bandsRepeater"
-                ui.num "model" 31.0
+          Rectangle
+            x:
+              (add (get (ui.lookup s "preampArea") "x") (get (ui.lookup s "preampArea") "width"))
+            y: 20.0
+            width: 1.0
+            height:
+              (sub (get (ui.lookup s "graph") "height") (num 40.0))
+            color: get (get (ui.lookup s "root") "palette") "mid"
+          Item
+            @id bandsArea
+            x: 91.0
+            y: 18.0
+            width:
+              (sub (sub (get (ui.lookup s "graph") "width") (ui.lookup s "x")) (num 8.0))
+            height:
+              (sub (get (ui.lookup s "graph") "height") (num 36.0))
+            Row
+              anchors.fill: ui.lookup s "parent"
+              spacing: 0.0
+              Repeater
+                @id bandsRepeater
+                model: 31.0
                 ui.delegate "delegate" "Item" buildItem_delegate
-            ui.Widget "MouseArea"
+            MouseArea
               ui.method "drawAt" drawAt
-              ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-              ui.live "acceptedButtons" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "RightButton")
-              ui.flag "hoverEnabled" false
+              anchors.fill: ui.lookup s "parent"
+              acceptedButtons: get (ui.lookup s "Qt") "RightButton"
+              hoverEnabled: false
               ui.on "pressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-                locals = dataValue.rootScope
-                dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
-                (dataValue.invoke context scopeObject locals "drawAt" [(dataValue.lookup context scopeObject locals "mouse")])
+                locals = rootScope
+                obj_put locals "mouse" (arg arguments 0)
+                (invoke context scopeObject locals "drawAt" [(lookup context scopeObject locals "mouse")])
               ui.on "positionChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-                locals = dataValue.rootScope
-                dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
-                if dataValue.truthy (dataValue.lookup context scopeObject locals "pressed")
-                  _ = (dataValue.invoke context scopeObject locals "drawAt" [(dataValue.lookup context scopeObject locals "mouse")])
-                dataValue.undefined
-        ui.Widget "Label"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
+                locals = rootScope
+                obj_put locals "mouse" (arg arguments 0)
+                if truthy (lookup context scopeObject locals "pressed")
+                  invoke context scopeObject locals "drawAt" [(lookup context scopeObject locals "mouse")]
+                undefined
+        Label
+          @attached Layout
+            fillWidth: true
+          horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Right-drag across the bands to draw an equalizer shape")])
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
-          ui.value "pixelSize" (dataValue.num 10.0) "font"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Right-drag across the bands to draw an equalizer shape")])
+          color: get (get (ui.lookup s "root") "palette") "placeholderText"
+          ui.value "pixelSize" (num 10.0) "font"
 
 pub def register -> ()
   ui_items.init

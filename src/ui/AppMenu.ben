@@ -1,377 +1,359 @@
+from ui_values import shareMenuTheme
+from ui_values import orDefault
 ## Generated from ui/AppMenu.benui
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, obj_put, arg, truthy, sne, get, lookup
+from ui_values import undefined, set, call_method, fun, Call, obj_clear, arr, childScope
+from ui_values import bool, nullValue, gt, num, assign, get_idx, lnot, lt
+from ui_values import sub, to_num, add, str, invoke, new_obj, object, seq
+from ui_values import Object, typeof, throwing, catch_value, obj_get
 
 
-pub def _share context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "sub" (dataValue.arg arguments 0)
-  if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "sub") "dark") dataValue.undefined)
-    _ = (dataValue.set (dataValue.lookup context scopeObject locals "sub") "dark" (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "binding" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.get (dataValue.lookup context scopeObject locals "root") "dark")))]))
-  if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "sub") "accent") dataValue.undefined)
-    _ = (dataValue.set (dataValue.lookup context scopeObject locals "sub") "accent" (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "binding" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.get (dataValue.lookup context scopeObject locals "root") "accent")))]))
-  if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "sub") "iconUrl") dataValue.undefined)
-    _ = (dataValue.set (dataValue.lookup context scopeObject locals "sub") "iconUrl" (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "binding" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.get (dataValue.lookup context scopeObject locals "root") "iconUrl")))]))
-  if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "sub") "monoIcon") dataValue.undefined)
-    _ = (dataValue.set (dataValue.lookup context scopeObject locals "sub") "monoIcon" (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "binding" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.get (dataValue.lookup context scopeObject locals "root") "monoIcon")))]))
-  dataValue.undefined
+pub def _share context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  shareMenuTheme context scopeObject (arg arguments 0)
 
-pub def _q_fn_10 context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "list" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "depth" (dataValue.arg arguments 1)
-  onResult1 = fn (inputs1:dataValue.Call) -> dataValue.Value
-    callbackScope1 = dataValue.childScope locals
-    dataValue.obj_put callbackScope1 "it" (dataValue.arg inputs1.args 0)
-    return (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "it") "inWindow") (dataValue.bool false))
-    dataValue.undefined
-  _ = (dataValue.assign context scopeObject locals "list" (dataValue.call_method (dataValue.lookup context scopeObject locals "list") "filter" [(dataValue.fun "" onResult1)]))
-  onResult2 = fn (inputs2:dataValue.Call) -> dataValue.Value
-    callbackScope2 = dataValue.childScope locals
-    dataValue.obj_put callbackScope2 "it" (dataValue.arg inputs2.args 0)
-    dataValue.obj_put callbackScope2 "i" (dataValue.arg inputs2.args 1)
-    mut _q_t3 = (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject callbackScope2 "it") "separator"))
-    if not (dataValue.truthy _q_t3)
-      mut _q_t5 = (dataValue.gt (dataValue.lookup context scopeObject callbackScope2 "i") (dataValue.num 0.0))
-      if dataValue.truthy _q_t5
-        _q_t5 = (dataValue.lt (dataValue.lookup context scopeObject callbackScope2 "i") (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject callbackScope2 "list") "length") (dataValue.num 1.0)))
-      mut _q_t4 = _q_t5
-      if dataValue.truthy _q_t4
-        _q_t4 = (dataValue.lnot (dataValue.get (dataValue.get_idx (dataValue.lookup context scopeObject callbackScope2 "list") (dataValue.sub (dataValue.lookup context scopeObject callbackScope2 "i") (dataValue.num 1.0))) "separator"))
-      _q_t3 = _q_t4
-    return _q_t3
-    dataValue.undefined
-  _ = (dataValue.assign context scopeObject locals "list" (dataValue.call_method (dataValue.lookup context scopeObject locals "list") "filter" [(dataValue.fun "" onResult2)]))
-  dataValue.obj_put locals "i" (dataValue.num 0.0)
-  mut _q_t6 = true
-  while true
-    if not _q_t6
-      _q_t7 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "i"))
-      _q_t8 = dataValue.add _q_t7 (dataValue.num 1.0)
-      _ = dataValue.assign context scopeObject locals "i" _q_t8
-      _ = _q_t7
-    _q_t6 = false
-    if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "i") (dataValue.get (dataValue.lookup context scopeObject locals "list") "length")))
-      break
-    dataValue.obj_put locals "it" (dataValue.get_idx (dataValue.lookup context scopeObject locals "list") (dataValue.lookup context scopeObject locals "i"))
-    if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "it") "separator")
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "out") "push" [(dataValue.str "-")])
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "visit")
-        _ = (dataValue.invoke context scopeObject locals "visit" [(dataValue.str "sep"), (dataValue.lookup context scopeObject locals "it"), (dataValue.lookup context scopeObject locals "depth")])
-    else
-      if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "it") "items")
-        mut _q_t9 = (dataValue.get (dataValue.lookup context scopeObject locals "it") "id")
-        if not (dataValue.truthy _q_t9)
-          _q_t9 = (dataValue.get (dataValue.lookup context scopeObject locals "it") "text")
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "out") "push" [(dataValue.add (dataValue.str "<") _q_t9)])
-        if dataValue.truthy (dataValue.lookup context scopeObject locals "visit")
-          _ = (dataValue.invoke context scopeObject locals "visit" [(dataValue.str "sub"), (dataValue.lookup context scopeObject locals "it"), (dataValue.lookup context scopeObject locals "depth")])
-        _ = (dataValue.invoke context scopeObject locals "items" [(dataValue.get (dataValue.lookup context scopeObject locals "it") "items"), (dataValue.add (dataValue.lookup context scopeObject locals "depth") (dataValue.num 1.0))])
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "out") "push" [(dataValue.str ">")])
-        if dataValue.truthy (dataValue.lookup context scopeObject locals "visit")
-          _ = (dataValue.invoke context scopeObject locals "visit" [(dataValue.str "end"), (dataValue.lookup context scopeObject locals "it"), (dataValue.lookup context scopeObject locals "depth")])
-      else
-        mut _q_t10 = (dataValue.get (dataValue.lookup context scopeObject locals "it") "id")
-        if not (dataValue.truthy _q_t10)
-          _q_t10 = (dataValue.get (dataValue.lookup context scopeObject locals "it") "text")
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "out") "push" [_q_t10])
-        if dataValue.truthy (dataValue.lookup context scopeObject locals "visit")
-          _ = (dataValue.invoke context scopeObject locals "visit" [(dataValue.str "item"), (dataValue.lookup context scopeObject locals "it"), (dataValue.lookup context scopeObject locals "depth")])
-  dataValue.undefined
-
-pub def walk context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
+pub def walk context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
   defer
-    dataValue.obj_clear locals
-  dataValue.obj_put locals "visit" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "out" (dataValue.arr [])
-  mut _q_t1 = (dataValue.lookup context scopeObject locals "model")
-  if not (dataValue.truthy _q_t1)
-    _q_t1 = (dataValue.arr [])
-  onResult3 = fn (inputs3:dataValue.Call) -> dataValue.Value
-    callbackScope3 = dataValue.childScope locals
-    dataValue.obj_put callbackScope3 "m" (dataValue.arg inputs3.args 0)
-    return (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject callbackScope3 "m") "inWindow") (dataValue.bool false))
-    dataValue.undefined
-  dataValue.obj_put locals "menus" (dataValue.call_method _q_t1 "filter" [(dataValue.fun "" onResult3)])
-  dataValue.obj_put locals "tail" dataValue.nullValue
-  mut _q_t2 = (dataValue.lookup context scopeObject locals "appMenuAtEnd")
-  if dataValue.truthy _q_t2
-    _q_t2 = (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "menus") "length") (dataValue.num 1.0))
-  if dataValue.truthy _q_t2
-    _ = (dataValue.assign context scopeObject locals "tail" (dataValue.get_idx (dataValue.lookup context scopeObject locals "menus") (dataValue.num 0.0)))
-    _ = (dataValue.assign context scopeObject locals "menus" (dataValue.call_method (dataValue.lookup context scopeObject locals "menus") "slice" [(dataValue.num 1.0)]))
-  dataValue.obj_put locals "items" (dataValue.fun "items" (fn (invocation:dataValue.Call) -> dataValue.Value = _q_fn_10 context scopeObject locals invocation.args))
-  dataValue.obj_put locals "sepNext" (dataValue.bool false)
-  dataValue.obj_put locals "any" (dataValue.bool false)
-  onResult4 = fn (inputs4:dataValue.Call) -> dataValue.Value
-    callbackScope4 = dataValue.childScope locals
-    dataValue.obj_put callbackScope4 "list" (dataValue.arg inputs4.args 0)
-    if dataValue.truthy (dataValue.lookup context scopeObject callbackScope4 "any")
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject callbackScope4 "out") "push" [(dataValue.str "-")])
-      if dataValue.truthy (dataValue.lookup context scopeObject callbackScope4 "visit")
-        _ = (dataValue.invoke context scopeObject callbackScope4 "visit" [(dataValue.str "sep"), dataValue.nullValue, (dataValue.num 0.0)])
-    _ = (dataValue.invoke context scopeObject callbackScope4 "items" [(dataValue.lookup context scopeObject callbackScope4 "list"), (dataValue.num 0.0)])
-    _ = (dataValue.assign context scopeObject callbackScope4 "sepNext" (dataValue.assign context scopeObject callbackScope4 "any" (dataValue.bool true)))
-    dataValue.undefined
-  dataValue.obj_put locals "group" (dataValue.fun "group" onResult4)
-  dataValue.obj_put locals "m" (dataValue.num 0.0)
-  mut _q_t11 = true
-  while true
-    if not _q_t11
-      _q_t12 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "m"))
-      _q_t13 = dataValue.add _q_t12 (dataValue.num 1.0)
-      _ = dataValue.assign context scopeObject locals "m" _q_t13
-      _ = _q_t12
-    _q_t11 = false
-    if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "m") (dataValue.get (dataValue.lookup context scopeObject locals "menus") "length")))
-      break
-    mut _q_t14 = (dataValue.lookup context scopeObject locals "flat")
-    if not (dataValue.truthy _q_t14)
-      _q_t14 = (dataValue.get (dataValue.get_idx (dataValue.lookup context scopeObject locals "menus") (dataValue.lookup context scopeObject locals "m")) "inline")
-    if dataValue.truthy _q_t14
-      mut _q_t15 = (dataValue.get (dataValue.get_idx (dataValue.lookup context scopeObject locals "menus") (dataValue.lookup context scopeObject locals "m")) "items")
-      if not (dataValue.truthy _q_t15)
-        _q_t15 = (dataValue.arr [])
-      _ = (dataValue.invoke context scopeObject locals "group" [_q_t15])
-      continue
-    if dataValue.truthy (dataValue.lookup context scopeObject locals "sepNext")
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "out") "push" [(dataValue.str "-")])
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "visit")
-        _ = (dataValue.invoke context scopeObject locals "visit" [(dataValue.str "sep"), dataValue.nullValue, (dataValue.num 0.0)])
-      _ = (dataValue.assign context scopeObject locals "sepNext" (dataValue.bool false))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "out") "push" [(dataValue.add (dataValue.str "<") (dataValue.get (dataValue.get_idx (dataValue.lookup context scopeObject locals "menus") (dataValue.lookup context scopeObject locals "m")) "title"))])
-    if dataValue.truthy (dataValue.lookup context scopeObject locals "visit")
-      _q_t16 = dataValue.new_obj
-      dataValue.obj_put _q_t16 "text" (dataValue.get (dataValue.get_idx (dataValue.lookup context scopeObject locals "menus") (dataValue.lookup context scopeObject locals "m")) "title")
-      dataValue.obj_put _q_t16 "icon" (dataValue.get (dataValue.get_idx (dataValue.lookup context scopeObject locals "menus") (dataValue.lookup context scopeObject locals "m")) "icon")
-      _ = (dataValue.invoke context scopeObject locals "visit" [(dataValue.str "sub"), (dataValue.object _q_t16), (dataValue.num 0.0)])
-    mut _q_t17 = (dataValue.get (dataValue.get_idx (dataValue.lookup context scopeObject locals "menus") (dataValue.lookup context scopeObject locals "m")) "items")
-    if not (dataValue.truthy _q_t17)
-      _q_t17 = (dataValue.arr [])
-    _ = (dataValue.invoke context scopeObject locals "items" [_q_t17, (dataValue.num 1.0)])
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "out") "push" [(dataValue.str ">")])
-    if dataValue.truthy (dataValue.lookup context scopeObject locals "visit")
-      _ = (dataValue.invoke context scopeObject locals "visit" [(dataValue.str "end"), (dataValue.get_idx (dataValue.lookup context scopeObject locals "menus") (dataValue.lookup context scopeObject locals "m")), (dataValue.num 0.0)])
-    _ = (dataValue.assign context scopeObject locals "any" (dataValue.bool true))
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "tail")
-    mut _q_t18 = (dataValue.get (dataValue.lookup context scopeObject locals "tail") "items")
-    if not (dataValue.truthy _q_t18)
-      _q_t18 = (dataValue.arr [])
-    _ = (dataValue.invoke context scopeObject locals "group" [_q_t18])
-  return (dataValue.lookup context scopeObject locals "out")
-  dataValue.undefined
-
-pub def _hint context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "menu" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "delegate" (dataValue.arg arguments 1)
-  mut _q_t20 = (dataValue.lookup context scopeObject locals "menu")
-  if dataValue.truthy _q_t20
-    _q_t20 = (dataValue.get (dataValue.lookup context scopeObject locals "menu") "macStyle")
-  mut _q_t19 = _q_t20
-  if dataValue.truthy _q_t19
-    mut _q_t21 = (dataValue.seq (dataValue.lookup context scopeObject locals "delegate") (dataValue.lookup context scopeObject locals "macItem"))
-    if not (dataValue.truthy _q_t21)
-      _q_t21 = (dataValue.seq (dataValue.lookup context scopeObject locals "delegate") (dataValue.lookup context scopeObject locals "macSeparator"))
-    _q_t19 = _q_t21
-  mut _q_t22 = dataValue.undefined
-  if dataValue.truthy _q_t19
-    _q_t23 = dataValue.new_obj
-    dataValue.obj_put _q_t23 "styleHint" (dataValue.get (dataValue.lookup context scopeObject locals "menu") "macStyle")
-    _q_t22 = (dataValue.object _q_t23)
-  else
-    _q_t24 = dataValue.new_obj
-    _q_t22 = (dataValue.object _q_t24)
-  return _q_t22
-  dataValue.undefined
-
-pub def _q_fn_16 context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "kind" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "it" (dataValue.arg arguments 1)
-  dataValue.obj_put locals "depth" (dataValue.arg arguments 2)
-  dataValue.obj_put locals "menu" (dataValue.get_idx (dataValue.lookup context scopeObject locals "stack") (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "stack") "length") (dataValue.num 1.0)))
-  dataValue.obj_put locals "obj" dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "kind") (dataValue.str "sep"))
-    _ = (dataValue.assign context scopeObject locals "obj" (dataValue.call_method (dataValue.lookup context scopeObject locals "separatorDelegate") "createObject" [dataValue.nullValue, (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "_hint" [(dataValue.lookup context scopeObject locals "menu"), (dataValue.lookup context scopeObject locals "separatorDelegate")])]))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "menu") "addItem" [(dataValue.lookup context scopeObject locals "obj")])
-  else
-    if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "kind") (dataValue.str "sub"))
-      _q_t28 = dataValue.new_obj
-      dataValue.obj_put _q_t28 "title" (dataValue.get (dataValue.lookup context scopeObject locals "it") "text")
-      dataValue.obj_put _q_t28 "enabled" (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "it") "enabled") (dataValue.bool false))
-      _ = (dataValue.assign context scopeObject locals "obj" (dataValue.call_method (dataValue.lookup context scopeObject locals "submenuDelegate") "createObject" [dataValue.nullValue, (dataValue.object _q_t28)]))
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "_share" [(dataValue.lookup context scopeObject locals "obj")])
-      mut _q_t29 = (dataValue.get (dataValue.lookup context scopeObject locals "it") "icon")
-      if dataValue.truthy _q_t29
-        _q_t29 = (dataValue.get (dataValue.lookup context scopeObject locals "obj") "icon")
-      if dataValue.truthy _q_t29
-        _ = (dataValue.set (dataValue.get (dataValue.lookup context scopeObject locals "obj") "icon") "name" (dataValue.get (dataValue.lookup context scopeObject locals "it") "icon"))
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "stack") "push" [(dataValue.lookup context scopeObject locals "obj")])
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "entries") "push" [(dataValue.arr [(dataValue.lookup context scopeObject locals "obj"), (dataValue.lookup context scopeObject locals "kind")])])
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "_objects") "push" [(dataValue.lookup context scopeObject locals "obj")])
-      return dataValue.undefined
-    else
-      if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "kind") (dataValue.str "end"))
-        dataValue.obj_put locals "sub" (dataValue.call_method (dataValue.lookup context scopeObject locals "stack") "pop" [])
-        _ = (dataValue.invoke context scopeObject locals "fitWidth" [(dataValue.lookup context scopeObject locals "sub")])
-        _ = (dataValue.call_method (dataValue.get_idx (dataValue.lookup context scopeObject locals "stack") (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "stack") "length") (dataValue.num 1.0))) "addMenu" [(dataValue.lookup context scopeObject locals "sub")])
-        return dataValue.undefined
+    obj_clear locals
+  obj_put locals "visit" (arg arguments 0)
+  obj_put locals "out" (arr [])
+  mut value1 = (lookup context scopeObject locals "model")
+  if not (truthy value1)
+    value1 = (arr [])
+  onResult3 = fn (inputs3:Call) -> Value
+    callbackScope3 = childScope locals
+    obj_put callbackScope3 "m" (arg inputs3.args 0)
+    return (sne (get (lookup context scopeObject callbackScope3 "m") "inWindow") (bool false))
+    undefined
+  obj_put locals "menus" (call_method value1 "filter" [(fun "" onResult3)])
+  obj_put locals "tail" nullValue
+  mut value2 = (lookup context scopeObject locals "appMenuAtEnd")
+  if truthy value2
+    value2 = (gt (get (lookup context scopeObject locals "menus") "length") (num 1.0))
+  if truthy value2
+    assign context scopeObject locals "tail" (get_idx (lookup context scopeObject locals "menus") (num 0.0))
+    assign context scopeObject locals "menus" (call_method (lookup context scopeObject locals "menus") "slice" [(num 1.0)])
+  onResultStage11 = fn (replyStage11:Call) -> Value
+    replyScopeStage11 = childScope locals
+    obj_put replyScopeStage11 "list" (arg replyStage11.args 0)
+    obj_put replyScopeStage11 "depth" (arg replyStage11.args 1)
+    onResult1 = fn (inputs1:Call) -> Value
+      callbackScope1 = childScope replyScopeStage11
+      obj_put callbackScope1 "it" (arg inputs1.args 0)
+      return (sne (get (lookup context scopeObject callbackScope1 "it") "inWindow") (bool false))
+      undefined
+    assign context scopeObject replyScopeStage11 "list" (call_method (lookup context scopeObject replyScopeStage11 "list") "filter" [(fun "" onResult1)])
+    onResult2 = fn (inputs2:Call) -> Value
+      callbackScope2 = childScope replyScopeStage11
+      obj_put callbackScope2 "it" (arg inputs2.args 0)
+      obj_put callbackScope2 "i" (arg inputs2.args 1)
+      mut value3 = (lnot (get (lookup context scopeObject callbackScope2 "it") "separator"))
+      if not (truthy value3)
+        mut value5 = (gt (lookup context scopeObject callbackScope2 "i") (num 0.0))
+        if truthy value5
+          value5 = (lt (lookup context scopeObject callbackScope2 "i") (sub (get (lookup context scopeObject callbackScope2 "list") "length") (num 1.0)))
+        mut value4 = value5
+        if truthy value4
+          value4 = (lnot (get (get_idx (lookup context scopeObject callbackScope2 "list") (sub (lookup context scopeObject callbackScope2 "i") (num 1.0))) "separator"))
+        value3 = value4
+      return value3
+      undefined
+    assign context scopeObject replyScopeStage11 "list" (call_method (lookup context scopeObject replyScopeStage11 "list") "filter" [(fun "" onResult2)])
+    obj_put replyScopeStage11 "i" (num 0.0)
+    mut value6 = true
+    while true
+      if not value6
+        value7 = num (to_num (lookup context scopeObject replyScopeStage11 "i"))
+        value8 = add value7 (num 1.0)
+        assign context scopeObject replyScopeStage11 "i" value8
+        value7
+      value6 = false
+      if not (truthy (lt (lookup context scopeObject replyScopeStage11 "i") (get (lookup context scopeObject replyScopeStage11 "list") "length")))
+        break
+      obj_put replyScopeStage11 "it" (get_idx (lookup context scopeObject replyScopeStage11 "list") (lookup context scopeObject replyScopeStage11 "i"))
+      if truthy (get (lookup context scopeObject replyScopeStage11 "it") "separator")
+        call_method (lookup context scopeObject replyScopeStage11 "out") "push" [(str "-")]
+        if truthy (lookup context scopeObject replyScopeStage11 "visit")
+          invoke context scopeObject replyScopeStage11 "visit" [(str "sep"), (lookup context scopeObject replyScopeStage11 "it"), (lookup context scopeObject replyScopeStage11 "depth")]
       else
-        _q_t30 = dataValue.new_obj
-        dataValue.obj_put _q_t30 "text" (dataValue.get (dataValue.lookup context scopeObject locals "it") "text")
-        mut _q_t31 = (dataValue.get (dataValue.lookup context scopeObject locals "it") "shortcut")
-        if not (dataValue.truthy _q_t31)
-          _q_t31 = (dataValue.str "")
-        dataValue.obj_put _q_t30 "shortcutText" _q_t31
-        dataValue.obj_put _q_t30 "enabled" (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "it") "enabled") (dataValue.bool false))
-        dataValue.obj_put _q_t30 "checkable" (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "it") "checkable")))
-        mut _q_t32 = (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "it") "checkable")))
-        if dataValue.truthy _q_t32
-          _q_t32 = (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "it") "checked")))
-        dataValue.obj_put _q_t30 "checked" _q_t32
-        _ = (dataValue.assign context scopeObject locals "obj" (dataValue.call_method (dataValue.lookup context scopeObject locals "itemDelegate") "createObject" [dataValue.nullValue, (dataValue.call_method (dataValue.lookup context scopeObject locals "Object") "assign" [(dataValue.object _q_t30), (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "_hint" [(dataValue.lookup context scopeObject locals "menu"), (dataValue.lookup context scopeObject locals "itemDelegate")])])]))
-        mut _q_t33 = (dataValue.get (dataValue.lookup context scopeObject locals "it") "icon")
-        if not (dataValue.truthy _q_t33)
-          _q_t33 = (dataValue.str "")
-        _ = (dataValue.invoke context scopeObject locals "setIcon" [(dataValue.lookup context scopeObject locals "obj"), _q_t33])
-        mut _q_t34 = (dataValue.get (dataValue.lookup context scopeObject locals "it") "id")
-        if not (dataValue.truthy _q_t34)
-          _q_t34 = (dataValue.str "")
-        dataValue.obj_put locals "id" _q_t34
-        onResult5 = fn (inputs5:dataValue.Call) -> dataValue.Value
-          callbackScope5 = dataValue.childScope locals
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject callbackScope5 "root") "triggered" [(dataValue.lookup context scopeObject callbackScope5 "id")])
-          dataValue.undefined
-        _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "obj") "triggered") "connect" [(dataValue.fun "" onResult5)])
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "menu") "addItem" [(dataValue.lookup context scopeObject locals "obj")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "entries") "push" [(dataValue.arr [(dataValue.lookup context scopeObject locals "obj"), (dataValue.lookup context scopeObject locals "kind")])])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "_objects") "push" [(dataValue.lookup context scopeObject locals "obj")])
-  dataValue.undefined
-
-pub def rebuild context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
+        if truthy (get (lookup context scopeObject replyScopeStage11 "it") "items")
+          mut value9 = (get (lookup context scopeObject replyScopeStage11 "it") "id")
+          if not (truthy value9)
+            value9 = (get (lookup context scopeObject replyScopeStage11 "it") "text")
+          call_method (lookup context scopeObject replyScopeStage11 "out") "push" [(add (str "<") value9)]
+          if truthy (lookup context scopeObject replyScopeStage11 "visit")
+            invoke context scopeObject replyScopeStage11 "visit" [(str "sub"), (lookup context scopeObject replyScopeStage11 "it"), (lookup context scopeObject replyScopeStage11 "depth")]
+          invoke context scopeObject replyScopeStage11 "items" [(get (lookup context scopeObject replyScopeStage11 "it") "items"), (add (lookup context scopeObject replyScopeStage11 "depth") (num 1.0))]
+          call_method (lookup context scopeObject replyScopeStage11 "out") "push" [(str ">")]
+          if truthy (lookup context scopeObject replyScopeStage11 "visit")
+            invoke context scopeObject replyScopeStage11 "visit" [(str "end"), (lookup context scopeObject replyScopeStage11 "it"), (lookup context scopeObject replyScopeStage11 "depth")]
+        else
+          mut value10 = (get (lookup context scopeObject replyScopeStage11 "it") "id")
+          if not (truthy value10)
+            value10 = (get (lookup context scopeObject replyScopeStage11 "it") "text")
+          call_method (lookup context scopeObject replyScopeStage11 "out") "push" [value10]
+          if truthy (lookup context scopeObject replyScopeStage11 "visit")
+            invoke context scopeObject replyScopeStage11 "visit" [(str "item"), (lookup context scopeObject replyScopeStage11 "it"), (lookup context scopeObject replyScopeStage11 "depth")]
+    undefined
+  obj_put locals "items" (fun "items" onResultStage11)
+  obj_put locals "sepNext" (bool false)
+  obj_put locals "any" (bool false)
+  onResult4 = fn (inputs4:Call) -> Value
+    callbackScope4 = childScope locals
+    obj_put callbackScope4 "list" (arg inputs4.args 0)
+    if truthy (lookup context scopeObject callbackScope4 "any")
+      call_method (lookup context scopeObject callbackScope4 "out") "push" [(str "-")]
+      if truthy (lookup context scopeObject callbackScope4 "visit")
+        invoke context scopeObject callbackScope4 "visit" [(str "sep"), nullValue, (num 0.0)]
+    invoke context scopeObject callbackScope4 "items" [(lookup context scopeObject callbackScope4 "list"), (num 0.0)]
+    assign context scopeObject callbackScope4 "sepNext" (assign context scopeObject callbackScope4 "any" (bool true))
+    undefined
+  obj_put locals "group" (fun "group" onResult4)
+  obj_put locals "m" (num 0.0)
+  mut value11 = true
   while true
-    if not (dataValue.truthy (dataValue.gt (dataValue.lookup context scopeObject locals "count") (dataValue.num 0.0)))
+    if not value11
+      value12 = num (to_num (lookup context scopeObject locals "m"))
+      value13 = add value12 (num 1.0)
+      assign context scopeObject locals "m" value13
+      value12
+    value11 = false
+    if not (truthy (lt (lookup context scopeObject locals "m") (get (lookup context scopeObject locals "menus") "length")))
       break
-    _ = (dataValue.invoke context scopeObject locals "takeItem" [(dataValue.num 0.0)])
-  dataValue.obj_put locals "i" (dataValue.num 0.0)
-  mut _q_t25 = true
-  while true
-    if not _q_t25
-      _q_t26 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "i"))
-      _q_t27 = dataValue.add _q_t26 (dataValue.num 1.0)
-      _ = dataValue.assign context scopeObject locals "i" _q_t27
-      _ = _q_t26
-    _q_t25 = false
-    if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "i") (dataValue.get (dataValue.lookup context scopeObject locals "_objects") "length")))
-      break
-    _ = (dataValue.call_method (dataValue.get_idx (dataValue.lookup context scopeObject locals "_objects") (dataValue.lookup context scopeObject locals "i")) "destroy" [])
-  _ = (dataValue.assign context scopeObject locals "_objects" (dataValue.arr []))
-  dataValue.obj_put locals "entries" (dataValue.arr [])
-  dataValue.obj_put locals "stack" (dataValue.arr [(dataValue.lookup context scopeObject locals "root")])
-  _ = (dataValue.invoke context scopeObject locals "walk" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = _q_fn_16 context scopeObject locals invocation.args))])
-  _ = (dataValue.assign context scopeObject locals "_entries" (dataValue.lookup context scopeObject locals "entries"))
-  _ = (dataValue.invoke context scopeObject locals "fitWidth" [(dataValue.lookup context scopeObject locals "root")])
-  dataValue.undefined
+    mut value14 = (lookup context scopeObject locals "flat")
+    if not (truthy value14)
+      value14 = (get (get_idx (lookup context scopeObject locals "menus") (lookup context scopeObject locals "m")) "inline")
+    if truthy value14
+      mut value15 = (get (get_idx (lookup context scopeObject locals "menus") (lookup context scopeObject locals "m")) "items")
+      if not (truthy value15)
+        value15 = (arr [])
+      invoke context scopeObject locals "group" [value15]
+      continue
+    if truthy (lookup context scopeObject locals "sepNext")
+      call_method (lookup context scopeObject locals "out") "push" [(str "-")]
+      if truthy (lookup context scopeObject locals "visit")
+        invoke context scopeObject locals "visit" [(str "sep"), nullValue, (num 0.0)]
+      assign context scopeObject locals "sepNext" (bool false)
+    call_method (lookup context scopeObject locals "out") "push" [(add (str "<") (get (get_idx (lookup context scopeObject locals "menus") (lookup context scopeObject locals "m")) "title"))]
+    if truthy (lookup context scopeObject locals "visit")
+      value16 = new_obj
+      obj_put value16 "text" (get (get_idx (lookup context scopeObject locals "menus") (lookup context scopeObject locals "m")) "title")
+      obj_put value16 "icon" (get (get_idx (lookup context scopeObject locals "menus") (lookup context scopeObject locals "m")) "icon")
+      invoke context scopeObject locals "visit" [(str "sub"), (object value16), (num 0.0)]
+    mut value17 = (get (get_idx (lookup context scopeObject locals "menus") (lookup context scopeObject locals "m")) "items")
+    if not (truthy value17)
+      value17 = (arr [])
+    invoke context scopeObject locals "items" [value17, (num 1.0)]
+    call_method (lookup context scopeObject locals "out") "push" [(str ">")]
+    if truthy (lookup context scopeObject locals "visit")
+      invoke context scopeObject locals "visit" [(str "end"), (get_idx (lookup context scopeObject locals "menus") (lookup context scopeObject locals "m")), (num 0.0)]
+    assign context scopeObject locals "any" (bool true)
+  if truthy (lookup context scopeObject locals "tail")
+    mut value18 = (get (lookup context scopeObject locals "tail") "items")
+    if not (truthy value18)
+      value18 = (arr [])
+    invoke context scopeObject locals "group" [value18]
+  return (lookup context scopeObject locals "out")
+  undefined
 
-pub def root_updateCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "kind" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "it" (dataValue.arg arguments 1)
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "kind") (dataValue.str "end"))
-    return dataValue.undefined
-  _q_t35 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "i"))
-  _q_t36 = dataValue.add _q_t35 (dataValue.num 1.0)
-  _ = dataValue.assign context scopeObject locals "i" _q_t36
-  dataValue.obj_put locals "e" (dataValue.get_idx (dataValue.lookup context scopeObject locals "_entries") _q_t35)
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "e"))
-    return dataValue.undefined
-  dataValue.obj_put locals "obj" (dataValue.get_idx (dataValue.lookup context scopeObject locals "e") (dataValue.num 0.0))
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "kind") (dataValue.str "sub"))
-    if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "obj") "title") (dataValue.get (dataValue.lookup context scopeObject locals "it") "text"))
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "obj") "title" (dataValue.get (dataValue.lookup context scopeObject locals "it") "text"))
-    _ = (dataValue.set (dataValue.lookup context scopeObject locals "obj") "enabled" (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "it") "enabled") (dataValue.bool false)))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "touched") "push" [(dataValue.lookup context scopeObject locals "obj")])
+pub def _hint context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "menu" (arg arguments 0)
+  obj_put locals "delegate" (arg arguments 1)
+  mut value20 = (lookup context scopeObject locals "menu")
+  if truthy value20
+    value20 = (get (lookup context scopeObject locals "menu") "macStyle")
+  mut value19 = value20
+  if truthy value19
+    mut value21 = (seq (lookup context scopeObject locals "delegate") (lookup context scopeObject locals "macItem"))
+    if not (truthy value21)
+      value21 = (seq (lookup context scopeObject locals "delegate") (lookup context scopeObject locals "macSeparator"))
+    value19 = value21
+  mut value22 = undefined
+  if truthy value19
+    value23 = new_obj
+    obj_put value23 "styleHint" (get (lookup context scopeObject locals "menu") "macStyle")
+    value22 = (object value23)
   else
-    if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "kind") (dataValue.str "item"))
-      if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "obj") "text") (dataValue.get (dataValue.lookup context scopeObject locals "it") "text"))
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "obj") "text" (dataValue.get (dataValue.lookup context scopeObject locals "it") "text"))
-      mut _q_t37 = (dataValue.get (dataValue.lookup context scopeObject locals "it") "shortcut")
-      if not (dataValue.truthy _q_t37)
-        _q_t37 = (dataValue.str "")
-      if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "obj") "shortcutText") _q_t37)
-        mut _q_t38 = (dataValue.get (dataValue.lookup context scopeObject locals "it") "shortcut")
-        if not (dataValue.truthy _q_t38)
-          _q_t38 = (dataValue.str "")
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "obj") "shortcutText" _q_t38)
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "obj") "enabled" (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "it") "enabled") (dataValue.bool false)))
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "obj") "checkable" (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "it") "checkable"))))
-      mut _q_t39 = (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "it") "checkable")))
-      if dataValue.truthy _q_t39
-        _q_t39 = (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "it") "checked")))
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "obj") "checked" _q_t39)
-      mut _q_t40 = (dataValue.get (dataValue.lookup context scopeObject locals "it") "icon")
-      if not (dataValue.truthy _q_t40)
-        _q_t40 = (dataValue.str "")
-      _ = (dataValue.invoke context scopeObject locals "setIcon" [(dataValue.lookup context scopeObject locals "obj"), _q_t40])
-  dataValue.undefined
+    value24 = new_obj
+    value22 = (object value24)
+  return value22
+  undefined
 
-pub def handle_setIcon_20Attempt context:i64 scopeObject:i64 locals:Arc[dataValue.Object] -> dataValue.Value
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "obj") "iconName" (dataValue.lookup context scopeObject locals "name"))
-  dataValue.obj_put locals "@try_ft" (dataValue.bool true)
-  dataValue.undefined
-
-pub def setIcon context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "obj" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "name" (dataValue.arg arguments 1)
-  mut _q_t44 = (dataValue.get (dataValue.lookup context scopeObject locals "obj") "icon")
-  if dataValue.truthy _q_t44
-    _q_t44 = (dataValue.sne (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "obj") "icon") "name") (dataValue.lookup context scopeObject locals "name"))
-  if dataValue.truthy _q_t44
-    _ = (dataValue.set (dataValue.get (dataValue.lookup context scopeObject locals "obj") "icon") "name" (dataValue.lookup context scopeObject locals "name"))
-  mut _q_t45 = (dataValue.seq (dataValue.typeof (dataValue.get (dataValue.lookup context scopeObject locals "obj") "iconName")) (dataValue.str "string"))
-  if dataValue.truthy _q_t45
-    _q_t45 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "obj") "iconName") (dataValue.lookup context scopeObject locals "name"))
-  if dataValue.truthy _q_t45
-    dataValue.obj_put locals "@try_ft" (dataValue.bool false)
-    _q_t46 = handle_setIcon_20Attempt context scopeObject locals
-    mut _q_t47 = false
-    if dataValue.throwing
-      _q_t48 = dataValue.catch_value
-      dataValue.obj_put locals "e" _q_t48
-    elif not (dataValue.truthy (dataValue.obj_get locals "@try_ft"))
-      _q_t47 = true
-    if _q_t47
-      return _q_t46
-  dataValue.undefined
-
-pub def fitWidth context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "menu" (dataValue.arg arguments 0)
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "menu") "macStyle")
-    return dataValue.undefined
-  dataValue.obj_put locals "w" (dataValue.num 0.0)
-  dataValue.obj_put locals "i" (dataValue.num 0.0)
-  mut _q_t49 = true
+pub def rebuild context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
   while true
-    if not _q_t49
-      _q_t50 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "i"))
-      _q_t51 = dataValue.add _q_t50 (dataValue.num 1.0)
-      _ = dataValue.assign context scopeObject locals "i" _q_t51
-      _ = _q_t50
-    _q_t49 = false
-    if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "i") (dataValue.get (dataValue.lookup context scopeObject locals "menu") "count")))
+    if not (truthy (gt (lookup context scopeObject locals "count") (num 0.0)))
       break
-    dataValue.obj_put locals "it" (dataValue.call_method (dataValue.lookup context scopeObject locals "menu") "itemAt" [(dataValue.lookup context scopeObject locals "i")])
-    if dataValue.truthy (dataValue.lookup context scopeObject locals "it")
-      _ = (dataValue.assign context scopeObject locals "w" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.lookup context scopeObject locals "w"), (dataValue.get (dataValue.lookup context scopeObject locals "it") "implicitWidth")]))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "menu") "width" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.get (dataValue.lookup context scopeObject locals "menu") "implicitWidth"), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "ceil" [(dataValue.add (dataValue.add (dataValue.lookup context scopeObject locals "w") (dataValue.get (dataValue.lookup context scopeObject locals "menu") "leftPadding")) (dataValue.get (dataValue.lookup context scopeObject locals "menu") "rightPadding"))])]))
-  dataValue.undefined
+    invoke context scopeObject locals "takeItem" [(num 0.0)]
+  obj_put locals "i" (num 0.0)
+  mut value25 = true
+  while true
+    if not value25
+      value26 = num (to_num (lookup context scopeObject locals "i"))
+      value27 = add value26 (num 1.0)
+      assign context scopeObject locals "i" value27
+      value26
+    value25 = false
+    if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "_objects") "length")))
+      break
+    call_method (get_idx (lookup context scopeObject locals "_objects") (lookup context scopeObject locals "i")) "destroy" []
+  assign context scopeObject locals "_objects" (arr [])
+  obj_put locals "entries" (arr [])
+  obj_put locals "stack" (arr [(lookup context scopeObject locals "root")])
+  onResultStage12 = fn (replyStage12:Call) -> Value
+    replyScopeStage12 = childScope locals
+    obj_put replyScopeStage12 "kind" (arg replyStage12.args 0)
+    obj_put replyScopeStage12 "it" (arg replyStage12.args 1)
+    obj_put replyScopeStage12 "depth" (arg replyStage12.args 2)
+    obj_put replyScopeStage12 "menu" (get_idx (lookup context scopeObject replyScopeStage12 "stack") (sub (get (lookup context scopeObject replyScopeStage12 "stack") "length") (num 1.0)))
+    obj_put replyScopeStage12 "obj" undefined
+    if truthy (seq (lookup context scopeObject replyScopeStage12 "kind") (str "sep"))
+      assign context scopeObject replyScopeStage12 "obj" (call_method (lookup context scopeObject replyScopeStage12 "separatorDelegate") "createObject" [nullValue, (call_method (lookup context scopeObject replyScopeStage12 "root") "_hint" [(lookup context scopeObject replyScopeStage12 "menu"), (lookup context scopeObject replyScopeStage12 "separatorDelegate")])])
+      call_method (lookup context scopeObject replyScopeStage12 "menu") "addItem" [(lookup context scopeObject replyScopeStage12 "obj")]
+    else
+      if truthy (seq (lookup context scopeObject replyScopeStage12 "kind") (str "sub"))
+        value28 = new_obj
+        obj_put value28 "title" (get (lookup context scopeObject replyScopeStage12 "it") "text")
+        obj_put value28 "enabled" (sne (get (lookup context scopeObject replyScopeStage12 "it") "enabled") (bool false))
+        assign context scopeObject replyScopeStage12 "obj" (call_method (lookup context scopeObject replyScopeStage12 "submenuDelegate") "createObject" [nullValue, (object value28)])
+        call_method (lookup context scopeObject replyScopeStage12 "root") "_share" [(lookup context scopeObject replyScopeStage12 "obj")]
+        mut value29 = (get (lookup context scopeObject replyScopeStage12 "it") "icon")
+        if truthy value29
+          value29 = (get (lookup context scopeObject replyScopeStage12 "obj") "icon")
+        if truthy value29
+          set (get (lookup context scopeObject replyScopeStage12 "obj") "icon") "name" (get (lookup context scopeObject replyScopeStage12 "it") "icon")
+        call_method (lookup context scopeObject replyScopeStage12 "stack") "push" [(lookup context scopeObject replyScopeStage12 "obj")]
+        call_method (lookup context scopeObject replyScopeStage12 "entries") "push" [(arr [(lookup context scopeObject replyScopeStage12 "obj"), (lookup context scopeObject replyScopeStage12 "kind")])]
+        call_method (lookup context scopeObject replyScopeStage12 "_objects") "push" [(lookup context scopeObject replyScopeStage12 "obj")]
+        return undefined
+      else
+        if truthy (seq (lookup context scopeObject replyScopeStage12 "kind") (str "end"))
+          obj_put replyScopeStage12 "sub" (call_method (lookup context scopeObject replyScopeStage12 "stack") "pop" [])
+          invoke context scopeObject replyScopeStage12 "fitWidth" [(lookup context scopeObject replyScopeStage12 "sub")]
+          call_method (get_idx (lookup context scopeObject replyScopeStage12 "stack") (sub (get (lookup context scopeObject replyScopeStage12 "stack") "length") (num 1.0))) "addMenu" [(lookup context scopeObject replyScopeStage12 "sub")]
+          return undefined
+        else
+          value30 = new_obj
+          obj_put value30 "text" (get (lookup context scopeObject replyScopeStage12 "it") "text")
+          value31 = orDefault (get (lookup context scopeObject replyScopeStage12 "it") "shortcut") (str "")
+          obj_put value30 "shortcutText" value31
+          obj_put value30 "enabled" (sne (get (lookup context scopeObject replyScopeStage12 "it") "enabled") (bool false))
+          obj_put value30 "checkable" (lnot (lnot (get (lookup context scopeObject replyScopeStage12 "it") "checkable")))
+          mut value32 = (lnot (lnot (get (lookup context scopeObject replyScopeStage12 "it") "checkable")))
+          if truthy value32
+            value32 = (lnot (lnot (get (lookup context scopeObject replyScopeStage12 "it") "checked")))
+          obj_put value30 "checked" value32
+          assign context scopeObject replyScopeStage12 "obj" (call_method (lookup context scopeObject replyScopeStage12 "itemDelegate") "createObject" [nullValue, (call_method (lookup context scopeObject replyScopeStage12 "Object") "assign" [(object value30), (call_method (lookup context scopeObject replyScopeStage12 "root") "_hint" [(lookup context scopeObject replyScopeStage12 "menu"), (lookup context scopeObject replyScopeStage12 "itemDelegate")])])])
+          value33 = orDefault (get (lookup context scopeObject replyScopeStage12 "it") "icon") (str "")
+          invoke context scopeObject replyScopeStage12 "setIcon" [(lookup context scopeObject replyScopeStage12 "obj"), value33]
+          value34 = orDefault (get (lookup context scopeObject replyScopeStage12 "it") "id") (str "")
+          obj_put replyScopeStage12 "id" value34
+          onResult5 = fn (inputs5:Call) -> Value
+            callbackScope5 = childScope replyScopeStage12
+            call_method (lookup context scopeObject callbackScope5 "root") "triggered" [(lookup context scopeObject callbackScope5 "id")]
+            undefined
+          call_method (get (lookup context scopeObject replyScopeStage12 "obj") "triggered") "connect" [(fun "" onResult5)]
+          call_method (lookup context scopeObject replyScopeStage12 "menu") "addItem" [(lookup context scopeObject replyScopeStage12 "obj")]
+    call_method (lookup context scopeObject replyScopeStage12 "entries") "push" [(arr [(lookup context scopeObject replyScopeStage12 "obj"), (lookup context scopeObject replyScopeStage12 "kind")])]
+    call_method (lookup context scopeObject replyScopeStage12 "_objects") "push" [(lookup context scopeObject replyScopeStage12 "obj")]
+    undefined
+  invoke context scopeObject locals "walk" [(fun "" onResultStage12)]
+  assign context scopeObject locals "_entries" (lookup context scopeObject locals "entries")
+  invoke context scopeObject locals "fitWidth" [(lookup context scopeObject locals "root")]
+  undefined
+
+pub def root_updateCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "kind" (arg arguments 0)
+  obj_put locals "it" (arg arguments 1)
+  if truthy (seq (lookup context scopeObject locals "kind") (str "end"))
+    return undefined
+  value35 = num (to_num (lookup context scopeObject locals "i"))
+  value36 = add value35 (num 1.0)
+  assign context scopeObject locals "i" value36
+  obj_put locals "e" (get_idx (lookup context scopeObject locals "_entries") value35)
+  if truthy (lnot (lookup context scopeObject locals "e"))
+    return undefined
+  obj_put locals "obj" (get_idx (lookup context scopeObject locals "e") (num 0.0))
+  if truthy (seq (lookup context scopeObject locals "kind") (str "sub"))
+    if truthy (sne (get (lookup context scopeObject locals "obj") "title") (get (lookup context scopeObject locals "it") "text"))
+      set (lookup context scopeObject locals "obj") "title" (get (lookup context scopeObject locals "it") "text")
+    set (lookup context scopeObject locals "obj") "enabled" (sne (get (lookup context scopeObject locals "it") "enabled") (bool false))
+    call_method (lookup context scopeObject locals "touched") "push" [(lookup context scopeObject locals "obj")]
+  else
+    if truthy (seq (lookup context scopeObject locals "kind") (str "item"))
+      if truthy (sne (get (lookup context scopeObject locals "obj") "text") (get (lookup context scopeObject locals "it") "text"))
+        set (lookup context scopeObject locals "obj") "text" (get (lookup context scopeObject locals "it") "text")
+      value37 = orDefault (get (lookup context scopeObject locals "it") "shortcut") (str "")
+      if truthy (sne (get (lookup context scopeObject locals "obj") "shortcutText") value37)
+        value38 = orDefault (get (lookup context scopeObject locals "it") "shortcut") (str "")
+        set (lookup context scopeObject locals "obj") "shortcutText" value38
+      set (lookup context scopeObject locals "obj") "enabled" (sne (get (lookup context scopeObject locals "it") "enabled") (bool false))
+      set (lookup context scopeObject locals "obj") "checkable" (lnot (lnot (get (lookup context scopeObject locals "it") "checkable")))
+      mut value39 = (lnot (lnot (get (lookup context scopeObject locals "it") "checkable")))
+      if truthy value39
+        value39 = (lnot (lnot (get (lookup context scopeObject locals "it") "checked")))
+      set (lookup context scopeObject locals "obj") "checked" value39
+      value40 = orDefault (get (lookup context scopeObject locals "it") "icon") (str "")
+      invoke context scopeObject locals "setIcon" [(lookup context scopeObject locals "obj"), value40]
+  undefined
+
+pub def handle_setIcon_20Attempt context:i64 scopeObject:i64 locals:Arc[Object] -> Value
+  set (lookup context scopeObject locals "obj") "iconName" (lookup context scopeObject locals "name")
+  obj_put locals "@try_ft" (bool true)
+  undefined
+
+pub def setIcon context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "obj" (arg arguments 0)
+  obj_put locals "name" (arg arguments 1)
+  mut value44 = (get (lookup context scopeObject locals "obj") "icon")
+  if truthy value44
+    value44 = (sne (get (get (lookup context scopeObject locals "obj") "icon") "name") (lookup context scopeObject locals "name"))
+  if truthy value44
+    set (get (lookup context scopeObject locals "obj") "icon") "name" (lookup context scopeObject locals "name")
+  mut value45 = (seq (typeof (get (lookup context scopeObject locals "obj") "iconName")) (str "string"))
+  if truthy value45
+    value45 = (sne (get (lookup context scopeObject locals "obj") "iconName") (lookup context scopeObject locals "name"))
+  if truthy value45
+    obj_put locals "@try_ft" (bool false)
+    value46 = handle_setIcon_20Attempt context scopeObject locals
+    mut value47 = false
+    if throwing
+      value48 = catch_value
+      obj_put locals "e" value48
+    elif not (truthy (obj_get locals "@try_ft"))
+      value47 = true
+    if value47
+      return value46
+  undefined
+
+pub def fitWidth context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "menu" (arg arguments 0)
+  if truthy (get (lookup context scopeObject locals "menu") "macStyle")
+    return undefined
+  obj_put locals "w" (num 0.0)
+  obj_put locals "i" (num 0.0)
+  mut value49 = true
+  while true
+    if not value49
+      value50 = num (to_num (lookup context scopeObject locals "i"))
+      value51 = add value50 (num 1.0)
+      assign context scopeObject locals "i" value51
+      value50
+    value49 = false
+    if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "menu") "count")))
+      break
+    obj_put locals "it" (call_method (lookup context scopeObject locals "menu") "itemAt" [(lookup context scopeObject locals "i")])
+    if truthy (lookup context scopeObject locals "it")
+      assign context scopeObject locals "w" (call_method (lookup context scopeObject locals "Math") "max" [(lookup context scopeObject locals "w"), (get (lookup context scopeObject locals "it") "implicitWidth")])
+  set (lookup context scopeObject locals "menu") "width" (call_method (lookup context scopeObject locals "Math") "max" [(get (lookup context scopeObject locals "menu") "implicitWidth"), (call_method (lookup context scopeObject locals "Math") "ceil" [(add (add (lookup context scopeObject locals "w") (get (lookup context scopeObject locals "menu") "leftPadding")) (get (lookup context scopeObject locals "menu") "rightPadding"))])])
+  undefined
 
 pub def buildmacItem_macItem buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
@@ -395,93 +377,93 @@ pub def build_AppMenu buildRequest:ui_core.BuildReq -> i64
   ui.mount "AppMenu" buildRequest view4
 
 def view4 -> ui.Entry
-  ui.Widget "MacMenu"
-    ui.id "root"
-    ui.property "model" "var" (dataValue.undefined)
-    ui.property "itemDelegate" "var" (dataValue.undefined)
-    ui.property "submenuDelegate" "var" (dataValue.undefined)
-    ui.property "separatorDelegate" "var" (dataValue.undefined)
-    ui.property "flat" "bool" (dataValue.bool false)
-    ui.property "appMenuAtEnd" "bool" (dataValue.bool false)
-    ui.property "_objects" "var" (dataValue.undefined)
-    ui.property "_entries" "var" (dataValue.undefined)
-    ui.property "_shape" "string" (dataValue.str "")
+  MacMenu
+    @id root
+    @property model: var = (undefined)
+    @property itemDelegate: var = (undefined)
+    @property submenuDelegate: var = (undefined)
+    @property separatorDelegate: var = (undefined)
+    @property flat: bool = (bool false)
+    @property appMenuAtEnd: bool = (bool false)
+    @property _objects: var = (undefined)
+    @property _entries: var = (undefined)
+    @property _shape: string = (str "")
     ui.signal "triggered" ["id"]
     ui.method "_share" _share
     ui.method "openBelow" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "item" (dataValue.arg arguments 0)
-      _ = (dataValue.invoke context scopeObject locals "refresh" [])
-      _ = (dataValue.invoke context scopeObject locals "popup" [(dataValue.lookup context scopeObject locals "item"), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "item") "width") (dataValue.lookup context scopeObject locals "implicitWidth"))]), (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "item") "height") (dataValue.num 4.0))])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "item" (arg arguments 0)
+      invoke context scopeObject locals "refresh" []
+      invoke context scopeObject locals "popup" [(lookup context scopeObject locals "item"), (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (sub (get (lookup context scopeObject locals "item") "width") (lookup context scopeObject locals "implicitWidth"))]), (add (get (lookup context scopeObject locals "item") "height") (num 4.0))]
+      undefined
     ui.method "openAt" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "item" (dataValue.arg arguments 0)
-      dataValue.obj_put locals "x" (dataValue.arg arguments 1)
-      dataValue.obj_put locals "y" (dataValue.arg arguments 2)
-      _ = (dataValue.invoke context scopeObject locals "refresh" [])
-      _ = (dataValue.invoke context scopeObject locals "popup" [(dataValue.lookup context scopeObject locals "item"), (dataValue.lookup context scopeObject locals "x"), (dataValue.lookup context scopeObject locals "y")])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "item" (arg arguments 0)
+      obj_put locals "x" (arg arguments 1)
+      obj_put locals "y" (arg arguments 2)
+      invoke context scopeObject locals "refresh" []
+      invoke context scopeObject locals "popup" [(lookup context scopeObject locals "item"), (lookup context scopeObject locals "x"), (lookup context scopeObject locals "y")]
+      undefined
     ui.method "refresh" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "shape" (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "stringify" [(dataValue.invoke context scopeObject locals "walk" [dataValue.nullValue])])
-      mut _q_t0 = (dataValue.sne (dataValue.lookup context scopeObject locals "shape") (dataValue.lookup context scopeObject locals "_shape"))
-      if not (dataValue.truthy _q_t0)
-        _q_t0 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "_entries") "length") (dataValue.num 0.0))
-      if dataValue.truthy _q_t0
-        _ = (dataValue.invoke context scopeObject locals "rebuild" [])
-        _ = (dataValue.assign context scopeObject locals "_shape" (dataValue.lookup context scopeObject locals "shape"))
+      locals = rootScope
+      obj_put locals "shape" (call_method (lookup context scopeObject locals "JSON") "stringify" [(invoke context scopeObject locals "walk" [nullValue])])
+      mut value0 = (sne (lookup context scopeObject locals "shape") (lookup context scopeObject locals "_shape"))
+      if not (truthy value0)
+        value0 = (seq (get (lookup context scopeObject locals "_entries") "length") (num 0.0))
+      if truthy value0
+        invoke context scopeObject locals "rebuild" []
+        assign context scopeObject locals "_shape" (lookup context scopeObject locals "shape")
       else
-        _ = (dataValue.invoke context scopeObject locals "update" [])
-      dataValue.undefined
+        invoke context scopeObject locals "update" []
+      undefined
     ui.method "walk" walk
     ui.method "_hint" _hint
     ui.method "rebuild" rebuild
     ui.method "update" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "i" (dataValue.num 0.0)
-      dataValue.obj_put locals "touched" (dataValue.arr [(dataValue.lookup context scopeObject locals "root")])
-      _ = (dataValue.invoke context scopeObject locals "walk" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = root_updateCallback context scopeObject locals invocation.args))])
-      dataValue.obj_put locals "k" (dataValue.num 0.0)
-      mut _q_t41 = true
+      locals = rootScope
+      obj_put locals "i" (num 0.0)
+      obj_put locals "touched" (arr [(lookup context scopeObject locals "root")])
+      invoke context scopeObject locals "walk" [(fun "" (fn (invocation:Call) -> Value = root_updateCallback context scopeObject locals invocation.args))]
+      obj_put locals "k" (num 0.0)
+      mut value41 = true
       while true
-        if not _q_t41
-          _q_t42 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "k"))
-          _q_t43 = dataValue.add _q_t42 (dataValue.num 1.0)
-          _ = dataValue.assign context scopeObject locals "k" _q_t43
-          _ = _q_t42
-        _q_t41 = false
-        if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "k") (dataValue.get (dataValue.lookup context scopeObject locals "touched") "length")))
+        if not value41
+          value42 = num (to_num (lookup context scopeObject locals "k"))
+          value43 = add value42 (num 1.0)
+          assign context scopeObject locals "k" value43
+          value42
+        value41 = false
+        if not (truthy (lt (lookup context scopeObject locals "k") (get (lookup context scopeObject locals "touched") "length")))
           break
-        _ = (dataValue.invoke context scopeObject locals "fitWidth" [(dataValue.get_idx (dataValue.lookup context scopeObject locals "touched") (dataValue.lookup context scopeObject locals "k"))])
-      dataValue.undefined
+        invoke context scopeObject locals "fitWidth" [(get_idx (lookup context scopeObject locals "touched") (lookup context scopeObject locals "k"))]
+      undefined
     ui.method "setIcon" setIcon
     ui.method "fitWidth" fitWidth
     ui.factoryId "macItem" "macItem" buildmacItem_macItem
     ui.factoryId "macSeparator" "macSeparator" buildmacSeparator_macSeparator
     ui.factoryId "macSubmenu" "macSubmenu" buildmacSubmenu_macSubmenu
-    ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
-    ui.live "itemDelegate" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "macItem")
-    ui.live "submenuDelegate" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "macSubmenu")
-    ui.live "separatorDelegate" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "macSeparator")
-    ui.flag "flat" false
-    ui.flag "appMenuAtEnd" false
-    ui.live "_objects" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
-    ui.live "_entries" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
-    ui.text "_shape" ""
-    ui.action "modelChanged" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "prepare") "restart" []))
-    ui.action "completed" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "prepare") "restart" []))
-    ui.Widget "Timer"
-      ui.id "prepare"
-      ui.num "interval" 250.0
+    model: arr []
+    itemDelegate: ui.lookup s "macItem"
+    submenuDelegate: ui.lookup s "macSubmenu"
+    separatorDelegate: ui.lookup s "macSeparator"
+    flat: false
+    appMenuAtEnd: false
+    _objects: arr []
+    _entries: arr []
+    _shape: ""
+    ui.action "modelChanged" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "prepare") "restart" []))
+    ui.action "completed" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "prepare") "restart" []))
+    Timer
+      @id prepare
+      interval: 250.0
       ui.on "triggered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "root") "visible"))
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "refresh" [])
+        locals = rootScope
+        if truthy (lnot (get (lookup context scopeObject locals "root") "visible"))
+          call_method (lookup context scopeObject locals "root") "refresh" []
         else
-          if dataValue.truthy (dataValue.seq (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "stringify" [(dataValue.call_method (dataValue.lookup context scopeObject locals "root") "walk" [dataValue.nullValue])]) (dataValue.get (dataValue.lookup context scopeObject locals "root") "_shape"))
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "update" [])
-        dataValue.undefined
+          if truthy (seq (call_method (lookup context scopeObject locals "JSON") "stringify" [(call_method (lookup context scopeObject locals "root") "walk" [nullValue])]) (get (lookup context scopeObject locals "root") "_shape"))
+            call_method (lookup context scopeObject locals "root") "update" []
+        undefined
 
 pub def register -> ()
   ui_items.init

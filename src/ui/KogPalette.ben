@@ -2,216 +2,216 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, undefined, truthy, seq, get, lookup, str
 
 
-pub def Palette_disabled_windowText context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t19 = dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "KogAppearance") "mode") (dataValue.str "system"))
-    _q_t19 = (dataValue.get (dataValue.lookup context scopeObject locals "disabledColors") "windowText")
+pub def Palette_disabled_windowText context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value19 = undefined
+  if truthy (seq (get (lookup context scopeObject locals "KogAppearance") "mode") (str "system"))
+    value19 = (get (lookup context scopeObject locals "disabledColors") "windowText")
   else
-    mut _q_t20 = dataValue.undefined
-    if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "KogAppearance") "dark")
-      _q_t20 = (dataValue.str "#636a80")
+    mut value20 = undefined
+    if truthy (get (lookup context scopeObject locals "KogAppearance") "dark")
+      value20 = (str "#636a80")
     else
-      _q_t20 = (dataValue.str "#8a90a3")
-    _q_t19 = _q_t20
-  _q_t19
+      value20 = (str "#8a90a3")
+    value19 = value20
+  value19
 
-pub def Palette_disabled_text context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t21 = dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "KogAppearance") "mode") (dataValue.str "system"))
-    _q_t21 = (dataValue.get (dataValue.lookup context scopeObject locals "disabledColors") "text")
+pub def Palette_disabled_text context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value21 = undefined
+  if truthy (seq (get (lookup context scopeObject locals "KogAppearance") "mode") (str "system"))
+    value21 = (get (lookup context scopeObject locals "disabledColors") "text")
   else
-    mut _q_t22 = dataValue.undefined
-    if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "KogAppearance") "dark")
-      _q_t22 = (dataValue.str "#636a80")
+    mut value22 = undefined
+    if truthy (get (lookup context scopeObject locals "KogAppearance") "dark")
+      value22 = (str "#636a80")
     else
-      _q_t22 = (dataValue.str "#8a90a3")
-    _q_t21 = _q_t22
-  _q_t21
+      value22 = (str "#8a90a3")
+    value21 = value22
+  value21
 
-pub def Palette_disabled_buttonText context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t23 = dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "KogAppearance") "mode") (dataValue.str "system"))
-    _q_t23 = (dataValue.get (dataValue.lookup context scopeObject locals "disabledColors") "buttonText")
+pub def Palette_disabled_buttonText context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value23 = undefined
+  if truthy (seq (get (lookup context scopeObject locals "KogAppearance") "mode") (str "system"))
+    value23 = (get (lookup context scopeObject locals "disabledColors") "buttonText")
   else
-    mut _q_t24 = dataValue.undefined
-    if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "KogAppearance") "dark")
-      _q_t24 = (dataValue.str "#636a80")
+    mut value24 = undefined
+    if truthy (get (lookup context scopeObject locals "KogAppearance") "dark")
+      value24 = (str "#636a80")
     else
-      _q_t24 = (dataValue.str "#8a90a3")
-    _q_t23 = _q_t24
-  _q_t23
+      value24 = (str "#8a90a3")
+    value23 = value24
+  value23
 
-pub def Palette_disabled_highlight context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t25 = dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "KogAppearance") "mode") (dataValue.str "system"))
-    _q_t25 = (dataValue.get (dataValue.lookup context scopeObject locals "disabledColors") "highlight")
+pub def Palette_disabled_highlight context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value25 = undefined
+  if truthy (seq (get (lookup context scopeObject locals "KogAppearance") "mode") (str "system"))
+    value25 = (get (lookup context scopeObject locals "disabledColors") "highlight")
   else
-    mut _q_t26 = dataValue.undefined
-    if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "KogAppearance") "dark")
-      _q_t26 = (dataValue.str "#1e2230")
+    mut value26 = undefined
+    if truthy (get (lookup context scopeObject locals "KogAppearance") "dark")
+      value26 = (str "#1e2230")
     else
-      _q_t26 = (dataValue.str "#d6d8e4")
-    _q_t25 = _q_t26
-  _q_t25
+      value26 = (str "#d6d8e4")
+    value25 = value26
+  value25
 
 pub def build_KogPalette buildRequest:ui_core.BuildReq -> i64
   ui.mount "KogPalette" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Palette"
-    ui.readonly "sys" "var" (dataValue.undefined)
-    ui.readonly "disabledColors" "var" (dataValue.undefined)
+  Palette
+    @readonly sys: var = (undefined)
+    @readonly disabledColors: var = (undefined)
     ui.reference "sys" 1
     ui.reference "disabledColors" 2
-    ui.live "window" fn (s:ui.Scope) -> ui.Value
-      mut _q_t0 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
-        _q_t0 = (dataValue.get (ui.lookup s "sys") "window")
+    window:
+      mut value0 = undefined
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
+        value0 = (get (ui.lookup s "sys") "window")
       else
-        _q_t0 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "window")
-      _q_t0
-    ui.live "windowText" fn (s:ui.Scope) -> ui.Value
-      mut _q_t1 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
-        _q_t1 = (dataValue.get (ui.lookup s "sys") "windowText")
+        value0 = (get (get (ui.lookup s "KogAppearance") "colors") "window")
+      value0
+    windowText:
+      mut value1 = undefined
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
+        value1 = (get (ui.lookup s "sys") "windowText")
       else
-        _q_t1 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "windowText")
-      _q_t1
-    ui.live "base" fn (s:ui.Scope) -> ui.Value
-      mut _q_t2 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
-        _q_t2 = (dataValue.get (ui.lookup s "sys") "base")
+        value1 = (get (get (ui.lookup s "KogAppearance") "colors") "windowText")
+      value1
+    base:
+      mut value2 = undefined
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
+        value2 = (get (ui.lookup s "sys") "base")
       else
-        _q_t2 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "base")
-      _q_t2
-    ui.live "alternateBase" fn (s:ui.Scope) -> ui.Value
-      mut _q_t3 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
-        _q_t3 = (dataValue.get (ui.lookup s "sys") "alternateBase")
+        value2 = (get (get (ui.lookup s "KogAppearance") "colors") "base")
+      value2
+    alternateBase:
+      mut value3 = undefined
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
+        value3 = (get (ui.lookup s "sys") "alternateBase")
       else
-        _q_t3 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "alternateBase")
-      _q_t3
-    ui.live "text" fn (s:ui.Scope) -> ui.Value
-      mut _q_t4 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
-        _q_t4 = (dataValue.get (ui.lookup s "sys") "text")
+        value3 = (get (get (ui.lookup s "KogAppearance") "colors") "alternateBase")
+      value3
+    text:
+      mut value4 = undefined
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
+        value4 = (get (ui.lookup s "sys") "text")
       else
-        _q_t4 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "text")
-      _q_t4
-    ui.live "button" fn (s:ui.Scope) -> ui.Value
-      mut _q_t5 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
-        _q_t5 = (dataValue.get (ui.lookup s "sys") "button")
+        value4 = (get (get (ui.lookup s "KogAppearance") "colors") "text")
+      value4
+    button:
+      mut value5 = undefined
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
+        value5 = (get (ui.lookup s "sys") "button")
       else
-        _q_t5 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "button")
-      _q_t5
-    ui.live "buttonText" fn (s:ui.Scope) -> ui.Value
-      mut _q_t6 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
-        _q_t6 = (dataValue.get (ui.lookup s "sys") "buttonText")
+        value5 = (get (get (ui.lookup s "KogAppearance") "colors") "button")
+      value5
+    buttonText:
+      mut value6 = undefined
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
+        value6 = (get (ui.lookup s "sys") "buttonText")
       else
-        _q_t6 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "buttonText")
-      _q_t6
-    ui.text "brightText" "#ffffff"
-    ui.live "light" fn (s:ui.Scope) -> ui.Value
-      mut _q_t7 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
-        _q_t7 = (dataValue.get (ui.lookup s "sys") "light")
+        value6 = (get (get (ui.lookup s "KogAppearance") "colors") "buttonText")
+      value6
+    brightText: "#ffffff"
+    light:
+      mut value7 = undefined
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
+        value7 = (get (ui.lookup s "sys") "light")
       else
-        _q_t7 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "light")
-      _q_t7
-    ui.live "midlight" fn (s:ui.Scope) -> ui.Value
-      mut _q_t8 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
-        _q_t8 = (dataValue.get (ui.lookup s "sys") "midlight")
+        value7 = (get (get (ui.lookup s "KogAppearance") "colors") "light")
+      value7
+    midlight:
+      mut value8 = undefined
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
+        value8 = (get (ui.lookup s "sys") "midlight")
       else
-        _q_t8 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "midlight")
-      _q_t8
-    ui.live "mid" fn (s:ui.Scope) -> ui.Value
-      mut _q_t9 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
-        _q_t9 = (dataValue.get (ui.lookup s "sys") "mid")
+        value8 = (get (get (ui.lookup s "KogAppearance") "colors") "midlight")
+      value8
+    mid:
+      mut value9 = undefined
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
+        value9 = (get (ui.lookup s "sys") "mid")
       else
-        _q_t9 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "mid")
-      _q_t9
-    ui.live "dark" fn (s:ui.Scope) -> ui.Value
-      mut _q_t10 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
-        _q_t10 = (dataValue.get (ui.lookup s "sys") "dark")
+        value9 = (get (get (ui.lookup s "KogAppearance") "colors") "mid")
+      value9
+    dark:
+      mut value10 = undefined
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
+        value10 = (get (ui.lookup s "sys") "dark")
       else
-        _q_t10 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "dark")
-      _q_t10
-    ui.live "shadow" fn (s:ui.Scope) -> ui.Value
-      mut _q_t11 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
-        _q_t11 = (dataValue.get (ui.lookup s "sys") "shadow")
+        value10 = (get (get (ui.lookup s "KogAppearance") "colors") "dark")
+      value10
+    shadow:
+      mut value11 = undefined
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
+        value11 = (get (ui.lookup s "sys") "shadow")
       else
-        _q_t11 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "shadow")
-      _q_t11
-    ui.live "highlight" fn (s:ui.Scope) -> ui.Value
-      mut _q_t12 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
-        _q_t12 = (dataValue.get (ui.lookup s "sys") "highlight")
+        value11 = (get (get (ui.lookup s "KogAppearance") "colors") "shadow")
+      value11
+    highlight:
+      mut value12 = undefined
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
+        value12 = (get (ui.lookup s "sys") "highlight")
       else
-        _q_t12 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "highlight")
-      _q_t12
-    ui.live "highlightedText" fn (s:ui.Scope) -> ui.Value
-      mut _q_t13 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
-        _q_t13 = (dataValue.get (ui.lookup s "sys") "highlightedText")
+        value12 = (get (get (ui.lookup s "KogAppearance") "colors") "highlight")
+      value12
+    highlightedText:
+      mut value13 = undefined
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
+        value13 = (get (ui.lookup s "sys") "highlightedText")
       else
-        _q_t13 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "highlightedText")
-      _q_t13
-    ui.live "accent" fn (s:ui.Scope) -> ui.Value
-      mut _q_t14 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
-        _q_t14 = (dataValue.get (ui.lookup s "sys") "accent")
+        value13 = (get (get (ui.lookup s "KogAppearance") "colors") "highlightedText")
+      value13
+    accent:
+      mut value14 = undefined
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
+        value14 = (get (ui.lookup s "sys") "accent")
       else
-        _q_t14 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "accent")
-      _q_t14
-    ui.live "link" fn (s:ui.Scope) -> ui.Value
-      mut _q_t15 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
-        _q_t15 = (dataValue.get (ui.lookup s "sys") "accent")
+        value14 = (get (get (ui.lookup s "KogAppearance") "colors") "accent")
+      value14
+    link:
+      mut value15 = undefined
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
+        value15 = (get (ui.lookup s "sys") "accent")
       else
-        _q_t15 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "accent")
-      _q_t15
-    ui.live "toolTipBase" fn (s:ui.Scope) -> ui.Value
-      mut _q_t16 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
-        _q_t16 = (dataValue.get (ui.lookup s "sys") "button")
+        value15 = (get (get (ui.lookup s "KogAppearance") "colors") "accent")
+      value15
+    toolTipBase:
+      mut value16 = undefined
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
+        value16 = (get (ui.lookup s "sys") "button")
       else
-        _q_t16 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "button")
-      _q_t16
-    ui.live "toolTipText" fn (s:ui.Scope) -> ui.Value
-      mut _q_t17 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
-        _q_t17 = (dataValue.get (ui.lookup s "sys") "text")
+        value16 = (get (get (ui.lookup s "KogAppearance") "colors") "button")
+      value16
+    toolTipText:
+      mut value17 = undefined
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
+        value17 = (get (ui.lookup s "sys") "text")
       else
-        _q_t17 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "text")
-      _q_t17
-    ui.live "placeholderText" fn (s:ui.Scope) -> ui.Value
-      mut _q_t18 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "KogAppearance") "mode") (dataValue.str "system"))
-        _q_t18 = (dataValue.get (ui.lookup s "sys") "placeholderText")
+        value17 = (get (get (ui.lookup s "KogAppearance") "colors") "text")
+      value17
+    placeholderText:
+      mut value18 = undefined
+      if truthy (seq (get (ui.lookup s "KogAppearance") "mode") (str "system"))
+        value18 = (get (ui.lookup s "sys") "placeholderText")
       else
-        _q_t18 = (dataValue.get (dataValue.get (ui.lookup s "KogAppearance") "colors") "placeholderText")
-      _q_t18
+        value18 = (get (get (ui.lookup s "KogAppearance") "colors") "placeholderText")
+      value18
     ui.bind "windowText" Palette_disabled_windowText "disabled"
     ui.bind "text" Palette_disabled_text "disabled"
     ui.bind "buttonText" Palette_disabled_buttonText "disabled"
     ui.bind "highlight" Palette_disabled_highlight "disabled"
-    ui.Widget "SystemPalette"
-      ui.live "colorGroup" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "SystemPalette") "Active")
-    ui.Widget "SystemPalette"
-      ui.live "colorGroup" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "SystemPalette") "Disabled")
+    SystemPalette
+      colorGroup: get (ui.lookup s "SystemPalette") "Active"
+    SystemPalette
+      colorGroup: get (ui.lookup s "SystemPalette") "Disabled"
 
 pub def register -> ()
   ui_items.init

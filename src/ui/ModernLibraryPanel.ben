@@ -2,432 +2,395 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, truthy, get, lookup, num, assign, str
+from ui_values import call_method, undefined, seq, gt, add, mul, set, lnot
+from ui_values import bool, color, invoke, Object, childScope, obj_put, arg, fun
+from ui_values import Call, sub
 
 
-pub def Text_value_opacity context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t0 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "parent") "enabled")
-    _q_t0 = (dataValue.num 1.0)
-  else
-    _q_t0 = (dataValue.num 0.5)
-  _q_t0
+pub def Text_value_opacity context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value0 = if truthy (get (lookup context scopeObject locals "parent") "enabled") then (num 1.0) else (num 0.5)
+  value0
 
-pub def buildModernLibraryPanel__LibraryButton_LibraryButton buildRequest:ui_core.BuildReq -> i64
+pub def buildModernLibraryPanelLibraryButton_LibraryButton buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Button"
-    ui.num "implicitHeight" 22.0
-    ui.num "leftPadding" 6.0
-    ui.num "rightPadding" 6.0
-    ui.num "topPadding" 2.0
-    ui.num "bottomPadding" 2.0
+  Button
+    implicitHeight: 22.0
+    leftPadding: 6.0
+    rightPadding: 6.0
+    topPadding: 2.0
+    bottomPadding: 2.0
     ui.reference "background" 1
     ui.reference "contentItem" 2
-    ui.Widget "Rectangle"
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "skinStyle") "header")
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "skinStyle") "frame") "border"
-    ui.Widget "Text"
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "text")
-      ui.live "font" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "font")
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "skinStyle") "headerText")
+    Rectangle
+      color: get (get (ui.lookup s "root") "skinStyle") "header"
+      border.color: get (get (ui.lookup s "root") "skinStyle") "frame"
+    Text
+      text: get (ui.lookup s "parent") "text"
+      font: get (ui.lookup s "parent") "font"
+      color: get (get (ui.lookup s "root") "skinStyle") "headerText"
       ui.bind "opacity" Text_value_opacity
-      ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
-      ui.live "verticalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignVCenter")
+      horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
+      verticalAlignment: get (ui.lookup s "Text") "AlignVCenter"
 
-pub def refreshRoot context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  _ = (dataValue.assign context scopeObject locals "selectedPath" (dataValue.str ""))
-  mut _q_t1 = (dataValue.lookup context scopeObject locals "libraryModel")
-  if dataValue.truthy _q_t1
-    _q_t1 = (dataValue.lookup context scopeObject locals "app")
-  if dataValue.truthy _q_t1
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "libraryModel") "setRootPath" [(dataValue.get (dataValue.lookup context scopeObject locals "app") "directory_path")])
-  dataValue.undefined
+pub def refreshRoot context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  assign context scopeObject locals "selectedPath" (str "")
+  mut value1 = (lookup context scopeObject locals "libraryModel")
+  if truthy value1
+    value1 = (lookup context scopeObject locals "app")
+  if truthy value1
+    call_method (lookup context scopeObject locals "libraryModel") "setRootPath" [(get (lookup context scopeObject locals "app") "directory_path")]
+  undefined
 
-pub def treeDelegate_value_customIcon context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.call_method (dataValue.lookup context scopeObject locals "fileIcon") "startsWith" [(dataValue.str "kog-format-")])
+pub def treeDelegate_value_customIcon context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (call_method (lookup context scopeObject locals "fileIcon") "startsWith" [(str "kog-format-")])
 
-pub def treeDelegate_value_svgIcon context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t2 = (dataValue.lookup context scopeObject locals "customIcon")
-  if not (dataValue.truthy _q_t2)
-    _q_t2 = (dataValue.seq (dataValue.lookup context scopeObject locals "fileIcon") (dataValue.str "folder"))
-  _q_t2
+pub def treeDelegate_value_svgIcon context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value2 = (lookup context scopeObject locals "customIcon")
+  if not (truthy value2)
+    value2 = (seq (lookup context scopeObject locals "fileIcon") (str "folder"))
+  value2
 
-pub def treeDelegate_value_iconTextColor context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t3 = dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "root") "selectedPath") (dataValue.lookup context scopeObject locals "filePath"))
-    _q_t3 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "skinStyle") "selectionText")
+pub def treeDelegate_value_iconTextColor context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value3 = if truthy (seq (get (lookup context scopeObject locals "root") "selectedPath") (lookup context scopeObject locals "filePath")) then (get (get (lookup context scopeObject locals "root") "skinStyle") "selectionText") else (get (get (lookup context scopeObject locals "root") "skinStyle") "text")
+  value3
+
+pub def treeDelegate_value_useLightIcon context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (gt (add (add (mul (num 0.2126) (get (lookup context scopeObject locals "iconTextColor") "r")) (mul (num 0.7152) (get (lookup context scopeObject locals "iconTextColor") "g"))) (mul (num 0.0722) (get (lookup context scopeObject locals "iconTextColor") "b"))) (num 0.5))
+
+pub def treeDelegate_icon_name context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value4 = if truthy (lookup context scopeObject locals "svgIcon") then (str "") else (lookup context scopeObject locals "fileIcon")
+  value4
+
+pub def treeDelegate_icon_source context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value5 = undefined
+  if truthy (lookup context scopeObject locals "svgIcon")
+    value6 = if truthy (lookup context scopeObject locals "useLightIcon") then (str "-light") else (str "")
+    value5 = (call_method (lookup context scopeObject locals "Qt") "resolvedUrl" [(add (add (add (str "icons/") (lookup context scopeObject locals "fileIcon")) value6) (str ".svg"))])
   else
-    _q_t3 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "skinStyle") "text")
-  _q_t3
+    value5 = (str "")
+  value5
 
-pub def treeDelegate_value_useLightIcon context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.gt (dataValue.add (dataValue.add (dataValue.mul (dataValue.num 0.2126) (dataValue.get (dataValue.lookup context scopeObject locals "iconTextColor") "r")) (dataValue.mul (dataValue.num 0.7152) (dataValue.get (dataValue.lookup context scopeObject locals "iconTextColor") "g"))) (dataValue.mul (dataValue.num 0.0722) (dataValue.get (dataValue.lookup context scopeObject locals "iconTextColor") "b"))) (dataValue.num 0.5))
+pub def treeDelegate_palette_text context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value7 = if truthy (seq (get (lookup context scopeObject locals "root") "selectedPath") (lookup context scopeObject locals "filePath")) then (get (get (lookup context scopeObject locals "root") "skinStyle") "selectionText") else (get (get (lookup context scopeObject locals "root") "skinStyle") "text")
+  value7
 
-pub def treeDelegate_icon_name context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t4 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "svgIcon")
-    _q_t4 = (dataValue.str "")
-  else
-    _q_t4 = (dataValue.lookup context scopeObject locals "fileIcon")
-  _q_t4
+pub def Rectangle_value_color context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value8 = if truthy (seq (get (lookup context scopeObject locals "root") "selectedPath") (lookup context scopeObject locals "filePath")) then (get (get (lookup context scopeObject locals "root") "skinStyle") "selection") else (get (get (lookup context scopeObject locals "root") "skinStyle") "background")
+  value8
 
-pub def treeDelegate_icon_source context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t5 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "svgIcon")
-    mut _q_t6 = dataValue.undefined
-    if dataValue.truthy (dataValue.lookup context scopeObject locals "useLightIcon")
-      _q_t6 = (dataValue.str "-light")
-    else
-      _q_t6 = (dataValue.str "")
-    _q_t5 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "resolvedUrl" [(dataValue.add (dataValue.add (dataValue.add (dataValue.str "icons/") (dataValue.lookup context scopeObject locals "fileIcon")) _q_t6) (dataValue.str ".svg"))])
-  else
-    _q_t5 = (dataValue.str "")
-  _q_t5
+pub def treeDelegate_clicked context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  set (lookup context scopeObject locals "root") "selectedPath" (lookup context scopeObject locals "filePath")
+  if truthy (lookup context scopeObject locals "hasChildren")
+    call_method (lookup context scopeObject locals "tree") "toggleExpanded" [(lookup context scopeObject locals "row")]
+  undefined
 
-pub def treeDelegate_palette_text context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t7 = dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "root") "selectedPath") (dataValue.lookup context scopeObject locals "filePath"))
-    _q_t7 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "skinStyle") "selectionText")
-  else
-    _q_t7 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "skinStyle") "text")
-  _q_t7
-
-pub def Rectangle_value_color context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t8 = dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "root") "selectedPath") (dataValue.lookup context scopeObject locals "filePath"))
-    _q_t8 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "skinStyle") "selection")
-  else
-    _q_t8 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "skinStyle") "background")
-  _q_t8
-
-pub def treeDelegate_clicked context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "selectedPath" (dataValue.lookup context scopeObject locals "filePath"))
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "hasChildren")
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "tree") "toggleExpanded" [(dataValue.lookup context scopeObject locals "row")])
-  dataValue.undefined
-
-pub def treeDelegate_doubleClicked context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "hasChildren"))
-    _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "activate_local_path" [(dataValue.lookup context scopeObject locals "filePath")])
-  dataValue.undefined
+pub def treeDelegate_doubleClicked context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  if truthy (lnot (lookup context scopeObject locals "hasChildren"))
+    call_method (get (lookup context scopeObject locals "root") "app") "activate_local_path" [(lookup context scopeObject locals "filePath")]
+  undefined
 
 pub def buildTreeViewDelegate_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "TreeViewDelegate"
-    ui.id "treeDelegate"
-    ui.required "fileName" "string" (dataValue.str "")
-    ui.required "filePath" "string" (dataValue.str "")
-    ui.required "fileIcon" "string" (dataValue.str "")
-    ui.readonly "customIcon" "bool" (dataValue.bool false)
-    ui.readonly "svgIcon" "bool" (dataValue.bool false)
-    ui.readonly "iconTextColor" "color" (dataValue.color 0)
-    ui.readonly "useLightIcon" "bool" (dataValue.bool false)
+  TreeViewDelegate
+    @id treeDelegate
+    @required fileName: string = (str "")
+    @required filePath: string = (str "")
+    @required fileIcon: string = (str "")
+    @readonly customIcon: bool = (bool false)
+    @readonly svgIcon: bool = (bool false)
+    @readonly iconTextColor: color = (color 0)
+    @readonly useLightIcon: bool = (bool false)
     ui.bind "customIcon" treeDelegate_value_customIcon
     ui.bind "svgIcon" treeDelegate_value_svgIcon
     ui.bind "iconTextColor" treeDelegate_value_iconTextColor
     ui.bind "useLightIcon" treeDelegate_value_useLightIcon
-    ui.live "implicitWidth" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "tree") "width")
-    ui.num "implicitHeight" 20.0
-    ui.value "family" (dataValue.str "Ubuntu Nerd Font Propo") "font"
-    ui.value "pixelSize" (dataValue.num 12.0) "font"
-    ui.live "text" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "fileName")
+    implicitWidth: get (ui.lookup s "tree") "width"
+    implicitHeight: 20.0
+    ui.value "family" (str "Ubuntu Nerd Font Propo") "font"
+    ui.value "pixelSize" (num 12.0) "font"
+    text: ui.lookup s "fileName"
     ui.bind "name" treeDelegate_icon_name "icon"
     ui.bind "source" treeDelegate_icon_source "icon"
     ui.bind "text" treeDelegate_palette_text "palette"
     ui.reference "background" 1
     ui.on "clicked" treeDelegate_clicked
     ui.on "doubleClicked" treeDelegate_doubleClicked
-    ui.Widget "Rectangle"
+    Rectangle
       ui.bind "color" Rectangle_value_color
 
-pub def root_completed context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  _ = (dataValue.invoke context scopeObject locals "refreshRoot" [])
-  dataValue.undefined
+pub def root_completed context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  invoke context scopeObject locals "refreshRoot" []
+  undefined
 
-pub def root_libraryModelChanged context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  _ = (dataValue.invoke context scopeObject locals "refreshRoot" [])
-  dataValue.undefined
+pub def root_libraryModelChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  invoke context scopeObject locals "refreshRoot" []
+  undefined
 
-pub def Label_value_text context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Media Library — Local Files")])
+pub def Label_value_text context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (invoke context scopeObject locals "qsTr" [(str "Media Library — Local Files")])
 
-pub def ModernLibraryPanel__LibraryButton_value_text context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Folder…")])
+pub def ModernLibraryPanel_LibraryButton_value_text context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (invoke context scopeObject locals "qsTr" [(str "Folder…")])
 
-pub def ModernLibraryPanel__LibraryButton_value_name context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Choose music folder")])
+pub def ModernLibraryPanel_LibraryButton_value_name context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (invoke context scopeObject locals "qsTr" [(str "Choose music folder")])
 
-pub def ModernLibraryPanel__LibraryButton_clicked context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "choose_music_folder" [])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "refreshRoot" [])
-  dataValue.undefined
+pub def ModernLibraryPanel_LibraryButton_clicked context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  call_method (get (lookup context scopeObject locals "root") "app") "choose_music_folder" []
+  call_method (lookup context scopeObject locals "root") "refreshRoot" []
+  undefined
 
-pub def search_value_placeholderText context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Search files, folders and archives…")])
+pub def search_value_placeholderText context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (invoke context scopeObject locals "qsTr" [(str "Search files, folders and archives…")])
 
-pub def search_textChanged context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "selectedPath" (dataValue.str ""))
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "searchDebounce") "restart" [])
-  dataValue.undefined
+pub def search_textChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  set (lookup context scopeObject locals "root") "selectedPath" (str "")
+  call_method (lookup context scopeObject locals "searchDebounce") "restart" []
+  undefined
 
-pub def searchDebounce_triggered context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "root") "libraryModel")
-    _ = (dataValue.set (dataValue.get (dataValue.lookup context scopeObject locals "root") "libraryModel") "searchText" (dataValue.get (dataValue.lookup context scopeObject locals "search") "text"))
-  dataValue.undefined
+pub def searchDebounce_triggered context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  if truthy (get (lookup context scopeObject locals "root") "libraryModel")
+    set (get (lookup context scopeObject locals "root") "libraryModel") "searchText" (get (lookup context scopeObject locals "search") "text")
+  undefined
 
-pub def tree_value_rootIndex context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t16 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "root") "libraryModel")
-    _q_t16 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "libraryModel") "viewRootIndex")
-  else
-    _q_t16 = dataValue.undefined
-  _q_t16
+pub def tree_value_rootIndex context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value16 = if truthy (get (lookup context scopeObject locals "root") "libraryModel") then (get (get (lookup context scopeObject locals "root") "libraryModel") "viewRootIndex") else undefined
+  value16
 
-pub def bind_rowHeightProvider_53Callback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "row" (dataValue.arg arguments 0)
-  return (dataValue.num 20.0)
-  dataValue.undefined
+pub def bind_rowHeightProvider_53Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "row" (arg arguments 0)
+  return (num 20.0)
+  undefined
 
-pub def tree_value_rowHeightProvider context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = bind_rowHeightProvider_53Callback context scopeObject locals invocation.args))
+pub def tree_value_rowHeightProvider context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (fun "" (fn (invocation:Call) -> Value = bind_rowHeightProvider_53Callback context scopeObject locals invocation.args))
 
-pub def tree_value_opacity context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t17 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "searchLayout") "ready")
-    _q_t17 = (dataValue.num 1.0)
-  else
-    _q_t17 = (dataValue.num 0.0)
-  _q_t17
+pub def tree_value_opacity context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value17 = if truthy (get (lookup context scopeObject locals "searchLayout") "ready") then (num 1.0) else (num 0.0)
+  value17
 
-pub def bind_columnWidthProvider_58Callback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "column" (dataValue.arg arguments 0)
-  return (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.sub (dataValue.lookup context scopeObject locals "width") (dataValue.num 14.0))])
-  dataValue.undefined
+pub def bind_columnWidthProvider_58Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "column" (arg arguments 0)
+  return (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (sub (lookup context scopeObject locals "width") (num 14.0))])
+  undefined
 
-pub def tree_value_columnWidthProvider context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = bind_columnWidthProvider_58Callback context scopeObject locals invocation.args))
+pub def tree_value_columnWidthProvider context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (fun "" (fn (invocation:Call) -> Value = bind_columnWidthProvider_58Callback context scopeObject locals invocation.args))
 
-pub def Label_value_text2 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t20 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "root") "libraryModel")
-    _q_t20 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "libraryModel") "searchStatus")
-  else
-    _q_t20 = (dataValue.str "")
-  _q_t20
+pub def Label_value_text2 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value20 = if truthy (get (lookup context scopeObject locals "root") "libraryModel") then (get (get (lookup context scopeObject locals "root") "libraryModel") "searchStatus") else (str "")
+  value20
 
-pub def ModernLibraryPanel__LibraryButton_value_text2 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Add to playlist")])
+pub def ModernLibraryPanel_LibraryButton_value_text2 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (invoke context scopeObject locals "qsTr" [(str "Add to playlist")])
 
-pub def ModernLibraryPanel__LibraryButton_value_enabled context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.gt (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "selectedPath") "length") (dataValue.num 0.0))
+pub def ModernLibraryPanel_LibraryButton_value_enabled context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (gt (get (get (lookup context scopeObject locals "root") "selectedPath") "length") (num 0.0))
 
-pub def ModernLibraryPanel__LibraryButton_value_text3 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Play")])
+pub def ModernLibraryPanel_LibraryButton_value_text3 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (invoke context scopeObject locals "qsTr" [(str "Play")])
 
-pub def ModernLibraryPanel__LibraryButton_value_enabled2 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.gt (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "selectedPath") "length") (dataValue.num 0.0))
+pub def ModernLibraryPanel_LibraryButton_value_enabled2 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (gt (get (get (lookup context scopeObject locals "root") "selectedPath") "length") (num 0.0))
 
-pub def Label_value_text3 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t22 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "root") "app")
-    _q_t22 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "directory_path")
-  else
-    _q_t22 = (dataValue.str "")
-  _q_t22
+pub def Label_value_text3 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value22 = if truthy (get (lookup context scopeObject locals "root") "app") then (get (get (lookup context scopeObject locals "root") "app") "directory_path") else (str "")
+  value22
 
-pub def BusyIndicator_value_running context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t24 = (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "root") "libraryModel")))
-  if dataValue.truthy _q_t24
-    mut _q_t25 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "libraryModel") "searching")
-    if not (dataValue.truthy _q_t25)
-      _q_t25 = (dataValue.get (dataValue.lookup context scopeObject locals "searchLayout") "busy")
-    _q_t24 = _q_t25
-  _q_t24
+pub def BusyIndicator_value_running context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value24 = (lnot (lnot (get (lookup context scopeObject locals "root") "libraryModel")))
+  if truthy value24
+    mut value25 = (get (get (lookup context scopeObject locals "root") "libraryModel") "searching")
+    if not (truthy value25)
+      value25 = (get (lookup context scopeObject locals "searchLayout") "busy")
+    value24 = value25
+  value24
 
 pub def build_ModernLibraryPanel buildRequest:ui_core.BuildReq -> i64
   ui.mount "ModernLibraryPanel" buildRequest view3
 
 def view3 -> ui.Entry
-  ui.Widget "Pane"
-    ui.id "root"
-    ui.component "LibraryButton" "ModernLibraryPanel__LibraryButton" buildModernLibraryPanel__LibraryButton_LibraryButton
-    ui.required "app" "var" (dataValue.undefined)
-    ui.required "libraryModel" "var" (dataValue.undefined)
-    ui.property "selectedPath" "string" (dataValue.str "")
-    ui.required "skinStyle" "var" (dataValue.undefined)
+  Pane
+    @id root
+    ui.component "LibraryButton" "ModernLibraryPanel.LibraryButton" buildModernLibraryPanelLibraryButton_LibraryButton
+    @required app: var = (undefined)
+    @required libraryModel: var = (undefined)
+    @property selectedPath: string = (str "")
+    @required skinStyle: var = (undefined)
     ui.method "refreshRoot" refreshRoot
-    ui.text "selectedPath" ""
-    ui.num "padding" 2.0
-    ui.value "family" (dataValue.str "Ubuntu Nerd Font Propo") "font"
-    ui.value "pixelSize" (dataValue.num 12.0) "font"
-    ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "skinStyle") "text") "palette"
-    ui.live "windowText" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "skinStyle") "text") "palette"
-    ui.live "buttonText" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "skinStyle") "headerText") "palette"
-    ui.live "base" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "skinStyle") "background") "palette"
-    ui.live "window" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "skinStyle") "background") "palette"
-    ui.live "highlight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "skinStyle") "selection") "palette"
-    ui.live "highlightedText" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "skinStyle") "selectionText") "palette"
+    selectedPath: ""
+    padding: 2.0
+    ui.value "family" (str "Ubuntu Nerd Font Propo") "font"
+    ui.value "pixelSize" (num 12.0) "font"
+    palette.text: get (ui.lookup s "skinStyle") "text"
+    palette.windowText: get (ui.lookup s "skinStyle") "text"
+    palette.buttonText: get (ui.lookup s "skinStyle") "headerText"
+    palette.base: get (ui.lookup s "skinStyle") "background"
+    palette.window: get (ui.lookup s "skinStyle") "background"
+    palette.highlight: get (ui.lookup s "skinStyle") "selection"
+    palette.highlightedText: get (ui.lookup s "skinStyle") "selectionText"
     ui.reference "background" 1
-    ui.text "objectName" "modernLibraryPanel"
-    ui.flag "clip" true
+    objectName: "modernLibraryPanel"
+    clip: true
     ui.on "completed" root_completed
     ui.on "libraryModelChanged" root_libraryModelChanged
-    ui.Widget "Rectangle"
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "skinStyle") "background")
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "skinStyle") "frame") "border"
-    ui.Widget "Connections"
-      ui.live "target" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "app")
-      ui.connection "directory_pathChanged" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "refreshRoot" [])
-        dataValue.undefined
-    ui.Widget "ColumnLayout"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.num "spacing" 2.0
-      ui.Widget "RowLayout"
-        ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.Widget "Label"
+    Rectangle
+      color: get (get (ui.lookup s "root") "skinStyle") "background"
+      border.color: get (get (ui.lookup s "root") "skinStyle") "frame"
+    Connections
+      target: get (ui.lookup s "root") "app"
+      ui.connection "directory_pathChanged" fn (context:i64, scopeObject:i64, arguments:Array[Value]) -> ui.Value
+        locals = rootScope
+        call_method (lookup context scopeObject locals "root") "refreshRoot" []
+        undefined
+    ColumnLayout
+      anchors.fill: ui.lookup s "parent"
+      spacing: 2.0
+      RowLayout
+        @attached Layout
+          fillWidth: true
+        Label
           ui.bind "text" Label_value_text
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "skinStyle") "text")
-          ui.value "bold" (dataValue.bool true) "font"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-        ui.Widget "ModernLibraryPanel__LibraryButton"
-          ui.bind "text" ModernLibraryPanel__LibraryButton_value_text
-          ui.Attached "Accessible"
-            ui.bind "name" ModernLibraryPanel__LibraryButton_value_name
-          ui.on "clicked" ModernLibraryPanel__LibraryButton_clicked
-      ui.Widget "TextField"
-        ui.id "search"
-        ui.text "objectName" "modernLibrarySearch"
-        ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.Attached "Layout"
-          ui.num "preferredHeight" 22.0
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "skinStyle") "text")
-        ui.live "placeholderTextColor" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "skinStyle") "text")
-        ui.num "leftPadding" 4.0
-        ui.num "rightPadding" 4.0
-        ui.num "topPadding" 2.0
-        ui.num "bottomPadding" 2.0
+          color: get (get (ui.lookup s "root") "skinStyle") "text"
+          ui.value "bold" (bool true) "font"
+          @attached Layout
+            fillWidth: true
+        ModernLibraryPanel.LibraryButton
+          ui.bind "text" ModernLibraryPanel_LibraryButton_value_text
+          @attached Accessible
+            ui.bind "name" ModernLibraryPanel_LibraryButton_value_name
+          ui.on "clicked" ModernLibraryPanel_LibraryButton_clicked
+      TextField
+        @id search
+        objectName: "modernLibrarySearch"
+        @attached Layout
+          fillWidth: true
+        @attached Layout
+          preferredHeight: 22.0
+        color: get (get (ui.lookup s "root") "skinStyle") "text"
+        placeholderTextColor: get (get (ui.lookup s "root") "skinStyle") "text"
+        leftPadding: 4.0
+        rightPadding: 4.0
+        topPadding: 2.0
+        bottomPadding: 2.0
         ui.reference "background" 8
         ui.bind "placeholderText" search_value_placeholderText
-        ui.num "maximumLength" 200.0
-        ui.flag "selectByMouse" true
+        maximumLength: 200.0
+        selectByMouse: true
         ui.on "textChanged" search_textChanged
-        ui.Widget "Rectangle"
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "skinStyle") "background")
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "skinStyle") "frame") "border"
-      ui.Widget "Timer"
-        ui.id "searchDebounce"
-        ui.num "interval" 180.0
+        Rectangle
+          color: get (get (ui.lookup s "root") "skinStyle") "background"
+          border.color: get (get (ui.lookup s "root") "skinStyle") "frame"
+      Timer
+        @id searchDebounce
+        interval: 180.0
         ui.on "triggered" searchDebounce_triggered
-      ui.Widget "TreeSearchLayout"
-        ui.id "searchLayout"
-        ui.live "view" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "tree")
-        ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "libraryModel")
-      ui.Widget "TreeView"
-        ui.id "tree"
-        ui.text "objectName" "modernLibraryTree"
-        ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.Attached "Layout"
-          ui.flag "fillHeight" true
-        ui.flag "clip" true
-        ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "libraryModel")
+      TreeSearchLayout
+        @id searchLayout
+        view: ui.lookup s "tree"
+        model: get (ui.lookup s "root") "libraryModel"
+      TreeView
+        @id tree
+        objectName: "modernLibraryTree"
+        @attached Layout
+          fillWidth: true
+        @attached Layout
+          fillHeight: true
+        clip: true
+        model: get (ui.lookup s "root") "libraryModel"
         ui.bind "rootIndex" tree_value_rootIndex
-        ui.flag "reuseItems" true
+        reuseItems: true
         ui.bind "rowHeightProvider" tree_value_rowHeightProvider
-        ui.live "contentHeight" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (ui.lookup s "rows") (dataValue.num 20.0))
+        contentHeight: mul (ui.lookup s "rows") (num 20.0)
         ui.bind "opacity" tree_value_opacity
-        ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (ui.lookup s "opacity") (dataValue.num 1.0))
+        enabled: seq (ui.lookup s "opacity") (num 1.0)
         ui.bind "columnWidthProvider" tree_value_columnWidthProvider
         ui.reference "selectionModel" 12
-        ui.live "selectionBehavior" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "TableView") "SelectRows")
-        ui.live "selectionMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "TableView") "SingleSelection")
-        ui.flag "pointerNavigationEnabled" false
+        selectionBehavior: get (ui.lookup s "TableView") "SelectRows"
+        selectionMode: get (ui.lookup s "TableView") "SingleSelection"
+        pointerNavigationEnabled: false
         ui.delegate "delegate" "TreeViewDelegate" buildTreeViewDelegate_delegate
-        ui.Attached "ScrollBar"
+        @attached ScrollBar
           ui.reference "vertical" 13
-        ui.Widget "ItemSelectionModel"
-          ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "libraryModel")
+        ItemSelectionModel
+          model: get (ui.lookup s "root") "libraryModel"
         ui.leaf "ScrollBar"
-        ui.Widget "KineticWheelHandler"
-          ui.live "view" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "tree")
-          ui.live "orientation" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "Vertical")
-      ui.Widget "Label"
-        ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (dataValue.get (ui.lookup s "text") "length") (dataValue.num 0.0))
+        KineticWheelHandler
+          view: ui.lookup s "tree"
+          orientation: get (ui.lookup s "Qt") "Vertical"
+      Label
+        @attached Layout
+          fillWidth: true
+        visible: gt (get (ui.lookup s "text") "length") (num 0.0)
         ui.bind "text" Label_value_text2
-        ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
-        ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
-      ui.Widget "RowLayout"
-        ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.Widget "ModernLibraryPanel__LibraryButton"
-          ui.bind "text" ModernLibraryPanel__LibraryButton_value_text2
-          ui.bind "enabled" ModernLibraryPanel__LibraryButton_value_enabled
-          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "add_local_path" [(dataValue.get (ui.lookup s "root") "selectedPath")]))
-        ui.Widget "ModernLibraryPanel__LibraryButton"
-          ui.bind "text" ModernLibraryPanel__LibraryButton_value_text3
-          ui.bind "enabled" ModernLibraryPanel__LibraryButton_value_enabled2
-          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "activate_local_path" [(dataValue.get (ui.lookup s "root") "selectedPath")]))
-        ui.Widget "Label"
+        textFormat: get (ui.lookup s "Text") "PlainText"
+        elide: get (ui.lookup s "Text") "ElideRight"
+      RowLayout
+        @attached Layout
+          fillWidth: true
+        ModernLibraryPanel.LibraryButton
+          ui.bind "text" ModernLibraryPanel_LibraryButton_value_text2
+          ui.bind "enabled" ModernLibraryPanel_LibraryButton_value_enabled
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "add_local_path" [(get (ui.lookup s "root") "selectedPath")]))
+        ModernLibraryPanel.LibraryButton
+          ui.bind "text" ModernLibraryPanel_LibraryButton_value_text3
+          ui.bind "enabled" ModernLibraryPanel_LibraryButton_value_enabled2
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "activate_local_path" [(get (ui.lookup s "root") "selectedPath")]))
+        Label
           ui.bind "text" Label_value_text3
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "skinStyle") "text")
-          ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
-          ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideMiddle")
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-        ui.Widget "BusyIndicator"
+          color: get (get (ui.lookup s "root") "skinStyle") "text"
+          textFormat: get (ui.lookup s "Text") "PlainText"
+          elide: get (ui.lookup s "Text") "ElideMiddle"
+          @attached Layout
+            fillWidth: true
+        BusyIndicator
           ui.bind "running" BusyIndicator_value_running
-          ui.live "visible" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "running")
-          ui.Attached "Layout"
-            ui.num "preferredWidth" 24.0
-          ui.Attached "Layout"
-            ui.num "preferredHeight" 24.0
+          visible: ui.lookup s "running"
+          @attached Layout
+            preferredWidth: 24.0
+          @attached Layout
+            preferredHeight: 24.0
 
 pub def register -> ()
   ui_items.init
-  ui_core.register_component "ModernLibraryPanel__LibraryButton" "Button" buildModernLibraryPanel__LibraryButton_LibraryButton
+  ui_core.register_component "ModernLibraryPanel.LibraryButton" "Button" buildModernLibraryPanelLibraryButton_LibraryButton
   ui_core.register_component "ModernLibraryPanel" "Pane" build_ModernLibraryPanel

@@ -2,472 +2,444 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, obj_put, arg, call_method, lookup, undefined, construct
+from ui_values import add, get, str, seq, truthy, gt, num, invoke
+from ui_values import set, bool, Call, childScope, sne, Object, throwing, catch_value
+from ui_values import obj_get, fun, lnot, assign, arr, for_of_values, new_obj, object
+from ui_values import new_regexp, get_idx
 
 
-pub def base64 context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "value" (dataValue.arg arguments 0)
-  return (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "btoa" [(dataValue.lookup context scopeObject locals "value")])
-  dataValue.undefined
+pub def base64 context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "value" (arg arguments 0)
+  return (call_method (lookup context scopeObject locals "Qt") "btoa" [(lookup context scopeObject locals "value")])
+  undefined
 
-pub def _q_try_3 context:i64 scopeObject:i64 locals:Arc[dataValue.Object] -> dataValue.Value
-  _ = (dataValue.invoke context scopeObject locals "onSuccess" [(dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [(dataValue.get (dataValue.lookup context scopeObject locals "xhr") "responseText")])])
-  dataValue.obj_put locals "@try_ft" (dataValue.bool true)
-  dataValue.undefined
-
-pub def request context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "path" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "onSuccess" (dataValue.arg arguments 1)
-  dataValue.obj_put locals "xhr" (dataValue.construct (dataValue.lookup context scopeObject locals "XMLHttpRequest") [])
-  dataValue.obj_put locals "url" (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "root") "baseUrl") (dataValue.lookup context scopeObject locals "path"))
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "xhr") "open" [(dataValue.str "GET"), (dataValue.lookup context scopeObject locals "url")])
-  mut _q_t0 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "root") "authMode") (dataValue.str "basic"))
-  if dataValue.truthy _q_t0
-    _q_t0 = (dataValue.gt (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "username") "length") (dataValue.num 0.0))
-  if dataValue.truthy _q_t0
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "xhr") "setRequestHeader" [(dataValue.str "Authorization"), (dataValue.add (dataValue.str "Basic ") (dataValue.invoke context scopeObject locals "base64" [(dataValue.add (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "root") "username") (dataValue.str ":")) (dataValue.get (dataValue.lookup context scopeObject locals "root") "password"))]))])
+pub def request context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "path" (arg arguments 0)
+  obj_put locals "onSuccess" (arg arguments 1)
+  obj_put locals "xhr" (construct (lookup context scopeObject locals "XMLHttpRequest") [])
+  obj_put locals "url" (add (get (lookup context scopeObject locals "root") "baseUrl") (lookup context scopeObject locals "path"))
+  call_method (lookup context scopeObject locals "xhr") "open" [(str "GET"), (lookup context scopeObject locals "url")]
+  mut value0 = (seq (get (lookup context scopeObject locals "root") "authMode") (str "basic"))
+  if truthy value0
+    value0 = (gt (get (get (lookup context scopeObject locals "root") "username") "length") (num 0.0))
+  if truthy value0
+    call_method (lookup context scopeObject locals "xhr") "setRequestHeader" [(str "Authorization"), (add (str "Basic ") (invoke context scopeObject locals "base64" [(add (add (get (lookup context scopeObject locals "root") "username") (str ":")) (get (lookup context scopeObject locals "root") "password"))]))]
   else
-    if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "token") "length") (dataValue.num 0.0))
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "xhr") "setRequestHeader" [(dataValue.str "Authorization"), (dataValue.add (dataValue.str "Bearer ") (dataValue.get (dataValue.lookup context scopeObject locals "root") "token"))])
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "busy" (dataValue.bool true))
-  onResult1 = fn (inputs1:dataValue.Call) -> dataValue.Value
-    callbackScope1 = dataValue.childScope locals
-    if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "xhr") "readyState") (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "XMLHttpRequest") "DONE"))
-      return dataValue.undefined
-    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope1 "root") "busy" (dataValue.bool false))
-    if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "xhr") "status") (dataValue.num 401.0))
-      _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope1 "root") "statusText" (dataValue.invoke context scopeObject callbackScope1 "qsTr" [(dataValue.str "Authentication failed — check the token or password.")]))
-      return dataValue.undefined
-    if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "xhr") "status") (dataValue.num 200.0))
-      _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope1 "root") "statusText" (dataValue.call_method (dataValue.invoke context scopeObject callbackScope1 "qsTr" [(dataValue.str "Request failed (%1)")]) "arg" [(dataValue.get (dataValue.lookup context scopeObject callbackScope1 "xhr") "status")]))
-      return dataValue.undefined
-    dataValue.obj_put callbackScope1 "@try_ft" (dataValue.bool false)
-    _q_t1 = _q_try_3 context scopeObject callbackScope1
-    mut _q_t2 = false
-    if dataValue.throwing
-      _q_t3 = dataValue.catch_value
-      dataValue.obj_put callbackScope1 "error" _q_t3
-      _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope1 "root") "statusText" (dataValue.invoke context scopeObject callbackScope1 "qsTr" [(dataValue.str "Unexpected response from the server.")]))
-    elif not (dataValue.truthy (dataValue.obj_get callbackScope1 "@try_ft"))
-      _q_t2 = true
-    if _q_t2
-      return _q_t1
-    dataValue.undefined
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "xhr") "onreadystatechange" (dataValue.fun "" onResult1))
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "xhr") "send" [])
-  dataValue.undefined
+    if truthy (gt (get (get (lookup context scopeObject locals "root") "token") "length") (num 0.0))
+      call_method (lookup context scopeObject locals "xhr") "setRequestHeader" [(str "Authorization"), (add (str "Bearer ") (get (lookup context scopeObject locals "root") "token"))]
+  set (lookup context scopeObject locals "root") "busy" (bool true)
+  onResult1 = fn (inputs1:Call) -> Value
+    callbackScope1 = childScope locals
+    if truthy (sne (get (lookup context scopeObject callbackScope1 "xhr") "readyState") (get (lookup context scopeObject callbackScope1 "XMLHttpRequest") "DONE"))
+      return undefined
+    set (lookup context scopeObject callbackScope1 "root") "busy" (bool false)
+    if truthy (seq (get (lookup context scopeObject callbackScope1 "xhr") "status") (num 401.0))
+      set (lookup context scopeObject callbackScope1 "root") "statusText" (invoke context scopeObject callbackScope1 "qsTr" [(str "Authentication failed — check the token or password.")])
+      return undefined
+    if truthy (sne (get (lookup context scopeObject callbackScope1 "xhr") "status") (num 200.0))
+      set (lookup context scopeObject callbackScope1 "root") "statusText" (call_method (invoke context scopeObject callbackScope1 "qsTr" [(str "Request failed (%1)")]) "arg" [(get (lookup context scopeObject callbackScope1 "xhr") "status")])
+      return undefined
+    obj_put callbackScope1 "@try_ft" (bool false)
+    attemptStage11 = fn (activeScope:Arc[Object]) -> Value
+      invoke context scopeObject activeScope "onSuccess" [(call_method (lookup context scopeObject activeScope "JSON") "parse" [(get (lookup context scopeObject activeScope "xhr") "responseText")])]
+      obj_put activeScope "@try_ft" (bool true)
+      undefined
+    value1 = attemptStage11 callbackScope1
+    mut value2 = false
+    if throwing
+      value3 = catch_value
+      obj_put callbackScope1 "error" value3
+      set (lookup context scopeObject callbackScope1 "root") "statusText" (invoke context scopeObject callbackScope1 "qsTr" [(str "Unexpected response from the server.")])
+    elif not (truthy (obj_get callbackScope1 "@try_ft"))
+      value2 = true
+    if value2
+      return value1
+    undefined
+  set (lookup context scopeObject locals "xhr") "onreadystatechange" (fun "" onResult1)
+  call_method (lookup context scopeObject locals "xhr") "send" []
+  undefined
 
-pub def connect context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "connected"))
-    _ = (dataValue.assign context scopeObject locals "statusText" (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Enter your server address first.")]))
-    return dataValue.undefined
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "connection") "serverUrl" (dataValue.lookup context scopeObject locals "serverUrl"))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "connection") "token" (dataValue.lookup context scopeObject locals "token"))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "connection") "codec" (dataValue.lookup context scopeObject locals "codec"))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "connection") "tlsMode" (dataValue.lookup context scopeObject locals "tlsMode"))
-  onResult2 = fn (inputs2:dataValue.Call) -> dataValue.Value
-    callbackScope2 = dataValue.childScope locals
-    dataValue.obj_put callbackScope2 "payload" (dataValue.arg inputs2.args 0)
-    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope2 "root") "statusText" (dataValue.call_method (dataValue.invoke context scopeObject callbackScope2 "qsTr" [(dataValue.str "Connected to Kog %1")]) "arg" [(dataValue.get (dataValue.lookup context scopeObject callbackScope2 "payload") "version")]))
-    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope2 "root") "pathStack" (dataValue.arr []))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject callbackScope2 "root") "browse" [(dataValue.str "")])
-    dataValue.undefined
-  _ = (dataValue.invoke context scopeObject locals "request" [(dataValue.str "/api/version"), (dataValue.fun "" onResult2)])
-  dataValue.undefined
+pub def connect context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  if truthy (lnot (lookup context scopeObject locals "connected"))
+    assign context scopeObject locals "statusText" (invoke context scopeObject locals "qsTr" [(str "Enter your server address first.")])
+    return undefined
+  set (lookup context scopeObject locals "connection") "serverUrl" (lookup context scopeObject locals "serverUrl")
+  set (lookup context scopeObject locals "connection") "token" (lookup context scopeObject locals "token")
+  set (lookup context scopeObject locals "connection") "codec" (lookup context scopeObject locals "codec")
+  set (lookup context scopeObject locals "connection") "tlsMode" (lookup context scopeObject locals "tlsMode")
+  onResult2 = fn (inputs2:Call) -> Value
+    callbackScope2 = childScope locals
+    obj_put callbackScope2 "payload" (arg inputs2.args 0)
+    set (lookup context scopeObject callbackScope2 "root") "statusText" (call_method (invoke context scopeObject callbackScope2 "qsTr" [(str "Connected to Kog %1")]) "arg" [(get (lookup context scopeObject callbackScope2 "payload") "version")])
+    set (lookup context scopeObject callbackScope2 "root") "pathStack" (arr [])
+    call_method (lookup context scopeObject callbackScope2 "root") "browse" [(str "")]
+    undefined
+  invoke context scopeObject locals "request" [(str "/api/version"), (fun "" onResult2)]
+  undefined
 
-pub def root_browseCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "payload" (dataValue.arg arguments 0)
-  mut _q_t6 = (dataValue.sne (dataValue.lookup context scopeObject locals "fromStack") (dataValue.bool true))
-  if dataValue.truthy _q_t6
-    _q_t6 = (dataValue.gt (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "currentPath") "length") (dataValue.num 0.0))
-  mut _q_t5 = _q_t6
-  if dataValue.truthy _q_t5
-    _q_t5 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "root") "currentPath") (dataValue.get (dataValue.lookup context scopeObject locals "payload") "path"))
-  if dataValue.truthy _q_t5
-    _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "pathStack" (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "pathStack") "concat" [(dataValue.arr [(dataValue.get (dataValue.lookup context scopeObject locals "root") "currentPath")])]))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "currentPath" (dataValue.get (dataValue.lookup context scopeObject locals "payload") "path"))
-  mut _q_t7 = (dataValue.get (dataValue.lookup context scopeObject locals "payload") "directories")
-  if not (dataValue.truthy _q_t7)
-    _q_t7 = (dataValue.arr [])
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "directories" _q_t7)
-  mut _q_t8 = (dataValue.get (dataValue.lookup context scopeObject locals "payload") "files")
-  if not (dataValue.truthy _q_t8)
-    _q_t8 = (dataValue.arr [])
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "files" _q_t8)
-  dataValue.undefined
+pub def root_browseCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "payload" (arg arguments 0)
+  mut value6 = (sne (lookup context scopeObject locals "fromStack") (bool true))
+  if truthy value6
+    value6 = (gt (get (get (lookup context scopeObject locals "root") "currentPath") "length") (num 0.0))
+  mut value5 = value6
+  if truthy value5
+    value5 = (sne (get (lookup context scopeObject locals "root") "currentPath") (get (lookup context scopeObject locals "payload") "path"))
+  if truthy value5
+    set (lookup context scopeObject locals "root") "pathStack" (call_method (get (lookup context scopeObject locals "root") "pathStack") "concat" [(arr [(get (lookup context scopeObject locals "root") "currentPath")])])
+  set (lookup context scopeObject locals "root") "currentPath" (get (lookup context scopeObject locals "payload") "path")
+  mut value7 = (get (lookup context scopeObject locals "payload") "directories")
+  if not (truthy value7)
+    value7 = (arr [])
+  set (lookup context scopeObject locals "root") "directories" value7
+  mut value8 = (get (lookup context scopeObject locals "payload") "files")
+  if not (truthy value8)
+    value8 = (arr [])
+  set (lookup context scopeObject locals "root") "files" value8
+  undefined
 
-pub def goUp context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "pathStack") "length") (dataValue.num 0.0))
-    return dataValue.undefined
-  dataValue.obj_put locals "stack" (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "pathStack") "slice" [])
-  dataValue.obj_put locals "previous" (dataValue.call_method (dataValue.lookup context scopeObject locals "stack") "pop" [])
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "pathStack" (dataValue.lookup context scopeObject locals "stack"))
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "browse" [(dataValue.lookup context scopeObject locals "previous"), (dataValue.bool true)])
-  dataValue.undefined
+pub def goUp context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  if truthy (seq (get (get (lookup context scopeObject locals "root") "pathStack") "length") (num 0.0))
+    return undefined
+  obj_put locals "stack" (call_method (get (lookup context scopeObject locals "root") "pathStack") "slice" [])
+  obj_put locals "previous" (call_method (lookup context scopeObject locals "stack") "pop" [])
+  set (lookup context scopeObject locals "root") "pathStack" (lookup context scopeObject locals "stack")
+  call_method (lookup context scopeObject locals "root") "browse" [(lookup context scopeObject locals "previous"), (bool true)]
+  undefined
 
-pub def streamUrlFor context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "file" (dataValue.arg arguments 0)
-  mut _q_t9 = dataValue.undefined
-  if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "codec") "length") (dataValue.num 0.0))
-    _q_t9 = (dataValue.get (dataValue.lookup context scopeObject locals "root") "codec")
-  else
-    _q_t9 = (dataValue.str "aac")
-  dataValue.obj_put locals "codec" _q_t9
-  mut _q_t10 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "file") "fragment")
-    _q_t10 = (dataValue.add (dataValue.str "&fragment=") (dataValue.invoke context scopeObject locals "encodeURIComponent" [(dataValue.get (dataValue.lookup context scopeObject locals "file") "fragment")]))
-  else
-    _q_t10 = (dataValue.str "")
-  dataValue.obj_put locals "fragment" _q_t10
-  return (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "root") "baseUrl") (dataValue.str "/api/stream?kind=local&path=")) (dataValue.invoke context scopeObject locals "encodeURIComponent" [(dataValue.get (dataValue.lookup context scopeObject locals "file") "path")])) (dataValue.str "&codec=")) (dataValue.lookup context scopeObject locals "codec")) (dataValue.lookup context scopeObject locals "fragment"))
-  dataValue.undefined
+pub def streamUrlFor context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "file" (arg arguments 0)
+  value9 = if truthy (gt (get (get (lookup context scopeObject locals "root") "codec") "length") (num 0.0)) then (get (lookup context scopeObject locals "root") "codec") else (str "aac")
+  obj_put locals "codec" value9
+  value10 = if truthy (get (lookup context scopeObject locals "file") "fragment") then (add (str "&fragment=") (invoke context scopeObject locals "encodeURIComponent" [(get (lookup context scopeObject locals "file") "fragment")])) else (str "")
+  obj_put locals "fragment" value10
+  return (add (add (add (add (add (get (lookup context scopeObject locals "root") "baseUrl") (str "/api/stream?kind=local&path=")) (invoke context scopeObject locals "encodeURIComponent" [(get (lookup context scopeObject locals "file") "path")])) (str "&codec=")) (lookup context scopeObject locals "codec")) (lookup context scopeObject locals "fragment"))
+  undefined
 
 pub def buildItemDelegate_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "ItemDelegate"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "entries") "width")
-    ui.live "text" fn (s:ui.Scope) -> ui.Value
-      mut _q_t13 = dataValue.undefined
-      if dataValue.truthy (dataValue.get (ui.lookup s "modelData") "isDir")
-        _q_t13 = (dataValue.str "▸ ")
-      else
-        _q_t13 = (dataValue.str "")
-      (dataValue.add _q_t13 (dataValue.get (ui.lookup s "modelData") "name"))
+  ItemDelegate
+    @required modelData: var = (undefined)
+    width: get (ui.lookup s "entries") "width"
+    text:
+      value13 = if truthy (get (ui.lookup s "modelData") "isDir") then (str "▸ ") else (str "")
+      (add value13 (get (ui.lookup s "modelData") "name"))
     ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "isDir")
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "browse" [(dataValue.get (dataValue.lookup context scopeObject locals "modelData") "path")])
+      locals = rootScope
+      if truthy (get (lookup context scopeObject locals "modelData") "isDir")
+        call_method (lookup context scopeObject locals "root") "browse" [(get (lookup context scopeObject locals "modelData") "path")]
       else
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "queue" [(dataValue.lookup context scopeObject locals "modelData")])
-      dataValue.undefined
+        call_method (lookup context scopeObject locals "root") "queue" [(lookup context scopeObject locals "modelData")]
+      undefined
 
-pub def entries_modelCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "rows" (dataValue.arr [])
-  for _q_t34 in dataValue.for_of_values (dataValue.get (dataValue.lookup context scopeObject locals "root") "directories")
-    dataValue.obj_put locals "directory" _q_t34
-    _q_t35 = dataValue.new_obj
-    dataValue.obj_put _q_t35 "name" (dataValue.get (dataValue.lookup context scopeObject locals "directory") "name")
-    dataValue.obj_put _q_t35 "path" (dataValue.get (dataValue.lookup context scopeObject locals "directory") "path")
-    dataValue.obj_put _q_t35 "isDir" (dataValue.bool true)
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "rows") "push" [(dataValue.object _q_t35)])
-  for _q_t36 in dataValue.for_of_values (dataValue.get (dataValue.lookup context scopeObject locals "root") "files")
-    dataValue.obj_put locals "file" _q_t36
-    _q_t37 = dataValue.new_obj
-    dataValue.obj_put _q_t37 "name" (dataValue.get (dataValue.lookup context scopeObject locals "file") "name")
-    dataValue.obj_put _q_t37 "path" (dataValue.get (dataValue.lookup context scopeObject locals "file") "path")
-    dataValue.obj_put _q_t37 "isDir" (dataValue.bool false)
-    dataValue.obj_put _q_t37 "fragment" (dataValue.get (dataValue.lookup context scopeObject locals "file") "fragment")
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "rows") "push" [(dataValue.object _q_t37)])
-  return (dataValue.lookup context scopeObject locals "rows")
-  dataValue.undefined
+pub def entries_modelCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "rows" (arr [])
+  for value34 in for_of_values (get (lookup context scopeObject locals "root") "directories")
+    obj_put locals "directory" value34
+    value35 = new_obj
+    obj_put value35 "name" (get (lookup context scopeObject locals "directory") "name")
+    obj_put value35 "path" (get (lookup context scopeObject locals "directory") "path")
+    obj_put value35 "isDir" (bool true)
+    call_method (lookup context scopeObject locals "rows") "push" [(object value35)]
+  for value36 in for_of_values (get (lookup context scopeObject locals "root") "files")
+    obj_put locals "file" value36
+    value37 = new_obj
+    obj_put value37 "name" (get (lookup context scopeObject locals "file") "name")
+    obj_put value37 "path" (get (lookup context scopeObject locals "file") "path")
+    obj_put value37 "isDir" (bool false)
+    obj_put value37 "fragment" (get (lookup context scopeObject locals "file") "fragment")
+    call_method (lookup context scopeObject locals "rows") "push" [(object value37)]
+  return (lookup context scopeObject locals "rows")
+  undefined
 
 pub def build_RemoteBrowser buildRequest:ui_core.BuildReq -> i64
   ui.mount "RemoteBrowser" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Window"
-    ui.id "root"
-    ui.required "app" "var" (dataValue.undefined)
-    ui.readonly "connected" "bool" (dataValue.bool false)
-    ui.readonly "scheme" "string" (dataValue.str "")
-    ui.readonly "baseUrl" "string" (dataValue.str "")
-    ui.property "serverUrl" "string" (dataValue.str "")
-    ui.property "token" "string" (dataValue.str "")
-    ui.property "codec" "string" (dataValue.str "")
-    ui.property "tlsMode" "string" (dataValue.str "")
-    ui.property "authMode" "string" (dataValue.str "")
-    ui.property "username" "string" (dataValue.str "")
-    ui.property "password" "string" (dataValue.str "")
-    ui.property "currentPath" "string" (dataValue.str "")
-    ui.property "pathStack" "var" (dataValue.undefined)
-    ui.property "directories" "var" (dataValue.undefined)
-    ui.property "files" "var" (dataValue.undefined)
-    ui.property "statusText" "string" (dataValue.str "")
-    ui.property "busy" "bool" (dataValue.bool false)
+  Window
+    @id root
+    @required app: var = (undefined)
+    @readonly connected: bool = (bool false)
+    @readonly scheme: string = (str "")
+    @readonly baseUrl: string = (str "")
+    @property serverUrl: string = (str "")
+    @property token: string = (str "")
+    @property codec: string = (str "")
+    @property tlsMode: string = (str "")
+    @property authMode: string = (str "")
+    @property username: string = (str "")
+    @property password: string = (str "")
+    @property currentPath: string = (str "")
+    @property pathStack: var = (undefined)
+    @property directories: var = (undefined)
+    @property files: var = (undefined)
+    @property statusText: string = (str "")
+    @property busy: bool = (bool false)
     ui.signal "openPlayer" []
     ui.method "base64" base64
     ui.method "request" request
     ui.method "connect" connect
     ui.method "browse" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "path" (dataValue.arg arguments 0)
-      dataValue.obj_put locals "fromStack" (dataValue.arg arguments 1)
-      mut _q_t4 = dataValue.undefined
-      if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "path") "length") (dataValue.num 0.0))
-        _q_t4 = (dataValue.add (dataValue.str "?path=") (dataValue.invoke context scopeObject locals "encodeURIComponent" [(dataValue.lookup context scopeObject locals "path")]))
-      else
-        _q_t4 = (dataValue.str "")
-      dataValue.obj_put locals "query" _q_t4
-      _ = (dataValue.invoke context scopeObject locals "request" [(dataValue.add (dataValue.str "/api/library") (dataValue.lookup context scopeObject locals "query")), (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = root_browseCallback context scopeObject locals invocation.args))])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "path" (arg arguments 0)
+      obj_put locals "fromStack" (arg arguments 1)
+      value4 = if truthy (gt (get (lookup context scopeObject locals "path") "length") (num 0.0)) then (add (str "?path=") (invoke context scopeObject locals "encodeURIComponent" [(lookup context scopeObject locals "path")])) else (str "")
+      obj_put locals "query" value4
+      invoke context scopeObject locals "request" [(add (str "/api/library") (lookup context scopeObject locals "query")), (fun "" (fn (invocation:Call) -> Value = root_browseCallback context scopeObject locals invocation.args))]
+      undefined
     ui.method "goUp" goUp
     ui.method "streamUrlFor" streamUrlFor
     ui.method "queue" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "file" (dataValue.arg arguments 0)
-      _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "enqueue_url" [(dataValue.invoke context scopeObject locals "streamUrlFor" [(dataValue.lookup context scopeObject locals "file")])])
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "statusText" (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Queued %1")]) "arg" [(dataValue.get (dataValue.lookup context scopeObject locals "file") "name")]))
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "file" (arg arguments 0)
+      call_method (get (lookup context scopeObject locals "root") "app") "enqueue_url" [(invoke context scopeObject locals "streamUrlFor" [(lookup context scopeObject locals "file")])]
+      set (lookup context scopeObject locals "root") "statusText" (call_method (invoke context scopeObject locals "qsTr" [(str "Queued %1")]) "arg" [(get (lookup context scopeObject locals "file") "name")])
+      undefined
     ui.method "queueAll" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      for _q_t11 in dataValue.for_of_values (dataValue.get (dataValue.lookup context scopeObject locals "root") "files")
-        dataValue.obj_put locals "file" _q_t11
-        _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "enqueue_url" [(dataValue.invoke context scopeObject locals "streamUrlFor" [(dataValue.lookup context scopeObject locals "file")])])
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "statusText" (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Queued %1 tracks")]) "arg" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "files") "length")]))
-      dataValue.undefined
+      locals = rootScope
+      for value11 in for_of_values (get (lookup context scopeObject locals "root") "files")
+        obj_put locals "file" value11
+        call_method (get (lookup context scopeObject locals "root") "app") "enqueue_url" [(invoke context scopeObject locals "streamUrlFor" [(lookup context scopeObject locals "file")])]
+      set (lookup context scopeObject locals "root") "statusText" (call_method (invoke context scopeObject locals "qsTr" [(str "Queued %1 tracks")]) "arg" [(get (get (lookup context scopeObject locals "root") "files") "length")])
+      undefined
     ui.alias "settingsFile" "connection" "fileName"
-    ui.live "connected" fn (s:ui.Scope) -> ui.Value
-      (dataValue.gt (dataValue.get (ui.lookup s "serverUrl") "length") (dataValue.num 0.0))
-    ui.live "scheme" fn (s:ui.Scope) -> ui.Value
-      mut _q_t15 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (ui.lookup s "tlsMode") (dataValue.str "off"))
-        _q_t15 = (dataValue.str "http")
-      else
-        _q_t15 = (dataValue.str "https")
-      _q_t15
-    ui.live "baseUrl" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "serverUrl") "replace" [(dataValue.new_regexp "\\/+\$" ""), (dataValue.str "")])
-    ui.live "serverUrl" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "connection") "serverUrl")
-    ui.live "token" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "connection") "token")
-    ui.live "codec" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "connection") "codec")
-    ui.live "tlsMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "connection") "tlsMode")
-    ui.live "authMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "connection") "authMode")
-    ui.live "username" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "connection") "username")
-    ui.live "password" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "connection") "password")
-    ui.text "currentPath" ""
-    ui.live "pathStack" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
-    ui.live "directories" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
-    ui.live "files" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
+    connected:
+      (gt (get (ui.lookup s "serverUrl") "length") (num 0.0))
+    scheme:
+      value15 = if truthy (seq (ui.lookup s "tlsMode") (str "off")) then (str "http") else (str "https")
+      value15
+    baseUrl:
+      (call_method (ui.lookup s "serverUrl") "replace" [(new_regexp "\\/+\$" ""), (str "")])
+    serverUrl: get (ui.lookup s "connection") "serverUrl"
+    token: get (ui.lookup s "connection") "token"
+    codec: get (ui.lookup s "connection") "codec"
+    tlsMode: get (ui.lookup s "connection") "tlsMode"
+    authMode: get (ui.lookup s "connection") "authMode"
+    username: get (ui.lookup s "connection") "username"
+    password: get (ui.lookup s "connection") "password"
+    currentPath: ""
+    pathStack: arr []
+    directories: arr []
+    files: arr []
     ui.bind "statusText" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Enter your server address and connect.")])
-    ui.flag "busy" false
+      locals = rootScope
+      (invoke context scopeObject locals "qsTr" [(str "Enter your server address and connect.")])
+    busy: false
     ui.reference "palette" 1
-    ui.text "objectName" "kogRemoteBrowser"
+    objectName: "kogRemoteBrowser"
     ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Kog — Remote Library")])
-    ui.explicit "width"
-    ui.num "width" 520.0
-    ui.explicit "height"
-    ui.num "height" 620.0
-    ui.flag "visible" false
-    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "palette") "window")
+      locals = rootScope
+      (invoke context scopeObject locals "qsTr" [(str "Kog — Remote Library")])
+    width: 520.0
+    height: 620.0
+    visible: false
+    color: get (ui.lookup s "palette") "window"
     ui.leaf "KogPalette"
     ui.Content "contentItem"
-      ui.Widget "SqliteSettings"
-        ui.id "connection"
-        ui.property "serverUrl" "string" (dataValue.str "")
-        ui.property "token" "string" (dataValue.str "")
-        ui.property "username" "string" (dataValue.str "")
-        ui.property "password" "string" (dataValue.str "")
-        ui.property "authMode" "string" (dataValue.str "")
-        ui.property "codec" "string" (dataValue.str "")
-        ui.property "tlsMode" "string" (dataValue.str "")
-        ui.text "serverUrl" ""
-        ui.text "token" ""
-        ui.text "username" ""
-        ui.text "password" ""
-        ui.text "authMode" "token"
-        ui.text "codec" "aac"
-        ui.text "tlsMode" "off"
-        ui.live "app" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "app")
-        ui.text "category" "RemoteServer"
-        ui.live "values" fn (s:ui.Scope) -> ui.Value
-          _q_t16 = dataValue.new_obj
-          dataValue.obj_put _q_t16 "serverUrl" (dataValue.get (ui.lookup s "connection") "serverUrl")
-          dataValue.obj_put _q_t16 "token" (dataValue.get (ui.lookup s "connection") "token")
-          dataValue.obj_put _q_t16 "username" (dataValue.get (ui.lookup s "connection") "username")
-          dataValue.obj_put _q_t16 "password" (dataValue.get (ui.lookup s "connection") "password")
-          dataValue.obj_put _q_t16 "authMode" (dataValue.get (ui.lookup s "connection") "authMode")
-          dataValue.obj_put _q_t16 "codec" (dataValue.get (ui.lookup s "connection") "codec")
-          dataValue.obj_put _q_t16 "tlsMode" (dataValue.get (ui.lookup s "connection") "tlsMode")
-          (dataValue.object _q_t16)
-      ui.Widget "ColumnLayout"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.value "margins" (dataValue.num 12.0) "anchors"
-        ui.num "spacing" 8.0
-        ui.Widget "GridLayout"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.num "columns" 4.0
-          ui.num "columnSpacing" 8.0
-          ui.num "rowSpacing" 6.0
-          ui.Widget "Label"
+      SqliteSettings
+        @id connection
+        @property serverUrl: string = (str "")
+        @property token: string = (str "")
+        @property username: string = (str "")
+        @property password: string = (str "")
+        @property authMode: string = (str "")
+        @property codec: string = (str "")
+        @property tlsMode: string = (str "")
+        serverUrl: ""
+        token: ""
+        username: ""
+        password: ""
+        authMode: "token"
+        codec: "aac"
+        tlsMode: "off"
+        app: get (ui.lookup s "root") "app"
+        category: "RemoteServer"
+        values:
+          value16 = new_obj
+          obj_put value16 "serverUrl" (get (ui.lookup s "connection") "serverUrl")
+          obj_put value16 "token" (get (ui.lookup s "connection") "token")
+          obj_put value16 "username" (get (ui.lookup s "connection") "username")
+          obj_put value16 "password" (get (ui.lookup s "connection") "password")
+          obj_put value16 "authMode" (get (ui.lookup s "connection") "authMode")
+          obj_put value16 "codec" (get (ui.lookup s "connection") "codec")
+          obj_put value16 "tlsMode" (get (ui.lookup s "connection") "tlsMode")
+          (object value16)
+      ColumnLayout
+        anchors.fill: ui.lookup s "parent"
+        ui.value "margins" (num 12.0) "anchors"
+        spacing: 8.0
+        GridLayout
+          @attached Layout
+            fillWidth: true
+          columns: 4.0
+          columnSpacing: 8.0
+          rowSpacing: 6.0
+          Label
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Server")])
-          ui.Widget "TextField"
-            ui.id "urlField"
-            ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.Attached "Layout"
-              ui.num "columnSpan" 3.0
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Server")])
+          TextField
+            @id urlField
+            @attached Layout
+              fillWidth: true
+            @attached Layout
+              columnSpan: 3.0
             ui.bind "placeholderText" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "https://my-desktop:8420")])
-            ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "serverUrl")
-            ui.flag "selectByMouse" true
-            ui.action "textChanged" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "root") "serverUrl" (dataValue.call_method (ui.lookup s "text") "trim" [])))
-            ui.action "accepted" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "connect" []))
-          ui.Widget "Label"
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "https://my-desktop:8420")])
+            text: get (ui.lookup s "root") "serverUrl"
+            selectByMouse: true
+            ui.action "textChanged" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "root") "serverUrl" (call_method (ui.lookup s "text") "trim" [])))
+            ui.action "accepted" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "connect" []))
+          Label
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Auth")])
-          ui.Widget "MacComboBox"
-            ui.Attached "Layout"
-              ui.num "preferredWidth" 110.0
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Auth")])
+          MacComboBox
+            @attached Layout
+              preferredWidth: 110.0
             ui.bind "model" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.arr [(dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Token")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Password")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "None")])])
-            ui.live "currentIndex" fn (s:ui.Scope) -> ui.Value
-              mut _q_t21 = dataValue.undefined
-              if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "root") "authMode") (dataValue.str "basic"))
-                _q_t21 = (dataValue.num 1.0)
+              locals = rootScope
+              (arr [(invoke context scopeObject locals "qsTr" [(str "Token")]), (invoke context scopeObject locals "qsTr" [(str "Password")]), (invoke context scopeObject locals "qsTr" [(str "None")])])
+            currentIndex:
+              mut value21 = undefined
+              if truthy (seq (get (ui.lookup s "root") "authMode") (str "basic"))
+                value21 = (num 1.0)
               else
-                mut _q_t22 = dataValue.undefined
-                if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "root") "authMode") (dataValue.str "none"))
-                  _q_t22 = (dataValue.num 2.0)
-                else
-                  _q_t22 = (dataValue.num 0.0)
-                _q_t21 = _q_t22
-              _q_t21
+                value22 = if truthy (seq (get (ui.lookup s "root") "authMode") (str "none")) then (num 2.0) else (num 0.0)
+                value21 = value22
+              value21
             ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-              locals = dataValue.rootScope
-              _ = (dataValue.set (dataValue.lookup context scopeObject locals "connection") "authMode" (dataValue.get_idx (dataValue.arr [(dataValue.str "token"), (dataValue.str "basic"), (dataValue.str "none")]) (dataValue.lookup context scopeObject locals "currentIndex")))
-              _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "authMode" (dataValue.get (dataValue.lookup context scopeObject locals "connection") "authMode"))
-              dataValue.undefined
-          ui.Widget "TextField"
-            ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.Attached "Layout"
-              ui.num "columnSpan" 2.0
-            ui.live "visible" fn (s:ui.Scope) -> ui.Value
-              (dataValue.sne (dataValue.get (ui.lookup s "root") "authMode") (dataValue.str "basic"))
+              locals = rootScope
+              set (lookup context scopeObject locals "connection") "authMode" (get_idx (arr [(str "token"), (str "basic"), (str "none")]) (lookup context scopeObject locals "currentIndex"))
+              set (lookup context scopeObject locals "root") "authMode" (get (lookup context scopeObject locals "connection") "authMode")
+              undefined
+          TextField
+            @attached Layout
+              fillWidth: true
+            @attached Layout
+              columnSpan: 2.0
+            visible:
+              (sne (get (ui.lookup s "root") "authMode") (str "basic"))
             ui.bind "placeholderText" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "API token")])
-            ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "token")
-            ui.live "echoMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "TextInput") "Password")
-            ui.flag "selectByMouse" true
-            ui.action "textChanged" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "root") "token" (dataValue.call_method (ui.lookup s "text") "trim" [])))
-          ui.Widget "TextField"
-            ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.live "visible" fn (s:ui.Scope) -> ui.Value
-              (dataValue.seq (dataValue.get (ui.lookup s "root") "authMode") (dataValue.str "basic"))
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "API token")])
+            text: get (ui.lookup s "root") "token"
+            echoMode: get (ui.lookup s "TextInput") "Password"
+            selectByMouse: true
+            ui.action "textChanged" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "root") "token" (call_method (ui.lookup s "text") "trim" [])))
+          TextField
+            @attached Layout
+              fillWidth: true
+            visible:
+              (seq (get (ui.lookup s "root") "authMode") (str "basic"))
             ui.bind "placeholderText" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Username")])
-            ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "username")
-            ui.flag "selectByMouse" true
-            ui.action "textChanged" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "root") "username" (dataValue.call_method (ui.lookup s "text") "trim" [])))
-          ui.Widget "TextField"
-            ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.live "visible" fn (s:ui.Scope) -> ui.Value
-              (dataValue.seq (dataValue.get (ui.lookup s "root") "authMode") (dataValue.str "basic"))
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Username")])
+            text: get (ui.lookup s "root") "username"
+            selectByMouse: true
+            ui.action "textChanged" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "root") "username" (call_method (ui.lookup s "text") "trim" [])))
+          TextField
+            @attached Layout
+              fillWidth: true
+            visible:
+              (seq (get (ui.lookup s "root") "authMode") (str "basic"))
             ui.bind "placeholderText" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Password")])
-            ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "password")
-            ui.live "echoMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "TextInput") "Password")
-            ui.flag "selectByMouse" true
-            ui.action "textChanged" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "root") "password" (ui.lookup s "text")))
-          ui.Widget "Label"
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Password")])
+            text: get (ui.lookup s "root") "password"
+            echoMode: get (ui.lookup s "TextInput") "Password"
+            selectByMouse: true
+            ui.action "textChanged" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "root") "password" (ui.lookup s "text")))
+          Label
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Stream")])
-          ui.Widget "MacComboBox"
-            ui.id "codecBox"
-            ui.live "model" fn (s:ui.Scope) -> ui.Value
-              (dataValue.arr [(dataValue.str "aac"), (dataValue.str "opus"), (dataValue.str "flac")])
-            ui.live "currentIndex" fn (s:ui.Scope) -> ui.Value
-              (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (ui.lookup s "model") "indexOf" [(dataValue.get (ui.lookup s "root") "codec")])])
-            ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "root") "codec" (dataValue.get_idx (ui.lookup s "model") (ui.lookup s "currentIndex"))))
-          ui.Widget "Button"
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Stream")])
+          MacComboBox
+            @id codecBox
+            model:
+              (arr [(str "aac"), (str "opus"), (str "flac")])
+            currentIndex:
+              (call_method (ui.lookup s "Math") "max" [(num 0.0), (call_method (ui.lookup s "model") "indexOf" [(get (ui.lookup s "root") "codec")])])
+            ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "root") "codec" (get_idx (ui.lookup s "model") (ui.lookup s "currentIndex"))))
+          Button
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Connect")])
-            ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "root") "busy"))
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "connect" []))
-          ui.Widget "Button"
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Connect")])
+            enabled: lnot (get (ui.lookup s "root") "busy")
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "connect" []))
+          Button
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Queue All")])
-            ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-              (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "root") "files") "length") (dataValue.num 0.0))
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "queueAll" []))
-        ui.Widget "RowLayout"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.Widget "Button"
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Queue All")])
+            enabled:
+              (gt (get (get (ui.lookup s "root") "files") "length") (num 0.0))
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "queueAll" []))
+        RowLayout
+          @attached Layout
+            fillWidth: true
+          Button
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Up")])
-            ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-              (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "root") "pathStack") "length") (dataValue.num 0.0))
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "goUp" []))
-          ui.Widget "Label"
-            ui.Attached "Layout"
-              ui.flag "fillWidth" true
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Up")])
+            enabled:
+              (gt (get (get (ui.lookup s "root") "pathStack") "length") (num 0.0))
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "goUp" []))
+          Label
+            @attached Layout
+              fillWidth: true
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              mut _q_t29 = dataValue.undefined
-              if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "currentPath") "length") (dataValue.num 0.0))
-                _q_t29 = (dataValue.get (dataValue.lookup context scopeObject locals "root") "currentPath")
-              else
-                _q_t29 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Not connected")])
-              _q_t29
-            ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideMiddle")
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
-          ui.Widget "BusyIndicator"
-            ui.live "running" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "busy")
-            ui.Attached "Layout"
-              ui.num "preferredWidth" 20.0
-            ui.Attached "Layout"
-              ui.num "preferredHeight" 20.0
-        ui.Widget "ListView"
-          ui.id "entries"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.Attached "Layout"
-            ui.flag "fillHeight" true
-          ui.flag "clip" true
+              locals = rootScope
+              value29 = if truthy (gt (get (get (lookup context scopeObject locals "root") "currentPath") "length") (num 0.0)) then (get (lookup context scopeObject locals "root") "currentPath") else (invoke context scopeObject locals "qsTr" [(str "Not connected")])
+              value29
+            elide: get (ui.lookup s "Text") "ElideMiddle"
+            color: get (get (ui.lookup s "root") "palette") "placeholderText"
+          BusyIndicator
+            running: get (ui.lookup s "root") "busy"
+            @attached Layout
+              preferredWidth: 20.0
+            @attached Layout
+              preferredHeight: 20.0
+        ListView
+          @id entries
+          @attached Layout
+            fillWidth: true
+          @attached Layout
+            fillHeight: true
+          clip: true
           ui.bind "model" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
+            locals = rootScope
             (entries_modelCallback context scopeObject locals [])
           ui.delegate "delegate" "ItemDelegate" buildItemDelegate_delegate
-        ui.Widget "Label"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "statusText")
-          ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
-        ui.Widget "RowLayout"
-          ui.Attached "Layout"
-            ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignRight")
-          ui.Widget "Button"
+        Label
+          @attached Layout
+            fillWidth: true
+          text: get (ui.lookup s "root") "statusText"
+          wrapMode: get (ui.lookup s "Text") "WordWrap"
+          color: get (get (ui.lookup s "root") "palette") "placeholderText"
+        RowLayout
+          @attached Layout
+            alignment: get (ui.lookup s "Qt") "AlignRight"
+          Button
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Show Player")])
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "openPlayer" []))
-          ui.Widget "Button"
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Show Player")])
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "openPlayer" []))
+          Button
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Close")])
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "hide" []))
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Close")])
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "hide" []))
 
 pub def register -> ()
   ui_items.init

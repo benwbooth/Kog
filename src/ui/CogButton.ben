@@ -2,198 +2,198 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, undefined, truthy, lookup, str, call_method, add
+from ui_values import bool, color, get, lt, mul, num, arr, ge
+from ui_values import gt, div, seq
 
 
-pub def control_icon_name context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t0 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "ownIcon")
-    _q_t0 = (dataValue.str "")
+pub def control_icon_name context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value0 = undefined
+  if truthy (lookup context scopeObject locals "ownIcon")
+    value0 = (str "")
   else
-    _q_t0 = (dataValue.lookup context scopeObject locals "iconName")
-  _q_t0
+    value0 = (lookup context scopeObject locals "iconName")
+  value0
 
-pub def control_icon_source context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t1 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "ownIcon")
-    mut _q_t2 = (dataValue.lookup context scopeObject locals "forceLightIcon")
-    if not (dataValue.truthy _q_t2)
-      _q_t2 = (dataValue.lookup context scopeObject locals "useLightIcon")
-    mut _q_t3 = dataValue.undefined
-    if dataValue.truthy _q_t2
-      _q_t3 = (dataValue.str "-light")
+pub def control_icon_source context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value1 = undefined
+  if truthy (lookup context scopeObject locals "ownIcon")
+    mut value2 = (lookup context scopeObject locals "forceLightIcon")
+    if not (truthy value2)
+      value2 = (lookup context scopeObject locals "useLightIcon")
+    mut value3 = undefined
+    if truthy value2
+      value3 = (str "-light")
     else
-      _q_t3 = (dataValue.str "")
-    _q_t1 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "resolvedUrl" [(dataValue.add (dataValue.add (dataValue.add (dataValue.str "icons/") (dataValue.lookup context scopeObject locals "iconName")) _q_t3) (dataValue.str ".svg"))])
+      value3 = (str "")
+    value1 = (call_method (lookup context scopeObject locals "Qt") "resolvedUrl" [(add (add (add (str "icons/") (lookup context scopeObject locals "iconName")) value3) (str ".svg"))])
   else
-    _q_t1 = (dataValue.str "")
-  _q_t1
+    value1 = (str "")
+  value1
 
 pub def build_CogButton buildRequest:ui_core.BuildReq -> i64
   ui.mount "CogButton" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "ToolButton"
-    ui.id "control"
-    ui.property "glyph" "string" (dataValue.str "")
-    ui.property "iconName" "string" (dataValue.str "")
-    ui.property "toolTip" "string" (dataValue.str "")
-    ui.property "badgeText" "string" (dataValue.str "")
-    ui.property "modeActive" "bool" (dataValue.bool false)
-    ui.property "iconBackground" "color" (dataValue.color 0)
-    ui.property "forceLightIcon" "bool" (dataValue.bool false)
-    ui.readonly "useLightIcon" "bool" (dataValue.bool false)
-    ui.readonly "ownIcons" "var" (dataValue.undefined)
-    ui.readonly "ownIcon" "bool" (dataValue.bool false)
-    ui.text "glyph" ""
-    ui.text "iconName" ""
-    ui.text "toolTip" ""
-    ui.text "badgeText" ""
-    ui.flag "modeActive" false
-    ui.live "iconBackground" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "palette") "window")
-    ui.flag "forceLightIcon" false
-    ui.live "useLightIcon" fn (s:ui.Scope) -> ui.Value
-      (dataValue.lt (dataValue.add (dataValue.add (dataValue.mul (dataValue.num 0.2126) (dataValue.get (ui.lookup s "iconBackground") "r")) (dataValue.mul (dataValue.num 0.7152) (dataValue.get (ui.lookup s "iconBackground") "g"))) (dataValue.mul (dataValue.num 0.0722) (dataValue.get (ui.lookup s "iconBackground") "b"))) (dataValue.num 0.5))
-    ui.live "ownIcons" fn (s:ui.Scope) -> ui.Value
-      (dataValue.arr [(dataValue.str "application-menu"), (dataValue.str "audio-volume-high"), (dataValue.str "audio-x-generic"), (dataValue.str "edit-clear-list"), (dataValue.str "edit-find"), (dataValue.str "folder"), (dataValue.str "folder-open"), (dataValue.str "gear"), (dataValue.str "go-up"), (dataValue.str "media-playback-pause"), (dataValue.str "media-playback-start"), (dataValue.str "media-playback-stop"), (dataValue.str "media-playlist-random"), (dataValue.str "media-playlist-repeat"), (dataValue.str "media-playlist-shuffle"), (dataValue.str "media-skip-backward"), (dataValue.str "media-skip-forward"), (dataValue.str "view-coverflow"), (dataValue.str "view-grid"), (dataValue.str "view-list-details"), (dataValue.str "view-list-rows"), (dataValue.str "view-list-tree"), (dataValue.str "view-refresh"), (dataValue.str "view-restore"), (dataValue.str "window-close")])
-    ui.live "ownIcon" fn (s:ui.Scope) -> ui.Value
-      (dataValue.ge (dataValue.call_method (ui.lookup s "ownIcons") "indexOf" [(ui.lookup s "iconName")]) (dataValue.num 0.0))
-    ui.num "implicitWidth" 38.0
-    ui.num "implicitHeight" 38.0
-    ui.live "text" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "glyph")
+  ToolButton
+    @id control
+    @property glyph: string = (str "")
+    @property iconName: string = (str "")
+    @property toolTip: string = (str "")
+    @property badgeText: string = (str "")
+    @property modeActive: bool = (bool false)
+    @property iconBackground: color = (color 0)
+    @property forceLightIcon: bool = (bool false)
+    @readonly useLightIcon: bool = (bool false)
+    @readonly ownIcons: var = (undefined)
+    @readonly ownIcon: bool = (bool false)
+    glyph: ""
+    iconName: ""
+    toolTip: ""
+    badgeText: ""
+    modeActive: false
+    iconBackground: get (ui.lookup s "palette") "window"
+    forceLightIcon: false
+    useLightIcon:
+      (lt (add (add (mul (num 0.2126) (get (ui.lookup s "iconBackground") "r")) (mul (num 0.7152) (get (ui.lookup s "iconBackground") "g"))) (mul (num 0.0722) (get (ui.lookup s "iconBackground") "b"))) (num 0.5))
+    ownIcons:
+      (arr [(str "application-menu"), (str "audio-volume-high"), (str "audio-x-generic"), (str "edit-clear-list"), (str "edit-find"), (str "folder"), (str "folder-open"), (str "gear"), (str "go-up"), (str "media-playback-pause"), (str "media-playback-start"), (str "media-playback-stop"), (str "media-playlist-random"), (str "media-playlist-repeat"), (str "media-playlist-shuffle"), (str "media-skip-backward"), (str "media-skip-forward"), (str "view-coverflow"), (str "view-grid"), (str "view-list-details"), (str "view-list-rows"), (str "view-list-tree"), (str "view-refresh"), (str "view-restore"), (str "window-close")])
+    ownIcon:
+      (ge (call_method (ui.lookup s "ownIcons") "indexOf" [(ui.lookup s "iconName")]) (num 0.0))
+    implicitWidth: 38.0
+    implicitHeight: 38.0
+    text: ui.lookup s "glyph"
     ui.bind "name" control_icon_name "icon"
     ui.bind "source" control_icon_source "icon"
-    ui.value "color" (dataValue.str "transparent") "icon"
-    ui.value "width" (dataValue.num 20.0) "icon"
-    ui.value "height" (dataValue.num 20.0) "icon"
-    ui.live "display" fn (s:ui.Scope) -> ui.Value
-      mut _q_t4 = dataValue.undefined
-      if dataValue.truthy (dataValue.gt (dataValue.get (ui.lookup s "iconName") "length") (dataValue.num 0.0))
-        _q_t4 = (dataValue.get (ui.lookup s "AbstractButton") "IconOnly")
+    ui.value "color" (str "transparent") "icon"
+    ui.value "width" (num 20.0) "icon"
+    ui.value "height" (num 20.0) "icon"
+    display:
+      mut value4 = undefined
+      if truthy (gt (get (ui.lookup s "iconName") "length") (num 0.0))
+        value4 = (get (ui.lookup s "AbstractButton") "IconOnly")
       else
-        _q_t4 = (dataValue.get (ui.lookup s "AbstractButton") "TextOnly")
-      _q_t4
-    ui.value "pixelSize" (dataValue.num 18.0) "font"
-    ui.flag "hoverEnabled" true
-    ui.Attached "Accessible"
-      ui.live "name" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "toolTip")
+        value4 = (get (ui.lookup s "AbstractButton") "TextOnly")
+      value4
+    ui.value "pixelSize" (num 18.0) "font"
+    hoverEnabled: true
+    @attached Accessible
+      name: ui.lookup s "toolTip"
     ui.reference "background" 1
     ui.reference "contentItem" 4
-    ui.Attached "ToolTip"
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        mut _q_t15 = (ui.lookup s "hovered")
-        if dataValue.truthy _q_t15
-          _q_t15 = (dataValue.gt (dataValue.get (ui.lookup s "toolTip") "length") (dataValue.num 0.0))
-        _q_t15
-    ui.Attached "ToolTip"
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "toolTip")
-    ui.Attached "ToolTip"
-      ui.num "delay" 450.0
-    ui.Widget "Rectangle"
-      ui.num "radius" 8.0
-      ui.live "color" fn (s:ui.Scope) -> ui.Value
-        mut _q_t6 = (dataValue.get (ui.lookup s "control") "down")
-        if not (dataValue.truthy _q_t6)
-          _q_t6 = (dataValue.get (ui.lookup s "control") "checked")
-        mut _q_t7 = dataValue.undefined
-        if dataValue.truthy _q_t6
-          _q_t7 = (dataValue.num 0.14)
+    @attached ToolTip
+      visible:
+        mut value15 = (ui.lookup s "hovered")
+        if truthy value15
+          value15 = (gt (get (ui.lookup s "toolTip") "length") (num 0.0))
+        value15
+    @attached ToolTip
+      text: ui.lookup s "toolTip"
+    @attached ToolTip
+      delay: 450.0
+    Rectangle
+      radius: 8.0
+      color:
+        mut value6 = (get (ui.lookup s "control") "down")
+        if not (truthy value6)
+          value6 = (get (ui.lookup s "control") "checked")
+        mut value7 = undefined
+        if truthy value6
+          value7 = (num 0.14)
         else
-          mut _q_t8 = (dataValue.get (ui.lookup s "control") "hovered")
-          if dataValue.truthy _q_t8
-            _q_t8 = (dataValue.get (ui.lookup s "control") "enabled")
-          mut _q_t9 = dataValue.undefined
-          if dataValue.truthy _q_t8
-            _q_t9 = (dataValue.num 0.08)
+          mut value8 = (get (ui.lookup s "control") "hovered")
+          if truthy value8
+            value8 = (get (ui.lookup s "control") "enabled")
+          mut value9 = undefined
+          if truthy value8
+            value9 = (num 0.08)
           else
-            _q_t9 = (dataValue.num 0.0)
-          _q_t7 = _q_t9
-        (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.get (dataValue.get (dataValue.get (ui.lookup s "control") "palette") "buttonText") "r"), (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "control") "palette") "buttonText") "g"), (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "control") "palette") "buttonText") "b"), _q_t7])
-      ui.Widget "Behavior"
+            value9 = (num 0.0)
+          value7 = value9
+        (call_method (ui.lookup s "Qt") "rgba" [(get (get (get (ui.lookup s "control") "palette") "buttonText") "r"), (get (get (get (ui.lookup s "control") "palette") "buttonText") "g"), (get (get (get (ui.lookup s "control") "palette") "buttonText") "b"), value7])
+      Behavior
         ui.reference "animation" 3
-        ui.Widget "ColorAnimation"
-          ui.num "duration" 120.0
+        ColorAnimation
+          duration: 120.0
           ui.reference "target" 1
-          ui.text "property" "color"
-    ui.Widget "Item"
-      ui.live "implicitWidth" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "control") "icon") "width")
-      ui.live "implicitHeight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "control") "icon") "height")
-      ui.live "opacity" fn (s:ui.Scope) -> ui.Value
-        mut _q_t10 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "control") "enabled")
-          _q_t10 = (dataValue.num 1.0)
+          property: "color"
+    Item
+      implicitWidth: get (get (ui.lookup s "control") "icon") "width"
+      implicitHeight: get (get (ui.lookup s "control") "icon") "height"
+      opacity:
+        mut value10 = undefined
+        if truthy (get (ui.lookup s "control") "enabled")
+          value10 = (num 1.0)
         else
-          _q_t10 = (dataValue.num 0.38)
-        _q_t10
-      ui.Widget "ControlsImpl.IconImage"
-        ui.readonly "ratio" "real" (dataValue.num 0.0)
-        ui.readonly "side" "real" (dataValue.num 0.0)
-        ui.live "ratio" fn (s:ui.Scope) -> ui.Value
-          mut _q_t11 = dataValue.undefined
-          if dataValue.truthy (dataValue.gt (dataValue.get (ui.lookup s "Screen") "devicePixelRatio") (dataValue.num 0.0))
-            _q_t11 = (dataValue.get (ui.lookup s "Screen") "devicePixelRatio")
+          value10 = (num 0.38)
+        value10
+      ControlsImpl.IconImage
+        @readonly ratio: real = (num 0.0)
+        @readonly side: real = (num 0.0)
+        ratio:
+          mut value11 = undefined
+          if truthy (gt (get (ui.lookup s "Screen") "devicePixelRatio") (num 0.0))
+            value11 = (get (ui.lookup s "Screen") "devicePixelRatio")
           else
-            _q_t11 = (dataValue.num 1.0)
-          _q_t11
-        ui.live "side" fn (s:ui.Scope) -> ui.Value
-          (dataValue.div (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.get (dataValue.get (ui.lookup s "control") "icon") "width") (ui.lookup s "ratio"))]) (ui.lookup s "ratio"))
-        ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.live "visible" fn (s:ui.Scope) -> ui.Value
-          (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "control") "iconName") "length") (dataValue.num 0.0))
-        ui.explicit "width"
-        ui.live "width" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "side")
-        ui.explicit "height"
-        ui.live "height" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "side")
-        ui.live "sourceSize" fn (s:ui.Scope) -> ui.Value
-          (dataValue.call_method (ui.lookup s "Qt") "size" [(ui.lookup s "side"), (ui.lookup s "side")])
-        ui.live "name" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "control") "icon") "name")
-        ui.live "source" fn (s:ui.Scope) -> ui.Value
-          mut _q_t12 = dataValue.undefined
-          if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "control") "icon") "name") "length") (dataValue.num 0.0))
-            _q_t12 = (dataValue.str "")
+            value11 = (num 1.0)
+          value11
+        side:
+          (div (call_method (ui.lookup s "Math") "round" [(mul (get (get (ui.lookup s "control") "icon") "width") (ui.lookup s "ratio"))]) (ui.lookup s "ratio"))
+        anchors.centerIn: ui.lookup s "parent"
+        visible:
+          (gt (get (get (ui.lookup s "control") "iconName") "length") (num 0.0))
+        width: ui.lookup s "side"
+        height: ui.lookup s "side"
+        sourceSize:
+          (call_method (ui.lookup s "Qt") "size" [(ui.lookup s "side"), (ui.lookup s "side")])
+        name: get (get (ui.lookup s "control") "icon") "name"
+        source:
+          mut value12 = undefined
+          if truthy (gt (get (get (get (ui.lookup s "control") "icon") "name") "length") (num 0.0))
+            value12 = (str "")
           else
-            _q_t12 = (dataValue.get (dataValue.get (ui.lookup s "control") "icon") "source")
-          _q_t12
-        ui.live "color" fn (s:ui.Scope) -> ui.Value
-          mut _q_t13 = dataValue.undefined
-          if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "control") "icon") "name") "length") (dataValue.num 0.0))
-            _q_t13 = (dataValue.get (dataValue.get (ui.lookup s "control") "palette") "buttonText")
+            value12 = (get (get (ui.lookup s "control") "icon") "source")
+          value12
+        color:
+          mut value13 = undefined
+          if truthy (gt (get (get (get (ui.lookup s "control") "icon") "name") "length") (num 0.0))
+            value13 = (get (get (ui.lookup s "control") "palette") "buttonText")
           else
-            _q_t13 = (dataValue.str "transparent")
-          _q_t13
-      ui.Widget "Label"
-        ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.live "visible" fn (s:ui.Scope) -> ui.Value
-          (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "control") "iconName") "length") (dataValue.num 0.0))
-        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "control") "glyph")
-        ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "control") "font") "pixelSize") "font"
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "control") "palette") "buttonText")
-    ui.Widget "Label"
-      ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-      ui.live "bottom" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "bottom") "anchors"
-      ui.value "rightMargin" (dataValue.num 2.0) "anchors"
-      ui.value "bottomMargin" (dataValue.num 1.0) "anchors"
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "control") "badgeText") "length") (dataValue.num 0.0))
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "control") "badgeText")
-      ui.live "color" fn (s:ui.Scope) -> ui.Value
-        (dataValue.get (dataValue.get (ui.lookup s "control") "palette") "highlightedText")
-      ui.value "pixelSize" (dataValue.num 8.0) "font"
-      ui.value "bold" (dataValue.bool true) "font"
-      ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
-      ui.live "verticalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignVCenter")
+            value13 = (str "transparent")
+          value13
+      Label
+        anchors.centerIn: ui.lookup s "parent"
+        visible:
+          (seq (get (get (ui.lookup s "control") "iconName") "length") (num 0.0))
+        text: get (ui.lookup s "control") "glyph"
+        font.pixelSize: get (get (ui.lookup s "control") "font") "pixelSize"
+        color: get (get (ui.lookup s "control") "palette") "buttonText"
+    Label
+      anchors.right: get (ui.lookup s "parent") "right"
+      anchors.bottom: get (ui.lookup s "parent") "bottom"
+      ui.value "rightMargin" (num 2.0) "anchors"
+      ui.value "bottomMargin" (num 1.0) "anchors"
+      visible:
+        (gt (get (get (ui.lookup s "control") "badgeText") "length") (num 0.0))
+      text: get (ui.lookup s "control") "badgeText"
+      color:
+        (get (get (ui.lookup s "control") "palette") "highlightedText")
+      ui.value "pixelSize" (num 8.0) "font"
+      ui.value "bold" (bool true) "font"
+      horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
+      verticalAlignment: get (ui.lookup s "Text") "AlignVCenter"
       ui.reference "background" 8
-      ui.num "leftPadding" 3.0
-      ui.num "rightPadding" 3.0
-      ui.num "topPadding" 1.0
-      ui.num "bottomPadding" 1.0
-      ui.Widget "Rectangle"
-        ui.num "radius" 5.0
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "control") "palette") "highlight")
-        ui.value "width" (dataValue.num 1.0) "border"
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "control") "palette") "window") "border"
+      leftPadding: 3.0
+      rightPadding: 3.0
+      topPadding: 1.0
+      bottomPadding: 1.0
+      Rectangle
+        radius: 5.0
+        color: get (get (ui.lookup s "control") "palette") "highlight"
+        ui.value "width" (num 1.0) "border"
+        border.color: get (get (ui.lookup s "control") "palette") "window"
 
 pub def register -> ()
   ui_items.init

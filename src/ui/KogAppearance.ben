@@ -2,88 +2,89 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, undefined, truthy, lookup, new_obj, obj_put, str
+from ui_values import object, bool, seq, get, sne
 
 
-pub def appearance_value_colors context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t2 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "dark")
-    _q_t3 = dataValue.new_obj
-    dataValue.obj_put _q_t3 "window" (dataValue.str "#000000")
-    dataValue.obj_put _q_t3 "windowText" (dataValue.str "#f2f3f7")
-    dataValue.obj_put _q_t3 "base" (dataValue.str "#000000")
-    dataValue.obj_put _q_t3 "alternateBase" (dataValue.str "#0a0b0f")
-    dataValue.obj_put _q_t3 "text" (dataValue.str "#f2f3f7")
-    dataValue.obj_put _q_t3 "button" (dataValue.str "#14161d")
-    dataValue.obj_put _q_t3 "buttonText" (dataValue.str "#f2f3f7")
-    dataValue.obj_put _q_t3 "brightText" (dataValue.str "#ffffff")
-    dataValue.obj_put _q_t3 "highlight" (dataValue.str "#2f7de1")
-    dataValue.obj_put _q_t3 "highlightedText" (dataValue.str "#ffffff")
-    dataValue.obj_put _q_t3 "light" (dataValue.str "#23283a")
-    dataValue.obj_put _q_t3 "midlight" (dataValue.str "#171921")
-    dataValue.obj_put _q_t3 "dark" (dataValue.str "#000000")
-    dataValue.obj_put _q_t3 "mid" (dataValue.str "#1e2230")
-    dataValue.obj_put _q_t3 "shadow" (dataValue.str "#000000")
-    dataValue.obj_put _q_t3 "placeholderText" (dataValue.str "#636a80")
-    dataValue.obj_put _q_t3 "accent" (dataValue.str "#4d9fff")
-    dataValue.obj_put _q_t3 "toolTipBase" (dataValue.str "#14161d")
-    dataValue.obj_put _q_t3 "toolTipText" (dataValue.str "#f2f3f7")
-    dataValue.obj_put _q_t3 "link" (dataValue.str "#6db1ff")
-    _q_t2 = (dataValue.object _q_t3)
+pub def appearance_value_colors context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value2 = undefined
+  if truthy (lookup context scopeObject locals "dark")
+    value3 = new_obj
+    obj_put value3 "window" (str "#000000")
+    obj_put value3 "windowText" (str "#f2f3f7")
+    obj_put value3 "base" (str "#000000")
+    obj_put value3 "alternateBase" (str "#0a0b0f")
+    obj_put value3 "text" (str "#f2f3f7")
+    obj_put value3 "button" (str "#14161d")
+    obj_put value3 "buttonText" (str "#f2f3f7")
+    obj_put value3 "brightText" (str "#ffffff")
+    obj_put value3 "highlight" (str "#2f7de1")
+    obj_put value3 "highlightedText" (str "#ffffff")
+    obj_put value3 "light" (str "#23283a")
+    obj_put value3 "midlight" (str "#171921")
+    obj_put value3 "dark" (str "#000000")
+    obj_put value3 "mid" (str "#1e2230")
+    obj_put value3 "shadow" (str "#000000")
+    obj_put value3 "placeholderText" (str "#636a80")
+    obj_put value3 "accent" (str "#4d9fff")
+    obj_put value3 "toolTipBase" (str "#14161d")
+    obj_put value3 "toolTipText" (str "#f2f3f7")
+    obj_put value3 "link" (str "#6db1ff")
+    value2 = (object value3)
   else
-    _q_t4 = dataValue.new_obj
-    dataValue.obj_put _q_t4 "window" (dataValue.str "#f1f1f7")
-    dataValue.obj_put _q_t4 "windowText" (dataValue.str "#161822")
-    dataValue.obj_put _q_t4 "base" (dataValue.str "#fbfbfe")
-    dataValue.obj_put _q_t4 "alternateBase" (dataValue.str "#f2f2f8")
-    dataValue.obj_put _q_t4 "text" (dataValue.str "#161822")
-    dataValue.obj_put _q_t4 "button" (dataValue.str "#e8e8f1")
-    dataValue.obj_put _q_t4 "buttonText" (dataValue.str "#161822")
-    dataValue.obj_put _q_t4 "brightText" (dataValue.str "#ffffff")
-    dataValue.obj_put _q_t4 "highlight" (dataValue.str "#2a73d9")
-    dataValue.obj_put _q_t4 "highlightedText" (dataValue.str "#ffffff")
-    dataValue.obj_put _q_t4 "light" (dataValue.str "#ffffff")
-    dataValue.obj_put _q_t4 "midlight" (dataValue.str "#f2f2f8")
-    dataValue.obj_put _q_t4 "dark" (dataValue.str "#b4b8c8")
-    dataValue.obj_put _q_t4 "mid" (dataValue.str "#d6d8e4")
-    dataValue.obj_put _q_t4 "shadow" (dataValue.str "#000000")
-    dataValue.obj_put _q_t4 "placeholderText" (dataValue.str "#8a90a3")
-    dataValue.obj_put _q_t4 "accent" (dataValue.str "#2f7de1")
-    dataValue.obj_put _q_t4 "toolTipBase" (dataValue.str "#ffffff")
-    dataValue.obj_put _q_t4 "toolTipText" (dataValue.str "#161822")
-    dataValue.obj_put _q_t4 "link" (dataValue.str "#1f66c8")
-    _q_t2 = (dataValue.object _q_t4)
-  _q_t2
+    value4 = new_obj
+    obj_put value4 "window" (str "#f1f1f7")
+    obj_put value4 "windowText" (str "#161822")
+    obj_put value4 "base" (str "#fbfbfe")
+    obj_put value4 "alternateBase" (str "#f2f2f8")
+    obj_put value4 "text" (str "#161822")
+    obj_put value4 "button" (str "#e8e8f1")
+    obj_put value4 "buttonText" (str "#161822")
+    obj_put value4 "brightText" (str "#ffffff")
+    obj_put value4 "highlight" (str "#2a73d9")
+    obj_put value4 "highlightedText" (str "#ffffff")
+    obj_put value4 "light" (str "#ffffff")
+    obj_put value4 "midlight" (str "#f2f2f8")
+    obj_put value4 "dark" (str "#b4b8c8")
+    obj_put value4 "mid" (str "#d6d8e4")
+    obj_put value4 "shadow" (str "#000000")
+    obj_put value4 "placeholderText" (str "#8a90a3")
+    obj_put value4 "accent" (str "#2f7de1")
+    obj_put value4 "toolTipBase" (str "#ffffff")
+    obj_put value4 "toolTipText" (str "#161822")
+    obj_put value4 "link" (str "#1f66c8")
+    value2 = (object value4)
+  value2
 
 pub def build_KogAppearance buildRequest:ui_core.BuildReq -> i64
   ui.mount "KogAppearance" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "QtObject"
-    ui.id "appearance"
-    ui.property "preferences" "var" (dataValue.undefined)
-    ui.readonly "dark" "bool" (dataValue.bool false)
-    ui.readonly "colors" "var" (dataValue.undefined)
+  QtObject
+    @id appearance
+    @property preferences: var = (undefined)
+    @readonly dark: bool = (bool false)
+    @readonly colors: var = (undefined)
     ui.alias "mode" "settings" "mode"
     ui.reference "preferences" 1
-    ui.live "dark" fn (s:ui.Scope) -> ui.Value
-      mut _q_t1 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (ui.lookup s "mode") (dataValue.str "system"))
-        _q_t1 = (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "Qt") "styleHints") "colorScheme") (dataValue.get (dataValue.get (ui.lookup s "Qt") "ColorScheme") "Dark"))
+    dark:
+      mut value1 = undefined
+      if truthy (seq (ui.lookup s "mode") (str "system"))
+        value1 = (seq (get (get (ui.lookup s "Qt") "styleHints") "colorScheme") (get (get (ui.lookup s "Qt") "ColorScheme") "Dark"))
       else
-        _q_t1 = (dataValue.sne (ui.lookup s "mode") (dataValue.str "light"))
-      _q_t1
+        value1 = (sne (ui.lookup s "mode") (str "light"))
+      value1
     ui.bind "colors" appearance_value_colors
-    ui.Widget "Settings"
-      ui.id "settings"
-      ui.property "mode" "string" (dataValue.str "")
-      ui.text "mode" "dark"
-      ui.text "category" "Appearance"
+    Settings
+      @id settings
+      @property mode: string = (str "")
+      mode: "dark"
+      category: "Appearance"
 
 pub def register -> ()
   ui_items.init
   ui_core.begin_create
-  _q_s = build_KogAppearance (ui_core.BuildReq { ctx: ui_core.root_ctx, parent: -1, into: -1 })
-  ui_core.register_singleton "KogAppearance" _q_s
+  local_s = build_KogAppearance (ui_core.BuildReq { ctx: ui_core.root_ctx, parent: -1, into: -1 })
+  ui_core.register_singleton "KogAppearance" local_s
   ui_core.end_create

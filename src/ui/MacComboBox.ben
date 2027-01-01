@@ -2,162 +2,159 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, undefined, truthy, get, lookup, call_method, num
+from ui_values import mul, add, str, sub, div
 
 
 pub def buildMacComboItem_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "MacComboItem"
-    ui.live "combo" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "box")
+  MacComboItem
+    combo: ui.lookup s "box"
 
-pub def Rectangle_border_color context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t6 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "box") "st") "dark")
-    _q_t6 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.08)])
+pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value6 = undefined
+  if truthy (get (get (lookup context scopeObject locals "box") "st") "dark")
+    value6 = (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.08)])
   else
-    _q_t6 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.14)])
-  _q_t6
+    value6 = (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.14)])
+  value6
 
 pub def build_MacComboBox buildRequest:ui_core.BuildReq -> i64
   ui.mount "MacComboBox" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "ComboBox"
-    ui.id "box"
-    ui.readonly "st" "var" (dataValue.undefined)
+  ComboBox
+    @id box
+    @readonly st: var = (undefined)
     ui.alias "dark" "pop" "dark"
     ui.alias "accent" "pop" "accent"
-    ui.live "st" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "pop") "macStyle")
-    ui.live "implicitHeight" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 22.0) (dataValue.get (ui.lookup s "st") "pt"))])
-    ui.live "implicitWidth" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 90.0) (dataValue.get (ui.lookup s "st") "pt"))]), (dataValue.add (dataValue.add (ui.lookup s "implicitContentWidth") (ui.lookup s "leftPadding")) (ui.lookup s "rightPadding"))])
-    ui.live "leftPadding" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 9.0) (dataValue.get (ui.lookup s "st") "pt"))])
-    ui.live "rightPadding" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 24.0) (dataValue.get (ui.lookup s "st") "pt"))])
-    ui.live "family" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "st") "family") "font"
-    ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "st") "fontSize") "font"
+    st: get (ui.lookup s "pop") "macStyle"
+    implicitHeight:
+      (call_method (ui.lookup s "Math") "round" [(mul (num 22.0) (get (ui.lookup s "st") "pt"))])
+    implicitWidth:
+      (call_method (ui.lookup s "Math") "max" [(call_method (ui.lookup s "Math") "round" [(mul (num 90.0) (get (ui.lookup s "st") "pt"))]), (add (add (ui.lookup s "implicitContentWidth") (ui.lookup s "leftPadding")) (ui.lookup s "rightPadding"))])
+    leftPadding:
+      (call_method (ui.lookup s "Math") "round" [(mul (num 9.0) (get (ui.lookup s "st") "pt"))])
+    rightPadding:
+      (call_method (ui.lookup s "Math") "round" [(mul (num 24.0) (get (ui.lookup s "st") "pt"))])
+    font.family: get (ui.lookup s "st") "family"
+    font.pixelSize: get (ui.lookup s "st") "fontSize"
     ui.delegate "delegate" "MacComboItem" buildMacComboItem_delegate
     ui.reference "popup" 1
     ui.reference "background" 2
     ui.reference "contentItem" 3
     ui.reference "indicator" 5
-    ui.Widget "MacComboPopup"
-      ui.id "pop"
-      ui.live "combo" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "box")
-    ui.Widget "Rectangle"
-      ui.live "radius" fn (s:ui.Scope) -> ui.Value
-        (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 6.0) (dataValue.get (dataValue.get (ui.lookup s "box") "st") "pt"))])
-      ui.live "color" fn (s:ui.Scope) -> ui.Value
-        mut _q_t2 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (dataValue.get (ui.lookup s "box") "st") "dark")
-          mut _q_t3 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "box") "pressed")
-            _q_t3 = (dataValue.num 0.20)
+    MacComboPopup
+      @id pop
+      combo: ui.lookup s "box"
+    Rectangle
+      radius:
+        (call_method (ui.lookup s "Math") "round" [(mul (num 6.0) (get (get (ui.lookup s "box") "st") "pt"))])
+      color:
+        mut value2 = undefined
+        if truthy (get (get (ui.lookup s "box") "st") "dark")
+          mut value3 = undefined
+          if truthy (get (ui.lookup s "box") "pressed")
+            value3 = (num 0.20)
           else
-            mut _q_t4 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "box") "hovered")
-              _q_t4 = (dataValue.num 0.16)
+            mut value4 = undefined
+            if truthy (get (ui.lookup s "box") "hovered")
+              value4 = (num 0.16)
             else
-              _q_t4 = (dataValue.num 0.12)
-            _q_t3 = _q_t4
-          _q_t2 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), _q_t3])
+              value4 = (num 0.12)
+            value3 = value4
+          value2 = (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), value3])
         else
-          mut _q_t5 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "box") "pressed")
-            _q_t5 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.06)])
+          mut value5 = undefined
+          if truthy (get (ui.lookup s "box") "pressed")
+            value5 = (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.06)])
           else
-            _q_t5 = (dataValue.str "#ffffff")
-          _q_t2 = _q_t5
-        _q_t2
-      ui.value "width" (dataValue.num 1.0) "border"
+            value5 = (str "#ffffff")
+          value2 = value5
+        value2
+      ui.value "width" (num 1.0) "border"
       ui.bind "color" Rectangle_border_color "border"
-      ui.live "opacity" fn (s:ui.Scope) -> ui.Value
-        mut _q_t7 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "box") "enabled")
-          _q_t7 = (dataValue.num 1.0)
+      opacity:
+        mut value7 = undefined
+        if truthy (get (ui.lookup s "box") "enabled")
+          value7 = (num 1.0)
         else
-          _q_t7 = (dataValue.num 0.5)
-        _q_t7
-    ui.Widget "Text"
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "box") "displayText")
-      ui.live "color" fn (s:ui.Scope) -> ui.Value
-        mut _q_t8 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "box") "enabled")
-          _q_t8 = (dataValue.get (dataValue.get (ui.lookup s "box") "st") "fg")
+          value7 = (num 0.5)
+        value7
+    Text
+      text: get (ui.lookup s "box") "displayText"
+      color:
+        mut value8 = undefined
+        if truthy (get (ui.lookup s "box") "enabled")
+          value8 = (get (get (ui.lookup s "box") "st") "fg")
         else
-          _q_t8 = (dataValue.get (dataValue.get (ui.lookup s "box") "st") "fgDisabled")
-        _q_t8
-      ui.live "family" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "box") "st") "family") "font"
-      ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "box") "st") "fontSize") "font"
-      ui.live "letterSpacing" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "box") "st") "letterSpacing") "font"
-      ui.live "verticalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignVCenter")
-      ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
-      ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
-      ui.live "renderType" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "NativeRendering")
+          value8 = (get (get (ui.lookup s "box") "st") "fgDisabled")
+        value8
+      font.family: get (get (ui.lookup s "box") "st") "family"
+      font.pixelSize: get (get (ui.lookup s "box") "st") "fontSize"
+      font.letterSpacing: get (get (ui.lookup s "box") "st") "letterSpacing"
+      verticalAlignment: get (ui.lookup s "Text") "AlignVCenter"
+      elide: get (ui.lookup s "Text") "ElideRight"
+      textFormat: get (ui.lookup s "Text") "PlainText"
+      renderType: get (ui.lookup s "Text") "NativeRendering"
       ui.reference "transform" 4
-      ui.Widget "Translate"
-        ui.num "x" 0.001
-        ui.num "y" 0.001
-    ui.Widget "Rectangle"
-      ui.live "x" fn (s:ui.Scope) -> ui.Value
-        (dataValue.sub (dataValue.sub (dataValue.get (ui.lookup s "box") "width") (ui.lookup s "width")) (dataValue.num 3.0))
-      ui.live "y" fn (s:ui.Scope) -> ui.Value
-        (dataValue.div (dataValue.sub (dataValue.get (ui.lookup s "box") "height") (ui.lookup s "height")) (dataValue.num 2.0))
-      ui.explicit "width"
-      ui.live "width" fn (s:ui.Scope) -> ui.Value
-        (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 16.0) (dataValue.get (dataValue.get (ui.lookup s "box") "st") "pt"))])
-      ui.explicit "height"
-      ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.get (ui.lookup s "box") "height") (dataValue.num 6.0))
-      ui.live "radius" fn (s:ui.Scope) -> ui.Value
-        (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 4.0) (dataValue.get (dataValue.get (ui.lookup s "box") "st") "pt"))])
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "box") "st") "accent")
-      ui.live "opacity" fn (s:ui.Scope) -> ui.Value
-        mut _q_t9 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "box") "enabled")
-          _q_t9 = (dataValue.num 1.0)
+      Translate
+        x: 0.001
+        y: 0.001
+    Rectangle
+      x:
+        (sub (sub (get (ui.lookup s "box") "width") (ui.lookup s "width")) (num 3.0))
+      y:
+        (div (sub (get (ui.lookup s "box") "height") (ui.lookup s "height")) (num 2.0))
+      width:
+        (call_method (ui.lookup s "Math") "round" [(mul (num 16.0) (get (get (ui.lookup s "box") "st") "pt"))])
+      height: sub (get (ui.lookup s "box") "height") (num 6.0)
+      radius:
+        (call_method (ui.lookup s "Math") "round" [(mul (num 4.0) (get (get (ui.lookup s "box") "st") "pt"))])
+      color: get (get (ui.lookup s "box") "st") "accent"
+      opacity:
+        mut value9 = undefined
+        if truthy (get (ui.lookup s "box") "enabled")
+          value9 = (num 1.0)
         else
-          _q_t9 = (dataValue.num 0.5)
-        _q_t9
-      ui.Widget "Shape"
-        ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.explicit "width"
-        ui.num "width" 7.0
-        ui.explicit "height"
-        ui.num "height" 11.0
-        ui.live "preferredRendererType" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Shape") "CurveRenderer")
-        ui.Widget "ShapePath"
-          ui.text "strokeColor" "#ffffff"
-          ui.num "strokeWidth" 1.5
-          ui.text "fillColor" "transparent"
-          ui.live "capStyle" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "ShapePath") "RoundCap")
-          ui.live "joinStyle" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "ShapePath") "RoundJoin")
-          ui.num "startX" 0.8
-          ui.num "startY" 4.0
-          ui.Widget "PathLine"
-            ui.num "x" 3.5
-            ui.num "y" 1.2
-          ui.Widget "PathLine"
-            ui.num "x" 6.2
-            ui.num "y" 4.0
-        ui.Widget "ShapePath"
-          ui.text "strokeColor" "#ffffff"
-          ui.num "strokeWidth" 1.5
-          ui.text "fillColor" "transparent"
-          ui.live "capStyle" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "ShapePath") "RoundCap")
-          ui.live "joinStyle" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "ShapePath") "RoundJoin")
-          ui.num "startX" 0.8
-          ui.num "startY" 7.0
-          ui.Widget "PathLine"
-            ui.num "x" 3.5
-            ui.num "y" 9.8
-          ui.Widget "PathLine"
-            ui.num "x" 6.2
-            ui.num "y" 7.0
+          value9 = (num 0.5)
+        value9
+      Shape
+        anchors.centerIn: ui.lookup s "parent"
+        width: 7.0
+        height: 11.0
+        preferredRendererType: get (ui.lookup s "Shape") "CurveRenderer"
+        ShapePath
+          strokeColor: "#ffffff"
+          strokeWidth: 1.5
+          fillColor: "transparent"
+          capStyle: get (ui.lookup s "ShapePath") "RoundCap"
+          joinStyle: get (ui.lookup s "ShapePath") "RoundJoin"
+          startX: 0.8
+          startY: 4.0
+          PathLine
+            x: 3.5
+            y: 1.2
+          PathLine
+            x: 6.2
+            y: 4.0
+        ShapePath
+          strokeColor: "#ffffff"
+          strokeWidth: 1.5
+          fillColor: "transparent"
+          capStyle: get (ui.lookup s "ShapePath") "RoundCap"
+          joinStyle: get (ui.lookup s "ShapePath") "RoundJoin"
+          startX: 0.8
+          startY: 7.0
+          PathLine
+            x: 3.5
+            y: 9.8
+          PathLine
+            x: 6.2
+            y: 7.0
 
 pub def register -> ()
   ui_items.init

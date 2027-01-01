@@ -1,668 +1,603 @@
+from ui_values import orDefault
 ## Generated from ui/PlaylistRow.benui
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import get, num, truthy, str, Object, Value, childScope, sne
+from ui_values import lookup, seq, obj_put, invoke, call_method, undefined, lnot, lt
+from ui_values import add, rootScope, bool, mul, gt, arg, nullValue, to_num
+from ui_values import assign, get_idx, ge, set, le, Call, fun, sub
+from ui_values import neg, band, div, color, mod, bor
 
 
 pub def buildItem_sourceComponent buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "playbackIndicator"
-    ui.Widget "ControlsImpl.IconImage"
-      ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "left") "anchors"
-      ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-      ui.explicit "width"
-      ui.num "width" 13.0
-      ui.explicit "height"
-      ui.num "height" 13.0
-      ui.value "width" (dataValue.num 13.0) "sourceSize"
-      ui.value "height" (dataValue.num 13.0) "sourceSize"
-      ui.live "name" fn (s:ui.Scope) -> ui.Value
-        mut _q_t0 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "root") "isPlaying")
-          _q_t0 = (dataValue.str "media-playback-start")
-        else
-          _q_t0 = (dataValue.str "media-playback-pause")
-        _q_t0
-      ui.live "color" fn (s:ui.Scope) -> ui.Value
-        mut _q_t1 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "root") "selected")
-          _q_t1 = (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "highlightedText")
-        else
-          _q_t1 = (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "accent")
-        _q_t1
-    ui.Widget "WaveformMeter"
-      ui.id "playingWaveform"
-      ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-      ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-      ui.explicit "width"
-      ui.num "width" 24.0
-      ui.explicit "height"
-      ui.num "height" 22.0
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "isPlaying")
-      ui.live "app" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "app")
-      ui.live "highlighted" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "selected")
-      ui.live "highlightColor" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "theme") "highlightedText")
-      ui.live "dark" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "darkRows")
+  Item
+    @id playbackIndicator
+    ControlsImpl.IconImage
+      anchors.left: get (ui.lookup s "parent") "left"
+      anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+      width: 13.0
+      height: 13.0
+      ui.value "width" (num 13.0) "sourceSize"
+      ui.value "height" (num 13.0) "sourceSize"
+      name:
+        value0 = if truthy (get (ui.lookup s "root") "isPlaying") then (str "media-playback-start") else (str "media-playback-pause")
+        value0
+      color:
+        value1 = if truthy (get (ui.lookup s "root") "selected") then (get (get (ui.lookup s "root") "theme") "highlightedText") else (get (get (ui.lookup s "root") "theme") "accent")
+        value1
+    WaveformMeter
+      @id playingWaveform
+      anchors.right: get (ui.lookup s "parent") "right"
+      anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+      width: 24.0
+      height: 22.0
+      visible: get (ui.lookup s "root") "isPlaying"
+      app: get (ui.lookup s "root") "app"
+      highlighted: get (ui.lookup s "root") "selected"
+      highlightColor: get (get (ui.lookup s "root") "theme") "highlightedText"
+      dark: get (ui.lookup s "root") "darkRows"
 
-pub def cell_formatIconCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "cell") "column") "id") (dataValue.str "title"))
-    return (dataValue.str "")
-  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "trackPath") "length") (dataValue.num 0.0))
-    return (dataValue.str "kog-format-audio")
-  dataValue.obj_put locals "name" (dataValue.invoke context scopeObject locals "String" [(dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "searchModel") "icon_name" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "trackPath")])])
-  mut _q_t3 = dataValue.undefined
-  if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "name") "startsWith" [(dataValue.str "kog-format-")])
-    _q_t3 = (dataValue.lookup context scopeObject locals "name")
+pub def cell_formatIconCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  if truthy (sne (get (get (lookup context scopeObject locals "cell") "column") "id") (str "title"))
+    return (str "")
+  if truthy (seq (get (get (lookup context scopeObject locals "root") "trackPath") "length") (num 0.0))
+    return (str "kog-format-audio")
+  obj_put locals "name" (invoke context scopeObject locals "String" [(call_method (get (lookup context scopeObject locals "root") "searchModel") "icon_name" [(get (lookup context scopeObject locals "root") "trackPath")])])
+  value3 = if truthy (call_method (lookup context scopeObject locals "name") "startsWith" [(str "kog-format-")]) then (lookup context scopeObject locals "name") else (str "kog-format-audio")
+  return value3
+  undefined
+
+pub def cell_coverUrlCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  mut value5 = (sne (get (get (lookup context scopeObject locals "cell") "column") "id") (str "title"))
+  if not (truthy value5)
+    value5 = (lnot (get (lookup context scopeObject locals "root") "coverWanted"))
+  if truthy value5
+    return (str "")
+  get (lookup context scopeObject locals "root") "revision"
+  get (get (lookup context scopeObject locals "root") "app") "desktop_art_revision"
+  return (invoke context scopeObject locals "String" [(call_method (get (lookup context scopeObject locals "root") "app") "track_cover_at" [(get (lookup context scopeObject locals "root") "rowIndex")])])
+  undefined
+
+pub def cell_iconExtCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  mut value6 = (sne (get (get (lookup context scopeObject locals "cell") "column") "id") (str "title"))
+  if not (truthy value6)
+    value6 = (sne (lookup context scopeObject locals "formatIcon") (str "kog-format-paper"))
+  if truthy value6
+    return (str "")
+  obj_put locals "dot" (call_method (get (lookup context scopeObject locals "root") "trackPath") "lastIndexOf" [(str ".")])
+  if truthy (lt (lookup context scopeObject locals "dot") (num 0.0))
+    return (str "")
+  return (call_method (call_method (call_method (get (lookup context scopeObject locals "root") "trackPath") "slice" [(add (lookup context scopeObject locals "dot") (num 1.0))]) "toUpperCase" []) "slice" [(num 0.0), (num 3.0)])
+  undefined
+
+pub def cellLabel_value_color context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value15 = undefined
+  if truthy (get (lookup context scopeObject locals "root") "selected")
+    value15 = (get (get (lookup context scopeObject locals "root") "theme") "highlightedText")
   else
-    _q_t3 = (dataValue.str "kog-format-audio")
-  return _q_t3
-  dataValue.undefined
-
-pub def cell_coverUrlCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  mut _q_t5 = (dataValue.sne (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "cell") "column") "id") (dataValue.str "title"))
-  if not (dataValue.truthy _q_t5)
-    _q_t5 = (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "root") "coverWanted"))
-  if dataValue.truthy _q_t5
-    return (dataValue.str "")
-  _ = (dataValue.get (dataValue.lookup context scopeObject locals "root") "revision")
-  _ = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "desktop_art_revision")
-  return (dataValue.invoke context scopeObject locals "String" [(dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "track_cover_at" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "rowIndex")])])
-  dataValue.undefined
-
-pub def cell_iconExtCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  mut _q_t6 = (dataValue.sne (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "cell") "column") "id") (dataValue.str "title"))
-  if not (dataValue.truthy _q_t6)
-    _q_t6 = (dataValue.sne (dataValue.lookup context scopeObject locals "formatIcon") (dataValue.str "kog-format-paper"))
-  if dataValue.truthy _q_t6
-    return (dataValue.str "")
-  dataValue.obj_put locals "dot" (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "trackPath") "lastIndexOf" [(dataValue.str ".")])
-  if dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "dot") (dataValue.num 0.0))
-    return (dataValue.str "")
-  return (dataValue.call_method (dataValue.call_method (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "trackPath") "slice" [(dataValue.add (dataValue.lookup context scopeObject locals "dot") (dataValue.num 1.0))]) "toUpperCase" []) "slice" [(dataValue.num 0.0), (dataValue.num 3.0)])
-  dataValue.undefined
-
-pub def cellLabel_value_color context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t15 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "root") "selected")
-    _q_t15 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "theme") "highlightedText")
-  else
-    mut _q_t16 = dataValue.undefined
-    if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "root") "isMissing")
-      _q_t16 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "theme") "placeholderText")
+    mut value16 = undefined
+    if truthy (get (lookup context scopeObject locals "root") "isMissing")
+      value16 = (get (get (lookup context scopeObject locals "root") "theme") "placeholderText")
     else
-      mut _q_t17 = (dataValue.get (dataValue.lookup context scopeObject locals "root") "isActiveTrack")
-      if dataValue.truthy _q_t17
-        _q_t17 = (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "cell") "column") "id") (dataValue.str "title"))
-      mut _q_t18 = dataValue.undefined
-      if dataValue.truthy _q_t17
-        _q_t18 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "theme") "accent")
+      mut value17 = (get (lookup context scopeObject locals "root") "isActiveTrack")
+      if truthy value17
+        value17 = (seq (get (get (lookup context scopeObject locals "cell") "column") "id") (str "title"))
+      mut value18 = undefined
+      if truthy value17
+        value18 = (get (get (lookup context scopeObject locals "root") "theme") "accent")
       else
-        mut _q_t19 = dataValue.undefined
-        if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "cell") "column") "alignment") (dataValue.get (dataValue.lookup context scopeObject locals "Text") "AlignRight"))
-          _q_t19 = (dataValue.get (dataValue.lookup context scopeObject locals "root") "mutedText")
-        else
-          _q_t19 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "theme") "text")
-        _q_t18 = _q_t19
-      _q_t16 = _q_t18
-    _q_t15 = _q_t16
-  _q_t15
+        value19 = if truthy (seq (get (get (lookup context scopeObject locals "cell") "column") "alignment") (get (lookup context scopeObject locals "Text") "AlignRight")) then (get (lookup context scopeObject locals "root") "mutedText") else (get (get (lookup context scopeObject locals "root") "theme") "text")
+        value18 = value19
+      value16 = value18
+    value15 = value16
+  value15
 
-pub def cellLabel_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t20 = dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "cell") "column") "alignment") (dataValue.get (dataValue.lookup context scopeObject locals "Text") "AlignRight"))
-    _q_t20 = (dataValue.num 11.0)
-  else
-    _q_t20 = (dataValue.num 12.0)
-  _q_t20
+pub def cellLabel_font_pixelSize context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value20 = if truthy (seq (get (get (lookup context scopeObject locals "cell") "column") "alignment") (get (lookup context scopeObject locals "Text") "AlignRight")) then (num 11.0) else (num 12.0)
+  value20
 
-pub def cellLabel_font_underline context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t22 = (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "cell") "column") "id") (dataValue.str "album"))
-  if dataValue.truthy _q_t22
-    _q_t22 = (dataValue.get (dataValue.lookup context scopeObject locals "root") "hovered")
-  mut _q_t21 = _q_t22
-  if dataValue.truthy _q_t21
-    _q_t21 = (dataValue.get (dataValue.lookup context scopeObject locals "rowPointer") "overAlbum")
-  _q_t21
+pub def cellLabel_font_underline context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value22 = (seq (get (get (lookup context scopeObject locals "cell") "column") "id") (str "album"))
+  if truthy value22
+    value22 = (get (lookup context scopeObject locals "root") "hovered")
+  mut value21 = value22
+  if truthy value21
+    value21 = (get (lookup context scopeObject locals "rowPointer") "overAlbum")
+  value21
 
-pub def buildPlaylistRow__Cell_Cell buildRequest:ui_core.BuildReq -> i64
+pub def buildPlaylistRowCell_Cell buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "cell"
-    ui.required "column" "var" (dataValue.undefined)
-    ui.property "text" "string" (dataValue.str "")
-    ui.readonly "formatIcon" "string" (dataValue.str "")
-    ui.readonly "customIcon" "bool" (dataValue.bool false)
-    ui.readonly "useLightIcon" "bool" (dataValue.bool false)
-    ui.readonly "coverUrl" "string" (dataValue.str "")
-    ui.readonly "iconExt" "string" (dataValue.str "")
-    ui.readonly "starred" "bool" (dataValue.bool false)
+  Item
+    @id cell
+    @required column: var = (undefined)
+    @property text: string = (str "")
+    @readonly formatIcon: string = (str "")
+    @readonly customIcon: bool = (bool false)
+    @readonly useLightIcon: bool = (bool false)
+    @readonly coverUrl: string = (str "")
+    @readonly iconExt: string = (str "")
+    @readonly starred: bool = (bool false)
     ui.alias "elided" "cellLabel" "elided"
-    ui.text "text" ""
+    text: ""
     ui.bind "formatIcon" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
+      locals = rootScope
       (cell_formatIconCallback context scopeObject locals [])
-    ui.live "customIcon" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "formatIcon") "startsWith" [(dataValue.str "kog-format-")])
-    ui.live "useLightIcon" fn (s:ui.Scope) -> ui.Value
-      mut _q_t4 = (dataValue.get (ui.lookup s "root") "selected")
-      if not (dataValue.truthy _q_t4)
-        _q_t4 = (dataValue.lt (dataValue.add (dataValue.add (dataValue.mul (dataValue.num 0.2126) (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "base") "r")) (dataValue.mul (dataValue.num 0.7152) (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "base") "g"))) (dataValue.mul (dataValue.num 0.0722) (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "base") "b"))) (dataValue.num 0.5))
-      _q_t4
+    customIcon:
+      (call_method (ui.lookup s "formatIcon") "startsWith" [(str "kog-format-")])
+    useLightIcon:
+      mut value4 = (get (ui.lookup s "root") "selected")
+      if not (truthy value4)
+        value4 = (lt (add (add (mul (num 0.2126) (get (get (get (ui.lookup s "root") "theme") "base") "r")) (mul (num 0.7152) (get (get (get (ui.lookup s "root") "theme") "base") "g"))) (mul (num 0.0722) (get (get (get (ui.lookup s "root") "theme") "base") "b"))) (num 0.5))
+      value4
     ui.bind "coverUrl" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
+      locals = rootScope
       (cell_coverUrlCallback context scopeObject locals [])
     ui.bind "iconExt" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
+      locals = rootScope
       (cell_iconExtCallback context scopeObject locals [])
-    ui.live "starred" fn (s:ui.Scope) -> ui.Value
-      (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "cell") "text") "length") (dataValue.num 0.0))
-    ui.live "objectName" fn (s:ui.Scope) -> ui.Value
-      (dataValue.add (dataValue.str "playlistCell_") (dataValue.get (ui.lookup s "column") "id"))
-    ui.explicit "width"
-    ui.live "width" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (dataValue.get (ui.lookup s "root") "columns") "effectiveColumnWidth" [(ui.lookup s "column")])
-    ui.explicit "height"
-    ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "height")
-    ui.Widget "Item"
-      ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "left") "anchors"
-      ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-      ui.explicit "width"
-      ui.num "width" 18.0
-      ui.explicit "height"
-      ui.num "height" 18.0
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "cell") "customIcon")
-      ui.Widget "Image"
-        ui.id "coverImage"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.live "source" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "cell") "coverUrl")
-        ui.value "width" (dataValue.num 36.0) "sourceSize"
-        ui.value "height" (dataValue.num 36.0) "sourceSize"
-        ui.live "visible" fn (s:ui.Scope) -> ui.Value
-          (dataValue.seq (ui.lookup s "status") (dataValue.get (ui.lookup s "Image") "Ready"))
-        ui.flag "asynchronous" true
-        ui.flag "cache" true
-        ui.flag "smooth" true
-        ui.flag "mipmap" true
-        ui.live "fillMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Image") "PreserveAspectFit")
-      ui.Widget "Image"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "coverImage") "visible"))
-        ui.live "source" fn (s:ui.Scope) -> ui.Value
-          mut _q_t7 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "cell") "customIcon")
-            mut _q_t8 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "cell") "useLightIcon")
-              _q_t8 = (dataValue.str "-light")
-            else
-              _q_t8 = (dataValue.str "")
-            _q_t7 = (dataValue.call_method (ui.lookup s "Qt") "resolvedUrl" [(dataValue.add (dataValue.add (dataValue.add (dataValue.str "icons/") (dataValue.get (ui.lookup s "cell") "formatIcon")) _q_t8) (dataValue.str ".svg"))])
+    starred:
+      (gt (get (get (ui.lookup s "cell") "text") "length") (num 0.0))
+    objectName:
+      (add (str "playlistCell_") (get (ui.lookup s "column") "id"))
+    width:
+      (call_method (get (ui.lookup s "root") "columns") "effectiveColumnWidth" [(ui.lookup s "column")])
+    height: get (ui.lookup s "root") "height"
+    Item
+      anchors.left: get (ui.lookup s "parent") "left"
+      anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+      width: 18.0
+      height: 18.0
+      visible: get (ui.lookup s "cell") "customIcon"
+      Image
+        @id coverImage
+        anchors.fill: ui.lookup s "parent"
+        source: get (ui.lookup s "cell") "coverUrl"
+        ui.value "width" (num 36.0) "sourceSize"
+        ui.value "height" (num 36.0) "sourceSize"
+        visible:
+          (seq (ui.lookup s "status") (get (ui.lookup s "Image") "Ready"))
+        asynchronous: true
+        cache: true
+        smooth: true
+        mipmap: true
+        fillMode: get (ui.lookup s "Image") "PreserveAspectFit"
+      Image
+        anchors.fill: ui.lookup s "parent"
+        visible: lnot (get (ui.lookup s "coverImage") "visible")
+        source:
+          mut value7 = undefined
+          if truthy (get (ui.lookup s "cell") "customIcon")
+            value8 = if truthy (get (ui.lookup s "cell") "useLightIcon") then (str "-light") else (str "")
+            value7 = (call_method (ui.lookup s "Qt") "resolvedUrl" [(add (add (add (str "icons/") (get (ui.lookup s "cell") "formatIcon")) value8) (str ".svg"))])
           else
-            _q_t7 = (dataValue.str "")
-          _q_t7
-        ui.value "width" (dataValue.num 18.0) "sourceSize"
-        ui.value "height" (dataValue.num 18.0) "sourceSize"
-        ui.live "fillMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Image") "PreserveAspectFit")
-        ui.flag "mipmap" true
-      ui.Widget "Label"
-        ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "left") "anchors"
-        ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-        ui.live "bottom" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "bottom") "anchors"
-        ui.live "visible" fn (s:ui.Scope) -> ui.Value
-          mut _q_t9 = (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "cell") "iconExt") "length") (dataValue.num 0.0))
-          if dataValue.truthy _q_t9
-            _q_t9 = (dataValue.lnot (dataValue.get (ui.lookup s "coverImage") "visible"))
-          _q_t9
-        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "cell") "iconExt")
-        ui.value "pixelSize" (dataValue.num 7.0) "font"
-        ui.value "bold" (dataValue.bool true) "font"
-        ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
-        ui.live "color" fn (s:ui.Scope) -> ui.Value
-          mut _q_t10 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "cell") "useLightIcon")
-            _q_t10 = (dataValue.str "#ffffff")
-          else
-            _q_t10 = (dataValue.str "#111111")
-          _q_t10
-    ui.Widget "SearchHighlightLabel"
-      ui.id "cellLabel"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.live "leftPadding" fn (s:ui.Scope) -> ui.Value
-        mut _q_t11 = dataValue.undefined
-        if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "cell") "column") "id") (dataValue.str "title"))
-          _q_t11 = (dataValue.num 26.0)
-        else
-          _q_t11 = (dataValue.num 6.0)
-        _q_t11
-      ui.num "rightPadding" 6.0
-      ui.live "sourceText" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "cell") "text")
-      ui.live "clipText" fn (s:ui.Scope) -> ui.Value
-        mut _q_t12 = (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "cell") "column") "id") (dataValue.str "path"))
-        if not (dataValue.truthy _q_t12)
-          _q_t12 = (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "cell") "column") "id") (dataValue.str "filename"))
-        _q_t12
-      ui.live "query" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "searchQuery")
-      ui.live "searchModel" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "searchModel")
-      ui.flag "wholeQuery" true
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        mut _q_t14 = (dataValue.sne (dataValue.get (dataValue.get (ui.lookup s "cell") "column") "id") (dataValue.str "status"))
-        if not (dataValue.truthy _q_t14)
-          _q_t14 = (dataValue.lnot (dataValue.get (ui.lookup s "root") "isActiveTrack"))
-        mut _q_t13 = _q_t14
-        if dataValue.truthy _q_t13
-          _q_t13 = (dataValue.sne (dataValue.get (dataValue.get (ui.lookup s "cell") "column") "id") (dataValue.str "star"))
-        _q_t13
+            value7 = (str "")
+          value7
+        ui.value "width" (num 18.0) "sourceSize"
+        ui.value "height" (num 18.0) "sourceSize"
+        fillMode: get (ui.lookup s "Image") "PreserveAspectFit"
+        mipmap: true
+      Label
+        anchors.left: get (ui.lookup s "parent") "left"
+        anchors.right: get (ui.lookup s "parent") "right"
+        anchors.bottom: get (ui.lookup s "parent") "bottom"
+        visible:
+          mut value9 = (gt (get (get (ui.lookup s "cell") "iconExt") "length") (num 0.0))
+          if truthy value9
+            value9 = (lnot (get (ui.lookup s "coverImage") "visible"))
+          value9
+        text: get (ui.lookup s "cell") "iconExt"
+        ui.value "pixelSize" (num 7.0) "font"
+        ui.value "bold" (bool true) "font"
+        horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
+        color:
+          value10 = if truthy (get (ui.lookup s "cell") "useLightIcon") then (str "#ffffff") else (str "#111111")
+          value10
+    SearchHighlightLabel
+      @id cellLabel
+      anchors.fill: ui.lookup s "parent"
+      leftPadding:
+        value11 = if truthy (seq (get (get (ui.lookup s "cell") "column") "id") (str "title")) then (num 26.0) else (num 6.0)
+        value11
+      rightPadding: 6.0
+      sourceText: get (ui.lookup s "cell") "text"
+      clipText:
+        mut value12 = (seq (get (get (ui.lookup s "cell") "column") "id") (str "path"))
+        if not (truthy value12)
+          value12 = (seq (get (get (ui.lookup s "cell") "column") "id") (str "filename"))
+        value12
+      query: get (ui.lookup s "root") "searchQuery"
+      searchModel: get (ui.lookup s "root") "searchModel"
+      wholeQuery: true
+      visible:
+        mut value14 = (sne (get (get (ui.lookup s "cell") "column") "id") (str "status"))
+        if not (truthy value14)
+          value14 = (lnot (get (ui.lookup s "root") "isActiveTrack"))
+        mut value13 = value14
+        if truthy value13
+          value13 = (sne (get (get (ui.lookup s "cell") "column") "id") (str "star"))
+        value13
       ui.bind "color" cellLabel_value_color
       ui.bind "pixelSize" cellLabel_font_pixelSize "font"
       ui.bind "underline" cellLabel_font_underline "font"
-      ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "cell") "column") "alignment")
-      ui.live "verticalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignVCenter")
-    ui.Widget "Image"
-      ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.explicit "width"
-      ui.num "width" 16.0
-      ui.explicit "height"
-      ui.num "height" 16.0
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "cell") "column") "id") (dataValue.str "star"))
-      ui.live "source" fn (s:ui.Scope) -> ui.Value
-        mut _q_t23 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "cell") "starred")
-          _q_t23 = (dataValue.str "icons/star-filled.svg")
+      horizontalAlignment: get (get (ui.lookup s "cell") "column") "alignment"
+      verticalAlignment: get (ui.lookup s "Text") "AlignVCenter"
+    Image
+      anchors.centerIn: ui.lookup s "parent"
+      width: 16.0
+      height: 16.0
+      visible:
+        (seq (get (get (ui.lookup s "cell") "column") "id") (str "star"))
+      source:
+        value23 = if truthy (get (ui.lookup s "cell") "starred") then (str "icons/star-filled.svg") else (str "icons/star-outline.svg")
+        (call_method (ui.lookup s "Qt") "resolvedUrl" [value23])
+      opacity:
+        mut value24 = undefined
+        if truthy (get (ui.lookup s "cell") "starred")
+          value24 = (num 1.0)
         else
-          _q_t23 = (dataValue.str "icons/star-outline.svg")
-        (dataValue.call_method (ui.lookup s "Qt") "resolvedUrl" [_q_t23])
-      ui.live "opacity" fn (s:ui.Scope) -> ui.Value
-        mut _q_t24 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "cell") "starred")
-          _q_t24 = (dataValue.num 1.0)
-        else
-          mut _q_t25 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "starMouse") "containsMouse")
-            _q_t25 = (dataValue.num 0.9)
-          else
-            _q_t25 = (dataValue.num 0.45)
-          _q_t24 = _q_t25
-        _q_t24
-      ui.live "fillMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Image") "PreserveAspectFit")
-      ui.flag "mipmap" true
-      ui.Attached "Accessible"
+          value25 = if truthy (get (ui.lookup s "starMouse") "containsMouse") then (num 0.9) else (num 0.45)
+          value24 = value25
+        value24
+      fillMode: get (ui.lookup s "Image") "PreserveAspectFit"
+      mipmap: true
+      @attached Accessible
         ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-          locals = dataValue.rootScope
-          (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Star")])
-    ui.Widget "MouseArea"
-      ui.id "starMouse"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "cell") "column") "id") (dataValue.str "star"))
-      ui.live "acceptedButtons" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "NoButton")
-      ui.flag "hoverEnabled" true
-      ui.live "cursorShape" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "PointingHandCursor")
-      ui.Attached "Accessible"
+          locals = rootScope
+          (invoke context scopeObject locals "qsTr" [(str "Star")])
+    MouseArea
+      @id starMouse
+      anchors.fill: ui.lookup s "parent"
+      visible:
+        (seq (get (get (ui.lookup s "cell") "column") "id") (str "star"))
+      acceptedButtons: get (ui.lookup s "Qt") "NoButton"
+      hoverEnabled: true
+      cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
+      @attached Accessible
         ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-          locals = dataValue.rootScope
-          mut _q_t28 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "cell") "starred")
-            _q_t28 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Unstar")])
-          else
-            _q_t28 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Star")])
-          _q_t28
-      ui.Attached "Accessible"
-        ui.live "role" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Accessible") "Button")
-    ui.Widget "Loader"
-      ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.explicit "width"
-      ui.num "width" 34.0
-      ui.explicit "height"
-      ui.num "height" 14.0
-      ui.live "active" fn (s:ui.Scope) -> ui.Value
-        mut _q_t30 = (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "cell") "column") "id") (dataValue.str "status"))
-        if dataValue.truthy _q_t30
-          _q_t30 = (dataValue.get (ui.lookup s "root") "isActiveTrack")
-        _q_t30
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "active")
+          locals = rootScope
+          value28 = if truthy (get (lookup context scopeObject locals "cell") "starred") then (invoke context scopeObject locals "qsTr" [(str "Unstar")]) else (invoke context scopeObject locals "qsTr" [(str "Star")])
+          value28
+      @attached Accessible
+        role: get (ui.lookup s "Accessible") "Button"
+    Loader
+      anchors.centerIn: ui.lookup s "parent"
+      width: 34.0
+      height: 14.0
+      active:
+        mut value30 = (seq (get (get (ui.lookup s "cell") "column") "id") (str "status"))
+        if truthy value30
+          value30 = (get (ui.lookup s "root") "isActiveTrack")
+        value30
+      visible: ui.lookup s "active"
       ui.delegate "sourceComponent" "Item" buildItem_sourceComponent
 
-pub def starColumnHit context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "x" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "column" (dataValue.invoke context scopeObject locals "columnAt" [(dataValue.lookup context scopeObject locals "x")])
-  mut _q_t31 = (dataValue.sne (dataValue.lookup context scopeObject locals "column") dataValue.nullValue)
-  if dataValue.truthy _q_t31
-    _q_t31 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "column") "id") (dataValue.str "star"))
-  return _q_t31
-  dataValue.undefined
+pub def starColumnHit context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "x" (arg arguments 0)
+  obj_put locals "column" (invoke context scopeObject locals "columnAt" [(lookup context scopeObject locals "x")])
+  mut value31 = (sne (lookup context scopeObject locals "column") nullValue)
+  if truthy value31
+    value31 = (seq (get (lookup context scopeObject locals "column") "id") (str "star"))
+  return value31
+  undefined
 
-pub def columnAt context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "x" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "offset" (dataValue.num 0.0)
-  dataValue.obj_put locals "cols" (dataValue.get (dataValue.lookup context scopeObject locals "columns") "visibleColumns")
-  dataValue.obj_put locals "i" (dataValue.num 0.0)
-  mut _q_t32 = true
+pub def columnAt context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "x" (arg arguments 0)
+  obj_put locals "offset" (num 0.0)
+  obj_put locals "cols" (get (lookup context scopeObject locals "columns") "visibleColumns")
+  obj_put locals "i" (num 0.0)
+  mut value32 = true
   while true
-    if not _q_t32
-      _q_t33 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "i"))
-      _q_t34 = dataValue.add _q_t33 (dataValue.num 1.0)
-      _ = dataValue.assign context scopeObject locals "i" _q_t34
-      _ = _q_t33
-    _q_t32 = false
-    if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "i") (dataValue.get (dataValue.lookup context scopeObject locals "cols") "length")))
+    if not value32
+      value33 = num (to_num (lookup context scopeObject locals "i"))
+      value34 = add value33 (num 1.0)
+      assign context scopeObject locals "i" value34
+      value33
+    value32 = false
+    if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "cols") "length")))
       break
-    dataValue.obj_put locals "column" (dataValue.get_idx (dataValue.lookup context scopeObject locals "cols") (dataValue.lookup context scopeObject locals "i"))
-    dataValue.obj_put locals "width" (dataValue.call_method (dataValue.lookup context scopeObject locals "columns") "effectiveColumnWidth" [(dataValue.lookup context scopeObject locals "column")])
-    mut _q_t35 = (dataValue.ge (dataValue.lookup context scopeObject locals "x") (dataValue.lookup context scopeObject locals "offset"))
-    if dataValue.truthy _q_t35
-      _q_t35 = (dataValue.lt (dataValue.lookup context scopeObject locals "x") (dataValue.add (dataValue.lookup context scopeObject locals "offset") (dataValue.lookup context scopeObject locals "width")))
-    if dataValue.truthy _q_t35
-      return (dataValue.lookup context scopeObject locals "column")
-    mut _q_t36 = dataValue.lookup context scopeObject locals "offset"
-    _q_t36 = dataValue.assign context scopeObject locals "offset" (dataValue.add _q_t36 (dataValue.lookup context scopeObject locals "width"))
-    _ = _q_t36
-  return dataValue.nullValue
-  dataValue.undefined
+    obj_put locals "column" (get_idx (lookup context scopeObject locals "cols") (lookup context scopeObject locals "i"))
+    obj_put locals "width" (call_method (lookup context scopeObject locals "columns") "effectiveColumnWidth" [(lookup context scopeObject locals "column")])
+    mut value35 = (ge (lookup context scopeObject locals "x") (lookup context scopeObject locals "offset"))
+    if truthy value35
+      value35 = (lt (lookup context scopeObject locals "x") (add (lookup context scopeObject locals "offset") (lookup context scopeObject locals "width")))
+    if truthy value35
+      return (lookup context scopeObject locals "column")
+    mut value36 = lookup context scopeObject locals "offset"
+    value36 = assign context scopeObject locals "offset" (add value36 (lookup context scopeObject locals "width"))
+    value36
+  return nullValue
+  undefined
 
-pub def albumHit context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "x" (dataValue.arg arguments 0)
-  mut _q_t39 = (dataValue.lt (dataValue.lookup context scopeObject locals "x") (dataValue.num 0.0))
-  if not (dataValue.truthy _q_t39)
-    _q_t39 = (dataValue.lnot (dataValue.lookup context scopeObject locals "albumMetrics"))
-  mut _q_t38 = _q_t39
-  if not (dataValue.truthy _q_t38)
-    _q_t38 = (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "ApplicationWindow") "window"))
-  mut _q_t37 = _q_t38
-  if not (dataValue.truthy _q_t37)
-    _q_t37 = (dataValue.lnot (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "ApplicationWindow") "window") "openLibraryAlbum"))
-  if dataValue.truthy _q_t37
-    return (dataValue.bool false)
-  dataValue.obj_put locals "offset" (dataValue.num 0.0)
-  dataValue.obj_put locals "cols" (dataValue.get (dataValue.lookup context scopeObject locals "columns") "visibleColumns")
-  dataValue.obj_put locals "i" (dataValue.num 0.0)
-  mut _q_t40 = true
+pub def albumHit context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "x" (arg arguments 0)
+  mut value39 = (lt (lookup context scopeObject locals "x") (num 0.0))
+  if not (truthy value39)
+    value39 = (lnot (lookup context scopeObject locals "albumMetrics"))
+  mut value38 = value39
+  if not (truthy value38)
+    value38 = (lnot (get (lookup context scopeObject locals "ApplicationWindow") "window"))
+  mut value37 = value38
+  if not (truthy value37)
+    value37 = (lnot (get (get (lookup context scopeObject locals "ApplicationWindow") "window") "openLibraryAlbum"))
+  if truthy value37
+    return (bool false)
+  obj_put locals "offset" (num 0.0)
+  obj_put locals "cols" (get (lookup context scopeObject locals "columns") "visibleColumns")
+  obj_put locals "i" (num 0.0)
+  mut value40 = true
   while true
-    if not _q_t40
-      _q_t41 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "i"))
-      _q_t42 = dataValue.add _q_t41 (dataValue.num 1.0)
-      _ = dataValue.assign context scopeObject locals "i" _q_t42
-      _ = _q_t41
-    _q_t40 = false
-    if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "i") (dataValue.get (dataValue.lookup context scopeObject locals "cols") "length")))
+    if not value40
+      value41 = num (to_num (lookup context scopeObject locals "i"))
+      value42 = add value41 (num 1.0)
+      assign context scopeObject locals "i" value42
+      value41
+    value40 = false
+    if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "cols") "length")))
       break
-    dataValue.obj_put locals "column" (dataValue.get_idx (dataValue.lookup context scopeObject locals "cols") (dataValue.lookup context scopeObject locals "i"))
-    dataValue.obj_put locals "width" (dataValue.call_method (dataValue.lookup context scopeObject locals "columns") "effectiveColumnWidth" [(dataValue.lookup context scopeObject locals "column")])
-    mut _q_t43 = (dataValue.ge (dataValue.lookup context scopeObject locals "x") (dataValue.lookup context scopeObject locals "offset"))
-    if dataValue.truthy _q_t43
-      _q_t43 = (dataValue.lt (dataValue.lookup context scopeObject locals "x") (dataValue.add (dataValue.lookup context scopeObject locals "offset") (dataValue.lookup context scopeObject locals "width")))
-    if dataValue.truthy _q_t43
-      if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "column") "id") (dataValue.str "album"))
-        return (dataValue.bool false)
-      dataValue.obj_put locals "album" (dataValue.invoke context scopeObject locals "String" [(dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "track_value_at" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "rowIndex"), (dataValue.str "album")])])
-      if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.call_method (dataValue.lookup context scopeObject locals "album") "trim" []) "length") (dataValue.num 0.0))
-        return (dataValue.bool false)
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "albumMetrics") "text" (dataValue.lookup context scopeObject locals "album"))
-      mut _q_t44 = (dataValue.ge (dataValue.lookup context scopeObject locals "x") (dataValue.add (dataValue.lookup context scopeObject locals "offset") (dataValue.num 4.0)))
-      if dataValue.truthy _q_t44
-        _q_t44 = (dataValue.le (dataValue.lookup context scopeObject locals "x") (dataValue.add (dataValue.lookup context scopeObject locals "offset") (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.lookup context scopeObject locals "width"), (dataValue.add (dataValue.add (dataValue.num 6.0) (dataValue.get (dataValue.lookup context scopeObject locals "albumMetrics") "advanceWidth")) (dataValue.num 6.0))])))
-      return _q_t44
-    mut _q_t45 = dataValue.lookup context scopeObject locals "offset"
-    _q_t45 = dataValue.assign context scopeObject locals "offset" (dataValue.add _q_t45 (dataValue.lookup context scopeObject locals "width"))
-    _ = _q_t45
-  return (dataValue.bool false)
-  dataValue.undefined
+    obj_put locals "column" (get_idx (lookup context scopeObject locals "cols") (lookup context scopeObject locals "i"))
+    obj_put locals "width" (call_method (lookup context scopeObject locals "columns") "effectiveColumnWidth" [(lookup context scopeObject locals "column")])
+    mut value43 = (ge (lookup context scopeObject locals "x") (lookup context scopeObject locals "offset"))
+    if truthy value43
+      value43 = (lt (lookup context scopeObject locals "x") (add (lookup context scopeObject locals "offset") (lookup context scopeObject locals "width")))
+    if truthy value43
+      if truthy (sne (get (lookup context scopeObject locals "column") "id") (str "album"))
+        return (bool false)
+      obj_put locals "album" (invoke context scopeObject locals "String" [(call_method (get (lookup context scopeObject locals "root") "app") "track_value_at" [(get (lookup context scopeObject locals "root") "rowIndex"), (str "album")])])
+      if truthy (seq (get (call_method (lookup context scopeObject locals "album") "trim" []) "length") (num 0.0))
+        return (bool false)
+      set (lookup context scopeObject locals "albumMetrics") "text" (lookup context scopeObject locals "album")
+      mut value44 = (ge (lookup context scopeObject locals "x") (add (lookup context scopeObject locals "offset") (num 4.0)))
+      if truthy value44
+        value44 = (le (lookup context scopeObject locals "x") (add (lookup context scopeObject locals "offset") (call_method (lookup context scopeObject locals "Math") "min" [(lookup context scopeObject locals "width"), (add (add (num 6.0) (get (lookup context scopeObject locals "albumMetrics") "advanceWidth")) (num 6.0))])))
+      return value44
+    mut value45 = lookup context scopeObject locals "offset"
+    value45 = assign context scopeObject locals "offset" (add value45 (lookup context scopeObject locals "width"))
+    value45
+  return (bool false)
+  undefined
 
-pub def cellCutOff context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "column" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "value" (dataValue.arg arguments 1)
-  onResult1 = fn (inputs1:dataValue.Call) -> dataValue.Value
-    callbackScope1 = dataValue.childScope locals
-    dataValue.obj_put callbackScope1 "visible" (dataValue.arg inputs1.args 0)
-    (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "visible") "id") (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "column") "id"))
-  dataValue.obj_put locals "index" (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "columns") "visibleColumns") "findIndex" [(dataValue.fun "" onResult1)])
-  mut _q_t46 = dataValue.undefined
-  if dataValue.truthy (dataValue.ge (dataValue.lookup context scopeObject locals "index") (dataValue.num 0.0))
-    _q_t46 = (dataValue.call_method (dataValue.lookup context scopeObject locals "cellRepeater") "itemAt" [(dataValue.lookup context scopeObject locals "index")])
-  else
-    _q_t46 = dataValue.nullValue
-  dataValue.obj_put locals "cell" _q_t46
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "cell") dataValue.nullValue)
-    return (dataValue.bool false)
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "cell") "elided")
-    return (dataValue.bool true)
-  dataValue.obj_put locals "view" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "ListView") "view")
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "view"))
-    return (dataValue.bool false)
-  dataValue.obj_put locals "left" (dataValue.get (dataValue.call_method (dataValue.lookup context scopeObject locals "cell") "mapToItem" [(dataValue.lookup context scopeObject locals "view"), (dataValue.num 0.0), (dataValue.num 0.0)]) "x")
-  dataValue.obj_put locals "right" (dataValue.add (dataValue.lookup context scopeObject locals "left") (dataValue.get (dataValue.lookup context scopeObject locals "cell") "width"))
-  mut _q_t47 = (dataValue.get (dataValue.lookup context scopeObject locals "view") "verticalScrollGutter")
-  if not (dataValue.truthy _q_t47)
-    _q_t47 = (dataValue.num 0.0)
-  dataValue.obj_put locals "viewportRight" (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "view") "width") _q_t47)
-  mut _q_t48 = (dataValue.lt (dataValue.lookup context scopeObject locals "left") (dataValue.neg (dataValue.num 0.5)))
-  if not (dataValue.truthy _q_t48)
-    _q_t48 = (dataValue.gt (dataValue.lookup context scopeObject locals "right") (dataValue.add (dataValue.lookup context scopeObject locals "viewportRight") (dataValue.num 0.5)))
-  return _q_t48
-  dataValue.undefined
+pub def cellCutOff context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "column" (arg arguments 0)
+  obj_put locals "value" (arg arguments 1)
+  onResult1 = fn (inputs1:Call) -> Value
+    callbackScope1 = childScope locals
+    obj_put callbackScope1 "visible" (arg inputs1.args 0)
+    (seq (get (lookup context scopeObject callbackScope1 "visible") "id") (get (lookup context scopeObject callbackScope1 "column") "id"))
+  obj_put locals "index" (call_method (get (lookup context scopeObject locals "columns") "visibleColumns") "findIndex" [(fun "" onResult1)])
+  value46 = if truthy (ge (lookup context scopeObject locals "index") (num 0.0)) then (call_method (lookup context scopeObject locals "cellRepeater") "itemAt" [(lookup context scopeObject locals "index")]) else nullValue
+  obj_put locals "cell" value46
+  if truthy (seq (lookup context scopeObject locals "cell") nullValue)
+    return (bool false)
+  if truthy (get (lookup context scopeObject locals "cell") "elided")
+    return (bool true)
+  obj_put locals "view" (get (get (lookup context scopeObject locals "root") "ListView") "view")
+  if truthy (lnot (lookup context scopeObject locals "view"))
+    return (bool false)
+  obj_put locals "left" (get (call_method (lookup context scopeObject locals "cell") "mapToItem" [(lookup context scopeObject locals "view"), (num 0.0), (num 0.0)]) "x")
+  obj_put locals "right" (add (lookup context scopeObject locals "left") (get (lookup context scopeObject locals "cell") "width"))
+  value47 = orDefault (get (lookup context scopeObject locals "view") "verticalScrollGutter") (num 0.0)
+  obj_put locals "viewportRight" (sub (get (lookup context scopeObject locals "view") "width") value47)
+  mut value48 = (lt (lookup context scopeObject locals "left") (neg (num 0.5)))
+  if not (truthy value48)
+    value48 = (gt (lookup context scopeObject locals "right") (add (lookup context scopeObject locals "viewportRight") (num 0.5)))
+  return value48
+  undefined
 
-pub def PlaylistRow__Cell_textCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  _ = (dataValue.get (dataValue.lookup context scopeObject locals "root") "revision")
-  return (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "track_value_at" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "rowIndex"), (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "id")])
-  dataValue.undefined
+pub def PlaylistRow_Cell_textCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  get (lookup context scopeObject locals "root") "revision"
+  return (call_method (get (lookup context scopeObject locals "root") "app") "track_value_at" [(get (lookup context scopeObject locals "root") "rowIndex"), (get (lookup context scopeObject locals "modelData") "id")])
+  undefined
 
-pub def buildPlaylistRow__Cell_delegate buildRequest:ui_core.BuildReq -> i64
+pub def buildPlaylistRowCell_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view3
 
 def view3 -> ui.Entry
-  ui.Widget "PlaylistRow__Cell"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.live "column" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "modelData")
+  PlaylistRow.Cell
+    @required modelData: var = (undefined)
+    column: ui.lookup s "modelData"
     ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      (PlaylistRow__Cell_textCallback context scopeObject locals [])
+      locals = rootScope
+      (PlaylistRow_Cell_textCallback context scopeObject locals [])
 
-pub def root_statusMessageCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  _ = (dataValue.lookup context scopeObject locals "revision")
-  return (dataValue.call_method (dataValue.lookup context scopeObject locals "app") "track_status_message_at" [(dataValue.lookup context scopeObject locals "rowIndex")])
-  dataValue.undefined
+pub def root_statusMessageCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  lookup context scopeObject locals "revision"
+  return (call_method (lookup context scopeObject locals "app") "track_status_message_at" [(lookup context scopeObject locals "rowIndex")])
+  undefined
 
-pub def root_isCurrentTrackCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  _ = (dataValue.lookup context scopeObject locals "revision")
-  mut _q_t49 = (dataValue.ge (dataValue.get (dataValue.lookup context scopeObject locals "app") "current_index") (dataValue.num 0.0))
-  if dataValue.truthy _q_t49
-    _q_t49 = (dataValue.seq (dataValue.invoke context scopeObject locals "Number" [(dataValue.call_method (dataValue.lookup context scopeObject locals "app") "track_number_at" [(dataValue.lookup context scopeObject locals "rowIndex")])]) (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "app") "current_index") (dataValue.num 1.0)))
-  return _q_t49
-  dataValue.undefined
+pub def root_isCurrentTrackCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  lookup context scopeObject locals "revision"
+  mut value49 = (ge (get (lookup context scopeObject locals "app") "current_index") (num 0.0))
+  if truthy value49
+    value49 = (seq (invoke context scopeObject locals "Number" [(call_method (lookup context scopeObject locals "app") "track_number_at" [(lookup context scopeObject locals "rowIndex")])]) (add (get (lookup context scopeObject locals "app") "current_index") (num 1.0)))
+  return value49
+  undefined
 
-pub def root_isMissingCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  _ = (dataValue.get (dataValue.lookup context scopeObject locals "root") "revision")
-  return (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "track_missing_at" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "rowIndex")])
-  dataValue.undefined
+pub def root_isMissingCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  get (lookup context scopeObject locals "root") "revision"
+  return (call_method (get (lookup context scopeObject locals "root") "app") "track_missing_at" [(get (lookup context scopeObject locals "root") "rowIndex")])
+  undefined
 
-pub def root_rowStarredCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  _ = (dataValue.get (dataValue.lookup context scopeObject locals "root") "revision")
-  return (dataValue.gt (dataValue.get (dataValue.invoke context scopeObject locals "String" [(dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "track_value_at" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "rowIndex"), (dataValue.str "star")])]) "length") (dataValue.num 0.0))
-  dataValue.undefined
+pub def root_rowStarredCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  get (lookup context scopeObject locals "root") "revision"
+  return (gt (get (invoke context scopeObject locals "String" [(call_method (get (lookup context scopeObject locals "root") "app") "track_value_at" [(get (lookup context scopeObject locals "root") "rowIndex"), (str "star")])]) "length") (num 0.0))
+  undefined
 
-pub def root_hoverTipCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  _ = (dataValue.get (dataValue.lookup context scopeObject locals "root") "revision")
-  if dataValue.truthy (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "rowPointer") "hoverX") (dataValue.num 0.0))
-    return (dataValue.str "")
-  dataValue.obj_put locals "column" (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "columnAt" [(dataValue.get (dataValue.lookup context scopeObject locals "rowPointer") "hoverX")])
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "column") dataValue.nullValue)
-    return (dataValue.get (dataValue.lookup context scopeObject locals "root") "statusMessage")
-  mut _q_t52 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "column") "id") (dataValue.str "star"))
-  if not (dataValue.truthy _q_t52)
-    _q_t52 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "column") "id") (dataValue.str "status"))
-  if dataValue.truthy _q_t52
-    return (dataValue.str "")
-  dataValue.obj_put locals "value" (dataValue.invoke context scopeObject locals "String" [(dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "track_value_at" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "rowIndex"), (dataValue.get (dataValue.lookup context scopeObject locals "column") "id")])])
-  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "value") "length") (dataValue.num 0.0))
-    return (dataValue.get (dataValue.lookup context scopeObject locals "root") "statusMessage")
-  mut _q_t53 = dataValue.undefined
-  if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "cellCutOff" [(dataValue.lookup context scopeObject locals "column"), (dataValue.lookup context scopeObject locals "value")])
-    _q_t53 = (dataValue.lookup context scopeObject locals "value")
-  else
-    _q_t53 = (dataValue.str "")
-  return _q_t53
-  dataValue.undefined
+pub def root_hoverTipCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  get (lookup context scopeObject locals "root") "revision"
+  if truthy (lt (get (lookup context scopeObject locals "rowPointer") "hoverX") (num 0.0))
+    return (str "")
+  obj_put locals "column" (call_method (lookup context scopeObject locals "root") "columnAt" [(get (lookup context scopeObject locals "rowPointer") "hoverX")])
+  if truthy (seq (lookup context scopeObject locals "column") nullValue)
+    return (get (lookup context scopeObject locals "root") "statusMessage")
+  mut value52 = (seq (get (lookup context scopeObject locals "column") "id") (str "star"))
+  if not (truthy value52)
+    value52 = (seq (get (lookup context scopeObject locals "column") "id") (str "status"))
+  if truthy value52
+    return (str "")
+  obj_put locals "value" (invoke context scopeObject locals "String" [(call_method (get (lookup context scopeObject locals "root") "app") "track_value_at" [(get (lookup context scopeObject locals "root") "rowIndex"), (get (lookup context scopeObject locals "column") "id")])])
+  if truthy (seq (get (lookup context scopeObject locals "value") "length") (num 0.0))
+    return (get (lookup context scopeObject locals "root") "statusMessage")
+  value53 = if truthy (call_method (lookup context scopeObject locals "root") "cellCutOff" [(lookup context scopeObject locals "column"), (lookup context scopeObject locals "value")]) then (lookup context scopeObject locals "value") else (str "")
+  return value53
+  undefined
 
-pub def root_trackPathCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  _ = (dataValue.lookup context scopeObject locals "revision")
-  return (dataValue.invoke context scopeObject locals "String" [(dataValue.call_method (dataValue.lookup context scopeObject locals "app") "track_value_at" [(dataValue.lookup context scopeObject locals "rowIndex"), (dataValue.str "path")])])
-  dataValue.undefined
+pub def root_trackPathCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  lookup context scopeObject locals "revision"
+  return (invoke context scopeObject locals "String" [(call_method (lookup context scopeObject locals "app") "track_value_at" [(lookup context scopeObject locals "rowIndex"), (str "path")])])
+  undefined
 
-pub def rowPointer_positionChanged context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
-  _ = (dataValue.assign context scopeObject locals "hoverX" (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x"))
-  dataValue.obj_put locals "view" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "ListView") "view")
-  mut _q_t62 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "view")
-    _q_t62 = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "mapToItem" [(dataValue.lookup context scopeObject locals "view"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y")])
-  else
-    _q_t62 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "point" [(dataValue.neg (dataValue.num 1.0)), (dataValue.neg (dataValue.num 1.0))])
-  dataValue.obj_put locals "viewPoint" _q_t62
-  _ = (dataValue.assign context scopeObject locals "hoverViewX" (dataValue.get (dataValue.lookup context scopeObject locals "viewPoint") "x"))
-  _ = (dataValue.assign context scopeObject locals "hoverViewY" (dataValue.get (dataValue.lookup context scopeObject locals "viewPoint") "y"))
-  if dataValue.truthy (dataValue.seq (dataValue.band (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "buttons") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "LeftButton")) (dataValue.num 0.0))
-    return dataValue.undefined
-  mut _q_t63 = (dataValue.lnot (dataValue.lookup context scopeObject locals "manualDragging"))
-  if dataValue.truthy _q_t63
-    mut _q_t64 = (dataValue.ge (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x") (dataValue.lookup context scopeObject locals "pressX"))]) (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "Application") "styleHints") "startDragDistance"))
-    if not (dataValue.truthy _q_t64)
-      _q_t64 = (dataValue.ge (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y") (dataValue.lookup context scopeObject locals "pressY"))]) (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "Application") "styleHints") "startDragDistance"))
-    _q_t63 = _q_t64
-  if dataValue.truthy _q_t63
-    _ = (dataValue.assign context scopeObject locals "manualDragging" (dataValue.bool true))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "dragStarted" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "rowIndex")])
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "manualDragging"))
-    return dataValue.undefined
-  dataValue.obj_put locals "point" (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "mapToItem" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "ListView") "view"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "dragMoved" [(dataValue.get (dataValue.lookup context scopeObject locals "point") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "point") "y")])
-  dataValue.undefined
+pub def rowPointer_positionChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "mouse" (arg arguments 0)
+  assign context scopeObject locals "hoverX" (get (lookup context scopeObject locals "mouse") "x")
+  obj_put locals "view" (get (get (lookup context scopeObject locals "root") "ListView") "view")
+  value62 = if truthy (lookup context scopeObject locals "view") then (call_method (lookup context scopeObject locals "root") "mapToItem" [(lookup context scopeObject locals "view"), (get (lookup context scopeObject locals "mouse") "x"), (get (lookup context scopeObject locals "mouse") "y")]) else (call_method (lookup context scopeObject locals "Qt") "point" [(neg (num 1.0)), (neg (num 1.0))])
+  obj_put locals "viewPoint" value62
+  assign context scopeObject locals "hoverViewX" (get (lookup context scopeObject locals "viewPoint") "x")
+  assign context scopeObject locals "hoverViewY" (get (lookup context scopeObject locals "viewPoint") "y")
+  if truthy (seq (band (get (lookup context scopeObject locals "mouse") "buttons") (get (lookup context scopeObject locals "Qt") "LeftButton")) (num 0.0))
+    return undefined
+  mut value63 = (lnot (lookup context scopeObject locals "manualDragging"))
+  if truthy value63
+    mut value64 = (ge (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (lookup context scopeObject locals "mouse") "x") (lookup context scopeObject locals "pressX"))]) (get (get (lookup context scopeObject locals "Application") "styleHints") "startDragDistance"))
+    if not (truthy value64)
+      value64 = (ge (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (lookup context scopeObject locals "mouse") "y") (lookup context scopeObject locals "pressY"))]) (get (get (lookup context scopeObject locals "Application") "styleHints") "startDragDistance"))
+    value63 = value64
+  if truthy value63
+    assign context scopeObject locals "manualDragging" (bool true)
+    call_method (lookup context scopeObject locals "root") "dragStarted" [(get (lookup context scopeObject locals "root") "rowIndex")]
+  if truthy (lnot (lookup context scopeObject locals "manualDragging"))
+    return undefined
+  obj_put locals "point" (call_method (lookup context scopeObject locals "root") "mapToItem" [(get (get (lookup context scopeObject locals "root") "ListView") "view"), (get (lookup context scopeObject locals "mouse") "x"), (get (lookup context scopeObject locals "mouse") "y")])
+  call_method (lookup context scopeObject locals "root") "dragMoved" [(get (lookup context scopeObject locals "point") "x"), (get (lookup context scopeObject locals "point") "y")]
+  undefined
 
-pub def rowPointer_clicked context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "suppressNextClick")
-    _ = (dataValue.assign context scopeObject locals "suppressNextClick" (dataValue.bool false))
-    return dataValue.undefined
-  dataValue.obj_put locals "column" (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "columnAt" [(dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x")])
-  mut _q_t67 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "button") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "LeftButton"))
-  if dataValue.truthy _q_t67
-    _q_t67 = (dataValue.get (dataValue.lookup context scopeObject locals "root") "isPlaying")
-  mut _q_t66 = _q_t67
-  if dataValue.truthy _q_t66
-    _q_t66 = (dataValue.lookup context scopeObject locals "column")
-  mut _q_t65 = _q_t66
-  if dataValue.truthy _q_t65
-    _q_t65 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "column") "id") (dataValue.str "status"))
-  if dataValue.truthy _q_t65
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "openVisualizer" [])
-    return dataValue.undefined
-  if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "starColumnHit" [(dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x")])
-    _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "toggle_stars" [(dataValue.invoke context scopeObject locals "String" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "rowIndex")])])
-    return dataValue.undefined
-  mut _q_t69 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "button") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "LeftButton"))
-  if dataValue.truthy _q_t69
-    _q_t69 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "modifiers") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "NoModifier"))
-  mut _q_t68 = _q_t69
-  if dataValue.truthy _q_t68
-    _q_t68 = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "albumHit" [(dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x")])
-  if dataValue.truthy _q_t68
-    _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "ApplicationWindow") "window") "openLibraryAlbum" [(dataValue.invoke context scopeObject locals "String" [(dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "track_value_at" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "rowIndex"), (dataValue.str "album")])]), (dataValue.invoke context scopeObject locals "String" [(dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "track_value_at" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "rowIndex"), (dataValue.str "albumartist")])])])
-    return dataValue.undefined
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "pressed" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "rowIndex"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "modifiers"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "button")])
-  dataValue.undefined
+pub def rowPointer_clicked context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "mouse" (arg arguments 0)
+  if truthy (lookup context scopeObject locals "suppressNextClick")
+    assign context scopeObject locals "suppressNextClick" (bool false)
+    return undefined
+  obj_put locals "column" (call_method (lookup context scopeObject locals "root") "columnAt" [(get (lookup context scopeObject locals "mouse") "x")])
+  mut value67 = (seq (get (lookup context scopeObject locals "mouse") "button") (get (lookup context scopeObject locals "Qt") "LeftButton"))
+  if truthy value67
+    value67 = (get (lookup context scopeObject locals "root") "isPlaying")
+  mut value66 = value67
+  if truthy value66
+    value66 = (lookup context scopeObject locals "column")
+  mut value65 = value66
+  if truthy value65
+    value65 = (seq (get (lookup context scopeObject locals "column") "id") (str "status"))
+  if truthy value65
+    call_method (lookup context scopeObject locals "root") "openVisualizer" []
+    return undefined
+  if truthy (call_method (lookup context scopeObject locals "root") "starColumnHit" [(get (lookup context scopeObject locals "mouse") "x")])
+    call_method (get (lookup context scopeObject locals "root") "app") "toggle_stars" [(invoke context scopeObject locals "String" [(get (lookup context scopeObject locals "root") "rowIndex")])]
+    return undefined
+  mut value69 = (seq (get (lookup context scopeObject locals "mouse") "button") (get (lookup context scopeObject locals "Qt") "LeftButton"))
+  if truthy value69
+    value69 = (seq (get (lookup context scopeObject locals "mouse") "modifiers") (get (lookup context scopeObject locals "Qt") "NoModifier"))
+  mut value68 = value69
+  if truthy value68
+    value68 = (call_method (lookup context scopeObject locals "root") "albumHit" [(get (lookup context scopeObject locals "mouse") "x")])
+  if truthy value68
+    call_method (get (lookup context scopeObject locals "ApplicationWindow") "window") "openLibraryAlbum" [(invoke context scopeObject locals "String" [(call_method (get (lookup context scopeObject locals "root") "app") "track_value_at" [(get (lookup context scopeObject locals "root") "rowIndex"), (str "album")])]), (invoke context scopeObject locals "String" [(call_method (get (lookup context scopeObject locals "root") "app") "track_value_at" [(get (lookup context scopeObject locals "root") "rowIndex"), (str "albumartist")])])]
+    return undefined
+  call_method (lookup context scopeObject locals "root") "pressed" [(get (lookup context scopeObject locals "root") "rowIndex"), (get (lookup context scopeObject locals "mouse") "modifiers"), (get (lookup context scopeObject locals "mouse") "button")]
+  undefined
 
-pub def rowPointer_doubleClicked context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "column" (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "columnAt" [(dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x")])
-  mut _q_t71 = (dataValue.get (dataValue.lookup context scopeObject locals "root") "isPlaying")
-  if dataValue.truthy _q_t71
-    _q_t71 = (dataValue.lookup context scopeObject locals "column")
-  mut _q_t70 = _q_t71
-  if dataValue.truthy _q_t70
-    _q_t70 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "column") "id") (dataValue.str "status"))
-  if dataValue.truthy _q_t70
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "openVisualizer" [])
-    return dataValue.undefined
-  if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "starColumnHit" [(dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x")])
-    return dataValue.undefined
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "activated" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "rowIndex")])
-  dataValue.undefined
+pub def rowPointer_doubleClicked context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "mouse" (arg arguments 0)
+  obj_put locals "column" (call_method (lookup context scopeObject locals "root") "columnAt" [(get (lookup context scopeObject locals "mouse") "x")])
+  mut value71 = (get (lookup context scopeObject locals "root") "isPlaying")
+  if truthy value71
+    value71 = (lookup context scopeObject locals "column")
+  mut value70 = value71
+  if truthy value70
+    value70 = (seq (get (lookup context scopeObject locals "column") "id") (str "status"))
+  if truthy value70
+    call_method (lookup context scopeObject locals "root") "openVisualizer" []
+    return undefined
+  if truthy (call_method (lookup context scopeObject locals "root") "starColumnHit" [(get (lookup context scopeObject locals "mouse") "x")])
+    return undefined
+  call_method (lookup context scopeObject locals "root") "activated" [(get (lookup context scopeObject locals "root") "rowIndex")]
+  undefined
 
-pub def fieldTip_xCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  mut _q_t76 = (dataValue.lnot (dataValue.lookup context scopeObject locals "viewport"))
-  if not (dataValue.truthy _q_t76)
-    _q_t76 = (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "rowPointer") "hoverViewX") (dataValue.num 0.0))
-  if dataValue.truthy _q_t76
-    return (dataValue.num 0.0)
-  return (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 4.0), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "rowPointer") "hoverViewX") (dataValue.div (dataValue.lookup context scopeObject locals "width") (dataValue.num 2.0))), (dataValue.sub (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "viewport") "width") (dataValue.lookup context scopeObject locals "width")) (dataValue.num 4.0))])])])
-  dataValue.undefined
+pub def fieldTip_xCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  mut value76 = (lnot (lookup context scopeObject locals "viewport"))
+  if not (truthy value76)
+    value76 = (lt (get (lookup context scopeObject locals "rowPointer") "hoverViewX") (num 0.0))
+  if truthy value76
+    return (num 0.0)
+  return (call_method (lookup context scopeObject locals "Math") "round" [(call_method (lookup context scopeObject locals "Math") "max" [(num 4.0), (call_method (lookup context scopeObject locals "Math") "min" [(sub (get (lookup context scopeObject locals "rowPointer") "hoverViewX") (div (lookup context scopeObject locals "width") (num 2.0))), (sub (sub (get (lookup context scopeObject locals "viewport") "width") (lookup context scopeObject locals "width")) (num 4.0))])])])
+  undefined
 
-pub def fieldTip_yCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  mut _q_t77 = (dataValue.lnot (dataValue.lookup context scopeObject locals "viewport"))
-  if not (dataValue.truthy _q_t77)
-    _q_t77 = (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "rowPointer") "hoverViewY") (dataValue.num 0.0))
-  if dataValue.truthy _q_t77
-    return (dataValue.num 0.0)
-  dataValue.obj_put locals "above" (dataValue.sub (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "rowPointer") "hoverViewY") (dataValue.lookup context scopeObject locals "height")) (dataValue.num 6.0))
-  if dataValue.truthy (dataValue.ge (dataValue.lookup context scopeObject locals "above") (dataValue.num 4.0))
-    return (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.lookup context scopeObject locals "above")])
-  return (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.sub (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "viewport") "height") (dataValue.lookup context scopeObject locals "height")) (dataValue.num 4.0)), (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "rowPointer") "hoverViewY") (dataValue.num 20.0))])])
-  dataValue.undefined
+pub def fieldTip_yCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  mut value77 = (lnot (lookup context scopeObject locals "viewport"))
+  if not (truthy value77)
+    value77 = (lt (get (lookup context scopeObject locals "rowPointer") "hoverViewY") (num 0.0))
+  if truthy value77
+    return (num 0.0)
+  obj_put locals "above" (sub (sub (get (lookup context scopeObject locals "rowPointer") "hoverViewY") (lookup context scopeObject locals "height")) (num 6.0))
+  if truthy (ge (lookup context scopeObject locals "above") (num 4.0))
+    return (call_method (lookup context scopeObject locals "Math") "round" [(lookup context scopeObject locals "above")])
+  return (call_method (lookup context scopeObject locals "Math") "round" [(call_method (lookup context scopeObject locals "Math") "min" [(sub (sub (get (lookup context scopeObject locals "viewport") "height") (lookup context scopeObject locals "height")) (num 4.0)), (add (get (lookup context scopeObject locals "rowPointer") "hoverViewY") (num 20.0))])])
+  undefined
 
 pub def build_PlaylistRow buildRequest:ui_core.BuildReq -> i64
   ui.mount "PlaylistRow" buildRequest view4
 
 def view4 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "root"
-    ui.component "Cell" "PlaylistRow__Cell" buildPlaylistRow__Cell_Cell
-    ui.required "app" "var" (dataValue.undefined)
-    ui.required "rowIndex" "int" (dataValue.num 0.0)
-    ui.required "columns" "var" (dataValue.undefined)
-    ui.required "theme" "var" (dataValue.undefined)
-    ui.required "searchModel" "var" (dataValue.undefined)
-    ui.property "searchQuery" "string" (dataValue.str "")
-    ui.property "selected" "bool" (dataValue.bool false)
-    ui.property "hovered" "bool" (dataValue.bool false)
-    ui.property "revision" "int" (dataValue.num 0.0)
-    ui.readonly "statusMessage" "string" (dataValue.str "")
-    ui.readonly "isCurrentTrack" "bool" (dataValue.bool false)
-    ui.readonly "isPlaying" "bool" (dataValue.bool false)
-    ui.readonly "isActiveTrack" "bool" (dataValue.bool false)
-    ui.readonly "darkRows" "bool" (dataValue.bool false)
-    ui.readonly "mutedText" "color" (dataValue.color 0)
-    ui.property "albumMetrics" "var" (dataValue.undefined)
-    ui.readonly "isMissing" "bool" (dataValue.bool false)
-    ui.readonly "rowStarred" "bool" (dataValue.bool false)
-    ui.readonly "hoverTip" "string" (dataValue.str "")
-    ui.readonly "trackPath" "string" (dataValue.str "")
-    ui.property "coverWanted" "bool" (dataValue.bool false)
+  Item
+    @id root
+    ui.component "Cell" "PlaylistRow.Cell" buildPlaylistRowCell_Cell
+    @required app: var = (undefined)
+    @required rowIndex: int = (num 0.0)
+    @required columns: var = (undefined)
+    @required theme: var = (undefined)
+    @required searchModel: var = (undefined)
+    @property searchQuery: string = (str "")
+    @property selected: bool = (bool false)
+    @property hovered: bool = (bool false)
+    @property revision: int = (num 0.0)
+    @readonly statusMessage: string = (str "")
+    @readonly isCurrentTrack: bool = (bool false)
+    @readonly isPlaying: bool = (bool false)
+    @readonly isActiveTrack: bool = (bool false)
+    @readonly darkRows: bool = (bool false)
+    @readonly mutedText: color = (color 0)
+    @property albumMetrics: var = (undefined)
+    @readonly isMissing: bool = (bool false)
+    @readonly rowStarred: bool = (bool false)
+    @readonly hoverTip: string = (str "")
+    @readonly trackPath: string = (str "")
+    @property coverWanted: bool = (bool false)
     ui.signal "pressed" ["rowIndex", "modifiers", "button"]
     ui.signal "activated" ["rowIndex"]
     ui.signal "openVisualizer" []
@@ -674,265 +609,253 @@ def view4 -> ui.Entry
     ui.method "columnAt" columnAt
     ui.method "albumHit" albumHit
     ui.method "cellCutOff" cellCutOff
-    ui.text "searchQuery" ""
-    ui.flag "selected" false
-    ui.flag "hovered" false
-    ui.live "revision" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "app") "playlist_revision")
+    searchQuery: ""
+    selected: false
+    hovered: false
+    revision: get (ui.lookup s "app") "playlist_revision"
     ui.bind "statusMessage" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
+      locals = rootScope
       (root_statusMessageCallback context scopeObject locals [])
     ui.bind "isCurrentTrack" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
+      locals = rootScope
       (root_isCurrentTrackCallback context scopeObject locals [])
-    ui.live "isPlaying" fn (s:ui.Scope) -> ui.Value
-      mut _q_t50 = (ui.lookup s "isCurrentTrack")
-      if dataValue.truthy _q_t50
-        _q_t50 = (dataValue.seq (dataValue.get (ui.lookup s "app") "playback_state") (dataValue.str "playing"))
-      _q_t50
-    ui.live "isActiveTrack" fn (s:ui.Scope) -> ui.Value
-      mut _q_t51 = (ui.lookup s "isCurrentTrack")
-      if dataValue.truthy _q_t51
-        _q_t51 = (dataValue.sne (dataValue.get (ui.lookup s "app") "playback_state") (dataValue.str "stopped"))
-      _q_t51
-    ui.live "darkRows" fn (s:ui.Scope) -> ui.Value
-      (dataValue.lt (dataValue.add (dataValue.add (dataValue.mul (dataValue.num 0.2126) (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "r")) (dataValue.mul (dataValue.num 0.7152) (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "g"))) (dataValue.mul (dataValue.num 0.0722) (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "b"))) (dataValue.num 0.5))
-    ui.live "mutedText" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.add (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "r") (dataValue.mul (dataValue.sub (dataValue.get (dataValue.get (ui.lookup s "theme") "text") "r") (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "r")) (dataValue.num 0.66))), (dataValue.add (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "g") (dataValue.mul (dataValue.sub (dataValue.get (dataValue.get (ui.lookup s "theme") "text") "g") (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "g")) (dataValue.num 0.66))), (dataValue.add (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "b") (dataValue.mul (dataValue.sub (dataValue.get (dataValue.get (ui.lookup s "theme") "text") "b") (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "b")) (dataValue.num 0.66))), (dataValue.num 1.0)])
-    ui.value "albumMetrics" (dataValue.nullValue)
+    isPlaying:
+      mut value50 = (ui.lookup s "isCurrentTrack")
+      if truthy value50
+        value50 = (seq (get (ui.lookup s "app") "playback_state") (str "playing"))
+      value50
+    isActiveTrack:
+      mut value51 = (ui.lookup s "isCurrentTrack")
+      if truthy value51
+        value51 = (sne (get (ui.lookup s "app") "playback_state") (str "stopped"))
+      value51
+    darkRows:
+      (lt (add (add (mul (num 0.2126) (get (get (ui.lookup s "theme") "base") "r")) (mul (num 0.7152) (get (get (ui.lookup s "theme") "base") "g"))) (mul (num 0.0722) (get (get (ui.lookup s "theme") "base") "b"))) (num 0.5))
+    mutedText:
+      (call_method (ui.lookup s "Qt") "rgba" [(add (get (get (ui.lookup s "theme") "base") "r") (mul (sub (get (get (ui.lookup s "theme") "text") "r") (get (get (ui.lookup s "theme") "base") "r")) (num 0.66))), (add (get (get (ui.lookup s "theme") "base") "g") (mul (sub (get (get (ui.lookup s "theme") "text") "g") (get (get (ui.lookup s "theme") "base") "g")) (num 0.66))), (add (get (get (ui.lookup s "theme") "base") "b") (mul (sub (get (get (ui.lookup s "theme") "text") "b") (get (get (ui.lookup s "theme") "base") "b")) (num 0.66))), (num 1.0)])
+    ui.value "albumMetrics" (nullValue)
     ui.bind "isMissing" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
+      locals = rootScope
       (root_isMissingCallback context scopeObject locals [])
     ui.bind "rowStarred" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
+      locals = rootScope
       (root_rowStarredCallback context scopeObject locals [])
     ui.bind "hoverTip" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
+      locals = rootScope
       (root_hoverTipCallback context scopeObject locals [])
     ui.bind "trackPath" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
+      locals = rootScope
       (root_trackPathCallback context scopeObject locals [])
-    ui.flag "coverWanted" false
-    ui.num "implicitHeight" 24.0
-    ui.explicit "height"
-    ui.live "height" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "implicitHeight")
+    coverWanted: false
+    implicitHeight: 24.0
+    height: ui.lookup s "implicitHeight"
     ui.on "trackPathChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.assign context scopeObject locals "coverWanted" (dataValue.bool false))
-      if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "trackPath") "length") (dataValue.num 0.0))
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "coverSettle") "restart" [])
+      locals = rootScope
+      assign context scopeObject locals "coverWanted" (bool false)
+      if truthy (gt (get (lookup context scopeObject locals "trackPath") "length") (num 0.0))
+        call_method (lookup context scopeObject locals "coverSettle") "restart" []
       else
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "coverSettle") "stop" [])
-      dataValue.undefined
+        call_method (lookup context scopeObject locals "coverSettle") "stop" []
+      undefined
     ui.on "completed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "trackPath") "length") (dataValue.num 0.0))
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "coverSettle") "restart" [])
-      dataValue.undefined
-    ui.Attached "ListView"
+      locals = rootScope
+      if truthy (gt (get (lookup context scopeObject locals "trackPath") "length") (num 0.0))
+        call_method (lookup context scopeObject locals "coverSettle") "restart" []
+      undefined
+    @attached ListView
       ui.on "pooled" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "hovered" (dataValue.bool false))
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "coverWanted" (dataValue.bool false))
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "coverSettle") "stop" [])
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "rowPointer") "manualDragging" (dataValue.bool false))
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "rowPointer") "suppressNextClick" (dataValue.bool false))
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "rowPointer") "hoverX" (dataValue.neg (dataValue.num 1.0)))
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "rowPointer") "hoverViewX" (dataValue.neg (dataValue.num 1.0)))
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "rowPointer") "hoverViewY" (dataValue.neg (dataValue.num 1.0)))
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "tipTimer") "stop" [])
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "fieldTip") "visible" (dataValue.bool false))
-        dataValue.undefined
-    ui.Widget "Timer"
-      ui.id "coverSettle"
-      ui.num "interval" 150.0
-      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "root") "coverWanted" (dataValue.bool true)))
-    ui.Widget "Rectangle"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.value "leftMargin" (dataValue.num 6.0) "anchors"
-      ui.value "rightMargin" (dataValue.num 6.0) "anchors"
-      ui.value "topMargin" (dataValue.num 2.0) "anchors"
-      ui.value "bottomMargin" (dataValue.num 2.0) "anchors"
-      ui.num "radius" 4.0
-      ui.live "color" fn (s:ui.Scope) -> ui.Value
-        mut _q_t55 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "root") "selected")
-          _q_t55 = (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "highlight")
+        locals = rootScope
+        set (lookup context scopeObject locals "root") "hovered" (bool false)
+        set (lookup context scopeObject locals "root") "coverWanted" (bool false)
+        call_method (lookup context scopeObject locals "coverSettle") "stop" []
+        set (lookup context scopeObject locals "rowPointer") "manualDragging" (bool false)
+        set (lookup context scopeObject locals "rowPointer") "suppressNextClick" (bool false)
+        set (lookup context scopeObject locals "rowPointer") "hoverX" (neg (num 1.0))
+        set (lookup context scopeObject locals "rowPointer") "hoverViewX" (neg (num 1.0))
+        set (lookup context scopeObject locals "rowPointer") "hoverViewY" (neg (num 1.0))
+        call_method (lookup context scopeObject locals "tipTimer") "stop" []
+        set (lookup context scopeObject locals "fieldTip") "visible" (bool false)
+        undefined
+    Timer
+      @id coverSettle
+      interval: 150.0
+      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "root") "coverWanted" (bool true)))
+    Rectangle
+      anchors.fill: ui.lookup s "parent"
+      ui.value "leftMargin" (num 6.0) "anchors"
+      ui.value "rightMargin" (num 6.0) "anchors"
+      ui.value "topMargin" (num 2.0) "anchors"
+      ui.value "bottomMargin" (num 2.0) "anchors"
+      radius: 4.0
+      color:
+        mut value55 = undefined
+        if truthy (get (ui.lookup s "root") "selected")
+          value55 = (get (get (ui.lookup s "root") "theme") "highlight")
         else
-          mut _q_t56 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "root") "hovered")
-            _q_t56 = (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "button")
+          mut value56 = undefined
+          if truthy (get (ui.lookup s "root") "hovered")
+            value56 = (get (get (ui.lookup s "root") "theme") "button")
           else
-            mut _q_t57 = dataValue.undefined
-            if dataValue.truthy (dataValue.mod (dataValue.get (ui.lookup s "root") "rowIndex") (dataValue.num 2.0))
-              _q_t57 = (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "alternateBase")
-            else
-              _q_t57 = (dataValue.str "transparent")
-            _q_t56 = _q_t57
-          _q_t55 = _q_t56
-        _q_t55
-    ui.Widget "Row"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.Widget "Repeater"
-        ui.id "cellRepeater"
-        ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "columns") "visibleColumns")
-        ui.delegate "delegate" "PlaylistRow__Cell" buildPlaylistRow__Cell_delegate
-    ui.Widget "MouseArea"
-      ui.id "rowPointer"
-      ui.property "pressX" "real" (dataValue.num 0.0)
-      ui.property "pressY" "real" (dataValue.num 0.0)
-      ui.property "manualDragging" "bool" (dataValue.bool false)
-      ui.property "suppressNextClick" "bool" (dataValue.bool false)
-      ui.property "hoverX" "real" (dataValue.num 0.0)
-      ui.readonly "overStar" "bool" (dataValue.bool false)
-      ui.readonly "overAlbum" "bool" (dataValue.bool false)
-      ui.property "hoverViewX" "real" (dataValue.num 0.0)
-      ui.property "hoverViewY" "real" (dataValue.num 0.0)
-      ui.num "pressX" 0.0
-      ui.num "pressY" 0.0
-      ui.flag "manualDragging" false
-      ui.flag "suppressNextClick" false
-      ui.live "hoverX" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 1.0))
-      ui.live "overStar" fn (s:ui.Scope) -> ui.Value
-        mut _q_t58 = (dataValue.ge (ui.lookup s "hoverX") (dataValue.num 0.0))
-        if dataValue.truthy _q_t58
-          _q_t58 = (dataValue.call_method (ui.lookup s "root") "starColumnHit" [(ui.lookup s "hoverX")])
-        _q_t58
-      ui.live "overAlbum" fn (s:ui.Scope) -> ui.Value
-        mut _q_t59 = (dataValue.ge (ui.lookup s "hoverX") (dataValue.num 0.0))
-        if dataValue.truthy _q_t59
-          _q_t59 = (dataValue.call_method (ui.lookup s "root") "albumHit" [(ui.lookup s "hoverX")])
-        _q_t59
-      ui.live "hoverViewX" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 1.0))
-      ui.live "hoverViewY" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 1.0))
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.live "acceptedButtons" fn (s:ui.Scope) -> ui.Value
-        (dataValue.bor (dataValue.get (ui.lookup s "Qt") "LeftButton") (dataValue.get (ui.lookup s "Qt") "RightButton"))
-      ui.flag "hoverEnabled" true
-      ui.flag "preventStealing" true
-      ui.flag "scrollGestureEnabled" false
-      ui.live "cursorShape" fn (s:ui.Scope) -> ui.Value
-        mut _q_t60 = (ui.lookup s "overStar")
-        if not (dataValue.truthy _q_t60)
-          _q_t60 = (ui.lookup s "overAlbum")
-        mut _q_t61 = dataValue.undefined
-        if dataValue.truthy _q_t60
-          _q_t61 = (dataValue.get (ui.lookup s "Qt") "PointingHandCursor")
-        else
-          _q_t61 = (dataValue.get (ui.lookup s "Qt") "ArrowCursor")
-        _q_t61
+            value57 = if truthy (mod (get (ui.lookup s "root") "rowIndex") (num 2.0)) then (get (get (ui.lookup s "root") "theme") "alternateBase") else (str "transparent")
+            value56 = value57
+          value55 = value56
+        value55
+    Row
+      anchors.fill: ui.lookup s "parent"
+      Repeater
+        @id cellRepeater
+        model: get (get (ui.lookup s "root") "columns") "visibleColumns"
+        ui.delegate "delegate" "PlaylistRow.Cell" buildPlaylistRowCell_delegate
+    MouseArea
+      @id rowPointer
+      @property pressX: real = (num 0.0)
+      @property pressY: real = (num 0.0)
+      @property manualDragging: bool = (bool false)
+      @property suppressNextClick: bool = (bool false)
+      @property hoverX: real = (num 0.0)
+      @readonly overStar: bool = (bool false)
+      @readonly overAlbum: bool = (bool false)
+      @property hoverViewX: real = (num 0.0)
+      @property hoverViewY: real = (num 0.0)
+      pressX: 0.0
+      pressY: 0.0
+      manualDragging: false
+      suppressNextClick: false
+      hoverX: neg (num 1.0)
+      overStar:
+        mut value58 = (ge (ui.lookup s "hoverX") (num 0.0))
+        if truthy value58
+          value58 = (call_method (ui.lookup s "root") "starColumnHit" [(ui.lookup s "hoverX")])
+        value58
+      overAlbum:
+        mut value59 = (ge (ui.lookup s "hoverX") (num 0.0))
+        if truthy value59
+          value59 = (call_method (ui.lookup s "root") "albumHit" [(ui.lookup s "hoverX")])
+        value59
+      hoverViewX: neg (num 1.0)
+      hoverViewY: neg (num 1.0)
+      anchors.fill: ui.lookup s "parent"
+      acceptedButtons:
+        (bor (get (ui.lookup s "Qt") "LeftButton") (get (ui.lookup s "Qt") "RightButton"))
+      hoverEnabled: true
+      preventStealing: true
+      scrollGestureEnabled: false
+      cursorShape:
+        mut value60 = (ui.lookup s "overStar")
+        if not (truthy value60)
+          value60 = (ui.lookup s "overAlbum")
+        value61 = if truthy value60 then (get (ui.lookup s "Qt") "PointingHandCursor") else (get (ui.lookup s "Qt") "ArrowCursor")
+        value61
       ui.on "entered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "hovered" (dataValue.bool true))
-        _ = (dataValue.assign context scopeObject locals "hoverX" (dataValue.neg (dataValue.num 1.0)))
-        dataValue.undefined
+        locals = rootScope
+        set (lookup context scopeObject locals "root") "hovered" (bool true)
+        assign context scopeObject locals "hoverX" (neg (num 1.0))
+        undefined
       ui.on "exited" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "hovered" (dataValue.bool false))
-        _ = (dataValue.assign context scopeObject locals "hoverX" (dataValue.neg (dataValue.num 1.0)))
-        _ = (dataValue.assign context scopeObject locals "hoverViewX" (dataValue.neg (dataValue.num 1.0)))
-        _ = (dataValue.assign context scopeObject locals "hoverViewY" (dataValue.neg (dataValue.num 1.0)))
-        dataValue.undefined
+        locals = rootScope
+        set (lookup context scopeObject locals "root") "hovered" (bool false)
+        assign context scopeObject locals "hoverX" (neg (num 1.0))
+        assign context scopeObject locals "hoverViewX" (neg (num 1.0))
+        assign context scopeObject locals "hoverViewY" (neg (num 1.0))
+        undefined
       ui.on "pressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
-        _ = (dataValue.assign context scopeObject locals "pressX" (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x"))
-        _ = (dataValue.assign context scopeObject locals "pressY" (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y"))
-        _ = (dataValue.assign context scopeObject locals "manualDragging" (dataValue.bool false))
-        _ = (dataValue.assign context scopeObject locals "suppressNextClick" (dataValue.bool false))
-        dataValue.undefined
+        locals = rootScope
+        obj_put locals "mouse" (arg arguments 0)
+        assign context scopeObject locals "pressX" (get (lookup context scopeObject locals "mouse") "x")
+        assign context scopeObject locals "pressY" (get (lookup context scopeObject locals "mouse") "y")
+        assign context scopeObject locals "manualDragging" (bool false)
+        assign context scopeObject locals "suppressNextClick" (bool false)
+        undefined
       ui.on "positionChanged" rowPointer_positionChanged
       ui.on "clicked" rowPointer_clicked
       ui.on "doubleClicked" rowPointer_doubleClicked
       ui.on "released" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
-        if dataValue.truthy (dataValue.lookup context scopeObject locals "manualDragging")
-          dataValue.obj_put locals "point" (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "mapToItem" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "ListView") "view"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y")])
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "dragFinished" [(dataValue.get (dataValue.lookup context scopeObject locals "point") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "point") "y")])
-          _ = (dataValue.assign context scopeObject locals "suppressNextClick" (dataValue.bool true))
-          _ = (dataValue.set (dataValue.lookup context scopeObject locals "mouse") "accepted" (dataValue.bool true))
-        _ = (dataValue.assign context scopeObject locals "manualDragging" (dataValue.bool false))
-        dataValue.undefined
+        locals = rootScope
+        obj_put locals "mouse" (arg arguments 0)
+        if truthy (lookup context scopeObject locals "manualDragging")
+          obj_put locals "point" (call_method (lookup context scopeObject locals "root") "mapToItem" [(get (get (lookup context scopeObject locals "root") "ListView") "view"), (get (lookup context scopeObject locals "mouse") "x"), (get (lookup context scopeObject locals "mouse") "y")])
+          call_method (lookup context scopeObject locals "root") "dragFinished" [(get (lookup context scopeObject locals "point") "x"), (get (lookup context scopeObject locals "point") "y")]
+          assign context scopeObject locals "suppressNextClick" (bool true)
+          set (lookup context scopeObject locals "mouse") "accepted" (bool true)
+        assign context scopeObject locals "manualDragging" (bool false)
+        undefined
       ui.on "canceled" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.assign context scopeObject locals "manualDragging" (dataValue.bool false))
-        _ = (dataValue.assign context scopeObject locals "suppressNextClick" (dataValue.bool false))
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "dragCanceled" [])
-        dataValue.undefined
+        locals = rootScope
+        assign context scopeObject locals "manualDragging" (bool false)
+        assign context scopeObject locals "suppressNextClick" (bool false)
+        call_method (lookup context scopeObject locals "root") "dragCanceled" []
+        undefined
       ui.on "hoverXChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        mut _q_t73 = (dataValue.lt (dataValue.lookup context scopeObject locals "hoverX") (dataValue.num 0.0))
-        if not (dataValue.truthy _q_t73)
-          _q_t73 = (dataValue.lookup context scopeObject locals "manualDragging")
-        mut _q_t72 = _q_t73
-        if not (dataValue.truthy _q_t72)
-          _q_t72 = (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "hoverTip") "length") (dataValue.num 0.0))
-        if dataValue.truthy _q_t72
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "tipTimer") "stop" [])
-          _ = (dataValue.set (dataValue.lookup context scopeObject locals "fieldTip") "visible" (dataValue.bool false))
+        locals = rootScope
+        mut value73 = (lt (lookup context scopeObject locals "hoverX") (num 0.0))
+        if not (truthy value73)
+          value73 = (lookup context scopeObject locals "manualDragging")
+        mut value72 = value73
+        if not (truthy value72)
+          value72 = (seq (get (get (lookup context scopeObject locals "root") "hoverTip") "length") (num 0.0))
+        if truthy value72
+          call_method (lookup context scopeObject locals "tipTimer") "stop" []
+          set (lookup context scopeObject locals "fieldTip") "visible" (bool false)
         else
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "tipTimer") "restart" [])
-        dataValue.undefined
-    ui.Widget "Timer"
-      ui.id "tipTimer"
-      ui.num "interval" 650.0
-      ui.flag "repeat" false
+          call_method (lookup context scopeObject locals "tipTimer") "restart" []
+        undefined
+    Timer
+      @id tipTimer
+      interval: 650.0
+      repeat: false
       ui.on "triggered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        mut _q_t75 = (dataValue.ge (dataValue.get (dataValue.lookup context scopeObject locals "rowPointer") "hoverX") (dataValue.num 0.0))
-        if dataValue.truthy _q_t75
-          _q_t75 = (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "rowPointer") "manualDragging"))
-        mut _q_t74 = _q_t75
-        if dataValue.truthy _q_t74
-          _q_t74 = (dataValue.gt (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "hoverTip") "length") (dataValue.num 0.0))
-        if dataValue.truthy _q_t74
-          _ = (dataValue.set (dataValue.lookup context scopeObject locals "fieldTip") "visible" (dataValue.bool true))
-        dataValue.undefined
-    ui.Widget "Popup"
-      ui.id "fieldTip"
-      ui.readonly "viewport" "var" (dataValue.undefined)
-      ui.live "viewport" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "ListView") "view")
-      ui.live "parent" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "ListView") "view")
-      ui.explicit "width"
-      ui.live "width" fn (s:ui.Scope) -> ui.Value
-        (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.add (dataValue.get (ui.lookup s "tipLabel") "implicitWidth") (dataValue.num 18.0)), (dataValue.num 560.0)])
-      ui.explicit "height"
-      ui.live "height" fn (s:ui.Scope) -> ui.Value
-        (dataValue.add (dataValue.get (ui.lookup s "tipLabel") "implicitHeight") (dataValue.num 12.0))
+        locals = rootScope
+        mut value75 = (ge (get (lookup context scopeObject locals "rowPointer") "hoverX") (num 0.0))
+        if truthy value75
+          value75 = (lnot (get (lookup context scopeObject locals "rowPointer") "manualDragging"))
+        mut value74 = value75
+        if truthy value74
+          value74 = (gt (get (get (lookup context scopeObject locals "root") "hoverTip") "length") (num 0.0))
+        if truthy value74
+          set (lookup context scopeObject locals "fieldTip") "visible" (bool true)
+        undefined
+    Popup
+      @id fieldTip
+      @readonly viewport: var = (undefined)
+      viewport: get (get (ui.lookup s "root") "ListView") "view"
+      parent: get (get (ui.lookup s "root") "ListView") "view"
+      width:
+        (call_method (ui.lookup s "Math") "min" [(add (get (ui.lookup s "tipLabel") "implicitWidth") (num 18.0)), (num 560.0)])
+      height:
+        (add (get (ui.lookup s "tipLabel") "implicitHeight") (num 12.0))
       ui.bind "x" fn (context:i64, scopeObject:i64) -> ui.Value
-        locals = dataValue.rootScope
+        locals = rootScope
         (fieldTip_xCallback context scopeObject locals [])
       ui.bind "y" fn (context:i64, scopeObject:i64) -> ui.Value
-        locals = dataValue.rootScope
+        locals = rootScope
         (fieldTip_yCallback context scopeObject locals [])
-      ui.flag "modal" false
-      ui.flag "focus" false
-      ui.live "closePolicy" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Popup") "NoAutoClose")
-      ui.num "padding" 0.0
-      ui.num "opacity" 0.96
+      modal: false
+      focus: false
+      closePolicy: get (ui.lookup s "Popup") "NoAutoClose"
+      padding: 0.0
+      opacity: 0.96
       ui.reference "background" 8
       ui.reference "contentItem" 9
-      ui.Widget "Rectangle"
-        ui.num "radius" 5.0
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "theme") "window")
-        ui.value "width" (dataValue.num 1.0) "border"
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "theme") "mid") "border"
-      ui.Widget "Label"
-        ui.id "tipLabel"
-        ui.explicit "width"
-        ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "fieldTip") "availableWidth")
-        ui.num "leftPadding" 9.0
-        ui.num "rightPadding" 9.0
-        ui.num "topPadding" 6.0
-        ui.num "bottomPadding" 6.0
-        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "hoverTip")
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "theme") "text")
-        ui.value "pixelSize" (dataValue.num 12.0) "font"
-        ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-        ui.live "verticalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignVCenter")
+      Rectangle
+        radius: 5.0
+        color: get (get (ui.lookup s "root") "theme") "window"
+        ui.value "width" (num 1.0) "border"
+        border.color: get (get (ui.lookup s "root") "theme") "mid"
+      Label
+        @id tipLabel
+        width: get (ui.lookup s "fieldTip") "availableWidth"
+        leftPadding: 9.0
+        rightPadding: 9.0
+        topPadding: 6.0
+        bottomPadding: 6.0
+        text: get (ui.lookup s "root") "hoverTip"
+        color: get (get (ui.lookup s "root") "theme") "text"
+        ui.value "pixelSize" (num 12.0) "font"
+        wrapMode: get (ui.lookup s "Text") "Wrap"
+        verticalAlignment: get (ui.lookup s "Text") "AlignVCenter"
 
 pub def register -> ()
   ui_items.init
   ui_core.register_namespace "ControlsImpl" "QtQuick.Controls.impl"
-  ui_core.register_component "PlaylistRow__Cell" "Item" buildPlaylistRow__Cell_Cell
+  ui_core.register_component "PlaylistRow.Cell" "Item" buildPlaylistRowCell_Cell
   ui_core.register_component "PlaylistRow" "Item" build_PlaylistRow

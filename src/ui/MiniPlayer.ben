@@ -2,443 +2,371 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, truthy, lookup, num, get, call_method, str
+from ui_values import bool, div, undefined, obj_put, arg, mod, gt, add
+from ui_values import invoke, Object, childScope, color, mul, lt, bor, seq
+from ui_values import lnot, set, nullValue, sne
 
 
-pub def button_icon_width context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t3 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "primary")
-    _q_t3 = (dataValue.num 20.0)
-  else
-    _q_t3 = (dataValue.num 18.0)
-  _q_t3
+pub def button_icon_width context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value3 = if truthy (lookup context scopeObject locals "primary") then (num 20.0) else (num 18.0)
+  value3
 
-pub def button_icon_height context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t4 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "primary")
-    _q_t4 = (dataValue.num 20.0)
-  else
-    _q_t4 = (dataValue.num 18.0)
-  _q_t4
+pub def button_icon_height context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value4 = if truthy (lookup context scopeObject locals "primary") then (num 20.0) else (num 18.0)
+  value4
 
-pub def Rectangle_border_width context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t10 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "button") "primary")
-    _q_t10 = (dataValue.num 1.0)
-  else
-    _q_t10 = (dataValue.num 0.0)
-  _q_t10
+pub def Rectangle_border_width context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value10 = if truthy (get (lookup context scopeObject locals "button") "primary") then (num 1.0) else (num 0.0)
+  value10
 
-pub def Rectangle_border_color context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t11 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "button") "primary")
-    _q_t11 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "lighter" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "button") "palette") "highlight"), (dataValue.num 1.18)])
-  else
-    _q_t11 = (dataValue.str "transparent")
-  _q_t11
+pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value11 = if truthy (get (lookup context scopeObject locals "button") "primary") then (call_method (lookup context scopeObject locals "Qt") "lighter" [(get (get (lookup context scopeObject locals "button") "palette") "highlight"), (num 1.18)]) else (str "transparent")
+  value11
 
-pub def buildMiniPlayer__MiniButton_MiniButton buildRequest:ui_core.BuildReq -> i64
+pub def buildMiniPlayerMiniButton_MiniButton buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "CogButton"
-    ui.id "button"
-    ui.property "primary" "bool" (dataValue.bool false)
-    ui.flag "primary" false
-    ui.live "implicitWidth" fn (s:ui.Scope) -> ui.Value
-      mut _q_t0 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "primary")
-        _q_t0 = (dataValue.num 40.0)
-      else
-        _q_t0 = (dataValue.num 34.0)
-      _q_t0
-    ui.live "implicitHeight" fn (s:ui.Scope) -> ui.Value
-      mut _q_t1 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "primary")
-        _q_t1 = (dataValue.num 40.0)
-      else
-        _q_t1 = (dataValue.num 34.0)
-      _q_t1
-    ui.live "iconBackground" fn (s:ui.Scope) -> ui.Value
-      mut _q_t2 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "primary")
-        _q_t2 = (dataValue.get (ui.lookup s "palette") "highlight")
-      else
-        _q_t2 = (dataValue.get (dataValue.get (ui.lookup s "root") "palette") "window")
-      _q_t2
+  CogButton
+    @id button
+    @property primary: bool = (bool false)
+    primary: false
+    implicitWidth:
+      value0 = if truthy (ui.lookup s "primary") then (num 40.0) else (num 34.0)
+      value0
+    implicitHeight:
+      value1 = if truthy (ui.lookup s "primary") then (num 40.0) else (num 34.0)
+      value1
+    iconBackground:
+      value2 = if truthy (ui.lookup s "primary") then (get (ui.lookup s "palette") "highlight") else (get (get (ui.lookup s "root") "palette") "window")
+      value2
     ui.bind "width" button_icon_width "icon"
     ui.bind "height" button_icon_height "icon"
     ui.reference "contentItem" 1
     ui.reference "background" 2
-    ui.Widget "Image"
-      ui.text "objectName" "miniButtonIcon"
-      ui.live "source" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "button") "icon") "source")
-      ui.live "sourceSize" fn (s:ui.Scope) -> ui.Value
-        (dataValue.call_method (ui.lookup s "Qt") "size" [(dataValue.get (dataValue.get (ui.lookup s "button") "icon") "width"), (dataValue.get (dataValue.get (ui.lookup s "button") "icon") "height")])
-      ui.live "fillMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Image") "Pad")
-      ui.live "opacity" fn (s:ui.Scope) -> ui.Value
-        mut _q_t5 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "button") "enabled")
-          _q_t5 = (dataValue.num 1.0)
+    Image
+      objectName: "miniButtonIcon"
+      source: get (get (ui.lookup s "button") "icon") "source"
+      sourceSize:
+        (call_method (ui.lookup s "Qt") "size" [(get (get (ui.lookup s "button") "icon") "width"), (get (get (ui.lookup s "button") "icon") "height")])
+      fillMode: get (ui.lookup s "Image") "Pad"
+      opacity:
+        value5 = if truthy (get (ui.lookup s "button") "enabled") then (num 1.0) else (num 0.4)
+        value5
+    Rectangle
+      radius:
+        value6 = if truthy (get (ui.lookup s "button") "primary") then (div (ui.lookup s "height") (num 2.0)) else (num 7.0)
+        value6
+      color:
+        mut value7 = undefined
+        if truthy (get (ui.lookup s "button") "primary")
+          value7 = (get (get (ui.lookup s "button") "palette") "highlight")
         else
-          _q_t5 = (dataValue.num 0.4)
-        _q_t5
-    ui.Widget "Rectangle"
-      ui.live "radius" fn (s:ui.Scope) -> ui.Value
-        mut _q_t6 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "button") "primary")
-          _q_t6 = (dataValue.div (ui.lookup s "height") (dataValue.num 2.0))
-        else
-          _q_t6 = (dataValue.num 7.0)
-        _q_t6
-      ui.live "color" fn (s:ui.Scope) -> ui.Value
-        mut _q_t7 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "button") "primary")
-          _q_t7 = (dataValue.get (dataValue.get (ui.lookup s "button") "palette") "highlight")
-        else
-          mut _q_t8 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "button") "down")
-            _q_t8 = (dataValue.get (dataValue.get (ui.lookup s "button") "palette") "mid")
+          mut value8 = undefined
+          if truthy (get (ui.lookup s "button") "down")
+            value8 = (get (get (ui.lookup s "button") "palette") "mid")
           else
-            mut _q_t9 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "button") "hovered")
-              _q_t9 = (dataValue.get (ui.lookup s "root") "raisedSurface")
-            else
-              _q_t9 = (dataValue.str "transparent")
-            _q_t8 = _q_t9
-          _q_t7 = _q_t8
-        _q_t7
+            value9 = if truthy (get (ui.lookup s "button") "hovered") then (get (ui.lookup s "root") "raisedSurface") else (str "transparent")
+            value8 = value9
+          value7 = value8
+        value7
       ui.bind "width" Rectangle_border_width "border"
       ui.bind "color" Rectangle_border_color "border"
-      ui.live "opacity" fn (s:ui.Scope) -> ui.Value
-        mut _q_t12 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "button") "enabled")
-          _q_t12 = (dataValue.num 1.0)
-        else
-          _q_t12 = (dataValue.num 0.4)
-        _q_t12
+      opacity:
+        value12 = if truthy (get (ui.lookup s "button") "enabled") then (num 1.0) else (num 0.4)
+        value12
 
-pub def timeLabel context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "seconds" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "value" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [(dataValue.lookup context scopeObject locals "seconds")])])
-  dataValue.obj_put locals "hours" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [(dataValue.div (dataValue.lookup context scopeObject locals "value") (dataValue.num 3600.0))])
-  dataValue.obj_put locals "minutes" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [(dataValue.div (dataValue.mod (dataValue.lookup context scopeObject locals "value") (dataValue.num 3600.0)) (dataValue.num 60.0))])
-  dataValue.obj_put locals "remaining" (dataValue.mod (dataValue.lookup context scopeObject locals "value") (dataValue.num 60.0))
-  mut _q_t13 = dataValue.undefined
-  if dataValue.truthy (dataValue.gt (dataValue.lookup context scopeObject locals "hours") (dataValue.num 0.0))
-    _q_t13 = (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.lookup context scopeObject locals "hours") (dataValue.str ":")) (dataValue.call_method (dataValue.invoke context scopeObject locals "String" [(dataValue.lookup context scopeObject locals "minutes")]) "padStart" [(dataValue.num 2.0), (dataValue.str "0")])) (dataValue.str ":")) (dataValue.call_method (dataValue.invoke context scopeObject locals "String" [(dataValue.lookup context scopeObject locals "remaining")]) "padStart" [(dataValue.num 2.0), (dataValue.str "0")]))
-  else
-    _q_t13 = (dataValue.add (dataValue.add (dataValue.lookup context scopeObject locals "minutes") (dataValue.str ":")) (dataValue.call_method (dataValue.invoke context scopeObject locals "String" [(dataValue.lookup context scopeObject locals "remaining")]) "padStart" [(dataValue.num 2.0), (dataValue.str "0")]))
-  return _q_t13
-  dataValue.undefined
+pub def timeLabel context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "seconds" (arg arguments 0)
+  obj_put locals "value" (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "Math") "floor" [(lookup context scopeObject locals "seconds")])])
+  obj_put locals "hours" (call_method (lookup context scopeObject locals "Math") "floor" [(div (lookup context scopeObject locals "value") (num 3600.0))])
+  obj_put locals "minutes" (call_method (lookup context scopeObject locals "Math") "floor" [(div (mod (lookup context scopeObject locals "value") (num 3600.0)) (num 60.0))])
+  obj_put locals "remaining" (mod (lookup context scopeObject locals "value") (num 60.0))
+  value13 = if truthy (gt (lookup context scopeObject locals "hours") (num 0.0)) then (add (add (add (add (lookup context scopeObject locals "hours") (str ":")) (call_method (invoke context scopeObject locals "String" [(lookup context scopeObject locals "minutes")]) "padStart" [(num 2.0), (str "0")])) (str ":")) (call_method (invoke context scopeObject locals "String" [(lookup context scopeObject locals "remaining")]) "padStart" [(num 2.0), (str "0")])) else (add (add (lookup context scopeObject locals "minutes") (str ":")) (call_method (invoke context scopeObject locals "String" [(lookup context scopeObject locals "remaining")]) "padStart" [(num 2.0), (str "0")]))
+  return value13
+  undefined
 
-pub def root_subtitleCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "artist" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "now_artist")
-  dataValue.obj_put locals "album" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "current_album")
-  mut _q_t17 = (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "artist") "length") (dataValue.num 0.0))
-  if dataValue.truthy _q_t17
-    _q_t17 = (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "album") "length") (dataValue.num 0.0))
-  if dataValue.truthy _q_t17
-    return (dataValue.add (dataValue.add (dataValue.lookup context scopeObject locals "artist") (dataValue.str "  •  ")) (dataValue.lookup context scopeObject locals "album"))
-  if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "artist") "length") (dataValue.num 0.0))
-    return (dataValue.lookup context scopeObject locals "artist")
-  if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "album") "length") (dataValue.num 0.0))
-    return (dataValue.lookup context scopeObject locals "album")
-  return (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Ready to play")])
-  dataValue.undefined
+pub def root_subtitleCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "artist" (get (get (lookup context scopeObject locals "root") "app") "now_artist")
+  obj_put locals "album" (get (get (lookup context scopeObject locals "root") "app") "current_album")
+  mut value17 = (gt (get (lookup context scopeObject locals "artist") "length") (num 0.0))
+  if truthy value17
+    value17 = (gt (get (lookup context scopeObject locals "album") "length") (num 0.0))
+  if truthy value17
+    return (add (add (lookup context scopeObject locals "artist") (str "  •  ")) (lookup context scopeObject locals "album"))
+  if truthy (gt (get (lookup context scopeObject locals "artist") "length") (num 0.0))
+    return (lookup context scopeObject locals "artist")
+  if truthy (gt (get (lookup context scopeObject locals "album") "length") (num 0.0))
+    return (lookup context scopeObject locals "album")
+  return (invoke context scopeObject locals "qsTr" [(str "Ready to play")])
+  undefined
 
 pub def build_MiniPlayer buildRequest:ui_core.BuildReq -> i64
   ui.mount "MiniPlayer" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Window"
-    ui.id "root"
-    ui.component "MiniButton" "MiniPlayer__MiniButton" buildMiniPlayer__MiniButton_MiniButton
-    ui.required "app" "var" (dataValue.undefined)
-    ui.required "mainWindow" "var" (dataValue.undefined)
-    ui.readonly "panelLuminance" "real" (dataValue.num 0.0)
-    ui.readonly "darkMode" "bool" (dataValue.bool false)
-    ui.readonly "raisedSurface" "color" (dataValue.color 0)
-    ui.readonly "outlineColor" "color" (dataValue.color 0)
-    ui.readonly "subtitle" "string" (dataValue.str "")
+  Window
+    @id root
+    ui.component "MiniButton" "MiniPlayer.MiniButton" buildMiniPlayerMiniButton_MiniButton
+    @required app: var = (undefined)
+    @required mainWindow: var = (undefined)
+    @readonly panelLuminance: real = (num 0.0)
+    @readonly darkMode: bool = (bool false)
+    @readonly raisedSurface: color = (color 0)
+    @readonly outlineColor: color = (color 0)
+    @readonly subtitle: string = (str "")
     ui.method "timeLabel" timeLabel
     ui.method "restoreFullPlayer" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "hide" [])
-      _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "mainWindow") "showFromTray" [])
-      dataValue.undefined
-    ui.live "panelLuminance" fn (s:ui.Scope) -> ui.Value
-      (dataValue.add (dataValue.add (dataValue.mul (dataValue.num 0.2126) (dataValue.get (dataValue.get (ui.lookup s "palette") "window") "r")) (dataValue.mul (dataValue.num 0.7152) (dataValue.get (dataValue.get (ui.lookup s "palette") "window") "g"))) (dataValue.mul (dataValue.num 0.0722) (dataValue.get (dataValue.get (ui.lookup s "palette") "window") "b")))
-    ui.live "darkMode" (fn (s:ui.Scope) -> ui.Value = dataValue.lt (ui.lookup s "panelLuminance") (dataValue.num 0.5))
-    ui.live "raisedSurface" fn (s:ui.Scope) -> ui.Value
-      mut _q_t15 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "darkMode")
-        _q_t15 = (dataValue.call_method (ui.lookup s "Qt") "lighter" [(dataValue.get (ui.lookup s "palette") "window"), (dataValue.num 1.16)])
-      else
-        _q_t15 = (dataValue.call_method (ui.lookup s "Qt") "darker" [(dataValue.get (ui.lookup s "palette") "window"), (dataValue.num 1.035)])
-      _q_t15
-    ui.live "outlineColor" fn (s:ui.Scope) -> ui.Value
-      mut _q_t16 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "darkMode")
-        _q_t16 = (dataValue.call_method (ui.lookup s "Qt") "lighter" [(dataValue.get (ui.lookup s "palette") "window"), (dataValue.num 1.52)])
-      else
-        _q_t16 = (dataValue.call_method (ui.lookup s "Qt") "darker" [(dataValue.get (ui.lookup s "palette") "window"), (dataValue.num 1.22)])
-      _q_t16
+      locals = rootScope
+      call_method (lookup context scopeObject locals "root") "hide" []
+      call_method (get (lookup context scopeObject locals "root") "mainWindow") "showFromTray" []
+      undefined
+    panelLuminance:
+      (add (add (mul (num 0.2126) (get (get (ui.lookup s "palette") "window") "r")) (mul (num 0.7152) (get (get (ui.lookup s "palette") "window") "g"))) (mul (num 0.0722) (get (get (ui.lookup s "palette") "window") "b")))
+    darkMode: lt (ui.lookup s "panelLuminance") (num 0.5)
+    raisedSurface:
+      value15 = if truthy (ui.lookup s "darkMode") then (call_method (ui.lookup s "Qt") "lighter" [(get (ui.lookup s "palette") "window"), (num 1.16)]) else (call_method (ui.lookup s "Qt") "darker" [(get (ui.lookup s "palette") "window"), (num 1.035)])
+      value15
+    outlineColor:
+      value16 = if truthy (ui.lookup s "darkMode") then (call_method (ui.lookup s "Qt") "lighter" [(get (ui.lookup s "palette") "window"), (num 1.52)]) else (call_method (ui.lookup s "Qt") "darker" [(get (ui.lookup s "palette") "window"), (num 1.22)])
+      value16
     ui.bind "subtitle" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
+      locals = rootScope
       (root_subtitleCallback context scopeObject locals [])
     ui.reference "palette" 1
-    ui.text "objectName" "kogMiniPlayer"
-    ui.explicit "width"
-    ui.num "width" 540.0
-    ui.explicit "height"
-    ui.num "height" 144.0
-    ui.num "minimumWidth" 540.0
-    ui.num "maximumWidth" 540.0
-    ui.num "minimumHeight" 144.0
-    ui.num "maximumHeight" 144.0
-    ui.live "flags" fn (s:ui.Scope) -> ui.Value
-      (dataValue.bor (dataValue.get (ui.lookup s "Qt") "Window") (dataValue.get (ui.lookup s "Qt") "FramelessWindowHint"))
+    objectName: "kogMiniPlayer"
+    width: 540.0
+    height: 144.0
+    minimumWidth: 540.0
+    maximumWidth: 540.0
+    minimumHeight: 144.0
+    maximumHeight: 144.0
+    flags:
+      (bor (get (ui.lookup s "Qt") "Window") (get (ui.lookup s "Qt") "FramelessWindowHint"))
     ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      mut _q_t18 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "now_title") (dataValue.str "Not Playing"))
-        _q_t18 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Kog Mini Player")])
-      else
-        _q_t18 = (dataValue.add (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "now_title") (dataValue.str " — Kog"))
-      _q_t18
-    ui.text "color" "transparent"
+      locals = rootScope
+      value18 = if truthy (seq (get (get (lookup context scopeObject locals "root") "app") "now_title") (str "Not Playing")) then (invoke context scopeObject locals "qsTr" [(str "Kog Mini Player")]) else (add (get (get (lookup context scopeObject locals "root") "app") "now_title") (str " — Kog"))
+      value18
+    color: "transparent"
     ui.on "closing" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "close" (dataValue.arg arguments 0)
-      if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "mainWindow") "applicationQuitRequested"))
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "close") "accepted" (dataValue.bool false))
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "restoreFullPlayer" [])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "close" (arg arguments 0)
+      if truthy (lnot (get (get (lookup context scopeObject locals "root") "mainWindow") "applicationQuitRequested"))
+        set (lookup context scopeObject locals "close") "accepted" (bool false)
+        call_method (lookup context scopeObject locals "root") "restoreFullPlayer" []
+      undefined
     ui.leaf "KogPalette"
     ui.Content "contentItem"
-      ui.Widget "Rectangle"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.num "radius" 11.0
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "window")
-        ui.value "width" (dataValue.num 1.0) "border"
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "outlineColor") "border"
-      ui.Widget "ColumnLayout"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.num "spacing" 0.0
-        ui.Widget "RowLayout"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.Attached "Layout"
-            ui.flag "fillHeight" true
-          ui.Attached "Layout"
-            ui.num "leftMargin" 12.0
-          ui.Attached "Layout"
-            ui.num "rightMargin" 12.0
-          ui.Attached "Layout"
-            ui.num "topMargin" 9.0
-          ui.Attached "Layout"
-            ui.num "bottomMargin" 10.0
-          ui.num "spacing" 11.0
-          ui.Widget "Rectangle"
-            ui.Attached "Layout"
-              ui.num "preferredWidth" 72.0
-            ui.Attached "Layout"
-              ui.num "preferredHeight" 72.0
-            ui.num "radius" 10.0
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "raisedSurface")
-            ui.value "width" (dataValue.num 1.0) "border"
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "outlineColor") "border"
-            ui.Widget "DragHandler"
-              ui.value "target" (dataValue.nullValue)
-              ui.live "acceptedButtons" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "LeftButton")
+      Rectangle
+        anchors.fill: ui.lookup s "parent"
+        radius: 11.0
+        color: get (get (ui.lookup s "root") "palette") "window"
+        ui.value "width" (num 1.0) "border"
+        border.color: get (ui.lookup s "root") "outlineColor"
+      ColumnLayout
+        anchors.fill: ui.lookup s "parent"
+        spacing: 0.0
+        RowLayout
+          @attached Layout
+            fillWidth: true
+          @attached Layout
+            fillHeight: true
+          @attached Layout
+            leftMargin: 12.0
+          @attached Layout
+            rightMargin: 12.0
+          @attached Layout
+            topMargin: 9.0
+          @attached Layout
+            bottomMargin: 10.0
+          spacing: 11.0
+          Rectangle
+            @attached Layout
+              preferredWidth: 72.0
+            @attached Layout
+              preferredHeight: 72.0
+            radius: 10.0
+            color: get (ui.lookup s "root") "raisedSurface"
+            ui.value "width" (num 1.0) "border"
+            border.color: get (ui.lookup s "root") "outlineColor"
+            DragHandler
+              ui.value "target" (nullValue)
+              acceptedButtons: get (ui.lookup s "Qt") "LeftButton"
               ui.on "activeChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-                locals = dataValue.rootScope
-                if dataValue.truthy (dataValue.lookup context scopeObject locals "active")
-                  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "startSystemMove" [])
-                dataValue.undefined
-            ui.Widget "Image"
-              ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-              ui.explicit "width"
-              ui.num "width" 47.0
-              ui.explicit "height"
-              ui.num "height" 47.0
-              ui.live "source" fn (s:ui.Scope) -> ui.Value
-                (dataValue.call_method (ui.lookup s "Qt") "resolvedUrl" [(dataValue.str "icons/kog.svg")])
-              ui.value "width" (dataValue.num 94.0) "sourceSize"
-              ui.value "height" (dataValue.num 94.0) "sourceSize"
-              ui.live "fillMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Image") "PreserveAspectFit")
-              ui.flag "mipmap" true
-          ui.Widget "ColumnLayout"
-            ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.Attached "Layout"
-              ui.flag "fillHeight" true
-            ui.num "spacing" 1.0
-            ui.Widget "ColumnLayout"
-              ui.Attached "Layout"
-                ui.flag "fillWidth" true
-              ui.num "spacing" 3.0
-              ui.Widget "Label"
-                ui.text "objectName" "miniTitle"
-                ui.Attached "Layout"
-                  ui.flag "fillWidth" true
-                ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "now_title")
-                ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
-                ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "text")
-                ui.value "pixelSize" (dataValue.num 14.0) "font"
-                ui.value "bold" (dataValue.bool true) "font"
-                ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
-              ui.Widget "Label"
-                ui.Attached "Layout"
-                  ui.flag "fillWidth" true
-                ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "subtitle")
-                ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
-                ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
-                ui.value "pixelSize" (dataValue.num 11.0) "font"
-                ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
-              ui.Widget "DragHandler"
-                ui.value "target" (dataValue.nullValue)
-                ui.live "acceptedButtons" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "LeftButton")
+                locals = rootScope
+                if truthy (lookup context scopeObject locals "active")
+                  call_method (lookup context scopeObject locals "root") "startSystemMove" []
+                undefined
+            Image
+              anchors.centerIn: ui.lookup s "parent"
+              width: 47.0
+              height: 47.0
+              source:
+                (call_method (ui.lookup s "Qt") "resolvedUrl" [(str "icons/kog.svg")])
+              ui.value "width" (num 94.0) "sourceSize"
+              ui.value "height" (num 94.0) "sourceSize"
+              fillMode: get (ui.lookup s "Image") "PreserveAspectFit"
+              mipmap: true
+          ColumnLayout
+            @attached Layout
+              fillWidth: true
+            @attached Layout
+              fillHeight: true
+            spacing: 1.0
+            ColumnLayout
+              @attached Layout
+                fillWidth: true
+              spacing: 3.0
+              Label
+                objectName: "miniTitle"
+                @attached Layout
+                  fillWidth: true
+                text: get (get (ui.lookup s "root") "app") "now_title"
+                textFormat: get (ui.lookup s "Text") "PlainText"
+                color: get (get (ui.lookup s "root") "palette") "text"
+                ui.value "pixelSize" (num 14.0) "font"
+                ui.value "bold" (bool true) "font"
+                elide: get (ui.lookup s "Text") "ElideRight"
+              Label
+                @attached Layout
+                  fillWidth: true
+                text: get (ui.lookup s "root") "subtitle"
+                textFormat: get (ui.lookup s "Text") "PlainText"
+                color: get (get (ui.lookup s "root") "palette") "placeholderText"
+                ui.value "pixelSize" (num 11.0) "font"
+                elide: get (ui.lookup s "Text") "ElideRight"
+              DragHandler
+                ui.value "target" (nullValue)
+                acceptedButtons: get (ui.lookup s "Qt") "LeftButton"
                 ui.on "activeChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-                  locals = dataValue.rootScope
-                  if dataValue.truthy (dataValue.lookup context scopeObject locals "active")
-                    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "startSystemMove" [])
-                  dataValue.undefined
-            ui.Widget "RowLayout"
-              ui.Attached "Layout"
-                ui.flag "fillWidth" true
-              ui.Attached "Layout"
-                ui.num "preferredHeight" 16.0
-              ui.explicit "height"
-              ui.num "height" 16.0
-              ui.num "spacing" 8.0
-              ui.Widget "Slider"
-                ui.Attached "Layout"
-                  ui.flag "fillWidth" true
-                ui.num "from" 0.0
-                ui.live "to" fn (s:ui.Scope) -> ui.Value
-                  (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 1.0), (dataValue.get (dataValue.get (ui.lookup s "root") "app") "duration_seconds")])
-                ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "position_seconds")
-                ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-                  (dataValue.sne (dataValue.get (dataValue.get (ui.lookup s "root") "app") "playback_state") (dataValue.str "stopped"))
-                ui.Attached "Accessible"
+                  locals = rootScope
+                  if truthy (lookup context scopeObject locals "active")
+                    call_method (lookup context scopeObject locals "root") "startSystemMove" []
+                  undefined
+            RowLayout
+              @attached Layout
+                fillWidth: true
+              @attached Layout
+                preferredHeight: 16.0
+              height: 16.0
+              spacing: 8.0
+              Slider
+                @attached Layout
+                  fillWidth: true
+                from: 0.0
+                to:
+                  (call_method (ui.lookup s "Math") "max" [(num 1.0), (get (get (ui.lookup s "root") "app") "duration_seconds")])
+                value: get (get (ui.lookup s "root") "app") "position_seconds"
+                enabled:
+                  (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped"))
+                @attached Accessible
                   ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-                    locals = dataValue.rootScope
-                    (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Playback position")])
-                ui.action "moved" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "seek" [(ui.lookup s "value")]))
-              ui.Widget "Label"
-                ui.Attached "Layout"
-                  ui.num "preferredWidth" 72.0
-                ui.Attached "Layout"
-                  ui.num "preferredHeight" 16.0
-                ui.explicit "width"
-                ui.num "width" 72.0
-                ui.explicit "height"
-                ui.num "height" 16.0
-                ui.live "verticalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignVCenter")
-                ui.live "text" fn (s:ui.Scope) -> ui.Value
-                  (dataValue.add (dataValue.add (dataValue.call_method (ui.lookup s "root") "timeLabel" [(dataValue.get (dataValue.get (ui.lookup s "root") "app") "position_seconds")]) (dataValue.str " / ")) (dataValue.call_method (ui.lookup s "root") "timeLabel" [(dataValue.get (dataValue.get (ui.lookup s "root") "app") "duration_seconds")]))
-                ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
-                ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignRight")
-                ui.value "pixelSize" (dataValue.num 10.0) "font"
-                ui.value "family" (dataValue.str "monospace") "font"
-            ui.Widget "RowLayout"
-              ui.Attached "Layout"
-                ui.flag "fillWidth" true
-              ui.num "spacing" 3.0
-              ui.Widget "MiniPlayer__MiniButton"
-                ui.text "objectName" "miniPrevious"
-                ui.text "iconName" "media-skip-backward"
-                ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-                  mut _q_t39 = (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "root") "app") "playlist_count") (dataValue.num 0.0))
-                  if not (dataValue.truthy _q_t39)
-                    _q_t39 = (dataValue.sne (dataValue.get (dataValue.get (ui.lookup s "root") "app") "playback_state") (dataValue.str "stopped"))
-                  _q_t39
+                    locals = rootScope
+                    (invoke context scopeObject locals "qsTr" [(str "Playback position")])
+                ui.action "moved" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "seek" [(ui.lookup s "value")]))
+              Label
+                @attached Layout
+                  preferredWidth: 72.0
+                @attached Layout
+                  preferredHeight: 16.0
+                width: 72.0
+                height: 16.0
+                verticalAlignment: get (ui.lookup s "Text") "AlignVCenter"
+                text:
+                  (add (add (call_method (ui.lookup s "root") "timeLabel" [(get (get (ui.lookup s "root") "app") "position_seconds")]) (str " / ")) (call_method (ui.lookup s "root") "timeLabel" [(get (get (ui.lookup s "root") "app") "duration_seconds")]))
+                color: get (get (ui.lookup s "root") "palette") "placeholderText"
+                horizontalAlignment: get (ui.lookup s "Text") "AlignRight"
+                ui.value "pixelSize" (num 10.0) "font"
+                ui.value "family" (str "monospace") "font"
+            RowLayout
+              @attached Layout
+                fillWidth: true
+              spacing: 3.0
+              MiniPlayer.MiniButton
+                objectName: "miniPrevious"
+                iconName: "media-skip-backward"
+                enabled:
+                  mut value39 = (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0))
+                  if not (truthy value39)
+                    value39 = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped"))
+                  value39
                 ui.bind "toolTip" fn (context:i64, scopeObject:i64) -> ui.Value
-                  locals = dataValue.rootScope
-                  (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Previous")])
-                ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "previous" []))
-              ui.Widget "MiniPlayer__MiniButton"
-                ui.text "objectName" "miniPlayPause"
-                ui.flag "primary" true
-                ui.live "iconName" fn (s:ui.Scope) -> ui.Value
-                  mut _q_t40 = dataValue.undefined
-                  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "root") "app") "playback_state") (dataValue.str "playing"))
-                    _q_t40 = (dataValue.str "media-playback-pause")
-                  else
-                    _q_t40 = (dataValue.str "media-playback-start")
-                  _q_t40
-                ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-                  mut _q_t41 = (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "root") "app") "playlist_count") (dataValue.num 0.0))
-                  if not (dataValue.truthy _q_t41)
-                    _q_t41 = (dataValue.sne (dataValue.get (dataValue.get (ui.lookup s "root") "app") "playback_state") (dataValue.str "stopped"))
-                  _q_t41
+                  locals = rootScope
+                  (invoke context scopeObject locals "qsTr" [(str "Previous")])
+                ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "previous" []))
+              MiniPlayer.MiniButton
+                objectName: "miniPlayPause"
+                primary: true
+                iconName:
+                  value40 = if truthy (seq (get (get (ui.lookup s "root") "app") "playback_state") (str "playing")) then (str "media-playback-pause") else (str "media-playback-start")
+                  value40
+                enabled:
+                  mut value41 = (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0))
+                  if not (truthy value41)
+                    value41 = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped"))
+                  value41
                 ui.bind "toolTip" fn (context:i64, scopeObject:i64) -> ui.Value
-                  locals = dataValue.rootScope
-                  mut _q_t42 = dataValue.undefined
-                  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "playback_state") (dataValue.str "playing"))
-                    _q_t42 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Pause")])
-                  else
-                    _q_t42 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Play")])
-                  _q_t42
-                ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "play_pause" []))
-              ui.Widget "MiniPlayer__MiniButton"
-                ui.text "objectName" "miniStop"
-                ui.text "iconName" "media-playback-stop"
-                ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-                  (dataValue.sne (dataValue.get (dataValue.get (ui.lookup s "root") "app") "playback_state") (dataValue.str "stopped"))
+                  locals = rootScope
+                  value42 = if truthy (seq (get (get (lookup context scopeObject locals "root") "app") "playback_state") (str "playing")) then (invoke context scopeObject locals "qsTr" [(str "Pause")]) else (invoke context scopeObject locals "qsTr" [(str "Play")])
+                  value42
+                ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "play_pause" []))
+              MiniPlayer.MiniButton
+                objectName: "miniStop"
+                iconName: "media-playback-stop"
+                enabled:
+                  (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped"))
                 ui.bind "toolTip" fn (context:i64, scopeObject:i64) -> ui.Value
-                  locals = dataValue.rootScope
-                  (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Stop")])
-                ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "stop" []))
-              ui.Widget "MiniPlayer__MiniButton"
-                ui.text "objectName" "miniNext"
-                ui.text "iconName" "media-skip-forward"
-                ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-                  mut _q_t43 = (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "root") "app") "playlist_count") (dataValue.num 0.0))
-                  if not (dataValue.truthy _q_t43)
-                    _q_t43 = (dataValue.sne (dataValue.get (dataValue.get (ui.lookup s "root") "app") "playback_state") (dataValue.str "stopped"))
-                  _q_t43
+                  locals = rootScope
+                  (invoke context scopeObject locals "qsTr" [(str "Stop")])
+                ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "stop" []))
+              MiniPlayer.MiniButton
+                objectName: "miniNext"
+                iconName: "media-skip-forward"
+                enabled:
+                  mut value43 = (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0))
+                  if not (truthy value43)
+                    value43 = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped"))
+                  value43
                 ui.bind "toolTip" fn (context:i64, scopeObject:i64) -> ui.Value
-                  locals = dataValue.rootScope
-                  (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Next")])
-                ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "next" []))
-              ui.Widget "MiniPlayer__MiniButton"
-                ui.text "objectName" "miniRestore"
-                ui.text "iconName" "view-restore"
+                  locals = rootScope
+                  (invoke context scopeObject locals "qsTr" [(str "Next")])
+                ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "next" []))
+              MiniPlayer.MiniButton
+                objectName: "miniRestore"
+                iconName: "view-restore"
                 ui.bind "toolTip" fn (context:i64, scopeObject:i64) -> ui.Value
-                  locals = dataValue.rootScope
-                  (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Return to full player")])
-                ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "restoreFullPlayer" []))
-              ui.Widget "Item"
-                ui.Attached "Layout"
-                  ui.flag "fillWidth" true
-              ui.Widget "Label"
+                  locals = rootScope
+                  (invoke context scopeObject locals "qsTr" [(str "Return to full player")])
+                ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "restoreFullPlayer" []))
+              Item
+                @attached Layout
+                  fillWidth: true
+              Label
                 ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                  locals = dataValue.rootScope
-                  (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Volume")])
-                ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
-                ui.value "pixelSize" (dataValue.num 10.0) "font"
-              ui.Widget "Slider"
-                ui.Attached "Layout"
-                  ui.num "preferredWidth" 82.0
-                ui.num "from" 0.0
-                ui.num "to" 1.0
-                ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "volume")
-                ui.Attached "Accessible"
+                  locals = rootScope
+                  (invoke context scopeObject locals "qsTr" [(str "Volume")])
+                color: get (get (ui.lookup s "root") "palette") "placeholderText"
+                ui.value "pixelSize" (num 10.0) "font"
+              Slider
+                @attached Layout
+                  preferredWidth: 82.0
+                from: 0.0
+                to: 1.0
+                value: get (get (ui.lookup s "root") "app") "volume"
+                @attached Accessible
                   ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-                    locals = dataValue.rootScope
-                    (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Volume")])
-                ui.action "moved" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "set_volume_level" [(ui.lookup s "value")]))
+                    locals = rootScope
+                    (invoke context scopeObject locals "qsTr" [(str "Volume")])
+                ui.action "moved" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "set_volume_level" [(ui.lookup s "value")]))
 
 pub def register -> ()
   ui_items.init
-  ui_core.register_component "MiniPlayer__MiniButton" "CogButton" buildMiniPlayer__MiniButton_MiniButton
+  ui_core.register_component "MiniPlayer.MiniButton" "CogButton" buildMiniPlayerMiniButton_MiniButton
   ui_core.register_component "MiniPlayer" "Window" build_MiniPlayer

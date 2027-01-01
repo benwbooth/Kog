@@ -2,123 +2,124 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import str, undefined, bool, gt, get, call_method, num, truthy
+from ui_values import add, sne, lnot, sub
 
 
 pub def build_SearchHighlightLabel buildRequest:ui_core.BuildReq -> i64
   ui.mount "SearchHighlightLabel" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Label"
-    ui.id "label"
-    ui.required "sourceText" "string" (dataValue.str "")
-    ui.required "query" "string" (dataValue.str "")
-    ui.required "searchModel" "var" (dataValue.undefined)
-    ui.property "wholeQuery" "bool" (dataValue.bool false)
-    ui.property "clipText" "bool" (dataValue.bool false)
-    ui.property "wrap" "bool" (dataValue.bool false)
-    ui.readonly "highlighting" "bool" (dataValue.bool false)
-    ui.readonly "elided" "bool" (dataValue.bool false)
-    ui.flag "wholeQuery" false
-    ui.flag "clipText" false
-    ui.flag "wrap" false
-    ui.live "highlighting" fn (s:ui.Scope) -> ui.Value
-      (dataValue.gt (dataValue.get (dataValue.call_method (ui.lookup s "query") "trim" []) "length") (dataValue.num 0.0))
-    ui.live "elided" fn (s:ui.Scope) -> ui.Value
-      mut _q_t0 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "wrap")
-        _q_t0 = (dataValue.bool false)
+  Label
+    @id label
+    @required sourceText: string = (str "")
+    @required query: string = (str "")
+    @required searchModel: var = (undefined)
+    @property wholeQuery: bool = (bool false)
+    @property clipText: bool = (bool false)
+    @property wrap: bool = (bool false)
+    @readonly highlighting: bool = (bool false)
+    @readonly elided: bool = (bool false)
+    wholeQuery: false
+    clipText: false
+    wrap: false
+    highlighting:
+      (gt (get (call_method (ui.lookup s "query") "trim" []) "length") (num 0.0))
+    elided:
+      mut value0 = undefined
+      if truthy (ui.lookup s "wrap")
+        value0 = (bool false)
       else
-        mut _q_t2 = (ui.lookup s "truncated")
-        if not (dataValue.truthy _q_t2)
-          mut _q_t3 = (dataValue.gt (ui.lookup s "width") (dataValue.num 0.0))
-          if dataValue.truthy _q_t3
-            _q_t3 = (dataValue.gt (ui.lookup s "implicitWidth") (dataValue.add (ui.lookup s "width") (dataValue.num 0.5)))
-          _q_t2 = _q_t3
-        mut _q_t1 = _q_t2
-        if not (dataValue.truthy _q_t1)
-          mut _q_t4 = (ui.lookup s "highlighting")
-          if dataValue.truthy _q_t4
-            _q_t4 = (dataValue.sne (dataValue.get (ui.lookup s "metrics") "elidedText") (ui.lookup s "sourceText"))
-          _q_t1 = _q_t4
-        _q_t0 = _q_t1
-      _q_t0
-    ui.value "family" (dataValue.str "Ubuntu Nerd Font Propo") "font"
-    ui.live "text" fn (s:ui.Scope) -> ui.Value
-      mut _q_t5 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "highlighting")
-        mut _q_t6 = (ui.lookup s "clipText")
-        if not (dataValue.truthy _q_t6)
-          _q_t6 = (ui.lookup s "wrap")
-        mut _q_t7 = dataValue.undefined
-        if dataValue.truthy _q_t6
-          _q_t7 = (ui.lookup s "sourceText")
+        mut value2 = (ui.lookup s "truncated")
+        if not (truthy value2)
+          mut value3 = (gt (ui.lookup s "width") (num 0.0))
+          if truthy value3
+            value3 = (gt (ui.lookup s "implicitWidth") (add (ui.lookup s "width") (num 0.5)))
+          value2 = value3
+        mut value1 = value2
+        if not (truthy value1)
+          mut value4 = (ui.lookup s "highlighting")
+          if truthy value4
+            value4 = (sne (get (ui.lookup s "metrics") "elidedText") (ui.lookup s "sourceText"))
+          value1 = value4
+        value0 = value1
+      value0
+    ui.value "family" (str "Ubuntu Nerd Font Propo") "font"
+    text:
+      mut value5 = undefined
+      if truthy (ui.lookup s "highlighting")
+        mut value6 = (ui.lookup s "clipText")
+        if not (truthy value6)
+          value6 = (ui.lookup s "wrap")
+        mut value7 = undefined
+        if truthy value6
+          value7 = (ui.lookup s "sourceText")
         else
-          _q_t7 = (dataValue.get (ui.lookup s "metrics") "elidedText")
-        _q_t5 = (dataValue.call_method (ui.lookup s "searchModel") "highlightedName" [(ui.lookup s "sourceText"), (ui.lookup s "query"), _q_t7, (ui.lookup s "wholeQuery")])
+          value7 = (get (ui.lookup s "metrics") "elidedText")
+        value5 = (call_method (ui.lookup s "searchModel") "highlightedName" [(ui.lookup s "sourceText"), (ui.lookup s "query"), value7, (ui.lookup s "wholeQuery")])
       else
-        _q_t5 = (ui.lookup s "sourceText")
-      _q_t5
-    ui.live "textFormat" fn (s:ui.Scope) -> ui.Value
-      mut _q_t8 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "highlighting")
-        _q_t8 = (dataValue.get (ui.lookup s "Text") "RichText")
+        value5 = (ui.lookup s "sourceText")
+      value5
+    textFormat:
+      mut value8 = undefined
+      if truthy (ui.lookup s "highlighting")
+        value8 = (get (ui.lookup s "Text") "RichText")
       else
-        _q_t8 = (dataValue.get (ui.lookup s "Text") "PlainText")
-      _q_t8
-    ui.live "elide" fn (s:ui.Scope) -> ui.Value
-      mut _q_t10 = (ui.lookup s "highlighting")
-      if not (dataValue.truthy _q_t10)
-        _q_t10 = (ui.lookup s "clipText")
-      mut _q_t9 = _q_t10
-      if not (dataValue.truthy _q_t9)
-        _q_t9 = (ui.lookup s "wrap")
-      mut _q_t11 = dataValue.undefined
-      if dataValue.truthy _q_t9
-        _q_t11 = (dataValue.get (ui.lookup s "Text") "ElideNone")
+        value8 = (get (ui.lookup s "Text") "PlainText")
+      value8
+    elide:
+      mut value10 = (ui.lookup s "highlighting")
+      if not (truthy value10)
+        value10 = (ui.lookup s "clipText")
+      mut value9 = value10
+      if not (truthy value9)
+        value9 = (ui.lookup s "wrap")
+      mut value11 = undefined
+      if truthy value9
+        value11 = (get (ui.lookup s "Text") "ElideNone")
       else
-        _q_t11 = (dataValue.get (ui.lookup s "Text") "ElideRight")
-      _q_t11
-    ui.live "clip" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "clipText")
-    ui.live "wrapMode" fn (s:ui.Scope) -> ui.Value
-      mut _q_t12 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "wrap")
-        _q_t12 = (dataValue.get (ui.lookup s "Text") "WrapAtWordBoundaryOrAnywhere")
+        value11 = (get (ui.lookup s "Text") "ElideRight")
+      value11
+    clip: ui.lookup s "clipText"
+    wrapMode:
+      mut value12 = undefined
+      if truthy (ui.lookup s "wrap")
+        value12 = (get (ui.lookup s "Text") "WrapAtWordBoundaryOrAnywhere")
       else
-        _q_t12 = (dataValue.get (ui.lookup s "Text") "NoWrap")
-      _q_t12
-    ui.Attached "Accessible"
-      ui.live "name" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "sourceText")
-    ui.Widget "TextMetrics"
-      ui.id "metrics"
-      ui.live "text" fn (s:ui.Scope) -> ui.Value
-        mut _q_t15 = (dataValue.get (ui.lookup s "label") "highlighting")
-        if dataValue.truthy _q_t15
-          _q_t15 = (dataValue.lnot (dataValue.get (ui.lookup s "label") "clipText"))
-        mut _q_t14 = _q_t15
-        if dataValue.truthy _q_t14
-          _q_t14 = (dataValue.lnot (dataValue.get (ui.lookup s "label") "wrap"))
-        mut _q_t16 = dataValue.undefined
-        if dataValue.truthy _q_t14
-          _q_t16 = (dataValue.get (ui.lookup s "label") "sourceText")
+        value12 = (get (ui.lookup s "Text") "NoWrap")
+      value12
+    @attached Accessible
+      name: ui.lookup s "sourceText"
+    TextMetrics
+      @id metrics
+      text:
+        mut value15 = (get (ui.lookup s "label") "highlighting")
+        if truthy value15
+          value15 = (lnot (get (ui.lookup s "label") "clipText"))
+        mut value14 = value15
+        if truthy value14
+          value14 = (lnot (get (ui.lookup s "label") "wrap"))
+        mut value16 = undefined
+        if truthy value14
+          value16 = (get (ui.lookup s "label") "sourceText")
         else
-          _q_t16 = (dataValue.str "")
-        _q_t16
-      ui.live "font" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "label") "font")
-      ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
-      ui.live "elideWidth" fn (s:ui.Scope) -> ui.Value
-        mut _q_t18 = (dataValue.get (ui.lookup s "label") "highlighting")
-        if dataValue.truthy _q_t18
-          _q_t18 = (dataValue.lnot (dataValue.get (ui.lookup s "label") "clipText"))
-        mut _q_t17 = _q_t18
-        if dataValue.truthy _q_t17
-          _q_t17 = (dataValue.lnot (dataValue.get (ui.lookup s "label") "wrap"))
-        mut _q_t19 = dataValue.undefined
-        if dataValue.truthy _q_t17
-          _q_t19 = (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), (dataValue.sub (dataValue.sub (dataValue.get (ui.lookup s "label") "width") (dataValue.get (ui.lookup s "label") "leftPadding")) (dataValue.get (ui.lookup s "label") "rightPadding"))])
+          value16 = (str "")
+        value16
+      font: get (ui.lookup s "label") "font"
+      elide: get (ui.lookup s "Text") "ElideRight"
+      elideWidth:
+        mut value18 = (get (ui.lookup s "label") "highlighting")
+        if truthy value18
+          value18 = (lnot (get (ui.lookup s "label") "clipText"))
+        mut value17 = value18
+        if truthy value17
+          value17 = (lnot (get (ui.lookup s "label") "wrap"))
+        mut value19 = undefined
+        if truthy value17
+          value19 = (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (sub (get (ui.lookup s "label") "width") (get (ui.lookup s "label") "leftPadding")) (get (ui.lookup s "label") "rightPadding"))])
         else
-          _q_t19 = (dataValue.num 0.0)
-        _q_t19
+          value19 = (num 0.0)
+        value19
 
 pub def register -> ()
   ui_items.init

@@ -15,7 +15,7 @@ pub def build_KogMenu buildRequest:ui_core.BuildReq -> i64
   ui.mount "KogMenu" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "MacMenu"
+  MacMenu
     ui.delegate "delegate" "KogMenuItem" buildKogMenuItem_delegate
 
 pub def register -> ()

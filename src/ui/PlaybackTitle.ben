@@ -2,43 +2,44 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import str, bool, sne, truthy, gt, get, num, rootScope
+from ui_values import undefined, lookup, invoke, add
 
 
 pub def build_PlaybackTitle buildRequest:ui_core.BuildReq -> i64
   ui.mount "PlaybackTitle" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "QtObject"
-    ui.required "playbackState" "string" (dataValue.str "")
-    ui.required "trackTitle" "string" (dataValue.str "")
-    ui.readonly "active" "bool" (dataValue.bool false)
-    ui.readonly "text" "string" (dataValue.str "")
-    ui.readonly "windowTitle" "string" (dataValue.str "")
-    ui.live "active" fn (s:ui.Scope) -> ui.Value
-      mut _q_t1 = (dataValue.sne (ui.lookup s "playbackState") (dataValue.str "stopped"))
-      if dataValue.truthy _q_t1
-        _q_t1 = (dataValue.gt (dataValue.get (ui.lookup s "trackTitle") "length") (dataValue.num 0.0))
-      mut _q_t0 = _q_t1
-      if dataValue.truthy _q_t0
-        _q_t0 = (dataValue.sne (ui.lookup s "trackTitle") (dataValue.str "Not Playing"))
-      _q_t0
+  QtObject
+    @required playbackState: string = (str "")
+    @required trackTitle: string = (str "")
+    @readonly active: bool = (bool false)
+    @readonly text: string = (str "")
+    @readonly windowTitle: string = (str "")
+    active:
+      mut value1 = (sne (ui.lookup s "playbackState") (str "stopped"))
+      if truthy value1
+        value1 = (gt (get (ui.lookup s "trackTitle") "length") (num 0.0))
+      mut value0 = value1
+      if truthy value0
+        value0 = (sne (ui.lookup s "trackTitle") (str "Not Playing"))
+      value0
     ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      mut _q_t2 = dataValue.undefined
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "active")
-        _q_t2 = (dataValue.lookup context scopeObject locals "trackTitle")
+      locals = rootScope
+      mut value2 = undefined
+      if truthy (lookup context scopeObject locals "active")
+        value2 = (lookup context scopeObject locals "trackTitle")
       else
-        _q_t2 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Kog")])
-      _q_t2
+        value2 = (invoke context scopeObject locals "qsTr" [(str "Kog")])
+      value2
     ui.bind "windowTitle" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      mut _q_t3 = dataValue.undefined
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "active")
-        _q_t3 = (dataValue.add (dataValue.lookup context scopeObject locals "trackTitle") (dataValue.str " — Kog"))
+      locals = rootScope
+      mut value3 = undefined
+      if truthy (lookup context scopeObject locals "active")
+        value3 = (add (lookup context scopeObject locals "trackTitle") (str " — Kog"))
       else
-        _q_t3 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Kog")])
-      _q_t3
+        value3 = (invoke context scopeObject locals "qsTr" [(str "Kog")])
+      value3
 
 pub def register -> ()
   ui_items.init

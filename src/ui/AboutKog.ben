@@ -2,103 +2,102 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import str, rootScope, invoke, undefined, get, call_method, num, bool
+from ui_values import lookup, gt
 
 
 pub def build_AboutKog buildRequest:ui_core.BuildReq -> i64
   ui.mount "AboutKog" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Window"
-    ui.id "root"
-    ui.readonly "version" "string" (dataValue.str "")
-    ui.property "buildStamp" "string" (dataValue.str "")
+  Window
+    @id root
+    @readonly version: string = (str "")
+    @property buildStamp: string = (str "")
     ui.method "open" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.invoke context scopeObject locals "show" [])
-      _ = (dataValue.invoke context scopeObject locals "raise" [])
-      _ = (dataValue.invoke context scopeObject locals "requestActivate" [])
-      dataValue.undefined
-    ui.live "version" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "Qt") "application") "version")
-    ui.text "buildStamp" ""
+      locals = rootScope
+      invoke context scopeObject locals "show" []
+      invoke context scopeObject locals "raise" []
+      invoke context scopeObject locals "requestActivate" []
+      undefined
+    version: get (get (ui.lookup s "Qt") "application") "version"
+    buildStamp: ""
     ui.reference "palette" 1
-    ui.text "objectName" "aboutKogWindow"
+    objectName: "aboutKogWindow"
     ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "About Kog")])
-    ui.explicit "width"
-    ui.num "width" 400.0
-    ui.explicit "height"
-    ui.num "height" 280.0
-    ui.num "minimumWidth" 340.0
-    ui.num "minimumHeight" 260.0
-    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "palette") "window")
+      locals = rootScope
+      (invoke context scopeObject locals "qsTr" [(str "About Kog")])
+    width: 400.0
+    height: 280.0
+    minimumWidth: 340.0
+    minimumHeight: 260.0
+    color: get (ui.lookup s "palette") "window"
     ui.leaf "KogPalette"
-    ui.Widget "Shortcut"
-      ui.text "sequence" "Escape"
-      ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "visible")
-      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "hide" []))
+    Shortcut
+      sequence: "Escape"
+      enabled: get (ui.lookup s "root") "visible"
+      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "hide" []))
     ui.Content "contentItem"
-      ui.Widget "ColumnLayout"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.value "margins" (dataValue.num 24.0) "anchors"
-        ui.num "spacing" 12.0
-        ui.Widget "Label"
+      ColumnLayout
+        anchors.fill: ui.lookup s "parent"
+        ui.value "margins" (num 24.0) "anchors"
+        spacing: 12.0
+        Label
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Kog")])
-          ui.value "pixelSize" (dataValue.num 28.0) "font"
-          ui.value "bold" (dataValue.bool true) "font"
-          ui.Attached "Layout"
-            ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignHCenter")
-        ui.Widget "Label"
-          ui.text "objectName" "aboutVersion"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Kog")])
+          ui.value "pixelSize" (num 28.0) "font"
+          ui.value "bold" (bool true) "font"
+          @attached Layout
+            alignment: get (ui.lookup s "Qt") "AlignHCenter"
+        Label
+          objectName: "aboutVersion"
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Version %1")]) "arg" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "version")])
-          ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
-          ui.Attached "Accessible"
-            ui.live "name" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "text")
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-        ui.Widget "Label"
-          ui.text "objectName" "aboutBuild"
-          ui.live "visible" fn (s:ui.Scope) -> ui.Value
-            (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "root") "buildStamp") "length") (dataValue.num 0.0))
+            locals = rootScope
+            (call_method (invoke context scopeObject locals "qsTr" [(str "Version %1")]) "arg" [(get (lookup context scopeObject locals "root") "version")])
+          horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
+          @attached Accessible
+            name: ui.lookup s "text"
+          @attached Layout
+            fillWidth: true
+        Label
+          objectName: "aboutBuild"
+          visible:
+            (gt (get (get (ui.lookup s "root") "buildStamp") "length") (num 0.0))
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Build %1")]) "arg" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "buildStamp")])
-          ui.value "pixelSize" (dataValue.num 11.0) "font"
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "palette") "placeholderText")
-          ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
-          ui.Attached "Accessible"
-            ui.live "name" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "text")
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-        ui.Widget "Label"
+            locals = rootScope
+            (call_method (invoke context scopeObject locals "qsTr" [(str "Build %1")]) "arg" [(get (lookup context scopeObject locals "root") "buildStamp")])
+          ui.value "pixelSize" (num 11.0) "font"
+          color: get (ui.lookup s "palette") "placeholderText"
+          horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
+          @attached Accessible
+            name: ui.lookup s "text"
+          @attached Layout
+            fillWidth: true
+        Label
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Music, chiptunes, and game audio.\nFree software licensed under GPL-3.0-or-later.")])
-          ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
-          ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-        ui.Widget "Item"
-          ui.Attached "Layout"
-            ui.flag "fillHeight" true
-        ui.Widget "RowLayout"
-          ui.Attached "Layout"
-            ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignHCenter")
-          ui.Widget "Button"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Music, chiptunes, and game audio.\nFree software licensed under GPL-3.0-or-later.")])
+          wrapMode: get (ui.lookup s "Text") "WordWrap"
+          horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
+          @attached Layout
+            fillWidth: true
+        Item
+          @attached Layout
+            fillHeight: true
+        RowLayout
+          @attached Layout
+            alignment: get (ui.lookup s "Qt") "AlignHCenter"
+          Button
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Project Website")])
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Qt") "openUrlExternally" [(dataValue.str "https://github.com/benwbooth/Kog")]))
-          ui.Widget "Button"
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Project Website")])
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Qt") "openUrlExternally" [(str "https://github.com/benwbooth/Kog")]))
+          Button
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Close")])
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "hide" []))
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Close")])
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "hide" []))
 
 pub def register -> ()
   ui_items.init

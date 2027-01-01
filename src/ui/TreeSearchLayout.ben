@@ -2,164 +2,163 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, obj_put, arg, truthy, lookup, call_method, assign
+from ui_values import bool, neg, num, new_obj, object, get, undefined, lt
+from ui_values import sub, lnot, to_num, add, ge, get_idx, set_idx, seq
+from ui_values import nullValue, le, set
 
 
-pub def prepare context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "reset" (dataValue.arg arguments 0)
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "reset")
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "work") "stop" [])
-    _ = (dataValue.assign context scopeObject locals "busy" (dataValue.bool false))
-    _ = (dataValue.assign context scopeObject locals "nextRow" (dataValue.neg (dataValue.num 1.0)))
-    _ = (dataValue.assign context scopeObject locals "ready" (dataValue.bool false))
-    _q_t0 = dataValue.new_obj
-    _ = (dataValue.assign context scopeObject locals "openedAncestors" (dataValue.object _q_t0))
-    _ = (dataValue.assign context scopeObject locals "settlingFrames" (dataValue.num 0.0))
-  mut _q_t1 = (dataValue.lookup context scopeObject locals "reset")
-  if dataValue.truthy _q_t1
-    _q_t1 = (dataValue.get (dataValue.lookup context scopeObject locals "model") "searching")
-  if dataValue.truthy _q_t1
-    return dataValue.undefined
-  _ = (dataValue.assign context scopeObject locals "anotherPass" (dataValue.bool true))
-  _ = (dataValue.assign context scopeObject locals "busy" (dataValue.bool true))
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "work") "start" [])
-  dataValue.undefined
+pub def prepare context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "reset" (arg arguments 0)
+  if truthy (lookup context scopeObject locals "reset")
+    call_method (lookup context scopeObject locals "work") "stop" []
+    assign context scopeObject locals "busy" (bool false)
+    assign context scopeObject locals "nextRow" (neg (num 1.0))
+    assign context scopeObject locals "ready" (bool false)
+    value0 = new_obj
+    assign context scopeObject locals "openedAncestors" (object value0)
+    assign context scopeObject locals "settlingFrames" (num 0.0)
+  mut value1 = (lookup context scopeObject locals "reset")
+  if truthy value1
+    value1 = (get (lookup context scopeObject locals "model") "searching")
+  if truthy value1
+    return undefined
+  assign context scopeObject locals "anotherPass" (bool true)
+  assign context scopeObject locals "busy" (bool true)
+  call_method (lookup context scopeObject locals "work") "start" []
+  undefined
 
-pub def expandBatch context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "view") "forceLayout" [])
-  if dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "nextRow") (dataValue.num 0.0))
-    _ = (dataValue.assign context scopeObject locals "nextRow" (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "view") "rows") (dataValue.num 1.0)))
-    _ = (dataValue.assign context scopeObject locals "anotherPass" (dataValue.bool false))
-  dataValue.obj_put locals "started" (dataValue.call_method (dataValue.lookup context scopeObject locals "Date") "now" [])
-  if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "model") "searchText") "trim" []) "length"))
-    _ = (dataValue.assign context scopeObject locals "nextRow" (dataValue.neg (dataValue.num 1.0)))
-    _ = (dataValue.assign context scopeObject locals "anotherPass" (dataValue.bool false))
-  dataValue.obj_put locals "count" (dataValue.num 0.0)
-  mut _q_t2 = true
+pub def expandBatch context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  call_method (lookup context scopeObject locals "view") "forceLayout" []
+  if truthy (lt (lookup context scopeObject locals "nextRow") (num 0.0))
+    assign context scopeObject locals "nextRow" (sub (get (lookup context scopeObject locals "view") "rows") (num 1.0))
+    assign context scopeObject locals "anotherPass" (bool false)
+  obj_put locals "started" (call_method (lookup context scopeObject locals "Date") "now" [])
+  if truthy (lnot (get (call_method (get (lookup context scopeObject locals "model") "searchText") "trim" []) "length"))
+    assign context scopeObject locals "nextRow" (neg (num 1.0))
+    assign context scopeObject locals "anotherPass" (bool false)
+  obj_put locals "count" (num 0.0)
+  mut value2 = true
   while true
-    if not _q_t2
-      _q_t3 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "count"))
-      _q_t4 = dataValue.add _q_t3 (dataValue.num 1.0)
-      _ = dataValue.assign context scopeObject locals "count" _q_t4
-      _ = _q_t4
-    _q_t2 = false
-    mut _q_t6 = (dataValue.ge (dataValue.lookup context scopeObject locals "nextRow") (dataValue.num 0.0))
-    if dataValue.truthy _q_t6
-      _q_t6 = (dataValue.lt (dataValue.lookup context scopeObject locals "count") (dataValue.num 512.0))
-    mut _q_t5 = _q_t6
-    if dataValue.truthy _q_t5
-      _q_t5 = (dataValue.lt (dataValue.sub (dataValue.call_method (dataValue.lookup context scopeObject locals "Date") "now" []) (dataValue.lookup context scopeObject locals "started")) (dataValue.num 3.0))
-    if not (dataValue.truthy _q_t5)
+    if not value2
+      value3 = num (to_num (lookup context scopeObject locals "count"))
+      value4 = add value3 (num 1.0)
+      assign context scopeObject locals "count" value4
+      value4
+    value2 = false
+    mut value6 = (ge (lookup context scopeObject locals "nextRow") (num 0.0))
+    if truthy value6
+      value6 = (lt (lookup context scopeObject locals "count") (num 512.0))
+    mut value5 = value6
+    if truthy value5
+      value5 = (lt (sub (call_method (lookup context scopeObject locals "Date") "now" []) (lookup context scopeObject locals "started")) (num 3.0))
+    if not (truthy value5)
       break
-    _q_t7 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "nextRow"))
-    _q_t8 = dataValue.add _q_t7 (dataValue.num -1.0)
-    _ = dataValue.assign context scopeObject locals "nextRow" _q_t8
-    dataValue.obj_put locals "row" _q_t7
-    if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "model") "isSearchAncestor" [(dataValue.call_method (dataValue.lookup context scopeObject locals "view") "index" [(dataValue.lookup context scopeObject locals "row"), (dataValue.num 0.0)])])
-      dataValue.obj_put locals "key" (dataValue.call_method (dataValue.lookup context scopeObject locals "model") "filePath" [(dataValue.call_method (dataValue.lookup context scopeObject locals "view") "index" [(dataValue.lookup context scopeObject locals "row"), (dataValue.num 0.0)])])
-      if dataValue.truthy (dataValue.lnot (dataValue.get_idx (dataValue.lookup context scopeObject locals "openedAncestors") (dataValue.lookup context scopeObject locals "key")))
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "view") "expand" [(dataValue.lookup context scopeObject locals "row")])
-        if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "view") "isExpanded" [(dataValue.lookup context scopeObject locals "row")])
-          _ = (dataValue.set_idx (dataValue.lookup context scopeObject locals "openedAncestors") (dataValue.lookup context scopeObject locals "key") (dataValue.bool true))
-          _ = (dataValue.assign context scopeObject locals "anotherPass" (dataValue.bool true))
-  dataValue.obj_put locals "window" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "view") "Window") "window")
-  mut _q_t11 = (dataValue.lnot (dataValue.lookup context scopeObject locals "ready"))
-  if dataValue.truthy _q_t11
-    _q_t11 = (dataValue.seq (dataValue.lookup context scopeObject locals "settlingFrames") (dataValue.num 0.0))
-  mut _q_t10 = _q_t11
-  if dataValue.truthy _q_t10
-    _q_t10 = (dataValue.lookup context scopeObject locals "window")
-  mut _q_t9 = _q_t10
-  if dataValue.truthy _q_t9
-    _q_t9 = (dataValue.get (dataValue.lookup context scopeObject locals "window") "visible")
-  if dataValue.truthy _q_t9
-    _ = (dataValue.assign context scopeObject locals "settlingFrames" (dataValue.num 2.0))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "window") "update" [])
+    value7 = num (to_num (lookup context scopeObject locals "nextRow"))
+    value8 = add value7 (num -1.0)
+    assign context scopeObject locals "nextRow" value8
+    obj_put locals "row" value7
+    if truthy (call_method (lookup context scopeObject locals "model") "isSearchAncestor" [(call_method (lookup context scopeObject locals "view") "index" [(lookup context scopeObject locals "row"), (num 0.0)])])
+      obj_put locals "key" (call_method (lookup context scopeObject locals "model") "filePath" [(call_method (lookup context scopeObject locals "view") "index" [(lookup context scopeObject locals "row"), (num 0.0)])])
+      if truthy (lnot (get_idx (lookup context scopeObject locals "openedAncestors") (lookup context scopeObject locals "key")))
+        call_method (lookup context scopeObject locals "view") "expand" [(lookup context scopeObject locals "row")]
+        if truthy (call_method (lookup context scopeObject locals "view") "isExpanded" [(lookup context scopeObject locals "row")])
+          set_idx (lookup context scopeObject locals "openedAncestors") (lookup context scopeObject locals "key") (bool true)
+          assign context scopeObject locals "anotherPass" (bool true)
+  obj_put locals "window" (get (get (lookup context scopeObject locals "view") "Window") "window")
+  mut value11 = (lnot (lookup context scopeObject locals "ready"))
+  if truthy value11
+    value11 = (seq (lookup context scopeObject locals "settlingFrames") (num 0.0))
+  mut value10 = value11
+  if truthy value10
+    value10 = (lookup context scopeObject locals "window")
+  mut value9 = value10
+  if truthy value9
+    value9 = (get (lookup context scopeObject locals "window") "visible")
+  if truthy value9
+    assign context scopeObject locals "settlingFrames" (num 2.0)
+    call_method (lookup context scopeObject locals "window") "update" []
   else
-    mut _q_t12 = (dataValue.lnot (dataValue.lookup context scopeObject locals "window"))
-    if not (dataValue.truthy _q_t12)
-      _q_t12 = (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "window") "visible"))
-    if dataValue.truthy _q_t12
-      _ = (dataValue.assign context scopeObject locals "ready" (dataValue.bool true))
-  mut _q_t13 = (dataValue.lt (dataValue.lookup context scopeObject locals "nextRow") (dataValue.num 0.0))
-  if dataValue.truthy _q_t13
-    _q_t13 = (dataValue.lnot (dataValue.lookup context scopeObject locals "anotherPass"))
-  if dataValue.truthy _q_t13
-    _ = (dataValue.assign context scopeObject locals "busy" (dataValue.bool false))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "work") "stop" [])
-  dataValue.undefined
+    mut value12 = (lnot (lookup context scopeObject locals "window"))
+    if not (truthy value12)
+      value12 = (lnot (get (lookup context scopeObject locals "window") "visible"))
+    if truthy value12
+      assign context scopeObject locals "ready" (bool true)
+  mut value13 = (lt (lookup context scopeObject locals "nextRow") (num 0.0))
+  if truthy value13
+    value13 = (lnot (lookup context scopeObject locals "anotherPass"))
+  if truthy value13
+    assign context scopeObject locals "busy" (bool false)
+    call_method (lookup context scopeObject locals "work") "stop" []
+  undefined
 
-pub def layout_value_openedAncestors context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  _q_t14 = dataValue.new_obj
-  (dataValue.object _q_t14)
+pub def layout_value_openedAncestors context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value14 = new_obj
+  (object value14)
 
-pub def Connections_value_target context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t15 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "layout") "view")
-    _q_t15 = (dataValue.get (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "layout") "view") "Window") "window")
-  else
-    _q_t15 = dataValue.nullValue
-  _q_t15
+pub def Connections_value_target context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value15 = if truthy (get (lookup context scopeObject locals "layout") "view") then (get (get (get (lookup context scopeObject locals "layout") "view") "Window") "window") else nullValue
+  value15
 
 pub def build_TreeSearchLayout buildRequest:ui_core.BuildReq -> i64
   ui.mount "TreeSearchLayout" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "QtObject"
-    ui.id "layout"
-    ui.required "view" "var" (dataValue.undefined)
-    ui.required "model" "var" (dataValue.undefined)
-    ui.property "ready" "bool" (dataValue.bool false)
-    ui.property "busy" "bool" (dataValue.bool false)
-    ui.property "nextRow" "int" (dataValue.num 0.0)
-    ui.property "anotherPass" "bool" (dataValue.bool false)
-    ui.property "settlingFrames" "int" (dataValue.num 0.0)
-    ui.property "openedAncestors" "var" (dataValue.undefined)
-    ui.property "work" "var" (dataValue.undefined)
-    ui.property "results" "var" (dataValue.undefined)
-    ui.property "frames" "var" (dataValue.undefined)
+  QtObject
+    @id layout
+    @required view: var = (undefined)
+    @required model: var = (undefined)
+    @property ready: bool = (bool false)
+    @property busy: bool = (bool false)
+    @property nextRow: int = (num 0.0)
+    @property anotherPass: bool = (bool false)
+    @property settlingFrames: int = (num 0.0)
+    @property openedAncestors: var = (undefined)
+    @property work: var = (undefined)
+    @property results: var = (undefined)
+    @property frames: var = (undefined)
     ui.method "prepare" prepare
     ui.method "expandBatch" expandBatch
-    ui.flag "ready" true
-    ui.flag "busy" false
-    ui.live "nextRow" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 1.0))
-    ui.flag "anotherPass" false
-    ui.num "settlingFrames" 0.0
+    ready: true
+    busy: false
+    nextRow: neg (num 1.0)
+    anotherPass: false
+    settlingFrames: 0.0
     ui.bind "openedAncestors" layout_value_openedAncestors
     ui.reference "work" 1
     ui.reference "results" 2
     ui.reference "frames" 3
-    ui.Widget "FrameAnimation"
-      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "layout") "expandBatch" []))
-    ui.Widget "Connections"
-      ui.live "target" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "layout") "model")
-      ui.connection "searchResultsChanged" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "layout") "prepare" [(dataValue.bool true)])
-        dataValue.undefined
-      ui.connection "searchBatchChanged" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "layout") "prepare" [(dataValue.bool false)])
-        dataValue.undefined
-    ui.Widget "Connections"
+    FrameAnimation
+      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "layout") "expandBatch" []))
+    Connections
+      target: get (ui.lookup s "layout") "model"
+      ui.connection "searchResultsChanged" fn (context:i64, scopeObject:i64, arguments:Array[Value]) -> ui.Value
+        locals = rootScope
+        call_method (lookup context scopeObject locals "layout") "prepare" [(bool true)]
+        undefined
+      ui.connection "searchBatchChanged" fn (context:i64, scopeObject:i64, arguments:Array[Value]) -> ui.Value
+        locals = rootScope
+        call_method (lookup context scopeObject locals "layout") "prepare" [(bool false)]
+        undefined
+    Connections
       ui.bind "target" Connections_value_target
-      ui.connection "afterAnimating" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        if dataValue.truthy (dataValue.le (dataValue.get (dataValue.lookup context scopeObject locals "layout") "settlingFrames") (dataValue.num 0.0))
-          return dataValue.undefined
-        _q_t18 = (dataValue.lookup context scopeObject locals "layout")
-        _q_t16 = dataValue.num (dataValue.to_num (dataValue.get _q_t18 "settlingFrames"))
-        _q_t17 = dataValue.add _q_t16 (dataValue.num -1.0)
-        _ = dataValue.set _q_t18 "settlingFrames" _q_t17
-        if dataValue.truthy (dataValue.seq _q_t17 (dataValue.num 0.0))
-          _ = (dataValue.set (dataValue.lookup context scopeObject locals "layout") "ready" (dataValue.bool true))
+      ui.connection "afterAnimating" fn (context:i64, scopeObject:i64, arguments:Array[Value]) -> ui.Value
+        locals = rootScope
+        if truthy (le (get (lookup context scopeObject locals "layout") "settlingFrames") (num 0.0))
+          return undefined
+        value18 = (lookup context scopeObject locals "layout")
+        value16 = num (to_num (get value18 "settlingFrames"))
+        value17 = add value16 (num -1.0)
+        set value18 "settlingFrames" value17
+        if truthy (seq value17 (num 0.0))
+          set (lookup context scopeObject locals "layout") "ready" (bool true)
         else
-          _ = (dataValue.call_method (dataValue.get (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "layout") "view") "Window") "window") "update" [])
-        dataValue.undefined
+          call_method (get (get (get (lookup context scopeObject locals "layout") "view") "Window") "window") "update" []
+        undefined
 
 pub def register -> ()
   ui_items.init

@@ -2,201 +2,201 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import str, gt, get, num, add, bool, Value, rootScope
+from ui_values import obj_put, arg, call_method, lookup, div, mod, undefined, truthy
+from ui_values import invoke, new_regexp, seq
 
 
-pub def buildInfoInspector__InfoLine_InfoLine buildRequest:ui_core.BuildReq -> i64
+pub def buildInfoInspectorInfoLine_InfoLine buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "RowLayout"
-    ui.required "name" "string" (dataValue.str "")
-    ui.required "value" "string" (dataValue.str "")
-    ui.Attached "Layout"
-      ui.flag "fillWidth" true
-    ui.num "spacing" 12.0
-    ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (dataValue.get (ui.lookup s "value") "length") (dataValue.num 0.0))
-    ui.Widget "Label"
-      ui.Attached "Layout"
-        ui.num "preferredWidth" 112.0
-      ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignRight")
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.add (dataValue.get (ui.lookup s "parent") "name") (dataValue.str ":"))
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "windowText")
-      ui.value "bold" (dataValue.bool true) "font"
-    ui.Widget "Label"
-      ui.Attached "Layout"
-        ui.flag "fillWidth" true
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "value")
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "windowText")
-      ui.value "bold" (dataValue.bool true) "font"
-      ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideMiddle")
+  RowLayout
+    @required name: string = (str "")
+    @required value: string = (str "")
+    @attached Layout
+      fillWidth: true
+    spacing: 12.0
+    visible: gt (get (ui.lookup s "value") "length") (num 0.0)
+    Label
+      @attached Layout
+        preferredWidth: 112.0
+      horizontalAlignment: get (ui.lookup s "Text") "AlignRight"
+      text: add (get (ui.lookup s "parent") "name") (str ":")
+      color: get (get (ui.lookup s "root") "palette") "windowText"
+      ui.value "bold" (bool true) "font"
+    Label
+      @attached Layout
+        fillWidth: true
+      text: get (ui.lookup s "parent") "value"
+      color: get (get (ui.lookup s "root") "palette") "windowText"
+      ui.value "bold" (bool true) "font"
+      elide: get (ui.lookup s "Text") "ElideMiddle"
 
-pub def timeLabel context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "seconds" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "value" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [(dataValue.lookup context scopeObject locals "seconds")])])
-  dataValue.obj_put locals "hours" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [(dataValue.div (dataValue.lookup context scopeObject locals "value") (dataValue.num 3600.0))])
-  dataValue.obj_put locals "minutes" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [(dataValue.div (dataValue.mod (dataValue.lookup context scopeObject locals "value") (dataValue.num 3600.0)) (dataValue.num 60.0))])
-  dataValue.obj_put locals "remaining" (dataValue.mod (dataValue.lookup context scopeObject locals "value") (dataValue.num 60.0))
-  mut _q_t3 = dataValue.undefined
-  if dataValue.truthy (dataValue.gt (dataValue.lookup context scopeObject locals "hours") (dataValue.num 0.0))
-    _q_t3 = (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.lookup context scopeObject locals "hours") (dataValue.str ":")) (dataValue.call_method (dataValue.invoke context scopeObject locals "String" [(dataValue.lookup context scopeObject locals "minutes")]) "padStart" [(dataValue.num 2.0), (dataValue.str "0")])) (dataValue.str ":")) (dataValue.call_method (dataValue.invoke context scopeObject locals "String" [(dataValue.lookup context scopeObject locals "remaining")]) "padStart" [(dataValue.num 2.0), (dataValue.str "0")]))
+pub def timeLabel context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "seconds" (arg arguments 0)
+  obj_put locals "value" (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "Math") "floor" [(lookup context scopeObject locals "seconds")])])
+  obj_put locals "hours" (call_method (lookup context scopeObject locals "Math") "floor" [(div (lookup context scopeObject locals "value") (num 3600.0))])
+  obj_put locals "minutes" (call_method (lookup context scopeObject locals "Math") "floor" [(div (mod (lookup context scopeObject locals "value") (num 3600.0)) (num 60.0))])
+  obj_put locals "remaining" (mod (lookup context scopeObject locals "value") (num 60.0))
+  mut value3 = undefined
+  if truthy (gt (lookup context scopeObject locals "hours") (num 0.0))
+    value3 = (add (add (add (add (lookup context scopeObject locals "hours") (str ":")) (call_method (invoke context scopeObject locals "String" [(lookup context scopeObject locals "minutes")]) "padStart" [(num 2.0), (str "0")])) (str ":")) (call_method (invoke context scopeObject locals "String" [(lookup context scopeObject locals "remaining")]) "padStart" [(num 2.0), (str "0")]))
   else
-    _q_t3 = (dataValue.add (dataValue.add (dataValue.lookup context scopeObject locals "minutes") (dataValue.str ":")) (dataValue.call_method (dataValue.invoke context scopeObject locals "String" [(dataValue.lookup context scopeObject locals "remaining")]) "padStart" [(dataValue.num 2.0), (dataValue.str "0")]))
-  return _q_t3
-  dataValue.undefined
+    value3 = (add (add (lookup context scopeObject locals "minutes") (str ":")) (call_method (invoke context scopeObject locals "String" [(lookup context scopeObject locals "remaining")]) "padStart" [(num 2.0), (str "0")]))
+  return value3
+  undefined
 
-pub def fileName context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "path" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "normalized" (dataValue.call_method (dataValue.lookup context scopeObject locals "path") "replace" [(dataValue.new_regexp "\\\\" "g"), (dataValue.str "/")])
-  return (dataValue.call_method (dataValue.lookup context scopeObject locals "normalized") "substring" [(dataValue.add (dataValue.call_method (dataValue.lookup context scopeObject locals "normalized") "lastIndexOf" [(dataValue.str "/")]) (dataValue.num 1.0))])
-  dataValue.undefined
+pub def fileName context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "path" (arg arguments 0)
+  obj_put locals "normalized" (call_method (lookup context scopeObject locals "path") "replace" [(new_regexp "\\\\" "g"), (str "/")])
+  return (call_method (lookup context scopeObject locals "normalized") "substring" [(add (call_method (lookup context scopeObject locals "normalized") "lastIndexOf" [(str "/")]) (num 1.0))])
+  undefined
 
 pub def build_InfoInspector buildRequest:ui_core.BuildReq -> i64
   ui.mount "InfoInspector" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Window"
-    ui.id "root"
-    ui.component "InfoLine" "InfoInspector__InfoLine" buildInfoInspector__InfoLine_InfoLine
-    ui.required "app" "var" (dataValue.undefined)
+  Window
+    @id root
+    ui.component "InfoLine" "InfoInspector.InfoLine" buildInfoInspectorInfoLine_InfoLine
+    @required app: var = (undefined)
     ui.method "timeLabel" timeLabel
     ui.method "fileName" fileName
     ui.reference "palette" 1
-    ui.explicit "width"
-    ui.num "width" 330.0
-    ui.explicit "height"
-    ui.num "height" 570.0
-    ui.num "minimumWidth" 280.0
-    ui.num "minimumHeight" 420.0
+    width: 330.0
+    height: 570.0
+    minimumWidth: 280.0
+    minimumHeight: 420.0
     ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Info Inspector")])
-    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "palette") "window")
+      locals = rootScope
+      (invoke context scopeObject locals "qsTr" [(str "Info Inspector")])
+    color: get (ui.lookup s "palette") "window"
     ui.leaf "KogPalette"
     ui.Content "contentItem"
-      ui.Widget "ColumnLayout"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.value "margins" (dataValue.num 22.0) "anchors"
-        ui.num "spacing" 10.0
-        ui.Widget "Label"
-          ui.Attached "Layout"
-            ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignHCenter")
-          ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "now_title")
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "windowText")
-          ui.value "pixelSize" (dataValue.num 16.0) "font"
-          ui.value "bold" (dataValue.bool true) "font"
-          ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
-        ui.Widget "Item"
-          ui.Attached "Layout"
-            ui.num "preferredHeight" 4.0
-        ui.Widget "InfoInspector__InfoLine"
+      ColumnLayout
+        anchors.fill: ui.lookup s "parent"
+        ui.value "margins" (num 22.0) "anchors"
+        spacing: 10.0
+        Label
+          @attached Layout
+            alignment: get (ui.lookup s "Qt") "AlignHCenter"
+          text: get (get (ui.lookup s "root") "app") "now_title"
+          color: get (get (ui.lookup s "root") "palette") "windowText"
+          ui.value "pixelSize" (num 16.0) "font"
+          ui.value "bold" (bool true) "font"
+          elide: get (ui.lookup s "Text") "ElideRight"
+        Item
+          @attached Layout
+            preferredHeight: 4.0
+        InfoInspector.InfoLine
           ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Artist")])
-          ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "now_artist")
-        ui.Widget "InfoInspector__InfoLine"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Artist")])
+          value: get (get (ui.lookup s "root") "app") "now_artist"
+        InfoInspector.InfoLine
           ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Album")])
-          ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "current_album")
-        ui.Widget "InfoInspector__InfoLine"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Album")])
+          value: get (get (ui.lookup s "root") "app") "current_album"
+        InfoInspector.InfoLine
           ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Title")])
-          ui.live "value" fn (s:ui.Scope) -> ui.Value
-            mut _q_t7 = dataValue.undefined
-            if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "root") "app") "now_title") (dataValue.str "Not Playing"))
-              _q_t7 = (dataValue.str "")
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Title")])
+          value:
+            mut value7 = undefined
+            if truthy (seq (get (get (ui.lookup s "root") "app") "now_title") (str "Not Playing"))
+              value7 = (str "")
             else
-              _q_t7 = (dataValue.get (dataValue.get (ui.lookup s "root") "app") "now_title")
-            _q_t7
-        ui.Widget "InfoInspector__InfoLine"
+              value7 = (get (get (ui.lookup s "root") "app") "now_title")
+            value7
+        InfoInspector.InfoLine
           ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Track")])
-          ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "current_track_number")
-        ui.Widget "InfoInspector__InfoLine"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Track")])
+          value: get (get (ui.lookup s "root") "app") "current_track_number"
+        InfoInspector.InfoLine
           ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Length")])
-          ui.live "value" fn (s:ui.Scope) -> ui.Value
-            mut _q_t8 = dataValue.undefined
-            if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "root") "app") "duration_seconds") (dataValue.num 0.0))
-              _q_t8 = (dataValue.call_method (ui.lookup s "root") "timeLabel" [(dataValue.get (dataValue.get (ui.lookup s "root") "app") "duration_seconds")])
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Length")])
+          value:
+            mut value8 = undefined
+            if truthy (gt (get (get (ui.lookup s "root") "app") "duration_seconds") (num 0.0))
+              value8 = (call_method (ui.lookup s "root") "timeLabel" [(get (get (ui.lookup s "root") "app") "duration_seconds")])
             else
-              _q_t8 = (dataValue.str "")
-            _q_t8
-        ui.Widget "InfoInspector__InfoLine"
+              value8 = (str "")
+            value8
+        InfoInspector.InfoLine
           ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Date")])
-          ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "current_year")
-        ui.Widget "InfoInspector__InfoLine"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Date")])
+          value: get (get (ui.lookup s "root") "app") "current_year"
+        InfoInspector.InfoLine
           ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Genre")])
-          ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "current_genre")
-        ui.Widget "InfoInspector__InfoLine"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Genre")])
+          value: get (get (ui.lookup s "root") "app") "current_genre"
+        InfoInspector.InfoLine
           ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Filename")])
-          ui.live "value" fn (s:ui.Scope) -> ui.Value
-            (dataValue.call_method (ui.lookup s "root") "fileName" [(dataValue.get (dataValue.get (ui.lookup s "root") "app") "current_file")])
-        ui.Widget "InfoInspector__InfoLine"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Filename")])
+          value:
+            (call_method (ui.lookup s "root") "fileName" [(get (get (ui.lookup s "root") "app") "current_file")])
+        InfoInspector.InfoLine
           ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Format")])
-          ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "current_codec")
-        ui.Widget "InfoInspector__InfoLine"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Format")])
+          value: get (get (ui.lookup s "root") "app") "current_codec"
+        InfoInspector.InfoLine
           ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Sample Rate")])
-          ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "current_sample_rate")
-        ui.Widget "InfoInspector__InfoLine"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Sample Rate")])
+          value: get (get (ui.lookup s "root") "app") "current_sample_rate"
+        InfoInspector.InfoLine
           ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Channels")])
-          ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "current_channels")
-        ui.Widget "InfoInspector__InfoLine"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Channels")])
+          value: get (get (ui.lookup s "root") "app") "current_channels"
+        InfoInspector.InfoLine
           ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Bitrate")])
-          ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "current_bitrate")
-        ui.Widget "InfoInspector__InfoLine"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Bitrate")])
+          value: get (get (ui.lookup s "root") "app") "current_bitrate"
+        InfoInspector.InfoLine
           ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Bits Per Sample")])
-          ui.live "value" fn (s:ui.Scope) -> ui.Value
-            (dataValue.get (dataValue.get (ui.lookup s "root") "app") "current_bits_per_sample")
-        ui.Widget "Item"
-          ui.Attached "Layout"
-            ui.flag "fillHeight" true
-        ui.Widget "Rectangle"
-          ui.Attached "Layout"
-            ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignHCenter")
-          ui.Attached "Layout"
-            ui.num "preferredWidth" 176.0
-          ui.Attached "Layout"
-            ui.num "preferredHeight" 176.0
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "alternateBase")
-          ui.num "radius" 8.0
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "mid") "border"
-          ui.Widget "Text"
-            ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-            ui.text "text" "♫"
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
-            ui.value "pixelSize" (dataValue.num 78.0) "font"
-        ui.Widget "Label"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "current_file")
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
-          ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
-          ui.flag "clip" true
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Bits Per Sample")])
+          value:
+            (get (get (ui.lookup s "root") "app") "current_bits_per_sample")
+        Item
+          @attached Layout
+            fillHeight: true
+        Rectangle
+          @attached Layout
+            alignment: get (ui.lookup s "Qt") "AlignHCenter"
+          @attached Layout
+            preferredWidth: 176.0
+          @attached Layout
+            preferredHeight: 176.0
+          color: get (get (ui.lookup s "root") "palette") "alternateBase"
+          radius: 8.0
+          border.color: get (get (ui.lookup s "root") "palette") "mid"
+          Text
+            anchors.centerIn: ui.lookup s "parent"
+            text: "♫"
+            color: get (get (ui.lookup s "root") "palette") "placeholderText"
+            ui.value "pixelSize" (num 78.0) "font"
+        Label
+          @attached Layout
+            fillWidth: true
+          text: get (get (ui.lookup s "root") "app") "current_file"
+          color: get (get (ui.lookup s "root") "palette") "placeholderText"
+          horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
+          clip: true
 
 pub def register -> ()
   ui_items.init
-  ui_core.register_component "InfoInspector__InfoLine" "RowLayout" buildInfoInspector__InfoLine_InfoLine
+  ui_core.register_component "InfoInspector.InfoLine" "RowLayout" buildInfoInspectorInfoLine_InfoLine
   ui_core.register_component "InfoInspector" "Window" build_InfoInspector

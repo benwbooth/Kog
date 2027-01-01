@@ -1,436 +1,415 @@
+from ui_values import orDefault
 ## Generated from ui/ClassicBitmapText.benui
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, obj_put, arg, truthy, get, lookup, get_idx
+from ui_values import num, str, strict_eq, assign, call_method, ge, le, mul
+from ui_values import sub, new_obj, object, sne, undefined, seq, lnot, add
+from ui_values import mod, div, bool, gt, invoke, neg
 
 
-pub def glyphCell context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "character" (dataValue.arg arguments 0)
-  mut _q_t0 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "character") "length")
-    _q_t0 = (dataValue.get_idx (dataValue.lookup context scopeObject locals "character") (dataValue.num 0.0))
-  else
-    _q_t0 = (dataValue.str " ")
-  dataValue.obj_put locals "value" _q_t0
-  _q_t1 = (dataValue.lookup context scopeObject locals "value")
-  mut _q_t2: i64 = -1
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "°")
-      _q_t2 = 0
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "Ç")
-      _q_t2 = 1
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "ü")
-      _q_t2 = 2
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "è")
-      _q_t2 = 3
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "ë")
-      _q_t2 = 4
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "ê")
-      _q_t2 = 5
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "é")
-      _q_t2 = 6
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "á")
-      _q_t2 = 7
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "à")
-      _q_t2 = 8
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "â")
-      _q_t2 = 9
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "ç")
-      _q_t2 = 10
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "í")
-      _q_t2 = 11
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "ì")
-      _q_t2 = 12
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "î")
-      _q_t2 = 13
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "ï")
-      _q_t2 = 14
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "É")
-      _q_t2 = 15
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "æ")
-      _q_t2 = 16
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "Æ")
-      _q_t2 = 17
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "ó")
-      _q_t2 = 18
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "ò")
-      _q_t2 = 19
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "ô")
-      _q_t2 = 20
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "ú")
-      _q_t2 = 21
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "ù")
-      _q_t2 = 22
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "û")
-      _q_t2 = 23
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "ÿ")
-      _q_t2 = 24
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "Ü")
-      _q_t2 = 25
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "ƒ")
-      _q_t2 = 26
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "Ñ")
-      _q_t2 = 27
-  if _q_t2 < 0
-    if dataValue.strict_eq _q_t1 (dataValue.str "ñ")
-      _q_t2 = 28
-  mut _q_t3 = false
+pub def glyphCell context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "character" (arg arguments 0)
+  value0 = if truthy (get (lookup context scopeObject locals "character") "length") then (get_idx (lookup context scopeObject locals "character") (num 0.0)) else (str " ")
+  obj_put locals "value" value0
+  value1 = (lookup context scopeObject locals "value")
+  mut value2: i64 = -1
+  if value2 < 0
+    if strict_eq value1 (str "°")
+      value2 = 0
+  if value2 < 0
+    if strict_eq value1 (str "Ç")
+      value2 = 1
+  if value2 < 0
+    if strict_eq value1 (str "ü")
+      value2 = 2
+  if value2 < 0
+    if strict_eq value1 (str "è")
+      value2 = 3
+  if value2 < 0
+    if strict_eq value1 (str "ë")
+      value2 = 4
+  if value2 < 0
+    if strict_eq value1 (str "ê")
+      value2 = 5
+  if value2 < 0
+    if strict_eq value1 (str "é")
+      value2 = 6
+  if value2 < 0
+    if strict_eq value1 (str "á")
+      value2 = 7
+  if value2 < 0
+    if strict_eq value1 (str "à")
+      value2 = 8
+  if value2 < 0
+    if strict_eq value1 (str "â")
+      value2 = 9
+  if value2 < 0
+    if strict_eq value1 (str "ç")
+      value2 = 10
+  if value2 < 0
+    if strict_eq value1 (str "í")
+      value2 = 11
+  if value2 < 0
+    if strict_eq value1 (str "ì")
+      value2 = 12
+  if value2 < 0
+    if strict_eq value1 (str "î")
+      value2 = 13
+  if value2 < 0
+    if strict_eq value1 (str "ï")
+      value2 = 14
+  if value2 < 0
+    if strict_eq value1 (str "É")
+      value2 = 15
+  if value2 < 0
+    if strict_eq value1 (str "æ")
+      value2 = 16
+  if value2 < 0
+    if strict_eq value1 (str "Æ")
+      value2 = 17
+  if value2 < 0
+    if strict_eq value1 (str "ó")
+      value2 = 18
+  if value2 < 0
+    if strict_eq value1 (str "ò")
+      value2 = 19
+  if value2 < 0
+    if strict_eq value1 (str "ô")
+      value2 = 20
+  if value2 < 0
+    if strict_eq value1 (str "ú")
+      value2 = 21
+  if value2 < 0
+    if strict_eq value1 (str "ù")
+      value2 = 22
+  if value2 < 0
+    if strict_eq value1 (str "û")
+      value2 = 23
+  if value2 < 0
+    if strict_eq value1 (str "ÿ")
+      value2 = 24
+  if value2 < 0
+    if strict_eq value1 (str "Ü")
+      value2 = 25
+  if value2 < 0
+    if strict_eq value1 (str "ƒ")
+      value2 = 26
+  if value2 < 0
+    if strict_eq value1 (str "Ñ")
+      value2 = 27
+  if value2 < 0
+    if strict_eq value1 (str "ñ")
+      value2 = 28
+  mut value3 = false
   while true
-    if _q_t3 or _q_t2 == 0
-      _q_t3 = true
-      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "0"))
+    if value3 or value2 == 0
+      value3 = true
+      assign context scopeObject locals "value" (str "0")
       break
-    if _q_t3 or _q_t2 == 1
-      _q_t3 = true
-      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "C"))
+    if value3 or value2 == 1
+      value3 = true
+      assign context scopeObject locals "value" (str "C")
       break
-    if _q_t3 or _q_t2 == 2
-      _q_t3 = true
-      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "u"))
+    if value3 or value2 == 2
+      value3 = true
+      assign context scopeObject locals "value" (str "u")
       break
-    if _q_t3 or _q_t2 == 3
-      _q_t3 = true
-    if _q_t3 or _q_t2 == 4
-      _q_t3 = true
-    if _q_t3 or _q_t2 == 5
-      _q_t3 = true
-    if _q_t3 or _q_t2 == 6
-      _q_t3 = true
-      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "e"))
+    if value3 or value2 == 3
+      value3 = true
+    if value3 or value2 == 4
+      value3 = true
+    if value3 or value2 == 5
+      value3 = true
+    if value3 or value2 == 6
+      value3 = true
+      assign context scopeObject locals "value" (str "e")
       break
-    if _q_t3 or _q_t2 == 7
-      _q_t3 = true
-    if _q_t3 or _q_t2 == 8
-      _q_t3 = true
-    if _q_t3 or _q_t2 == 9
-      _q_t3 = true
-      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "a"))
+    if value3 or value2 == 7
+      value3 = true
+    if value3 or value2 == 8
+      value3 = true
+    if value3 or value2 == 9
+      value3 = true
+      assign context scopeObject locals "value" (str "a")
       break
-    if _q_t3 or _q_t2 == 10
-      _q_t3 = true
-      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "c"))
+    if value3 or value2 == 10
+      value3 = true
+      assign context scopeObject locals "value" (str "c")
       break
-    if _q_t3 or _q_t2 == 11
-      _q_t3 = true
-    if _q_t3 or _q_t2 == 12
-      _q_t3 = true
-    if _q_t3 or _q_t2 == 13
-      _q_t3 = true
-    if _q_t3 or _q_t2 == 14
-      _q_t3 = true
-      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "i"))
+    if value3 or value2 == 11
+      value3 = true
+    if value3 or value2 == 12
+      value3 = true
+    if value3 or value2 == 13
+      value3 = true
+    if value3 or value2 == 14
+      value3 = true
+      assign context scopeObject locals "value" (str "i")
       break
-    if _q_t3 or _q_t2 == 15
-      _q_t3 = true
-      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "E"))
+    if value3 or value2 == 15
+      value3 = true
+      assign context scopeObject locals "value" (str "E")
       break
-    if _q_t3 or _q_t2 == 16
-      _q_t3 = true
-      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "a"))
+    if value3 or value2 == 16
+      value3 = true
+      assign context scopeObject locals "value" (str "a")
       break
-    if _q_t3 or _q_t2 == 17
-      _q_t3 = true
-      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "A"))
+    if value3 or value2 == 17
+      value3 = true
+      assign context scopeObject locals "value" (str "A")
       break
-    if _q_t3 or _q_t2 == 18
-      _q_t3 = true
-    if _q_t3 or _q_t2 == 19
-      _q_t3 = true
-    if _q_t3 or _q_t2 == 20
-      _q_t3 = true
-      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "o"))
+    if value3 or value2 == 18
+      value3 = true
+    if value3 or value2 == 19
+      value3 = true
+    if value3 or value2 == 20
+      value3 = true
+      assign context scopeObject locals "value" (str "o")
       break
-    if _q_t3 or _q_t2 == 21
-      _q_t3 = true
-    if _q_t3 or _q_t2 == 22
-      _q_t3 = true
-    if _q_t3 or _q_t2 == 23
-      _q_t3 = true
-      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "u"))
+    if value3 or value2 == 21
+      value3 = true
+    if value3 or value2 == 22
+      value3 = true
+    if value3 or value2 == 23
+      value3 = true
+      assign context scopeObject locals "value" (str "u")
       break
-    if _q_t3 or _q_t2 == 24
-      _q_t3 = true
-      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "y"))
+    if value3 or value2 == 24
+      value3 = true
+      assign context scopeObject locals "value" (str "y")
       break
-    if _q_t3 or _q_t2 == 25
-      _q_t3 = true
-      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "U"))
+    if value3 or value2 == 25
+      value3 = true
+      assign context scopeObject locals "value" (str "U")
       break
-    if _q_t3 or _q_t2 == 26
-      _q_t3 = true
-      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "f"))
+    if value3 or value2 == 26
+      value3 = true
+      assign context scopeObject locals "value" (str "f")
       break
-    if _q_t3 or _q_t2 == 27
-      _q_t3 = true
-    if _q_t3 or _q_t2 == 28
-      _q_t3 = true
-      _ = (dataValue.assign context scopeObject locals "value" (dataValue.str "n"))
+    if value3 or value2 == 27
+      value3 = true
+    if value3 or value2 == 28
+      value3 = true
+      assign context scopeObject locals "value" (str "n")
       break
     break
-  dataValue.obj_put locals "code" (dataValue.call_method (dataValue.lookup context scopeObject locals "value") "charCodeAt" [(dataValue.num 0.0)])
-  mut _q_t4 = (dataValue.ge (dataValue.lookup context scopeObject locals "code") (dataValue.num 65.0))
-  if dataValue.truthy _q_t4
-    _q_t4 = (dataValue.le (dataValue.lookup context scopeObject locals "code") (dataValue.num 90.0))
-  if dataValue.truthy _q_t4
-    return (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "point" [(dataValue.mul (dataValue.sub (dataValue.lookup context scopeObject locals "code") (dataValue.num 65.0)) (dataValue.lookup context scopeObject locals "glyphWidth")), (dataValue.num 0.0)])
-  mut _q_t5 = (dataValue.ge (dataValue.lookup context scopeObject locals "code") (dataValue.num 97.0))
-  if dataValue.truthy _q_t5
-    _q_t5 = (dataValue.le (dataValue.lookup context scopeObject locals "code") (dataValue.num 122.0))
-  if dataValue.truthy _q_t5
-    return (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "point" [(dataValue.mul (dataValue.sub (dataValue.lookup context scopeObject locals "code") (dataValue.num 97.0)) (dataValue.lookup context scopeObject locals "glyphWidth")), (dataValue.num 0.0)])
-  mut _q_t6 = (dataValue.ge (dataValue.lookup context scopeObject locals "code") (dataValue.num 48.0))
-  if dataValue.truthy _q_t6
-    _q_t6 = (dataValue.le (dataValue.lookup context scopeObject locals "code") (dataValue.num 57.0))
-  if dataValue.truthy _q_t6
-    return (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "point" [(dataValue.mul (dataValue.sub (dataValue.lookup context scopeObject locals "code") (dataValue.num 48.0)) (dataValue.lookup context scopeObject locals "glyphWidth")), (dataValue.num 6.0)])
-  _q_t7 = dataValue.new_obj
-  dataValue.obj_put _q_t7 "" (dataValue.num 10.0)
-  dataValue.obj_put _q_t7 "." (dataValue.num 11.0)
-  dataValue.obj_put _q_t7 ":" (dataValue.num 12.0)
-  dataValue.obj_put _q_t7 "(" (dataValue.num 13.0)
-  dataValue.obj_put _q_t7 ")" (dataValue.num 14.0)
-  dataValue.obj_put _q_t7 "-" (dataValue.num 15.0)
-  dataValue.obj_put _q_t7 "'" (dataValue.num 16.0)
-  dataValue.obj_put _q_t7 "`" (dataValue.num 16.0)
-  dataValue.obj_put _q_t7 "!" (dataValue.num 17.0)
-  dataValue.obj_put _q_t7 "_" (dataValue.num 18.0)
-  dataValue.obj_put _q_t7 "+" (dataValue.num 19.0)
-  dataValue.obj_put _q_t7 "\\" (dataValue.num 20.0)
-  dataValue.obj_put _q_t7 "/" (dataValue.num 21.0)
-  dataValue.obj_put _q_t7 "[" (dataValue.num 22.0)
-  dataValue.obj_put _q_t7 "{" (dataValue.num 22.0)
-  dataValue.obj_put _q_t7 "<" (dataValue.num 22.0)
-  dataValue.obj_put _q_t7 "]" (dataValue.num 23.0)
-  dataValue.obj_put _q_t7 "}" (dataValue.num 23.0)
-  dataValue.obj_put _q_t7 ">" (dataValue.num 23.0)
-  dataValue.obj_put _q_t7 "~" (dataValue.num 24.0)
-  dataValue.obj_put _q_t7 "^" (dataValue.num 24.0)
-  dataValue.obj_put _q_t7 "&" (dataValue.num 25.0)
-  dataValue.obj_put _q_t7 "%" (dataValue.num 26.0)
-  dataValue.obj_put _q_t7 "," (dataValue.num 27.0)
-  dataValue.obj_put _q_t7 "=" (dataValue.num 28.0)
-  dataValue.obj_put _q_t7 "\$" (dataValue.num 29.0)
-  dataValue.obj_put _q_t7 "#" (dataValue.num 30.0)
-  dataValue.obj_put locals "rowOne" (dataValue.object _q_t7)
-  if dataValue.truthy (dataValue.sne (dataValue.get_idx (dataValue.lookup context scopeObject locals "rowOne") (dataValue.lookup context scopeObject locals "value")) dataValue.undefined)
-    return (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "point" [(dataValue.mul (dataValue.get_idx (dataValue.lookup context scopeObject locals "rowOne") (dataValue.lookup context scopeObject locals "value")) (dataValue.lookup context scopeObject locals "glyphWidth")), (dataValue.num 6.0)])
-  _q_t8 = dataValue.new_obj
-  dataValue.obj_put _q_t8 "Å" (dataValue.num 0.0)
-  dataValue.obj_put _q_t8 "å" (dataValue.num 0.0)
-  dataValue.obj_put _q_t8 "Ö" (dataValue.num 1.0)
-  dataValue.obj_put _q_t8 "ö" (dataValue.num 1.0)
-  dataValue.obj_put _q_t8 "Ä" (dataValue.num 2.0)
-  dataValue.obj_put _q_t8 "ä" (dataValue.num 2.0)
-  dataValue.obj_put _q_t8 "?" (dataValue.num 3.0)
-  dataValue.obj_put _q_t8 "*" (dataValue.num 4.0)
-  dataValue.obj_put locals "rowTwo" (dataValue.object _q_t8)
-  if dataValue.truthy (dataValue.sne (dataValue.get_idx (dataValue.lookup context scopeObject locals "rowTwo") (dataValue.lookup context scopeObject locals "value")) dataValue.undefined)
-    return (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "point" [(dataValue.mul (dataValue.get_idx (dataValue.lookup context scopeObject locals "rowTwo") (dataValue.lookup context scopeObject locals "value")) (dataValue.lookup context scopeObject locals "glyphWidth")), (dataValue.num 12.0)])
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "value") (dataValue.str "\""))
-    return (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "point" [(dataValue.mul (dataValue.num 26.0) (dataValue.lookup context scopeObject locals "glyphWidth")), (dataValue.num 0.0)])
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "value") (dataValue.str "@"))
-    return (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "point" [(dataValue.mul (dataValue.num 27.0) (dataValue.lookup context scopeObject locals "glyphWidth")), (dataValue.num 0.0)])
-  return (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "point" [(dataValue.mul (dataValue.num 30.0) (dataValue.lookup context scopeObject locals "glyphWidth")), (dataValue.num 0.0)])
-  dataValue.undefined
+  obj_put locals "code" (call_method (lookup context scopeObject locals "value") "charCodeAt" [(num 0.0)])
+  mut value4 = (ge (lookup context scopeObject locals "code") (num 65.0))
+  if truthy value4
+    value4 = (le (lookup context scopeObject locals "code") (num 90.0))
+  if truthy value4
+    return (call_method (lookup context scopeObject locals "Qt") "point" [(mul (sub (lookup context scopeObject locals "code") (num 65.0)) (lookup context scopeObject locals "glyphWidth")), (num 0.0)])
+  mut value5 = (ge (lookup context scopeObject locals "code") (num 97.0))
+  if truthy value5
+    value5 = (le (lookup context scopeObject locals "code") (num 122.0))
+  if truthy value5
+    return (call_method (lookup context scopeObject locals "Qt") "point" [(mul (sub (lookup context scopeObject locals "code") (num 97.0)) (lookup context scopeObject locals "glyphWidth")), (num 0.0)])
+  mut value6 = (ge (lookup context scopeObject locals "code") (num 48.0))
+  if truthy value6
+    value6 = (le (lookup context scopeObject locals "code") (num 57.0))
+  if truthy value6
+    return (call_method (lookup context scopeObject locals "Qt") "point" [(mul (sub (lookup context scopeObject locals "code") (num 48.0)) (lookup context scopeObject locals "glyphWidth")), (num 6.0)])
+  value7 = new_obj
+  obj_put value7 "" (num 10.0)
+  obj_put value7 "." (num 11.0)
+  obj_put value7 ":" (num 12.0)
+  obj_put value7 "(" (num 13.0)
+  obj_put value7 ")" (num 14.0)
+  obj_put value7 "-" (num 15.0)
+  obj_put value7 "'" (num 16.0)
+  obj_put value7 "`" (num 16.0)
+  obj_put value7 "!" (num 17.0)
+  obj_put value7 "_" (num 18.0)
+  obj_put value7 "+" (num 19.0)
+  obj_put value7 "\\" (num 20.0)
+  obj_put value7 "/" (num 21.0)
+  obj_put value7 "[" (num 22.0)
+  obj_put value7 "{" (num 22.0)
+  obj_put value7 "<" (num 22.0)
+  obj_put value7 "]" (num 23.0)
+  obj_put value7 "}" (num 23.0)
+  obj_put value7 ">" (num 23.0)
+  obj_put value7 "~" (num 24.0)
+  obj_put value7 "^" (num 24.0)
+  obj_put value7 "&" (num 25.0)
+  obj_put value7 "%" (num 26.0)
+  obj_put value7 "," (num 27.0)
+  obj_put value7 "=" (num 28.0)
+  obj_put value7 "\$" (num 29.0)
+  obj_put value7 "#" (num 30.0)
+  obj_put locals "rowOne" (object value7)
+  if truthy (sne (get_idx (lookup context scopeObject locals "rowOne") (lookup context scopeObject locals "value")) undefined)
+    return (call_method (lookup context scopeObject locals "Qt") "point" [(mul (get_idx (lookup context scopeObject locals "rowOne") (lookup context scopeObject locals "value")) (lookup context scopeObject locals "glyphWidth")), (num 6.0)])
+  value8 = new_obj
+  obj_put value8 "Å" (num 0.0)
+  obj_put value8 "å" (num 0.0)
+  obj_put value8 "Ö" (num 1.0)
+  obj_put value8 "ö" (num 1.0)
+  obj_put value8 "Ä" (num 2.0)
+  obj_put value8 "ä" (num 2.0)
+  obj_put value8 "?" (num 3.0)
+  obj_put value8 "*" (num 4.0)
+  obj_put locals "rowTwo" (object value8)
+  if truthy (sne (get_idx (lookup context scopeObject locals "rowTwo") (lookup context scopeObject locals "value")) undefined)
+    return (call_method (lookup context scopeObject locals "Qt") "point" [(mul (get_idx (lookup context scopeObject locals "rowTwo") (lookup context scopeObject locals "value")) (lookup context scopeObject locals "glyphWidth")), (num 12.0)])
+  if truthy (seq (lookup context scopeObject locals "value") (str "\""))
+    return (call_method (lookup context scopeObject locals "Qt") "point" [(mul (num 26.0) (lookup context scopeObject locals "glyphWidth")), (num 0.0)])
+  if truthy (seq (lookup context scopeObject locals "value") (str "@"))
+    return (call_method (lookup context scopeObject locals "Qt") "point" [(mul (num 27.0) (lookup context scopeObject locals "glyphWidth")), (num 0.0)])
+  return (call_method (lookup context scopeObject locals "Qt") "point" [(mul (num 30.0) (lookup context scopeObject locals "glyphWidth")), (num 0.0)])
+  undefined
 
-pub def advanceScroll context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t9 = (dataValue.lnot (dataValue.lookup context scopeObject locals "scrolling"))
-  if not (dataValue.truthy _q_t9)
-    _q_t9 = (dataValue.le (dataValue.lookup context scopeObject locals "cycleWidth") (dataValue.num 0.0))
-  if dataValue.truthy _q_t9
-    _ = (dataValue.assign context scopeObject locals "scrollOffset" (dataValue.num 0.0))
-    return dataValue.undefined
-  mut _q_t10 = dataValue.lookup context scopeObject locals "scrollOffset"
-  _q_t10 = dataValue.assign context scopeObject locals "scrollOffset" (dataValue.add _q_t10 (dataValue.lookup context scopeObject locals "scrollStep"))
-  _ = _q_t10
-  if dataValue.truthy (dataValue.ge (dataValue.lookup context scopeObject locals "scrollOffset") (dataValue.lookup context scopeObject locals "cycleWidth"))
-    mut _q_t11 = dataValue.lookup context scopeObject locals "scrollOffset"
-    _q_t11 = dataValue.assign context scopeObject locals "scrollOffset" (dataValue.mod _q_t11 (dataValue.lookup context scopeObject locals "cycleWidth"))
-    _ = _q_t11
-  dataValue.undefined
+pub def advanceScroll context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  mut value9 = (lnot (lookup context scopeObject locals "scrolling"))
+  if not (truthy value9)
+    value9 = (le (lookup context scopeObject locals "cycleWidth") (num 0.0))
+  if truthy value9
+    assign context scopeObject locals "scrollOffset" (num 0.0)
+    return undefined
+  mut value10 = lookup context scopeObject locals "scrollOffset"
+  value10 = assign context scopeObject locals "scrollOffset" (add value10 (lookup context scopeObject locals "scrollStep"))
+  if truthy (ge (lookup context scopeObject locals "scrollOffset") (lookup context scopeObject locals "cycleWidth"))
+    mut value11 = lookup context scopeObject locals "scrollOffset"
+    value11 = assign context scopeObject locals "scrollOffset" (mod value11 (lookup context scopeObject locals "cycleWidth"))
+    value11
+  undefined
 
 pub def buildSkinSprite_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "SkinSprite"
-    ui.required "index" "int" (dataValue.num 0.0)
-    ui.readonly "textIndex" "int" (dataValue.num 0.0)
-    ui.readonly "cell" "var" (dataValue.undefined)
-    ui.live "textIndex" fn (s:ui.Scope) -> ui.Value
-      (dataValue.add (ui.lookup s "index") (dataValue.call_method (ui.lookup s "Math") "floor" [(dataValue.div (dataValue.get (ui.lookup s "root") "scrollOffset") (dataValue.get (ui.lookup s "root") "glyphWidth"))]))
-    ui.live "cell" fn (s:ui.Scope) -> ui.Value
-      mut _q_t12 = (dataValue.get_idx (dataValue.get (ui.lookup s "root") "displayText") (ui.lookup s "textIndex"))
-      if not (dataValue.truthy _q_t12)
-        _q_t12 = (dataValue.str " ")
-      (dataValue.call_method (ui.lookup s "root") "glyphCell" [_q_t12])
-    ui.live "objectName" (fn (s:ui.Scope) -> ui.Value = dataValue.add (dataValue.str "classicBitmapGlyph") (ui.lookup s "index"))
-    ui.live "x" fn (s:ui.Scope) -> ui.Value
-      (dataValue.mul (ui.lookup s "index") (dataValue.get (ui.lookup s "root") "glyphWidth"))
-    ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "glyphWidth")
-    ui.explicit "height"
-    ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "glyphHeight")
-    ui.live "source" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "source")
-    ui.live "sheetX" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "cell") "x")
-    ui.live "sheetY" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "cell") "y")
-    ui.live "visible" fn (s:ui.Scope) -> ui.Value
-      mut _q_t13 = (dataValue.le (dataValue.add (dataValue.get (ui.lookup s "cell") "x") (ui.lookup s "width")) (dataValue.get (dataValue.get (ui.lookup s "atlas") "sourceSize") "width"))
-      if dataValue.truthy _q_t13
-        _q_t13 = (dataValue.le (dataValue.add (dataValue.get (ui.lookup s "cell") "y") (ui.lookup s "height")) (dataValue.get (dataValue.get (ui.lookup s "atlas") "sourceSize") "height"))
-      _q_t13
+  SkinSprite
+    @required index: int = (num 0.0)
+    @readonly textIndex: int = (num 0.0)
+    @readonly cell: var = (undefined)
+    textIndex:
+      (add (ui.lookup s "index") (call_method (ui.lookup s "Math") "floor" [(div (get (ui.lookup s "root") "scrollOffset") (get (ui.lookup s "root") "glyphWidth"))]))
+    cell:
+      value12 = orDefault (get_idx (get (ui.lookup s "root") "displayText") (ui.lookup s "textIndex")) (str " ")
+      (call_method (ui.lookup s "root") "glyphCell" [value12])
+    objectName: add (str "classicBitmapGlyph") (ui.lookup s "index")
+    x:
+      (mul (ui.lookup s "index") (get (ui.lookup s "root") "glyphWidth"))
+    width: get (ui.lookup s "root") "glyphWidth"
+    height: get (ui.lookup s "root") "glyphHeight"
+    source: get (ui.lookup s "root") "source"
+    sheetX: get (ui.lookup s "cell") "x"
+    sheetY: get (ui.lookup s "cell") "y"
+    visible:
+      mut value13 = (le (add (get (ui.lookup s "cell") "x") (ui.lookup s "width")) (get (get (ui.lookup s "atlas") "sourceSize") "width"))
+      if truthy value13
+        value13 = (le (add (get (ui.lookup s "cell") "y") (ui.lookup s "height")) (get (get (ui.lookup s "atlas") "sourceSize") "height"))
+      value13
 
 pub def build_ClassicBitmapText buildRequest:ui_core.BuildReq -> i64
   ui.mount "ClassicBitmapText" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "root"
-    ui.property "source" "url" (dataValue.str "")
-    ui.property "text" "string" (dataValue.str "")
-    ui.property "automaticScroll" "bool" (dataValue.bool false)
-    ui.property "scrollOffset" "int" (dataValue.num 0.0)
-    ui.property "scrollThreshold" "int" (dataValue.num 0.0)
-    ui.property "scrollStep" "int" (dataValue.num 0.0)
-    ui.property "scrollInterval" "int" (dataValue.num 0.0)
-    ui.readonly "glyphWidth" "int" (dataValue.num 0.0)
-    ui.readonly "glyphHeight" "int" (dataValue.num 0.0)
-    ui.readonly "scrollSeparator" "string" (dataValue.str "")
-    ui.readonly "bitmapAvailable" "bool" (dataValue.bool false)
-    ui.readonly "scrolling" "bool" (dataValue.bool false)
-    ui.readonly "cycleWidth" "int" (dataValue.num 0.0)
-    ui.readonly "displayText" "string" (dataValue.str "")
+  Item
+    @id root
+    @property source: url = (str "")
+    @property text: string = (str "")
+    @property automaticScroll: bool = (bool false)
+    @property scrollOffset: int = (num 0.0)
+    @property scrollThreshold: int = (num 0.0)
+    @property scrollStep: int = (num 0.0)
+    @property scrollInterval: int = (num 0.0)
+    @readonly glyphWidth: int = (num 0.0)
+    @readonly glyphHeight: int = (num 0.0)
+    @readonly scrollSeparator: string = (str "")
+    @readonly bitmapAvailable: bool = (bool false)
+    @readonly scrolling: bool = (bool false)
+    @readonly cycleWidth: int = (num 0.0)
+    @readonly displayText: string = (str "")
     ui.method "glyphCell" glyphCell
     ui.method "resetScroll" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.assign context scopeObject locals "scrollOffset" (dataValue.num 0.0))
-      dataValue.undefined
+      locals = rootScope
+      assign context scopeObject locals "scrollOffset" (num 0.0)
+      undefined
     ui.method "advanceScroll" advanceScroll
-    ui.text "source" ""
-    ui.text "text" ""
-    ui.flag "automaticScroll" true
-    ui.num "scrollOffset" 0.0
-    ui.num "scrollThreshold" 146.0
-    ui.num "scrollStep" 5.0
-    ui.num "scrollInterval" 200.0
-    ui.num "glyphWidth" 5.0
-    ui.num "glyphHeight" 6.0
-    ui.text "scrollSeparator" "  ***  "
-    ui.live "bitmapAvailable" fn (s:ui.Scope) -> ui.Value
-      mut _q_t15 = (dataValue.seq (dataValue.get (ui.lookup s "atlas") "status") (dataValue.get (ui.lookup s "Image") "Ready"))
-      if dataValue.truthy _q_t15
-        _q_t15 = (dataValue.ge (dataValue.get (dataValue.get (ui.lookup s "atlas") "sourceSize") "width") (dataValue.num 150.0))
-      mut _q_t14 = _q_t15
-      if dataValue.truthy _q_t14
-        _q_t14 = (dataValue.ge (dataValue.get (dataValue.get (ui.lookup s "atlas") "sourceSize") "height") (dataValue.num 12.0))
-      _q_t14
-    ui.live "scrolling" fn (s:ui.Scope) -> ui.Value
-      (dataValue.gt (dataValue.mul (dataValue.get (ui.lookup s "text") "length") (ui.lookup s "glyphWidth")) (ui.lookup s "scrollThreshold"))
-    ui.live "cycleWidth" fn (s:ui.Scope) -> ui.Value
-      mut _q_t16 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "scrolling")
-        _q_t16 = (dataValue.mul (dataValue.add (dataValue.get (ui.lookup s "text") "length") (dataValue.get (ui.lookup s "scrollSeparator") "length")) (ui.lookup s "glyphWidth"))
-      else
-        _q_t16 = (dataValue.num 0.0)
-      _q_t16
-    ui.live "displayText" fn (s:ui.Scope) -> ui.Value
-      mut _q_t17 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "scrolling")
-        _q_t17 = (dataValue.add (dataValue.add (ui.lookup s "text") (ui.lookup s "scrollSeparator")) (ui.lookup s "text"))
-      else
-        _q_t17 = (ui.lookup s "text")
-      _q_t17
-    ui.explicit "width"
-    ui.num "width" 154.0
-    ui.explicit "height"
-    ui.live "height" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "glyphHeight")
-    ui.flag "clip" true
+    source: ""
+    text: ""
+    automaticScroll: true
+    scrollOffset: 0.0
+    scrollThreshold: 146.0
+    scrollStep: 5.0
+    scrollInterval: 200.0
+    glyphWidth: 5.0
+    glyphHeight: 6.0
+    scrollSeparator: "  ***  "
+    bitmapAvailable:
+      mut value15 = (seq (get (ui.lookup s "atlas") "status") (get (ui.lookup s "Image") "Ready"))
+      if truthy value15
+        value15 = (ge (get (get (ui.lookup s "atlas") "sourceSize") "width") (num 150.0))
+      mut value14 = value15
+      if truthy value14
+        value14 = (ge (get (get (ui.lookup s "atlas") "sourceSize") "height") (num 12.0))
+      value14
+    scrolling:
+      (gt (mul (get (ui.lookup s "text") "length") (ui.lookup s "glyphWidth")) (ui.lookup s "scrollThreshold"))
+    cycleWidth:
+      value16 = if truthy (ui.lookup s "scrolling") then (mul (add (get (ui.lookup s "text") "length") (get (ui.lookup s "scrollSeparator") "length")) (ui.lookup s "glyphWidth")) else (num 0.0)
+      value16
+    displayText:
+      value17 = if truthy (ui.lookup s "scrolling") then (add (add (ui.lookup s "text") (ui.lookup s "scrollSeparator")) (ui.lookup s "text")) else (ui.lookup s "text")
+      value17
+    width: 154.0
+    height: ui.lookup s "glyphHeight"
+    clip: true
     ui.on "textChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.invoke context scopeObject locals "resetScroll" [])
-      dataValue.undefined
+      locals = rootScope
+      invoke context scopeObject locals "resetScroll" []
+      undefined
     ui.on "sourceChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.invoke context scopeObject locals "resetScroll" [])
-      dataValue.undefined
+      locals = rootScope
+      invoke context scopeObject locals "resetScroll" []
+      undefined
     ui.on "scrollingChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "scrolling"))
-        _ = (dataValue.invoke context scopeObject locals "resetScroll" [])
-      dataValue.undefined
-    ui.Widget "Image"
-      ui.id "atlas"
-      ui.live "source" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "source")
-      ui.flag "visible" false
-    ui.Widget "Image"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.live "source" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "source")
-      ui.live "sourceClipRect" fn (s:ui.Scope) -> ui.Value
-        (dataValue.call_method (ui.lookup s "Qt") "rect" [(dataValue.num 4.0), (dataValue.num 0.0), (dataValue.num 1.0), (dataValue.num 6.0)])
-      ui.flag "smooth" false
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "bitmapAvailable")
-    ui.Widget "Item"
-      ui.live "x" fn (s:ui.Scope) -> ui.Value
-        (dataValue.neg (dataValue.mod (dataValue.get (ui.lookup s "root") "scrollOffset") (dataValue.get (ui.lookup s "root") "glyphWidth")))
-      ui.explicit "width"
-      ui.live "width" fn (s:ui.Scope) -> ui.Value
-        (dataValue.add (dataValue.get (ui.lookup s "root") "width") (dataValue.get (ui.lookup s "root") "glyphWidth"))
-      ui.explicit "height"
-      ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "glyphHeight")
-      ui.Widget "Repeater"
-        ui.live "model" fn (s:ui.Scope) -> ui.Value
-          mut _q_t18 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "root") "bitmapAvailable")
-            _q_t18 = (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.get (dataValue.get (ui.lookup s "root") "displayText") "length"), (dataValue.add (dataValue.call_method (ui.lookup s "Math") "ceil" [(dataValue.div (dataValue.get (ui.lookup s "root") "width") (dataValue.get (ui.lookup s "root") "glyphWidth"))]) (dataValue.num 1.0))])
-          else
-            _q_t18 = (dataValue.num 0.0)
-          _q_t18
+      locals = rootScope
+      if truthy (lnot (lookup context scopeObject locals "scrolling"))
+        invoke context scopeObject locals "resetScroll" []
+      undefined
+    Image
+      @id atlas
+      source: get (ui.lookup s "root") "source"
+      visible: false
+    Image
+      anchors.fill: ui.lookup s "parent"
+      source: get (ui.lookup s "root") "source"
+      sourceClipRect:
+        (call_method (ui.lookup s "Qt") "rect" [(num 4.0), (num 0.0), (num 1.0), (num 6.0)])
+      smooth: false
+      visible: get (ui.lookup s "root") "bitmapAvailable"
+    Item
+      x:
+        (neg (mod (get (ui.lookup s "root") "scrollOffset") (get (ui.lookup s "root") "glyphWidth")))
+      width:
+        (add (get (ui.lookup s "root") "width") (get (ui.lookup s "root") "glyphWidth"))
+      height: get (ui.lookup s "root") "glyphHeight"
+      Repeater
+        model:
+          value18 = if truthy (get (ui.lookup s "root") "bitmapAvailable") then (call_method (ui.lookup s "Math") "min" [(get (get (ui.lookup s "root") "displayText") "length"), (add (call_method (ui.lookup s "Math") "ceil" [(div (get (ui.lookup s "root") "width") (get (ui.lookup s "root") "glyphWidth"))]) (num 1.0))]) else (num 0.0)
+          value18
         ui.delegate "delegate" "SkinSprite" buildSkinSprite_delegate
-    ui.Widget "Timer"
-      ui.live "interval" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "scrollInterval")
-      ui.flag "repeat" true
-      ui.live "running" fn (s:ui.Scope) -> ui.Value
-        mut _q_t21 = (dataValue.get (ui.lookup s "root") "automaticScroll")
-        if dataValue.truthy _q_t21
-          _q_t21 = (dataValue.get (ui.lookup s "root") "bitmapAvailable")
-        mut _q_t20 = _q_t21
-        if dataValue.truthy _q_t20
-          _q_t20 = (dataValue.get (ui.lookup s "root") "scrolling")
-        mut _q_t19 = _q_t20
-        if dataValue.truthy _q_t19
-          _q_t19 = (dataValue.get (ui.lookup s "root") "visible")
-        _q_t19
-      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "advanceScroll" []))
+    Timer
+      interval: get (ui.lookup s "root") "scrollInterval"
+      repeat: true
+      running:
+        mut value21 = (get (ui.lookup s "root") "automaticScroll")
+        if truthy value21
+          value21 = (get (ui.lookup s "root") "bitmapAvailable")
+        mut value20 = value21
+        if truthy value20
+          value20 = (get (ui.lookup s "root") "scrolling")
+        mut value19 = value20
+        if truthy value19
+          value19 = (get (ui.lookup s "root") "visible")
+        value19
+      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "advanceScroll" []))
 
 pub def register -> ()
   ui_items.init

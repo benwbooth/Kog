@@ -2,40 +2,40 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import bool, num, str, new_obj, obj_put, get, object
 
 
 pub def build_MainWindowSettings buildRequest:ui_core.BuildReq -> i64
   ui.mount "MainWindowSettings" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "SqliteSettings"
-    ui.id "settings"
-    ui.property "sidebarVisible" "bool" (dataValue.bool false)
-    ui.property "sidebarWidth" "real" (dataValue.num 0.0)
-    ui.property "treeSectionExpanded" "bool" (dataValue.bool false)
-    ui.property "playlistsSectionExpanded" "bool" (dataValue.bool false)
-    ui.property "playlistsHeight" "real" (dataValue.num 0.0)
-    ui.property "playlistViewMode" "string" (dataValue.str "")
-    ui.property "playlistRowLines" "string" (dataValue.str "")
-    ui.flag "sidebarVisible" true
-    ui.num "sidebarWidth" 285.0
-    ui.flag "treeSectionExpanded" true
-    ui.flag "playlistsSectionExpanded" true
-    ui.num "playlistsHeight" 260.0
-    ui.text "playlistViewMode" "list"
-    ui.text "playlistRowLines" ""
-    ui.text "category" "MainWindow"
-    ui.live "values" fn (s:ui.Scope) -> ui.Value
-      _q_t0 = dataValue.new_obj
-      dataValue.obj_put _q_t0 "playlistViewMode" (dataValue.get (ui.lookup s "settings") "playlistViewMode")
-      dataValue.obj_put _q_t0 "playlistRowLines" (dataValue.get (ui.lookup s "settings") "playlistRowLines")
-      dataValue.obj_put _q_t0 "sidebarVisible" (dataValue.get (ui.lookup s "settings") "sidebarVisible")
-      dataValue.obj_put _q_t0 "sidebarWidth" (dataValue.get (ui.lookup s "settings") "sidebarWidth")
-      dataValue.obj_put _q_t0 "treeSectionExpanded" (dataValue.get (ui.lookup s "settings") "treeSectionExpanded")
-      dataValue.obj_put _q_t0 "playlistsSectionExpanded" (dataValue.get (ui.lookup s "settings") "playlistsSectionExpanded")
-      dataValue.obj_put _q_t0 "playlistsHeight" (dataValue.get (ui.lookup s "settings") "playlistsHeight")
-      (dataValue.object _q_t0)
+  SqliteSettings
+    @id settings
+    @property sidebarVisible: bool = (bool false)
+    @property sidebarWidth: real = (num 0.0)
+    @property treeSectionExpanded: bool = (bool false)
+    @property playlistsSectionExpanded: bool = (bool false)
+    @property playlistsHeight: real = (num 0.0)
+    @property playlistViewMode: string = (str "")
+    @property playlistRowLines: string = (str "")
+    sidebarVisible: true
+    sidebarWidth: 285.0
+    treeSectionExpanded: true
+    playlistsSectionExpanded: true
+    playlistsHeight: 260.0
+    playlistViewMode: "list"
+    playlistRowLines: ""
+    category: "MainWindow"
+    values:
+      value0 = new_obj
+      obj_put value0 "playlistViewMode" (get (ui.lookup s "settings") "playlistViewMode")
+      obj_put value0 "playlistRowLines" (get (ui.lookup s "settings") "playlistRowLines")
+      obj_put value0 "sidebarVisible" (get (ui.lookup s "settings") "sidebarVisible")
+      obj_put value0 "sidebarWidth" (get (ui.lookup s "settings") "sidebarWidth")
+      obj_put value0 "treeSectionExpanded" (get (ui.lookup s "settings") "treeSectionExpanded")
+      obj_put value0 "playlistsSectionExpanded" (get (ui.lookup s "settings") "playlistsSectionExpanded")
+      obj_put value0 "playlistsHeight" (get (ui.lookup s "settings") "playlistsHeight")
+      (object value0)
 
 pub def register -> ()
   ui_items.init

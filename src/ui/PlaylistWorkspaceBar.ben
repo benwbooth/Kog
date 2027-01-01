@@ -2,840 +2,782 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, obj_put, arg, assign, lookup, neg, num
+from ui_values import undefined, lt, truthy, gt, to_num, add, get, call_method
+from ui_values import seq, div, nullValue, sub, lnot, ge, str, bool
+from ui_values import get_idx, sne, new_obj, object, set, invoke, le, Call
+from ui_values import childScope, fun, arr
 
 
-pub def updateTabDrop context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "x" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "y" (dataValue.arg arguments 1)
-  _ = (dataValue.assign context scopeObject locals "dragX" (dataValue.lookup context scopeObject locals "x"))
-  _ = (dataValue.assign context scopeObject locals "dragY" (dataValue.lookup context scopeObject locals "y"))
-  _ = (dataValue.assign context scopeObject locals "dropX" (dataValue.neg (dataValue.num 1.0)))
-  _ = (dataValue.assign context scopeObject locals "dropBefore" dataValue.undefined)
-  mut _q_t2 = (dataValue.lt (dataValue.lookup context scopeObject locals "x") (dataValue.num 0.0))
-  if not (dataValue.truthy _q_t2)
-    _q_t2 = (dataValue.gt (dataValue.lookup context scopeObject locals "x") (dataValue.lookup context scopeObject locals "width"))
-  mut _q_t1 = _q_t2
-  if not (dataValue.truthy _q_t1)
-    _q_t1 = (dataValue.lt (dataValue.lookup context scopeObject locals "y") (dataValue.num 0.0))
-  mut _q_t0 = _q_t1
-  if not (dataValue.truthy _q_t0)
-    _q_t0 = (dataValue.gt (dataValue.lookup context scopeObject locals "y") (dataValue.lookup context scopeObject locals "height"))
-  if dataValue.truthy _q_t0
-    return dataValue.undefined
-  dataValue.obj_put locals "index" (dataValue.num 0.0)
-  mut _q_t3 = true
+pub def updateTabDrop context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "x" (arg arguments 0)
+  obj_put locals "y" (arg arguments 1)
+  assign context scopeObject locals "dragX" (lookup context scopeObject locals "x")
+  assign context scopeObject locals "dragY" (lookup context scopeObject locals "y")
+  assign context scopeObject locals "dropX" (neg (num 1.0))
+  assign context scopeObject locals "dropBefore" undefined
+  mut value2 = (lt (lookup context scopeObject locals "x") (num 0.0))
+  if not (truthy value2)
+    value2 = (gt (lookup context scopeObject locals "x") (lookup context scopeObject locals "width"))
+  mut value1 = value2
+  if not (truthy value1)
+    value1 = (lt (lookup context scopeObject locals "y") (num 0.0))
+  mut value0 = value1
+  if not (truthy value0)
+    value0 = (gt (lookup context scopeObject locals "y") (lookup context scopeObject locals "height"))
+  if truthy value0
+    return undefined
+  obj_put locals "index" (num 0.0)
+  mut value3 = true
   while true
-    if not _q_t3
-      _q_t4 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "index"))
-      _q_t5 = dataValue.add _q_t4 (dataValue.num 1.0)
-      _ = dataValue.assign context scopeObject locals "index" _q_t5
-      _ = _q_t5
-    _q_t3 = false
-    if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "index") (dataValue.get (dataValue.lookup context scopeObject locals "tabs") "count")))
+    if not value3
+      value4 = num (to_num (lookup context scopeObject locals "index"))
+      value5 = add value4 (num 1.0)
+      assign context scopeObject locals "index" value5
+      value5
+    value3 = false
+    if not (truthy (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "tabs") "count")))
       break
-    dataValue.obj_put locals "item" (dataValue.call_method (dataValue.lookup context scopeObject locals "tabs") "itemAt" [(dataValue.lookup context scopeObject locals "index")])
-    if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "item") "tabKey") (dataValue.lookup context scopeObject locals "draggedKey"))
+    obj_put locals "item" (call_method (lookup context scopeObject locals "tabs") "itemAt" [(lookup context scopeObject locals "index")])
+    if truthy (seq (get (lookup context scopeObject locals "item") "tabKey") (lookup context scopeObject locals "draggedKey"))
       continue
-    dataValue.obj_put locals "point" (dataValue.call_method (dataValue.lookup context scopeObject locals "item") "mapToItem" [(dataValue.lookup context scopeObject locals "bar"), (dataValue.num 0.0), (dataValue.num 0.0)])
-    if dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "x") (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "point") "x") (dataValue.div (dataValue.get (dataValue.lookup context scopeObject locals "item") "width") (dataValue.num 2.0))))
-      _ = (dataValue.assign context scopeObject locals "dropBefore" (dataValue.get (dataValue.lookup context scopeObject locals "item") "tabKey"))
-      _ = (dataValue.assign context scopeObject locals "dropX" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 1.0), (dataValue.get (dataValue.lookup context scopeObject locals "point") "x")]))
-      return dataValue.undefined
-  _ = (dataValue.assign context scopeObject locals "dropBefore" dataValue.nullValue)
-  dataValue.obj_put locals "last" (dataValue.call_method (dataValue.lookup context scopeObject locals "tabs") "itemAt" [(dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "tabs") "count") (dataValue.num 1.0))])
-  _ = (dataValue.assign context scopeObject locals "dropX" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.sub (dataValue.lookup context scopeObject locals "width") (dataValue.num 2.0)), (dataValue.get (dataValue.call_method (dataValue.lookup context scopeObject locals "last") "mapToItem" [(dataValue.lookup context scopeObject locals "bar"), (dataValue.get (dataValue.lookup context scopeObject locals "last") "width"), (dataValue.num 0.0)]) "x")]))
-  dataValue.undefined
+    obj_put locals "point" (call_method (lookup context scopeObject locals "item") "mapToItem" [(lookup context scopeObject locals "bar"), (num 0.0), (num 0.0)])
+    if truthy (lt (lookup context scopeObject locals "x") (add (get (lookup context scopeObject locals "point") "x") (div (get (lookup context scopeObject locals "item") "width") (num 2.0))))
+      assign context scopeObject locals "dropBefore" (get (lookup context scopeObject locals "item") "tabKey")
+      assign context scopeObject locals "dropX" (call_method (lookup context scopeObject locals "Math") "max" [(num 1.0), (get (lookup context scopeObject locals "point") "x")])
+      return undefined
+  assign context scopeObject locals "dropBefore" nullValue
+  obj_put locals "last" (call_method (lookup context scopeObject locals "tabs") "itemAt" [(sub (get (lookup context scopeObject locals "tabs") "count") (num 1.0))])
+  assign context scopeObject locals "dropX" (call_method (lookup context scopeObject locals "Math") "min" [(sub (lookup context scopeObject locals "width") (num 2.0)), (get (call_method (lookup context scopeObject locals "last") "mapToItem" [(lookup context scopeObject locals "bar"), (get (lookup context scopeObject locals "last") "width"), (num 0.0)]) "x")])
+  undefined
 
-pub def tabAtPoint context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "from" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "x" (dataValue.arg arguments 1)
-  dataValue.obj_put locals "y" (dataValue.arg arguments 2)
-  dataValue.obj_put locals "point" (dataValue.call_method (dataValue.lookup context scopeObject locals "from") "mapToItem" [(dataValue.lookup context scopeObject locals "tabFlick"), (dataValue.lookup context scopeObject locals "x"), (dataValue.lookup context scopeObject locals "y")])
-  mut _q_t9 = (dataValue.lnot (dataValue.lookup context scopeObject locals "visible"))
-  if not (dataValue.truthy _q_t9)
-    _q_t9 = (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "point") "x") (dataValue.num 0.0))
-  mut _q_t8 = _q_t9
-  if not (dataValue.truthy _q_t8)
-    _q_t8 = (dataValue.ge (dataValue.get (dataValue.lookup context scopeObject locals "point") "x") (dataValue.get (dataValue.lookup context scopeObject locals "tabFlick") "width"))
-  mut _q_t7 = _q_t8
-  if not (dataValue.truthy _q_t7)
-    _q_t7 = (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "point") "y") (dataValue.num 0.0))
-  mut _q_t6 = _q_t7
-  if not (dataValue.truthy _q_t6)
-    _q_t6 = (dataValue.ge (dataValue.get (dataValue.lookup context scopeObject locals "point") "y") (dataValue.get (dataValue.lookup context scopeObject locals "tabFlick") "height"))
-  if dataValue.truthy _q_t6
-    return (dataValue.str "")
-  dataValue.obj_put locals "index" (dataValue.num 0.0)
-  mut _q_t10 = true
+pub def tabAtPoint context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "from" (arg arguments 0)
+  obj_put locals "x" (arg arguments 1)
+  obj_put locals "y" (arg arguments 2)
+  obj_put locals "point" (call_method (lookup context scopeObject locals "from") "mapToItem" [(lookup context scopeObject locals "tabFlick"), (lookup context scopeObject locals "x"), (lookup context scopeObject locals "y")])
+  mut value9 = (lnot (lookup context scopeObject locals "visible"))
+  if not (truthy value9)
+    value9 = (lt (get (lookup context scopeObject locals "point") "x") (num 0.0))
+  mut value8 = value9
+  if not (truthy value8)
+    value8 = (ge (get (lookup context scopeObject locals "point") "x") (get (lookup context scopeObject locals "tabFlick") "width"))
+  mut value7 = value8
+  if not (truthy value7)
+    value7 = (lt (get (lookup context scopeObject locals "point") "y") (num 0.0))
+  mut value6 = value7
+  if not (truthy value6)
+    value6 = (ge (get (lookup context scopeObject locals "point") "y") (get (lookup context scopeObject locals "tabFlick") "height"))
+  if truthy value6
+    return (str "")
+  obj_put locals "index" (num 0.0)
+  mut value10 = true
   while true
-    if not _q_t10
-      _q_t11 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "index"))
-      _q_t12 = dataValue.add _q_t11 (dataValue.num 1.0)
-      _ = dataValue.assign context scopeObject locals "index" _q_t12
-      _ = _q_t12
-    _q_t10 = false
-    if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "index") (dataValue.get (dataValue.lookup context scopeObject locals "tabs") "count")))
+    if not value10
+      value11 = num (to_num (lookup context scopeObject locals "index"))
+      value12 = add value11 (num 1.0)
+      assign context scopeObject locals "index" value12
+      value12
+    value10 = false
+    if not (truthy (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "tabs") "count")))
       break
-    dataValue.obj_put locals "item" (dataValue.call_method (dataValue.lookup context scopeObject locals "tabs") "itemAt" [(dataValue.lookup context scopeObject locals "index")])
-    dataValue.obj_put locals "local" (dataValue.call_method (dataValue.lookup context scopeObject locals "from") "mapToItem" [(dataValue.lookup context scopeObject locals "item"), (dataValue.lookup context scopeObject locals "x"), (dataValue.lookup context scopeObject locals "y")])
-    mut _q_t15 = (dataValue.ge (dataValue.get (dataValue.lookup context scopeObject locals "local") "x") (dataValue.num 0.0))
-    if dataValue.truthy _q_t15
-      _q_t15 = (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "local") "x") (dataValue.get (dataValue.lookup context scopeObject locals "item") "width"))
-    mut _q_t14 = _q_t15
-    if dataValue.truthy _q_t14
-      _q_t14 = (dataValue.ge (dataValue.get (dataValue.lookup context scopeObject locals "local") "y") (dataValue.num 0.0))
-    mut _q_t13 = _q_t14
-    if dataValue.truthy _q_t13
-      _q_t13 = (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "local") "y") (dataValue.get (dataValue.lookup context scopeObject locals "item") "height"))
-    if dataValue.truthy _q_t13
-      return (dataValue.get (dataValue.lookup context scopeObject locals "item") "tabKey")
-  return (dataValue.str "")
-  dataValue.undefined
+    obj_put locals "item" (call_method (lookup context scopeObject locals "tabs") "itemAt" [(lookup context scopeObject locals "index")])
+    obj_put locals "local" (call_method (lookup context scopeObject locals "from") "mapToItem" [(lookup context scopeObject locals "item"), (lookup context scopeObject locals "x"), (lookup context scopeObject locals "y")])
+    mut value15 = (ge (get (lookup context scopeObject locals "local") "x") (num 0.0))
+    if truthy value15
+      value15 = (lt (get (lookup context scopeObject locals "local") "x") (get (lookup context scopeObject locals "item") "width"))
+    mut value14 = value15
+    if truthy value14
+      value14 = (ge (get (lookup context scopeObject locals "local") "y") (num 0.0))
+    mut value13 = value14
+    if truthy value13
+      value13 = (lt (get (lookup context scopeObject locals "local") "y") (get (lookup context scopeObject locals "item") "height"))
+    if truthy value13
+      return (get (lookup context scopeObject locals "item") "tabKey")
+  return (str "")
+  undefined
 
-pub def syncTabs context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "tabs"))
-    return dataValue.undefined
-  _ = (dataValue.assign context scopeObject locals "syncingTabs" (dataValue.bool true))
-  dataValue.obj_put locals "index" (dataValue.num 0.0)
-  mut _q_t16 = true
+pub def syncTabs context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  if truthy (lnot (lookup context scopeObject locals "tabs"))
+    return undefined
+  assign context scopeObject locals "syncingTabs" (bool true)
+  obj_put locals "index" (num 0.0)
+  mut value16 = true
   while true
-    if not _q_t16
-      _q_t17 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "index"))
-      _q_t18 = dataValue.add _q_t17 (dataValue.num 1.0)
-      _ = dataValue.assign context scopeObject locals "index" _q_t18
-      _ = _q_t18
-    _q_t16 = false
-    if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "index") (dataValue.get (dataValue.lookup context scopeObject locals "entries") "length")))
+    if not value16
+      value17 = num (to_num (lookup context scopeObject locals "index"))
+      value18 = add value17 (num 1.0)
+      assign context scopeObject locals "index" value18
+      value18
+    value16 = false
+    if not (truthy (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "entries") "length")))
       break
-    dataValue.obj_put locals "entry" (dataValue.get_idx (dataValue.lookup context scopeObject locals "entries") (dataValue.lookup context scopeObject locals "index"))
-    dataValue.obj_put locals "existing" (dataValue.lookup context scopeObject locals "index")
+    obj_put locals "entry" (get_idx (lookup context scopeObject locals "entries") (lookup context scopeObject locals "index"))
+    obj_put locals "existing" (lookup context scopeObject locals "index")
     while true
-      mut _q_t19 = (dataValue.lt (dataValue.lookup context scopeObject locals "existing") (dataValue.get (dataValue.lookup context scopeObject locals "tabs") "count"))
-      if dataValue.truthy _q_t19
-        _q_t19 = (dataValue.sne (dataValue.get (dataValue.call_method (dataValue.lookup context scopeObject locals "tabs") "itemAt" [(dataValue.lookup context scopeObject locals "existing")]) "tabKey") (dataValue.get (dataValue.lookup context scopeObject locals "entry") "key"))
-      if not (dataValue.truthy _q_t19)
+      mut value19 = (lt (lookup context scopeObject locals "existing") (get (lookup context scopeObject locals "tabs") "count"))
+      if truthy value19
+        value19 = (sne (get (call_method (lookup context scopeObject locals "tabs") "itemAt" [(lookup context scopeObject locals "existing")]) "tabKey") (get (lookup context scopeObject locals "entry") "key"))
+      if not (truthy value19)
         break
-      _q_t20 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "existing"))
-      _q_t21 = dataValue.add _q_t20 (dataValue.num 1.0)
-      _ = dataValue.assign context scopeObject locals "existing" _q_t21
-      _ = _q_t21
-    if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "existing") (dataValue.get (dataValue.lookup context scopeObject locals "tabs") "count"))
-      _q_t22 = dataValue.new_obj
-      dataValue.obj_put _q_t22 "tabKey" (dataValue.get (dataValue.lookup context scopeObject locals "entry") "key")
-      dataValue.obj_put _q_t22 "title" (dataValue.get (dataValue.lookup context scopeObject locals "entry") "name")
-      dataValue.obj_put _q_t22 "dirty" (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "entry") "dirty")))
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "tabs") "insertItem" [(dataValue.lookup context scopeObject locals "index"), (dataValue.call_method (dataValue.lookup context scopeObject locals "tabButton") "createObject" [(dataValue.lookup context scopeObject locals "bar"), (dataValue.object _q_t22)])])
+      value20 = num (to_num (lookup context scopeObject locals "existing"))
+      value21 = add value20 (num 1.0)
+      assign context scopeObject locals "existing" value21
+      value21
+    if truthy (seq (lookup context scopeObject locals "existing") (get (lookup context scopeObject locals "tabs") "count"))
+      value22 = new_obj
+      obj_put value22 "tabKey" (get (lookup context scopeObject locals "entry") "key")
+      obj_put value22 "title" (get (lookup context scopeObject locals "entry") "name")
+      obj_put value22 "dirty" (lnot (lnot (get (lookup context scopeObject locals "entry") "dirty")))
+      call_method (lookup context scopeObject locals "tabs") "insertItem" [(lookup context scopeObject locals "index"), (call_method (lookup context scopeObject locals "tabButton") "createObject" [(lookup context scopeObject locals "bar"), (object value22)])]
     else
-      if dataValue.truthy (dataValue.sne (dataValue.lookup context scopeObject locals "existing") (dataValue.lookup context scopeObject locals "index"))
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "tabs") "moveItem" [(dataValue.lookup context scopeObject locals "existing"), (dataValue.lookup context scopeObject locals "index")])
-      dataValue.obj_put locals "item" (dataValue.call_method (dataValue.lookup context scopeObject locals "tabs") "itemAt" [(dataValue.lookup context scopeObject locals "index")])
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "item") "title" (dataValue.get (dataValue.lookup context scopeObject locals "entry") "name"))
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "item") "dirty" (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "entry") "dirty"))))
+      if truthy (sne (lookup context scopeObject locals "existing") (lookup context scopeObject locals "index"))
+        call_method (lookup context scopeObject locals "tabs") "moveItem" [(lookup context scopeObject locals "existing"), (lookup context scopeObject locals "index")]
+      obj_put locals "item" (call_method (lookup context scopeObject locals "tabs") "itemAt" [(lookup context scopeObject locals "index")])
+      set (lookup context scopeObject locals "item") "title" (get (lookup context scopeObject locals "entry") "name")
+      set (lookup context scopeObject locals "item") "dirty" (lnot (lnot (get (lookup context scopeObject locals "entry") "dirty")))
   while true
-    if not (dataValue.truthy (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "tabs") "count") (dataValue.get (dataValue.lookup context scopeObject locals "entries") "length")))
+    if not (truthy (gt (get (lookup context scopeObject locals "tabs") "count") (get (lookup context scopeObject locals "entries") "length")))
       break
-    dataValue.obj_put locals "item" (dataValue.call_method (dataValue.lookup context scopeObject locals "tabs") "takeItem" [(dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "tabs") "count") (dataValue.num 1.0))])
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "item") "destroy" [])
-  _ = (dataValue.invoke context scopeObject locals "syncActive" [])
-  _ = (dataValue.assign context scopeObject locals "syncingTabs" (dataValue.bool false))
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "tabs") "queueRevealCurrent" [])
-  dataValue.undefined
+    obj_put locals "item" (call_method (lookup context scopeObject locals "tabs") "takeItem" [(sub (get (lookup context scopeObject locals "tabs") "count") (num 1.0))])
+    call_method (lookup context scopeObject locals "item") "destroy" []
+  invoke context scopeObject locals "syncActive" []
+  assign context scopeObject locals "syncingTabs" (bool false)
+  call_method (lookup context scopeObject locals "tabs") "queueRevealCurrent" []
+  undefined
 
 pub def buildKogMenuItem_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "KogMenuItem"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.live "text" fn (s:ui.Scope) -> ui.Value
-      mut _q_t24 = dataValue.undefined
-      if dataValue.truthy (dataValue.get (ui.lookup s "modelData") "dirty")
-        _q_t24 = (dataValue.str " •")
-      else
-        _q_t24 = (dataValue.str "")
-      (dataValue.add (dataValue.get (ui.lookup s "modelData") "name") _q_t24)
-    ui.flag "checkable" true
-    ui.live "checked" fn (s:ui.Scope) -> ui.Value
-      (dataValue.seq (dataValue.get (ui.lookup s "modelData") "key") (dataValue.get (dataValue.get (ui.lookup s "bar") "workspaceState") "active"))
+  KogMenuItem
+    @required modelData: var = (undefined)
+    text:
+      value24 = if truthy (get (ui.lookup s "modelData") "dirty") then (str " •") else (str "")
+      (add (get (ui.lookup s "modelData") "name") value24)
+    checkable: true
+    checked:
+      (seq (get (ui.lookup s "modelData") "key") (get (get (ui.lookup s "bar") "workspaceState") "active"))
     ui.on "triggered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _q_t25 = dataValue.new_obj
-      dataValue.obj_put _q_t25 "op" (dataValue.str "focus")
-      dataValue.obj_put _q_t25 "key" (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "key")
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "bar") "send" [(dataValue.object _q_t25)])
-      dataValue.undefined
+      locals = rootScope
+      value25 = new_obj
+      obj_put value25 "op" (str "focus")
+      obj_put value25 "key" (get (lookup context scopeObject locals "modelData") "key")
+      call_method (lookup context scopeObject locals "bar") "send" [(object value25)]
+      undefined
 
-pub def queueRevealCurrent context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t26 = (dataValue.lookup context scopeObject locals "revealing")
-  if not (dataValue.truthy _q_t26)
-    _q_t26 = (dataValue.lookup context scopeObject locals "revealQueued")
-  if dataValue.truthy _q_t26
-    return dataValue.undefined
-  _ = (dataValue.assign context scopeObject locals "revealQueued" (dataValue.bool true))
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "callLater" [(dataValue.lookup context scopeObject locals "revealCurrent")])
-  dataValue.undefined
+pub def queueRevealCurrent context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  mut value26 = (lookup context scopeObject locals "revealing")
+  if not (truthy value26)
+    value26 = (lookup context scopeObject locals "revealQueued")
+  if truthy value26
+    return undefined
+  assign context scopeObject locals "revealQueued" (bool true)
+  call_method (lookup context scopeObject locals "Qt") "callLater" [(lookup context scopeObject locals "revealCurrent")]
+  undefined
 
-pub def revealCurrent context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  _ = (dataValue.assign context scopeObject locals "revealQueued" (dataValue.bool false))
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "revealing")
-    return dataValue.undefined
-  mut _q_t29 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "bar") "draggedKey") (dataValue.str ""))
-  if not (dataValue.truthy _q_t29)
-    _q_t29 = (dataValue.le (dataValue.get (dataValue.lookup context scopeObject locals "tabFlick") "width") (dataValue.num 0.0))
-  mut _q_t28 = _q_t29
-  if not (dataValue.truthy _q_t28)
-    _q_t28 = (dataValue.lt (dataValue.lookup context scopeObject locals "currentIndex") (dataValue.num 0.0))
-  mut _q_t27 = _q_t28
-  if not (dataValue.truthy _q_t27)
-    _q_t27 = (dataValue.ge (dataValue.lookup context scopeObject locals "currentIndex") (dataValue.lookup context scopeObject locals "count"))
-  if dataValue.truthy _q_t27
-    return dataValue.undefined
-  dataValue.obj_put locals "item" (dataValue.invoke context scopeObject locals "itemAt" [(dataValue.lookup context scopeObject locals "currentIndex")])
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "item"))
-    return dataValue.undefined
-  _ = (dataValue.assign context scopeObject locals "revealing" (dataValue.bool true))
-  dataValue.obj_put locals "maxScroll" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "tabFlick") "contentWidth") (dataValue.get (dataValue.lookup context scopeObject locals "tabFlick") "width"))])
-  dataValue.obj_put locals "itemLeft" (dataValue.get (dataValue.lookup context scopeObject locals "item") "x")
-  dataValue.obj_put locals "itemRight" (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "item") "x") (dataValue.get (dataValue.lookup context scopeObject locals "item") "width"))
-  if dataValue.truthy (dataValue.le (dataValue.lookup context scopeObject locals "maxScroll") (dataValue.num 0.0))
-    _ = (dataValue.set (dataValue.lookup context scopeObject locals "tabFlick") "contentX" (dataValue.num 0.0))
+pub def revealCurrent context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  assign context scopeObject locals "revealQueued" (bool false)
+  if truthy (lookup context scopeObject locals "revealing")
+    return undefined
+  mut value29 = (sne (get (lookup context scopeObject locals "bar") "draggedKey") (str ""))
+  if not (truthy value29)
+    value29 = (le (get (lookup context scopeObject locals "tabFlick") "width") (num 0.0))
+  mut value28 = value29
+  if not (truthy value28)
+    value28 = (lt (lookup context scopeObject locals "currentIndex") (num 0.0))
+  mut value27 = value28
+  if not (truthy value27)
+    value27 = (ge (lookup context scopeObject locals "currentIndex") (lookup context scopeObject locals "count"))
+  if truthy value27
+    return undefined
+  obj_put locals "item" (invoke context scopeObject locals "itemAt" [(lookup context scopeObject locals "currentIndex")])
+  if truthy (lnot (lookup context scopeObject locals "item"))
+    return undefined
+  assign context scopeObject locals "revealing" (bool true)
+  obj_put locals "maxScroll" (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (sub (get (lookup context scopeObject locals "tabFlick") "contentWidth") (get (lookup context scopeObject locals "tabFlick") "width"))])
+  obj_put locals "itemLeft" (get (lookup context scopeObject locals "item") "x")
+  obj_put locals "itemRight" (add (get (lookup context scopeObject locals "item") "x") (get (lookup context scopeObject locals "item") "width"))
+  if truthy (le (lookup context scopeObject locals "maxScroll") (num 0.0))
+    set (lookup context scopeObject locals "tabFlick") "contentX" (num 0.0)
   else
-    if dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "itemLeft") (dataValue.get (dataValue.lookup context scopeObject locals "tabFlick") "contentX"))
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "tabFlick") "contentX" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.lookup context scopeObject locals "maxScroll"), (dataValue.lookup context scopeObject locals "itemLeft")])]))
+    if truthy (lt (lookup context scopeObject locals "itemLeft") (get (lookup context scopeObject locals "tabFlick") "contentX"))
+      set (lookup context scopeObject locals "tabFlick") "contentX" (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "Math") "min" [(lookup context scopeObject locals "maxScroll"), (lookup context scopeObject locals "itemLeft")])])
     else
-      if dataValue.truthy (dataValue.gt (dataValue.lookup context scopeObject locals "itemRight") (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "tabFlick") "contentX") (dataValue.get (dataValue.lookup context scopeObject locals "tabFlick") "width")))
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "tabFlick") "contentX" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.lookup context scopeObject locals "maxScroll"), (dataValue.sub (dataValue.lookup context scopeObject locals "itemRight") (dataValue.get (dataValue.lookup context scopeObject locals "tabFlick") "width"))])]))
-  _ = (dataValue.assign context scopeObject locals "revealing" (dataValue.bool false))
-  dataValue.undefined
+      if truthy (gt (lookup context scopeObject locals "itemRight") (add (get (lookup context scopeObject locals "tabFlick") "contentX") (get (lookup context scopeObject locals "tabFlick") "width")))
+        set (lookup context scopeObject locals "tabFlick") "contentX" (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "Math") "min" [(lookup context scopeObject locals "maxScroll"), (sub (lookup context scopeObject locals "itemRight") (get (lookup context scopeObject locals "tabFlick") "width"))])])
+  assign context scopeObject locals "revealing" (bool false)
+  undefined
 
-pub def tab_clicked context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "tab") "handledByMouseArea")
-    _ = (dataValue.set (dataValue.lookup context scopeObject locals "tab") "handledByMouseArea" (dataValue.bool false))
-    return dataValue.undefined
-  if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "bar") "workspaceState") "active") (dataValue.get (dataValue.lookup context scopeObject locals "tab") "tabKey"))
-    _q_t41 = dataValue.new_obj
-    dataValue.obj_put _q_t41 "op" (dataValue.str "focus")
-    dataValue.obj_put _q_t41 "key" (dataValue.get (dataValue.lookup context scopeObject locals "tab") "tabKey")
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "bar") "send" [(dataValue.object _q_t41)])
-  dataValue.undefined
+pub def tab_clicked context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  if truthy (get (lookup context scopeObject locals "tab") "handledByMouseArea")
+    set (lookup context scopeObject locals "tab") "handledByMouseArea" (bool false)
+    return undefined
+  if truthy (sne (get (get (lookup context scopeObject locals "bar") "workspaceState") "active") (get (lookup context scopeObject locals "tab") "tabKey"))
+    value41 = new_obj
+    obj_put value41 "op" (str "focus")
+    obj_put value41 "key" (get (lookup context scopeObject locals "tab") "tabKey")
+    call_method (lookup context scopeObject locals "bar") "send" [(object value41)]
+  undefined
 
-pub def MouseArea_anchors_rightMargin context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t43 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "closeButton") "visible")
-    _q_t43 = (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "closeButton") "width") (dataValue.num 6.0))
+pub def MouseArea_anchors_rightMargin context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value43 = if truthy (get (lookup context scopeObject locals "closeButton") "visible") then (add (get (lookup context scopeObject locals "closeButton") "width") (num 6.0)) else (num 0.0)
+  value43
+
+pub def MouseArea_positionChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "mouse" (arg arguments 0)
+  mut value44 = (lnot (lookup context scopeObject locals "pressed"))
+  if not (truthy value44)
+    value44 = (get (lookup context scopeObject locals "bar") "dragCanceled")
+  if truthy value44
+    return undefined
+  mut value45 = (lnot (get (lookup context scopeObject locals "bar") "draggedKey"))
+  if truthy value45
+    value45 = (gt (add (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (lookup context scopeObject locals "mouse") "x") (lookup context scopeObject locals "startX"))]) (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (lookup context scopeObject locals "mouse") "y") (lookup context scopeObject locals "startY"))])) (get (get (lookup context scopeObject locals "Qt") "styleHints") "startDragDistance"))
+  if truthy value45
+    set (lookup context scopeObject locals "bar") "draggedKey" (get (lookup context scopeObject locals "tab") "tabKey")
+  if truthy (get (lookup context scopeObject locals "bar") "draggedKey")
+    obj_put locals "point" (invoke context scopeObject locals "mapToItem" [(lookup context scopeObject locals "bar"), (get (lookup context scopeObject locals "mouse") "x"), (get (lookup context scopeObject locals "mouse") "y")])
+    call_method (lookup context scopeObject locals "bar") "updateTabDrop" [(get (lookup context scopeObject locals "point") "x"), (get (lookup context scopeObject locals "point") "y")]
+  undefined
+
+pub def MouseArea_released context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "mouse" (arg arguments 0)
+  if truthy (get (lookup context scopeObject locals "bar") "draggedKey")
+    obj_put locals "point" (invoke context scopeObject locals "mapToItem" [(lookup context scopeObject locals "bar"), (get (lookup context scopeObject locals "mouse") "x"), (get (lookup context scopeObject locals "mouse") "y")])
+    call_method (lookup context scopeObject locals "bar") "updateTabDrop" [(get (lookup context scopeObject locals "point") "x"), (get (lookup context scopeObject locals "point") "y")]
+    if truthy (sne (get (lookup context scopeObject locals "bar") "dropBefore") undefined)
+      value46 = new_obj
+      obj_put value46 "op" (str "move_tab")
+      obj_put value46 "key" (get (lookup context scopeObject locals "bar") "draggedKey")
+      obj_put value46 "before" (get (lookup context scopeObject locals "bar") "dropBefore")
+      call_method (lookup context scopeObject locals "bar") "send" [(object value46)]
   else
-    _q_t43 = (dataValue.num 0.0)
-  _q_t43
-
-pub def MouseArea_positionChanged context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
-  mut _q_t44 = (dataValue.lnot (dataValue.lookup context scopeObject locals "pressed"))
-  if not (dataValue.truthy _q_t44)
-    _q_t44 = (dataValue.get (dataValue.lookup context scopeObject locals "bar") "dragCanceled")
-  if dataValue.truthy _q_t44
-    return dataValue.undefined
-  mut _q_t45 = (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "bar") "draggedKey"))
-  if dataValue.truthy _q_t45
-    _q_t45 = (dataValue.gt (dataValue.add (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x") (dataValue.lookup context scopeObject locals "startX"))]) (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y") (dataValue.lookup context scopeObject locals "startY"))])) (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "styleHints") "startDragDistance"))
-  if dataValue.truthy _q_t45
-    _ = (dataValue.set (dataValue.lookup context scopeObject locals "bar") "draggedKey" (dataValue.get (dataValue.lookup context scopeObject locals "tab") "tabKey"))
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "bar") "draggedKey")
-    dataValue.obj_put locals "point" (dataValue.invoke context scopeObject locals "mapToItem" [(dataValue.lookup context scopeObject locals "bar"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y")])
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "bar") "updateTabDrop" [(dataValue.get (dataValue.lookup context scopeObject locals "point") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "point") "y")])
-  dataValue.undefined
-
-pub def MouseArea_released context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "bar") "draggedKey")
-    dataValue.obj_put locals "point" (dataValue.invoke context scopeObject locals "mapToItem" [(dataValue.lookup context scopeObject locals "bar"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y")])
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "bar") "updateTabDrop" [(dataValue.get (dataValue.lookup context scopeObject locals "point") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "point") "y")])
-    if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "bar") "dropBefore") dataValue.undefined)
-      _q_t46 = dataValue.new_obj
-      dataValue.obj_put _q_t46 "op" (dataValue.str "move_tab")
-      dataValue.obj_put _q_t46 "key" (dataValue.get (dataValue.lookup context scopeObject locals "bar") "draggedKey")
-      dataValue.obj_put _q_t46 "before" (dataValue.get (dataValue.lookup context scopeObject locals "bar") "dropBefore")
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "bar") "send" [(dataValue.object _q_t46)])
-  else
-    mut _q_t47 = (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "bar") "dragCanceled"))
-    if dataValue.truthy _q_t47
-      _q_t47 = (dataValue.sne (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "bar") "workspaceState") "active") (dataValue.get (dataValue.lookup context scopeObject locals "tab") "tabKey"))
-    if dataValue.truthy _q_t47
-      _q_t48 = dataValue.new_obj
-      dataValue.obj_put _q_t48 "op" (dataValue.str "focus")
-      dataValue.obj_put _q_t48 "key" (dataValue.get (dataValue.lookup context scopeObject locals "tab") "tabKey")
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "bar") "send" [(dataValue.object _q_t48)])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "bar") "cancelTabDrag" [])
-  dataValue.undefined
+    mut value47 = (lnot (get (lookup context scopeObject locals "bar") "dragCanceled"))
+    if truthy value47
+      value47 = (sne (get (get (lookup context scopeObject locals "bar") "workspaceState") "active") (get (lookup context scopeObject locals "tab") "tabKey"))
+    if truthy value47
+      value48 = new_obj
+      obj_put value48 "op" (str "focus")
+      obj_put value48 "key" (get (lookup context scopeObject locals "tab") "tabKey")
+      call_method (lookup context scopeObject locals "bar") "send" [(object value48)]
+  call_method (lookup context scopeObject locals "bar") "cancelTabDrag" []
+  undefined
 
 pub def buildtabButton_tabButton buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "T.TabButton"
-    ui.id "tab"
-    ui.required "tabKey" "string" (dataValue.str "")
-    ui.required "title" "string" (dataValue.str "")
-    ui.required "dirty" "bool" (dataValue.bool false)
-    ui.readonly "nativePaintedLabel" "bool" (dataValue.bool false)
-    ui.readonly "pinned" "bool" (dataValue.bool false)
-    ui.property "handledByMouseArea" "bool" (dataValue.bool false)
-    ui.flag "nativePaintedLabel" true
-    ui.live "pinned" fn (s:ui.Scope) -> ui.Value
-      mut _q_t30 = (dataValue.seq (ui.lookup s "tabKey") (dataValue.str "queue"))
-      if not (dataValue.truthy _q_t30)
-        _q_t30 = (dataValue.seq (ui.lookup s "tabKey") (dataValue.str "home"))
-      _q_t30
-    ui.flag "handledByMouseArea" false
-    ui.live "text" fn (s:ui.Scope) -> ui.Value
-      mut _q_t31 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "dirty")
-        _q_t31 = (dataValue.str " •")
-      else
-        _q_t31 = (dataValue.str "")
-      (dataValue.add (ui.lookup s "title") _q_t31)
-    ui.live "implicitWidth" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 52.0), (dataValue.add (dataValue.add (dataValue.call_method (ui.lookup s "Math") "ceil" [(dataValue.get (ui.lookup s "tabLabel") "implicitWidth")]) (ui.lookup s "leftPadding")) (ui.lookup s "rightPadding"))])
-    ui.live "implicitHeight" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 30.0), (dataValue.add (dataValue.add (dataValue.call_method (ui.lookup s "Math") "ceil" [(dataValue.get (ui.lookup s "tabLabel") "implicitHeight")]) (ui.lookup s "topPadding")) (ui.lookup s "bottomPadding"))])
-    ui.num "topPadding" 5.0
-    ui.num "bottomPadding" 5.0
-    ui.num "leftPadding" 11.0
-    ui.live "rightPadding" fn (s:ui.Scope) -> ui.Value
-      mut _q_t32 = dataValue.undefined
-      if dataValue.truthy (dataValue.lnot (ui.lookup s "pinned"))
-        _q_t32 = (dataValue.add (dataValue.get (ui.lookup s "closeButton") "width") (dataValue.num 10.0))
-      else
-        _q_t32 = (ui.lookup s "leftPadding")
-      _q_t32
+  T.TabButton
+    @id tab
+    @required tabKey: string = (str "")
+    @required title: string = (str "")
+    @required dirty: bool = (bool false)
+    @readonly nativePaintedLabel: bool = (bool false)
+    @readonly pinned: bool = (bool false)
+    @property handledByMouseArea: bool = (bool false)
+    nativePaintedLabel: true
+    pinned:
+      mut value30 = (seq (ui.lookup s "tabKey") (str "queue"))
+      if not (truthy value30)
+        value30 = (seq (ui.lookup s "tabKey") (str "home"))
+      value30
+    handledByMouseArea: false
+    text:
+      value31 = if truthy (ui.lookup s "dirty") then (str " •") else (str "")
+      (add (ui.lookup s "title") value31)
+    implicitWidth:
+      (call_method (ui.lookup s "Math") "max" [(num 52.0), (add (add (call_method (ui.lookup s "Math") "ceil" [(get (ui.lookup s "tabLabel") "implicitWidth")]) (ui.lookup s "leftPadding")) (ui.lookup s "rightPadding"))])
+    implicitHeight:
+      (call_method (ui.lookup s "Math") "max" [(num 30.0), (add (add (call_method (ui.lookup s "Math") "ceil" [(get (ui.lookup s "tabLabel") "implicitHeight")]) (ui.lookup s "topPadding")) (ui.lookup s "bottomPadding"))])
+    topPadding: 5.0
+    bottomPadding: 5.0
+    leftPadding: 11.0
+    rightPadding:
+      value32 = if truthy (lnot (ui.lookup s "pinned")) then (add (get (ui.lookup s "closeButton") "width") (num 10.0)) else (ui.lookup s "leftPadding")
+      value32
     ui.reference "background" 1
-    ui.live "contentItem" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "tabLabel")
-    ui.live "opacity" fn (s:ui.Scope) -> ui.Value
-      mut _q_t35 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "bar") "draggedKey") (dataValue.get (ui.lookup s "tab") "tabKey"))
-        _q_t35 = (dataValue.num 0.55)
-      else
-        _q_t35 = (dataValue.num 1.0)
-      _q_t35
-    ui.Attached "Accessible"
+    contentItem: ui.lookup s "tabLabel"
+    opacity:
+      value35 = if truthy (seq (get (ui.lookup s "bar") "draggedKey") (get (ui.lookup s "tab") "tabKey")) then (num 0.55) else (num 1.0)
+      value35
+    @attached Accessible
       ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-        locals = dataValue.rootScope
-        mut _q_t37 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "tab") "dirty")
-          _q_t37 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "; unsaved changes")])
-        else
-          _q_t37 = (dataValue.str "")
-        (dataValue.add (dataValue.lookup context scopeObject locals "text") _q_t37)
-    ui.Attached "ToolTip"
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "hovered")
-    ui.Attached "ToolTip"
-      ui.num "delay" 700.0
-    ui.Attached "ToolTip"
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "text")
+        locals = rootScope
+        value37 = if truthy (get (lookup context scopeObject locals "tab") "dirty") then (invoke context scopeObject locals "qsTr" [(str "; unsaved changes")]) else (str "")
+        (add (lookup context scopeObject locals "text") value37)
+    @attached ToolTip
+      visible: ui.lookup s "hovered"
+    @attached ToolTip
+      delay: 700.0
+    @attached ToolTip
+      text: ui.lookup s "text"
     ui.on "clicked" tab_clicked
-    ui.Widget "Item"
-      ui.num "implicitHeight" 30.0
-      ui.Widget "Rectangle"
-        ui.id "tabBg"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.value "topMargin" (dataValue.num 3.0) "anchors"
-        ui.value "bottomMargin" (dataValue.num 2.0) "anchors"
-        ui.value "leftMargin" (dataValue.num 2.0) "anchors"
-        ui.value "rightMargin" (dataValue.num 2.0) "anchors"
-        ui.num "radius" 6.0
-        ui.value "width" (dataValue.num 0.0) "border"
-        ui.live "color" fn (s:ui.Scope) -> ui.Value
-          mut _q_t33 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "tab") "checked")
-            _q_t33 = (dataValue.get (dataValue.get (ui.lookup s "bar") "palette") "button")
+    Item
+      implicitHeight: 30.0
+      Rectangle
+        @id tabBg
+        anchors.fill: ui.lookup s "parent"
+        ui.value "topMargin" (num 3.0) "anchors"
+        ui.value "bottomMargin" (num 2.0) "anchors"
+        ui.value "leftMargin" (num 2.0) "anchors"
+        ui.value "rightMargin" (num 2.0) "anchors"
+        radius: 6.0
+        ui.value "width" (num 0.0) "border"
+        color:
+          mut value33 = undefined
+          if truthy (get (ui.lookup s "tab") "checked")
+            value33 = (get (get (ui.lookup s "bar") "palette") "button")
           else
-            mut _q_t34 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "tab") "hovered")
-              _q_t34 = (dataValue.get (dataValue.get (ui.lookup s "bar") "palette") "alternateBase")
-            else
-              _q_t34 = (dataValue.str "transparent")
-            _q_t33 = _q_t34
-          _q_t33
-        ui.Widget "Behavior"
+            value34 = if truthy (get (ui.lookup s "tab") "hovered") then (get (get (ui.lookup s "bar") "palette") "alternateBase") else (str "transparent")
+            value33 = value34
+          value33
+        Behavior
           ui.reference "animation" 4
-          ui.Widget "ColorAnimation"
-            ui.num "duration" 120.0
+          ColorAnimation
+            duration: 120.0
             ui.reference "target" 2
-            ui.text "property" "color"
-      ui.Widget "Rectangle"
-        ui.live "horizontalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "horizontalCenter") "anchors"
-        ui.live "bottom" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "bottom") "anchors"
-        ui.explicit "width"
-        ui.live "width" fn (s:ui.Scope) -> ui.Value
-          (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 20.0))])
-        ui.explicit "height"
-        ui.num "height" 2.0
-        ui.num "radius" 1.0
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bar") "palette") "accent")
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "tab") "checked")
-    ui.Widget "Text"
-      ui.id "tabLabel"
-      ui.text "objectName" "playlistTabLabel"
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "tab") "text")
-      ui.value "family" (dataValue.str "Ubuntu Nerd Font Propo") "font"
-      ui.value "pixelSize" (dataValue.num 13.0) "font"
-      ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "Normal") "font"
-      ui.live "color" fn (s:ui.Scope) -> ui.Value
-        mut _q_t42 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "tab") "checked")
-          _q_t42 = (dataValue.get (dataValue.get (ui.lookup s "bar") "palette") "buttonText")
-        else
-          _q_t42 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.get (dataValue.get (dataValue.get (ui.lookup s "bar") "palette") "buttonText") "r"), (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "bar") "palette") "buttonText") "g"), (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "bar") "palette") "buttonText") "b"), (dataValue.num 0.66)])
-        _q_t42
-      ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignLeft")
-      ui.live "verticalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignVCenter")
-      ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
-    ui.Widget "MouseArea"
-      ui.property "startX" "real" (dataValue.num 0.0)
-      ui.property "startY" "real" (dataValue.num 0.0)
-      ui.num "startX" 0.0
-      ui.num "startY" 0.0
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+            property: "color"
+      Rectangle
+        anchors.horizontalCenter: get (ui.lookup s "parent") "horizontalCenter"
+        anchors.bottom: get (ui.lookup s "parent") "bottom"
+        width:
+          (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (get (ui.lookup s "parent") "width") (num 20.0))])
+        height: 2.0
+        radius: 1.0
+        color: get (get (ui.lookup s "bar") "palette") "accent"
+        visible: get (ui.lookup s "tab") "checked"
+    Text
+      @id tabLabel
+      objectName: "playlistTabLabel"
+      text: get (ui.lookup s "tab") "text"
+      ui.value "family" (str "Ubuntu Nerd Font Propo") "font"
+      ui.value "pixelSize" (num 13.0) "font"
+      font.weight: get (ui.lookup s "Font") "Normal"
+      color:
+        value42 = if truthy (get (ui.lookup s "tab") "checked") then (get (get (ui.lookup s "bar") "palette") "buttonText") else (call_method (ui.lookup s "Qt") "rgba" [(get (get (get (ui.lookup s "bar") "palette") "buttonText") "r"), (get (get (get (ui.lookup s "bar") "palette") "buttonText") "g"), (get (get (get (ui.lookup s "bar") "palette") "buttonText") "b"), (num 0.66)])
+        value42
+      horizontalAlignment: get (ui.lookup s "Text") "AlignLeft"
+      verticalAlignment: get (ui.lookup s "Text") "AlignVCenter"
+      elide: get (ui.lookup s "Text") "ElideRight"
+    MouseArea
+      @property startX: real = (num 0.0)
+      @property startY: real = (num 0.0)
+      startX: 0.0
+      startY: 0.0
+      anchors.fill: ui.lookup s "parent"
       ui.bind "rightMargin" MouseArea_anchors_rightMargin "anchors"
-      ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-        (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "bar") "workspaceState") "pending_close"))
-      ui.flag "preventStealing" true
+      enabled:
+        (lnot (get (get (ui.lookup s "bar") "workspaceState") "pending_close"))
+      preventStealing: true
       ui.on "pressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "tab") "handledByMouseArea" (dataValue.bool true))
-        _ = (dataValue.assign context scopeObject locals "startX" (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x"))
-        _ = (dataValue.assign context scopeObject locals "startY" (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y"))
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "bar") "dragCanceled" (dataValue.bool false))
-        dataValue.undefined
+        locals = rootScope
+        obj_put locals "mouse" (arg arguments 0)
+        set (lookup context scopeObject locals "tab") "handledByMouseArea" (bool true)
+        assign context scopeObject locals "startX" (get (lookup context scopeObject locals "mouse") "x")
+        assign context scopeObject locals "startY" (get (lookup context scopeObject locals "mouse") "y")
+        set (lookup context scopeObject locals "bar") "dragCanceled" (bool false)
+        undefined
       ui.on "positionChanged" MouseArea_positionChanged
       ui.on "released" MouseArea_released
       ui.on "canceled" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "tab") "handledByMouseArea" (dataValue.bool false))
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "bar") "cancelTabDrag" [])
-        dataValue.undefined
-    ui.Widget "Rectangle"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.text "color" "transparent"
-      ui.value "width" (dataValue.num 2.0) "border"
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bar") "palette") "highlight") "border"
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        (dataValue.seq (dataValue.get (ui.lookup s "bar") "appendTarget") (dataValue.get (ui.lookup s "tab") "tabKey"))
-      ui.num "radius" 3.0
-    ui.Widget "ToolButton"
-      ui.id "closeButton"
-      ui.text "objectName" "closePlaylistTab"
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "tab") "pinned"))
-      ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-      ui.value "rightMargin" (dataValue.num 5.0) "anchors"
-      ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-      ui.explicit "width"
-      ui.num "width" 20.0
-      ui.explicit "height"
-      ui.num "height" 20.0
-      ui.num "padding" 0.0
-      ui.text "text" "×"
-      ui.value "family" (dataValue.str "Ubuntu Nerd Font Propo") "font"
-      ui.value "pixelSize" (dataValue.num 14.0) "font"
-      ui.live "display" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "AbstractButton") "TextOnly")
-      ui.flag "flat" true
+        locals = rootScope
+        set (lookup context scopeObject locals "tab") "handledByMouseArea" (bool false)
+        call_method (lookup context scopeObject locals "bar") "cancelTabDrag" []
+        undefined
+    Rectangle
+      anchors.fill: ui.lookup s "parent"
+      color: "transparent"
+      ui.value "width" (num 2.0) "border"
+      border.color: get (get (ui.lookup s "bar") "palette") "highlight"
+      visible:
+        (seq (get (ui.lookup s "bar") "appendTarget") (get (ui.lookup s "tab") "tabKey"))
+      radius: 3.0
+    ToolButton
+      @id closeButton
+      objectName: "closePlaylistTab"
+      visible: lnot (get (ui.lookup s "tab") "pinned")
+      anchors.right: get (ui.lookup s "parent") "right"
+      ui.value "rightMargin" (num 5.0) "anchors"
+      anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+      width: 20.0
+      height: 20.0
+      padding: 0.0
+      text: "×"
+      ui.value "family" (str "Ubuntu Nerd Font Propo") "font"
+      ui.value "pixelSize" (num 14.0) "font"
+      display: get (ui.lookup s "AbstractButton") "TextOnly"
+      flat: true
       ui.reference "background" 10
       ui.reference "contentItem" 13
-      ui.Attached "Accessible"
+      @attached Accessible
         ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-          locals = dataValue.rootScope
-          (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Close %1")]) "arg" [(dataValue.get (dataValue.lookup context scopeObject locals "tab") "title")])
-      ui.Attached "ToolTip"
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "hovered")
-      ui.Attached "ToolTip"
-        ui.num "delay" 700.0
-      ui.Attached "ToolTip"
-        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Accessible") "name")
+          locals = rootScope
+          (call_method (invoke context scopeObject locals "qsTr" [(str "Close %1")]) "arg" [(get (lookup context scopeObject locals "tab") "title")])
+      @attached ToolTip
+        visible: ui.lookup s "hovered"
+      @attached ToolTip
+        delay: 700.0
+      @attached ToolTip
+        text: get (ui.lookup s "Accessible") "name"
       ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _q_t56 = dataValue.new_obj
-        dataValue.obj_put _q_t56 "op" (dataValue.str "close")
-        dataValue.obj_put _q_t56 "key" (dataValue.get (dataValue.lookup context scopeObject locals "tab") "tabKey")
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "bar") "send" [(dataValue.object _q_t56)])
-        dataValue.undefined
-      ui.Widget "Rectangle"
-        ui.num "radius" 4.0
-        ui.live "color" fn (s:ui.Scope) -> ui.Value
-          mut _q_t49 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "closeButton") "down")
-            _q_t49 = (dataValue.get (dataValue.get (ui.lookup s "bar") "palette") "mid")
+        locals = rootScope
+        value56 = new_obj
+        obj_put value56 "op" (str "close")
+        obj_put value56 "key" (get (lookup context scopeObject locals "tab") "tabKey")
+        call_method (lookup context scopeObject locals "bar") "send" [(object value56)]
+        undefined
+      Rectangle
+        radius: 4.0
+        color:
+          mut value49 = undefined
+          if truthy (get (ui.lookup s "closeButton") "down")
+            value49 = (get (get (ui.lookup s "bar") "palette") "mid")
           else
-            mut _q_t50 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "closeButton") "hovered")
-              mut _q_t51 = dataValue.undefined
-              if dataValue.truthy (dataValue.get (ui.lookup s "tab") "checked")
-                _q_t51 = (dataValue.get (dataValue.get (ui.lookup s "bar") "palette") "alternateBase")
-              else
-                _q_t51 = (dataValue.get (dataValue.get (ui.lookup s "bar") "palette") "button")
-              _q_t50 = _q_t51
+            mut value50 = undefined
+            if truthy (get (ui.lookup s "closeButton") "hovered")
+              value51 = if truthy (get (ui.lookup s "tab") "checked") then (get (get (ui.lookup s "bar") "palette") "alternateBase") else (get (get (ui.lookup s "bar") "palette") "button")
+              value50 = value51
             else
-              _q_t50 = (dataValue.str "transparent")
-            _q_t49 = _q_t50
-          _q_t49
-        ui.Widget "Behavior"
+              value50 = (str "transparent")
+            value49 = value50
+          value49
+        Behavior
           ui.reference "animation" 12
-          ui.Widget "ColorAnimation"
-            ui.num "duration" 120.0
+          ColorAnimation
+            duration: 120.0
             ui.reference "target" 10
-            ui.text "property" "color"
-      ui.Widget "Text"
-        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "closeButton") "text")
-        ui.live "font" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "closeButton") "font")
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bar") "palette") "buttonText")
-        ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
-        ui.live "verticalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignVCenter")
+            property: "color"
+      Text
+        text: get (ui.lookup s "closeButton") "text"
+        font: get (ui.lookup s "closeButton") "font"
+        color: get (get (ui.lookup s "bar") "palette") "buttonText"
+        horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
+        verticalAlignment: get (ui.lookup s "Text") "AlignVCenter"
 
-pub def Timer_triggered context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t59 = (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "bar") "dragY") (dataValue.num 0.0))
-  if not (dataValue.truthy _q_t59)
-    _q_t59 = (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "bar") "dragY") (dataValue.get (dataValue.lookup context scopeObject locals "bar") "height"))
-  if dataValue.truthy _q_t59
-    return dataValue.undefined
-  mut _q_t60 = dataValue.undefined
-  if dataValue.truthy (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "bar") "dragX") (dataValue.num 28.0))
-    _q_t60 = (dataValue.neg (dataValue.num 12.0))
+pub def Timer_triggered context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  mut value59 = (lt (get (lookup context scopeObject locals "bar") "dragY") (num 0.0))
+  if not (truthy value59)
+    value59 = (gt (get (lookup context scopeObject locals "bar") "dragY") (get (lookup context scopeObject locals "bar") "height"))
+  if truthy value59
+    return undefined
+  mut value60 = undefined
+  if truthy (lt (get (lookup context scopeObject locals "bar") "dragX") (num 28.0))
+    value60 = (neg (num 12.0))
   else
-    mut _q_t61 = dataValue.undefined
-    if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "bar") "dragX") (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "bar") "width") (dataValue.num 28.0)))
-      _q_t61 = (dataValue.num 12.0)
-    else
-      _q_t61 = (dataValue.num 0.0)
-    _q_t60 = _q_t61
-  dataValue.obj_put locals "delta" _q_t60
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "tabFlick") "contentX" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "tabFlick") "contentWidth") (dataValue.get (dataValue.lookup context scopeObject locals "tabFlick") "width"))]), (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "tabFlick") "contentX") (dataValue.lookup context scopeObject locals "delta"))])]))
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "bar") "updateTabDrop" [(dataValue.get (dataValue.lookup context scopeObject locals "bar") "dragX"), (dataValue.get (dataValue.lookup context scopeObject locals "bar") "dragY")])
-  dataValue.undefined
+    value61 = if truthy (gt (get (lookup context scopeObject locals "bar") "dragX") (sub (get (lookup context scopeObject locals "bar") "width") (num 28.0))) then (num 12.0) else (num 0.0)
+    value60 = value61
+  obj_put locals "delta" value60
+  set (lookup context scopeObject locals "tabFlick") "contentX" (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "Math") "min" [(call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (sub (get (lookup context scopeObject locals "tabFlick") "contentWidth") (get (lookup context scopeObject locals "tabFlick") "width"))]), (add (get (lookup context scopeObject locals "tabFlick") "contentX") (lookup context scopeObject locals "delta"))])])
+  call_method (lookup context scopeObject locals "bar") "updateTabDrop" [(get (lookup context scopeObject locals "bar") "dragX"), (get (lookup context scopeObject locals "bar") "dragY")]
+  undefined
 
-pub def tabFlick_anchors_right context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t66 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "tabListButton") "visible")
-    _q_t66 = (dataValue.get (dataValue.lookup context scopeObject locals "tabListButton") "left")
-  else
-    _q_t66 = (dataValue.get (dataValue.lookup context scopeObject locals "parent") "right")
-  _q_t66
+pub def tabFlick_anchors_right context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value66 = if truthy (get (lookup context scopeObject locals "tabListButton") "visible") then (get (lookup context scopeObject locals "tabListButton") "left") else (get (lookup context scopeObject locals "parent") "right")
+  value66
 
-pub def tabs_currentIndexChanged context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  _ = (dataValue.invoke context scopeObject locals "queueRevealCurrent" [])
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "bar") "syncingTabs")
-    return dataValue.undefined
-  onResult1 = fn (inputs1:dataValue.Call) -> dataValue.Value
-    callbackScope1 = dataValue.childScope locals
-    dataValue.obj_put callbackScope1 "entry" (dataValue.get_idx (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "bar") "entries") (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "tabs") "currentIndex"))
-    mut _q_t70 = (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "tabs") "activeFocus")
-    if dataValue.truthy _q_t70
-      _q_t70 = (dataValue.lookup context scopeObject callbackScope1 "entry")
-    mut _q_t69 = _q_t70
-    if dataValue.truthy _q_t69
-      _q_t69 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "tabs") "count") (dataValue.get (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "bar") "entries") "length"))
-    mut _q_t68 = _q_t69
-    if dataValue.truthy _q_t68
-      _q_t68 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "entry") "key") (dataValue.get (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "bar") "workspaceState") "active"))
-    if dataValue.truthy _q_t68
-      _q_t71 = dataValue.new_obj
-      dataValue.obj_put _q_t71 "op" (dataValue.str "focus")
-      dataValue.obj_put _q_t71 "key" (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "entry") "key")
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject callbackScope1 "bar") "send" [(dataValue.object _q_t71)])
-    dataValue.undefined
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "callLater" [(dataValue.fun "" onResult1)])
-  dataValue.undefined
+pub def tabs_currentIndexChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  invoke context scopeObject locals "queueRevealCurrent" []
+  if truthy (get (lookup context scopeObject locals "bar") "syncingTabs")
+    return undefined
+  onResult1 = fn (inputs1:Call) -> Value
+    callbackScope1 = childScope locals
+    obj_put callbackScope1 "entry" (get_idx (get (lookup context scopeObject callbackScope1 "bar") "entries") (get (lookup context scopeObject callbackScope1 "tabs") "currentIndex"))
+    mut value70 = (get (lookup context scopeObject callbackScope1 "tabs") "activeFocus")
+    if truthy value70
+      value70 = (lookup context scopeObject callbackScope1 "entry")
+    mut value69 = value70
+    if truthy value69
+      value69 = (seq (get (lookup context scopeObject callbackScope1 "tabs") "count") (get (get (lookup context scopeObject callbackScope1 "bar") "entries") "length"))
+    mut value68 = value69
+    if truthy value68
+      value68 = (sne (get (lookup context scopeObject callbackScope1 "entry") "key") (get (get (lookup context scopeObject callbackScope1 "bar") "workspaceState") "active"))
+    if truthy value68
+      value71 = new_obj
+      obj_put value71 "op" (str "focus")
+      obj_put value71 "key" (get (lookup context scopeObject callbackScope1 "entry") "key")
+      call_method (lookup context scopeObject callbackScope1 "bar") "send" [(object value71)]
+    undefined
+  call_method (lookup context scopeObject locals "Qt") "callLater" [(fun "" onResult1)]
+  undefined
 
 pub def build_PlaylistWorkspaceBar buildRequest:ui_core.BuildReq -> i64
   ui.mount "PlaylistWorkspaceBar" buildRequest view3
 
 def view3 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "bar"
-    ui.required "app" "var" (dataValue.undefined)
-    ui.required "workspaceState" "var" (dataValue.undefined)
-    ui.property "palette" "var" (dataValue.undefined)
-    ui.property "appendTarget" "string" (dataValue.str "")
-    ui.property "draggedKey" "string" (dataValue.str "")
-    ui.property "dragCanceled" "bool" (dataValue.bool false)
-    ui.property "syncingTabs" "bool" (dataValue.bool false)
-    ui.property "dragX" "real" (dataValue.num 0.0)
-    ui.property "dragY" "real" (dataValue.num 0.0)
-    ui.property "dropBefore" "var" (dataValue.undefined)
-    ui.property "dropX" "real" (dataValue.num 0.0)
-    ui.readonly "entries" "var" (dataValue.undefined)
-    ui.readonly "multipleTabs" "bool" (dataValue.bool false)
-    ui.readonly "overflowing" "bool" (dataValue.bool false)
+  Item
+    @id bar
+    @required app: var = (undefined)
+    @required workspaceState: var = (undefined)
+    @property palette: var = (undefined)
+    @property appendTarget: string = (str "")
+    @property draggedKey: string = (str "")
+    @property dragCanceled: bool = (bool false)
+    @property syncingTabs: bool = (bool false)
+    @property dragX: real = (num 0.0)
+    @property dragY: real = (num 0.0)
+    @property dropBefore: var = (undefined)
+    @property dropX: real = (num 0.0)
+    @readonly entries: var = (undefined)
+    @readonly multipleTabs: bool = (bool false)
+    @readonly overflowing: bool = (bool false)
     ui.method "send" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "command" (dataValue.arg arguments 0)
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "app") "workspace_command" [(dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "stringify" [(dataValue.lookup context scopeObject locals "command")])])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "command" (arg arguments 0)
+      call_method (lookup context scopeObject locals "app") "workspace_command" [(call_method (lookup context scopeObject locals "JSON") "stringify" [(lookup context scopeObject locals "command")])]
+      undefined
     ui.method "updateTabDrop" updateTabDrop
     ui.method "cancelTabDrag" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.assign context scopeObject locals "draggedKey" (dataValue.str ""))
-      _ = (dataValue.assign context scopeObject locals "dropBefore" dataValue.undefined)
-      _ = (dataValue.assign context scopeObject locals "dropX" (dataValue.neg (dataValue.num 1.0)))
-      dataValue.undefined
+      locals = rootScope
+      assign context scopeObject locals "draggedKey" (str "")
+      assign context scopeObject locals "dropBefore" undefined
+      assign context scopeObject locals "dropX" (neg (num 1.0))
+      undefined
     ui.method "tabAtPoint" tabAtPoint
     ui.method "syncTabs" syncTabs
     ui.method "syncActive" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      mut _q_t23 = (dataValue.lookup context scopeObject locals "tabs")
-      if dataValue.truthy _q_t23
-        _q_t23 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "tabs") "count") (dataValue.get (dataValue.lookup context scopeObject locals "entries") "length"))
-      if dataValue.truthy _q_t23
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "tabs") "setCurrentIndex" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (dataValue.lookup context scopeObject locals "entries") "findIndex" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.seq (dataValue.get (dataValue.arg invocation.args 0) "key") (dataValue.get (dataValue.lookup context scopeObject locals "workspaceState") "active"))))])])])
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "tabs") "queueRevealCurrent" [])
-      dataValue.undefined
+      locals = rootScope
+      mut value23 = (lookup context scopeObject locals "tabs")
+      if truthy value23
+        value23 = (seq (get (lookup context scopeObject locals "tabs") "count") (get (lookup context scopeObject locals "entries") "length"))
+      if truthy value23
+        call_method (lookup context scopeObject locals "tabs") "setCurrentIndex" [(call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "entries") "findIndex" [(fun "" (fn (invocation:Call) -> Value = (seq (get (arg invocation.args 0) "key") (get (lookup context scopeObject locals "workspaceState") "active"))))])])]
+        call_method (lookup context scopeObject locals "tabs") "queueRevealCurrent" []
+      undefined
     ui.factoryId "tabButton" "tabButton" buildtabButton_tabButton
-    ui.live "palette" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "defaultPalette")
-    ui.text "appendTarget" ""
-    ui.text "draggedKey" ""
-    ui.flag "dragCanceled" false
-    ui.flag "syncingTabs" false
-    ui.num "dragX" 0.0
-    ui.num "dragY" 0.0
-    ui.value "dropBefore" (dataValue.undefined)
-    ui.live "dropX" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 1.0))
-    ui.live "entries" fn (s:ui.Scope) -> ui.Value
-      mut _q_t57 = (dataValue.get (ui.lookup s "workspaceState") "tabs")
-      if not (dataValue.truthy _q_t57)
-        _q_t57 = (dataValue.arr [])
-      _q_t57
-    ui.live "multipleTabs" fn (s:ui.Scope) -> ui.Value
-      (dataValue.gt (dataValue.get (ui.lookup s "entries") "length") (dataValue.num 1.0))
-    ui.live "overflowing" fn (s:ui.Scope) -> ui.Value
-      (dataValue.gt (dataValue.get (ui.lookup s "tabs") "implicitWidth") (dataValue.add (dataValue.get (ui.lookup s "tabFlick") "width") (dataValue.num 1.0)))
-    ui.live "visible" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "multipleTabs")
-    ui.live "implicitHeight" fn (s:ui.Scope) -> ui.Value
-      mut _q_t58 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "multipleTabs")
-        _q_t58 = (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.get (ui.lookup s "tabs") "implicitHeight"), (dataValue.num 30.0)])
-      else
-        _q_t58 = (dataValue.num 0.0)
-      _q_t58
+    palette: ui.lookup s "defaultPalette"
+    appendTarget: ""
+    draggedKey: ""
+    dragCanceled: false
+    syncingTabs: false
+    dragX: 0.0
+    dragY: 0.0
+    ui.value "dropBefore" (undefined)
+    dropX: neg (num 1.0)
+    entries:
+      mut value57 = (get (ui.lookup s "workspaceState") "tabs")
+      if not (truthy value57)
+        value57 = (arr [])
+      value57
+    multipleTabs:
+      (gt (get (ui.lookup s "entries") "length") (num 1.0))
+    overflowing:
+      (gt (get (ui.lookup s "tabs") "implicitWidth") (add (get (ui.lookup s "tabFlick") "width") (num 1.0)))
+    visible: ui.lookup s "multipleTabs"
+    implicitHeight:
+      value58 = if truthy (ui.lookup s "multipleTabs") then (call_method (ui.lookup s "Math") "max" [(get (ui.lookup s "tabs") "implicitHeight"), (num 30.0)]) else (num 0.0)
+      value58
     ui.on "entriesChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.invoke context scopeObject locals "syncTabs" [])
-      dataValue.undefined
-    ui.action "workspaceStateChanged" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Qt") "callLater" [(ui.lookup s "syncActive")]))
+      locals = rootScope
+      invoke context scopeObject locals "syncTabs" []
+      undefined
+    ui.action "workspaceStateChanged" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Qt") "callLater" [(ui.lookup s "syncActive")]))
     ui.on "completed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.invoke context scopeObject locals "syncTabs" [])
-      dataValue.undefined
-    ui.Widget "KogPalette"
-      ui.id "defaultPalette"
-    ui.Widget "Shortcut"
-      ui.text "sequence" "Escape"
-      ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-        (dataValue.sne (dataValue.get (ui.lookup s "bar") "draggedKey") (dataValue.str ""))
+      locals = rootScope
+      invoke context scopeObject locals "syncTabs" []
+      undefined
+    KogPalette
+      @id defaultPalette
+    Shortcut
+      sequence: "Escape"
+      enabled:
+        (sne (get (ui.lookup s "bar") "draggedKey") (str ""))
       ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "bar") "dragCanceled" (dataValue.bool true))
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "bar") "cancelTabDrag" [])
-        dataValue.undefined
-    ui.Widget "Timer"
-      ui.num "interval" 40.0
-      ui.flag "repeat" true
-      ui.live "running" fn (s:ui.Scope) -> ui.Value
-        (dataValue.sne (dataValue.get (ui.lookup s "bar") "draggedKey") (dataValue.str ""))
+        locals = rootScope
+        set (lookup context scopeObject locals "bar") "dragCanceled" (bool true)
+        call_method (lookup context scopeObject locals "bar") "cancelTabDrag" []
+        undefined
+    Timer
+      interval: 40.0
+      repeat: true
+      running:
+        (sne (get (ui.lookup s "bar") "draggedKey") (str ""))
       ui.on "triggered" Timer_triggered
-    ui.Widget "Rectangle"
-      ui.num "z" 10.0
-      ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bar") "dropX")
-      ui.num "y" 2.0
-      ui.explicit "width"
-      ui.num "width" 3.0
-      ui.explicit "height"
-      ui.live "height" fn (s:ui.Scope) -> ui.Value
-        (dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (dataValue.num 4.0))
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bar") "palette") "highlight")
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        mut _q_t62 = (dataValue.sne (dataValue.get (ui.lookup s "bar") "draggedKey") (dataValue.str ""))
-        if dataValue.truthy _q_t62
-          _q_t62 = (dataValue.ge (dataValue.get (ui.lookup s "bar") "dropX") (dataValue.num 0.0))
-        _q_t62
-    ui.Widget "TabButton"
-      ui.id "tabMetrics"
-      ui.flag "visible" false
+    Rectangle
+      z: 10.0
+      x: get (ui.lookup s "bar") "dropX"
+      y: 2.0
+      width: 3.0
+      height:
+        (sub (get (ui.lookup s "parent") "height") (num 4.0))
+      color: get (get (ui.lookup s "bar") "palette") "highlight"
+      visible:
+        mut value62 = (sne (get (ui.lookup s "bar") "draggedKey") (str ""))
+        if truthy value62
+          value62 = (ge (get (ui.lookup s "bar") "dropX") (num 0.0))
+        value62
+    TabButton
+      @id tabMetrics
+      visible: false
       ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-        locals = dataValue.rootScope
-        (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Play Queue")])
-      ui.live "font" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "tabs") "font")
-    ui.Widget "ToolButton"
-      ui.id "tabListButton"
-      ui.text "objectName" "playlistTabList"
-      ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-      ui.value "rightMargin" (dataValue.num 4.0) "anchors"
-      ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-      ui.explicit "width"
-      ui.num "width" 28.0
-      ui.explicit "height"
-      ui.num "height" 28.0
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bar") "overflowing")
-      ui.flag "flat" true
-      ui.text "text" "▾"
-      ui.live "display" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "AbstractButton") "TextOnly")
+        locals = rootScope
+        (invoke context scopeObject locals "qsTr" [(str "Play Queue")])
+      font: get (ui.lookup s "tabs") "font"
+    ToolButton
+      @id tabListButton
+      objectName: "playlistTabList"
+      anchors.right: get (ui.lookup s "parent") "right"
+      ui.value "rightMargin" (num 4.0) "anchors"
+      anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+      width: 28.0
+      height: 28.0
+      visible: get (ui.lookup s "bar") "overflowing"
+      flat: true
+      text: "▾"
+      display: get (ui.lookup s "AbstractButton") "TextOnly"
       ui.reference "background" 7
       ui.reference "contentItem" 8
-      ui.Attached "Accessible"
+      @attached Accessible
         ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-          locals = dataValue.rootScope
-          (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "All playlist tabs")])
+          locals = rootScope
+          (invoke context scopeObject locals "qsTr" [(str "All playlist tabs")])
       ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "tabListMenu") "popup" [(dataValue.lookup context scopeObject locals "tabListButton"), (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "tabListButton") "width") (dataValue.get (dataValue.lookup context scopeObject locals "tabListMenu") "width")), (dataValue.get (dataValue.lookup context scopeObject locals "tabListButton") "height")])
-        dataValue.undefined
-      ui.Widget "Rectangle"
-        ui.num "radius" 4.0
-        ui.live "color" fn (s:ui.Scope) -> ui.Value
-          mut _q_t63 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "tabListButton") "down")
-            _q_t63 = (dataValue.get (dataValue.get (ui.lookup s "bar") "palette") "mid")
+        locals = rootScope
+        call_method (lookup context scopeObject locals "tabListMenu") "popup" [(lookup context scopeObject locals "tabListButton"), (sub (get (lookup context scopeObject locals "tabListButton") "width") (get (lookup context scopeObject locals "tabListMenu") "width")), (get (lookup context scopeObject locals "tabListButton") "height")]
+        undefined
+      Rectangle
+        radius: 4.0
+        color:
+          mut value63 = undefined
+          if truthy (get (ui.lookup s "tabListButton") "down")
+            value63 = (get (get (ui.lookup s "bar") "palette") "mid")
           else
-            mut _q_t64 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "tabListButton") "hovered")
-              _q_t64 = (dataValue.get (dataValue.get (ui.lookup s "bar") "palette") "alternateBase")
-            else
-              _q_t64 = (dataValue.str "transparent")
-            _q_t63 = _q_t64
-          _q_t63
-      ui.Widget "Text"
-        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "tabListButton") "text")
-        ui.live "font" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "tabListButton") "font")
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bar") "palette") "buttonText")
-        ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
-        ui.live "verticalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignVCenter")
-    ui.Widget "KogMenu"
-      ui.id "tabListMenu"
-      ui.Widget "Instantiator"
-        ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bar") "entries")
+            value64 = if truthy (get (ui.lookup s "tabListButton") "hovered") then (get (get (ui.lookup s "bar") "palette") "alternateBase") else (str "transparent")
+            value63 = value64
+          value63
+      Text
+        text: get (ui.lookup s "tabListButton") "text"
+        font: get (ui.lookup s "tabListButton") "font"
+        color: get (get (ui.lookup s "bar") "palette") "buttonText"
+        horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
+        verticalAlignment: get (ui.lookup s "Text") "AlignVCenter"
+    KogMenu
+      @id tabListMenu
+      Instantiator
+        model: get (ui.lookup s "bar") "entries"
         ui.delegate "delegate" "KogMenuItem" buildKogMenuItem_delegate
         ui.on "objectAdded" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-          locals = dataValue.rootScope
-          dataValue.obj_put locals "index" (dataValue.arg arguments 0)
-          dataValue.obj_put locals "object" (dataValue.arg arguments 1)
-          (dataValue.call_method (dataValue.lookup context scopeObject locals "tabListMenu") "insertItem" [(dataValue.lookup context scopeObject locals "index"), (dataValue.lookup context scopeObject locals "object")])
+          locals = rootScope
+          obj_put locals "index" (arg arguments 0)
+          obj_put locals "object" (arg arguments 1)
+          (call_method (lookup context scopeObject locals "tabListMenu") "insertItem" [(lookup context scopeObject locals "index"), (lookup context scopeObject locals "object")])
         ui.on "objectRemoved" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-          locals = dataValue.rootScope
-          dataValue.obj_put locals "index" (dataValue.arg arguments 0)
-          dataValue.obj_put locals "object" (dataValue.arg arguments 1)
-          (dataValue.call_method (dataValue.lookup context scopeObject locals "tabListMenu") "removeItem" [(dataValue.lookup context scopeObject locals "object")])
-    ui.Widget "Flickable"
-      ui.id "tabFlick"
-      ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "left") "anchors"
-      ui.live "top" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "top") "anchors"
-      ui.live "bottom" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "bottom") "anchors"
+          locals = rootScope
+          obj_put locals "index" (arg arguments 0)
+          obj_put locals "object" (arg arguments 1)
+          (call_method (lookup context scopeObject locals "tabListMenu") "removeItem" [(lookup context scopeObject locals "object")])
+    Flickable
+      @id tabFlick
+      anchors.left: get (ui.lookup s "parent") "left"
+      anchors.top: get (ui.lookup s "parent") "top"
+      anchors.bottom: get (ui.lookup s "parent") "bottom"
       ui.bind "right" tabFlick_anchors_right "anchors"
-      ui.flag "clip" true
-      ui.live "interactive" fn (s:ui.Scope) -> ui.Value
-        mut _q_t67 = (dataValue.get (ui.lookup s "bar") "overflowing")
-        if dataValue.truthy _q_t67
-          _q_t67 = (dataValue.seq (dataValue.get (ui.lookup s "bar") "draggedKey") (dataValue.str ""))
-        _q_t67
-      ui.live "flickableDirection" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Flickable") "HorizontalFlick")
-      ui.live "boundsBehavior" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Flickable") "StopAtBounds")
-      ui.live "contentWidth" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "tabs") "width")
-      ui.live "contentHeight" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "height")
-      ui.action "widthChanged" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "tabs") "queueRevealCurrent" []))
-      ui.Widget "TabBar"
-        ui.id "tabs"
-        ui.property "revealQueued" "bool" (dataValue.bool false)
-        ui.property "revealing" "bool" (dataValue.bool false)
+      clip: true
+      interactive:
+        mut value67 = (get (ui.lookup s "bar") "overflowing")
+        if truthy value67
+          value67 = (seq (get (ui.lookup s "bar") "draggedKey") (str ""))
+        value67
+      flickableDirection: get (ui.lookup s "Flickable") "HorizontalFlick"
+      boundsBehavior: get (ui.lookup s "Flickable") "StopAtBounds"
+      contentWidth: get (ui.lookup s "tabs") "width"
+      contentHeight: ui.lookup s "height"
+      ui.action "widthChanged" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "tabs") "queueRevealCurrent" []))
+      TabBar
+        @id tabs
+        @property revealQueued: bool = (bool false)
+        @property revealing: bool = (bool false)
         ui.method "queueRevealCurrent" queueRevealCurrent
         ui.method "revealCurrent" revealCurrent
-        ui.flag "revealQueued" false
-        ui.flag "revealing" false
-        ui.text "objectName" "playlistTabBar"
-        ui.num "x" 0.0
-        ui.num "y" 0.0
-        ui.num "padding" 0.0
-        ui.num "spacing" 1.0
-        ui.explicit "width"
-        ui.live "width" fn (s:ui.Scope) -> ui.Value
-          (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), (ui.lookup s "implicitWidth")])
-        ui.explicit "height"
-        ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "tabFlick") "height")
+        revealQueued: false
+        revealing: false
+        objectName: "playlistTabBar"
+        x: 0.0
+        y: 0.0
+        padding: 0.0
+        spacing: 1.0
+        width:
+          (call_method (ui.lookup s "Math") "max" [(num 0.0), (ui.lookup s "implicitWidth")])
+        height: get (ui.lookup s "tabFlick") "height"
         ui.reference "background" 13
         ui.on "implicitWidthChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-          locals = dataValue.rootScope
-          _ = (dataValue.invoke context scopeObject locals "queueRevealCurrent" [])
-          dataValue.undefined
+          locals = rootScope
+          invoke context scopeObject locals "queueRevealCurrent" []
+          undefined
         ui.on "currentIndexChanged" tabs_currentIndexChanged
-        ui.Widget "Item"
-          ui.num "implicitHeight" 30.0
-    ui.Widget "Dialog"
-      ui.id "closeDialog"
-      ui.live "parent" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Overlay") "overlay")
-      ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.flag "modal" true
+        Item
+          implicitHeight: 30.0
+    Dialog
+      @id closeDialog
+      parent: get (ui.lookup s "Overlay") "overlay"
+      anchors.centerIn: ui.lookup s "parent"
+      modal: true
       ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
-        locals = dataValue.rootScope
-        (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Save playlist changes?")])
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        mut _q_t74 = (dataValue.get (ui.lookup s "bar") "visible")
-        if dataValue.truthy _q_t74
-          _q_t74 = (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "bar") "Window") "window")))
-        mut _q_t73 = _q_t74
-        if dataValue.truthy _q_t73
-          _q_t73 = (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "bar") "Window") "window") "visible")
-        mut _q_t72 = _q_t73
-        if dataValue.truthy _q_t72
-          _q_t72 = (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "bar") "workspaceState") "pending_close")))
-        _q_t72
-      ui.live "closePolicy" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Popup") "NoAutoClose")
+        locals = rootScope
+        (invoke context scopeObject locals "qsTr" [(str "Save playlist changes?")])
+      visible:
+        mut value74 = (get (ui.lookup s "bar") "visible")
+        if truthy value74
+          value74 = (lnot (lnot (get (get (ui.lookup s "bar") "Window") "window")))
+        mut value73 = value74
+        if truthy value73
+          value73 = (get (get (get (ui.lookup s "bar") "Window") "window") "visible")
+        mut value72 = value73
+        if truthy value72
+          value72 = (lnot (lnot (get (get (ui.lookup s "bar") "workspaceState") "pending_close")))
+        value72
+      closePolicy: get (ui.lookup s "Popup") "NoAutoClose"
       ui.reference "footer" 15
-      ui.Widget "DialogButtonBox"
-        ui.Widget "Button"
+      DialogButtonBox
+        Button
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Save")])
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Save")])
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            _q_t75 = dataValue.new_obj
-            dataValue.obj_put _q_t75 "op" (dataValue.str "resolve_close")
-            dataValue.obj_put _q_t75 "choice" (dataValue.str "save")
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "bar") "send" [(dataValue.object _q_t75)])
-            dataValue.undefined
-        ui.Widget "Button"
+            locals = rootScope
+            value75 = new_obj
+            obj_put value75 "op" (str "resolve_close")
+            obj_put value75 "choice" (str "save")
+            call_method (lookup context scopeObject locals "bar") "send" [(object value75)]
+            undefined
+        Button
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Discard")])
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Discard")])
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            _q_t76 = dataValue.new_obj
-            dataValue.obj_put _q_t76 "op" (dataValue.str "resolve_close")
-            dataValue.obj_put _q_t76 "choice" (dataValue.str "discard")
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "bar") "send" [(dataValue.object _q_t76)])
-            dataValue.undefined
-        ui.Widget "Button"
+            locals = rootScope
+            value76 = new_obj
+            obj_put value76 "op" (str "resolve_close")
+            obj_put value76 "choice" (str "discard")
+            call_method (lookup context scopeObject locals "bar") "send" [(object value76)]
+            undefined
+        Button
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Cancel")])
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Cancel")])
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            _q_t77 = dataValue.new_obj
-            dataValue.obj_put _q_t77 "op" (dataValue.str "resolve_close")
-            dataValue.obj_put _q_t77 "choice" (dataValue.str "cancel")
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "bar") "send" [(dataValue.object _q_t77)])
-            dataValue.undefined
-      ui.Widget "Label"
+            locals = rootScope
+            value77 = new_obj
+            obj_put value77 "op" (str "resolve_close")
+            obj_put value77 "choice" (str "cancel")
+            call_method (lookup context scopeObject locals "bar") "send" [(object value77)]
+            undefined
+      Label
         ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-          locals = dataValue.rootScope
-          (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "The playlist has unsaved changes.")])
+          locals = rootScope
+          (invoke context scopeObject locals "qsTr" [(str "The playlist has unsaved changes.")])
 
 pub def register -> ()
   ui_items.init

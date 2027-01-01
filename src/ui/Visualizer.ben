@@ -1,210 +1,184 @@
+from ui_values import orDefault
 ## Generated from ui/Visualizer.benui
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import undefined, str, rootScope, set, lookup, num, invoke, arr
+from ui_values import bool, get, truthy, lt, ge, assign, seq, call_method
+from ui_values import new_obj, obj_put, object, sne, get_idx
 
 
 pub def build_Visualizer buildRequest:ui_core.BuildReq -> i64
   ui.mount "Visualizer" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "ApplicationWindow"
-    ui.id "root"
-    ui.required "app" "var" (dataValue.undefined)
-    ui.property "settingsFile" "string" (dataValue.str "")
-    ui.readonly "modeIds" "var" (dataValue.undefined)
-    ui.readonly "modeDescriptions" "var" (dataValue.undefined)
+  ApplicationWindow
+    @id root
+    @required app: var = (undefined)
+    @property settingsFile: string = (str "")
+    @readonly modeIds: var = (undefined)
+    @readonly modeDescriptions: var = (undefined)
     ui.method "openWaveform" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "mode") "currentIndex" (dataValue.num 1.0))
-      _ = (dataValue.invoke context scopeObject locals "show" [])
-      _ = (dataValue.invoke context scopeObject locals "raise" [])
-      _ = (dataValue.invoke context scopeObject locals "requestActivate" [])
-      dataValue.undefined
-    ui.text "settingsFile" ""
-    ui.live "modeIds" fn (s:ui.Scope) -> ui.Value
-      (dataValue.arr [(dataValue.str "spectrum"), (dataValue.str "waveform"), (dataValue.str "spectrogram"), (dataValue.str "radial"), (dataValue.str "mirrored"), (dataValue.str "trails")])
+      locals = rootScope
+      set (lookup context scopeObject locals "mode") "currentIndex" (num 1.0)
+      invoke context scopeObject locals "show" []
+      invoke context scopeObject locals "raise" []
+      invoke context scopeObject locals "requestActivate" []
+      undefined
+    settingsFile: ""
+    modeIds:
+      (arr [(str "spectrum"), (str "waveform"), (str "spectrogram"), (str "radial"), (str "mirrored"), (str "trails")])
     ui.bind "modeDescriptions" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      (dataValue.arr [(dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "40 logarithmic frequency bands • bass to treble")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Oscilloscope • recent decoded PCM samples")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Spectrogram • recent time left to right, bass to treble bottom to top")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Radial spectrum • frequency bands clockwise from the top")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Mirrored spectrum • frequency bands with a reflected display")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Waveform trails • ten recent PCM traces")])])
+      locals = rootScope
+      (arr [(invoke context scopeObject locals "qsTr" [(str "40 logarithmic frequency bands • bass to treble")]), (invoke context scopeObject locals "qsTr" [(str "Oscilloscope • recent decoded PCM samples")]), (invoke context scopeObject locals "qsTr" [(str "Spectrogram • recent time left to right, bass to treble bottom to top")]), (invoke context scopeObject locals "qsTr" [(str "Radial spectrum • frequency bands clockwise from the top")]), (invoke context scopeObject locals "qsTr" [(str "Mirrored spectrum • frequency bands with a reflected display")]), (invoke context scopeObject locals "qsTr" [(str "Waveform trails • ten recent PCM traces")])])
     ui.reference "palette" 1
     ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Kog — Visualizer")])
-    ui.explicit "width"
-    ui.num "width" 760.0
-    ui.explicit "height"
-    ui.num "height" 480.0
-    ui.num "minimumWidth" 440.0
-    ui.num "minimumHeight" 300.0
-    ui.text "color" "#10191f"
+      locals = rootScope
+      (invoke context scopeObject locals "qsTr" [(str "Kog — Visualizer")])
+    width: 760.0
+    height: 480.0
+    minimumWidth: 440.0
+    minimumHeight: 300.0
+    color: "#10191f"
     ui.reference "header" 2
     ui.leaf "KogPalette"
-    ui.Widget "ToolBar"
-      ui.Widget "RowLayout"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.value "leftMargin" (dataValue.num 12.0) "anchors"
-        ui.value "rightMargin" (dataValue.num 12.0) "anchors"
-        ui.Widget "Label"
+    ToolBar
+      RowLayout
+        anchors.fill: ui.lookup s "parent"
+        ui.value "leftMargin" (num 12.0) "anchors"
+        ui.value "rightMargin" (num 12.0) "anchors"
+        Label
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Visualizations")])
-          ui.value "bold" (dataValue.bool true) "font"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
-        ui.Widget "MacComboBox"
-          ui.id "mode"
-          ui.text "objectName" "visualizerMode"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Visualizations")])
+          ui.value "bold" (bool true) "font"
+          @attached Layout
+            fillWidth: true
+          elide: get (ui.lookup s "Text") "ElideRight"
+        MacComboBox
+          @id mode
+          objectName: "visualizerMode"
           ui.bind "model" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.arr [(dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Spectrum")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Oscilloscope")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Spectrogram")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Radial spectrum")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Mirrored spectrum")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Waveform trails")])])
-          ui.Attached "Layout"
-            ui.live "preferredWidth" fn (s:ui.Scope) -> ui.Value
-              mut _q_t4 = dataValue.undefined
-              if dataValue.truthy (dataValue.lt (dataValue.get (ui.lookup s "root") "width") (dataValue.num 560.0))
-                _q_t4 = (dataValue.num 160.0)
-              else
-                _q_t4 = (dataValue.num 190.0)
-              _q_t4
+            locals = rootScope
+            (arr [(invoke context scopeObject locals "qsTr" [(str "Spectrum")]), (invoke context scopeObject locals "qsTr" [(str "Oscilloscope")]), (invoke context scopeObject locals "qsTr" [(str "Spectrogram")]), (invoke context scopeObject locals "qsTr" [(str "Radial spectrum")]), (invoke context scopeObject locals "qsTr" [(str "Mirrored spectrum")]), (invoke context scopeObject locals "qsTr" [(str "Waveform trails")])])
+          @attached Layout
+            preferredWidth:
+              value4 = if truthy (lt (get (ui.lookup s "root") "width") (num 560.0)) then (num 160.0) else (num 190.0)
+              value4
           ui.on "currentIndexChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            mut _q_t5 = (dataValue.lt (dataValue.lookup context scopeObject locals "currentIndex") (dataValue.num 0.0))
-            if not (dataValue.truthy _q_t5)
-              _q_t5 = (dataValue.ge (dataValue.lookup context scopeObject locals "currentIndex") (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "modeIds") "length"))
-            if dataValue.truthy _q_t5
-              _ = (dataValue.assign context scopeObject locals "currentIndex" (dataValue.num 0.0))
-            dataValue.undefined
-        ui.Widget "ToolButton"
+            locals = rootScope
+            mut value5 = (lt (lookup context scopeObject locals "currentIndex") (num 0.0))
+            if not (truthy value5)
+              value5 = (ge (lookup context scopeObject locals "currentIndex") (get (get (lookup context scopeObject locals "root") "modeIds") "length"))
+            if truthy value5
+              assign context scopeObject locals "currentIndex" (num 0.0)
+            undefined
+        ToolButton
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Full screen")])
-          ui.value "name" (dataValue.str "view-fullscreen") "icon"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Full screen")])
+          ui.value "name" (str "view-fullscreen") "icon"
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            mut _q_t6 = dataValue.undefined
-            if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "root") "visibility") (dataValue.get (dataValue.lookup context scopeObject locals "Window") "FullScreen"))
-              _q_t6 = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "showNormal" [])
-            else
-              _q_t6 = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "showFullScreen" [])
-            _ = _q_t6
-            dataValue.undefined
+            locals = rootScope
+            value6 = if truthy (seq (get (lookup context scopeObject locals "root") "visibility") (get (lookup context scopeObject locals "Window") "FullScreen")) then (call_method (lookup context scopeObject locals "root") "showNormal" []) else (call_method (lookup context scopeObject locals "root") "showFullScreen" [])
+            undefined
     ui.Content "contentItem"
-      ui.Widget "SqliteSettings"
-        ui.id "visualizerSettings"
+      SqliteSettings
+        @id visualizerSettings
         ui.alias "mode" "mode" "currentIndex"
-        ui.live "app" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "app")
-        ui.text "category" "Visualizer"
-        ui.live "fileName" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "settingsFile")
-        ui.live "values" fn (s:ui.Scope) -> ui.Value
-          _q_t7 = dataValue.new_obj
-          dataValue.obj_put _q_t7 "mode" (dataValue.get (ui.lookup s "visualizerSettings") "mode")
-          (dataValue.object _q_t7)
-    ui.Widget "Shortcut"
-      ui.text "sequence" "Escape"
+        app: get (ui.lookup s "root") "app"
+        category: "Visualizer"
+        fileName: get (ui.lookup s "root") "settingsFile"
+        values:
+          value7 = new_obj
+          obj_put value7 "mode" (get (ui.lookup s "visualizerSettings") "mode")
+          (object value7)
+    Shortcut
+      sequence: "Escape"
       ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        mut _q_t8 = dataValue.undefined
-        if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "root") "visibility") (dataValue.get (dataValue.lookup context scopeObject locals "Window") "FullScreen"))
-          _q_t8 = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "showNormal" [])
-        else
-          _q_t8 = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "hide" [])
-        _ = _q_t8
-        dataValue.undefined
-    ui.Widget "Shortcut"
-      ui.text "sequence" "F11"
+        locals = rootScope
+        value8 = if truthy (seq (get (lookup context scopeObject locals "root") "visibility") (get (lookup context scopeObject locals "Window") "FullScreen")) then (call_method (lookup context scopeObject locals "root") "showNormal" []) else (call_method (lookup context scopeObject locals "root") "hide" [])
+        undefined
+    Shortcut
+      sequence: "F11"
       ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        mut _q_t9 = dataValue.undefined
-        if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "root") "visibility") (dataValue.get (dataValue.lookup context scopeObject locals "Window") "FullScreen"))
-          _q_t9 = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "showNormal" [])
-        else
-          _q_t9 = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "showFullScreen" [])
-        _ = _q_t9
-        dataValue.undefined
+        locals = rootScope
+        value9 = if truthy (seq (get (lookup context scopeObject locals "root") "visibility") (get (lookup context scopeObject locals "Window") "FullScreen")) then (call_method (lookup context scopeObject locals "root") "showNormal" []) else (call_method (lookup context scopeObject locals "root") "showFullScreen" [])
+        undefined
     ui.Content "contentItem"
-      ui.Widget "ColumnLayout"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.num "spacing" 0.0
-        ui.Widget "AudioVisualization"
-          ui.id "visualization"
-          ui.text "objectName" "audioVisualization"
-          ui.live "app" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "app")
-          ui.live "active" fn (s:ui.Scope) -> ui.Value
-            mut _q_t10 = (dataValue.get (ui.lookup s "root") "visible")
-            if dataValue.truthy _q_t10
-              _q_t10 = (dataValue.sne (dataValue.get (ui.lookup s "root") "visibility") (dataValue.get (ui.lookup s "Window") "Minimized"))
-            _q_t10
-          ui.live "waveform" fn (s:ui.Scope) -> ui.Value
-            (dataValue.seq (dataValue.get (ui.lookup s "mode") "currentIndex") (dataValue.num 1.0))
-          ui.live "mode" fn (s:ui.Scope) -> ui.Value
-            mut _q_t11 = (dataValue.get_idx (dataValue.get (ui.lookup s "root") "modeIds") (dataValue.get (ui.lookup s "mode") "currentIndex"))
-            if not (dataValue.truthy _q_t11)
-              _q_t11 = (dataValue.str "spectrum")
-            _q_t11
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.Attached "Layout"
-            ui.flag "fillHeight" true
-        ui.Widget "Label"
-          ui.live "text" fn (s:ui.Scope) -> ui.Value
-            mut _q_t14 = (dataValue.get_idx (dataValue.get (ui.lookup s "root") "modeDescriptions") (dataValue.get (ui.lookup s "mode") "currentIndex"))
-            if not (dataValue.truthy _q_t14)
-              _q_t14 = (dataValue.str "")
-            _q_t14
-          ui.text "color" "#98afb9"
-          ui.value "pixelSize" (dataValue.num 11.0) "font"
-          ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.Attached "Layout"
-            ui.num "leftMargin" 20.0
-          ui.Attached "Layout"
-            ui.num "rightMargin" 20.0
-        ui.Widget "RowLayout"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.Attached "Layout"
-            ui.num "margins" 20.0
-          ui.Widget "ColumnLayout"
-            ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.Widget "Label"
-              ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "now_title")
-              ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
-              ui.text "color" "#e6f0f5"
-              ui.value "pixelSize" (dataValue.num 18.0) "font"
-              ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
-              ui.Attached "Layout"
-                ui.flag "fillWidth" true
-            ui.Widget "Label"
+      ColumnLayout
+        anchors.fill: ui.lookup s "parent"
+        spacing: 0.0
+        AudioVisualization
+          @id visualization
+          objectName: "audioVisualization"
+          app: get (ui.lookup s "root") "app"
+          active:
+            mut value10 = (get (ui.lookup s "root") "visible")
+            if truthy value10
+              value10 = (sne (get (ui.lookup s "root") "visibility") (get (ui.lookup s "Window") "Minimized"))
+            value10
+          waveform:
+            (seq (get (ui.lookup s "mode") "currentIndex") (num 1.0))
+          mode:
+            value11 = orDefault (get_idx (get (ui.lookup s "root") "modeIds") (get (ui.lookup s "mode") "currentIndex")) (str "spectrum")
+            value11
+          @attached Layout
+            fillWidth: true
+          @attached Layout
+            fillHeight: true
+        Label
+          text:
+            value14 = orDefault (get_idx (get (ui.lookup s "root") "modeDescriptions") (get (ui.lookup s "mode") "currentIndex")) (str "")
+            value14
+          color: "#98afb9"
+          ui.value "pixelSize" (num 11.0) "font"
+          wrapMode: get (ui.lookup s "Text") "WordWrap"
+          @attached Layout
+            fillWidth: true
+          @attached Layout
+            leftMargin: 20.0
+          @attached Layout
+            rightMargin: 20.0
+        RowLayout
+          @attached Layout
+            fillWidth: true
+          @attached Layout
+            margins: 20.0
+          ColumnLayout
+            @attached Layout
+              fillWidth: true
+            Label
+              text: get (get (ui.lookup s "root") "app") "now_title"
+              textFormat: get (ui.lookup s "Text") "PlainText"
+              color: "#e6f0f5"
+              ui.value "pixelSize" (num 18.0) "font"
+              elide: get (ui.lookup s "Text") "ElideRight"
+              @attached Layout
+                fillWidth: true
+            Label
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                locals = dataValue.rootScope
-                mut _q_t22 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "now_artist")
-                if not (dataValue.truthy _q_t22)
-                  _q_t22 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Live audio • 40-band spectrum / PCM oscilloscope")])
-                _q_t22
-              ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
-              ui.text "color" "#98afb9"
-              ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
-              ui.Attached "Layout"
-                ui.flag "fillWidth" true
-          ui.Widget "Button"
+                locals = rootScope
+                mut value22 = (get (get (lookup context scopeObject locals "root") "app") "now_artist")
+                if not (truthy value22)
+                  value22 = (invoke context scopeObject locals "qsTr" [(str "Live audio • 40-band spectrum / PCM oscilloscope")])
+                value22
+              textFormat: get (ui.lookup s "Text") "PlainText"
+              color: "#98afb9"
+              elide: get (ui.lookup s "Text") "ElideRight"
+              @attached Layout
+                fillWidth: true
+          Button
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              mut _q_t24 = dataValue.undefined
-              if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "playback_state") (dataValue.str "playing"))
-                _q_t24 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Pause")])
-              else
-                _q_t24 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Play")])
-              _q_t24
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "play_pause" []))
-          ui.Widget "Button"
+              locals = rootScope
+              value24 = if truthy (seq (get (get (lookup context scopeObject locals "root") "app") "playback_state") (str "playing")) then (invoke context scopeObject locals "qsTr" [(str "Pause")]) else (invoke context scopeObject locals "qsTr" [(str "Play")])
+              value24
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "play_pause" []))
+          Button
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Next")])
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "next" []))
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Next")])
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "next" []))
 
 pub def register -> ()
   ui_items.init

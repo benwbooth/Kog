@@ -2,35 +2,34 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import undefined, get, rootScope, invoke, bor, lookup, obj_put, arg
+from ui_values import call_method
 
 
 pub def build_SkinResizeGrip buildRequest:ui_core.BuildReq -> i64
   ui.mount "SkinResizeGrip" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "MouseArea"
-    ui.id "root"
-    ui.required "targetWindow" "var" (dataValue.undefined)
+  MouseArea
+    @id root
+    @required targetWindow: var = (undefined)
     ui.signal "resizeRequested" ["edges"]
-    ui.text "objectName" "skinResizeGrip"
-    ui.explicit "width"
-    ui.num "width" 14.0
-    ui.explicit "height"
-    ui.num "height" 14.0
-    ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-    ui.live "bottom" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "bottom") "anchors"
-    ui.num "z" 100.0
-    ui.live "acceptedButtons" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "LeftButton")
-    ui.live "cursorShape" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "SizeFDiagCursor")
+    objectName: "skinResizeGrip"
+    width: 14.0
+    height: 14.0
+    anchors.right: get (ui.lookup s "parent") "right"
+    anchors.bottom: get (ui.lookup s "parent") "bottom"
+    z: 100.0
+    acceptedButtons: get (ui.lookup s "Qt") "LeftButton"
+    cursorShape: get (ui.lookup s "Qt") "SizeFDiagCursor"
     ui.on "pressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.invoke context scopeObject locals "resizeRequested" [(dataValue.bor (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "RightEdge") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "BottomEdge"))])
-      dataValue.undefined
+      locals = rootScope
+      invoke context scopeObject locals "resizeRequested" [(bor (get (lookup context scopeObject locals "Qt") "RightEdge") (get (lookup context scopeObject locals "Qt") "BottomEdge"))]
+      undefined
     ui.on "resizeRequested" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "edges" (dataValue.arg arguments 0)
-      (dataValue.call_method (dataValue.lookup context scopeObject locals "targetWindow") "startSystemResize" [(dataValue.lookup context scopeObject locals "edges")])
+      locals = rootScope
+      obj_put locals "edges" (arg arguments 0)
+      (call_method (lookup context scopeObject locals "targetWindow") "startSystemResize" [(lookup context scopeObject locals "edges")])
 
 pub def register -> ()
   ui_items.init

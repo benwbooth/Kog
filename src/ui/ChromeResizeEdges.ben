@@ -2,159 +2,144 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Object, Value, childScope, obj_put, band, lookup, get, truthy
+from ui_values import undefined, num, rootScope, call_method, sne, mul, sub, bor
 
 
-pub def MouseArea_cursorShapeCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "l" (dataValue.band (dataValue.lookup context scopeObject locals "edges") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "LeftEdge"))
-  dataValue.obj_put locals "r" (dataValue.band (dataValue.lookup context scopeObject locals "edges") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "RightEdge"))
-  dataValue.obj_put locals "t" (dataValue.band (dataValue.lookup context scopeObject locals "edges") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "TopEdge"))
-  dataValue.obj_put locals "b" (dataValue.band (dataValue.lookup context scopeObject locals "edges") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "BottomEdge"))
-  mut _q_t1 = (dataValue.lookup context scopeObject locals "l")
-  if dataValue.truthy _q_t1
-    _q_t1 = (dataValue.lookup context scopeObject locals "t")
-  mut _q_t0 = _q_t1
-  if not (dataValue.truthy _q_t0)
-    mut _q_t2 = (dataValue.lookup context scopeObject locals "r")
-    if dataValue.truthy _q_t2
-      _q_t2 = (dataValue.lookup context scopeObject locals "b")
-    _q_t0 = _q_t2
-  if dataValue.truthy _q_t0
-    return (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "SizeFDiagCursor")
-  mut _q_t4 = (dataValue.lookup context scopeObject locals "r")
-  if dataValue.truthy _q_t4
-    _q_t4 = (dataValue.lookup context scopeObject locals "t")
-  mut _q_t3 = _q_t4
-  if not (dataValue.truthy _q_t3)
-    mut _q_t5 = (dataValue.lookup context scopeObject locals "l")
-    if dataValue.truthy _q_t5
-      _q_t5 = (dataValue.lookup context scopeObject locals "b")
-    _q_t3 = _q_t5
-  if dataValue.truthy _q_t3
-    return (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "SizeBDiagCursor")
-  mut _q_t6 = (dataValue.lookup context scopeObject locals "l")
-  if not (dataValue.truthy _q_t6)
-    _q_t6 = (dataValue.lookup context scopeObject locals "r")
-  mut _q_t7 = dataValue.undefined
-  if dataValue.truthy _q_t6
-    _q_t7 = (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "SizeHorCursor")
+pub def MouseArea_cursorShapeCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "l" (band (lookup context scopeObject locals "edges") (get (lookup context scopeObject locals "Qt") "LeftEdge"))
+  obj_put locals "r" (band (lookup context scopeObject locals "edges") (get (lookup context scopeObject locals "Qt") "RightEdge"))
+  obj_put locals "t" (band (lookup context scopeObject locals "edges") (get (lookup context scopeObject locals "Qt") "TopEdge"))
+  obj_put locals "b" (band (lookup context scopeObject locals "edges") (get (lookup context scopeObject locals "Qt") "BottomEdge"))
+  mut value1 = (lookup context scopeObject locals "l")
+  if truthy value1
+    value1 = (lookup context scopeObject locals "t")
+  mut value0 = value1
+  if not (truthy value0)
+    mut value2 = (lookup context scopeObject locals "r")
+    if truthy value2
+      value2 = (lookup context scopeObject locals "b")
+    value0 = value2
+  if truthy value0
+    return (get (lookup context scopeObject locals "Qt") "SizeFDiagCursor")
+  mut value4 = (lookup context scopeObject locals "r")
+  if truthy value4
+    value4 = (lookup context scopeObject locals "t")
+  mut value3 = value4
+  if not (truthy value3)
+    mut value5 = (lookup context scopeObject locals "l")
+    if truthy value5
+      value5 = (lookup context scopeObject locals "b")
+    value3 = value5
+  if truthy value3
+    return (get (lookup context scopeObject locals "Qt") "SizeBDiagCursor")
+  mut value6 = (lookup context scopeObject locals "l")
+  if not (truthy value6)
+    value6 = (lookup context scopeObject locals "r")
+  mut value7 = undefined
+  if truthy value6
+    value7 = (get (lookup context scopeObject locals "Qt") "SizeHorCursor")
   else
-    _q_t7 = (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "SizeVerCursor")
-  return _q_t7
-  dataValue.undefined
+    value7 = (get (lookup context scopeObject locals "Qt") "SizeVerCursor")
+  return value7
+  undefined
 
-pub def buildChromeResizeEdges__Edge_Edge buildRequest:ui_core.BuildReq -> i64
+pub def buildChromeResizeEdgesEdge_Edge buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "MouseArea"
-    ui.property "edges" "int" (dataValue.num 0.0)
-    ui.flag "hoverEnabled" true
-    ui.live "acceptedButtons" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "LeftButton")
+  MouseArea
+    @property edges: int = (num 0.0)
+    hoverEnabled: true
+    acceptedButtons: get (ui.lookup s "Qt") "LeftButton"
     ui.bind "cursorShape" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
+      locals = rootScope
       (MouseArea_cursorShapeCallback context scopeObject locals [])
-    ui.action "pressed" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "re") "window") "startSystemResize" [(ui.lookup s "edges")]))
+    ui.action "pressed" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "re") "window") "startSystemResize" [(ui.lookup s "edges")]))
 
 pub def build_ChromeResizeEdges buildRequest:ui_core.BuildReq -> i64
   ui.mount "ChromeResizeEdges" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "re"
-    ui.component "Edge" "ChromeResizeEdges__Edge" buildChromeResizeEdges__Edge_Edge
-    ui.required "window" "var" (dataValue.undefined)
-    ui.property "grip" "int" (dataValue.num 0.0)
-    ui.num "grip" 6.0
-    ui.live "visible" fn (s:ui.Scope) -> ui.Value
-      mut _q_t9 = (ui.lookup s "window")
-      if dataValue.truthy _q_t9
-        _q_t9 = (dataValue.sne (dataValue.get (ui.lookup s "window") "visibility") (dataValue.get (ui.lookup s "Window") "Maximized"))
-      mut _q_t8 = _q_t9
-      if dataValue.truthy _q_t8
-        _q_t8 = (dataValue.sne (dataValue.get (ui.lookup s "window") "visibility") (dataValue.get (ui.lookup s "Window") "FullScreen"))
-      _q_t8
-    ui.Widget "ChromeResizeEdges__Edge"
-      ui.live "edges" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "LeftEdge")
-      ui.num "x" 0.0
-      ui.live "y" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0))
-      ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "re") "grip")
-      ui.explicit "height"
-      ui.live "height" fn (s:ui.Scope) -> ui.Value
-        (dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 4.0)))
-    ui.Widget "ChromeResizeEdges__Edge"
-      ui.live "edges" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "RightEdge")
-      ui.live "x" fn (s:ui.Scope) -> ui.Value
-        (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.get (ui.lookup s "re") "grip"))
-      ui.live "y" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0))
-      ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "re") "grip")
-      ui.explicit "height"
-      ui.live "height" fn (s:ui.Scope) -> ui.Value
-        (dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 4.0)))
-    ui.Widget "ChromeResizeEdges__Edge"
-      ui.live "edges" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "TopEdge")
-      ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0))
-      ui.num "y" 0.0
-      ui.explicit "width"
-      ui.live "width" fn (s:ui.Scope) -> ui.Value
-        (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 4.0)))
-      ui.explicit "height"
-      ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "re") "grip")
-    ui.Widget "ChromeResizeEdges__Edge"
-      ui.live "edges" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "BottomEdge")
-      ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0))
-      ui.live "y" fn (s:ui.Scope) -> ui.Value
-        (dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (dataValue.get (ui.lookup s "re") "grip"))
-      ui.explicit "width"
-      ui.live "width" fn (s:ui.Scope) -> ui.Value
-        (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 4.0)))
-      ui.explicit "height"
-      ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "re") "grip")
-    ui.Widget "ChromeResizeEdges__Edge"
-      ui.live "edges" fn (s:ui.Scope) -> ui.Value
-        (dataValue.bor (dataValue.get (ui.lookup s "Qt") "LeftEdge") (dataValue.get (ui.lookup s "Qt") "TopEdge"))
-      ui.num "x" 0.0
-      ui.num "y" 0.0
-      ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0))
-      ui.explicit "height"
-      ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0))
-    ui.Widget "ChromeResizeEdges__Edge"
-      ui.live "edges" fn (s:ui.Scope) -> ui.Value
-        (dataValue.bor (dataValue.get (ui.lookup s "Qt") "RightEdge") (dataValue.get (ui.lookup s "Qt") "TopEdge"))
-      ui.live "x" fn (s:ui.Scope) -> ui.Value
-        (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0)))
-      ui.num "y" 0.0
-      ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0))
-      ui.explicit "height"
-      ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0))
-    ui.Widget "ChromeResizeEdges__Edge"
-      ui.live "edges" fn (s:ui.Scope) -> ui.Value
-        (dataValue.bor (dataValue.get (ui.lookup s "Qt") "LeftEdge") (dataValue.get (ui.lookup s "Qt") "BottomEdge"))
-      ui.num "x" 0.0
-      ui.live "y" fn (s:ui.Scope) -> ui.Value
-        (dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0)))
-      ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0))
-      ui.explicit "height"
-      ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0))
-    ui.Widget "ChromeResizeEdges__Edge"
-      ui.live "edges" fn (s:ui.Scope) -> ui.Value
-        (dataValue.bor (dataValue.get (ui.lookup s "Qt") "RightEdge") (dataValue.get (ui.lookup s "Qt") "BottomEdge"))
-      ui.live "x" fn (s:ui.Scope) -> ui.Value
-        (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0)))
-      ui.live "y" fn (s:ui.Scope) -> ui.Value
-        (dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0)))
-      ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0))
-      ui.explicit "height"
-      ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "re") "grip") (dataValue.num 2.0))
+  Item
+    @id re
+    ui.component "Edge" "ChromeResizeEdges.Edge" buildChromeResizeEdgesEdge_Edge
+    @required window: var = (undefined)
+    @property grip: int = (num 0.0)
+    grip: 6.0
+    visible:
+      mut value9 = (ui.lookup s "window")
+      if truthy value9
+        value9 = (sne (get (ui.lookup s "window") "visibility") (get (ui.lookup s "Window") "Maximized"))
+      mut value8 = value9
+      if truthy value8
+        value8 = (sne (get (ui.lookup s "window") "visibility") (get (ui.lookup s "Window") "FullScreen"))
+      value8
+    ChromeResizeEdges.Edge
+      edges: get (ui.lookup s "Qt") "LeftEdge"
+      x: 0.0
+      y: mul (get (ui.lookup s "re") "grip") (num 2.0)
+      width: get (ui.lookup s "re") "grip"
+      height:
+        (sub (get (ui.lookup s "parent") "height") (mul (get (ui.lookup s "re") "grip") (num 4.0)))
+    ChromeResizeEdges.Edge
+      edges: get (ui.lookup s "Qt") "RightEdge"
+      x:
+        (sub (get (ui.lookup s "parent") "width") (get (ui.lookup s "re") "grip"))
+      y: mul (get (ui.lookup s "re") "grip") (num 2.0)
+      width: get (ui.lookup s "re") "grip"
+      height:
+        (sub (get (ui.lookup s "parent") "height") (mul (get (ui.lookup s "re") "grip") (num 4.0)))
+    ChromeResizeEdges.Edge
+      edges: get (ui.lookup s "Qt") "TopEdge"
+      x: mul (get (ui.lookup s "re") "grip") (num 2.0)
+      y: 0.0
+      width:
+        (sub (get (ui.lookup s "parent") "width") (mul (get (ui.lookup s "re") "grip") (num 4.0)))
+      height: get (ui.lookup s "re") "grip"
+    ChromeResizeEdges.Edge
+      edges: get (ui.lookup s "Qt") "BottomEdge"
+      x: mul (get (ui.lookup s "re") "grip") (num 2.0)
+      y:
+        (sub (get (ui.lookup s "parent") "height") (get (ui.lookup s "re") "grip"))
+      width:
+        (sub (get (ui.lookup s "parent") "width") (mul (get (ui.lookup s "re") "grip") (num 4.0)))
+      height: get (ui.lookup s "re") "grip"
+    ChromeResizeEdges.Edge
+      edges:
+        (bor (get (ui.lookup s "Qt") "LeftEdge") (get (ui.lookup s "Qt") "TopEdge"))
+      x: 0.0
+      y: 0.0
+      width: mul (get (ui.lookup s "re") "grip") (num 2.0)
+      height: mul (get (ui.lookup s "re") "grip") (num 2.0)
+    ChromeResizeEdges.Edge
+      edges:
+        (bor (get (ui.lookup s "Qt") "RightEdge") (get (ui.lookup s "Qt") "TopEdge"))
+      x:
+        (sub (get (ui.lookup s "parent") "width") (mul (get (ui.lookup s "re") "grip") (num 2.0)))
+      y: 0.0
+      width: mul (get (ui.lookup s "re") "grip") (num 2.0)
+      height: mul (get (ui.lookup s "re") "grip") (num 2.0)
+    ChromeResizeEdges.Edge
+      edges:
+        (bor (get (ui.lookup s "Qt") "LeftEdge") (get (ui.lookup s "Qt") "BottomEdge"))
+      x: 0.0
+      y:
+        (sub (get (ui.lookup s "parent") "height") (mul (get (ui.lookup s "re") "grip") (num 2.0)))
+      width: mul (get (ui.lookup s "re") "grip") (num 2.0)
+      height: mul (get (ui.lookup s "re") "grip") (num 2.0)
+    ChromeResizeEdges.Edge
+      edges:
+        (bor (get (ui.lookup s "Qt") "RightEdge") (get (ui.lookup s "Qt") "BottomEdge"))
+      x:
+        (sub (get (ui.lookup s "parent") "width") (mul (get (ui.lookup s "re") "grip") (num 2.0)))
+      y:
+        (sub (get (ui.lookup s "parent") "height") (mul (get (ui.lookup s "re") "grip") (num 2.0)))
+      width: mul (get (ui.lookup s "re") "grip") (num 2.0)
+      height: mul (get (ui.lookup s "re") "grip") (num 2.0)
 
 pub def register -> ()
   ui_items.init
-  ui_core.register_component "ChromeResizeEdges__Edge" "MouseArea" buildChromeResizeEdges__Edge_Edge
+  ui_core.register_component "ChromeResizeEdges.Edge" "MouseArea" buildChromeResizeEdgesEdge_Edge
   ui_core.register_component "ChromeResizeEdges" "Item" build_ChromeResizeEdges

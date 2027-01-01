@@ -1,405 +1,380 @@
+from ui_values import orDefault
 ## Generated from ui/SkinBrowser.benui
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import undefined, num, get, truthy, str, add, rootScope, seq
+from ui_values import lookup, invoke, sne, call_method, new_regexp, bool, lnot, Object
+from ui_values import Value, childScope, obj_put, set, arr, div, sub, gt
+from ui_values import to_num, lt, mul
 
 
 pub def buildItem_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "card"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.required "index" "int" (dataValue.num 0.0)
-    ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "grid") "cellWidth")
-    ui.explicit "height"
-    ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "grid") "cellHeight")
-    ui.Widget "Rectangle"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.value "rightMargin" (dataValue.num 10.0) "anchors"
-      ui.value "bottomMargin" (dataValue.num 10.0) "anchors"
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "palette") "base")
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "palette") "mid") "border"
-      ui.num "radius" 7.0
-      ui.Widget "ColumnLayout"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.value "margins" (dataValue.num 10.0) "anchors"
-        ui.num "spacing" 8.0
-        ui.Widget "Rectangle"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.Attached "Layout"
-            ui.num "preferredHeight" 115.0
-          ui.text "color" "#13191e"
-          ui.num "radius" 4.0
-          ui.Widget "Image"
-            ui.id "preview"
-            ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-            ui.value "margins" (dataValue.num 4.0) "anchors"
-            ui.flag "asynchronous" true
-            ui.live "source" fn (s:ui.Scope) -> ui.Value
-              mut _q_t3 = dataValue.undefined
-              if dataValue.truthy (dataValue.get (ui.lookup s "root") "installedTab")
-                mut _q_t4 = dataValue.undefined
-                if dataValue.truthy (dataValue.get (dataValue.get (ui.lookup s "card") "modelData") "assets")
-                  mut _q_t5 = (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "card") "modelData") "assets") "main")
-                  if not (dataValue.truthy _q_t5)
-                    _q_t5 = (dataValue.str "")
-                  _q_t4 = _q_t5
+  Item
+    @id card
+    @required modelData: var = (undefined)
+    @required index: int = (num 0.0)
+    width: get (ui.lookup s "grid") "cellWidth"
+    height: get (ui.lookup s "grid") "cellHeight"
+    Rectangle
+      anchors.fill: ui.lookup s "parent"
+      ui.value "rightMargin" (num 10.0) "anchors"
+      ui.value "bottomMargin" (num 10.0) "anchors"
+      color: get (ui.lookup s "palette") "base"
+      border.color: get (ui.lookup s "palette") "mid"
+      radius: 7.0
+      ColumnLayout
+        anchors.fill: ui.lookup s "parent"
+        ui.value "margins" (num 10.0) "anchors"
+        spacing: 8.0
+        Rectangle
+          @attached Layout
+            fillWidth: true
+          @attached Layout
+            preferredHeight: 115.0
+          color: "#13191e"
+          radius: 4.0
+          Image
+            @id preview
+            anchors.fill: ui.lookup s "parent"
+            ui.value "margins" (num 4.0) "anchors"
+            asynchronous: true
+            source:
+              mut value3 = undefined
+              if truthy (get (ui.lookup s "root") "installedTab")
+                mut value4 = undefined
+                if truthy (get (get (ui.lookup s "card") "modelData") "assets")
+                  value5 = orDefault (get (get (get (ui.lookup s "card") "modelData") "assets") "main") (str "")
+                  value4 = value5
                 else
-                  _q_t4 = (dataValue.str "")
-                _q_t3 = _q_t4
+                  value4 = (str "")
+                value3 = value4
               else
-                _q_t3 = (dataValue.add (dataValue.str "https://archive.org/services/img/") (dataValue.get (dataValue.get (ui.lookup s "card") "modelData") "id"))
-              _q_t3
-            ui.value "width" (dataValue.num 550.0) "sourceSize"
-            ui.value "height" (dataValue.num 232.0) "sourceSize"
-            ui.live "fillMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Image") "PreserveAspectFit")
-            ui.flag "smooth" false
-          ui.Widget "Label"
-            ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-            ui.text "color" "#a6b9c3"
+                value3 = (add (str "https://archive.org/services/img/") (get (get (ui.lookup s "card") "modelData") "id"))
+              value3
+            ui.value "width" (num 550.0) "sourceSize"
+            ui.value "height" (num 232.0) "sourceSize"
+            fillMode: get (ui.lookup s "Image") "PreserveAspectFit"
+            smooth: false
+          Label
+            anchors.centerIn: ui.lookup s "parent"
+            color: "#a6b9c3"
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              mut _q_t6 = dataValue.undefined
-              if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "preview") "status") (dataValue.get (dataValue.lookup context scopeObject locals "Image") "Loading"))
-                _q_t6 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Loading preview…")])
-              else
-                _q_t6 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Preview unavailable")])
-              _q_t6
-            ui.live "visible" fn (s:ui.Scope) -> ui.Value
-              (dataValue.sne (dataValue.get (ui.lookup s "preview") "status") (dataValue.get (ui.lookup s "Image") "Ready"))
-        ui.Widget "Label"
-          ui.live "text" fn (s:ui.Scope) -> ui.Value
-            (dataValue.call_method (dataValue.get (dataValue.get (ui.lookup s "card") "modelData") "title") "replace" [(dataValue.new_regexp "^Winamp Skin: " ""), (dataValue.str "")])
-          ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
-          ui.value "bold" (dataValue.bool true) "font"
-          ui.Attached "ToolTip"
-            ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "titleHover") "hovered")
-          ui.Attached "ToolTip"
-            ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "card") "modelData") "title")
-          ui.Widget "HoverHandler"
-            ui.id "titleHover"
-        ui.Widget "RowLayout"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.Widget "Button"
+              locals = rootScope
+              value6 = if truthy (seq (get (lookup context scopeObject locals "preview") "status") (get (lookup context scopeObject locals "Image") "Loading")) then (invoke context scopeObject locals "qsTr" [(str "Loading preview…")]) else (invoke context scopeObject locals "qsTr" [(str "Preview unavailable")])
+              value6
+            visible:
+              (sne (get (ui.lookup s "preview") "status") (get (ui.lookup s "Image") "Ready"))
+        Label
+          text:
+            (call_method (get (get (ui.lookup s "card") "modelData") "title") "replace" [(new_regexp "^Winamp Skin: " ""), (str "")])
+          textFormat: get (ui.lookup s "Text") "PlainText"
+          @attached Layout
+            fillWidth: true
+          elide: get (ui.lookup s "Text") "ElideRight"
+          ui.value "bold" (bool true) "font"
+          @attached ToolTip
+            visible: get (ui.lookup s "titleHover") "hovered"
+          @attached ToolTip
+            text: get (get (ui.lookup s "card") "modelData") "title"
+          HoverHandler
+            @id titleHover
+        RowLayout
+          @attached Layout
+            fillWidth: true
+          Button
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              mut _q_t11 = dataValue.undefined
-              if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "root") "installedTab")
-                _q_t11 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Use skin")])
-              else
-                _q_t11 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Install")])
-              _q_t11
-            ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-              (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "root") "library") "busy"))
+              locals = rootScope
+              value11 = if truthy (get (lookup context scopeObject locals "root") "installedTab") then (invoke context scopeObject locals "qsTr" [(str "Use skin")]) else (invoke context scopeObject locals "qsTr" [(str "Install")])
+              value11
+            enabled:
+              (lnot (get (get (ui.lookup s "root") "library") "busy"))
             ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-              locals = dataValue.rootScope
-              if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "root") "installedTab")
-                _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "library") "apply" [(dataValue.get (dataValue.lookup context scopeObject locals "card") "index")])
-                _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "openClassic" [])
+              locals = rootScope
+              if truthy (get (lookup context scopeObject locals "root") "installedTab")
+                call_method (get (lookup context scopeObject locals "root") "library") "apply" [(get (lookup context scopeObject locals "card") "index")]
+                call_method (lookup context scopeObject locals "root") "openClassic" []
               else
-                _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "library") "install" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "card") "modelData") "id")])
-              dataValue.undefined
-          ui.Widget "Item"
-            ui.Attached "Layout"
-              ui.flag "fillWidth" true
-          ui.Widget "ToolButton"
+                call_method (get (lookup context scopeObject locals "root") "library") "install" [(get (get (lookup context scopeObject locals "card") "modelData") "id")]
+              undefined
+          Item
+            @attached Layout
+              fillWidth: true
+          ToolButton
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Source ↗")])
-            ui.live "visible" fn (s:ui.Scope) -> ui.Value
-              mut _q_t13 = (dataValue.lnot (dataValue.get (ui.lookup s "root") "installedTab"))
-              if not (dataValue.truthy _q_t13)
-                _q_t13 = (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "card") "modelData") "source")))
-              _q_t13
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Source ↗")])
+            visible:
+              mut value13 = (lnot (get (ui.lookup s "root") "installedTab"))
+              if not (truthy value13)
+                value13 = (lnot (lnot (get (get (ui.lookup s "card") "modelData") "source")))
+              value13
             ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-              locals = dataValue.rootScope
-              mut _q_t14 = dataValue.undefined
-              if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "root") "installedTab")
-                _q_t14 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "card") "modelData") "source")
-              else
-                _q_t14 = (dataValue.add (dataValue.str "https://archive.org/details/") (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "card") "modelData") "id"))
-              _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "openUrlExternally" [_q_t14])
-              dataValue.undefined
+              locals = rootScope
+              value14 = if truthy (get (lookup context scopeObject locals "root") "installedTab") then (get (get (lookup context scopeObject locals "card") "modelData") "source") else (add (str "https://archive.org/details/") (get (get (lookup context scopeObject locals "card") "modelData") "id"))
+              call_method (lookup context scopeObject locals "Qt") "openUrlExternally" [value14]
+              undefined
 
-pub def Button_enabledCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "skin" (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "library") "active_json")])
-  mut _q_t41 = (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "skin") "assets")))
-  if not (dataValue.truthy _q_t41)
-    _q_t41 = (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "skin") "archivePath")))
-  return _q_t41
-  dataValue.undefined
+pub def Button_enabledCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "skin" (call_method (lookup context scopeObject locals "JSON") "parse" [(get (get (lookup context scopeObject locals "root") "library") "active_json")])
+  mut value41 = (lnot (lnot (get (lookup context scopeObject locals "skin") "assets")))
+  if not (truthy value41)
+    value41 = (lnot (lnot (get (lookup context scopeObject locals "skin") "archivePath")))
+  return value41
+  undefined
 
 pub def build_SkinBrowser buildRequest:ui_core.BuildReq -> i64
   ui.mount "SkinBrowser" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "ApplicationWindow"
-    ui.id "root"
-    ui.required "library" "var" (dataValue.undefined)
-    ui.property "page" "int" (dataValue.num 0.0)
-    ui.property "searched" "bool" (dataValue.bool false)
-    ui.readonly "installedTab" "bool" (dataValue.bool false)
-    ui.readonly "items" "var" (dataValue.undefined)
+  ApplicationWindow
+    @id root
+    @required library: var = (undefined)
+    @property page: int = (num 0.0)
+    @property searched: bool = (bool false)
+    @readonly installedTab: bool = (bool false)
+    @readonly items: var = (undefined)
     ui.signal "openClassic" []
     ui.method "search" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "searched" (dataValue.bool true))
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "library") "search" [(dataValue.get (dataValue.lookup context scopeObject locals "query") "text"), (dataValue.lookup context scopeObject locals "page")])
-      dataValue.undefined
-    ui.num "page" 1.0
-    ui.flag "searched" false
-    ui.live "installedTab" fn (s:ui.Scope) -> ui.Value
-      (dataValue.seq (dataValue.get (ui.lookup s "tabs") "currentIndex") (dataValue.num 1.0))
-    ui.live "items" fn (s:ui.Scope) -> ui.Value
-      mut _q_t15 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "installedTab")
-        _q_t15 = (dataValue.get (ui.lookup s "library") "installed_json")
-      else
-        _q_t15 = (dataValue.get (ui.lookup s "library") "catalog_json")
-      (dataValue.call_method (ui.lookup s "JSON") "parse" [_q_t15])
+      locals = rootScope
+      set (lookup context scopeObject locals "root") "searched" (bool true)
+      call_method (lookup context scopeObject locals "library") "search" [(get (lookup context scopeObject locals "query") "text"), (lookup context scopeObject locals "page")]
+      undefined
+    page: 1.0
+    searched: false
+    installedTab:
+      (seq (get (ui.lookup s "tabs") "currentIndex") (num 1.0))
+    items:
+      value15 = if truthy (ui.lookup s "installedTab") then (get (ui.lookup s "library") "installed_json") else (get (ui.lookup s "library") "catalog_json")
+      (call_method (ui.lookup s "JSON") "parse" [value15])
     ui.reference "palette" 1
     ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Kog — Winamp skins")])
-    ui.explicit "width"
-    ui.num "width" 880.0
-    ui.explicit "height"
-    ui.num "height" 670.0
-    ui.num "minimumWidth" 600.0
-    ui.num "minimumHeight" 480.0
+      locals = rootScope
+      (invoke context scopeObject locals "qsTr" [(str "Kog — Winamp skins")])
+    width: 880.0
+    height: 670.0
+    minimumWidth: 600.0
+    minimumHeight: 480.0
     ui.on "visibleChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      mut _q_t16 = (dataValue.lookup context scopeObject locals "visible")
-      if dataValue.truthy _q_t16
-        _q_t16 = (dataValue.lnot (dataValue.lookup context scopeObject locals "searched"))
-      if dataValue.truthy _q_t16
-        _ = (dataValue.invoke context scopeObject locals "search" [])
-      dataValue.undefined
+      locals = rootScope
+      mut value16 = (lookup context scopeObject locals "visible")
+      if truthy value16
+        value16 = (lnot (lookup context scopeObject locals "searched"))
+      if truthy value16
+        invoke context scopeObject locals "search" []
+      undefined
     ui.leaf "KogPalette"
     ui.Content "contentItem"
-      ui.Widget "ColumnLayout"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.value "margins" (dataValue.num 18.0) "anchors"
-        ui.num "spacing" 12.0
-        ui.Widget "RowLayout"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.Widget "ColumnLayout"
-            ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.Widget "Label"
+      ColumnLayout
+        anchors.fill: ui.lookup s "parent"
+        ui.value "margins" (num 18.0) "anchors"
+        spacing: 12.0
+        RowLayout
+          @attached Layout
+            fillWidth: true
+          ColumnLayout
+            @attached Layout
+              fillWidth: true
+            Label
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                locals = dataValue.rootScope
-                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Winamp skins")])
-              ui.value "pixelSize" (dataValue.num 23.0) "font"
-              ui.value "bold" (dataValue.bool true) "font"
-            ui.Widget "Label"
+                locals = rootScope
+                (invoke context scopeObject locals "qsTr" [(str "Winamp skins")])
+              ui.value "pixelSize" (num 23.0) "font"
+              ui.value "bold" (bool true) "font"
+            Label
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                locals = dataValue.rootScope
-                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Classic and modern artwork. Kog playback.")])
-              ui.num "opacity" 0.7
-          ui.Widget "Button"
+                locals = rootScope
+                (invoke context scopeObject locals "qsTr" [(str "Classic and modern artwork. Kog playback.")])
+              opacity: 0.7
+          Button
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Import .wsz / .wal / .zip…")])
-            ui.value "name" (dataValue.str "document-open") "icon"
-            ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-              (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "root") "library") "busy"))
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "library") "import_file" []))
-        ui.Widget "Label"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Import .wsz / .wal / .zip…")])
+            ui.value "name" (str "document-open") "icon"
+            enabled:
+              (lnot (get (get (ui.lookup s "root") "library") "busy"))
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "library") "import_file" []))
+        Label
+          @attached Layout
+            fillWidth: true
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Classic skins include a skinned playlist. Standalone modern .wal skins are experimental. ClassicPro/cPro skins require an external engine and are not supported.")])
-          ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
-          ui.num "opacity" 0.75
-        ui.Widget "RowLayout"
-          ui.Widget "TabBar"
-            ui.id "tabs"
-            ui.Widget "TabButton"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Classic skins include a skinned playlist. Standalone modern .wal skins are experimental. ClassicPro/cPro skins require an external engine and are not supported.")])
+          wrapMode: get (ui.lookup s "Text") "WordWrap"
+          opacity: 0.75
+        RowLayout
+          TabBar
+            @id tabs
+            TabButton
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                locals = dataValue.rootScope
-                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Internet Archive")])
-            ui.Widget "TabButton"
+                locals = rootScope
+                (invoke context scopeObject locals "qsTr" [(str "Internet Archive")])
+            TabButton
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                locals = dataValue.rootScope
-                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Installed")])
-          ui.Widget "Item"
-            ui.Attached "Layout"
-              ui.flag "fillWidth" true
-          ui.Widget "MacComboBox"
-            ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "root") "installedTab"))
+                locals = rootScope
+                (invoke context scopeObject locals "qsTr" [(str "Installed")])
+          Item
+            @attached Layout
+              fillWidth: true
+          MacComboBox
+            visible: lnot (get (ui.lookup s "root") "installedTab")
             ui.bind "model" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.arr [(dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Classic")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Modern (experimental)")])])
-            ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-              (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "root") "library") "busy"))
+              locals = rootScope
+              (arr [(invoke context scopeObject locals "qsTr" [(str "Classic")]), (invoke context scopeObject locals "qsTr" [(str "Modern (experimental)")])])
+            enabled:
+              (lnot (get (get (ui.lookup s "root") "library") "busy"))
             ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-              locals = dataValue.rootScope
-              _ = (dataValue.set (dataValue.get (dataValue.lookup context scopeObject locals "root") "library") "modern" (dataValue.seq (dataValue.lookup context scopeObject locals "currentIndex") (dataValue.num 1.0)))
-              _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "page" (dataValue.num 1.0))
-              _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "search" [])
-              dataValue.undefined
-          ui.Widget "TextField"
-            ui.id "query"
-            ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "root") "installedTab"))
+              locals = rootScope
+              set (get (lookup context scopeObject locals "root") "library") "modern" (seq (lookup context scopeObject locals "currentIndex") (num 1.0))
+              set (lookup context scopeObject locals "root") "page" (num 1.0)
+              call_method (lookup context scopeObject locals "root") "search" []
+              undefined
+          TextField
+            @id query
+            visible: lnot (get (ui.lookup s "root") "installedTab")
             ui.bind "placeholderText" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Search skins…")])
-            ui.Attached "Layout"
-              ui.num "preferredWidth" 200.0
-            ui.num "maximumLength" 120.0
-            ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-              (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "root") "library") "busy"))
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Search skins…")])
+            @attached Layout
+              preferredWidth: 200.0
+            maximumLength: 120.0
+            enabled:
+              (lnot (get (get (ui.lookup s "root") "library") "busy"))
             ui.on "accepted" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-              locals = dataValue.rootScope
-              _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "page" (dataValue.num 1.0))
-              _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "search" [])
-              dataValue.undefined
-          ui.Widget "Button"
+              locals = rootScope
+              set (lookup context scopeObject locals "root") "page" (num 1.0)
+              call_method (lookup context scopeObject locals "root") "search" []
+              undefined
+          Button
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Search")])
-            ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "root") "installedTab"))
-            ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-              (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "root") "library") "busy"))
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Search")])
+            visible: lnot (get (ui.lookup s "root") "installedTab")
+            enabled:
+              (lnot (get (get (ui.lookup s "root") "library") "busy"))
             ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-              locals = dataValue.rootScope
-              _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "page" (dataValue.num 1.0))
-              _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "search" [])
-              dataValue.undefined
-        ui.Widget "GridView"
-          ui.id "grid"
-          ui.readonly "columns" "int" (dataValue.num 0.0)
-          ui.live "columns" fn (s:ui.Scope) -> ui.Value
-            (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 2.0), (dataValue.call_method (ui.lookup s "Math") "floor" [(dataValue.div (dataValue.sub (ui.lookup s "width") (dataValue.num 18.0)) (dataValue.num 260.0))])])
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.Attached "Layout"
-            ui.flag "fillHeight" true
-          ui.flag "clip" true
-          ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "items")
-          ui.live "cellWidth" fn (s:ui.Scope) -> ui.Value
-            (dataValue.div (dataValue.sub (ui.lookup s "width") (dataValue.num 18.0)) (ui.lookup s "columns"))
-          ui.num "cellHeight" 230.0
-          ui.live "boundsBehavior" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Flickable") "StopAtBounds")
-          ui.Attached "ScrollBar"
+              locals = rootScope
+              set (lookup context scopeObject locals "root") "page" (num 1.0)
+              call_method (lookup context scopeObject locals "root") "search" []
+              undefined
+        GridView
+          @id grid
+          @readonly columns: int = (num 0.0)
+          columns:
+            (call_method (ui.lookup s "Math") "max" [(num 2.0), (call_method (ui.lookup s "Math") "floor" [(div (sub (ui.lookup s "width") (num 18.0)) (num 260.0))])])
+          @attached Layout
+            fillWidth: true
+          @attached Layout
+            fillHeight: true
+          clip: true
+          model: get (ui.lookup s "root") "items"
+          cellWidth:
+            (div (sub (ui.lookup s "width") (num 18.0)) (ui.lookup s "columns"))
+          cellHeight: 230.0
+          boundsBehavior: get (ui.lookup s "Flickable") "StopAtBounds"
+          @attached ScrollBar
             ui.reference "vertical" 18
           ui.delegate "delegate" "Item" buildItem_delegate
-          ui.Widget "ScrollBar"
-            ui.live "policy" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "ScrollBar") "AsNeeded")
-          ui.Widget "KineticWheelHandler"
-            ui.live "view" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "grid")
-            ui.live "orientation" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "Vertical")
-          ui.Widget "Label"
-            ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-            ui.live "visible" fn (s:ui.Scope) -> ui.Value
-              mut _q_t25 = (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "root") "items") "length") (dataValue.num 0.0))
-              if dataValue.truthy _q_t25
-                _q_t25 = (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "root") "library") "busy"))
-              _q_t25
+          ScrollBar
+            policy: get (ui.lookup s "ScrollBar") "AsNeeded"
+          KineticWheelHandler
+            view: ui.lookup s "grid"
+            orientation: get (ui.lookup s "Qt") "Vertical"
+          Label
+            anchors.centerIn: ui.lookup s "parent"
+            visible:
+              mut value25 = (seq (get (get (ui.lookup s "root") "items") "length") (num 0.0))
+              if truthy value25
+                value25 = (lnot (get (get (ui.lookup s "root") "library") "busy"))
+              value25
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              mut _q_t26 = dataValue.undefined
-              if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "root") "installedTab")
-                _q_t26 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "No installed skins yet. Import one or browse Internet Archive.")])
-              else
-                _q_t26 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "No skins found. Try another search.")])
-              _q_t26
-            ui.explicit "width"
-            ui.live "width" fn (s:ui.Scope) -> ui.Value
-              (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 60.0))
-            ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
-            ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
-            ui.num "opacity" 0.7
-        ui.Widget "RowLayout"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.Widget "BusyIndicator"
-            ui.live "running" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "library") "busy")
-            ui.live "visible" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "running")
-            ui.Attached "Layout"
-              ui.num "preferredWidth" 24.0
-            ui.Attached "Layout"
-              ui.num "preferredHeight" 24.0
-          ui.Widget "Label"
-            ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "library") "status")
-            ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
-            ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
-            ui.Attached "Layout"
-              ui.flag "fillWidth" true
-          ui.Widget "Button"
+              locals = rootScope
+              value26 = if truthy (get (lookup context scopeObject locals "root") "installedTab") then (invoke context scopeObject locals "qsTr" [(str "No installed skins yet. Import one or browse Internet Archive.")]) else (invoke context scopeObject locals "qsTr" [(str "No skins found. Try another search.")])
+              value26
+            width:
+              (sub (get (ui.lookup s "parent") "width") (num 60.0))
+            wrapMode: get (ui.lookup s "Text") "WordWrap"
+            horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
+            opacity: 0.7
+        RowLayout
+          @attached Layout
+            fillWidth: true
+          BusyIndicator
+            running: get (get (ui.lookup s "root") "library") "busy"
+            visible: ui.lookup s "running"
+            @attached Layout
+              preferredWidth: 24.0
+            @attached Layout
+              preferredHeight: 24.0
+          Label
+            text: get (get (ui.lookup s "root") "library") "status"
+            textFormat: get (ui.lookup s "Text") "PlainText"
+            wrapMode: get (ui.lookup s "Text") "WordWrap"
+            @attached Layout
+              fillWidth: true
+          Button
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Previous")])
-            ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "root") "installedTab"))
-            ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-              mut _q_t31 = (dataValue.gt (dataValue.get (ui.lookup s "root") "page") (dataValue.num 1.0))
-              if dataValue.truthy _q_t31
-                _q_t31 = (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "root") "library") "busy"))
-              _q_t31
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Previous")])
+            visible: lnot (get (ui.lookup s "root") "installedTab")
+            enabled:
+              mut value31 = (gt (get (ui.lookup s "root") "page") (num 1.0))
+              if truthy value31
+                value31 = (lnot (get (get (ui.lookup s "root") "library") "busy"))
+              value31
             ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-              locals = dataValue.rootScope
-              _q_t34 = (dataValue.lookup context scopeObject locals "root")
-              _q_t32 = dataValue.num (dataValue.to_num (dataValue.get _q_t34 "page"))
-              _q_t33 = dataValue.add _q_t32 (dataValue.num -1.0)
-              _ = dataValue.set _q_t34 "page" _q_t33
-              _ = _q_t32
-              _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "search" [])
-              dataValue.undefined
-          ui.Widget "Label"
-            ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "page")
-            ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "root") "installedTab"))
-          ui.Widget "Button"
+              locals = rootScope
+              value34 = (lookup context scopeObject locals "root")
+              value32 = num (to_num (get value34 "page"))
+              value33 = add value32 (num -1.0)
+              set value34 "page" value33
+              call_method (lookup context scopeObject locals "root") "search" []
+              undefined
+          Label
+            text: get (ui.lookup s "root") "page"
+            visible: lnot (get (ui.lookup s "root") "installedTab")
+          Button
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Next")])
-            ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "root") "installedTab"))
-            ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-              mut _q_t35 = (dataValue.lt (dataValue.mul (dataValue.get (ui.lookup s "root") "page") (dataValue.num 24.0)) (dataValue.get (dataValue.get (ui.lookup s "root") "library") "total"))
-              if dataValue.truthy _q_t35
-                _q_t35 = (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "root") "library") "busy"))
-              _q_t35
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Next")])
+            visible: lnot (get (ui.lookup s "root") "installedTab")
+            enabled:
+              mut value35 = (lt (mul (get (ui.lookup s "root") "page") (num 24.0)) (get (get (ui.lookup s "root") "library") "total"))
+              if truthy value35
+                value35 = (lnot (get (get (ui.lookup s "root") "library") "busy"))
+              value35
             ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-              locals = dataValue.rootScope
-              _q_t38 = (dataValue.lookup context scopeObject locals "root")
-              _q_t36 = dataValue.num (dataValue.to_num (dataValue.get _q_t38 "page"))
-              _q_t37 = dataValue.add _q_t36 (dataValue.num 1.0)
-              _ = dataValue.set _q_t38 "page" _q_t37
-              _ = _q_t36
-              _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "search" [])
-              dataValue.undefined
-        ui.Widget "RowLayout"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.Widget "Label"
+              locals = rootScope
+              value38 = (lookup context scopeObject locals "root")
+              value36 = num (to_num (get value38 "page"))
+              value37 = add value36 (num 1.0)
+              set value38 "page" value37
+              call_method (lookup context scopeObject locals "root") "search" []
+              undefined
+        RowLayout
+          @attached Layout
+            fillWidth: true
+          Label
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Downloads come from Internet Archive. Skin rights belong to their creators; see each source page.")])
-            ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
-            ui.num "opacity" 0.65
-            ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.value "pixelSize" (dataValue.num 11.0) "font"
-          ui.Widget "Button"
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Downloads come from Internet Archive. Skin rights belong to their creators; see each source page.")])
+            wrapMode: get (ui.lookup s "Text") "WordWrap"
+            opacity: 0.65
+            @attached Layout
+              fillWidth: true
+            ui.value "pixelSize" (num 11.0) "font"
+          Button
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Open player")])
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Open player")])
             ui.bind "enabled" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
+              locals = rootScope
               (Button_enabledCallback context scopeObject locals [])
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "openClassic" []))
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "openClassic" []))
 
 pub def register -> ()
   ui_items.init

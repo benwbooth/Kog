@@ -2,93 +2,91 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, obj_put, arg, add, str, lookup, undefined
+from ui_values import truthy, lnot, call_method, seq, get_idx, invoke, set_idx, for_of_values
+from ui_values import bool, get, new_obj, object, assign
 
 
-pub def key context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "name" (dataValue.arg arguments 0)
-  return (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.str "qml/") (dataValue.lookup context scopeObject locals "fileName")) (dataValue.str "/")) (dataValue.lookup context scopeObject locals "category")) (dataValue.str "/")) (dataValue.lookup context scopeObject locals "name"))
-  dataValue.undefined
+pub def key context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "name" (arg arguments 0)
+  return (add (add (add (add (add (str "qml/") (lookup context scopeObject locals "fileName")) (str "/")) (lookup context scopeObject locals "category")) (str "/")) (lookup context scopeObject locals "name"))
+  undefined
 
-pub def setValue context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "name" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "value" (dataValue.arg arguments 1)
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "ready"))
-    return dataValue.undefined
-  dataValue.obj_put locals "encoded" (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "stringify" [(dataValue.lookup context scopeObject locals "value")])
-  if dataValue.truthy (dataValue.seq (dataValue.get_idx (dataValue.lookup context scopeObject locals "saved") (dataValue.lookup context scopeObject locals "name")) (dataValue.lookup context scopeObject locals "encoded"))
-    return dataValue.undefined
-  if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "app") "save_ui_setting" [(dataValue.invoke context scopeObject locals "key" [(dataValue.lookup context scopeObject locals "name")]), (dataValue.lookup context scopeObject locals "encoded")])
-    _ = (dataValue.set_idx (dataValue.lookup context scopeObject locals "saved") (dataValue.lookup context scopeObject locals "name") (dataValue.lookup context scopeObject locals "encoded"))
-  dataValue.undefined
+pub def setValue context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "name" (arg arguments 0)
+  obj_put locals "value" (arg arguments 1)
+  if truthy (lnot (lookup context scopeObject locals "ready"))
+    return undefined
+  obj_put locals "encoded" (call_method (lookup context scopeObject locals "JSON") "stringify" [(lookup context scopeObject locals "value")])
+  if truthy (seq (get_idx (lookup context scopeObject locals "saved") (lookup context scopeObject locals "name")) (lookup context scopeObject locals "encoded"))
+    return undefined
+  if truthy (call_method (lookup context scopeObject locals "app") "save_ui_setting" [(invoke context scopeObject locals "key" [(lookup context scopeObject locals "name")]), (lookup context scopeObject locals "encoded")])
+    set_idx (lookup context scopeObject locals "saved") (lookup context scopeObject locals "name") (lookup context scopeObject locals "encoded")
+  undefined
 
-pub def saveChanges context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "ready"))
-    return dataValue.undefined
-  dataValue.obj_put locals "current" (dataValue.lookup context scopeObject locals "values")
-  for _q_t0 in dataValue.for_of_values (dataValue.call_method (dataValue.lookup context scopeObject locals "Object") "keys" [(dataValue.lookup context scopeObject locals "current")])
-    dataValue.obj_put locals "name" _q_t0
-    _ = (dataValue.invoke context scopeObject locals "setValue" [(dataValue.lookup context scopeObject locals "name"), (dataValue.get_idx (dataValue.lookup context scopeObject locals "current") (dataValue.lookup context scopeObject locals "name"))])
-  dataValue.undefined
+pub def saveChanges context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  if truthy (lnot (lookup context scopeObject locals "ready"))
+    return undefined
+  obj_put locals "current" (lookup context scopeObject locals "values")
+  for value0 in for_of_values (call_method (lookup context scopeObject locals "Object") "keys" [(lookup context scopeObject locals "current")])
+    obj_put locals "name" value0
+    invoke context scopeObject locals "setValue" [(lookup context scopeObject locals "name"), (get_idx (lookup context scopeObject locals "current") (lookup context scopeObject locals "name"))]
+  undefined
 
 pub def build_SqliteSettings buildRequest:ui_core.BuildReq -> i64
   ui.mount "SqliteSettings" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "QtObject"
-    ui.id "root"
-    ui.required "app" "var" (dataValue.undefined)
-    ui.property "category" "string" (dataValue.str "")
-    ui.property "fileName" "string" (dataValue.str "")
-    ui.property "location" "url" (dataValue.str "")
-    ui.property "values" "var" (dataValue.undefined)
-    ui.property "ready" "bool" (dataValue.bool false)
-    ui.property "saved" "var" (dataValue.undefined)
-    ui.property "legacy" "var" (dataValue.undefined)
+  QtObject
+    @id root
+    @required app: var = (undefined)
+    @property category: string = (str "")
+    @property fileName: string = (str "")
+    @property location: url = (str "")
+    @property values: var = (undefined)
+    @property ready: bool = (bool false)
+    @property saved: var = (undefined)
+    @property legacy: var = (undefined)
     ui.method "key" key
     ui.method "setValue" setValue
     ui.method "saveChanges" saveChanges
-    ui.text "category" ""
-    ui.text "fileName" ""
-    ui.live "location" fn (s:ui.Scope) -> ui.Value
-      mut _q_t1 = dataValue.undefined
-      if dataValue.truthy (dataValue.get (ui.lookup s "fileName") "length")
-        _q_t1 = (dataValue.add (dataValue.str "file://") (ui.lookup s "fileName"))
-      else
-        _q_t1 = (dataValue.str "")
-      _q_t1
-    ui.live "values" fn (s:ui.Scope) -> ui.Value
-      _q_t2 = dataValue.new_obj
-      (dataValue.object _q_t2)
-    ui.flag "ready" false
-    ui.live "saved" fn (s:ui.Scope) -> ui.Value
-      _q_t3 = dataValue.new_obj
-      (dataValue.object _q_t3)
+    category: ""
+    fileName: ""
+    location:
+      value1 = if truthy (get (ui.lookup s "fileName") "length") then (add (str "file://") (ui.lookup s "fileName")) else (str "")
+      value1
+    values:
+      value2 = new_obj
+      (object value2)
+    ready: false
+    saved:
+      value3 = new_obj
+      (object value3)
     ui.reference "legacy" 1
     ui.on "valuesChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.invoke context scopeObject locals "saveChanges" [])
-      dataValue.undefined
+      locals = rootScope
+      invoke context scopeObject locals "saveChanges" []
+      undefined
     ui.on "completed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      for _q_t4 in dataValue.for_of_values (dataValue.call_method (dataValue.lookup context scopeObject locals "Object") "keys" [(dataValue.lookup context scopeObject locals "values")])
-        dataValue.obj_put locals "name" _q_t4
-        dataValue.obj_put locals "fallback" (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "stringify" [(dataValue.call_method (dataValue.lookup context scopeObject locals "legacy") "value" [(dataValue.lookup context scopeObject locals "name"), (dataValue.get_idx (dataValue.lookup context scopeObject locals "values") (dataValue.lookup context scopeObject locals "name"))])])
-        dataValue.obj_put locals "encoded" (dataValue.call_method (dataValue.lookup context scopeObject locals "app") "load_ui_setting" [(dataValue.invoke context scopeObject locals "key" [(dataValue.lookup context scopeObject locals "name")]), (dataValue.lookup context scopeObject locals "fallback")])
-        _ = (dataValue.set_idx (dataValue.lookup context scopeObject locals "root") (dataValue.lookup context scopeObject locals "name") (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [(dataValue.lookup context scopeObject locals "encoded")]))
-        _ = (dataValue.set_idx (dataValue.lookup context scopeObject locals "saved") (dataValue.lookup context scopeObject locals "name") (dataValue.lookup context scopeObject locals "encoded"))
-      _ = (dataValue.assign context scopeObject locals "ready" (dataValue.bool true))
-      dataValue.undefined
+      locals = rootScope
+      for value4 in for_of_values (call_method (lookup context scopeObject locals "Object") "keys" [(lookup context scopeObject locals "values")])
+        obj_put locals "name" value4
+        obj_put locals "fallback" (call_method (lookup context scopeObject locals "JSON") "stringify" [(call_method (lookup context scopeObject locals "legacy") "value" [(lookup context scopeObject locals "name"), (get_idx (lookup context scopeObject locals "values") (lookup context scopeObject locals "name"))])])
+        obj_put locals "encoded" (call_method (lookup context scopeObject locals "app") "load_ui_setting" [(invoke context scopeObject locals "key" [(lookup context scopeObject locals "name")]), (lookup context scopeObject locals "fallback")])
+        set_idx (lookup context scopeObject locals "root") (lookup context scopeObject locals "name") (call_method (lookup context scopeObject locals "JSON") "parse" [(lookup context scopeObject locals "encoded")])
+        set_idx (lookup context scopeObject locals "saved") (lookup context scopeObject locals "name") (lookup context scopeObject locals "encoded")
+      assign context scopeObject locals "ready" (bool true)
+      undefined
     ui.on "destruction" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.invoke context scopeObject locals "saveChanges" [])
-      dataValue.undefined
-    ui.Widget "Settings"
-      ui.live "category" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "category")
-      ui.live "location" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "location")
+      locals = rootScope
+      invoke context scopeObject locals "saveChanges" []
+      undefined
+    Settings
+      category: get (ui.lookup s "root") "category"
+      location: get (ui.lookup s "root") "location"
 
 pub def register -> ()
   ui_items.init

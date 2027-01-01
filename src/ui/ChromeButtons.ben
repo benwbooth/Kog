@@ -2,279 +2,242 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import num, color, call_method, sub, add, div, mul, get
+from ui_values import Value, rootScope, truthy, lookup, undefined, str, bool, sne
+from ui_values import lnot, lt, seq, neg, invoke
 
 
-pub def buildChromeButtons__Stroke_Stroke buildRequest:ui_core.BuildReq -> i64
+pub def buildChromeButtonsStroke_Stroke buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Rectangle"
-    ui.property "x1" "real" (dataValue.num 0.0)
-    ui.property "y1" "real" (dataValue.num 0.0)
-    ui.property "x2" "real" (dataValue.num 0.0)
-    ui.property "y2" "real" (dataValue.num 0.0)
-    ui.property "ink" "color" (dataValue.color 0)
-    ui.readonly "len" "real" (dataValue.num 0.0)
-    ui.live "len" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "hypot" [(dataValue.sub (ui.lookup s "x2") (ui.lookup s "x1")), (dataValue.sub (ui.lookup s "y2") (ui.lookup s "y1"))])
-    ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.add (ui.lookup s "len") (dataValue.num 1.1))
-    ui.explicit "height"
-    ui.num "height" 1.1
-    ui.num "radius" 0.55
-    ui.flag "antialiasing" true
-    ui.live "color" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "ink")
-    ui.live "x" fn (s:ui.Scope) -> ui.Value
-      (dataValue.sub (dataValue.div (dataValue.add (ui.lookup s "x1") (ui.lookup s "x2")) (dataValue.num 2.0)) (dataValue.div (ui.lookup s "width") (dataValue.num 2.0)))
-    ui.live "y" fn (s:ui.Scope) -> ui.Value
-      (dataValue.sub (dataValue.div (dataValue.add (ui.lookup s "y1") (ui.lookup s "y2")) (dataValue.num 2.0)) (dataValue.div (ui.lookup s "height") (dataValue.num 2.0)))
-    ui.live "rotation" fn (s:ui.Scope) -> ui.Value
-      (dataValue.div (dataValue.mul (dataValue.call_method (ui.lookup s "Math") "atan2" [(dataValue.sub (ui.lookup s "y2") (ui.lookup s "y1")), (dataValue.sub (ui.lookup s "x2") (ui.lookup s "x1"))]) (dataValue.num 180.0)) (dataValue.get (ui.lookup s "Math") "PI"))
+  Rectangle
+    @property x1: real = (num 0.0)
+    @property y1: real = (num 0.0)
+    @property x2: real = (num 0.0)
+    @property y2: real = (num 0.0)
+    @property ink: color = (color 0)
+    @readonly len: real = (num 0.0)
+    len:
+      (call_method (ui.lookup s "Math") "hypot" [(sub (ui.lookup s "x2") (ui.lookup s "x1")), (sub (ui.lookup s "y2") (ui.lookup s "y1"))])
+    width: add (ui.lookup s "len") (num 1.1)
+    height: 1.1
+    radius: 0.55
+    antialiasing: true
+    color: ui.lookup s "ink"
+    x:
+      (sub (div (add (ui.lookup s "x1") (ui.lookup s "x2")) (num 2.0)) (div (ui.lookup s "width") (num 2.0)))
+    y:
+      (sub (div (add (ui.lookup s "y1") (ui.lookup s "y2")) (num 2.0)) (div (ui.lookup s "height") (num 2.0)))
+    rotation:
+      (div (mul (call_method (ui.lookup s "Math") "atan2" [(sub (ui.lookup s "y2") (ui.lookup s "y1")), (sub (ui.lookup s "x2") (ui.lookup s "x1"))]) (num 180.0)) (get (ui.lookup s "Math") "PI"))
 
-pub def b_anchors_verticalCenter context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t0 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "parent")
-    _q_t0 = (dataValue.get (dataValue.lookup context scopeObject locals "parent") "verticalCenter")
-  else
-    _q_t0 = dataValue.undefined
-  _q_t0
+pub def b_anchors_verticalCenter context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value0 = if truthy (lookup context scopeObject locals "parent") then (get (lookup context scopeObject locals "parent") "verticalCenter") else undefined
+  value0
 
-pub def buildChromeButtons__WinButton_WinButton buildRequest:ui_core.BuildReq -> i64
+pub def buildChromeButtonsWinButton_WinButton buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "b"
-    ui.property "glyph" "string" (dataValue.str "")
-    ui.property "danger" "bool" (dataValue.bool false)
-    ui.property "tip" "string" (dataValue.str "")
-    ui.readonly "hot" "bool" (dataValue.bool false)
-    ui.readonly "down" "bool" (dataValue.bool false)
+  Item
+    @id b
+    @property glyph: string = (str "")
+    @property danger: bool = (bool false)
+    @property tip: string = (str "")
+    @readonly hot: bool = (bool false)
+    @readonly down: bool = (bool false)
     ui.signal "hit" []
-    ui.flag "danger" false
-    ui.live "hot" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "area") "containsMouse")
-    ui.live "down" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "area") "pressed")
-    ui.explicit "width"
-    ui.num "width" 18.0
-    ui.explicit "height"
-    ui.num "height" 18.0
+    danger: false
+    hot: get (ui.lookup s "area") "containsMouse"
+    down: get (ui.lookup s "area") "pressed"
+    width: 18.0
+    height: 18.0
     ui.bind "verticalCenter" b_anchors_verticalCenter "anchors"
-    ui.Attached "ToolTip"
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        mut _q_t3 = (dataValue.get (ui.lookup s "wc") "showTips")
-        if dataValue.truthy _q_t3
-          _q_t3 = (dataValue.get (ui.lookup s "b") "hot")
-        mut _q_t2 = _q_t3
-        if dataValue.truthy _q_t2
-          _q_t2 = (dataValue.sne (dataValue.get (ui.lookup s "b") "tip") (dataValue.str ""))
-        _q_t2
-    ui.Attached "ToolTip"
-      ui.num "delay" 700.0
-    ui.Attached "ToolTip"
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "b") "tip")
-    ui.Widget "Rectangle"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.div (ui.lookup s "width") (dataValue.num 2.0))
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        mut _q_t6 = (dataValue.get (ui.lookup s "b") "hot")
-        if not (dataValue.truthy _q_t6)
-          _q_t6 = (dataValue.get (ui.lookup s "b") "down")
-        _q_t6
-      ui.live "color" fn (s:ui.Scope) -> ui.Value
-        mut _q_t7 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "b") "danger")
-          mut _q_t8 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "b") "down")
-            _q_t8 = (dataValue.str "#c03045")
-          else
-            _q_t8 = (dataValue.str "#da4453")
-          _q_t7 = _q_t8
+    @attached ToolTip
+      visible:
+        mut value3 = (get (ui.lookup s "wc") "showTips")
+        if truthy value3
+          value3 = (get (ui.lookup s "b") "hot")
+        mut value2 = value3
+        if truthy value2
+          value2 = (sne (get (ui.lookup s "b") "tip") (str ""))
+        value2
+    @attached ToolTip
+      delay: 700.0
+    @attached ToolTip
+      text: get (ui.lookup s "b") "tip"
+    Rectangle
+      anchors.fill: ui.lookup s "parent"
+      radius: div (ui.lookup s "width") (num 2.0)
+      visible:
+        mut value6 = (get (ui.lookup s "b") "hot")
+        if not (truthy value6)
+          value6 = (get (ui.lookup s "b") "down")
+        value6
+      color:
+        mut value7 = undefined
+        if truthy (get (ui.lookup s "b") "danger")
+          value8 = if truthy (get (ui.lookup s "b") "down") then (str "#c03045") else (str "#da4453")
+          value7 = value8
         else
-          _q_t7 = (dataValue.get (ui.lookup s "wc") "fg")
-        _q_t7
-      ui.live "opacity" fn (s:ui.Scope) -> ui.Value
-        mut _q_t9 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "b") "danger")
-          _q_t9 = (dataValue.num 1.0)
+          value7 = (get (ui.lookup s "wc") "fg")
+        value7
+      opacity:
+        mut value9 = undefined
+        if truthy (get (ui.lookup s "b") "danger")
+          value9 = (num 1.0)
         else
-          mut _q_t10 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "b") "down")
-            _q_t10 = (dataValue.num 0.75)
-          else
-            _q_t10 = (dataValue.num 1.0)
-          _q_t9 = _q_t10
-        _q_t9
-    ui.Widget "Item"
-      ui.id "icon"
-      ui.readonly "ink" "color" (dataValue.color 0)
-      ui.live "ink" fn (s:ui.Scope) -> ui.Value
-        mut _q_t11 = (dataValue.get (ui.lookup s "b") "hot")
-        if not (dataValue.truthy _q_t11)
-          _q_t11 = (dataValue.get (ui.lookup s "b") "down")
-        mut _q_t12 = dataValue.undefined
-        if dataValue.truthy _q_t11
-          mut _q_t13 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "b") "danger")
-            _q_t13 = (dataValue.str "white")
-          else
-            _q_t13 = (dataValue.get (ui.lookup s "wc") "bg")
-          _q_t12 = _q_t13
+          value10 = if truthy (get (ui.lookup s "b") "down") then (num 0.75) else (num 1.0)
+          value9 = value10
+        value9
+    Item
+      @id icon
+      @readonly ink: color = (color 0)
+      ink:
+        mut value11 = (get (ui.lookup s "b") "hot")
+        if not (truthy value11)
+          value11 = (get (ui.lookup s "b") "down")
+        mut value12 = undefined
+        if truthy value11
+          value13 = if truthy (get (ui.lookup s "b") "danger") then (str "white") else (get (ui.lookup s "wc") "bg")
+          value12 = value13
         else
-          _q_t12 = (dataValue.get (ui.lookup s "wc") "fg")
-        _q_t12
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.live "opacity" fn (s:ui.Scope) -> ui.Value
-        mut _q_t15 = (dataValue.lnot (dataValue.get (ui.lookup s "wc") "window"))
-        if not (dataValue.truthy _q_t15)
-          _q_t15 = (dataValue.get (dataValue.get (ui.lookup s "wc") "window") "active")
-        mut _q_t14 = _q_t15
-        if not (dataValue.truthy _q_t14)
-          _q_t14 = (dataValue.get (ui.lookup s "b") "hot")
-        mut _q_t16 = dataValue.undefined
-        if dataValue.truthy _q_t14
-          _q_t16 = (dataValue.num 1.0)
-        else
-          _q_t16 = (dataValue.num 0.55)
-        _q_t16
-      ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.lt (ui.lookup s "opacity") (dataValue.num 1.0)) "layer"
-      ui.Widget "ChromeButtons__Stroke"
-        ui.live "ink" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "icon") "ink")
-        ui.live "visible" fn (s:ui.Scope) -> ui.Value
-          (dataValue.seq (dataValue.get (ui.lookup s "b") "glyph") (dataValue.str "minimize"))
-        ui.num "x1" 4.0
-        ui.num "y1" 7.0
-        ui.num "x2" 9.0
-        ui.num "y2" 12.0
-      ui.Widget "ChromeButtons__Stroke"
-        ui.live "ink" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "icon") "ink")
-        ui.live "visible" fn (s:ui.Scope) -> ui.Value
-          (dataValue.seq (dataValue.get (ui.lookup s "b") "glyph") (dataValue.str "minimize"))
-        ui.num "x1" 9.0
-        ui.num "y1" 12.0
-        ui.num "x2" 14.0
-        ui.num "y2" 7.0
-      ui.Widget "ChromeButtons__Stroke"
-        ui.live "ink" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "icon") "ink")
-        ui.live "visible" fn (s:ui.Scope) -> ui.Value
-          (dataValue.seq (dataValue.get (ui.lookup s "b") "glyph") (dataValue.str "maximize"))
-        ui.num "x1" 4.0
-        ui.num "y1" 11.0
-        ui.num "x2" 9.0
-        ui.num "y2" 6.0
-      ui.Widget "ChromeButtons__Stroke"
-        ui.live "ink" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "icon") "ink")
-        ui.live "visible" fn (s:ui.Scope) -> ui.Value
-          (dataValue.seq (dataValue.get (ui.lookup s "b") "glyph") (dataValue.str "maximize"))
-        ui.num "x1" 9.0
-        ui.num "y1" 6.0
-        ui.num "x2" 14.0
-        ui.num "y2" 11.0
-      ui.Widget "ChromeButtons__Stroke"
-        ui.live "ink" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "icon") "ink")
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (dataValue.get (ui.lookup s "b") "glyph") (dataValue.str "close"))
-        ui.num "x1" 5.0
-        ui.num "y1" 5.0
-        ui.num "x2" 13.0
-        ui.num "y2" 13.0
-      ui.Widget "ChromeButtons__Stroke"
-        ui.live "ink" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "icon") "ink")
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (dataValue.get (ui.lookup s "b") "glyph") (dataValue.str "close"))
-        ui.num "x1" 13.0
-        ui.num "y1" 5.0
-        ui.num "x2" 5.0
-        ui.num "y2" 13.0
-      ui.Widget "Rectangle"
-        ui.live "visible" fn (s:ui.Scope) -> ui.Value
-          (dataValue.seq (dataValue.get (ui.lookup s "b") "glyph") (dataValue.str "restore"))
-        ui.live "x" fn (s:ui.Scope) -> ui.Value
-          (dataValue.sub (dataValue.num 9.0) (dataValue.div (ui.lookup s "width") (dataValue.num 2.0)))
-        ui.live "y" fn (s:ui.Scope) -> ui.Value
-          (dataValue.sub (dataValue.num 9.0) (dataValue.div (ui.lookup s "height") (dataValue.num 2.0)))
-        ui.explicit "width"
-        ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.add (dataValue.num 7.07) (dataValue.num 1.1))
-        ui.explicit "height"
-        ui.live "height" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "width")
-        ui.num "rotation" 45.0
-        ui.flag "antialiasing" true
-        ui.text "color" "transparent"
-        ui.value "width" (dataValue.num 1.1) "border"
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "icon") "ink") "border"
-    ui.Widget "MouseArea"
-      ui.id "area"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.live "margins" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 3.0)) "anchors"
-      ui.flag "hoverEnabled" true
-      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "b") "hit" []))
+          value12 = (get (ui.lookup s "wc") "fg")
+        value12
+      anchors.fill: ui.lookup s "parent"
+      opacity:
+        mut value15 = (lnot (get (ui.lookup s "wc") "window"))
+        if not (truthy value15)
+          value15 = (get (get (ui.lookup s "wc") "window") "active")
+        mut value14 = value15
+        if not (truthy value14)
+          value14 = (get (ui.lookup s "b") "hot")
+        value16 = if truthy value14 then (num 1.0) else (num 0.55)
+        value16
+      layer.enabled: lt (ui.lookup s "opacity") (num 1.0)
+      ChromeButtons.Stroke
+        ink: get (ui.lookup s "icon") "ink"
+        visible:
+          (seq (get (ui.lookup s "b") "glyph") (str "minimize"))
+        x1: 4.0
+        y1: 7.0
+        x2: 9.0
+        y2: 12.0
+      ChromeButtons.Stroke
+        ink: get (ui.lookup s "icon") "ink"
+        visible:
+          (seq (get (ui.lookup s "b") "glyph") (str "minimize"))
+        x1: 9.0
+        y1: 12.0
+        x2: 14.0
+        y2: 7.0
+      ChromeButtons.Stroke
+        ink: get (ui.lookup s "icon") "ink"
+        visible:
+          (seq (get (ui.lookup s "b") "glyph") (str "maximize"))
+        x1: 4.0
+        y1: 11.0
+        x2: 9.0
+        y2: 6.0
+      ChromeButtons.Stroke
+        ink: get (ui.lookup s "icon") "ink"
+        visible:
+          (seq (get (ui.lookup s "b") "glyph") (str "maximize"))
+        x1: 9.0
+        y1: 6.0
+        x2: 14.0
+        y2: 11.0
+      ChromeButtons.Stroke
+        ink: get (ui.lookup s "icon") "ink"
+        visible: seq (get (ui.lookup s "b") "glyph") (str "close")
+        x1: 5.0
+        y1: 5.0
+        x2: 13.0
+        y2: 13.0
+      ChromeButtons.Stroke
+        ink: get (ui.lookup s "icon") "ink"
+        visible: seq (get (ui.lookup s "b") "glyph") (str "close")
+        x1: 13.0
+        y1: 5.0
+        x2: 5.0
+        y2: 13.0
+      Rectangle
+        visible:
+          (seq (get (ui.lookup s "b") "glyph") (str "restore"))
+        x:
+          (sub (num 9.0) (div (ui.lookup s "width") (num 2.0)))
+        y:
+          (sub (num 9.0) (div (ui.lookup s "height") (num 2.0)))
+        width: add (num 7.07) (num 1.1)
+        height: ui.lookup s "width"
+        rotation: 45.0
+        antialiasing: true
+        color: "transparent"
+        ui.value "width" (num 1.1) "border"
+        border.color: get (ui.lookup s "icon") "ink"
+    MouseArea
+      @id area
+      anchors.fill: ui.lookup s "parent"
+      anchors.margins: neg (num 3.0)
+      hoverEnabled: true
+      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "b") "hit" []))
 
 pub def build_ChromeButtons buildRequest:ui_core.BuildReq -> i64
   ui.mount "ChromeButtons" buildRequest view3
 
 def view3 -> ui.Entry
-  ui.Widget "Row"
-    ui.id "wc"
-    ui.component "Stroke" "ChromeButtons__Stroke" buildChromeButtons__Stroke_Stroke
-    ui.component "WinButton" "ChromeButtons__WinButton" buildChromeButtons__WinButton_WinButton
-    ui.required "window" "var" (dataValue.undefined)
-    ui.property "fg" "color" (dataValue.color 0)
-    ui.property "bg" "color" (dataValue.color 0)
-    ui.property "showTips" "bool" (dataValue.bool false)
-    ui.readonly "maximized" "bool" (dataValue.bool false)
-    ui.live "fg" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "palette") "windowText")
-    ui.live "bg" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "palette") "window")
-    ui.flag "showTips" true
-    ui.live "maximized" fn (s:ui.Scope) -> ui.Value
-      mut _q_t17 = (ui.lookup s "window")
-      if dataValue.truthy _q_t17
-        mut _q_t18 = (dataValue.seq (dataValue.get (ui.lookup s "window") "visibility") (dataValue.get (ui.lookup s "Window") "Maximized"))
-        if not (dataValue.truthy _q_t18)
-          _q_t18 = (dataValue.seq (dataValue.get (ui.lookup s "window") "visibility") (dataValue.get (ui.lookup s "Window") "FullScreen"))
-        _q_t17 = _q_t18
-      _q_t17
-    ui.num "spacing" 6.0
-    ui.num "rightPadding" 6.0
-    ui.Widget "ChromeButtons__WinButton"
-      ui.text "glyph" "minimize"
+  Row
+    @id wc
+    ui.component "Stroke" "ChromeButtons.Stroke" buildChromeButtonsStroke_Stroke
+    ui.component "WinButton" "ChromeButtons.WinButton" buildChromeButtonsWinButton_WinButton
+    @required window: var = (undefined)
+    @property fg: color = (color 0)
+    @property bg: color = (color 0)
+    @property showTips: bool = (bool false)
+    @readonly maximized: bool = (bool false)
+    fg: get (ui.lookup s "palette") "windowText"
+    bg: get (ui.lookup s "palette") "window"
+    showTips: true
+    maximized:
+      mut value17 = (ui.lookup s "window")
+      if truthy value17
+        mut value18 = (seq (get (ui.lookup s "window") "visibility") (get (ui.lookup s "Window") "Maximized"))
+        if not (truthy value18)
+          value18 = (seq (get (ui.lookup s "window") "visibility") (get (ui.lookup s "Window") "FullScreen"))
+        value17 = value18
+      value17
+    spacing: 6.0
+    rightPadding: 6.0
+    ChromeButtons.WinButton
+      glyph: "minimize"
       ui.bind "tip" fn (context:i64, scopeObject:i64) -> ui.Value
-        locals = dataValue.rootScope
-        (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Minimize")])
-      ui.action "hit" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "wc") "window") "showMinimized" []))
-    ui.Widget "ChromeButtons__WinButton"
-      ui.live "glyph" fn (s:ui.Scope) -> ui.Value
-        mut _q_t19 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "wc") "maximized")
-          _q_t19 = (dataValue.str "restore")
-        else
-          _q_t19 = (dataValue.str "maximize")
-        _q_t19
+        locals = rootScope
+        (invoke context scopeObject locals "qsTr" [(str "Minimize")])
+      ui.action "hit" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "wc") "window") "showMinimized" []))
+    ChromeButtons.WinButton
+      glyph:
+        value19 = if truthy (get (ui.lookup s "wc") "maximized") then (str "restore") else (str "maximize")
+        value19
       ui.bind "tip" fn (context:i64, scopeObject:i64) -> ui.Value
-        locals = dataValue.rootScope
-        mut _q_t20 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "wc") "maximized")
-          _q_t20 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Restore")])
-        else
-          _q_t20 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Maximize")])
-        _q_t20
+        locals = rootScope
+        value20 = if truthy (get (lookup context scopeObject locals "wc") "maximized") then (invoke context scopeObject locals "qsTr" [(str "Restore")]) else (invoke context scopeObject locals "qsTr" [(str "Maximize")])
+        value20
       ui.on "hit" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        mut _q_t21 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "wc") "maximized")
-          _q_t21 = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "wc") "window") "showNormal" [])
-        else
-          _q_t21 = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "wc") "window") "showMaximized" [])
-        _ = _q_t21
-        dataValue.undefined
-    ui.Widget "ChromeButtons__WinButton"
-      ui.text "glyph" "close"
-      ui.flag "danger" true
+        locals = rootScope
+        value21 = if truthy (get (lookup context scopeObject locals "wc") "maximized") then (call_method (get (lookup context scopeObject locals "wc") "window") "showNormal" []) else (call_method (get (lookup context scopeObject locals "wc") "window") "showMaximized" [])
+        undefined
+    ChromeButtons.WinButton
+      glyph: "close"
+      danger: true
       ui.bind "tip" fn (context:i64, scopeObject:i64) -> ui.Value
-        locals = dataValue.rootScope
-        (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Close")])
-      ui.action "hit" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "wc") "window") "close" []))
+        locals = rootScope
+        (invoke context scopeObject locals "qsTr" [(str "Close")])
+      ui.action "hit" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "wc") "window") "close" []))
 
 pub def register -> ()
   ui_items.init
-  ui_core.register_component "ChromeButtons__Stroke" "Rectangle" buildChromeButtons__Stroke_Stroke
-  ui_core.register_component "ChromeButtons__WinButton" "Item" buildChromeButtons__WinButton_WinButton
+  ui_core.register_component "ChromeButtons.Stroke" "Rectangle" buildChromeButtonsStroke_Stroke
+  ui_core.register_component "ChromeButtons.WinButton" "Item" buildChromeButtonsWinButton_WinButton
   ui_core.register_component "ChromeButtons" "Row" build_ChromeButtons

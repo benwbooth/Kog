@@ -2,48 +2,46 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import undefined, rootScope, invoke, str, get, num
 
 
 pub def build_Lyrics buildRequest:ui_core.BuildReq -> i64
   ui.mount "Lyrics" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Window"
-    ui.id "root"
-    ui.required "app" "var" (dataValue.undefined)
+  Window
+    @id root
+    @required app: var = (undefined)
     ui.reference "palette" 1
-    ui.explicit "width"
-    ui.num "width" 480.0
-    ui.explicit "height"
-    ui.num "height" 270.0
-    ui.num "minimumWidth" 320.0
-    ui.num "minimumHeight" 180.0
+    width: 480.0
+    height: 270.0
+    minimumWidth: 320.0
+    minimumHeight: 180.0
     ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Lyrics")])
-    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "palette") "window")
+      locals = rootScope
+      (invoke context scopeObject locals "qsTr" [(str "Lyrics")])
+    color: get (ui.lookup s "palette") "window"
     ui.leaf "KogPalette"
     ui.Content "contentItem"
-      ui.Widget "ScrollView"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.flag "clip" true
-        ui.Widget "TextArea"
-          ui.id "lyricsText"
-          ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "current_lyrics")
+      ScrollView
+        anchors.fill: ui.lookup s "parent"
+        clip: true
+        TextArea
+          @id lyricsText
+          text: get (get (ui.lookup s "root") "app") "current_lyrics"
           ui.bind "placeholderText" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "No lyrics available for this track.")])
-          ui.flag "readOnly" true
-          ui.flag "selectByMouse" true
-          ui.flag "persistentSelection" true
-          ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "TextEdit") "Wrap")
-          ui.num "padding" 12.0
-          ui.value "pixelSize" (dataValue.num 14.0) "font"
-          ui.Attached "Accessible"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "No lyrics available for this track.")])
+          readOnly: true
+          selectByMouse: true
+          persistentSelection: true
+          wrapMode: get (ui.lookup s "TextEdit") "Wrap"
+          padding: 12.0
+          ui.value "pixelSize" (num 14.0) "font"
+          @attached Accessible
             ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Lyrics for the current track")])
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Lyrics for the current track")])
 
 pub def register -> ()
   ui_items.init

@@ -1,313 +1,272 @@
+from ui_values import objectOrEmpty
+from ui_values import orDefault
 ## Generated from ui/ExportDialog.benui
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Object, Value, childScope, obj_put, arg, call_method, invoke, str
+from ui_values import lookup, undefined, num, rootScope, assign, arr, get_idx, truthy
+from ui_values import new_obj, object, get, bool, set, seq, lnot, fun
+from ui_values import Call, gt
 
 
-pub def MacComboBox_modelCallback2 context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "kbps" (dataValue.arg arguments 0)
-  (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "%1 kbps")]) "arg" [(dataValue.lookup context scopeObject locals "kbps")])
+pub def MacComboBox_modelCallback2 context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "kbps" (arg arguments 0)
+  (call_method (invoke context scopeObject locals "qsTr" [(str "%1 kbps")]) "arg" [(lookup context scopeObject locals "kbps")])
 
 pub def build_ExportDialog buildRequest:ui_core.BuildReq -> i64
   ui.mount "ExportDialog" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "ApplicationWindow"
-    ui.id "root"
-    ui.required "app" "var" (dataValue.undefined)
-    ui.property "rows" "var" (dataValue.undefined)
-    ui.readonly "formats" "var" (dataValue.undefined)
-    ui.property "formatIndex" "int" (dataValue.num 0.0)
-    ui.readonly "format" "var" (dataValue.undefined)
-    ui.property "bitrate" "int" (dataValue.num 0.0)
-    ui.readonly "capabilities" "var" (dataValue.undefined)
-    ui.property "folder" "url" (dataValue.str "")
-    ui.property "state" "var" (dataValue.undefined)
-    ui.property "error" "string" (dataValue.str "")
+  ApplicationWindow
+    @id root
+    @required app: var = (undefined)
+    @property rows: var = (undefined)
+    @readonly formats: var = (undefined)
+    @property formatIndex: int = (num 0.0)
+    @readonly format: var = (undefined)
+    @property bitrate: int = (num 0.0)
+    @readonly capabilities: var = (undefined)
+    @property folder: url = (str "")
+    @property state: var = (undefined)
+    @property error: string = (str "")
     ui.method "openFor" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "selection" (dataValue.arg arguments 0)
-      _ = (dataValue.assign context scopeObject locals "rows" (dataValue.lookup context scopeObject locals "selection"))
-      _ = (dataValue.assign context scopeObject locals "error" (dataValue.str ""))
-      _ = (dataValue.invoke context scopeObject locals "refresh" [])
-      _ = (dataValue.invoke context scopeObject locals "show" [])
-      _ = (dataValue.invoke context scopeObject locals "raise" [])
-      _ = (dataValue.invoke context scopeObject locals "requestActivate" [])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "selection" (arg arguments 0)
+      assign context scopeObject locals "rows" (lookup context scopeObject locals "selection")
+      assign context scopeObject locals "error" (str "")
+      invoke context scopeObject locals "refresh" []
+      invoke context scopeObject locals "show" []
+      invoke context scopeObject locals "raise" []
+      invoke context scopeObject locals "requestActivate" []
+      undefined
     ui.method "refresh" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.assign context scopeObject locals "state" (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [(dataValue.call_method (dataValue.lookup context scopeObject locals "app") "export_state" [])]))
-      dataValue.undefined
-    ui.live "rows" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
-    ui.live "formats" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "JSON") "parse" [(dataValue.call_method (ui.lookup s "app") "export_formats" [])])
-    ui.num "formatIndex" 0.0
-    ui.live "format" fn (s:ui.Scope) -> ui.Value
-      mut _q_t1 = (dataValue.get_idx (ui.lookup s "formats") (ui.lookup s "formatIndex"))
-      if not (dataValue.truthy _q_t1)
-        _q_t2 = dataValue.new_obj
-        _q_t1 = (dataValue.object _q_t2)
-      _q_t1
-    ui.live "bitrate" fn (s:ui.Scope) -> ui.Value
-      mut _q_t3 = (dataValue.get (ui.lookup s "format") "bitrate")
-      if not (dataValue.truthy _q_t3)
-        _q_t3 = (dataValue.num 0.0)
-      _q_t3
-    ui.live "capabilities" fn (s:ui.Scope) -> ui.Value
-      mut _q_t4 = (dataValue.get (ui.lookup s "app") "service_capabilities")
-      if not (dataValue.truthy _q_t4)
-        _q_t4 = (dataValue.str "{}")
-      (dataValue.call_method (ui.lookup s "JSON") "parse" [_q_t4])
-    ui.live "folder" fn (s:ui.Scope) -> ui.Value
-      mut _q_t5 = dataValue.undefined
-      if dataValue.truthy (dataValue.get (ui.lookup s "capabilities") "exportFolder")
-        _q_t5 = (dataValue.call_method (dataValue.get (ui.lookup s "Platform") "StandardPaths") "writableLocation" [(dataValue.get (dataValue.get (ui.lookup s "Platform") "StandardPaths") "MusicLocation")])
-      else
-        _q_t5 = (dataValue.str "")
-      _q_t5
-    ui.live "state" fn (s:ui.Scope) -> ui.Value
-      _q_t6 = dataValue.new_obj
-      dataValue.obj_put _q_t6 "running" (dataValue.bool false)
-      dataValue.obj_put _q_t6 "doneMs" (dataValue.num 0.0)
-      dataValue.obj_put _q_t6 "totalMs" (dataValue.num 0.0)
-      dataValue.obj_put _q_t6 "message" (dataValue.str "")
-      (dataValue.object _q_t6)
-    ui.text "error" ""
+      locals = rootScope
+      assign context scopeObject locals "state" (call_method (lookup context scopeObject locals "JSON") "parse" [(call_method (lookup context scopeObject locals "app") "export_state" [])])
+      undefined
+    rows: arr []
+    formats:
+      (call_method (ui.lookup s "JSON") "parse" [(call_method (ui.lookup s "app") "export_formats" [])])
+    formatIndex: 0.0
+    format:
+      value1 = objectOrEmpty (get_idx (ui.lookup s "formats") (ui.lookup s "formatIndex"))
+      value1
+    bitrate:
+      value3 = orDefault (get (ui.lookup s "format") "bitrate") (num 0.0)
+      value3
+    capabilities:
+      value4 = orDefault (get (ui.lookup s "app") "service_capabilities") (str "{}")
+      (call_method (ui.lookup s "JSON") "parse" [value4])
+    folder:
+      value5 = if truthy (get (ui.lookup s "capabilities") "exportFolder") then (call_method (get (ui.lookup s "Platform") "StandardPaths") "writableLocation" [(get (get (ui.lookup s "Platform") "StandardPaths") "MusicLocation")]) else (str "")
+      value5
+    state:
+      value6 = new_obj
+      obj_put value6 "running" (bool false)
+      obj_put value6 "doneMs" (num 0.0)
+      obj_put value6 "totalMs" (num 0.0)
+      obj_put value6 "message" (str "")
+      (object value6)
+    error: ""
     ui.reference "palette" 1
     ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Export Tracks")])
-    ui.explicit "width"
-    ui.num "width" 520.0
-    ui.explicit "height"
-    ui.num "height" 360.0
-    ui.num "minimumWidth" 420.0
-    ui.num "minimumHeight" 300.0
+      locals = rootScope
+      (invoke context scopeObject locals "qsTr" [(str "Export Tracks")])
+    width: 520.0
+    height: 360.0
+    minimumWidth: 420.0
+    minimumHeight: 300.0
     ui.leaf "KogPalette"
-    ui.Widget "Timer"
-      ui.num "interval" 250.0
-      ui.flag "repeat" true
-      ui.live "running" fn (s:ui.Scope) -> ui.Value
-        mut _q_t7 = (dataValue.get (ui.lookup s "root") "visible")
-        if dataValue.truthy _q_t7
-          _q_t7 = (dataValue.get (dataValue.get (ui.lookup s "root") "state") "running")
-        _q_t7
-      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "refresh" []))
+    Timer
+      interval: 250.0
+      repeat: true
+      running:
+        mut value7 = (get (ui.lookup s "root") "visible")
+        if truthy value7
+          value7 = (get (get (ui.lookup s "root") "state") "running")
+        value7
+      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "refresh" []))
     ui.Content "contentItem"
-      ui.Widget "Platform.FolderDialog"
-        ui.id "folderDialog"
+      Platform.FolderDialog
+        @id folderDialog
         ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
-          locals = dataValue.rootScope
-          (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Export to folder")])
-        ui.live "folder" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "folder")
-        ui.action "accepted" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "root") "folder" (ui.lookup s "folder")))
-      ui.Widget "ColumnLayout"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.value "margins" (dataValue.num 16.0) "anchors"
-        ui.num "spacing" 12.0
-        ui.Widget "Label"
+          locals = rootScope
+          (invoke context scopeObject locals "qsTr" [(str "Export to folder")])
+        folder: get (ui.lookup s "root") "folder"
+        ui.action "accepted" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "root") "folder" (ui.lookup s "folder")))
+      ColumnLayout
+        anchors.fill: ui.lookup s "parent"
+        ui.value "margins" (num 16.0) "anchors"
+        spacing: 12.0
+        Label
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            mut _q_t8 = dataValue.undefined
-            if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "rows") "length") (dataValue.num 1.0))
-              _q_t8 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Export 1 track")])
-            else
-              _q_t8 = (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Export %1 tracks")]) "arg" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "rows") "length")])
-            _q_t8
-          ui.value "bold" (dataValue.bool true) "font"
-        ui.Widget "GridLayout"
-          ui.num "columns" 2.0
-          ui.num "columnSpacing" 12.0
-          ui.num "rowSpacing" 8.0
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-            (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "root") "state") "running"))
-          ui.Widget "Label"
+            locals = rootScope
+            value8 = if truthy (seq (get (get (lookup context scopeObject locals "root") "rows") "length") (num 1.0)) then (invoke context scopeObject locals "qsTr" [(str "Export 1 track")]) else (call_method (invoke context scopeObject locals "qsTr" [(str "Export %1 tracks")]) "arg" [(get (get (lookup context scopeObject locals "root") "rows") "length")])
+            value8
+          ui.value "bold" (bool true) "font"
+        GridLayout
+          columns: 2.0
+          columnSpacing: 12.0
+          rowSpacing: 8.0
+          @attached Layout
+            fillWidth: true
+          enabled:
+            (lnot (get (get (ui.lookup s "root") "state") "running"))
+          Label
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Format")])
-          ui.Widget "MacComboBox"
-            ui.text "objectName" "exportFormat"
-            ui.Attached "Layout"
-              ui.flag "fillWidth" true
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Format")])
+          MacComboBox
+            objectName: "exportFormat"
+            @attached Layout
+              fillWidth: true
             ui.bind "model" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "formats") "map" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.get (dataValue.arg invocation.args 0) "label")))])
-            ui.live "currentIndex" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "formatIndex")
+              locals = rootScope
+              (call_method (get (lookup context scopeObject locals "root") "formats") "map" [(fun "" (fn (invocation:Call) -> Value = (get (arg invocation.args 0) "label")))])
+            currentIndex: get (ui.lookup s "root") "formatIndex"
             ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-              locals = dataValue.rootScope
-              dataValue.obj_put locals "index" (dataValue.arg arguments 0)
-              (dataValue.set (dataValue.lookup context scopeObject locals "root") "formatIndex" (dataValue.lookup context scopeObject locals "index"))
-          ui.Widget "Label"
+              locals = rootScope
+              obj_put locals "index" (arg arguments 0)
+              (set (lookup context scopeObject locals "root") "formatIndex" (lookup context scopeObject locals "index"))
+          Label
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Bitrate")])
-            ui.live "visible" fn (s:ui.Scope) -> ui.Value
-              (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "root") "format") "lossy") (dataValue.bool true))
-          ui.Widget "MacComboBox"
-            ui.readonly "choices" "var" (dataValue.undefined)
-            ui.live "choices" fn (s:ui.Scope) -> ui.Value
-              (dataValue.arr [(dataValue.num 96.0), (dataValue.num 128.0), (dataValue.num 160.0), (dataValue.num 192.0), (dataValue.num 256.0), (dataValue.num 320.0)])
-            ui.live "visible" fn (s:ui.Scope) -> ui.Value
-              (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "root") "format") "lossy") (dataValue.bool true))
-            ui.Attached "Layout"
-              ui.flag "fillWidth" true
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Bitrate")])
+            visible:
+              (seq (get (get (ui.lookup s "root") "format") "lossy") (bool true))
+          MacComboBox
+            @readonly choices: var = (undefined)
+            choices:
+              (arr [(num 96.0), (num 128.0), (num 160.0), (num 192.0), (num 256.0), (num 320.0)])
+            visible:
+              (seq (get (get (ui.lookup s "root") "format") "lossy") (bool true))
+            @attached Layout
+              fillWidth: true
             ui.bind "model" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.call_method (dataValue.lookup context scopeObject locals "choices") "map" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = MacComboBox_modelCallback2 context scopeObject locals invocation.args))])
-            ui.live "currentIndex" fn (s:ui.Scope) -> ui.Value
-              (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (ui.lookup s "choices") "indexOf" [(dataValue.get (ui.lookup s "root") "bitrate")])])
+              locals = rootScope
+              (call_method (lookup context scopeObject locals "choices") "map" [(fun "" (fn (invocation:Call) -> Value = MacComboBox_modelCallback2 context scopeObject locals invocation.args))])
+            currentIndex:
+              (call_method (ui.lookup s "Math") "max" [(num 0.0), (call_method (ui.lookup s "choices") "indexOf" [(get (ui.lookup s "root") "bitrate")])])
             ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-              locals = dataValue.rootScope
-              dataValue.obj_put locals "index" (dataValue.arg arguments 0)
-              (dataValue.set (dataValue.lookup context scopeObject locals "root") "bitrate" (dataValue.get_idx (dataValue.lookup context scopeObject locals "choices") (dataValue.lookup context scopeObject locals "index")))
-          ui.Widget "Label"
+              locals = rootScope
+              obj_put locals "index" (arg arguments 0)
+              (set (lookup context scopeObject locals "root") "bitrate" (get_idx (lookup context scopeObject locals "choices") (lookup context scopeObject locals "index")))
+          Label
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              mut _q_t12 = dataValue.undefined
-              if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "capabilities") "exportFolder")
-                _q_t12 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Folder")])
-              else
-                _q_t12 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Download")])
-              _q_t12
-          ui.Widget "RowLayout"
-            ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.Widget "Label"
-              ui.Attached "Layout"
-                ui.flag "fillWidth" true
+              locals = rootScope
+              value12 = if truthy (get (lookup context scopeObject locals "capabilities") "exportFolder") then (invoke context scopeObject locals "qsTr" [(str "Folder")]) else (invoke context scopeObject locals "qsTr" [(str "Download")])
+              value12
+          RowLayout
+            @attached Layout
+              fillWidth: true
+            Label
+              @attached Layout
+                fillWidth: true
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                locals = dataValue.rootScope
-                mut _q_t15 = dataValue.undefined
-                if dataValue.truthy (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "capabilities") "exportFolder")
-                  _q_t15 = (dataValue.invoke context scopeObject locals "decodeURIComponent" [(dataValue.call_method (dataValue.invoke context scopeObject locals "String" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "folder")]) "replace" [(dataValue.str "file://"), (dataValue.str "")])])
-                else
-                  _q_t15 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Files download through your browser")])
-                _q_t15
-              ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-              ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideMiddle")
-            ui.Widget "Button"
-              ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "capabilities") "exportFolder")
+                locals = rootScope
+                value15 = if truthy (get (get (lookup context scopeObject locals "root") "capabilities") "exportFolder") then (invoke context scopeObject locals "decodeURIComponent" [(call_method (invoke context scopeObject locals "String" [(get (lookup context scopeObject locals "root") "folder")]) "replace" [(str "file://"), (str "")])]) else (invoke context scopeObject locals "qsTr" [(str "Files download through your browser")])
+                value15
+              wrapMode: get (ui.lookup s "Text") "Wrap"
+              elide: get (ui.lookup s "Text") "ElideMiddle"
+            Button
+              visible: get (get (ui.lookup s "root") "capabilities") "exportFolder"
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                locals = dataValue.rootScope
-                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Choose…")])
-              ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "folderDialog") "open" []))
-          ui.Widget "Item"
-            ui.explicit "width"
-            ui.num "width" 1.0
-            ui.explicit "height"
-            ui.num "height" 1.0
-          ui.Widget "CheckBox"
-            ui.id "effectsBox"
-            ui.text "objectName" "exportEffects"
-            ui.live "visible" fn (s:ui.Scope) -> ui.Value
-              (dataValue.get (dataValue.get (ui.lookup s "root") "capabilities") "exportEffects")
+                locals = rootScope
+                (invoke context scopeObject locals "qsTr" [(str "Choose…")])
+              ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "folderDialog") "open" []))
+          Item
+            width: 1.0
+            height: 1.0
+          CheckBox
+            @id effectsBox
+            objectName: "exportEffects"
+            visible:
+              (get (get (ui.lookup s "root") "capabilities") "exportEffects")
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Include the equalizer and effects")])
-          ui.Widget "Item"
-            ui.explicit "width"
-            ui.num "width" 1.0
-            ui.explicit "height"
-            ui.num "height" 1.0
-          ui.Widget "RowLayout"
-            ui.Widget "CheckBox"
-              ui.id "playlistBox"
-              ui.text "objectName" "exportPlaylist"
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Include the equalizer and effects")])
+          Item
+            width: 1.0
+            height: 1.0
+          RowLayout
+            CheckBox
+              @id playlistBox
+              objectName: "exportPlaylist"
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                locals = dataValue.rootScope
-                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Also write an M3U playlist named")])
-              ui.live "checked" fn (s:ui.Scope) -> ui.Value
-                (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "root") "rows") "length") (dataValue.num 1.0))
-            ui.Widget "TextField"
-              ui.id "playlistName"
-              ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "playlistBox") "checked")
-              ui.Attached "Layout"
-                ui.flag "fillWidth" true
+                locals = rootScope
+                (invoke context scopeObject locals "qsTr" [(str "Also write an M3U playlist named")])
+              checked:
+                (gt (get (get (ui.lookup s "root") "rows") "length") (num 1.0))
+            TextField
+              @id playlistName
+              enabled: get (ui.lookup s "playlistBox") "checked"
+              @attached Layout
+                fillWidth: true
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                locals = dataValue.rootScope
-                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Kog export")])
-        ui.Widget "ProgressBar"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "state") "running")
-          ui.num "from" 0.0
-          ui.live "to" fn (s:ui.Scope) -> ui.Value
-            (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 1.0), (dataValue.get (dataValue.get (ui.lookup s "root") "state") "totalMs")])
-          ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "state") "doneMs")
-        ui.Widget "Label"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-          ui.live "text" fn (s:ui.Scope) -> ui.Value
-            mut _q_t19 = (dataValue.get (ui.lookup s "root") "error")
-            if not (dataValue.truthy _q_t19)
-              _q_t19 = (dataValue.get (dataValue.get (ui.lookup s "root") "state") "message")
-            _q_t19
-          ui.live "color" fn (s:ui.Scope) -> ui.Value
-            mut _q_t20 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "root") "error")
-              _q_t20 = (dataValue.str "#d9534f")
-            else
-              _q_t20 = (dataValue.get (ui.lookup s "palette") "windowText")
-            _q_t20
-        ui.Widget "Item"
-          ui.Attached "Layout"
-            ui.flag "fillHeight" true
-        ui.Widget "RowLayout"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.Widget "Item"
-            ui.Attached "Layout"
-              ui.flag "fillWidth" true
-          ui.Widget "Button"
+                locals = rootScope
+                (invoke context scopeObject locals "qsTr" [(str "Kog export")])
+        ProgressBar
+          @attached Layout
+            fillWidth: true
+          visible: get (get (ui.lookup s "root") "state") "running"
+          from: 0.0
+          to:
+            (call_method (ui.lookup s "Math") "max" [(num 1.0), (get (get (ui.lookup s "root") "state") "totalMs")])
+          value: get (get (ui.lookup s "root") "state") "doneMs"
+        Label
+          @attached Layout
+            fillWidth: true
+          wrapMode: get (ui.lookup s "Text") "Wrap"
+          text:
+            mut value19 = (get (ui.lookup s "root") "error")
+            if not (truthy value19)
+              value19 = (get (get (ui.lookup s "root") "state") "message")
+            value19
+          color:
+            value20 = if truthy (get (ui.lookup s "root") "error") then (str "#d9534f") else (get (ui.lookup s "palette") "windowText")
+            value20
+        Item
+          @attached Layout
+            fillHeight: true
+        RowLayout
+          @attached Layout
+            fillWidth: true
+          Item
+            @attached Layout
+              fillWidth: true
+          Button
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              mut _q_t24 = dataValue.undefined
-              if dataValue.truthy (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "state") "running")
-                _q_t24 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Cancel export")])
-              else
-                _q_t24 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Close")])
-              _q_t24
+              locals = rootScope
+              value24 = if truthy (get (get (lookup context scopeObject locals "root") "state") "running") then (invoke context scopeObject locals "qsTr" [(str "Cancel export")]) else (invoke context scopeObject locals "qsTr" [(str "Close")])
+              value24
             ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-              locals = dataValue.rootScope
-              mut _q_t25 = dataValue.undefined
-              if dataValue.truthy (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "state") "running")
-                _q_t25 = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "cancel_export" [])
-              else
-                _q_t25 = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "close" [])
-              _ = _q_t25
-              dataValue.undefined
-          ui.Widget "Button"
-            ui.text "objectName" "exportStart"
+              locals = rootScope
+              value25 = if truthy (get (get (lookup context scopeObject locals "root") "state") "running") then (call_method (get (lookup context scopeObject locals "root") "app") "cancel_export" []) else (call_method (lookup context scopeObject locals "root") "close" [])
+              undefined
+          Button
+            objectName: "exportStart"
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Export")])
-            ui.flag "highlighted" true
-            ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-              mut _q_t26 = (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "root") "state") "running"))
-              if dataValue.truthy _q_t26
-                _q_t26 = (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "root") "rows") "length") (dataValue.num 0.0))
-              _q_t26
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Export")])
+            highlighted: true
+            enabled:
+              mut value26 = (lnot (get (get (ui.lookup s "root") "state") "running"))
+              if truthy value26
+                value26 = (gt (get (get (ui.lookup s "root") "rows") "length") (num 0.0))
+              value26
             ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-              locals = dataValue.rootScope
-              _q_t27 = dataValue.new_obj
-              dataValue.obj_put _q_t27 "format" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "format") "id")
-              dataValue.obj_put _q_t27 "bitrate" (dataValue.get (dataValue.lookup context scopeObject locals "root") "bitrate")
-              dataValue.obj_put _q_t27 "applyEffects" (dataValue.get (dataValue.lookup context scopeObject locals "effectsBox") "checked")
-              dataValue.obj_put _q_t27 "folder" (dataValue.invoke context scopeObject locals "String" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "folder")])
-              mut _q_t28 = dataValue.undefined
-              if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "playlistBox") "checked")
-                _q_t28 = (dataValue.get (dataValue.lookup context scopeObject locals "playlistName") "text")
-              else
-                _q_t28 = (dataValue.str "")
-              dataValue.obj_put _q_t27 "playlist" _q_t28
-              _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "error" (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "start_export" [(dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "rows") "join" [(dataValue.str ",")]), (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "stringify" [(dataValue.object _q_t27)])]))
-              _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "refresh" [])
-              dataValue.undefined
+              locals = rootScope
+              value27 = new_obj
+              obj_put value27 "format" (get (get (lookup context scopeObject locals "root") "format") "id")
+              obj_put value27 "bitrate" (get (lookup context scopeObject locals "root") "bitrate")
+              obj_put value27 "applyEffects" (get (lookup context scopeObject locals "effectsBox") "checked")
+              obj_put value27 "folder" (invoke context scopeObject locals "String" [(get (lookup context scopeObject locals "root") "folder")])
+              value28 = if truthy (get (lookup context scopeObject locals "playlistBox") "checked") then (get (lookup context scopeObject locals "playlistName") "text") else (str "")
+              obj_put value27 "playlist" value28
+              set (lookup context scopeObject locals "root") "error" (call_method (get (lookup context scopeObject locals "root") "app") "start_export" [(call_method (get (lookup context scopeObject locals "root") "rows") "join" [(str ",")]), (call_method (lookup context scopeObject locals "JSON") "stringify" [(object value27)])])
+              call_method (lookup context scopeObject locals "root") "refresh" []
+              undefined
 
 pub def register -> ()
   ui_items.init

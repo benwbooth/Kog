@@ -2,294 +2,268 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, lnot, lookup, truthy, undefined, obj_put, call_method
+from ui_values import num, assign, get, nullValue, sne, gt, add, mul
+from ui_values import str, sub, bool, neg
 
 
-pub def aim context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t0 = (dataValue.lnot (dataValue.lookup context scopeObject locals "behind"))
-  if not (dataValue.truthy _q_t0)
-    _q_t0 = (dataValue.lnot (dataValue.lookup context scopeObject locals "vibrancy"))
-  if dataValue.truthy _q_t0
-    return dataValue.undefined
-  dataValue.obj_put locals "p" (dataValue.call_method (dataValue.lookup context scopeObject locals "bg") "mapToItem" [(dataValue.lookup context scopeObject locals "behind"), (dataValue.num 0.0), (dataValue.num 0.0)])
-  _ = (dataValue.assign context scopeObject locals "area" (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "rect" [(dataValue.get (dataValue.lookup context scopeObject locals "p") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "p") "y"), (dataValue.get (dataValue.lookup context scopeObject locals "bg") "width"), (dataValue.get (dataValue.lookup context scopeObject locals "bg") "height")]))
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "behindBack")
-    dataValue.obj_put locals "q" (dataValue.call_method (dataValue.lookup context scopeObject locals "bg") "mapToItem" [(dataValue.lookup context scopeObject locals "behindBack"), (dataValue.num 0.0), (dataValue.num 0.0)])
-    _ = (dataValue.assign context scopeObject locals "backArea" (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "rect" [(dataValue.get (dataValue.lookup context scopeObject locals "q") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "q") "y"), (dataValue.get (dataValue.lookup context scopeObject locals "bg") "width"), (dataValue.get (dataValue.lookup context scopeObject locals "bg") "height")]))
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "backSnap") "scheduleUpdate" [])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "snap") "scheduleUpdate" [])
-  dataValue.undefined
+pub def aim context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  mut value0 = (lnot (lookup context scopeObject locals "behind"))
+  if not (truthy value0)
+    value0 = (lnot (lookup context scopeObject locals "vibrancy"))
+  if truthy value0
+    return undefined
+  obj_put locals "p" (call_method (lookup context scopeObject locals "bg") "mapToItem" [(lookup context scopeObject locals "behind"), (num 0.0), (num 0.0)])
+  assign context scopeObject locals "area" (call_method (lookup context scopeObject locals "Qt") "rect" [(get (lookup context scopeObject locals "p") "x"), (get (lookup context scopeObject locals "p") "y"), (get (lookup context scopeObject locals "bg") "width"), (get (lookup context scopeObject locals "bg") "height")])
+  if truthy (lookup context scopeObject locals "behindBack")
+    obj_put locals "q" (call_method (lookup context scopeObject locals "bg") "mapToItem" [(lookup context scopeObject locals "behindBack"), (num 0.0), (num 0.0)])
+    assign context scopeObject locals "backArea" (call_method (lookup context scopeObject locals "Qt") "rect" [(get (lookup context scopeObject locals "q") "x"), (get (lookup context scopeObject locals "q") "y"), (get (lookup context scopeObject locals "bg") "width"), (get (lookup context scopeObject locals "bg") "height")])
+  call_method (lookup context scopeObject locals "backSnap") "scheduleUpdate" []
+  call_method (lookup context scopeObject locals "snap") "scheduleUpdate" []
+  undefined
 
-pub def bg_value_behind context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t1 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "win")
-    _q_t1 = (dataValue.get (dataValue.lookup context scopeObject locals "win") "contentItem")
-  else
-    _q_t1 = dataValue.nullValue
-  _q_t1
+pub def bg_value_behind context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value1 = if truthy (lookup context scopeObject locals "win") then (get (lookup context scopeObject locals "win") "contentItem") else nullValue
+  value1
 
-pub def bg_value_behindBack context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t2 = (dataValue.lookup context scopeObject locals "win")
-  if dataValue.truthy _q_t2
-    _q_t2 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "win") "background") dataValue.undefined)
-  mut _q_t3 = dataValue.undefined
-  if dataValue.truthy _q_t2
-    _q_t3 = (dataValue.get (dataValue.lookup context scopeObject locals "win") "background")
-  else
-    _q_t3 = dataValue.nullValue
-  _q_t3
+pub def bg_value_behindBack context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value2 = (lookup context scopeObject locals "win")
+  if truthy value2
+    value2 = (sne (get (lookup context scopeObject locals "win") "background") undefined)
+  value3 = if truthy value2 then (get (lookup context scopeObject locals "win") "background") else nullValue
+  value3
 
-pub def bg_value_vibrancy context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t7 = (dataValue.sne (dataValue.lookup context scopeObject locals "behind") dataValue.nullValue)
-  if dataValue.truthy _q_t7
-    _q_t7 = (dataValue.lookup context scopeObject locals "visible")
-  mut _q_t6 = _q_t7
-  if dataValue.truthy _q_t6
-    _q_t6 = (dataValue.gt (dataValue.lookup context scopeObject locals "width") (dataValue.num 0.0))
-  mut _q_t5 = _q_t6
-  if dataValue.truthy _q_t5
-    _q_t5 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "GraphicsInfo") "api") (dataValue.get (dataValue.lookup context scopeObject locals "GraphicsInfo") "Software"))
-  mut _q_t4 = _q_t5
-  if dataValue.truthy _q_t4
-    _q_t4 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "GraphicsInfo") "api") (dataValue.get (dataValue.lookup context scopeObject locals "GraphicsInfo") "Unknown"))
-  _q_t4
+pub def bg_value_vibrancy context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value7 = (sne (lookup context scopeObject locals "behind") nullValue)
+  if truthy value7
+    value7 = (lookup context scopeObject locals "visible")
+  mut value6 = value7
+  if truthy value6
+    value6 = (gt (lookup context scopeObject locals "width") (num 0.0))
+  mut value5 = value6
+  if truthy value5
+    value5 = (sne (get (lookup context scopeObject locals "GraphicsInfo") "api") (get (lookup context scopeObject locals "GraphicsInfo") "Software"))
+  mut value4 = value5
+  if truthy value4
+    value4 = (sne (get (lookup context scopeObject locals "GraphicsInfo") "api") (get (lookup context scopeObject locals "GraphicsInfo") "Unknown"))
+  value4
 
-pub def bg_value_area context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "rect" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0)])
+pub def bg_value_area context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (call_method (lookup context scopeObject locals "Qt") "rect" [(num 0.0), (num 0.0), (num 0.0), (num 0.0)])
 
-pub def bg_value_backArea context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "rect" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0)])
+pub def bg_value_backArea context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (call_method (lookup context scopeObject locals "Qt") "rect" [(num 0.0), (num 0.0), (num 0.0), (num 0.0)])
 
-pub def bg_value_implicitHeight context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "style") "rowHeight") (dataValue.mul (dataValue.num 2.0) (dataValue.get (dataValue.lookup context scopeObject locals "style") "padding")))
+pub def bg_value_implicitHeight context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (add (get (lookup context scopeObject locals "style") "rowHeight") (mul (num 2.0) (get (lookup context scopeObject locals "style") "padding")))
 
-pub def bg_visibleChanged context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "visible")
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "callLater" [(dataValue.lookup context scopeObject locals "aim")])
-  dataValue.undefined
+pub def bg_visibleChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  if truthy (lookup context scopeObject locals "visible")
+    call_method (lookup context scopeObject locals "Qt") "callLater" [(lookup context scopeObject locals "aim")]
+  undefined
 
-pub def Rectangle_value_color context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t8 = (dataValue.get (dataValue.lookup context scopeObject locals "bg") "win")
-  if dataValue.truthy _q_t8
-    _q_t8 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "bg") "win") "color")
-  mut _q_t9 = dataValue.undefined
-  if dataValue.truthy _q_t8
-    _q_t9 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "bg") "win") "color")
-  else
-    _q_t9 = (dataValue.str "transparent")
-  _q_t9
+pub def Rectangle_value_color context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value8 = (get (lookup context scopeObject locals "bg") "win")
+  if truthy value8
+    value8 = (get (get (lookup context scopeObject locals "bg") "win") "color")
+  value9 = if truthy value8 then (get (get (lookup context scopeObject locals "bg") "win") "color") else (str "transparent")
+  value9
 
-pub def backSnap_value_sourceItem context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t10 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "bg") "vibrancy")
-    _q_t10 = (dataValue.get (dataValue.lookup context scopeObject locals "bg") "behindBack")
-  else
-    _q_t10 = dataValue.nullValue
-  _q_t10
+pub def backSnap_value_sourceItem context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value10 = if truthy (get (lookup context scopeObject locals "bg") "vibrancy") then (get (lookup context scopeObject locals "bg") "behindBack") else nullValue
+  value10
 
-pub def snap_value_sourceItem context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t11 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "bg") "vibrancy")
-    _q_t11 = (dataValue.get (dataValue.lookup context scopeObject locals "bg") "behind")
-  else
-    _q_t11 = dataValue.nullValue
-  _q_t11
+pub def snap_value_sourceItem context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value11 = if truthy (get (lookup context scopeObject locals "bg") "vibrancy") then (get (lookup context scopeObject locals "bg") "behind") else nullValue
+  value11
 
-pub def Rectangle_value_color2 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t12 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "bg") "vibrancy")
-    _q_t12 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "bg") "style") "glassTint")
-  else
-    _q_t12 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "bg") "style") "glassSolid")
-  _q_t12
+pub def Rectangle_value_color2 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value12 = if truthy (get (lookup context scopeObject locals "bg") "vibrancy") then (get (get (lookup context scopeObject locals "bg") "style") "glassTint") else (get (get (lookup context scopeObject locals "bg") "style") "glassSolid")
+  value12
 
-pub def Rectangle_value_radius context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.sub (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "bg") "style") "radius") (dataValue.num 1.0))
+pub def Rectangle_value_radius context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (sub (get (get (lookup context scopeObject locals "bg") "style") "radius") (num 1.0))
 
-pub def GradientStop_value_color context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t13 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "bg") "style") "dark")
-    _q_t13 = (dataValue.num 0.06)
-  else
-    _q_t13 = (dataValue.num 0.20)
-  (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), _q_t13])
+pub def GradientStop_value_color context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value13 = if truthy (get (get (lookup context scopeObject locals "bg") "style") "dark") then (num 0.06) else (num 0.20)
+  (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), value13])
 
-pub def GradientStop_value_color2 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.0)])
+pub def GradientStop_value_color2 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.0)])
 
-pub def Rectangle_value_radius2 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.sub (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "bg") "style") "radius") (dataValue.num 1.0))
+pub def Rectangle_value_radius2 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (sub (get (get (lookup context scopeObject locals "bg") "style") "radius") (num 1.0))
 
-pub def Rectangle_value_radius3 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.sub (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "bg") "style") "radius") (dataValue.num 1.0))
+pub def Rectangle_value_radius3 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (sub (get (get (lookup context scopeObject locals "bg") "style") "radius") (num 1.0))
 
 pub def build_MacMenuBackground buildRequest:ui_core.BuildReq -> i64
   ui.mount "MacMenuBackground" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "bg"
-    ui.property "style" "var" (dataValue.undefined)
-    ui.property "popup" "var" (dataValue.undefined)
-    ui.readonly "win" "var" (dataValue.undefined)
-    ui.readonly "behind" "var" (dataValue.undefined)
-    ui.readonly "behindBack" "var" (dataValue.undefined)
-    ui.readonly "vibrancy" "bool" (dataValue.bool false)
-    ui.property "area" "var" (dataValue.undefined)
-    ui.property "backArea" "var" (dataValue.undefined)
+  Item
+    @id bg
+    @property style: var = (undefined)
+    @property popup: var = (undefined)
+    @readonly win: var = (undefined)
+    @readonly behind: var = (undefined)
+    @readonly behindBack: var = (undefined)
+    @readonly vibrancy: bool = (bool false)
+    @property area: var = (undefined)
+    @property backArea: var = (undefined)
     ui.method "aim" aim
     ui.reference "style" 1
-    ui.value "popup" (dataValue.nullValue)
-    ui.live "win" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Window") "window")
+    ui.value "popup" (nullValue)
+    win: get (ui.lookup s "Window") "window"
     ui.bind "behind" bg_value_behind
     ui.bind "behindBack" bg_value_behindBack
     ui.bind "vibrancy" bg_value_vibrancy
     ui.bind "area" bg_value_area
     ui.bind "backArea" bg_value_backArea
-    ui.live "implicitWidth" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "style") "minWidth")
+    implicitWidth: get (ui.lookup s "style") "minWidth"
     ui.bind "implicitHeight" bg_value_implicitHeight
-    ui.action "widthChanged" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Qt") "callLater" [(ui.lookup s "aim")]))
-    ui.action "heightChanged" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Qt") "callLater" [(ui.lookup s "aim")]))
+    ui.action "widthChanged" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Qt") "callLater" [(ui.lookup s "aim")]))
+    ui.action "heightChanged" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Qt") "callLater" [(ui.lookup s "aim")]))
     ui.on "visibleChanged" bg_visibleChanged
-    ui.action "completed" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Qt") "callLater" [(ui.lookup s "aim")]))
+    ui.action "completed" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Qt") "callLater" [(ui.lookup s "aim")]))
     ui.leaf "MacMenuStyle"
-    ui.Widget "Connections"
-      ui.live "target" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bg") "popup")
-      ui.flag "ignoreUnknownSignals" true
-      ui.connection "xChanged" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "callLater" [(dataValue.get (dataValue.lookup context scopeObject locals "bg") "aim")])
-        dataValue.undefined
-      ui.connection "yChanged" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "callLater" [(dataValue.get (dataValue.lookup context scopeObject locals "bg") "aim")])
-        dataValue.undefined
-      ui.connection "opened" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "callLater" [(dataValue.get (dataValue.lookup context scopeObject locals "bg") "aim")])
-        dataValue.undefined
-      ui.connection "aboutToShow" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "callLater" [(dataValue.get (dataValue.lookup context scopeObject locals "bg") "aim")])
-        dataValue.undefined
-    ui.Widget "RectangularShadow"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.live "y" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bg") "style") "shadowY") "offset"
-      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bg") "style") "radius")
-      ui.live "blur" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bg") "style") "shadowBlur")
-      ui.live "spread" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 4.0))
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bg") "style") "shadow")
-    ui.Widget "Item"
-      ui.id "backdrop"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.flag "visible" false
-      ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bg") "vibrancy") "layer"
-      ui.Widget "Rectangle"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+    Connections
+      target: get (ui.lookup s "bg") "popup"
+      ignoreUnknownSignals: true
+      ui.connection "xChanged" fn (context:i64, scopeObject:i64, arguments:Array[Value]) -> ui.Value
+        locals = rootScope
+        call_method (lookup context scopeObject locals "Qt") "callLater" [(get (lookup context scopeObject locals "bg") "aim")]
+        undefined
+      ui.connection "yChanged" fn (context:i64, scopeObject:i64, arguments:Array[Value]) -> ui.Value
+        locals = rootScope
+        call_method (lookup context scopeObject locals "Qt") "callLater" [(get (lookup context scopeObject locals "bg") "aim")]
+        undefined
+      ui.connection "opened" fn (context:i64, scopeObject:i64, arguments:Array[Value]) -> ui.Value
+        locals = rootScope
+        call_method (lookup context scopeObject locals "Qt") "callLater" [(get (lookup context scopeObject locals "bg") "aim")]
+        undefined
+      ui.connection "aboutToShow" fn (context:i64, scopeObject:i64, arguments:Array[Value]) -> ui.Value
+        locals = rootScope
+        call_method (lookup context scopeObject locals "Qt") "callLater" [(get (lookup context scopeObject locals "bg") "aim")]
+        undefined
+    RectangularShadow
+      anchors.fill: ui.lookup s "parent"
+      offset.y: get (get (ui.lookup s "bg") "style") "shadowY"
+      radius: get (get (ui.lookup s "bg") "style") "radius"
+      blur: get (get (ui.lookup s "bg") "style") "shadowBlur"
+      spread: neg (num 4.0)
+      color: get (get (ui.lookup s "bg") "style") "shadow"
+    Item
+      @id backdrop
+      anchors.fill: ui.lookup s "parent"
+      visible: false
+      layer.enabled: get (ui.lookup s "bg") "vibrancy"
+      Rectangle
+        anchors.fill: ui.lookup s "parent"
         ui.bind "color" Rectangle_value_color
-      ui.Widget "ShaderEffectSource"
-        ui.id "backSnap"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ShaderEffectSource
+        @id backSnap
+        anchors.fill: ui.lookup s "parent"
         ui.bind "sourceItem" backSnap_value_sourceItem
-        ui.live "sourceRect" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bg") "backArea")
-        ui.flag "live" false
-        ui.flag "hideSource" false
-      ui.Widget "ShaderEffectSource"
-        ui.id "snap"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+        sourceRect: get (ui.lookup s "bg") "backArea"
+        live: false
+        hideSource: false
+      ShaderEffectSource
+        @id snap
+        anchors.fill: ui.lookup s "parent"
         ui.bind "sourceItem" snap_value_sourceItem
-        ui.live "sourceRect" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bg") "area")
-        ui.flag "live" false
-        ui.flag "hideSource" false
-    ui.Widget "Rectangle"
-      ui.id "mask"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bg") "style") "radius")
-      ui.flag "visible" false
-      ui.value "enabled" (dataValue.bool true) "layer"
-    ui.Widget "MultiEffect"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bg") "vibrancy")
-      ui.live "source" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "backdrop")
-      ui.flag "blurEnabled" true
-      ui.num "blur" 1.0
-      ui.live "blurMax" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bg") "style") "backdropBlur")
-      ui.flag "autoPaddingEnabled" false
-      ui.live "saturation" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bg") "style") "backdropSaturation")
-      ui.live "brightness" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bg") "style") "backdropBrightness")
-      ui.flag "maskEnabled" true
-      ui.live "maskSource" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "mask")
-    ui.Widget "Rectangle"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bg") "style") "radius")
+        sourceRect: get (ui.lookup s "bg") "area"
+        live: false
+        hideSource: false
+    Rectangle
+      @id mask
+      anchors.fill: ui.lookup s "parent"
+      radius: get (get (ui.lookup s "bg") "style") "radius"
+      visible: false
+      ui.value "enabled" (bool true) "layer"
+    MultiEffect
+      anchors.fill: ui.lookup s "parent"
+      visible: get (ui.lookup s "bg") "vibrancy"
+      source: ui.lookup s "backdrop"
+      blurEnabled: true
+      blur: 1.0
+      blurMax: get (get (ui.lookup s "bg") "style") "backdropBlur"
+      autoPaddingEnabled: false
+      saturation: get (get (ui.lookup s "bg") "style") "backdropSaturation"
+      brightness: get (get (ui.lookup s "bg") "style") "backdropBrightness"
+      maskEnabled: true
+      maskSource: ui.lookup s "mask"
+    Rectangle
+      anchors.fill: ui.lookup s "parent"
+      radius: get (get (ui.lookup s "bg") "style") "radius"
       ui.bind "color" Rectangle_value_color2
-      ui.value "width" (dataValue.num 1.0) "border"
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bg") "style") "glassEdge") "border"
-    ui.Widget "Rectangle"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.value "margins" (dataValue.num 1.0) "anchors"
+      ui.value "width" (num 1.0) "border"
+      border.color: get (get (ui.lookup s "bg") "style") "glassEdge"
+    Rectangle
+      anchors.fill: ui.lookup s "parent"
+      ui.value "margins" (num 1.0) "anchors"
       ui.bind "radius" Rectangle_value_radius
       ui.reference "gradient" 12
-      ui.Widget "Gradient"
-        ui.Widget "GradientStop"
-          ui.num "position" 0.0
+      Gradient
+        GradientStop
+          position: 0.0
           ui.bind "color" GradientStop_value_color
-        ui.Widget "GradientStop"
-          ui.num "position" 0.3
+        GradientStop
+          position: 0.3
           ui.bind "color" GradientStop_value_color2
-    ui.Widget "Rectangle"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.value "margins" (dataValue.num 1.0) "anchors"
+    Rectangle
+      anchors.fill: ui.lookup s "parent"
+      ui.value "margins" (num 1.0) "anchors"
       ui.bind "radius" Rectangle_value_radius2
-      ui.text "color" "transparent"
-      ui.value "width" (dataValue.num 1.0) "border"
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bg") "style") "glassRim") "border"
-    ui.Widget "Item"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.value "margins" (dataValue.num 1.0) "anchors"
-      ui.value "enabled" (dataValue.bool true) "layer"
+      color: "transparent"
+      ui.value "width" (num 1.0) "border"
+      border.color: get (get (ui.lookup s "bg") "style") "glassRim"
+    Item
+      anchors.fill: ui.lookup s "parent"
+      ui.value "margins" (num 1.0) "anchors"
+      ui.value "enabled" (bool true) "layer"
       ui.reference "effect" 17 "layer"
-      ui.Widget "MultiEffect"
-        ui.flag "maskEnabled" true
-        ui.live "maskSource" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "specFade")
-        ui.num "maskThresholdMin" 0.0
-        ui.num "maskSpreadAtMin" 1.0
-      ui.Widget "Rectangle"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      MultiEffect
+        maskEnabled: true
+        maskSource: ui.lookup s "specFade"
+        maskThresholdMin: 0.0
+        maskSpreadAtMin: 1.0
+      Rectangle
+        anchors.fill: ui.lookup s "parent"
         ui.bind "radius" Rectangle_value_radius3
-        ui.text "color" "transparent"
-        ui.value "width" (dataValue.num 1.0) "border"
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "bg") "style") "glassSpecular") "border"
-    ui.Widget "Rectangle"
-      ui.id "specFade"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.flag "visible" false
-      ui.value "enabled" (dataValue.bool true) "layer"
+        color: "transparent"
+        ui.value "width" (num 1.0) "border"
+        border.color: get (get (ui.lookup s "bg") "style") "glassSpecular"
+    Rectangle
+      @id specFade
+      anchors.fill: ui.lookup s "parent"
+      visible: false
+      ui.value "enabled" (bool true) "layer"
       ui.reference "gradient" 20
-      ui.Widget "Gradient"
-        ui.Widget "GradientStop"
-          ui.num "position" 0.0
-          ui.text "color" "white"
-        ui.Widget "GradientStop"
-          ui.num "position" 0.45
-          ui.text "color" "transparent"
+      Gradient
+        GradientStop
+          position: 0.0
+          color: "white"
+        GradientStop
+          position: 0.45
+          color: "transparent"
 
 pub def register -> ()
   ui_items.init

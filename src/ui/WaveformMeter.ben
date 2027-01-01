@@ -2,88 +2,85 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import num, div, get, call_method, mul, get_idx, add, sub
+from ui_values import undefined, truthy, bool, color, arr
 
 
 pub def buildRectangle_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Rectangle"
-    ui.required "index" "int" (dataValue.num 0.0)
-    ui.readonly "slot" "real" (dataValue.num 0.0)
-    ui.readonly "base" "real" (dataValue.num 0.0)
-    ui.property "level" "real" (dataValue.num 0.0)
-    ui.readonly "shown" "real" (dataValue.num 0.0)
-    ui.readonly "bounce" "real" (dataValue.num 0.0)
-    ui.live "slot" (fn (s:ui.Scope) -> ui.Value = dataValue.div (dataValue.get (ui.lookup s "area") "width") (dataValue.num 6.0))
-    ui.live "base" (fn (s:ui.Scope) -> ui.Value = dataValue.div (ui.lookup s "slot") (dataValue.num 2.0))
-    ui.live "level" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.num 1.0), (dataValue.mul (dataValue.num 1.2) (dataValue.call_method (ui.lookup s "Math") "pow" [(dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.num 1.0), (dataValue.get_idx (dataValue.get (ui.lookup s "meter") "levels") (ui.lookup s "index"))])]), (dataValue.num 0.8)]))])
-    ui.live "shown" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.num 1.0), (ui.lookup s "level")])])
-    ui.live "bounce" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.num 1.15), (ui.lookup s "level")])])
-    ui.explicit "width"
-    ui.live "width" fn (s:ui.Scope) -> ui.Value
-      (dataValue.add (ui.lookup s "base") (dataValue.mul (dataValue.mul (dataValue.num 0.66) (ui.lookup s "shown")) (ui.lookup s "base")))
-    ui.explicit "height"
-    ui.live "height" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.mul (ui.lookup s "bounce") (dataValue.get (ui.lookup s "area") "height")), (ui.lookup s "base")])
-    ui.live "x" fn (s:ui.Scope) -> ui.Value
-      (dataValue.sub (dataValue.mul (ui.lookup s "slot") (dataValue.add (ui.lookup s "index") (dataValue.num 0.5))) (dataValue.div (ui.lookup s "width") (dataValue.num 2.0)))
-    ui.live "y" fn (s:ui.Scope) -> ui.Value
-      (dataValue.div (dataValue.sub (dataValue.get (ui.lookup s "area") "height") (ui.lookup s "height")) (dataValue.num 2.0))
-    ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.div (ui.lookup s "width") (dataValue.num 2.0))
-    ui.flag "antialiasing" true
-    ui.live "color" fn (s:ui.Scope) -> ui.Value
-      mut _q_t0 = dataValue.undefined
-      if dataValue.truthy (dataValue.get (ui.lookup s "meter") "highlighted")
-        _q_t0 = (dataValue.get (ui.lookup s "meter") "highlightColor")
+  Rectangle
+    @required index: int = (num 0.0)
+    @readonly slot: real = (num 0.0)
+    @readonly base: real = (num 0.0)
+    @property level: real = (num 0.0)
+    @readonly shown: real = (num 0.0)
+    @readonly bounce: real = (num 0.0)
+    slot: div (get (ui.lookup s "area") "width") (num 6.0)
+    base: div (ui.lookup s "slot") (num 2.0)
+    level:
+      (call_method (ui.lookup s "Math") "min" [(num 1.0), (mul (num 1.2) (call_method (ui.lookup s "Math") "pow" [(call_method (ui.lookup s "Math") "max" [(num 0.0), (call_method (ui.lookup s "Math") "min" [(num 1.0), (get_idx (get (ui.lookup s "meter") "levels") (ui.lookup s "index"))])]), (num 0.8)]))])
+    shown:
+      (call_method (ui.lookup s "Math") "max" [(num 0.0), (call_method (ui.lookup s "Math") "min" [(num 1.0), (ui.lookup s "level")])])
+    bounce:
+      (call_method (ui.lookup s "Math") "max" [(num 0.0), (call_method (ui.lookup s "Math") "min" [(num 1.15), (ui.lookup s "level")])])
+    width:
+      (add (ui.lookup s "base") (mul (mul (num 0.66) (ui.lookup s "shown")) (ui.lookup s "base")))
+    height:
+      (call_method (ui.lookup s "Math") "max" [(mul (ui.lookup s "bounce") (get (ui.lookup s "area") "height")), (ui.lookup s "base")])
+    x:
+      (sub (mul (ui.lookup s "slot") (add (ui.lookup s "index") (num 0.5))) (div (ui.lookup s "width") (num 2.0)))
+    y:
+      (div (sub (get (ui.lookup s "area") "height") (ui.lookup s "height")) (num 2.0))
+    radius: div (ui.lookup s "width") (num 2.0)
+    antialiasing: true
+    color:
+      mut value0 = undefined
+      if truthy (get (ui.lookup s "meter") "highlighted")
+        value0 = (get (ui.lookup s "meter") "highlightColor")
       else
-        mut _q_t1 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "meter") "dark")
-          _q_t1 = (dataValue.num 0.68)
+        mut value1 = undefined
+        if truthy (get (ui.lookup s "meter") "dark")
+          value1 = (num 0.68)
         else
-          _q_t1 = (dataValue.num 0.5)
-        _q_t0 = (dataValue.call_method (ui.lookup s "Qt") "hsla" [(dataValue.div (dataValue.sub (dataValue.num 262.0) (dataValue.mul (dataValue.num 50.0) (ui.lookup s "shown"))) (dataValue.num 360.0)), (dataValue.num 0.95), _q_t1, (dataValue.num 1.0)])
-      _q_t0
-    ui.Widget "Behavior"
+          value1 = (num 0.5)
+        value0 = (call_method (ui.lookup s "Qt") "hsla" [(div (sub (num 262.0) (mul (num 50.0) (ui.lookup s "shown"))) (num 360.0)), (num 0.95), value1, (num 1.0)])
+      value0
+    Behavior
       ui.reference "animation" 2
-      ui.Widget "SpringAnimation"
-        ui.num "spring" 15.0
-        ui.num "damping" 0.45
-        ui.num "epsilon" 0.005
+      SpringAnimation
+        spring: 15.0
+        damping: 0.45
+        epsilon: 0.005
         ui.reference "target" 0
-        ui.text "property" "level"
+        property: "level"
 
 pub def build_WaveformMeter buildRequest:ui_core.BuildReq -> i64
   ui.mount "WaveformMeter" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "meter"
-    ui.required "app" "var" (dataValue.undefined)
-    ui.property "highlighted" "bool" (dataValue.bool false)
-    ui.property "highlightColor" "color" (dataValue.color 0)
-    ui.property "dark" "bool" (dataValue.bool false)
-    ui.readonly "levels" "var" (dataValue.undefined)
-    ui.flag "highlighted" false
-    ui.text "highlightColor" "white"
-    ui.flag "dark" true
-    ui.live "levels" fn (s:ui.Scope) -> ui.Value
-      (dataValue.arr [(dataValue.get (ui.lookup s "app") "audio_level_low"), (dataValue.get (ui.lookup s "app") "audio_level_low_mid"), (dataValue.get (ui.lookup s "app") "audio_level_mid"), (dataValue.get (ui.lookup s "app") "audio_level_high_mid"), (dataValue.get (ui.lookup s "app") "audio_level_high"), (dataValue.get (ui.lookup s "app") "audio_level_air")])
-    ui.num "implicitWidth" 24.0
-    ui.num "implicitHeight" 22.0
-    ui.Widget "Item"
-      ui.id "area"
-      ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.get (ui.lookup s "meter") "width") (dataValue.num 4.0))
-      ui.explicit "height"
-      ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "meter") "height")
-      ui.Widget "Repeater"
-        ui.num "model" 6.0
+  Item
+    @id meter
+    @required app: var = (undefined)
+    @property highlighted: bool = (bool false)
+    @property highlightColor: color = (color 0)
+    @property dark: bool = (bool false)
+    @readonly levels: var = (undefined)
+    highlighted: false
+    highlightColor: "white"
+    dark: true
+    levels:
+      (arr [(get (ui.lookup s "app") "audio_level_low"), (get (ui.lookup s "app") "audio_level_low_mid"), (get (ui.lookup s "app") "audio_level_mid"), (get (ui.lookup s "app") "audio_level_high_mid"), (get (ui.lookup s "app") "audio_level_high"), (get (ui.lookup s "app") "audio_level_air")])
+    implicitWidth: 24.0
+    implicitHeight: 22.0
+    Item
+      @id area
+      anchors.centerIn: ui.lookup s "parent"
+      width: sub (get (ui.lookup s "meter") "width") (num 4.0)
+      height: get (ui.lookup s "meter") "height"
+      Repeater
+        model: 6.0
         ui.delegate "delegate" "Rectangle" buildRectangle_delegate
 
 pub def register -> ()

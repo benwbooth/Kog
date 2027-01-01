@@ -2,24 +2,24 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import str, num, get
 
 
 pub def build_TrackerText buildRequest:ui_core.BuildReq -> i64
   ui.mount "TrackerText" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Text"
-    ui.value "family" (dataValue.str "monospace") "font"
-    ui.value "pixelSize" (dataValue.num 12.0) "font"
-    ui.live "hintingPreference" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "PreferNoHinting") "font"
-    ui.live "renderType" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "NativeRendering")
-    ui.flag "antialiasing" false
-    ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
-    ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
-    ui.flag "clip" true
-    ui.live "verticalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignVCenter")
-    ui.text "color" "#d7e6ed"
+  Text
+    ui.value "family" (str "monospace") "font"
+    ui.value "pixelSize" (num 12.0) "font"
+    font.hintingPreference: get (ui.lookup s "Font") "PreferNoHinting"
+    renderType: get (ui.lookup s "Text") "NativeRendering"
+    antialiasing: false
+    textFormat: get (ui.lookup s "Text") "PlainText"
+    elide: get (ui.lookup s "Text") "ElideRight"
+    clip: true
+    verticalAlignment: get (ui.lookup s "Text") "AlignVCenter"
+    color: "#d7e6ed"
 
 pub def register -> ()
   ui_items.init

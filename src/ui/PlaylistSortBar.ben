@@ -2,411 +2,364 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import str, add, get, num, undefined, truthy, call_method, bool
+from ui_values import Value, rootScope, obj_put, arg, seq, lookup, ge, arr
+from ui_values import Call, childScope, sne, fun, lnot, invoke, assign, new_obj
+from ui_values import object, Object, lt, mul, bor
 
 
-pub def buildPlaylistSortBar__SortButton_SortButton buildRequest:ui_core.BuildReq -> i64
+pub def buildPlaylistSortBarSortButton_SortButton buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "AbstractButton"
-    ui.id "button"
-    ui.property "label" "string" (dataValue.str "")
-    ui.text "label" ""
-    ui.num "implicitHeight" 24.0
-    ui.live "implicitWidth" fn (s:ui.Scope) -> ui.Value
-      (dataValue.add (dataValue.get (ui.lookup s "buttonLabel") "implicitWidth") (dataValue.num 16.0))
-    ui.flag "hoverEnabled" true
+  AbstractButton
+    @id button
+    @property label: string = (str "")
+    label: ""
+    implicitHeight: 24.0
+    implicitWidth:
+      (add (get (ui.lookup s "buttonLabel") "implicitWidth") (num 16.0))
+    hoverEnabled: true
     ui.reference "background" 1
     ui.reference "contentItem" 4
-    ui.Widget "Rectangle"
-      ui.num "radius" 6.0
-      ui.live "color" fn (s:ui.Scope) -> ui.Value
-        mut _q_t0 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "button") "down")
-          _q_t0 = (dataValue.num 0.14)
+    Rectangle
+      radius: 6.0
+      color:
+        mut value0 = undefined
+        if truthy (get (ui.lookup s "button") "down")
+          value0 = (num 0.14)
         else
-          mut _q_t1 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "button") "hovered")
-            _q_t1 = (dataValue.num 0.08)
-          else
-            _q_t1 = (dataValue.num 0.0)
-          _q_t0 = _q_t1
-        (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.get (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "buttonText") "r"), (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "buttonText") "g"), (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "buttonText") "b"), _q_t0])
-      ui.Widget "Behavior"
+          value1 = if truthy (get (ui.lookup s "button") "hovered") then (num 0.08) else (num 0.0)
+          value0 = value1
+        (call_method (ui.lookup s "Qt") "rgba" [(get (get (get (ui.lookup s "root") "theme") "buttonText") "r"), (get (get (get (ui.lookup s "root") "theme") "buttonText") "g"), (get (get (get (ui.lookup s "root") "theme") "buttonText") "b"), value0])
+      Behavior
         ui.reference "animation" 3
-        ui.Widget "ColorAnimation"
-          ui.num "duration" 120.0
+        ColorAnimation
+          duration: 120.0
           ui.reference "target" 1
-          ui.text "property" "color"
-    ui.Widget "Label"
-      ui.id "buttonLabel"
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "button") "label")
-      ui.value "pixelSize" (dataValue.num 11.0) "font"
-      ui.value "bold" (dataValue.bool true) "font"
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "theme") "buttonText")
-      ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
-      ui.live "verticalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignVCenter")
+          property: "color"
+    Label
+      @id buttonLabel
+      text: get (ui.lookup s "button") "label"
+      ui.value "pixelSize" (num 11.0) "font"
+      ui.value "bold" (bool true) "font"
+      color: get (get (ui.lookup s "root") "theme") "buttonText"
+      horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
+      verticalAlignment: get (ui.lookup s "Text") "AlignVCenter"
 
-pub def shows context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "field" (dataValue.arg arguments 0)
-  mut _q_t2 = (dataValue.seq (dataValue.lookup context scopeObject locals "field") (dataValue.str "title"))
-  if not (dataValue.truthy _q_t2)
-    mut _q_t3 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Array") "isArray" [(dataValue.lookup context scopeObject locals "rowLines")])
-    if dataValue.truthy _q_t3
-      _q_t3 = (dataValue.ge (dataValue.call_method (dataValue.lookup context scopeObject locals "rowLines") "indexOf" [(dataValue.lookup context scopeObject locals "field")]) (dataValue.num 0.0))
-    _q_t2 = _q_t3
-  return _q_t2
-  dataValue.undefined
+pub def shows context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "field" (arg arguments 0)
+  mut value2 = (seq (lookup context scopeObject locals "field") (str "title"))
+  if not (truthy value2)
+    mut value3 = (call_method (lookup context scopeObject locals "Array") "isArray" [(lookup context scopeObject locals "rowLines")])
+    if truthy value3
+      value3 = (ge (call_method (lookup context scopeObject locals "rowLines") "indexOf" [(lookup context scopeObject locals "field")]) (num 0.0))
+    value2 = value3
+  return value2
+  undefined
 
-pub def toggleField context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "field" (dataValue.arg arguments 0)
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "field") (dataValue.str "title"))
-    return dataValue.undefined
-  mut _q_t4 = dataValue.undefined
-  if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "Array") "isArray" [(dataValue.lookup context scopeObject locals "rowLines")])
-    _q_t4 = (dataValue.lookup context scopeObject locals "rowLines")
-  else
-    _q_t4 = (dataValue.arr [])
-  onResult1 = fn (inputs1:dataValue.Call) -> dataValue.Value
-    callbackScope1 = dataValue.childScope locals
-    dataValue.obj_put callbackScope1 "shown" (dataValue.arg inputs1.args 0)
-    (dataValue.sne (dataValue.lookup context scopeObject callbackScope1 "shown") (dataValue.lookup context scopeObject callbackScope1 "field"))
-  dataValue.obj_put locals "next" (dataValue.call_method _q_t4 "filter" [(dataValue.fun "" onResult1)])
-  if dataValue.truthy (dataValue.lnot (dataValue.invoke context scopeObject locals "shows" [(dataValue.lookup context scopeObject locals "field")]))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "next") "push" [(dataValue.lookup context scopeObject locals "field")])
-  _ = (dataValue.invoke context scopeObject locals "rowLinesRequested" [(dataValue.lookup context scopeObject locals "next")])
-  dataValue.undefined
+pub def toggleField context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "field" (arg arguments 0)
+  if truthy (seq (lookup context scopeObject locals "field") (str "title"))
+    return undefined
+  value4 = if truthy (call_method (lookup context scopeObject locals "Array") "isArray" [(lookup context scopeObject locals "rowLines")]) then (lookup context scopeObject locals "rowLines") else (arr [])
+  onResult1 = fn (inputs1:Call) -> Value
+    callbackScope1 = childScope locals
+    obj_put callbackScope1 "shown" (arg inputs1.args 0)
+    (sne (lookup context scopeObject callbackScope1 "shown") (lookup context scopeObject callbackScope1 "field"))
+  obj_put locals "next" (call_method value4 "filter" [(fun "" onResult1)])
+  if truthy (lnot (invoke context scopeObject locals "shows" [(lookup context scopeObject locals "field")]))
+    call_method (lookup context scopeObject locals "next") "push" [(lookup context scopeObject locals "field")]
+  invoke context scopeObject locals "rowLinesRequested" [(lookup context scopeObject locals "next")]
+  undefined
 
-pub def box_border_width context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t10 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "fieldButton") "checked")
-    _q_t10 = (dataValue.num 0.0)
-  else
-    _q_t10 = (dataValue.num 1.0)
-  _q_t10
+pub def box_border_width context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value10 = if truthy (get (lookup context scopeObject locals "fieldButton") "checked") then (num 0.0) else (num 1.0)
+  value10
 
 pub def buildAbstractButton_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "AbstractButton"
-    ui.id "fieldButton"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.readonly "always" "bool" (dataValue.bool false)
-    ui.live "always" fn (s:ui.Scope) -> ui.Value
-      (dataValue.seq (dataValue.get (ui.lookup s "modelData") "id") (dataValue.str "title"))
-    ui.explicit "width"
-    ui.num "width" 170.0
-    ui.num "implicitHeight" 24.0
-    ui.flag "hoverEnabled" true
-    ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (ui.lookup s "always"))
-    ui.flag "checkable" true
-    ui.live "checked" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "root") "shows" [(dataValue.get (ui.lookup s "modelData") "id")])
-    ui.Attached "Accessible"
-      ui.live "role" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Accessible") "CheckBox")
-    ui.Attached "Accessible"
-      ui.live "name" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "label")
+  AbstractButton
+    @id fieldButton
+    @required modelData: var = (undefined)
+    @readonly always: bool = (bool false)
+    always:
+      (seq (get (ui.lookup s "modelData") "id") (str "title"))
+    width: 170.0
+    implicitHeight: 24.0
+    hoverEnabled: true
+    enabled: lnot (ui.lookup s "always")
+    checkable: true
+    checked:
+      (call_method (ui.lookup s "root") "shows" [(get (ui.lookup s "modelData") "id")])
+    @attached Accessible
+      role: get (ui.lookup s "Accessible") "CheckBox"
+    @attached Accessible
+      name: get (ui.lookup s "modelData") "label"
     ui.reference "background" 1
     ui.reference "contentItem" 2
-    ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "toggleField" [(dataValue.get (ui.lookup s "modelData") "id")]))
-    ui.Widget "Rectangle"
-      ui.num "radius" 4.0
-      ui.live "color" fn (s:ui.Scope) -> ui.Value
-        mut _q_t7 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "fieldButton") "hovered")
-          _q_t7 = (dataValue.num 0.08)
-        else
-          _q_t7 = (dataValue.num 0.0)
-        (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.get (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "text") "r"), (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "text") "g"), (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "text") "b"), _q_t7])
-    ui.Widget "Item"
-      ui.live "opacity" fn (s:ui.Scope) -> ui.Value
-        mut _q_t8 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "fieldButton") "always")
-          _q_t8 = (dataValue.num 0.6)
-        else
-          _q_t8 = (dataValue.num 1.0)
-        _q_t8
-      ui.Widget "Rectangle"
-        ui.id "box"
-        ui.num "x" 4.0
-        ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-        ui.explicit "width"
-        ui.num "width" 16.0
-        ui.explicit "height"
-        ui.num "height" 16.0
-        ui.num "radius" 4.0
-        ui.live "color" fn (s:ui.Scope) -> ui.Value
-          mut _q_t9 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "fieldButton") "checked")
-            _q_t9 = (dataValue.get (dataValue.get (ui.lookup s "root") "theme") "accent")
-          else
-            _q_t9 = (dataValue.str "transparent")
-          _q_t9
+    ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "toggleField" [(get (ui.lookup s "modelData") "id")]))
+    Rectangle
+      radius: 4.0
+      color:
+        value7 = if truthy (get (ui.lookup s "fieldButton") "hovered") then (num 0.08) else (num 0.0)
+        (call_method (ui.lookup s "Qt") "rgba" [(get (get (get (ui.lookup s "root") "theme") "text") "r"), (get (get (get (ui.lookup s "root") "theme") "text") "g"), (get (get (get (ui.lookup s "root") "theme") "text") "b"), value7])
+    Item
+      opacity:
+        value8 = if truthy (get (ui.lookup s "fieldButton") "always") then (num 0.6) else (num 1.0)
+        value8
+      Rectangle
+        @id box
+        x: 4.0
+        anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+        width: 16.0
+        height: 16.0
+        radius: 4.0
+        color:
+          value9 = if truthy (get (ui.lookup s "fieldButton") "checked") then (get (get (ui.lookup s "root") "theme") "accent") else (str "transparent")
+          value9
         ui.bind "width" box_border_width "border"
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "theme") "mid") "border"
-        ui.Widget "Label"
-          ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-          ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "fieldButton") "checked")
-          ui.text "text" "✓"
-          ui.value "pixelSize" (dataValue.num 11.0) "font"
-          ui.value "bold" (dataValue.bool true) "font"
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "theme") "highlightedText")
-      ui.Widget "Label"
-        ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "box") "right") "anchors"
-        ui.value "leftMargin" (dataValue.num 8.0) "anchors"
-        ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-        ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "fieldButton") "modelData") "label")
-        ui.value "pixelSize" (dataValue.num 12.0) "font"
-        ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "theme") "text")
+        border.color: get (get (ui.lookup s "root") "theme") "mid"
+        Label
+          anchors.centerIn: ui.lookup s "parent"
+          visible: get (ui.lookup s "fieldButton") "checked"
+          text: "✓"
+          ui.value "pixelSize" (num 11.0) "font"
+          ui.value "bold" (bool true) "font"
+          color: get (get (ui.lookup s "root") "theme") "highlightedText"
+      Label
+        anchors.left: get (ui.lookup s "box") "right"
+        ui.value "leftMargin" (num 8.0) "anchors"
+        anchors.right: get (ui.lookup s "parent") "right"
+        anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+        text: get (get (ui.lookup s "fieldButton") "modelData") "label"
+        ui.value "pixelSize" (num 12.0) "font"
+        elide: get (ui.lookup s "Text") "ElideRight"
+        color: get (get (ui.lookup s "root") "theme") "text"
 
 pub def buildKogMenuItem_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view3
 
 def view3 -> ui.Entry
-  ui.Widget "KogMenuItem"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "label")
-    ui.flag "checkable" true
-    ui.live "checked" fn (s:ui.Scope) -> ui.Value
-      (dataValue.seq (dataValue.get (ui.lookup s "root") "sortColumn") (dataValue.get (ui.lookup s "modelData") "id"))
+  KogMenuItem
+    @required modelData: var = (undefined)
+    text: get (ui.lookup s "modelData") "label"
+    checkable: true
+    checked:
+      (seq (get (ui.lookup s "root") "sortColumn") (get (ui.lookup s "modelData") "id"))
     ui.on "triggered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "root") "sortColumn") (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "id"))
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "sortRequested" [(dataValue.get (dataValue.lookup context scopeObject locals "modelData") "id")])
-      _ = (dataValue.assign context scopeObject locals "checked" (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "binding" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "root") "sortColumn") (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "id"))))]))
-      dataValue.undefined
+      locals = rootScope
+      if truthy (sne (get (lookup context scopeObject locals "root") "sortColumn") (get (lookup context scopeObject locals "modelData") "id"))
+        call_method (lookup context scopeObject locals "root") "sortRequested" [(get (lookup context scopeObject locals "modelData") "id")]
+      assign context scopeObject locals "checked" (call_method (lookup context scopeObject locals "Qt") "binding" [(fun "" (fn (invocation:Call) -> Value = (seq (get (lookup context scopeObject locals "root") "sortColumn") (get (lookup context scopeObject locals "modelData") "id"))))])
+      undefined
 
-pub def root_value_sortColumns context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  _q_t11 = dataValue.new_obj
-  dataValue.obj_put _q_t11 "id" (dataValue.str "index")
-  dataValue.obj_put _q_t11 "label" (dataValue.get (dataValue.lookup context scopeObject locals "root") "orderLabel")
-  _q_t12 = dataValue.new_obj
-  dataValue.obj_put _q_t12 "id" (dataValue.str "title")
-  dataValue.obj_put _q_t12 "label" (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Title")])
-  _q_t13 = dataValue.new_obj
-  dataValue.obj_put _q_t13 "id" (dataValue.str "artist")
-  dataValue.obj_put _q_t13 "label" (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Artist")])
-  _q_t14 = dataValue.new_obj
-  dataValue.obj_put _q_t14 "id" (dataValue.str "album")
-  dataValue.obj_put _q_t14 "label" (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Album")])
-  _q_t15 = dataValue.new_obj
-  dataValue.obj_put _q_t15 "id" (dataValue.str "albumartist")
-  dataValue.obj_put _q_t15 "label" (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Album Artist")])
-  _q_t16 = dataValue.new_obj
-  dataValue.obj_put _q_t16 "id" (dataValue.str "length")
-  dataValue.obj_put _q_t16 "label" (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Length")])
-  _q_t17 = dataValue.new_obj
-  dataValue.obj_put _q_t17 "id" (dataValue.str "date")
-  dataValue.obj_put _q_t17 "label" (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Year")])
-  _q_t18 = dataValue.new_obj
-  dataValue.obj_put _q_t18 "id" (dataValue.str "track")
-  dataValue.obj_put _q_t18 "label" (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Track")])
-  _q_t19 = dataValue.new_obj
-  dataValue.obj_put _q_t19 "id" (dataValue.str "genre")
-  dataValue.obj_put _q_t19 "label" (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Genre")])
-  _q_t20 = dataValue.new_obj
-  dataValue.obj_put _q_t20 "id" (dataValue.str "playcount")
-  dataValue.obj_put _q_t20 "label" (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Play Count")])
-  _q_t21 = dataValue.new_obj
-  dataValue.obj_put _q_t21 "id" (dataValue.str "filename")
-  dataValue.obj_put _q_t21 "label" (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Filename")])
-  _q_t22 = dataValue.new_obj
-  dataValue.obj_put _q_t22 "id" (dataValue.str "path")
-  dataValue.obj_put _q_t22 "label" (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Path")])
-  (dataValue.arr [(dataValue.object _q_t11), (dataValue.object _q_t12), (dataValue.object _q_t13), (dataValue.object _q_t14), (dataValue.object _q_t15), (dataValue.object _q_t16), (dataValue.object _q_t17), (dataValue.object _q_t18), (dataValue.object _q_t19), (dataValue.object _q_t20), (dataValue.object _q_t21), (dataValue.object _q_t22)])
+pub def root_value_sortColumns context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value11 = new_obj
+  obj_put value11 "id" (str "index")
+  obj_put value11 "label" (get (lookup context scopeObject locals "root") "orderLabel")
+  value12 = new_obj
+  obj_put value12 "id" (str "title")
+  obj_put value12 "label" (invoke context scopeObject locals "qsTr" [(str "Title")])
+  value13 = new_obj
+  obj_put value13 "id" (str "artist")
+  obj_put value13 "label" (invoke context scopeObject locals "qsTr" [(str "Artist")])
+  value14 = new_obj
+  obj_put value14 "id" (str "album")
+  obj_put value14 "label" (invoke context scopeObject locals "qsTr" [(str "Album")])
+  value15 = new_obj
+  obj_put value15 "id" (str "albumartist")
+  obj_put value15 "label" (invoke context scopeObject locals "qsTr" [(str "Album Artist")])
+  value16 = new_obj
+  obj_put value16 "id" (str "length")
+  obj_put value16 "label" (invoke context scopeObject locals "qsTr" [(str "Length")])
+  value17 = new_obj
+  obj_put value17 "id" (str "date")
+  obj_put value17 "label" (invoke context scopeObject locals "qsTr" [(str "Year")])
+  value18 = new_obj
+  obj_put value18 "id" (str "track")
+  obj_put value18 "label" (invoke context scopeObject locals "qsTr" [(str "Track")])
+  value19 = new_obj
+  obj_put value19 "id" (str "genre")
+  obj_put value19 "label" (invoke context scopeObject locals "qsTr" [(str "Genre")])
+  value20 = new_obj
+  obj_put value20 "id" (str "playcount")
+  obj_put value20 "label" (invoke context scopeObject locals "qsTr" [(str "Play Count")])
+  value21 = new_obj
+  obj_put value21 "id" (str "filename")
+  obj_put value21 "label" (invoke context scopeObject locals "qsTr" [(str "Filename")])
+  value22 = new_obj
+  obj_put value22 "id" (str "path")
+  obj_put value22 "label" (invoke context scopeObject locals "qsTr" [(str "Path")])
+  (arr [(object value11), (object value12), (object value13), (object value14), (object value15), (object value16), (object value17), (object value18), (object value19), (object value20), (object value21), (object value22)])
 
-pub def root_sortLabelCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  onResult2 = fn (inputs2:dataValue.Call) -> dataValue.Value
-    callbackScope2 = dataValue.childScope locals
-    dataValue.obj_put callbackScope2 "column" (dataValue.arg inputs2.args 0)
-    (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject callbackScope2 "column") "id") (dataValue.lookup context scopeObject callbackScope2 "sortColumn"))
-  dataValue.obj_put locals "found" (dataValue.call_method (dataValue.lookup context scopeObject locals "sortColumns") "find" [(dataValue.fun "" onResult2)])
-  mut _q_t24 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "found")
-    _q_t24 = (dataValue.get (dataValue.lookup context scopeObject locals "found") "label")
-  else
-    _q_t24 = (dataValue.lookup context scopeObject locals "sortColumn")
-  return _q_t24
-  dataValue.undefined
+pub def root_sortLabelCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  onResult2 = fn (inputs2:Call) -> Value
+    callbackScope2 = childScope locals
+    obj_put callbackScope2 "column" (arg inputs2.args 0)
+    (seq (get (lookup context scopeObject callbackScope2 "column") "id") (lookup context scopeObject callbackScope2 "sortColumn"))
+  obj_put locals "found" (call_method (lookup context scopeObject locals "sortColumns") "find" [(fun "" onResult2)])
+  value24 = if truthy (lookup context scopeObject locals "found") then (get (lookup context scopeObject locals "found") "label") else (lookup context scopeObject locals "sortColumn")
+  return value24
+  undefined
 
 pub def build_PlaylistSortBar buildRequest:ui_core.BuildReq -> i64
   ui.mount "PlaylistSortBar" buildRequest view4
 
 def view4 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "root"
-    ui.component "SortButton" "PlaylistSortBar__SortButton" buildPlaylistSortBar__SortButton_SortButton
-    ui.required "theme" "var" (dataValue.undefined)
-    ui.property "sortColumn" "string" (dataValue.str "")
-    ui.property "sortAscending" "bool" (dataValue.bool false)
-    ui.property "orderLabel" "string" (dataValue.str "")
-    ui.property "showLines" "bool" (dataValue.bool false)
-    ui.property "rowLines" "var" (dataValue.undefined)
-    ui.property "defaultRowLines" "var" (dataValue.undefined)
-    ui.readonly "sortColumns" "var" (dataValue.undefined)
-    ui.readonly "rowFields" "var" (dataValue.undefined)
-    ui.readonly "sortLabel" "string" (dataValue.str "")
-    ui.readonly "darkTheme" "bool" (dataValue.bool false)
+  Item
+    @id root
+    ui.component "SortButton" "PlaylistSortBar.SortButton" buildPlaylistSortBarSortButton_SortButton
+    @required theme: var = (undefined)
+    @property sortColumn: string = (str "")
+    @property sortAscending: bool = (bool false)
+    @property orderLabel: string = (str "")
+    @property showLines: bool = (bool false)
+    @property rowLines: var = (undefined)
+    @property defaultRowLines: var = (undefined)
+    @readonly sortColumns: var = (undefined)
+    @readonly rowFields: var = (undefined)
+    @readonly sortLabel: string = (str "")
+    @readonly darkTheme: bool = (bool false)
     ui.signal "sortRequested" ["column"]
     ui.signal "rowLinesRequested" ["lines"]
     ui.method "shows" shows
     ui.method "toggleField" toggleField
-    ui.text "sortColumn" "index"
-    ui.flag "sortAscending" true
+    sortColumn: "index"
+    sortAscending: true
     ui.bind "orderLabel" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Queue Order")])
-    ui.flag "showLines" false
-    ui.live "rowLines" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
-    ui.live "defaultRowLines" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
+      locals = rootScope
+      (invoke context scopeObject locals "qsTr" [(str "Queue Order")])
+    showLines: false
+    rowLines: arr []
+    defaultRowLines: arr []
     ui.bind "sortColumns" root_value_sortColumns
     ui.bind "rowFields" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      _q_t23 = dataValue.new_obj
-      dataValue.obj_put _q_t23 "id" (dataValue.str "format")
-      dataValue.obj_put _q_t23 "label" (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Format")])
-      (dataValue.call_method (dataValue.call_method (dataValue.lookup context scopeObject locals "sortColumns") "filter" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.sne (dataValue.get (dataValue.arg invocation.args 0) "id") (dataValue.str "index"))))]) "concat" [(dataValue.arr [(dataValue.object _q_t23)])])
+      locals = rootScope
+      value23 = new_obj
+      obj_put value23 "id" (str "format")
+      obj_put value23 "label" (invoke context scopeObject locals "qsTr" [(str "Format")])
+      (call_method (call_method (lookup context scopeObject locals "sortColumns") "filter" [(fun "" (fn (invocation:Call) -> Value = (sne (get (arg invocation.args 0) "id") (str "index"))))]) "concat" [(arr [(object value23)])])
     ui.bind "sortLabel" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
+      locals = rootScope
       (root_sortLabelCallback context scopeObject locals [])
-    ui.live "darkTheme" fn (s:ui.Scope) -> ui.Value
-      (dataValue.lt (dataValue.add (dataValue.add (dataValue.mul (dataValue.num 0.2126) (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "r")) (dataValue.mul (dataValue.num 0.7152) (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "g"))) (dataValue.mul (dataValue.num 0.0722) (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "b"))) (dataValue.num 0.5))
-    ui.num "implicitHeight" 34.0
-    ui.Widget "Row"
-      ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "left") "anchors"
-      ui.value "leftMargin" (dataValue.num 10.0) "anchors"
-      ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-      ui.num "spacing" 2.0
-      ui.Widget "Label"
-        ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-        ui.num "rightPadding" 4.0
+    darkTheme:
+      (lt (add (add (mul (num 0.2126) (get (get (ui.lookup s "theme") "base") "r")) (mul (num 0.7152) (get (get (ui.lookup s "theme") "base") "g"))) (mul (num 0.0722) (get (get (ui.lookup s "theme") "base") "b"))) (num 0.5))
+    implicitHeight: 34.0
+    Row
+      anchors.left: get (ui.lookup s "parent") "left"
+      ui.value "leftMargin" (num 10.0) "anchors"
+      anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+      spacing: 2.0
+      Label
+        anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+        rightPadding: 4.0
         ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-          locals = dataValue.rootScope
-          (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Sort by")])
-        ui.value "pixelSize" (dataValue.num 11.0) "font"
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "theme") "buttonText")
-        ui.num "opacity" 0.65
-      ui.Widget "PlaylistSortBar__SortButton"
-        ui.id "columnButton"
-        ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-        ui.live "label" fn (s:ui.Scope) -> ui.Value
-          (dataValue.add (dataValue.get (ui.lookup s "root") "sortLabel") (dataValue.str "  ▾"))
-        ui.Attached "Accessible"
+          locals = rootScope
+          (invoke context scopeObject locals "qsTr" [(str "Sort by")])
+        ui.value "pixelSize" (num 11.0) "font"
+        color: get (get (ui.lookup s "root") "theme") "buttonText"
+        opacity: 0.65
+      PlaylistSortBar.SortButton
+        @id columnButton
+        anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+        label:
+          (add (get (ui.lookup s "root") "sortLabel") (str "  ▾"))
+        @attached Accessible
           ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Sort by %1")]) "arg" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "sortLabel")])
+            locals = rootScope
+            (call_method (invoke context scopeObject locals "qsTr" [(str "Sort by %1")]) "arg" [(get (lookup context scopeObject locals "root") "sortLabel")])
         ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-          locals = dataValue.rootScope
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "sortMenu") "popup" [(dataValue.lookup context scopeObject locals "columnButton"), (dataValue.num 0.0), (dataValue.get (dataValue.lookup context scopeObject locals "columnButton") "height")])
-          dataValue.undefined
-      ui.Widget "PlaylistSortBar__SortButton"
-        ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-        ui.live "label" fn (s:ui.Scope) -> ui.Value
-          mut _q_t26 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "root") "sortAscending")
-            _q_t26 = (dataValue.str "▲")
-          else
-            _q_t26 = (dataValue.str "▼")
-          _q_t26
-        ui.Attached "Accessible"
+          locals = rootScope
+          call_method (lookup context scopeObject locals "sortMenu") "popup" [(lookup context scopeObject locals "columnButton"), (num 0.0), (get (lookup context scopeObject locals "columnButton") "height")]
+          undefined
+      PlaylistSortBar.SortButton
+        anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+        label:
+          value26 = if truthy (get (ui.lookup s "root") "sortAscending") then (str "▲") else (str "▼")
+          value26
+        @attached Accessible
           ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            mut _q_t28 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "root") "sortAscending")
-              _q_t28 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Ascending")])
-            else
-              _q_t28 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Descending")])
-            _q_t28
-        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "sortRequested" [(dataValue.get (ui.lookup s "root") "sortColumn")]))
-      ui.Widget "Item"
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "showLines")
-        ui.explicit "width"
-        ui.num "width" 10.0
-        ui.explicit "height"
-        ui.num "height" 1.0
-      ui.Widget "PlaylistSortBar__SortButton"
-        ui.id "linesButton"
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "showLines")
-        ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
+            locals = rootScope
+            value28 = if truthy (get (lookup context scopeObject locals "root") "sortAscending") then (invoke context scopeObject locals "qsTr" [(str "Ascending")]) else (invoke context scopeObject locals "qsTr" [(str "Descending")])
+            value28
+        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "sortRequested" [(get (ui.lookup s "root") "sortColumn")]))
+      Item
+        visible: get (ui.lookup s "root") "showLines"
+        width: 10.0
+        height: 1.0
+      PlaylistSortBar.SortButton
+        @id linesButton
+        visible: get (ui.lookup s "root") "showLines"
+        anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
         ui.bind "label" fn (context:i64, scopeObject:i64) -> ui.Value
-          locals = dataValue.rootScope
-          (dataValue.add (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Show")]) (dataValue.str "  ▾"))
-        ui.Attached "Accessible"
+          locals = rootScope
+          (add (invoke context scopeObject locals "qsTr" [(str "Show")]) (str "  ▾"))
+        @attached Accessible
           ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Choose what the rows show")])
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Choose what the rows show")])
         ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-          locals = dataValue.rootScope
-          mut _q_t30 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "linesPopup") "opened")
-            _q_t30 = (dataValue.call_method (dataValue.lookup context scopeObject locals "linesPopup") "close" [])
-          else
-            _q_t30 = (dataValue.call_method (dataValue.lookup context scopeObject locals "linesPopup") "open" [])
-          _ = _q_t30
-          dataValue.undefined
-    ui.Widget "Popup"
-      ui.id "linesPopup"
-      ui.live "parent" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "linesButton")
-      ui.live "y" fn (s:ui.Scope) -> ui.Value
-        (dataValue.add (dataValue.get (ui.lookup s "linesButton") "height") (dataValue.num 2.0))
-      ui.num "padding" 8.0
-      ui.flag "focus" true
-      ui.live "closePolicy" fn (s:ui.Scope) -> ui.Value
-        (dataValue.bor (dataValue.get (ui.lookup s "Popup") "CloseOnEscape") (dataValue.get (ui.lookup s "Popup") "CloseOnPressOutsideParent"))
+          locals = rootScope
+          value30 = if truthy (get (lookup context scopeObject locals "linesPopup") "opened") then (call_method (lookup context scopeObject locals "linesPopup") "close" []) else (call_method (lookup context scopeObject locals "linesPopup") "open" [])
+          undefined
+    Popup
+      @id linesPopup
+      parent: ui.lookup s "linesButton"
+      y:
+        (add (get (ui.lookup s "linesButton") "height") (num 2.0))
+      padding: 8.0
+      focus: true
+      closePolicy:
+        (bor (get (ui.lookup s "Popup") "CloseOnEscape") (get (ui.lookup s "Popup") "CloseOnPressOutsideParent"))
       ui.reference "contentItem" 8
-      ui.Widget "Column"
-        ui.num "spacing" 0.0
-        ui.explicit "width"
-        ui.num "width" 170.0
-        ui.Widget "Repeater"
-          ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "rowFields")
+      Column
+        spacing: 0.0
+        width: 170.0
+        Repeater
+          model: get (ui.lookup s "root") "rowFields"
           ui.delegate "delegate" "AbstractButton" buildAbstractButton_delegate
-        ui.Widget "Item"
-          ui.explicit "width"
-          ui.num "width" 1.0
-          ui.explicit "height"
-          ui.num "height" 6.0
-        ui.Widget "PlaylistSortBar__SortButton"
+        Item
+          width: 1.0
+          height: 6.0
+        PlaylistSortBar.SortButton
           ui.bind "label" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Reset to Default")])
-          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "rowLinesRequested" [(dataValue.get (ui.lookup s "root") "defaultRowLines")]))
-    ui.Widget "KogMenu"
-      ui.id "sortMenu"
-      ui.Widget "Instantiator"
-        ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "sortColumns")
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Reset to Default")])
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "rowLinesRequested" [(get (ui.lookup s "root") "defaultRowLines")]))
+    KogMenu
+      @id sortMenu
+      Instantiator
+        model: get (ui.lookup s "root") "sortColumns"
         ui.delegate "delegate" "KogMenuItem" buildKogMenuItem_delegate
         ui.on "objectAdded" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-          locals = dataValue.rootScope
-          dataValue.obj_put locals "index" (dataValue.arg arguments 0)
-          dataValue.obj_put locals "object" (dataValue.arg arguments 1)
-          (dataValue.call_method (dataValue.lookup context scopeObject locals "sortMenu") "insertItem" [(dataValue.lookup context scopeObject locals "index"), (dataValue.lookup context scopeObject locals "object")])
+          locals = rootScope
+          obj_put locals "index" (arg arguments 0)
+          obj_put locals "object" (arg arguments 1)
+          (call_method (lookup context scopeObject locals "sortMenu") "insertItem" [(lookup context scopeObject locals "index"), (lookup context scopeObject locals "object")])
         ui.on "objectRemoved" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-          locals = dataValue.rootScope
-          dataValue.obj_put locals "index" (dataValue.arg arguments 0)
-          dataValue.obj_put locals "object" (dataValue.arg arguments 1)
-          (dataValue.call_method (dataValue.lookup context scopeObject locals "sortMenu") "removeItem" [(dataValue.lookup context scopeObject locals "object")])
-    ui.Widget "Rectangle"
-      ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "left") "anchors"
-      ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-      ui.live "bottom" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "bottom") "anchors"
-      ui.value "leftMargin" (dataValue.num 8.0) "anchors"
-      ui.value "rightMargin" (dataValue.num 8.0) "anchors"
-      ui.explicit "height"
-      ui.num "height" 1.0
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "theme") "mid")
-      ui.num "opacity" 0.6
+          locals = rootScope
+          obj_put locals "index" (arg arguments 0)
+          obj_put locals "object" (arg arguments 1)
+          (call_method (lookup context scopeObject locals "sortMenu") "removeItem" [(lookup context scopeObject locals "object")])
+    Rectangle
+      anchors.left: get (ui.lookup s "parent") "left"
+      anchors.right: get (ui.lookup s "parent") "right"
+      anchors.bottom: get (ui.lookup s "parent") "bottom"
+      ui.value "leftMargin" (num 8.0) "anchors"
+      ui.value "rightMargin" (num 8.0) "anchors"
+      height: 1.0
+      color: get (get (ui.lookup s "root") "theme") "mid"
+      opacity: 0.6
 
 pub def register -> ()
   ui_items.init
-  ui_core.register_component "PlaylistSortBar__SortButton" "AbstractButton" buildPlaylistSortBar__SortButton_SortButton
+  ui_core.register_component "PlaylistSortBar.SortButton" "AbstractButton" buildPlaylistSortBarSortButton_SortButton
   ui_core.register_component "PlaylistSortBar" "Item" build_PlaylistSortBar

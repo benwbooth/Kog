@@ -2,125 +2,120 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import get, num, rootScope, invoke, undefined, call_method, lnot, lookup
+from ui_values import truthy, gt, str, seq, Value, obj_put, arg, band
+from ui_values import ge, sub, assign, bool, neg, lt, add, mul
+from ui_values import set, bor
 
 
 pub def buildTextField_sourceComponent buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "TextField"
-    ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "row") "name")
-    ui.value "pixelSize" (dataValue.num 12.0) "font"
-    ui.flag "selectByMouse" true
-    ui.num "maximumLength" 120.0
+  TextField
+    text: get (ui.lookup s "row") "name"
+    ui.value "pixelSize" (num 12.0) "font"
+    selectByMouse: true
+    maximumLength: 120.0
     ui.reference "background" 1
     ui.on "completed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.invoke context scopeObject locals "forceActiveFocus" [])
-      _ = (dataValue.invoke context scopeObject locals "selectAll" [])
-      dataValue.undefined
-    ui.action "accepted" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "row") "renameAccepted" [(ui.lookup s "text")]))
-    ui.Attached "Keys"
-      ui.action "escapePressed" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "row") "renameCancelled" []))
+      locals = rootScope
+      invoke context scopeObject locals "forceActiveFocus" []
+      invoke context scopeObject locals "selectAll" []
+      undefined
+    ui.action "accepted" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "row") "renameAccepted" [(ui.lookup s "text")]))
+    @attached Keys
+      ui.action "escapePressed" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "row") "renameCancelled" []))
     ui.on "activeFocusChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      mut _q_t1 = (dataValue.lnot (dataValue.lookup context scopeObject locals "activeFocus"))
-      if dataValue.truthy _q_t1
-        _q_t1 = (dataValue.get (dataValue.lookup context scopeObject locals "row") "renaming")
-      if dataValue.truthy _q_t1
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "row") "renameAccepted" [(dataValue.lookup context scopeObject locals "text")])
-      dataValue.undefined
+      locals = rootScope
+      mut value1 = (lnot (lookup context scopeObject locals "activeFocus"))
+      if truthy value1
+        value1 = (get (lookup context scopeObject locals "row") "renaming")
+      if truthy value1
+        call_method (lookup context scopeObject locals "row") "renameAccepted" [(lookup context scopeObject locals "text")]
+      undefined
     ui.leaf "Item"
 
 pub def buildToolButton_sourceComponent buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "ToolButton"
-    ui.id "appendButton"
-    ui.text "objectName" "appendPlaylistButton"
-    ui.num "padding" 0.0
-    ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-      mut _q_t2 = (dataValue.get (ui.lookup s "row") "canAppend")
-      if dataValue.truthy _q_t2
-        _q_t2 = (dataValue.gt (dataValue.get (ui.lookup s "row") "entryCount") (dataValue.num 0.0))
-      _q_t2
-    ui.text "text" "+"
-    ui.value "pixelSize" (dataValue.num 15.0) "font"
-    ui.live "display" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "AbstractButton") "TextOnly")
-    ui.flag "flat" true
-    ui.Attached "Accessible"
+  ToolButton
+    @id appendButton
+    objectName: "appendPlaylistButton"
+    padding: 0.0
+    enabled:
+      mut value2 = (get (ui.lookup s "row") "canAppend")
+      if truthy value2
+        value2 = (gt (get (ui.lookup s "row") "entryCount") (num 0.0))
+      value2
+    text: "+"
+    ui.value "pixelSize" (num 15.0) "font"
+    display: get (ui.lookup s "AbstractButton") "TextOnly"
+    flat: true
+    @attached Accessible
       ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
-        locals = dataValue.rootScope
-        (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Append to “%1”")]) "arg" [(dataValue.get (dataValue.lookup context scopeObject locals "row") "destinationName")])
-    ui.Attached "ToolTip"
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "hovered")
-    ui.Attached "ToolTip"
-      ui.num "delay" 500.0
-    ui.Attached "ToolTip"
+        locals = rootScope
+        (call_method (invoke context scopeObject locals "qsTr" [(str "Append to “%1”")]) "arg" [(get (lookup context scopeObject locals "row") "destinationName")])
+    @attached ToolTip
+      visible: ui.lookup s "hovered"
+    @attached ToolTip
+      delay: 500.0
+    @attached ToolTip
       ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-        locals = dataValue.rootScope
-        mut _q_t7 = dataValue.undefined
-        if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "row") "entryCount") (dataValue.num 0.0))
-          _q_t7 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "This playlist is empty")])
+        locals = rootScope
+        mut value7 = undefined
+        if truthy (seq (get (lookup context scopeObject locals "row") "entryCount") (num 0.0))
+          value7 = (invoke context scopeObject locals "qsTr" [(str "This playlist is empty")])
         else
-          mut _q_t8 = dataValue.undefined
-          if dataValue.truthy (dataValue.lookup context scopeObject locals "enabled")
-            _q_t8 = (dataValue.get (dataValue.lookup context scopeObject locals "Accessible") "name")
-          else
-            _q_t8 = (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "“%1” cannot be edited")]) "arg" [(dataValue.get (dataValue.lookup context scopeObject locals "row") "destinationName")])
-          _q_t7 = _q_t8
-        _q_t7
-    ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "row") "appendRequested" []))
+          value8 = if truthy (lookup context scopeObject locals "enabled") then (get (lookup context scopeObject locals "Accessible") "name") else (call_method (invoke context scopeObject locals "qsTr" [(str "“%1” cannot be edited")]) "arg" [(get (lookup context scopeObject locals "row") "destinationName")])
+          value7 = value8
+        value7
+    ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "row") "appendRequested" []))
 
-pub def Rectangle_border_width context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t22 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "row") "activeFocus")
-    _q_t22 = (dataValue.num 1.0)
-  else
-    _q_t22 = (dataValue.num 0.0)
-  _q_t22
+pub def Rectangle_border_width context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value22 = if truthy (get (lookup context scopeObject locals "row") "activeFocus") then (num 1.0) else (num 0.0)
+  value22
 
-pub def pointer_positionChanged context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
-  if dataValue.truthy (dataValue.lnot (dataValue.band (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "buttons") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "LeftButton")))
-    return dataValue.undefined
-  mut _q_t39 = (dataValue.lnot (dataValue.lookup context scopeObject locals "dragging"))
-  if dataValue.truthy _q_t39
-    mut _q_t40 = (dataValue.ge (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x") (dataValue.lookup context scopeObject locals "pressX"))]) (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "Application") "styleHints") "startDragDistance"))
-    if not (dataValue.truthy _q_t40)
-      _q_t40 = (dataValue.ge (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y") (dataValue.lookup context scopeObject locals "pressY"))]) (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "Application") "styleHints") "startDragDistance"))
-    _q_t39 = _q_t40
-  if dataValue.truthy _q_t39
-    _ = (dataValue.assign context scopeObject locals "dragging" (dataValue.bool true))
-    _ = (dataValue.assign context scopeObject locals "dragged" (dataValue.bool true))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "row") "dragStarted" [])
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "dragging")
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "row") "dragMoved" [(dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y")])
-  dataValue.undefined
+pub def pointer_positionChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "mouse" (arg arguments 0)
+  if truthy (lnot (band (get (lookup context scopeObject locals "mouse") "buttons") (get (lookup context scopeObject locals "Qt") "LeftButton")))
+    return undefined
+  mut value39 = (lnot (lookup context scopeObject locals "dragging"))
+  if truthy value39
+    mut value40 = (ge (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (lookup context scopeObject locals "mouse") "x") (lookup context scopeObject locals "pressX"))]) (get (get (lookup context scopeObject locals "Application") "styleHints") "startDragDistance"))
+    if not (truthy value40)
+      value40 = (ge (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (lookup context scopeObject locals "mouse") "y") (lookup context scopeObject locals "pressY"))]) (get (get (lookup context scopeObject locals "Application") "styleHints") "startDragDistance"))
+    value39 = value40
+  if truthy value39
+    assign context scopeObject locals "dragging" (bool true)
+    assign context scopeObject locals "dragged" (bool true)
+    call_method (lookup context scopeObject locals "row") "dragStarted" []
+  if truthy (lookup context scopeObject locals "dragging")
+    call_method (lookup context scopeObject locals "row") "dragMoved" [(get (lookup context scopeObject locals "mouse") "x"), (get (lookup context scopeObject locals "mouse") "y")]
+  undefined
 
 pub def build_PlaylistSidebarRow buildRequest:ui_core.BuildReq -> i64
   ui.mount "PlaylistSidebarRow" buildRequest view3
 
 def view3 -> ui.Entry
-  ui.Widget "FocusScope"
-    ui.id "row"
-    ui.required "pid" "int" (dataValue.num 0.0)
-    ui.required "name" "string" (dataValue.str "")
-    ui.required "entryCount" "int" (dataValue.num 0.0)
-    ui.required "theme" "var" (dataValue.undefined)
-    ui.property "selected" "bool" (dataValue.bool false)
-    ui.property "renaming" "bool" (dataValue.bool false)
-    ui.property "canAppend" "bool" (dataValue.bool false)
-    ui.property "destinationName" "string" (dataValue.str "")
-    ui.property "coverUrl" "string" (dataValue.str "")
-    ui.readonly "favorite" "bool" (dataValue.bool false)
-    ui.readonly "history" "bool" (dataValue.bool false)
-    ui.readonly "darkTheme" "bool" (dataValue.bool false)
-    ui.readonly "dragging" "bool" (dataValue.bool false)
+  FocusScope
+    @id row
+    @required pid: int = (num 0.0)
+    @required name: string = (str "")
+    @required entryCount: int = (num 0.0)
+    @required theme: var = (undefined)
+    @property selected: bool = (bool false)
+    @property renaming: bool = (bool false)
+    @property canAppend: bool = (bool false)
+    @property destinationName: string = (str "")
+    @property coverUrl: string = (str "")
+    @readonly favorite: bool = (bool false)
+    @readonly history: bool = (bool false)
+    @readonly darkTheme: bool = (bool false)
+    @readonly dragging: bool = (bool false)
     ui.signal "selectedWithModifiers" ["modifiers"]
     ui.signal "opened" []
     ui.signal "appendRequested" []
@@ -132,269 +127,241 @@ def view3 -> ui.Entry
     ui.signal "dragMoved" ["x", "y"]
     ui.signal "dragFinished" ["x", "y"]
     ui.signal "dragCancelled" []
-    ui.flag "selected" false
-    ui.flag "renaming" false
-    ui.flag "canAppend" true
+    selected: false
+    renaming: false
+    canAppend: true
     ui.bind "destinationName" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Play Queue")])
-    ui.text "coverUrl" ""
-    ui.live "favorite" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (ui.lookup s "pid") (dataValue.num 0.0))
-    ui.live "history" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (ui.lookup s "pid") (dataValue.neg (dataValue.num 9000.0)))
-    ui.live "darkTheme" fn (s:ui.Scope) -> ui.Value
-      (dataValue.lt (dataValue.add (dataValue.add (dataValue.mul (dataValue.num 0.2126) (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "r")) (dataValue.mul (dataValue.num 0.7152) (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "g"))) (dataValue.mul (dataValue.num 0.0722) (dataValue.get (dataValue.get (ui.lookup s "theme") "base") "b"))) (dataValue.num 0.5))
-    ui.live "dragging" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "pointer") "dragging")
-    ui.num "implicitHeight" 21.0
-    ui.Attached "Accessible"
-      ui.live "role" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Accessible") "ListItem")
-    ui.Attached "Accessible"
-      ui.live "name" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "name")
-    ui.Attached "Accessible"
-      ui.live "selected" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "selected")
-    ui.Attached "Keys"
+      locals = rootScope
+      (invoke context scopeObject locals "qsTr" [(str "Play Queue")])
+    coverUrl: ""
+    favorite: seq (ui.lookup s "pid") (num 0.0)
+    history: seq (ui.lookup s "pid") (neg (num 9000.0))
+    darkTheme:
+      (lt (add (add (mul (num 0.2126) (get (get (ui.lookup s "theme") "base") "r")) (mul (num 0.7152) (get (get (ui.lookup s "theme") "base") "g"))) (mul (num 0.0722) (get (get (ui.lookup s "theme") "base") "b"))) (num 0.5))
+    dragging: get (ui.lookup s "pointer") "dragging"
+    implicitHeight: 21.0
+    @attached Accessible
+      role: get (ui.lookup s "Accessible") "ListItem"
+    @attached Accessible
+      name: ui.lookup s "name"
+    @attached Accessible
+      selected: ui.lookup s "selected"
+    @attached Keys
       ui.on "returnPressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.invoke context scopeObject locals "opened" [])
-        dataValue.undefined
-    ui.Attached "Keys"
+        locals = rootScope
+        invoke context scopeObject locals "opened" []
+        undefined
+    @attached Keys
       ui.on "enterPressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.invoke context scopeObject locals "opened" [])
-        dataValue.undefined
-    ui.Attached "Keys"
+        locals = rootScope
+        invoke context scopeObject locals "opened" []
+        undefined
+    @attached Keys
       ui.on "upPressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        dataValue.obj_put locals "event" (dataValue.arg arguments 0)
-        _ = (dataValue.invoke context scopeObject locals "navigationRequested" [(dataValue.neg (dataValue.num 1.0)), (dataValue.get (dataValue.lookup context scopeObject locals "event") "modifiers")])
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "event") "accepted" (dataValue.bool true))
-        dataValue.undefined
-    ui.Attached "Keys"
+        locals = rootScope
+        obj_put locals "event" (arg arguments 0)
+        invoke context scopeObject locals "navigationRequested" [(neg (num 1.0)), (get (lookup context scopeObject locals "event") "modifiers")]
+        set (lookup context scopeObject locals "event") "accepted" (bool true)
+        undefined
+    @attached Keys
       ui.on "downPressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        dataValue.obj_put locals "event" (dataValue.arg arguments 0)
-        _ = (dataValue.invoke context scopeObject locals "navigationRequested" [(dataValue.num 1.0), (dataValue.get (dataValue.lookup context scopeObject locals "event") "modifiers")])
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "event") "accepted" (dataValue.bool true))
-        dataValue.undefined
-    ui.Attached "Keys"
+        locals = rootScope
+        obj_put locals "event" (arg arguments 0)
+        invoke context scopeObject locals "navigationRequested" [(num 1.0), (get (lookup context scopeObject locals "event") "modifiers")]
+        set (lookup context scopeObject locals "event") "accepted" (bool true)
+        undefined
+    @attached Keys
       ui.on "pressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        dataValue.obj_put locals "event" (dataValue.arg arguments 0)
-        mut _q_t16 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "event") "key") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "Key_Menu"))
-        if not (dataValue.truthy _q_t16)
-          mut _q_t17 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "event") "key") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "Key_F10"))
-          if dataValue.truthy _q_t17
-            _q_t17 = (dataValue.band (dataValue.get (dataValue.lookup context scopeObject locals "event") "modifiers") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "ShiftModifier"))
-          _q_t16 = _q_t17
-        if dataValue.truthy _q_t16
-          _ = (dataValue.invoke context scopeObject locals "contextRequested" [])
-          _ = (dataValue.set (dataValue.lookup context scopeObject locals "event") "accepted" (dataValue.bool true))
-        dataValue.undefined
-    ui.Widget "Rectangle"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.num "radius" 4.0
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        mut _q_t20 = (dataValue.get (ui.lookup s "row") "selected")
-        if not (dataValue.truthy _q_t20)
-          _q_t20 = (dataValue.get (ui.lookup s "hover") "hovered")
-        mut _q_t19 = _q_t20
-        if not (dataValue.truthy _q_t19)
-          _q_t19 = (dataValue.get (ui.lookup s "row") "activeFocus")
-        _q_t19
-      ui.live "color" fn (s:ui.Scope) -> ui.Value
-        mut _q_t21 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "row") "selected")
-          _q_t21 = (dataValue.get (dataValue.get (ui.lookup s "row") "theme") "highlight")
-        else
-          _q_t21 = (dataValue.get (dataValue.get (ui.lookup s "row") "theme") "button")
-        _q_t21
+        locals = rootScope
+        obj_put locals "event" (arg arguments 0)
+        mut value16 = (seq (get (lookup context scopeObject locals "event") "key") (get (lookup context scopeObject locals "Qt") "Key_Menu"))
+        if not (truthy value16)
+          mut value17 = (seq (get (lookup context scopeObject locals "event") "key") (get (lookup context scopeObject locals "Qt") "Key_F10"))
+          if truthy value17
+            value17 = (band (get (lookup context scopeObject locals "event") "modifiers") (get (lookup context scopeObject locals "Qt") "ShiftModifier"))
+          value16 = value17
+        if truthy value16
+          invoke context scopeObject locals "contextRequested" []
+          set (lookup context scopeObject locals "event") "accepted" (bool true)
+        undefined
+    Rectangle
+      anchors.fill: ui.lookup s "parent"
+      radius: 4.0
+      visible:
+        mut value20 = (get (ui.lookup s "row") "selected")
+        if not (truthy value20)
+          value20 = (get (ui.lookup s "hover") "hovered")
+        mut value19 = value20
+        if not (truthy value19)
+          value19 = (get (ui.lookup s "row") "activeFocus")
+        value19
+      color:
+        value21 = if truthy (get (ui.lookup s "row") "selected") then (get (get (ui.lookup s "row") "theme") "highlight") else (get (get (ui.lookup s "row") "theme") "button")
+        value21
       ui.bind "width" Rectangle_border_width "border"
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "row") "theme") "highlight") "border"
-    ui.Widget "RowLayout"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.value "leftMargin" (dataValue.num 8.0) "anchors"
-      ui.value "rightMargin" (dataValue.num 42.0) "anchors"
-      ui.num "spacing" 6.0
-      ui.Widget "Item"
-        ui.Attached "Layout"
-          ui.num "preferredWidth" 16.0
-        ui.Attached "Layout"
-          ui.num "preferredHeight" 16.0
-        ui.Widget "Image"
-          ui.id "coverImage"
-          ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-          ui.live "source" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "row") "coverUrl")
-          ui.live "visible" fn (s:ui.Scope) -> ui.Value
-            (dataValue.seq (ui.lookup s "status") (dataValue.get (ui.lookup s "Image") "Ready"))
-          ui.flag "asynchronous" true
-          ui.flag "cache" true
-          ui.flag "smooth" true
-          ui.flag "mipmap" true
-          ui.live "fillMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Image") "PreserveAspectFit")
-        ui.Widget "Image"
-          ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "coverImage") "visible"))
-          ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-          ui.explicit "width"
-          ui.live "width" fn (s:ui.Scope) -> ui.Value
-            mut _q_t25 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "row") "favorite")
-              _q_t25 = (dataValue.num 14.0)
+      border.color: get (get (ui.lookup s "row") "theme") "highlight"
+    RowLayout
+      anchors.fill: ui.lookup s "parent"
+      ui.value "leftMargin" (num 8.0) "anchors"
+      ui.value "rightMargin" (num 42.0) "anchors"
+      spacing: 6.0
+      Item
+        @attached Layout
+          preferredWidth: 16.0
+        @attached Layout
+          preferredHeight: 16.0
+        Image
+          @id coverImage
+          anchors.fill: ui.lookup s "parent"
+          source: get (ui.lookup s "row") "coverUrl"
+          visible:
+            (seq (ui.lookup s "status") (get (ui.lookup s "Image") "Ready"))
+          asynchronous: true
+          cache: true
+          smooth: true
+          mipmap: true
+          fillMode: get (ui.lookup s "Image") "PreserveAspectFit"
+        Image
+          visible: lnot (get (ui.lookup s "coverImage") "visible")
+          anchors.centerIn: ui.lookup s "parent"
+          width:
+            value25 = if truthy (get (ui.lookup s "row") "favorite") then (num 14.0) else (num 16.0)
+            value25
+          height: ui.lookup s "width"
+          source:
+            mut value26 = undefined
+            if truthy (get (ui.lookup s "row") "favorite")
+              value26 = (str "icons/star-filled.svg")
             else
-              _q_t25 = (dataValue.num 16.0)
-            _q_t25
-          ui.explicit "height"
-          ui.live "height" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "width")
-          ui.live "source" fn (s:ui.Scope) -> ui.Value
-            mut _q_t26 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "row") "favorite")
-              _q_t26 = (dataValue.str "icons/star-filled.svg")
-            else
-              mut _q_t27 = dataValue.undefined
-              if dataValue.truthy (dataValue.get (ui.lookup s "row") "history")
-                _q_t27 = (dataValue.str "icons/history")
-              else
-                _q_t27 = (dataValue.str "icons/kog-format-playlist")
-              mut _q_t28 = (dataValue.get (ui.lookup s "row") "selected")
-              if not (dataValue.truthy _q_t28)
-                _q_t28 = (dataValue.get (ui.lookup s "row") "darkTheme")
-              mut _q_t29 = dataValue.undefined
-              if dataValue.truthy _q_t28
-                _q_t29 = (dataValue.str "-light")
-              else
-                _q_t29 = (dataValue.str "")
-              _q_t26 = (dataValue.add (dataValue.add _q_t27 _q_t29) (dataValue.str ".svg"))
-            (dataValue.call_method (ui.lookup s "Qt") "resolvedUrl" [_q_t26])
-          ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (ui.lookup s "width") (dataValue.num 2.0)) "sourceSize"
-          ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (ui.lookup s "height") (dataValue.num 2.0)) "sourceSize"
-          ui.live "fillMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Image") "PreserveAspectFit")
-          ui.flag "mipmap" true
-      ui.Widget "Label"
-        ui.id "nameLabel"
-        ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "row") "renaming"))
-        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "row") "name")
-        ui.value "family" (dataValue.str "Ubuntu Nerd Font Propo") "font"
-        ui.value "pixelSize" (dataValue.num 12.0) "font"
-        ui.live "color" fn (s:ui.Scope) -> ui.Value
-          mut _q_t31 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "row") "selected")
-            _q_t31 = (dataValue.get (dataValue.get (ui.lookup s "row") "theme") "highlightedText")
-          else
-            _q_t31 = (dataValue.get (dataValue.get (ui.lookup s "row") "theme") "text")
-          _q_t31
-        ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
-        ui.Attached "ToolTip"
-          ui.live "visible" fn (s:ui.Scope) -> ui.Value
-            mut _q_t34 = (dataValue.get (ui.lookup s "hover") "hovered")
-            if dataValue.truthy _q_t34
-              _q_t34 = (ui.lookup s "truncated")
-            mut _q_t33 = _q_t34
-            if dataValue.truthy _q_t33
-              _q_t33 = (dataValue.lnot (dataValue.get (ui.lookup s "pointer") "dragging"))
-            _q_t33
-        ui.Attached "ToolTip"
-          ui.num "delay" 600.0
-        ui.Attached "ToolTip"
-          ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "row") "name")
-      ui.Widget "Loader"
-        ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.live "active" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "row") "renaming")
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "active")
+              value27 = if truthy (get (ui.lookup s "row") "history") then (str "icons/history") else (str "icons/kog-format-playlist")
+              mut value28 = (get (ui.lookup s "row") "selected")
+              if not (truthy value28)
+                value28 = (get (ui.lookup s "row") "darkTheme")
+              value29 = if truthy value28 then (str "-light") else (str "")
+              value26 = (add (add value27 value29) (str ".svg"))
+            (call_method (ui.lookup s "Qt") "resolvedUrl" [value26])
+          sourceSize.width: mul (ui.lookup s "width") (num 2.0)
+          sourceSize.height: mul (ui.lookup s "height") (num 2.0)
+          fillMode: get (ui.lookup s "Image") "PreserveAspectFit"
+          mipmap: true
+      Label
+        @id nameLabel
+        @attached Layout
+          fillWidth: true
+        visible: lnot (get (ui.lookup s "row") "renaming")
+        text: get (ui.lookup s "row") "name"
+        ui.value "family" (str "Ubuntu Nerd Font Propo") "font"
+        ui.value "pixelSize" (num 12.0) "font"
+        color:
+          value31 = if truthy (get (ui.lookup s "row") "selected") then (get (get (ui.lookup s "row") "theme") "highlightedText") else (get (get (ui.lookup s "row") "theme") "text")
+          value31
+        elide: get (ui.lookup s "Text") "ElideRight"
+        @attached ToolTip
+          visible:
+            mut value34 = (get (ui.lookup s "hover") "hovered")
+            if truthy value34
+              value34 = (ui.lookup s "truncated")
+            mut value33 = value34
+            if truthy value33
+              value33 = (lnot (get (ui.lookup s "pointer") "dragging"))
+            value33
+        @attached ToolTip
+          delay: 600.0
+        @attached ToolTip
+          text: get (ui.lookup s "row") "name"
+      Loader
+        @attached Layout
+          fillWidth: true
+        active: get (ui.lookup s "row") "renaming"
+        visible: ui.lookup s "active"
         ui.delegate "sourceComponent" "TextField" buildTextField_sourceComponent
-      ui.Widget "Label"
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "row") "renaming"))
+      Label
+        visible: lnot (get (ui.lookup s "row") "renaming")
         ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-          locals = dataValue.rootScope
-          (dataValue.invoke context scopeObject locals "String" [(dataValue.get (dataValue.lookup context scopeObject locals "row") "entryCount")])
-        ui.value "family" (dataValue.str "Ubuntu Nerd Font Propo") "font"
-        ui.value "pixelSize" (dataValue.num 11.0) "font"
-        ui.live "color" fn (s:ui.Scope) -> ui.Value
-          mut _q_t38 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "row") "selected")
-            _q_t38 = (dataValue.get (dataValue.get (ui.lookup s "row") "theme") "highlightedText")
-          else
-            _q_t38 = (dataValue.get (dataValue.get (ui.lookup s "row") "theme") "placeholderText")
-          _q_t38
-    ui.Widget "HoverHandler"
-      ui.id "hover"
-    ui.Widget "MouseArea"
-      ui.id "pointer"
-      ui.property "pressX" "real" (dataValue.num 0.0)
-      ui.property "pressY" "real" (dataValue.num 0.0)
-      ui.property "dragging" "bool" (dataValue.bool false)
-      ui.property "dragged" "bool" (dataValue.bool false)
-      ui.num "pressX" 0.0
-      ui.num "pressY" 0.0
-      ui.flag "dragging" false
-      ui.flag "dragged" false
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "row") "renaming"))
-      ui.live "acceptedButtons" fn (s:ui.Scope) -> ui.Value
-        (dataValue.bor (dataValue.get (ui.lookup s "Qt") "LeftButton") (dataValue.get (ui.lookup s "Qt") "RightButton"))
-      ui.live "preventStealing" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "dragging")
+          locals = rootScope
+          (invoke context scopeObject locals "String" [(get (lookup context scopeObject locals "row") "entryCount")])
+        ui.value "family" (str "Ubuntu Nerd Font Propo") "font"
+        ui.value "pixelSize" (num 11.0) "font"
+        color:
+          value38 = if truthy (get (ui.lookup s "row") "selected") then (get (get (ui.lookup s "row") "theme") "highlightedText") else (get (get (ui.lookup s "row") "theme") "placeholderText")
+          value38
+    HoverHandler
+      @id hover
+    MouseArea
+      @id pointer
+      @property pressX: real = (num 0.0)
+      @property pressY: real = (num 0.0)
+      @property dragging: bool = (bool false)
+      @property dragged: bool = (bool false)
+      pressX: 0.0
+      pressY: 0.0
+      dragging: false
+      dragged: false
+      anchors.fill: ui.lookup s "parent"
+      enabled: lnot (get (ui.lookup s "row") "renaming")
+      acceptedButtons:
+        (bor (get (ui.lookup s "Qt") "LeftButton") (get (ui.lookup s "Qt") "RightButton"))
+      preventStealing: ui.lookup s "dragging"
       ui.on "pressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
-        _ = (dataValue.assign context scopeObject locals "pressX" (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x"))
-        _ = (dataValue.assign context scopeObject locals "pressY" (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y"))
-        _ = (dataValue.assign context scopeObject locals "dragging" (dataValue.bool false))
-        _ = (dataValue.assign context scopeObject locals "dragged" (dataValue.bool false))
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "row") "forceActiveFocus" [])
-        if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "button") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "RightButton"))
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "row") "contextRequested" [])
-        dataValue.undefined
+        locals = rootScope
+        obj_put locals "mouse" (arg arguments 0)
+        assign context scopeObject locals "pressX" (get (lookup context scopeObject locals "mouse") "x")
+        assign context scopeObject locals "pressY" (get (lookup context scopeObject locals "mouse") "y")
+        assign context scopeObject locals "dragging" (bool false)
+        assign context scopeObject locals "dragged" (bool false)
+        call_method (lookup context scopeObject locals "row") "forceActiveFocus" []
+        if truthy (seq (get (lookup context scopeObject locals "mouse") "button") (get (lookup context scopeObject locals "Qt") "RightButton"))
+          call_method (lookup context scopeObject locals "row") "contextRequested" []
+        undefined
       ui.on "positionChanged" pointer_positionChanged
       ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
-        mut _q_t41 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "button") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "LeftButton"))
-        if dataValue.truthy _q_t41
-          _q_t41 = (dataValue.lnot (dataValue.lookup context scopeObject locals "dragged"))
-        if dataValue.truthy _q_t41
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "row") "selectedWithModifiers" [(dataValue.get (dataValue.lookup context scopeObject locals "mouse") "modifiers")])
-        dataValue.undefined
+        locals = rootScope
+        obj_put locals "mouse" (arg arguments 0)
+        mut value41 = (seq (get (lookup context scopeObject locals "mouse") "button") (get (lookup context scopeObject locals "Qt") "LeftButton"))
+        if truthy value41
+          value41 = (lnot (lookup context scopeObject locals "dragged"))
+        if truthy value41
+          call_method (lookup context scopeObject locals "row") "selectedWithModifiers" [(get (lookup context scopeObject locals "mouse") "modifiers")]
+        undefined
       ui.on "doubleClicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
-        mut _q_t42 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "button") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "LeftButton"))
-        if dataValue.truthy _q_t42
-          _q_t42 = (dataValue.lnot (dataValue.lookup context scopeObject locals "dragged"))
-        if dataValue.truthy _q_t42
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "row") "opened" [])
-        dataValue.undefined
+        locals = rootScope
+        obj_put locals "mouse" (arg arguments 0)
+        mut value42 = (seq (get (lookup context scopeObject locals "mouse") "button") (get (lookup context scopeObject locals "Qt") "LeftButton"))
+        if truthy value42
+          value42 = (lnot (lookup context scopeObject locals "dragged"))
+        if truthy value42
+          call_method (lookup context scopeObject locals "row") "opened" []
+        undefined
       ui.on "released" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
-        if dataValue.truthy (dataValue.lookup context scopeObject locals "dragging")
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "row") "dragFinished" [(dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y")])
-        _ = (dataValue.assign context scopeObject locals "dragging" (dataValue.bool false))
-        dataValue.undefined
+        locals = rootScope
+        obj_put locals "mouse" (arg arguments 0)
+        if truthy (lookup context scopeObject locals "dragging")
+          call_method (lookup context scopeObject locals "row") "dragFinished" [(get (lookup context scopeObject locals "mouse") "x"), (get (lookup context scopeObject locals "mouse") "y")]
+        assign context scopeObject locals "dragging" (bool false)
+        undefined
       ui.on "canceled" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.assign context scopeObject locals "dragging" (dataValue.bool false))
-        _ = (dataValue.assign context scopeObject locals "dragged" (dataValue.bool false))
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "row") "dragCancelled" [])
-        dataValue.undefined
-    ui.Widget "Loader"
-      ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-      ui.value "rightMargin" (dataValue.num 10.0) "anchors"
-      ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-      ui.explicit "width"
-      ui.num "width" 20.0
-      ui.explicit "height"
-      ui.num "height" 20.0
-      ui.live "active" fn (s:ui.Scope) -> ui.Value
-        mut _q_t43 = (dataValue.lnot (dataValue.get (ui.lookup s "row") "renaming"))
-        if dataValue.truthy _q_t43
-          mut _q_t45 = (dataValue.get (ui.lookup s "hover") "hovered")
-          if not (dataValue.truthy _q_t45)
-            _q_t45 = (dataValue.get (ui.lookup s "row") "selected")
-          mut _q_t44 = _q_t45
-          if not (dataValue.truthy _q_t44)
-            _q_t44 = (dataValue.get (ui.lookup s "row") "activeFocus")
-          _q_t43 = _q_t44
-        _q_t43
+        locals = rootScope
+        assign context scopeObject locals "dragging" (bool false)
+        assign context scopeObject locals "dragged" (bool false)
+        call_method (lookup context scopeObject locals "row") "dragCancelled" []
+        undefined
+    Loader
+      anchors.right: get (ui.lookup s "parent") "right"
+      ui.value "rightMargin" (num 10.0) "anchors"
+      anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+      width: 20.0
+      height: 20.0
+      active:
+        mut value43 = (lnot (get (ui.lookup s "row") "renaming"))
+        if truthy value43
+          mut value45 = (get (ui.lookup s "hover") "hovered")
+          if not (truthy value45)
+            value45 = (get (ui.lookup s "row") "selected")
+          mut value44 = value45
+          if not (truthy value44)
+            value44 = (get (ui.lookup s "row") "activeFocus")
+          value43 = value44
+        value43
       ui.delegate "sourceComponent" "ToolButton" buildToolButton_sourceComponent
 
 pub def register -> ()

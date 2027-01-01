@@ -1,843 +1,647 @@
+from ui_values import objectOrEmpty
+from ui_values import orDefault
 ## Generated from ui/ClassicPlayer.benui
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, obj_put, arg, truthy, seq, lookup, num
+from ui_values import call_method, sne, get, str, undefined, get_idx, arr, mul
+from ui_values import invoke, add, mod, div, bool, new_obj, object, bor
+from ui_values import assign, neg, lnot, set, sub, gt
 
 
-pub def buttonAction context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "index" (dataValue.arg arguments 0)
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "index") (dataValue.num 0.0))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "app") "previous" [])
+pub def buttonAction context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "index" (arg arguments 0)
+  if truthy (seq (lookup context scopeObject locals "index") (num 0.0))
+    call_method (lookup context scopeObject locals "app") "previous" []
   else
-    mut _q_t0 = (dataValue.seq (dataValue.lookup context scopeObject locals "index") (dataValue.num 1.0))
-    if dataValue.truthy _q_t0
-      _q_t0 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "app") "playback_state") (dataValue.str "playing"))
-    if dataValue.truthy _q_t0
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "app") "play_pause" [])
+    mut value0 = (seq (lookup context scopeObject locals "index") (num 1.0))
+    if truthy value0
+      value0 = (sne (get (lookup context scopeObject locals "app") "playback_state") (str "playing"))
+    if truthy value0
+      call_method (lookup context scopeObject locals "app") "play_pause" []
     else
-      mut _q_t1 = (dataValue.seq (dataValue.lookup context scopeObject locals "index") (dataValue.num 2.0))
-      if dataValue.truthy _q_t1
-        _q_t1 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "app") "playback_state") (dataValue.str "playing"))
-      if dataValue.truthy _q_t1
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "app") "play_pause" [])
+      mut value1 = (seq (lookup context scopeObject locals "index") (num 2.0))
+      if truthy value1
+        value1 = (seq (get (lookup context scopeObject locals "app") "playback_state") (str "playing"))
+      if truthy value1
+        call_method (lookup context scopeObject locals "app") "play_pause" []
       else
-        if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "index") (dataValue.num 3.0))
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "app") "stop" [])
+        if truthy (seq (lookup context scopeObject locals "index") (num 3.0))
+          call_method (lookup context scopeObject locals "app") "stop" []
         else
-          if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "index") (dataValue.num 4.0))
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "app") "next" [])
-  dataValue.undefined
+          if truthy (seq (lookup context scopeObject locals "index") (num 4.0))
+            call_method (lookup context scopeObject locals "app") "next" []
+  undefined
 
 pub def buildSkinSprite_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "SkinSprite"
-    ui.required "index" "int" (dataValue.num 0.0)
-    ui.live "x" fn (s:ui.Scope) -> ui.Value
-      (dataValue.get_idx (dataValue.arr [(dataValue.num 48.0), (dataValue.num 60.0), (dataValue.num 78.0), (dataValue.num 90.0)]) (ui.lookup s "index"))
-    ui.num "y" 26.0
-    ui.explicit "width"
-    ui.num "width" 9.0
-    ui.explicit "height"
-    ui.num "height" 13.0
-    ui.live "source" fn (s:ui.Scope) -> ui.Value
-      mut _q_t3 = (dataValue.get (dataValue.get (ui.lookup s "root") "assets") "numbers")
-      if not (dataValue.truthy _q_t3)
-        _q_t3 = (dataValue.str "")
-      _q_t3
+  SkinSprite
+    @required index: int = (num 0.0)
+    x:
+      (get_idx (arr [(num 48.0), (num 60.0), (num 78.0), (num 90.0)]) (ui.lookup s "index"))
+    y: 26.0
+    width: 9.0
+    height: 13.0
+    source:
+      value3 = orDefault (get (get (ui.lookup s "root") "assets") "numbers") (str "")
+      value3
     ui.bind "sheetX" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      (dataValue.mul (dataValue.invoke context scopeObject locals "Number" [(dataValue.get_idx (dataValue.add (dataValue.call_method (dataValue.invoke context scopeObject locals "String" [(dataValue.mod (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [(dataValue.div (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "position_seconds") (dataValue.num 60.0))]) (dataValue.num 100.0))]) "padStart" [(dataValue.num 2.0), (dataValue.str "0")]) (dataValue.call_method (dataValue.invoke context scopeObject locals "String" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [(dataValue.mod (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "position_seconds") (dataValue.num 60.0))])]) "padStart" [(dataValue.num 2.0), (dataValue.str "0")])) (dataValue.lookup context scopeObject locals "index"))]) (dataValue.num 9.0))
+      locals = rootScope
+      (mul (invoke context scopeObject locals "Number" [(get_idx (add (call_method (invoke context scopeObject locals "String" [(mod (call_method (lookup context scopeObject locals "Math") "floor" [(div (get (get (lookup context scopeObject locals "root") "app") "position_seconds") (num 60.0))]) (num 100.0))]) "padStart" [(num 2.0), (str "0")]) (call_method (invoke context scopeObject locals "String" [(call_method (lookup context scopeObject locals "Math") "floor" [(mod (get (get (lookup context scopeObject locals "root") "app") "position_seconds") (num 60.0))])]) "padStart" [(num 2.0), (str "0")])) (lookup context scopeObject locals "index"))]) (num 9.0))
 
 pub def buildSkinSprite_delegate2 buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "SkinSprite"
-    ui.id "transport"
-    ui.required "index" "int" (dataValue.num 0.0)
-    ui.live "objectName" (fn (s:ui.Scope) -> ui.Value = dataValue.add (dataValue.str "classicTransport") (ui.lookup s "index"))
-    ui.live "x" fn (s:ui.Scope) -> ui.Value
-      (dataValue.add (dataValue.num 16.0) (dataValue.mul (ui.lookup s "index") (dataValue.num 23.0)))
-    ui.num "y" 88.0
-    ui.explicit "width"
-    ui.num "width" 23.0
-    ui.explicit "height"
-    ui.num "height" 18.0
-    ui.live "source" fn (s:ui.Scope) -> ui.Value
-      mut _q_t4 = (dataValue.get (dataValue.get (ui.lookup s "root") "assets") "cbuttons")
-      if not (dataValue.truthy _q_t4)
-        _q_t4 = (dataValue.str "")
-      _q_t4
-    ui.live "sheetX" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (ui.lookup s "index") (dataValue.num 23.0))
-    ui.live "sheetY" fn (s:ui.Scope) -> ui.Value
-      mut _q_t5 = dataValue.undefined
-      if dataValue.truthy (dataValue.get (ui.lookup s "click") "pressed")
-        _q_t5 = (dataValue.num 18.0)
-      else
-        _q_t5 = (dataValue.num 0.0)
-      _q_t5
-    ui.Attached "ToolTip"
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "click") "containsMouse")
-    ui.Attached "ToolTip"
+  SkinSprite
+    @id transport
+    @required index: int = (num 0.0)
+    objectName: add (str "classicTransport") (ui.lookup s "index")
+    x:
+      (add (num 16.0) (mul (ui.lookup s "index") (num 23.0)))
+    y: 88.0
+    width: 23.0
+    height: 18.0
+    source:
+      value4 = orDefault (get (get (ui.lookup s "root") "assets") "cbuttons") (str "")
+      value4
+    sheetX: mul (ui.lookup s "index") (num 23.0)
+    sheetY:
+      value5 = if truthy (get (ui.lookup s "click") "pressed") then (num 18.0) else (num 0.0)
+      value5
+    @attached ToolTip
+      visible: get (ui.lookup s "click") "containsMouse"
+    @attached ToolTip
       ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-        locals = dataValue.rootScope
-        (dataValue.get_idx (dataValue.arr [(dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Previous")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Play")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Pause")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Stop")]), (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Next")])]) (dataValue.lookup context scopeObject locals "index"))
-    ui.Widget "MouseArea"
-      ui.id "click"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.flag "hoverEnabled" true
-      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "buttonAction" [(dataValue.get (ui.lookup s "transport") "index")]))
+        locals = rootScope
+        (get_idx (arr [(invoke context scopeObject locals "qsTr" [(str "Previous")]), (invoke context scopeObject locals "qsTr" [(str "Play")]), (invoke context scopeObject locals "qsTr" [(str "Pause")]), (invoke context scopeObject locals "qsTr" [(str "Stop")]), (invoke context scopeObject locals "qsTr" [(str "Next")])]) (lookup context scopeObject locals "index"))
+    MouseArea
+      @id click
+      anchors.fill: ui.lookup s "parent"
+      hoverEnabled: true
+      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "buttonAction" [(get (ui.lookup s "transport") "index")]))
 
 pub def build_ClassicPlayer buildRequest:ui_core.BuildReq -> i64
   ui.mount "ClassicPlayer" buildRequest view3
 
 def view3 -> ui.Entry
-  ui.Widget "ApplicationWindow"
-    ui.id "root"
-    ui.required "app" "var" (dataValue.undefined)
-    ui.required "mainWindow" "var" (dataValue.undefined)
-    ui.property "skin" "var" (dataValue.undefined)
-    ui.property "scaleFactor" "int" (dataValue.num 0.0)
-    ui.readonly "displayScale" "real" (dataValue.num 0.0)
-    ui.property "geometryReady" "bool" (dataValue.bool false)
-    ui.property "toolbarVisible" "bool" (dataValue.bool false)
-    ui.property "playlistVisible" "bool" (dataValue.bool false)
-    ui.property "settingsFile" "string" (dataValue.str "")
-    ui.readonly "assets" "var" (dataValue.undefined)
-    ui.readonly "textColors" "var" (dataValue.undefined)
+  ApplicationWindow
+    @id root
+    @required app: var = (undefined)
+    @required mainWindow: var = (undefined)
+    @property skin: var = (undefined)
+    @property scaleFactor: int = (num 0.0)
+    @readonly displayScale: real = (num 0.0)
+    @property geometryReady: bool = (bool false)
+    @property toolbarVisible: bool = (bool false)
+    @property playlistVisible: bool = (bool false)
+    @property settingsFile: string = (str "")
+    @readonly assets: var = (undefined)
+    @readonly textColors: var = (undefined)
     ui.signal "openGallery" []
     ui.signal "openEqualizer" []
     ui.signal "openVisualizer" []
     ui.method "restoreQueue" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "hide" [])
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "mainWindow") "showFromTray" [])
-      dataValue.undefined
+      locals = rootScope
+      call_method (lookup context scopeObject locals "root") "hide" []
+      call_method (lookup context scopeObject locals "mainWindow") "showFromTray" []
+      undefined
     ui.method "buttonAction" buttonAction
-    ui.live "skin" fn (s:ui.Scope) -> ui.Value
-      _q_t10 = dataValue.new_obj
-      _q_t11 = dataValue.new_obj
-      dataValue.obj_put _q_t10 "assets" (dataValue.object _q_t11)
-      (dataValue.object _q_t10)
-    ui.num "scaleFactor" 2.0
-    ui.live "displayScale" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 1.0), (dataValue.div (ui.lookup s "width") (dataValue.num 275.0))])
-    ui.flag "geometryReady" false
-    ui.flag "toolbarVisible" false
-    ui.flag "playlistVisible" true
-    ui.text "settingsFile" ""
-    ui.live "assets" fn (s:ui.Scope) -> ui.Value
-      mut _q_t12 = (dataValue.get (ui.lookup s "skin") "assets")
-      if not (dataValue.truthy _q_t12)
-        _q_t13 = dataValue.new_obj
-        _q_t12 = (dataValue.object _q_t13)
-      _q_t12
-    ui.live "textColors" fn (s:ui.Scope) -> ui.Value
-      mut _q_t14 = (dataValue.get (ui.lookup s "skin") "textColors")
-      if not (dataValue.truthy _q_t14)
-        _q_t14 = (dataValue.str "#000000,#71f5b0")
-      (dataValue.call_method _q_t14 "split" [(dataValue.str ",")])
+    skin:
+      value10 = new_obj
+      value11 = new_obj
+      obj_put value10 "assets" (object value11)
+      (object value10)
+    scaleFactor: 2.0
+    displayScale:
+      (call_method (ui.lookup s "Math") "max" [(num 1.0), (div (ui.lookup s "width") (num 275.0))])
+    geometryReady: false
+    toolbarVisible: false
+    playlistVisible: true
+    settingsFile: ""
+    assets:
+      value12 = objectOrEmpty (get (ui.lookup s "skin") "assets")
+      value12
+    textColors:
+      value14 = orDefault (get (ui.lookup s "skin") "textColors") (str "#000000,#71f5b0")
+      (call_method value14 "split" [(str ",")])
     ui.reference "palette" 1
-    ui.text "objectName" "kogClassicPlayer"
-    ui.live "flags" fn (s:ui.Scope) -> ui.Value
-      (dataValue.bor (dataValue.get (ui.lookup s "Qt") "Window") (dataValue.get (ui.lookup s "Qt") "FramelessWindowHint"))
+    objectName: "kogClassicPlayer"
+    flags:
+      (bor (get (ui.lookup s "Qt") "Window") (get (ui.lookup s "Qt") "FramelessWindowHint"))
     ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      mut _q_t15 = (dataValue.get (dataValue.lookup context scopeObject locals "skin") "title")
-      if not (dataValue.truthy _q_t15)
-        _q_t15 = (dataValue.str "")
-      (dataValue.add (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Kog Classic — ")]) _q_t15)
-    ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.num 275.0) (ui.lookup s "scaleFactor"))
-    ui.explicit "height"
-    ui.live "height" fn (s:ui.Scope) -> ui.Value
-      mut _q_t16 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "playlistVisible")
-        _q_t16 = (dataValue.num 232.0)
-      else
-        _q_t16 = (dataValue.num 0.0)
-      mut _q_t17 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "toolbarVisible")
-        _q_t17 = (dataValue.num 44.0)
-      else
-        _q_t17 = (dataValue.num 0.0)
-      (dataValue.add (dataValue.mul (dataValue.add (dataValue.num 116.0) _q_t16) (ui.lookup s "scaleFactor")) _q_t17)
-    ui.num "minimumWidth" 275.0
-    ui.live "minimumHeight" fn (s:ui.Scope) -> ui.Value
-      mut _q_t18 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "playlistVisible")
-        _q_t18 = (dataValue.num 200.0)
-      else
-        _q_t18 = (dataValue.num 0.0)
-      mut _q_t19 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "toolbarVisible")
-        _q_t19 = (dataValue.num 44.0)
-      else
-        _q_t19 = (dataValue.num 0.0)
-      (dataValue.add (dataValue.call_method (ui.lookup s "Math") "ceil" [(dataValue.mul (dataValue.add (dataValue.num 116.0) _q_t18) (ui.lookup s "displayScale"))]) _q_t19)
-    ui.live "maximumHeight" fn (s:ui.Scope) -> ui.Value
-      mut _q_t20 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "playlistVisible")
-        _q_t20 = (dataValue.num 16777215.0)
-      else
-        _q_t20 = (ui.lookup s "minimumHeight")
-      _q_t20
+      locals = rootScope
+      value15 = orDefault (get (lookup context scopeObject locals "skin") "title") (str "")
+      (add (invoke context scopeObject locals "qsTr" [(str "Kog Classic — ")]) value15)
+    width: mul (num 275.0) (ui.lookup s "scaleFactor")
+    height:
+      value16 = if truthy (ui.lookup s "playlistVisible") then (num 232.0) else (num 0.0)
+      value17 = if truthy (ui.lookup s "toolbarVisible") then (num 44.0) else (num 0.0)
+      (add (mul (add (num 116.0) value16) (ui.lookup s "scaleFactor")) value17)
+    minimumWidth: 275.0
+    minimumHeight:
+      value18 = if truthy (ui.lookup s "playlistVisible") then (num 200.0) else (num 0.0)
+      value19 = if truthy (ui.lookup s "toolbarVisible") then (num 44.0) else (num 0.0)
+      (add (call_method (ui.lookup s "Math") "ceil" [(mul (add (num 116.0) value18) (ui.lookup s "displayScale"))]) value19)
+    maximumHeight:
+      value20 = if truthy (ui.lookup s "playlistVisible") then (num 16777215.0) else (ui.lookup s "minimumHeight")
+      value20
     ui.reference "footer" 2
     ui.on "scaleFactorChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.assign context scopeObject locals "width" (dataValue.mul (dataValue.num 275.0) (dataValue.lookup context scopeObject locals "scaleFactor")))
-      mut _q_t27 = dataValue.undefined
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "playlistVisible")
-        _q_t27 = (dataValue.num 232.0)
-      else
-        _q_t27 = (dataValue.num 0.0)
-      mut _q_t28 = dataValue.undefined
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "toolbarVisible")
-        _q_t28 = (dataValue.num 44.0)
-      else
-        _q_t28 = (dataValue.num 0.0)
-      _ = (dataValue.assign context scopeObject locals "height" (dataValue.add (dataValue.mul (dataValue.add (dataValue.num 116.0) _q_t27) (dataValue.lookup context scopeObject locals "scaleFactor")) _q_t28))
-      dataValue.undefined
+      locals = rootScope
+      assign context scopeObject locals "width" (mul (num 275.0) (lookup context scopeObject locals "scaleFactor"))
+      value27 = if truthy (lookup context scopeObject locals "playlistVisible") then (num 232.0) else (num 0.0)
+      value28 = if truthy (lookup context scopeObject locals "toolbarVisible") then (num 44.0) else (num 0.0)
+      assign context scopeObject locals "height" (add (mul (add (num 116.0) value27) (lookup context scopeObject locals "scaleFactor")) value28)
+      undefined
     ui.on "playlistVisibleChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      mut _q_t29 = dataValue.undefined
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "playlistVisible")
-        _q_t29 = (dataValue.num 232.0)
-      else
-        _q_t29 = (dataValue.num 0.0)
-      mut _q_t30 = dataValue.undefined
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "toolbarVisible")
-        _q_t30 = (dataValue.num 44.0)
-      else
-        _q_t30 = (dataValue.num 0.0)
-      _ = (dataValue.assign context scopeObject locals "height" (dataValue.add (dataValue.mul (dataValue.add (dataValue.num 116.0) _q_t29) (dataValue.lookup context scopeObject locals "displayScale")) _q_t30))
-      dataValue.undefined
+      locals = rootScope
+      value29 = if truthy (lookup context scopeObject locals "playlistVisible") then (num 232.0) else (num 0.0)
+      value30 = if truthy (lookup context scopeObject locals "toolbarVisible") then (num 44.0) else (num 0.0)
+      assign context scopeObject locals "height" (add (mul (add (num 116.0) value29) (lookup context scopeObject locals "displayScale")) value30)
+      undefined
     ui.on "toolbarVisibleChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "geometryReady")
-        mut _q_t31 = dataValue.lookup context scopeObject locals "height"
-        mut _q_t32 = dataValue.undefined
-        if dataValue.truthy (dataValue.lookup context scopeObject locals "toolbarVisible")
-          _q_t32 = (dataValue.num 44.0)
-        else
-          _q_t32 = (dataValue.neg (dataValue.num 44.0))
-        _q_t31 = dataValue.assign context scopeObject locals "height" (dataValue.add _q_t31 _q_t32)
-        _ = _q_t31
-      dataValue.undefined
+      locals = rootScope
+      if truthy (lookup context scopeObject locals "geometryReady")
+        mut value31 = lookup context scopeObject locals "height"
+        value32 = if truthy (lookup context scopeObject locals "toolbarVisible") then (num 44.0) else (neg (num 44.0))
+        value31 = assign context scopeObject locals "height" (add value31 value32)
+        value31
+      undefined
     ui.on "completed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.assign context scopeObject locals "width" (dataValue.mul (dataValue.num 275.0) (dataValue.lookup context scopeObject locals "scaleFactor")))
-      mut _q_t33 = dataValue.undefined
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "playlistVisible")
-        _q_t33 = (dataValue.num 232.0)
-      else
-        _q_t33 = (dataValue.num 0.0)
-      mut _q_t34 = dataValue.undefined
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "toolbarVisible")
-        _q_t34 = (dataValue.num 44.0)
-      else
-        _q_t34 = (dataValue.num 0.0)
-      _ = (dataValue.assign context scopeObject locals "height" (dataValue.add (dataValue.mul (dataValue.add (dataValue.num 116.0) _q_t33) (dataValue.lookup context scopeObject locals "scaleFactor")) _q_t34))
-      _ = (dataValue.assign context scopeObject locals "geometryReady" (dataValue.bool true))
-      dataValue.undefined
+      locals = rootScope
+      assign context scopeObject locals "width" (mul (num 275.0) (lookup context scopeObject locals "scaleFactor"))
+      value33 = if truthy (lookup context scopeObject locals "playlistVisible") then (num 232.0) else (num 0.0)
+      value34 = if truthy (lookup context scopeObject locals "toolbarVisible") then (num 44.0) else (num 0.0)
+      assign context scopeObject locals "height" (add (mul (add (num 116.0) value33) (lookup context scopeObject locals "scaleFactor")) value34)
+      assign context scopeObject locals "geometryReady" (bool true)
+      undefined
     ui.on "closing" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "event" (dataValue.arg arguments 0)
-      if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "mainWindow") "applicationQuitRequested"))
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "event") "accepted" (dataValue.bool false))
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "hide" [])
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "mainWindow") "showFromTray" [])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "event" (arg arguments 0)
+      if truthy (lnot (get (lookup context scopeObject locals "mainWindow") "applicationQuitRequested"))
+        set (lookup context scopeObject locals "event") "accepted" (bool false)
+        call_method (lookup context scopeObject locals "root") "hide" []
+        call_method (lookup context scopeObject locals "mainWindow") "showFromTray" []
+      undefined
     ui.leaf "KogPalette"
-    ui.Widget "ToolBar"
-      ui.text "objectName" "classicToolbar"
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "toolbarVisible")
-      ui.explicit "height"
-      ui.live "height" fn (s:ui.Scope) -> ui.Value
-        mut _q_t21 = dataValue.undefined
-        if dataValue.truthy (ui.lookup s "visible")
-          _q_t21 = (dataValue.num 44.0)
-        else
-          _q_t21 = (dataValue.num 0.0)
-        _q_t21
-      ui.Widget "RowLayout"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.Widget "ToolButton"
+    ToolBar
+      objectName: "classicToolbar"
+      visible: get (ui.lookup s "root") "toolbarVisible"
+      height:
+        value21 = if truthy (ui.lookup s "visible") then (num 44.0) else (num 0.0)
+        value21
+      RowLayout
+        anchors.fill: ui.lookup s "parent"
+        ToolButton
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Queue")])
-          ui.value "name" (dataValue.str "view-list-details") "icon"
-          ui.live "display" fn (s:ui.Scope) -> ui.Value
-            mut _q_t22 = dataValue.undefined
-            if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "root") "scaleFactor") (dataValue.num 1.0))
-              _q_t22 = (dataValue.get (ui.lookup s "AbstractButton") "IconOnly")
-            else
-              _q_t22 = (dataValue.get (ui.lookup s "AbstractButton") "TextOnly")
-            _q_t22
-          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "root") "playlistVisible" (dataValue.lnot (dataValue.get (ui.lookup s "root") "playlistVisible"))))
-        ui.Widget "ToolButton"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Queue")])
+          ui.value "name" (str "view-list-details") "icon"
+          display:
+            value22 = if truthy (seq (get (ui.lookup s "root") "scaleFactor") (num 1.0)) then (get (ui.lookup s "AbstractButton") "IconOnly") else (get (ui.lookup s "AbstractButton") "TextOnly")
+            value22
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "root") "playlistVisible" (lnot (get (ui.lookup s "root") "playlistVisible"))))
+        ToolButton
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Skins")])
-          ui.value "name" (dataValue.str "preferences-desktop-theme") "icon"
-          ui.live "display" fn (s:ui.Scope) -> ui.Value
-            mut _q_t23 = dataValue.undefined
-            if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "root") "scaleFactor") (dataValue.num 1.0))
-              _q_t23 = (dataValue.get (ui.lookup s "AbstractButton") "IconOnly")
-            else
-              _q_t23 = (dataValue.get (ui.lookup s "AbstractButton") "TextOnly")
-            _q_t23
-          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "openGallery" []))
-        ui.Widget "ToolButton"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Skins")])
+          ui.value "name" (str "preferences-desktop-theme") "icon"
+          display:
+            value23 = if truthy (seq (get (ui.lookup s "root") "scaleFactor") (num 1.0)) then (get (ui.lookup s "AbstractButton") "IconOnly") else (get (ui.lookup s "AbstractButton") "TextOnly")
+            value23
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "openGallery" []))
+        ToolButton
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Visualize")])
-          ui.value "name" (dataValue.str "audio-equalizer") "icon"
-          ui.live "display" fn (s:ui.Scope) -> ui.Value
-            mut _q_t24 = dataValue.undefined
-            if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "root") "scaleFactor") (dataValue.num 1.0))
-              _q_t24 = (dataValue.get (ui.lookup s "AbstractButton") "IconOnly")
-            else
-              _q_t24 = (dataValue.get (ui.lookup s "AbstractButton") "TextOnly")
-            _q_t24
-          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "openVisualizer" []))
-        ui.Widget "Item"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-        ui.Widget "MacComboBox"
-          ui.live "model" fn (s:ui.Scope) -> ui.Value
-            (dataValue.arr [(dataValue.str "1×"), (dataValue.str "2×"), (dataValue.str "3×")])
-          ui.Attached "Layout"
-            ui.num "preferredWidth" 68.0
-          ui.live "currentIndex" fn (s:ui.Scope) -> ui.Value
-            (dataValue.sub (dataValue.get (ui.lookup s "root") "scaleFactor") (dataValue.num 1.0))
-          ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "root") "scaleFactor" (dataValue.add (ui.lookup s "currentIndex") (dataValue.num 1.0))))
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Visualize")])
+          ui.value "name" (str "audio-equalizer") "icon"
+          display:
+            value24 = if truthy (seq (get (ui.lookup s "root") "scaleFactor") (num 1.0)) then (get (ui.lookup s "AbstractButton") "IconOnly") else (get (ui.lookup s "AbstractButton") "TextOnly")
+            value24
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "openVisualizer" []))
+        Item
+          @attached Layout
+            fillWidth: true
+        MacComboBox
+          model:
+            (arr [(str "1×"), (str "2×"), (str "3×")])
+          @attached Layout
+            preferredWidth: 68.0
+          currentIndex:
+            (sub (get (ui.lookup s "root") "scaleFactor") (num 1.0))
+          ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "root") "scaleFactor" (add (ui.lookup s "currentIndex") (num 1.0))))
     ui.Content "contentItem"
-      ui.Widget "SqliteSettings"
-        ui.id "classicSettings"
+      SqliteSettings
+        @id classicSettings
         ui.alias "toolbarVisible" "root" "toolbarVisible"
         ui.alias "playlistVisible" "root" "playlistVisible"
-        ui.live "app" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "app")
-        ui.text "category" "ClassicPlayer"
-        ui.live "fileName" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "settingsFile")
-        ui.live "values" fn (s:ui.Scope) -> ui.Value
-          _q_t35 = dataValue.new_obj
-          dataValue.obj_put _q_t35 "toolbarVisible" (dataValue.get (ui.lookup s "classicSettings") "toolbarVisible")
-          dataValue.obj_put _q_t35 "playlistVisible" (dataValue.get (ui.lookup s "classicSettings") "playlistVisible")
-          (dataValue.object _q_t35)
-      ui.Widget "KogMenu"
-        ui.id "skinMenu"
-        ui.Widget "KogMenuItem"
+        app: get (ui.lookup s "root") "app"
+        category: "ClassicPlayer"
+        fileName: get (ui.lookup s "root") "settingsFile"
+        values:
+          value35 = new_obj
+          obj_put value35 "toolbarVisible" (get (ui.lookup s "classicSettings") "toolbarVisible")
+          obj_put value35 "playlistVisible" (get (ui.lookup s "classicSettings") "playlistVisible")
+          (object value35)
+      KogMenu
+        @id skinMenu
+        KogMenuItem
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Show playlist")])
-          ui.flag "checkable" true
-          ui.live "checked" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "playlistVisible")
-          ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "root") "playlistVisible" (dataValue.lnot (dataValue.get (ui.lookup s "root") "playlistVisible"))))
-        ui.Widget "KogMenuItem"
-          ui.text "objectName" "classicToolbarToggle"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Show playlist")])
+          checkable: true
+          checked: get (ui.lookup s "root") "playlistVisible"
+          ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "root") "playlistVisible" (lnot (get (ui.lookup s "root") "playlistVisible"))))
+        KogMenuItem
+          objectName: "classicToolbarToggle"
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Show Kog toolbar")])
-          ui.flag "checkable" true
-          ui.live "checked" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "toolbarVisible")
-          ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "root") "toolbarVisible" (dataValue.lnot (dataValue.get (ui.lookup s "root") "toolbarVisible"))))
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Show Kog toolbar")])
+          checkable: true
+          checked: get (ui.lookup s "root") "toolbarVisible"
+          ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "root") "toolbarVisible" (lnot (get (ui.lookup s "root") "toolbarVisible"))))
         ui.leaf "KogMenuSeparator"
-        ui.Widget "KogMenuItem"
+        KogMenuItem
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Skins…")])
-          ui.value "name" (dataValue.str "preferences-desktop-theme") "icon"
-          ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "openGallery" []))
-        ui.Widget "KogMenuItem"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Skins…")])
+          ui.value "name" (str "preferences-desktop-theme") "icon"
+          ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "openGallery" []))
+        KogMenuItem
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Equalizer…")])
-          ui.value "name" (dataValue.str "preferences-desktop-sound") "icon"
-          ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "openEqualizer" []))
-        ui.Widget "KogMenuItem"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Equalizer…")])
+          ui.value "name" (str "preferences-desktop-sound") "icon"
+          ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "openEqualizer" []))
+        KogMenuItem
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Visualizer…")])
-          ui.value "name" (dataValue.str "audio-equalizer") "icon"
-          ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "openVisualizer" []))
-        ui.Widget "KogMenuItem"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Visualizer…")])
+          ui.value "name" (str "audio-equalizer") "icon"
+          ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "openVisualizer" []))
+        KogMenuItem
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Return to Kog")])
-          ui.value "name" (dataValue.str "view-restore") "icon"
-          ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "restoreQueue" []))
-      ui.Widget "Item"
-        ui.explicit "width"
-        ui.num "width" 275.0
-        ui.explicit "height"
-        ui.num "height" 116.0
-        ui.live "scale" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "displayScale")
-        ui.live "transformOrigin" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Item") "TopLeft")
-        ui.Widget "SkinSprite"
-          ui.live "source" fn (s:ui.Scope) -> ui.Value
-            mut _q_t36 = (dataValue.get (dataValue.get (ui.lookup s "root") "assets") "main")
-            if not (dataValue.truthy _q_t36)
-              _q_t36 = (dataValue.str "")
-            _q_t36
-          ui.explicit "width"
-          ui.num "width" 275.0
-          ui.explicit "height"
-          ui.num "height" 116.0
-        ui.Widget "SkinSprite"
-          ui.live "source" fn (s:ui.Scope) -> ui.Value
-            mut _q_t37 = (dataValue.get (dataValue.get (ui.lookup s "root") "assets") "titlebar")
-            if not (dataValue.truthy _q_t37)
-              _q_t37 = (dataValue.str "")
-            _q_t37
-          ui.explicit "width"
-          ui.num "width" 275.0
-          ui.explicit "height"
-          ui.num "height" 14.0
-          ui.num "sheetX" 27.0
-          ui.live "sheetY" fn (s:ui.Scope) -> ui.Value
-            mut _q_t38 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "root") "active")
-              _q_t38 = (dataValue.num 0.0)
-            else
-              _q_t38 = (dataValue.num 15.0)
-            _q_t38
-          ui.live "visible" fn (s:ui.Scope) -> ui.Value
-            (dataValue.gt (dataValue.get (dataValue.call_method (ui.lookup s "source") "toString" []) "length") (dataValue.num 0.0))
-        ui.Widget "MouseArea"
-          ui.num "x" 16.0
-          ui.num "y" 0.0
-          ui.explicit "width"
-          ui.num "width" 228.0
-          ui.explicit "height"
-          ui.num "height" 14.0
-          ui.action "pressed" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "startSystemMove" []))
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Return to Kog")])
+          ui.value "name" (str "view-restore") "icon"
+          ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "restoreQueue" []))
+      Item
+        width: 275.0
+        height: 116.0
+        scale: get (ui.lookup s "root") "displayScale"
+        transformOrigin: get (ui.lookup s "Item") "TopLeft"
+        SkinSprite
+          source:
+            value36 = orDefault (get (get (ui.lookup s "root") "assets") "main") (str "")
+            value36
+          width: 275.0
+          height: 116.0
+        SkinSprite
+          source:
+            value37 = orDefault (get (get (ui.lookup s "root") "assets") "titlebar") (str "")
+            value37
+          width: 275.0
+          height: 14.0
+          sheetX: 27.0
+          sheetY:
+            value38 = if truthy (get (ui.lookup s "root") "active") then (num 0.0) else (num 15.0)
+            value38
+          visible:
+            (gt (get (call_method (ui.lookup s "source") "toString" []) "length") (num 0.0))
+        MouseArea
+          x: 16.0
+          y: 0.0
+          width: 228.0
+          height: 14.0
+          ui.action "pressed" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "startSystemMove" []))
           ui.on "doubleClicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            mut _q_t39 = dataValue.undefined
-            if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "root") "scaleFactor") (dataValue.num 2.0))
-              _q_t39 = (dataValue.num 3.0)
-            else
-              _q_t39 = (dataValue.num 2.0)
-            _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "scaleFactor" _q_t39)
-            dataValue.undefined
-        ui.Widget "SkinSprite"
-          ui.num "x" 264.0
-          ui.num "y" 3.0
-          ui.explicit "width"
-          ui.num "width" 9.0
-          ui.explicit "height"
-          ui.num "height" 9.0
-          ui.live "source" fn (s:ui.Scope) -> ui.Value
-            mut _q_t40 = (dataValue.get (dataValue.get (ui.lookup s "root") "assets") "titlebar")
-            if not (dataValue.truthy _q_t40)
-              _q_t40 = (dataValue.str "")
-            _q_t40
-          ui.num "sheetX" 18.0
-          ui.Widget "MouseArea"
-            ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "restoreQueue" []))
-        ui.Widget "SkinSprite"
-          ui.num "x" 244.0
-          ui.num "y" 3.0
-          ui.explicit "width"
-          ui.num "width" 9.0
-          ui.explicit "height"
-          ui.num "height" 9.0
-          ui.live "source" fn (s:ui.Scope) -> ui.Value
-            mut _q_t41 = (dataValue.get (dataValue.get (ui.lookup s "root") "assets") "titlebar")
-            if not (dataValue.truthy _q_t41)
-              _q_t41 = (dataValue.str "")
-            _q_t41
-          ui.num "sheetX" 9.0
-          ui.Widget "MouseArea"
-            ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "showMinimized" []))
-        ui.Widget "SkinSprite"
-          ui.num "x" 6.0
-          ui.num "y" 3.0
-          ui.explicit "width"
-          ui.num "width" 9.0
-          ui.explicit "height"
-          ui.num "height" 9.0
-          ui.live "source" fn (s:ui.Scope) -> ui.Value
-            mut _q_t42 = (dataValue.get (dataValue.get (ui.lookup s "root") "assets") "titlebar")
-            if not (dataValue.truthy _q_t42)
-              _q_t42 = (dataValue.str "")
-            _q_t42
-          ui.Widget "MouseArea"
-            ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "skinMenu") "popup" []))
-        ui.Widget "Rectangle"
-          ui.num "x" 111.0
-          ui.num "y" 23.0
-          ui.explicit "width"
-          ui.num "width" 153.0
-          ui.explicit "height"
-          ui.num "height" 11.0
-          ui.live "color" fn (s:ui.Scope) -> ui.Value
-            (dataValue.get_idx (dataValue.get (ui.lookup s "root") "textColors") (dataValue.num 0.0))
-        ui.Widget "ClassicBitmapText"
-          ui.id "bitmapTitle"
-          ui.text "objectName" "classicBitmapTitle"
-          ui.num "x" 111.0
-          ui.num "y" 27.0
-          ui.explicit "width"
-          ui.num "width" 154.0
-          ui.live "source" fn (s:ui.Scope) -> ui.Value
-            mut _q_t43 = (dataValue.get (dataValue.get (ui.lookup s "root") "assets") "text")
-            if not (dataValue.truthy _q_t43)
-              _q_t43 = (dataValue.str "")
-            _q_t43
-          ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "now_title")
-        ui.Widget "Text"
-          ui.num "x" 112.0
-          ui.num "y" 24.0
-          ui.explicit "width"
-          ui.num "width" 151.0
-          ui.explicit "height"
-          ui.num "height" 10.0
-          ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "now_title")
-          ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
-          ui.live "color" fn (s:ui.Scope) -> ui.Value
-            (dataValue.get_idx (dataValue.get (ui.lookup s "root") "textColors") (dataValue.num 1.0))
-          ui.value "pixelSize" (dataValue.num 8.0) "font"
-          ui.value "family" (dataValue.str "monospace") "font"
-          ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
-          ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "bitmapTitle") "bitmapAvailable"))
-        ui.Widget "MouseArea"
-          ui.num "x" 111.0
-          ui.num "y" 23.0
-          ui.explicit "width"
-          ui.num "width" 153.0
-          ui.explicit "height"
-          ui.num "height" 11.0
-          ui.flag "hoverEnabled" true
-          ui.Attached "ToolTip"
-            ui.live "visible" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "containsMouse")
-          ui.Attached "ToolTip"
-            ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "app") "now_title")
-        ui.Widget "Text"
-          ui.num "x" 38.0
-          ui.num "y" 24.0
-          ui.explicit "width"
-          ui.num "width" 62.0
-          ui.explicit "height"
-          ui.num "height" 18.0
+            locals = rootScope
+            value39 = if truthy (seq (get (lookup context scopeObject locals "root") "scaleFactor") (num 2.0)) then (num 3.0) else (num 2.0)
+            set (lookup context scopeObject locals "root") "scaleFactor" value39
+            undefined
+        SkinSprite
+          x: 264.0
+          y: 3.0
+          width: 9.0
+          height: 9.0
+          source:
+            value40 = orDefault (get (get (ui.lookup s "root") "assets") "titlebar") (str "")
+            value40
+          sheetX: 18.0
+          MouseArea
+            anchors.fill: ui.lookup s "parent"
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "restoreQueue" []))
+        SkinSprite
+          x: 244.0
+          y: 3.0
+          width: 9.0
+          height: 9.0
+          source:
+            value41 = orDefault (get (get (ui.lookup s "root") "assets") "titlebar") (str "")
+            value41
+          sheetX: 9.0
+          MouseArea
+            anchors.fill: ui.lookup s "parent"
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "showMinimized" []))
+        SkinSprite
+          x: 6.0
+          y: 3.0
+          width: 9.0
+          height: 9.0
+          source:
+            value42 = orDefault (get (get (ui.lookup s "root") "assets") "titlebar") (str "")
+            value42
+          MouseArea
+            anchors.fill: ui.lookup s "parent"
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "skinMenu") "popup" []))
+        Rectangle
+          x: 111.0
+          y: 23.0
+          width: 153.0
+          height: 11.0
+          color:
+            (get_idx (get (ui.lookup s "root") "textColors") (num 0.0))
+        ClassicBitmapText
+          @id bitmapTitle
+          objectName: "classicBitmapTitle"
+          x: 111.0
+          y: 27.0
+          width: 154.0
+          source:
+            value43 = orDefault (get (get (ui.lookup s "root") "assets") "text") (str "")
+            value43
+          text: get (get (ui.lookup s "root") "app") "now_title"
+        Text
+          x: 112.0
+          y: 24.0
+          width: 151.0
+          height: 10.0
+          text: get (get (ui.lookup s "root") "app") "now_title"
+          textFormat: get (ui.lookup s "Text") "PlainText"
+          color:
+            (get_idx (get (ui.lookup s "root") "textColors") (num 1.0))
+          ui.value "pixelSize" (num 8.0) "font"
+          ui.value "family" (str "monospace") "font"
+          elide: get (ui.lookup s "Text") "ElideRight"
+          visible: lnot (get (ui.lookup s "bitmapTitle") "bitmapAvailable")
+        MouseArea
+          x: 111.0
+          y: 23.0
+          width: 153.0
+          height: 11.0
+          hoverEnabled: true
+          @attached ToolTip
+            visible: ui.lookup s "containsMouse"
+          @attached ToolTip
+            text: get (get (ui.lookup s "root") "app") "now_title"
+        Text
+          x: 38.0
+          y: 24.0
+          width: 62.0
+          height: 18.0
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.add (dataValue.add (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [(dataValue.div (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "position_seconds") (dataValue.num 60.0))]) (dataValue.str ":")) (dataValue.call_method (dataValue.invoke context scopeObject locals "String" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [(dataValue.mod (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "position_seconds") (dataValue.num 60.0))])]) "padStart" [(dataValue.num 2.0), (dataValue.str "0")]))
-          ui.text "color" "#71f5b0"
-          ui.value "pixelSize" (dataValue.num 15.0) "font"
-          ui.value "family" (dataValue.str "monospace") "font"
-          ui.live "visible" fn (s:ui.Scope) -> ui.Value
-            (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "root") "assets") "numbers"))
-        ui.Widget "Repeater"
-          ui.live "model" fn (s:ui.Scope) -> ui.Value
-            mut _q_t46 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (dataValue.get (ui.lookup s "root") "assets") "numbers")
-              _q_t46 = (dataValue.num 4.0)
-            else
-              _q_t46 = (dataValue.num 0.0)
-            _q_t46
+            locals = rootScope
+            (add (add (call_method (lookup context scopeObject locals "Math") "floor" [(div (get (get (lookup context scopeObject locals "root") "app") "position_seconds") (num 60.0))]) (str ":")) (call_method (invoke context scopeObject locals "String" [(call_method (lookup context scopeObject locals "Math") "floor" [(mod (get (get (lookup context scopeObject locals "root") "app") "position_seconds") (num 60.0))])]) "padStart" [(num 2.0), (str "0")]))
+          color: "#71f5b0"
+          ui.value "pixelSize" (num 15.0) "font"
+          ui.value "family" (str "monospace") "font"
+          visible:
+            (lnot (get (get (ui.lookup s "root") "assets") "numbers"))
+        Repeater
+          model:
+            value46 = if truthy (get (get (ui.lookup s "root") "assets") "numbers") then (num 4.0) else (num 0.0)
+            value46
           ui.delegate "delegate" "SkinSprite" buildSkinSprite_delegate
-        ui.Widget "SkinSprite"
-          ui.num "x" 24.0
-          ui.num "y" 28.0
-          ui.explicit "width"
-          ui.num "width" 9.0
-          ui.explicit "height"
-          ui.num "height" 9.0
-          ui.live "source" fn (s:ui.Scope) -> ui.Value
-            mut _q_t47 = (dataValue.get (dataValue.get (ui.lookup s "root") "assets") "playpaus")
-            if not (dataValue.truthy _q_t47)
-              _q_t47 = (dataValue.str "")
-            _q_t47
-          ui.live "sheetX" fn (s:ui.Scope) -> ui.Value
-            mut _q_t48 = dataValue.undefined
-            if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "root") "app") "playback_state") (dataValue.str "playing"))
-              _q_t48 = (dataValue.num 0.0)
+        SkinSprite
+          x: 24.0
+          y: 28.0
+          width: 9.0
+          height: 9.0
+          source:
+            value47 = orDefault (get (get (ui.lookup s "root") "assets") "playpaus") (str "")
+            value47
+          sheetX:
+            mut value48 = undefined
+            if truthy (seq (get (get (ui.lookup s "root") "app") "playback_state") (str "playing"))
+              value48 = (num 0.0)
             else
-              mut _q_t49 = dataValue.undefined
-              if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "root") "app") "playback_state") (dataValue.str "paused"))
-                _q_t49 = (dataValue.num 9.0)
-              else
-                _q_t49 = (dataValue.num 18.0)
-              _q_t48 = _q_t49
-            _q_t48
-        ui.Widget "AudioVisualization"
-          ui.num "x" 24.0
-          ui.num "y" 43.0
-          ui.explicit "width"
-          ui.num "width" 76.0
-          ui.explicit "height"
-          ui.num "height" 17.0
-          ui.live "app" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "app")
-          ui.live "active" fn (s:ui.Scope) -> ui.Value
-            mut _q_t50 = (dataValue.get (ui.lookup s "root") "visible")
-            if dataValue.truthy _q_t50
-              _q_t50 = (dataValue.sne (dataValue.get (ui.lookup s "root") "visibility") (dataValue.get (ui.lookup s "Window") "Minimized"))
-            _q_t50
-          ui.Widget "MouseArea"
-            ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "openVisualizer" []))
-        ui.Widget "Repeater"
-          ui.num "model" 5.0
+              value49 = if truthy (seq (get (get (ui.lookup s "root") "app") "playback_state") (str "paused")) then (num 9.0) else (num 18.0)
+              value48 = value49
+            value48
+        AudioVisualization
+          x: 24.0
+          y: 43.0
+          width: 76.0
+          height: 17.0
+          app: get (ui.lookup s "root") "app"
+          active:
+            mut value50 = (get (ui.lookup s "root") "visible")
+            if truthy value50
+              value50 = (sne (get (ui.lookup s "root") "visibility") (get (ui.lookup s "Window") "Minimized"))
+            value50
+          MouseArea
+            anchors.fill: ui.lookup s "parent"
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "openVisualizer" []))
+        Repeater
+          model: 5.0
           ui.delegate "delegate" "SkinSprite" buildSkinSprite_delegate2
-        ui.Widget "SkinSprite"
-          ui.num "x" 136.0
-          ui.num "y" 89.0
-          ui.explicit "width"
-          ui.num "width" 22.0
-          ui.explicit "height"
-          ui.num "height" 16.0
-          ui.live "source" fn (s:ui.Scope) -> ui.Value
-            mut _q_t51 = (dataValue.get (dataValue.get (ui.lookup s "root") "assets") "cbuttons")
-            if not (dataValue.truthy _q_t51)
-              _q_t51 = (dataValue.str "")
-            _q_t51
-          ui.num "sheetX" 114.0
-          ui.live "sheetY" fn (s:ui.Scope) -> ui.Value
-            mut _q_t52 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "eject") "pressed")
-              _q_t52 = (dataValue.num 16.0)
-            else
-              _q_t52 = (dataValue.num 0.0)
-            _q_t52
-          ui.Attached "ToolTip"
-            ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "eject") "containsMouse")
-          ui.Attached "ToolTip"
+        SkinSprite
+          x: 136.0
+          y: 89.0
+          width: 22.0
+          height: 16.0
+          source:
+            value51 = orDefault (get (get (ui.lookup s "root") "assets") "cbuttons") (str "")
+            value51
+          sheetX: 114.0
+          sheetY:
+            value52 = if truthy (get (ui.lookup s "eject") "pressed") then (num 16.0) else (num 0.0)
+            value52
+          @attached ToolTip
+            visible: get (ui.lookup s "eject") "containsMouse"
+          @attached ToolTip
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Add files")])
-          ui.Widget "MouseArea"
-            ui.id "eject"
-            ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-            ui.flag "hoverEnabled" true
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "open_audio_files" []))
-        ui.Widget "Item"
-          ui.num "x" 16.0
-          ui.num "y" 72.0
-          ui.explicit "width"
-          ui.num "width" 248.0
-          ui.explicit "height"
-          ui.num "height" 10.0
-          ui.Widget "SkinSprite"
-            ui.live "source" fn (s:ui.Scope) -> ui.Value
-              mut _q_t55 = (dataValue.get (dataValue.get (ui.lookup s "root") "assets") "posbar")
-              if not (dataValue.truthy _q_t55)
-                _q_t55 = (dataValue.str "")
-              _q_t55
-            ui.explicit "width"
-            ui.num "width" 248.0
-            ui.explicit "height"
-            ui.num "height" 10.0
-          ui.Widget "Rectangle"
-            ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-            ui.text "color" "#23363c"
-            ui.live "visible" fn (s:ui.Scope) -> ui.Value
-              (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "root") "assets") "posbar"))
-          ui.Widget "SkinSprite"
-            ui.live "source" fn (s:ui.Scope) -> ui.Value
-              mut _q_t56 = (dataValue.get (dataValue.get (ui.lookup s "root") "assets") "posbar")
-              if not (dataValue.truthy _q_t56)
-                _q_t56 = (dataValue.str "")
-              _q_t56
-            ui.num "sheetX" 248.0
-            ui.live "x" fn (s:ui.Scope) -> ui.Value
-              (dataValue.mul (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (ui.lookup s "width")) (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.num 1.0), (dataValue.div (dataValue.get (dataValue.get (ui.lookup s "root") "app") "position_seconds") (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 1.0), (dataValue.get (dataValue.get (ui.lookup s "root") "app") "duration_seconds")]))]))
-            ui.explicit "width"
-            ui.num "width" 29.0
-            ui.explicit "height"
-            ui.num "height" 10.0
-          ui.Widget "Rectangle"
-            ui.explicit "width"
-            ui.num "width" 5.0
-            ui.explicit "height"
-            ui.num "height" 10.0
-            ui.live "x" fn (s:ui.Scope) -> ui.Value
-              (dataValue.div (dataValue.mul (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (ui.lookup s "width")) (dataValue.get (dataValue.get (ui.lookup s "root") "app") "position_seconds")) (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 1.0), (dataValue.get (dataValue.get (ui.lookup s "root") "app") "duration_seconds")]))
-            ui.text "color" "#71f5b0"
-            ui.live "visible" fn (s:ui.Scope) -> ui.Value
-              (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "root") "assets") "posbar"))
-          ui.Widget "MouseArea"
-            ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-            ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-              (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "root") "app") "duration_seconds") (dataValue.num 0.0))
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Add files")])
+          MouseArea
+            @id eject
+            anchors.fill: ui.lookup s "parent"
+            hoverEnabled: true
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "open_audio_files" []))
+        Item
+          x: 16.0
+          y: 72.0
+          width: 248.0
+          height: 10.0
+          SkinSprite
+            source:
+              value55 = orDefault (get (get (ui.lookup s "root") "assets") "posbar") (str "")
+              value55
+            width: 248.0
+            height: 10.0
+          Rectangle
+            anchors.fill: ui.lookup s "parent"
+            color: "#23363c"
+            visible:
+              (lnot (get (get (ui.lookup s "root") "assets") "posbar"))
+          SkinSprite
+            source:
+              value56 = orDefault (get (get (ui.lookup s "root") "assets") "posbar") (str "")
+              value56
+            sheetX: 248.0
+            x:
+              (mul (sub (get (ui.lookup s "parent") "width") (ui.lookup s "width")) (call_method (ui.lookup s "Math") "min" [(num 1.0), (div (get (get (ui.lookup s "root") "app") "position_seconds") (call_method (ui.lookup s "Math") "max" [(num 1.0), (get (get (ui.lookup s "root") "app") "duration_seconds")]))]))
+            width: 29.0
+            height: 10.0
+          Rectangle
+            width: 5.0
+            height: 10.0
+            x:
+              (div (mul (sub (get (ui.lookup s "parent") "width") (ui.lookup s "width")) (get (get (ui.lookup s "root") "app") "position_seconds")) (call_method (ui.lookup s "Math") "max" [(num 1.0), (get (get (ui.lookup s "root") "app") "duration_seconds")]))
+            color: "#71f5b0"
+            visible:
+              (lnot (get (get (ui.lookup s "root") "assets") "posbar"))
+          MouseArea
+            anchors.fill: ui.lookup s "parent"
+            enabled:
+              (gt (get (get (ui.lookup s "root") "app") "duration_seconds") (num 0.0))
             ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-              locals = dataValue.rootScope
-              dataValue.obj_put locals "event" (dataValue.arg arguments 0)
-              (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "seek" [(dataValue.mul (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.num 1.0), (dataValue.div (dataValue.get (dataValue.lookup context scopeObject locals "event") "x") (dataValue.lookup context scopeObject locals "width"))])]) (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "duration_seconds"))])
-        ui.Widget "Item"
-          ui.num "x" 107.0
-          ui.num "y" 57.0
-          ui.explicit "width"
-          ui.num "width" 68.0
-          ui.explicit "height"
-          ui.num "height" 13.0
-          ui.Widget "SkinSprite"
-            ui.live "source" fn (s:ui.Scope) -> ui.Value
-              mut _q_t57 = (dataValue.get (dataValue.get (ui.lookup s "root") "assets") "volume")
-              if not (dataValue.truthy _q_t57)
-                _q_t57 = (dataValue.str "")
-              _q_t57
-            ui.explicit "width"
-            ui.num "width" 68.0
-            ui.explicit "height"
-            ui.num "height" 13.0
-            ui.live "sheetY" fn (s:ui.Scope) -> ui.Value
-              (dataValue.mul (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.get (dataValue.get (ui.lookup s "root") "app") "volume") (dataValue.num 27.0))]) (dataValue.num 15.0))
-          ui.Widget "Rectangle"
-            ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-            ui.live "visible" fn (s:ui.Scope) -> ui.Value
-              (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "root") "assets") "volume"))
-            ui.text "color" "#23363c"
-          ui.Widget "SkinSprite"
-            ui.live "source" fn (s:ui.Scope) -> ui.Value
-              mut _q_t58 = (dataValue.get (dataValue.get (ui.lookup s "root") "assets") "volume")
-              if not (dataValue.truthy _q_t58)
-                _q_t58 = (dataValue.str "")
-              _q_t58
-            ui.live "x" fn (s:ui.Scope) -> ui.Value
-              (dataValue.mul (dataValue.get (dataValue.get (ui.lookup s "root") "app") "volume") (dataValue.num 51.0))
-            ui.num "sheetX" 15.0
-            ui.num "sheetY" 422.0
-            ui.explicit "width"
-            ui.num "width" 14.0
-            ui.explicit "height"
-            ui.num "height" 11.0
-          ui.Widget "MouseArea"
+              locals = rootScope
+              obj_put locals "event" (arg arguments 0)
+              (call_method (get (lookup context scopeObject locals "root") "app") "seek" [(mul (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "Math") "min" [(num 1.0), (div (get (lookup context scopeObject locals "event") "x") (lookup context scopeObject locals "width"))])]) (get (get (lookup context scopeObject locals "root") "app") "duration_seconds"))])
+        Item
+          x: 107.0
+          y: 57.0
+          width: 68.0
+          height: 13.0
+          SkinSprite
+            source:
+              value57 = orDefault (get (get (ui.lookup s "root") "assets") "volume") (str "")
+              value57
+            width: 68.0
+            height: 13.0
+            sheetY:
+              (mul (call_method (ui.lookup s "Math") "round" [(mul (get (get (ui.lookup s "root") "app") "volume") (num 27.0))]) (num 15.0))
+          Rectangle
+            anchors.fill: ui.lookup s "parent"
+            visible:
+              (lnot (get (get (ui.lookup s "root") "assets") "volume"))
+            color: "#23363c"
+          SkinSprite
+            source:
+              value58 = orDefault (get (get (ui.lookup s "root") "assets") "volume") (str "")
+              value58
+            x:
+              (mul (get (get (ui.lookup s "root") "app") "volume") (num 51.0))
+            sheetX: 15.0
+            sheetY: 422.0
+            width: 14.0
+            height: 11.0
+          MouseArea
             ui.method "adjust" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-              locals = dataValue.rootScope
-              dataValue.obj_put locals "x" (dataValue.arg arguments 0)
-              _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "set_volume_level" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.num 1.0), (dataValue.div (dataValue.lookup context scopeObject locals "x") (dataValue.lookup context scopeObject locals "width"))])])])
-              dataValue.undefined
-            ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-            ui.flag "hoverEnabled" true
-            ui.Attached "ToolTip"
-              ui.live "visible" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "containsMouse")
-            ui.Attached "ToolTip"
+              locals = rootScope
+              obj_put locals "x" (arg arguments 0)
+              call_method (get (lookup context scopeObject locals "root") "app") "set_volume_level" [(call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "Math") "min" [(num 1.0), (div (lookup context scopeObject locals "x") (lookup context scopeObject locals "width"))])])]
+              undefined
+            anchors.fill: ui.lookup s "parent"
+            hoverEnabled: true
+            @attached ToolTip
+              visible: ui.lookup s "containsMouse"
+            @attached ToolTip
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                locals = dataValue.rootScope
-                (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Volume: %1%")]) "arg" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.mul (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "app") "volume") (dataValue.num 100.0))])])
+                locals = rootScope
+                (call_method (invoke context scopeObject locals "qsTr" [(str "Volume: %1%")]) "arg" [(call_method (lookup context scopeObject locals "Math") "round" [(mul (get (get (lookup context scopeObject locals "root") "app") "volume") (num 100.0))])])
             ui.on "pressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-              locals = dataValue.rootScope
-              dataValue.obj_put locals "event" (dataValue.arg arguments 0)
-              (dataValue.invoke context scopeObject locals "adjust" [(dataValue.get (dataValue.lookup context scopeObject locals "event") "x")])
+              locals = rootScope
+              obj_put locals "event" (arg arguments 0)
+              (invoke context scopeObject locals "adjust" [(get (lookup context scopeObject locals "event") "x")])
             ui.on "positionChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-              locals = dataValue.rootScope
-              dataValue.obj_put locals "event" (dataValue.arg arguments 0)
-              if dataValue.truthy (dataValue.lookup context scopeObject locals "pressed")
-                _ = (dataValue.invoke context scopeObject locals "adjust" [(dataValue.get (dataValue.lookup context scopeObject locals "event") "x")])
-              dataValue.undefined
-        ui.Widget "SkinSprite"
-          ui.num "x" 219.0
-          ui.num "y" 58.0
-          ui.explicit "width"
-          ui.num "width" 23.0
-          ui.explicit "height"
-          ui.num "height" 12.0
-          ui.live "source" fn (s:ui.Scope) -> ui.Value
-            mut _q_t61 = (dataValue.get (dataValue.get (ui.lookup s "root") "assets") "shufrep")
-            if not (dataValue.truthy _q_t61)
-              _q_t61 = (dataValue.str "")
-            _q_t61
-          ui.num "sheetY" 61.0
-          ui.Widget "MouseArea"
-            ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "openEqualizer" []))
-        ui.Widget "SkinSprite"
-          ui.num "x" 242.0
-          ui.num "y" 58.0
-          ui.explicit "width"
-          ui.num "width" 23.0
-          ui.explicit "height"
-          ui.num "height" 12.0
-          ui.live "source" fn (s:ui.Scope) -> ui.Value
-            mut _q_t62 = (dataValue.get (dataValue.get (ui.lookup s "root") "assets") "shufrep")
-            if not (dataValue.truthy _q_t62)
-              _q_t62 = (dataValue.str "")
-            _q_t62
-          ui.num "sheetX" 23.0
-          ui.num "sheetY" 61.0
-          ui.Widget "MouseArea"
-            ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "root") "playlistVisible" (dataValue.lnot (dataValue.get (ui.lookup s "root") "playlistVisible"))))
-        ui.Widget "SkinSprite"
-          ui.num "x" 164.0
-          ui.num "y" 89.0
-          ui.explicit "width"
-          ui.num "width" 47.0
-          ui.explicit "height"
-          ui.num "height" 15.0
-          ui.live "source" fn (s:ui.Scope) -> ui.Value
-            mut _q_t63 = (dataValue.get (dataValue.get (ui.lookup s "root") "assets") "shufrep")
-            if not (dataValue.truthy _q_t63)
-              _q_t63 = (dataValue.str "")
-            _q_t63
-          ui.num "sheetX" 28.0
-          ui.live "sheetY" fn (s:ui.Scope) -> ui.Value
-            mut _q_t64 = dataValue.undefined
-            if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.get (ui.lookup s "root") "app") "shuffle_mode") (dataValue.str "off"))
-              _q_t64 = (dataValue.num 30.0)
-            else
-              _q_t64 = (dataValue.num 0.0)
-            _q_t64
-          ui.Widget "MouseArea"
-            ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "cycle_shuffle_mode" []))
-        ui.Widget "SkinSprite"
-          ui.num "x" 210.0
-          ui.num "y" 89.0
-          ui.explicit "width"
-          ui.num "width" 28.0
-          ui.explicit "height"
-          ui.num "height" 15.0
-          ui.live "source" fn (s:ui.Scope) -> ui.Value
-            mut _q_t65 = (dataValue.get (dataValue.get (ui.lookup s "root") "assets") "shufrep")
-            if not (dataValue.truthy _q_t65)
-              _q_t65 = (dataValue.str "")
-            _q_t65
-          ui.live "sheetY" fn (s:ui.Scope) -> ui.Value
-            mut _q_t66 = dataValue.undefined
-            if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.get (ui.lookup s "root") "app") "repeat_mode") (dataValue.str "off"))
-              _q_t66 = (dataValue.num 30.0)
-            else
-              _q_t66 = (dataValue.num 0.0)
-            _q_t66
-          ui.Widget "MouseArea"
-            ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "root") "app") "cycle_repeat_mode" []))
-      ui.Widget "ClassicPlaylist"
-        ui.text "objectName" "classicPlaylistPanel"
-        ui.num "x" 0.0
-        ui.live "y" fn (s:ui.Scope) -> ui.Value
-          (dataValue.mul (dataValue.num 116.0) (dataValue.get (ui.lookup s "root") "displayScale"))
-        ui.explicit "width"
-        ui.num "width" 275.0
-        ui.explicit "height"
-        ui.live "height" fn (s:ui.Scope) -> ui.Value
-          (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 200.0), (dataValue.div (dataValue.sub (dataValue.get (dataValue.get (ui.lookup s "root") "contentItem") "height") (ui.lookup s "y")) (dataValue.get (ui.lookup s "root") "displayScale"))])
-        ui.live "scale" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "displayScale")
-        ui.live "transformOrigin" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Item") "TopLeft")
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "playlistVisible")
-        ui.live "app" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "app")
-        ui.live "skin" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "skin")
-        ui.action "closeRequested" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "root") "playlistVisible" (dataValue.bool false)))
-      ui.Widget "MouseArea"
-        ui.explicit "width"
-        ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
-        ui.explicit "height"
-        ui.live "height" fn (s:ui.Scope) -> ui.Value
-          (dataValue.mul (dataValue.num 116.0) (dataValue.get (ui.lookup s "root") "displayScale"))
-        ui.live "acceptedButtons" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "RightButton")
-        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "skinMenu") "popup" []))
-      ui.Widget "SkinResizeGrip"
-        ui.live "targetWindow" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "root")
+              locals = rootScope
+              obj_put locals "event" (arg arguments 0)
+              if truthy (lookup context scopeObject locals "pressed")
+                invoke context scopeObject locals "adjust" [(get (lookup context scopeObject locals "event") "x")]
+              undefined
+        SkinSprite
+          x: 219.0
+          y: 58.0
+          width: 23.0
+          height: 12.0
+          source:
+            value61 = orDefault (get (get (ui.lookup s "root") "assets") "shufrep") (str "")
+            value61
+          sheetY: 61.0
+          MouseArea
+            anchors.fill: ui.lookup s "parent"
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "openEqualizer" []))
+        SkinSprite
+          x: 242.0
+          y: 58.0
+          width: 23.0
+          height: 12.0
+          source:
+            value62 = orDefault (get (get (ui.lookup s "root") "assets") "shufrep") (str "")
+            value62
+          sheetX: 23.0
+          sheetY: 61.0
+          MouseArea
+            anchors.fill: ui.lookup s "parent"
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "root") "playlistVisible" (lnot (get (ui.lookup s "root") "playlistVisible"))))
+        SkinSprite
+          x: 164.0
+          y: 89.0
+          width: 47.0
+          height: 15.0
+          source:
+            value63 = orDefault (get (get (ui.lookup s "root") "assets") "shufrep") (str "")
+            value63
+          sheetX: 28.0
+          sheetY:
+            value64 = if truthy (sne (get (get (ui.lookup s "root") "app") "shuffle_mode") (str "off")) then (num 30.0) else (num 0.0)
+            value64
+          MouseArea
+            anchors.fill: ui.lookup s "parent"
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "cycle_shuffle_mode" []))
+        SkinSprite
+          x: 210.0
+          y: 89.0
+          width: 28.0
+          height: 15.0
+          source:
+            value65 = orDefault (get (get (ui.lookup s "root") "assets") "shufrep") (str "")
+            value65
+          sheetY:
+            value66 = if truthy (sne (get (get (ui.lookup s "root") "app") "repeat_mode") (str "off")) then (num 30.0) else (num 0.0)
+            value66
+          MouseArea
+            anchors.fill: ui.lookup s "parent"
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "cycle_repeat_mode" []))
+      ClassicPlaylist
+        objectName: "classicPlaylistPanel"
+        x: 0.0
+        y:
+          (mul (num 116.0) (get (ui.lookup s "root") "displayScale"))
+        width: 275.0
+        height:
+          (call_method (ui.lookup s "Math") "max" [(num 200.0), (div (sub (get (get (ui.lookup s "root") "contentItem") "height") (ui.lookup s "y")) (get (ui.lookup s "root") "displayScale"))])
+        scale: get (ui.lookup s "root") "displayScale"
+        transformOrigin: get (ui.lookup s "Item") "TopLeft"
+        visible: get (ui.lookup s "root") "playlistVisible"
+        app: get (ui.lookup s "root") "app"
+        skin: get (ui.lookup s "root") "skin"
+        ui.action "closeRequested" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "root") "playlistVisible" (bool false)))
+      MouseArea
+        width: get (ui.lookup s "parent") "width"
+        height:
+          (mul (num 116.0) (get (ui.lookup s "root") "displayScale"))
+        acceptedButtons: get (ui.lookup s "Qt") "RightButton"
+        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "skinMenu") "popup" []))
+      SkinResizeGrip
+        targetWindow: ui.lookup s "root"
 
 pub def register -> ()
   ui_items.init

@@ -1,776 +1,722 @@
+from ui_values import orDefault
 ## Generated from ui/TagEditor.benui
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import str, bool, rootScope, obj_put, arg, assign, truthy, lookup
+from ui_values import get, set, undefined, set_idx, gt, num, invoke, new_regexp
+from ui_values import Value, new_obj, object, Object, call_method, throwing, catch_value, obj_get
+from ui_values import lnot, sne, seq, sub, ge, nullValue
 
 
-pub def buildTagEditor__EditorField_EditorField buildRequest:ui_core.BuildReq -> i64
+pub def buildTagEditorEditorField_EditorField buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "RowLayout"
-    ui.id "editorField"
-    ui.required "label" "string" (dataValue.str "")
-    ui.required "fieldKey" "string" (dataValue.str "")
-    ui.property "numeric" "bool" (dataValue.bool false)
-    ui.property "mixed" "bool" (dataValue.bool false)
-    ui.property "changed" "bool" (dataValue.bool false)
+  RowLayout
+    @id editorField
+    @required label: string = (str "")
+    @required fieldKey: string = (str "")
+    @property numeric: bool = (bool false)
+    @property mixed: bool = (bool false)
+    @property changed: bool = (bool false)
     ui.method "load" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "value" (dataValue.arg arguments 0)
-      _ = (dataValue.assign context scopeObject locals "changed" (dataValue.bool false))
-      mut _q_t0 = dataValue.undefined
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "value")
-        _q_t0 = (dataValue.get (dataValue.lookup context scopeObject locals "value") "mixed")
-      else
-        _q_t0 = (dataValue.bool false)
-      _ = (dataValue.assign context scopeObject locals "mixed" _q_t0)
-      mut _q_t1 = dataValue.undefined
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "value")
-        _q_t1 = (dataValue.get (dataValue.lookup context scopeObject locals "value") "value")
-      else
-        _q_t1 = (dataValue.str "")
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "input") "text" _q_t1)
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "value" (arg arguments 0)
+      assign context scopeObject locals "changed" (bool false)
+      value0 = if truthy (lookup context scopeObject locals "value") then (get (lookup context scopeObject locals "value") "mixed") else (bool false)
+      assign context scopeObject locals "mixed" value0
+      value1 = if truthy (lookup context scopeObject locals "value") then (get (lookup context scopeObject locals "value") "value") else (str "")
+      set (lookup context scopeObject locals "input") "text" value1
+      undefined
     ui.method "addEdit" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "target" (dataValue.arg arguments 0)
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "changed")
-        _ = (dataValue.set_idx (dataValue.lookup context scopeObject locals "target") (dataValue.lookup context scopeObject locals "fieldKey") (dataValue.get (dataValue.lookup context scopeObject locals "input") "text"))
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "target" (arg arguments 0)
+      if truthy (lookup context scopeObject locals "changed")
+        set_idx (lookup context scopeObject locals "target") (lookup context scopeObject locals "fieldKey") (get (lookup context scopeObject locals "input") "text")
+      undefined
     ui.alias "text" "input" "text"
-    ui.flag "numeric" false
-    ui.flag "mixed" false
-    ui.flag "changed" false
-    ui.Attached "Layout"
-      ui.flag "fillWidth" true
-    ui.num "spacing" 10.0
-    ui.Widget "Label"
-      ui.Attached "Layout"
-        ui.live "preferredWidth" fn (s:ui.Scope) -> ui.Value
-          mut _q_t5 = dataValue.undefined
-          if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "editorField") "label") "length") (dataValue.num 0.0))
-            _q_t5 = (dataValue.num 104.0)
-          else
-            _q_t5 = (dataValue.num 0.0)
-          _q_t5
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "editorField") "label") "length") (dataValue.num 0.0))
-      ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignRight")
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "editorField") "label")
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "windowText")
-    ui.Widget "TextField"
-      ui.id "input"
-      ui.Attached "Layout"
-        ui.flag "fillWidth" true
-      ui.flag "selectByMouse" true
+    numeric: false
+    mixed: false
+    changed: false
+    @attached Layout
+      fillWidth: true
+    spacing: 10.0
+    Label
+      @attached Layout
+        preferredWidth:
+          value5 = if truthy (gt (get (get (ui.lookup s "editorField") "label") "length") (num 0.0)) then (num 104.0) else (num 0.0)
+          value5
+      visible:
+        (gt (get (get (ui.lookup s "editorField") "label") "length") (num 0.0))
+      horizontalAlignment: get (ui.lookup s "Text") "AlignRight"
+      text: get (ui.lookup s "editorField") "label"
+      color: get (get (ui.lookup s "root") "palette") "windowText"
+    TextField
+      @id input
+      @attached Layout
+        fillWidth: true
+      selectByMouse: true
       ui.bind "placeholderText" fn (context:i64, scopeObject:i64) -> ui.Value
-        locals = dataValue.rootScope
-        mut _q_t7 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "editorField") "mixed")
-          _q_t7 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Multiple values")])
-        else
-          _q_t7 = (dataValue.str "")
-        _q_t7
-      ui.live "inputMethodHints" fn (s:ui.Scope) -> ui.Value
-        mut _q_t8 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "editorField") "numeric")
-          _q_t8 = (dataValue.get (ui.lookup s "Qt") "ImhDigitsOnly")
-        else
-          _q_t8 = (dataValue.get (ui.lookup s "Qt") "ImhNoPredictiveText")
-        _q_t8
+        locals = rootScope
+        value7 = if truthy (get (lookup context scopeObject locals "editorField") "mixed") then (invoke context scopeObject locals "qsTr" [(str "Multiple values")]) else (str "")
+        value7
+      inputMethodHints:
+        value8 = if truthy (get (ui.lookup s "editorField") "numeric") then (get (ui.lookup s "Qt") "ImhDigitsOnly") else (get (ui.lookup s "Qt") "ImhNoPredictiveText")
+        value8
       ui.reference "validator" 3
-      ui.Attached "Accessible"
-        ui.live "name" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "editorField") "label")
+      @attached Accessible
+        name: get (ui.lookup s "editorField") "label"
       ui.on "textEdited" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "editorField") "changed" (dataValue.bool true))
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "editorField") "mixed" (dataValue.bool false))
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "dirty" (dataValue.bool true))
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "errorText" (dataValue.str ""))
-        dataValue.undefined
-      ui.Widget "RegularExpressionValidator"
-        ui.live "regularExpression" fn (s:ui.Scope) -> ui.Value
-          mut _q_t9 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "editorField") "numeric")
-            _q_t9 = (dataValue.new_regexp "^\$|^[1-9][0-9]{0,9}\$" "")
-          else
-            _q_t9 = (dataValue.new_regexp "^.*\$" "")
-          _q_t9
+        locals = rootScope
+        set (lookup context scopeObject locals "editorField") "changed" (bool true)
+        set (lookup context scopeObject locals "editorField") "mixed" (bool false)
+        set (lookup context scopeObject locals "root") "dirty" (bool true)
+        set (lookup context scopeObject locals "root") "errorText" (str "")
+        undefined
+      RegularExpressionValidator
+        regularExpression:
+          value9 = if truthy (get (ui.lookup s "editorField") "numeric") then (new_regexp "^\$|^[1-9][0-9]{0,9}\$" "") else (new_regexp "^.*\$" "")
+          value9
 
-pub def buildTagEditor__EditorArea_EditorArea buildRequest:ui_core.BuildReq -> i64
+pub def buildTagEditorEditorArea_EditorArea buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "ColumnLayout"
-    ui.id "editorArea"
-    ui.required "label" "string" (dataValue.str "")
-    ui.required "fieldKey" "string" (dataValue.str "")
-    ui.property "mixed" "bool" (dataValue.bool false)
-    ui.property "changed" "bool" (dataValue.bool false)
+  ColumnLayout
+    @id editorArea
+    @required label: string = (str "")
+    @required fieldKey: string = (str "")
+    @property mixed: bool = (bool false)
+    @property changed: bool = (bool false)
     ui.method "load" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "value" (dataValue.arg arguments 0)
-      _ = (dataValue.assign context scopeObject locals "changed" (dataValue.bool false))
-      mut _q_t11 = dataValue.undefined
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "value")
-        _q_t11 = (dataValue.get (dataValue.lookup context scopeObject locals "value") "mixed")
-      else
-        _q_t11 = (dataValue.bool false)
-      _ = (dataValue.assign context scopeObject locals "mixed" _q_t11)
-      mut _q_t12 = dataValue.undefined
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "value")
-        _q_t12 = (dataValue.get (dataValue.lookup context scopeObject locals "value") "value")
-      else
-        _q_t12 = (dataValue.str "")
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "input") "text" _q_t12)
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "value" (arg arguments 0)
+      assign context scopeObject locals "changed" (bool false)
+      value11 = if truthy (lookup context scopeObject locals "value") then (get (lookup context scopeObject locals "value") "mixed") else (bool false)
+      assign context scopeObject locals "mixed" value11
+      value12 = if truthy (lookup context scopeObject locals "value") then (get (lookup context scopeObject locals "value") "value") else (str "")
+      set (lookup context scopeObject locals "input") "text" value12
+      undefined
     ui.method "addEdit" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "target" (dataValue.arg arguments 0)
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "changed")
-        _ = (dataValue.set_idx (dataValue.lookup context scopeObject locals "target") (dataValue.lookup context scopeObject locals "fieldKey") (dataValue.get (dataValue.lookup context scopeObject locals "input") "text"))
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "target" (arg arguments 0)
+      if truthy (lookup context scopeObject locals "changed")
+        set_idx (lookup context scopeObject locals "target") (lookup context scopeObject locals "fieldKey") (get (lookup context scopeObject locals "input") "text")
+      undefined
     ui.alias "text" "input" "text"
-    ui.flag "mixed" false
-    ui.flag "changed" false
-    ui.Attached "Layout"
-      ui.flag "fillWidth" true
-    ui.num "spacing" 5.0
-    ui.Widget "Label"
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "editorArea") "label")
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "windowText")
-      ui.value "bold" (dataValue.bool true) "font"
-    ui.Widget "ScrollView"
-      ui.Attached "Layout"
-        ui.flag "fillWidth" true
-      ui.Attached "Layout"
-        ui.num "preferredHeight" 112.0
-      ui.flag "clip" true
-      ui.Widget "TextArea"
-        ui.id "input"
-        ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "TextEdit") "Wrap")
-        ui.flag "selectByMouse" true
+    mixed: false
+    changed: false
+    @attached Layout
+      fillWidth: true
+    spacing: 5.0
+    Label
+      text: get (ui.lookup s "editorArea") "label"
+      color: get (get (ui.lookup s "root") "palette") "windowText"
+      ui.value "bold" (bool true) "font"
+    ScrollView
+      @attached Layout
+        fillWidth: true
+      @attached Layout
+        preferredHeight: 112.0
+      clip: true
+      TextArea
+        @id input
+        wrapMode: get (ui.lookup s "TextEdit") "Wrap"
+        selectByMouse: true
         ui.bind "placeholderText" fn (context:i64, scopeObject:i64) -> ui.Value
-          locals = dataValue.rootScope
-          mut _q_t17 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "editorArea") "mixed")
-            _q_t17 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Multiple values")])
-          else
-            _q_t17 = (dataValue.str "")
-          _q_t17
-        ui.Attached "Accessible"
-          ui.live "name" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "editorArea") "label")
+          locals = rootScope
+          value17 = if truthy (get (lookup context scopeObject locals "editorArea") "mixed") then (invoke context scopeObject locals "qsTr" [(str "Multiple values")]) else (str "")
+          value17
+        @attached Accessible
+          name: get (ui.lookup s "editorArea") "label"
         ui.on "textChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-          locals = dataValue.rootScope
-          if dataValue.truthy (dataValue.lookup context scopeObject locals "activeFocus")
-            _ = (dataValue.set (dataValue.lookup context scopeObject locals "editorArea") "changed" (dataValue.bool true))
-            _ = (dataValue.set (dataValue.lookup context scopeObject locals "editorArea") "mixed" (dataValue.bool false))
-            _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "dirty" (dataValue.bool true))
-            _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "errorText" (dataValue.str ""))
-          dataValue.undefined
+          locals = rootScope
+          if truthy (lookup context scopeObject locals "activeFocus")
+            set (lookup context scopeObject locals "editorArea") "changed" (bool true)
+            set (lookup context scopeObject locals "editorArea") "mixed" (bool false)
+            set (lookup context scopeObject locals "root") "dirty" (bool true)
+            set (lookup context scopeObject locals "root") "errorText" (str "")
+          undefined
 
-pub def errorResult context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "message" (dataValue.arg arguments 0)
-  _q_t19 = dataValue.new_obj
-  dataValue.obj_put _q_t19 "ok" (dataValue.bool false)
-  dataValue.obj_put _q_t19 "error" (dataValue.lookup context scopeObject locals "message")
-  return (dataValue.object _q_t19)
-  dataValue.undefined
+pub def errorResult context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "message" (arg arguments 0)
+  value19 = new_obj
+  obj_put value19 "ok" (bool false)
+  obj_put value19 "error" (lookup context scopeObject locals "message")
+  return (object value19)
+  undefined
 
-pub def handle_parseResult_23Attempt context:i64 scopeObject:i64 locals:Arc[dataValue.Object] -> dataValue.Value
-  return (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [(dataValue.lookup context scopeObject locals "value")])
-  dataValue.obj_put locals "@try_ft" (dataValue.bool true)
-  dataValue.undefined
+pub def handle_parseResult_23Attempt context:i64 scopeObject:i64 locals:Arc[Object] -> Value
+  return (call_method (lookup context scopeObject locals "JSON") "parse" [(lookup context scopeObject locals "value")])
+  obj_put locals "@try_ft" (bool true)
+  undefined
 
-pub def parseResult context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "value" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "@try_ft" (dataValue.bool false)
-  _q_t20 = handle_parseResult_23Attempt context scopeObject locals
-  mut _q_t21 = false
-  if dataValue.throwing
-    _q_t22 = dataValue.catch_value
-    dataValue.obj_put locals "error" _q_t22
-    return (dataValue.invoke context scopeObject locals "errorResult" [(dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Kog returned an invalid tag response.")])])
-  elif not (dataValue.truthy (dataValue.obj_get locals "@try_ft"))
-    _q_t21 = true
-  if _q_t21
-    return _q_t20
-  dataValue.undefined
+pub def parseResult context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "value" (arg arguments 0)
+  obj_put locals "@try_ft" (bool false)
+  value20 = handle_parseResult_23Attempt context scopeObject locals
+  mut value21 = false
+  if throwing
+    value22 = catch_value
+    obj_put locals "error" value22
+    return (invoke context scopeObject locals "errorResult" [(invoke context scopeObject locals "qsTr" [(str "Kog returned an invalid tag response.")])])
+  elif not (truthy (obj_get locals "@try_ft"))
+    value21 = true
+  if value21
+    return value20
+  undefined
 
-pub def openForRows context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "rows" (dataValue.arg arguments 0)
-  _ = (dataValue.assign context scopeObject locals "rowIndices" (dataValue.call_method (dataValue.lookup context scopeObject locals "rows") "join" [(dataValue.str ",")]))
-  _ = (dataValue.assign context scopeObject locals "errorText" (dataValue.str ""))
-  dataValue.obj_put locals "result" (dataValue.invoke context scopeObject locals "parseResult" [(dataValue.call_method (dataValue.lookup context scopeObject locals "app") "tag_editor_data" [(dataValue.lookup context scopeObject locals "rowIndices")])])
-  if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "result") "ok"))
-    mut _q_t23 = (dataValue.get (dataValue.lookup context scopeObject locals "result") "error")
-    if not (dataValue.truthy _q_t23)
-      _q_t23 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "These tracks cannot be edited.")])
-    _ = (dataValue.assign context scopeObject locals "errorText" _q_t23)
-    _q_t24 = dataValue.new_obj
-    dataValue.obj_put _q_t24 "ok" (dataValue.bool false)
-    dataValue.obj_put _q_t24 "summary" (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Tag editing unavailable")])
-    dataValue.obj_put _q_t24 "location" (dataValue.str "")
-    _q_t25 = dataValue.new_obj
-    dataValue.obj_put _q_t25 "state" (dataValue.str "none")
-    dataValue.obj_put _q_t24 "artwork" (dataValue.object _q_t25)
-    _ = (dataValue.assign context scopeObject locals "snapshot" (dataValue.object _q_t24))
-    _ = (dataValue.assign context scopeObject locals "dirty" (dataValue.bool false))
-    _ = (dataValue.assign context scopeObject locals "artworkAction" (dataValue.str "keep"))
-    _ = (dataValue.assign context scopeObject locals "artworkPath" (dataValue.str ""))
-    _ = (dataValue.assign context scopeObject locals "artworkUri" (dataValue.str ""))
-    _ = (dataValue.assign context scopeObject locals "artworkDescription" (dataValue.str ""))
-    _ = (dataValue.invoke context scopeObject locals "show" [])
-    _ = (dataValue.invoke context scopeObject locals "requestActivate" [])
-    return dataValue.undefined
-  _ = (dataValue.invoke context scopeObject locals "loadSnapshot" [(dataValue.lookup context scopeObject locals "result")])
-  _ = (dataValue.invoke context scopeObject locals "show" [])
-  _ = (dataValue.invoke context scopeObject locals "raise" [])
-  _ = (dataValue.invoke context scopeObject locals "requestActivate" [])
-  dataValue.undefined
+pub def openForRows context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "rows" (arg arguments 0)
+  assign context scopeObject locals "rowIndices" (call_method (lookup context scopeObject locals "rows") "join" [(str ",")])
+  assign context scopeObject locals "errorText" (str "")
+  obj_put locals "result" (invoke context scopeObject locals "parseResult" [(call_method (lookup context scopeObject locals "app") "tag_editor_data" [(lookup context scopeObject locals "rowIndices")])])
+  if truthy (lnot (get (lookup context scopeObject locals "result") "ok"))
+    mut value23 = (get (lookup context scopeObject locals "result") "error")
+    if not (truthy value23)
+      value23 = (invoke context scopeObject locals "qsTr" [(str "These tracks cannot be edited.")])
+    assign context scopeObject locals "errorText" value23
+    value24 = new_obj
+    obj_put value24 "ok" (bool false)
+    obj_put value24 "summary" (invoke context scopeObject locals "qsTr" [(str "Tag editing unavailable")])
+    obj_put value24 "location" (str "")
+    value25 = new_obj
+    obj_put value25 "state" (str "none")
+    obj_put value24 "artwork" (object value25)
+    assign context scopeObject locals "snapshot" (object value24)
+    assign context scopeObject locals "dirty" (bool false)
+    assign context scopeObject locals "artworkAction" (str "keep")
+    assign context scopeObject locals "artworkPath" (str "")
+    assign context scopeObject locals "artworkUri" (str "")
+    assign context scopeObject locals "artworkDescription" (str "")
+    invoke context scopeObject locals "show" []
+    invoke context scopeObject locals "requestActivate" []
+    return undefined
+  invoke context scopeObject locals "loadSnapshot" [(lookup context scopeObject locals "result")]
+  invoke context scopeObject locals "show" []
+  invoke context scopeObject locals "raise" []
+  invoke context scopeObject locals "requestActivate" []
+  undefined
 
-pub def loadSnapshot context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "result" (dataValue.arg arguments 0)
-  _ = (dataValue.assign context scopeObject locals "snapshot" (dataValue.lookup context scopeObject locals "result"))
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "titleField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "title")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "artistField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "artist")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "albumArtistField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "albumArtist")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "albumField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "album")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "composerField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "composer")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "genreField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "genre")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "dateField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "year")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "trackField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "trackNumber")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "trackTotalField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "trackTotal")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "discField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "discNumber")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "discTotalField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "discTotal")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "commentField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "comment")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "lyricsField") "load" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "fields") "lyrics")])
-  _ = (dataValue.assign context scopeObject locals "artworkAction" (dataValue.str "keep"))
-  _ = (dataValue.assign context scopeObject locals "artworkPath" (dataValue.str ""))
-  mut _q_t26 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "artwork") "uri")
-  if not (dataValue.truthy _q_t26)
-    _q_t26 = (dataValue.str "")
-  _ = (dataValue.assign context scopeObject locals "artworkUri" _q_t26)
-  mut _q_t27 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "result") "artwork") "description")
-  if not (dataValue.truthy _q_t27)
-    _q_t27 = (dataValue.str "")
-  _ = (dataValue.assign context scopeObject locals "artworkDescription" _q_t27)
-  _ = (dataValue.assign context scopeObject locals "dirty" (dataValue.bool false))
-  _ = (dataValue.assign context scopeObject locals "errorText" (dataValue.str ""))
-  dataValue.undefined
+pub def loadSnapshot context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "result" (arg arguments 0)
+  assign context scopeObject locals "snapshot" (lookup context scopeObject locals "result")
+  call_method (lookup context scopeObject locals "titleField") "load" [(get (get (lookup context scopeObject locals "result") "fields") "title")]
+  call_method (lookup context scopeObject locals "artistField") "load" [(get (get (lookup context scopeObject locals "result") "fields") "artist")]
+  call_method (lookup context scopeObject locals "albumArtistField") "load" [(get (get (lookup context scopeObject locals "result") "fields") "albumArtist")]
+  call_method (lookup context scopeObject locals "albumField") "load" [(get (get (lookup context scopeObject locals "result") "fields") "album")]
+  call_method (lookup context scopeObject locals "composerField") "load" [(get (get (lookup context scopeObject locals "result") "fields") "composer")]
+  call_method (lookup context scopeObject locals "genreField") "load" [(get (get (lookup context scopeObject locals "result") "fields") "genre")]
+  call_method (lookup context scopeObject locals "dateField") "load" [(get (get (lookup context scopeObject locals "result") "fields") "year")]
+  call_method (lookup context scopeObject locals "trackField") "load" [(get (get (lookup context scopeObject locals "result") "fields") "trackNumber")]
+  call_method (lookup context scopeObject locals "trackTotalField") "load" [(get (get (lookup context scopeObject locals "result") "fields") "trackTotal")]
+  call_method (lookup context scopeObject locals "discField") "load" [(get (get (lookup context scopeObject locals "result") "fields") "discNumber")]
+  call_method (lookup context scopeObject locals "discTotalField") "load" [(get (get (lookup context scopeObject locals "result") "fields") "discTotal")]
+  call_method (lookup context scopeObject locals "commentField") "load" [(get (get (lookup context scopeObject locals "result") "fields") "comment")]
+  call_method (lookup context scopeObject locals "lyricsField") "load" [(get (get (lookup context scopeObject locals "result") "fields") "lyrics")]
+  assign context scopeObject locals "artworkAction" (str "keep")
+  assign context scopeObject locals "artworkPath" (str "")
+  value26 = orDefault (get (get (lookup context scopeObject locals "result") "artwork") "uri") (str "")
+  assign context scopeObject locals "artworkUri" value26
+  value27 = orDefault (get (get (lookup context scopeObject locals "result") "artwork") "description") (str "")
+  assign context scopeObject locals "artworkDescription" value27
+  assign context scopeObject locals "dirty" (bool false)
+  assign context scopeObject locals "errorText" (str "")
+  undefined
 
-pub def chooseArtwork context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "result" (dataValue.invoke context scopeObject locals "parseResult" [(dataValue.call_method (dataValue.lookup context scopeObject locals "app") "choose_tag_artwork" [])])
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "result") "cancelled")
-    return dataValue.undefined
-  if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "result") "ok"))
-    mut _q_t28 = (dataValue.get (dataValue.lookup context scopeObject locals "result") "error")
-    if not (dataValue.truthy _q_t28)
-      _q_t28 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "The artwork could not be loaded.")])
-    _ = (dataValue.assign context scopeObject locals "errorText" _q_t28)
-    return dataValue.undefined
-  _ = (dataValue.assign context scopeObject locals "artworkAction" (dataValue.str "replace"))
-  _ = (dataValue.assign context scopeObject locals "artworkPath" (dataValue.get (dataValue.lookup context scopeObject locals "result") "path"))
-  _ = (dataValue.assign context scopeObject locals "artworkUri" (dataValue.get (dataValue.lookup context scopeObject locals "result") "uri"))
-  _ = (dataValue.assign context scopeObject locals "artworkDescription" (dataValue.get (dataValue.lookup context scopeObject locals "result") "description"))
-  _ = (dataValue.assign context scopeObject locals "errorText" (dataValue.str ""))
-  _ = (dataValue.assign context scopeObject locals "dirty" (dataValue.bool true))
-  dataValue.undefined
+pub def chooseArtwork context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "result" (invoke context scopeObject locals "parseResult" [(call_method (lookup context scopeObject locals "app") "choose_tag_artwork" [])])
+  if truthy (get (lookup context scopeObject locals "result") "cancelled")
+    return undefined
+  if truthy (lnot (get (lookup context scopeObject locals "result") "ok"))
+    mut value28 = (get (lookup context scopeObject locals "result") "error")
+    if not (truthy value28)
+      value28 = (invoke context scopeObject locals "qsTr" [(str "The artwork could not be loaded.")])
+    assign context scopeObject locals "errorText" value28
+    return undefined
+  assign context scopeObject locals "artworkAction" (str "replace")
+  assign context scopeObject locals "artworkPath" (get (lookup context scopeObject locals "result") "path")
+  assign context scopeObject locals "artworkUri" (get (lookup context scopeObject locals "result") "uri")
+  assign context scopeObject locals "artworkDescription" (get (lookup context scopeObject locals "result") "description")
+  assign context scopeObject locals "errorText" (str "")
+  assign context scopeObject locals "dirty" (bool true)
+  undefined
 
-pub def save context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  _q_t29 = dataValue.new_obj
-  dataValue.obj_put locals "fields" (dataValue.object _q_t29)
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "titleField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "artistField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "albumArtistField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "albumField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "composerField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "genreField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "dateField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "trackField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "trackTotalField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "discField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "discTotalField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "commentField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "lyricsField") "addEdit" [(dataValue.lookup context scopeObject locals "fields")])
-  _q_t30 = dataValue.new_obj
-  dataValue.obj_put _q_t30 "fields" (dataValue.lookup context scopeObject locals "fields")
-  dataValue.obj_put locals "request" (dataValue.object _q_t30)
-  if dataValue.truthy (dataValue.sne (dataValue.lookup context scopeObject locals "artworkAction") (dataValue.str "keep"))
-    _q_t31 = dataValue.new_obj
-    dataValue.obj_put _q_t31 "action" (dataValue.lookup context scopeObject locals "artworkAction")
-    dataValue.obj_put _q_t31 "path" (dataValue.lookup context scopeObject locals "artworkPath")
-    _ = (dataValue.set (dataValue.lookup context scopeObject locals "request") "artwork" (dataValue.object _q_t31))
-  dataValue.obj_put locals "result" (dataValue.invoke context scopeObject locals "parseResult" [(dataValue.call_method (dataValue.lookup context scopeObject locals "app") "save_tags" [(dataValue.lookup context scopeObject locals "rowIndices"), (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "stringify" [(dataValue.lookup context scopeObject locals "request")])])])
-  if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "result") "ok"))
-    mut _q_t32 = (dataValue.get (dataValue.lookup context scopeObject locals "result") "error")
-    if not (dataValue.truthy _q_t32)
-      _q_t32 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "The tags could not be saved.")])
-    _ = (dataValue.assign context scopeObject locals "errorText" _q_t32)
-    dataValue.obj_put locals "refreshed" (dataValue.invoke context scopeObject locals "parseResult" [(dataValue.call_method (dataValue.lookup context scopeObject locals "app") "tag_editor_data" [(dataValue.lookup context scopeObject locals "rowIndices")])])
-    if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "refreshed") "ok")
-      _ = (dataValue.invoke context scopeObject locals "loadSnapshot" [(dataValue.lookup context scopeObject locals "refreshed")])
-    mut _q_t33 = (dataValue.get (dataValue.lookup context scopeObject locals "result") "error")
-    if not (dataValue.truthy _q_t33)
-      _q_t33 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "The tags could not be saved.")])
-    _ = (dataValue.assign context scopeObject locals "errorText" _q_t33)
-    return dataValue.undefined
-  _ = (dataValue.assign context scopeObject locals "dirty" (dataValue.bool false))
-  _ = (dataValue.invoke context scopeObject locals "close" [])
-  dataValue.undefined
+pub def save context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  value29 = new_obj
+  obj_put locals "fields" (object value29)
+  call_method (lookup context scopeObject locals "titleField") "addEdit" [(lookup context scopeObject locals "fields")]
+  call_method (lookup context scopeObject locals "artistField") "addEdit" [(lookup context scopeObject locals "fields")]
+  call_method (lookup context scopeObject locals "albumArtistField") "addEdit" [(lookup context scopeObject locals "fields")]
+  call_method (lookup context scopeObject locals "albumField") "addEdit" [(lookup context scopeObject locals "fields")]
+  call_method (lookup context scopeObject locals "composerField") "addEdit" [(lookup context scopeObject locals "fields")]
+  call_method (lookup context scopeObject locals "genreField") "addEdit" [(lookup context scopeObject locals "fields")]
+  call_method (lookup context scopeObject locals "dateField") "addEdit" [(lookup context scopeObject locals "fields")]
+  call_method (lookup context scopeObject locals "trackField") "addEdit" [(lookup context scopeObject locals "fields")]
+  call_method (lookup context scopeObject locals "trackTotalField") "addEdit" [(lookup context scopeObject locals "fields")]
+  call_method (lookup context scopeObject locals "discField") "addEdit" [(lookup context scopeObject locals "fields")]
+  call_method (lookup context scopeObject locals "discTotalField") "addEdit" [(lookup context scopeObject locals "fields")]
+  call_method (lookup context scopeObject locals "commentField") "addEdit" [(lookup context scopeObject locals "fields")]
+  call_method (lookup context scopeObject locals "lyricsField") "addEdit" [(lookup context scopeObject locals "fields")]
+  value30 = new_obj
+  obj_put value30 "fields" (lookup context scopeObject locals "fields")
+  obj_put locals "request" (object value30)
+  if truthy (sne (lookup context scopeObject locals "artworkAction") (str "keep"))
+    value31 = new_obj
+    obj_put value31 "action" (lookup context scopeObject locals "artworkAction")
+    obj_put value31 "path" (lookup context scopeObject locals "artworkPath")
+    set (lookup context scopeObject locals "request") "artwork" (object value31)
+  obj_put locals "result" (invoke context scopeObject locals "parseResult" [(call_method (lookup context scopeObject locals "app") "save_tags" [(lookup context scopeObject locals "rowIndices"), (call_method (lookup context scopeObject locals "JSON") "stringify" [(lookup context scopeObject locals "request")])])])
+  if truthy (lnot (get (lookup context scopeObject locals "result") "ok"))
+    mut value32 = (get (lookup context scopeObject locals "result") "error")
+    if not (truthy value32)
+      value32 = (invoke context scopeObject locals "qsTr" [(str "The tags could not be saved.")])
+    assign context scopeObject locals "errorText" value32
+    obj_put locals "refreshed" (invoke context scopeObject locals "parseResult" [(call_method (lookup context scopeObject locals "app") "tag_editor_data" [(lookup context scopeObject locals "rowIndices")])])
+    if truthy (get (lookup context scopeObject locals "refreshed") "ok")
+      invoke context scopeObject locals "loadSnapshot" [(lookup context scopeObject locals "refreshed")]
+    mut value33 = (get (lookup context scopeObject locals "result") "error")
+    if not (truthy value33)
+      value33 = (invoke context scopeObject locals "qsTr" [(str "The tags could not be saved.")])
+    assign context scopeObject locals "errorText" value33
+    return undefined
+  assign context scopeObject locals "dirty" (bool false)
+  invoke context scopeObject locals "close" []
+  undefined
 
 pub def build_TagEditor buildRequest:ui_core.BuildReq -> i64
   ui.mount "TagEditor" buildRequest view3
 
 def view3 -> ui.Entry
-  ui.Widget "Window"
-    ui.id "root"
-    ui.component "EditorField" "TagEditor__EditorField" buildTagEditor__EditorField_EditorField
-    ui.component "EditorArea" "TagEditor__EditorArea" buildTagEditor__EditorArea_EditorArea
-    ui.required "app" "var" (dataValue.undefined)
-    ui.property "rowIndices" "string" (dataValue.str "")
-    ui.property "snapshot" "var" (dataValue.undefined)
-    ui.property "dirty" "bool" (dataValue.bool false)
-    ui.property "artworkAction" "string" (dataValue.str "")
-    ui.property "artworkPath" "string" (dataValue.str "")
-    ui.property "artworkUri" "string" (dataValue.str "")
-    ui.property "artworkDescription" "string" (dataValue.str "")
-    ui.property "errorText" "string" (dataValue.str "")
+  Window
+    @id root
+    ui.component "EditorField" "TagEditor.EditorField" buildTagEditorEditorField_EditorField
+    ui.component "EditorArea" "TagEditor.EditorArea" buildTagEditorEditorArea_EditorArea
+    @required app: var = (undefined)
+    @property rowIndices: string = (str "")
+    @property snapshot: var = (undefined)
+    @property dirty: bool = (bool false)
+    @property artworkAction: string = (str "")
+    @property artworkPath: string = (str "")
+    @property artworkUri: string = (str "")
+    @property artworkDescription: string = (str "")
+    @property errorText: string = (str "")
     ui.method "errorResult" errorResult
     ui.method "parseResult" parseResult
     ui.method "openForRows" openForRows
     ui.method "loadSnapshot" loadSnapshot
     ui.method "chooseArtwork" chooseArtwork
     ui.method "removeArtwork" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.assign context scopeObject locals "artworkAction" (dataValue.str "remove"))
-      _ = (dataValue.assign context scopeObject locals "artworkPath" (dataValue.str ""))
-      _ = (dataValue.assign context scopeObject locals "artworkUri" (dataValue.str ""))
-      _ = (dataValue.assign context scopeObject locals "artworkDescription" (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Cover artwork will be removed")]))
-      _ = (dataValue.assign context scopeObject locals "errorText" (dataValue.str ""))
-      _ = (dataValue.assign context scopeObject locals "dirty" (dataValue.bool true))
-      dataValue.undefined
+      locals = rootScope
+      assign context scopeObject locals "artworkAction" (str "remove")
+      assign context scopeObject locals "artworkPath" (str "")
+      assign context scopeObject locals "artworkUri" (str "")
+      assign context scopeObject locals "artworkDescription" (invoke context scopeObject locals "qsTr" [(str "Cover artwork will be removed")])
+      assign context scopeObject locals "errorText" (str "")
+      assign context scopeObject locals "dirty" (bool true)
+      undefined
     ui.method "save" save
-    ui.text "rowIndices" ""
-    ui.live "snapshot" fn (s:ui.Scope) -> ui.Value
-      _q_t35 = dataValue.new_obj
-      (dataValue.object _q_t35)
-    ui.flag "dirty" false
-    ui.text "artworkAction" "keep"
-    ui.text "artworkPath" ""
-    ui.text "artworkUri" ""
-    ui.text "artworkDescription" ""
-    ui.text "errorText" ""
+    rowIndices: ""
+    snapshot:
+      value35 = new_obj
+      (object value35)
+    dirty: false
+    artworkAction: "keep"
+    artworkPath: ""
+    artworkUri: ""
+    artworkDescription: ""
+    errorText: ""
     ui.reference "palette" 1
-    ui.explicit "width"
-    ui.num "width" 790.0
-    ui.explicit "height"
-    ui.num "height" 690.0
-    ui.num "minimumWidth" 650.0
-    ui.num "minimumHeight" 560.0
+    width: 790.0
+    height: 690.0
+    minimumWidth: 650.0
+    minimumHeight: 560.0
     ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Edit Tags — Kog")])
-    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "palette") "window")
+      locals = rootScope
+      (invoke context scopeObject locals "qsTr" [(str "Edit Tags — Kog")])
+    color: get (ui.lookup s "palette") "window"
     ui.leaf "KogPalette"
-    ui.Widget "Shortcut"
-      ui.live "sequence" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "StandardKey") "Save")
-      ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-        mut _q_t37 = (dataValue.get (ui.lookup s "root") "visible")
-        if dataValue.truthy _q_t37
-          _q_t37 = (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "root") "snapshot") "ok") (dataValue.bool true))
-        mut _q_t36 = _q_t37
-        if dataValue.truthy _q_t36
-          _q_t36 = (dataValue.get (ui.lookup s "root") "dirty")
-        _q_t36
-      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "save" []))
-    ui.Widget "Shortcut"
-      ui.text "sequence" "Escape"
-      ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "visible")
-      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "close" []))
+    Shortcut
+      sequence: get (ui.lookup s "StandardKey") "Save"
+      enabled:
+        mut value37 = (get (ui.lookup s "root") "visible")
+        if truthy value37
+          value37 = (seq (get (get (ui.lookup s "root") "snapshot") "ok") (bool true))
+        mut value36 = value37
+        if truthy value36
+          value36 = (get (ui.lookup s "root") "dirty")
+        value36
+      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "save" []))
+    Shortcut
+      sequence: "Escape"
+      enabled: get (ui.lookup s "root") "visible"
+      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "close" []))
     ui.Content "contentItem"
-      ui.Widget "ColumnLayout"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.num "spacing" 0.0
-        ui.Widget "Pane"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.num "padding" 18.0
-          ui.Widget "RowLayout"
-            ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-            ui.num "spacing" 14.0
-            ui.Widget "Rectangle"
-              ui.Attached "Layout"
-                ui.num "preferredWidth" 46.0
-              ui.Attached "Layout"
-                ui.num "preferredHeight" 46.0
-              ui.num "radius" 8.0
-              ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "alternateBase")
-              ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "mid") "border"
-              ui.Widget "Label"
-                ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-                ui.text "text" "♫"
-                ui.value "pixelSize" (dataValue.num 25.0) "font"
-                ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "highlight")
-            ui.Widget "ColumnLayout"
-              ui.Attached "Layout"
-                ui.flag "fillWidth" true
-              ui.num "spacing" 2.0
-              ui.Widget "Label"
-                ui.Attached "Layout"
-                  ui.flag "fillWidth" true
+      ColumnLayout
+        anchors.fill: ui.lookup s "parent"
+        spacing: 0.0
+        Pane
+          @attached Layout
+            fillWidth: true
+          padding: 18.0
+          RowLayout
+            anchors.fill: ui.lookup s "parent"
+            spacing: 14.0
+            Rectangle
+              @attached Layout
+                preferredWidth: 46.0
+              @attached Layout
+                preferredHeight: 46.0
+              radius: 8.0
+              color: get (get (ui.lookup s "root") "palette") "alternateBase"
+              border.color: get (get (ui.lookup s "root") "palette") "mid"
+              Label
+                anchors.centerIn: ui.lookup s "parent"
+                text: "♫"
+                ui.value "pixelSize" (num 25.0) "font"
+                color: get (get (ui.lookup s "root") "palette") "highlight"
+            ColumnLayout
+              @attached Layout
+                fillWidth: true
+              spacing: 2.0
+              Label
+                @attached Layout
+                  fillWidth: true
                 ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                  locals = dataValue.rootScope
-                  mut _q_t43 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "snapshot") "summary")
-                  if not (dataValue.truthy _q_t43)
-                    _q_t43 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Edit Tags")])
-                  _q_t43
-                ui.value "pixelSize" (dataValue.num 20.0) "font"
-                ui.value "bold" (dataValue.bool true) "font"
-                ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
-              ui.Widget "Label"
-                ui.Attached "Layout"
-                  ui.flag "fillWidth" true
-                ui.live "text" fn (s:ui.Scope) -> ui.Value
-                  mut _q_t45 = (dataValue.get (dataValue.get (ui.lookup s "root") "snapshot") "location")
-                  if not (dataValue.truthy _q_t45)
-                    _q_t45 = (dataValue.str "")
-                  _q_t45
-                ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
-                ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideMiddle")
-        ui.Widget "Rectangle"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.Attached "Layout"
-            ui.num "preferredHeight" 1.0
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "mid")
-        ui.Widget "ScrollView"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.Attached "Layout"
-            ui.flag "fillHeight" true
-          ui.flag "clip" true
-          ui.live "contentWidth" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "availableWidth")
-          ui.Widget "ColumnLayout"
-            ui.num "x" 22.0
-            ui.explicit "width"
-            ui.live "width" fn (s:ui.Scope) -> ui.Value
-              (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 44.0))
-            ui.num "spacing" 18.0
-            ui.Widget "Label"
-              ui.Attached "Layout"
-                ui.flag "fillWidth" true
-              ui.live "visible" fn (s:ui.Scope) -> ui.Value
-                (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "root") "errorText") "length") (dataValue.num 0.0))
-              ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "errorText")
-              ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-              ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "brightText")
+                  locals = rootScope
+                  mut value43 = (get (get (lookup context scopeObject locals "root") "snapshot") "summary")
+                  if not (truthy value43)
+                    value43 = (invoke context scopeObject locals "qsTr" [(str "Edit Tags")])
+                  value43
+                ui.value "pixelSize" (num 20.0) "font"
+                ui.value "bold" (bool true) "font"
+                elide: get (ui.lookup s "Text") "ElideRight"
+              Label
+                @attached Layout
+                  fillWidth: true
+                text:
+                  value45 = orDefault (get (get (ui.lookup s "root") "snapshot") "location") (str "")
+                  value45
+                color: get (get (ui.lookup s "root") "palette") "placeholderText"
+                elide: get (ui.lookup s "Text") "ElideMiddle"
+        Rectangle
+          @attached Layout
+            fillWidth: true
+          @attached Layout
+            preferredHeight: 1.0
+          color: get (get (ui.lookup s "root") "palette") "mid"
+        ScrollView
+          @attached Layout
+            fillWidth: true
+          @attached Layout
+            fillHeight: true
+          clip: true
+          contentWidth: ui.lookup s "availableWidth"
+          ColumnLayout
+            x: 22.0
+            width:
+              (sub (get (ui.lookup s "parent") "width") (num 44.0))
+            spacing: 18.0
+            Label
+              @attached Layout
+                fillWidth: true
+              visible:
+                (gt (get (get (ui.lookup s "root") "errorText") "length") (num 0.0))
+              text: get (ui.lookup s "root") "errorText"
+              wrapMode: get (ui.lookup s "Text") "Wrap"
+              color: get (get (ui.lookup s "root") "palette") "brightText"
               ui.reference "background" 16
-              ui.num "leftPadding" 12.0
-              ui.num "rightPadding" 12.0
-              ui.num "topPadding" 9.0
-              ui.num "bottomPadding" 9.0
-              ui.Widget "Rectangle"
-                ui.live "color" fn (s:ui.Scope) -> ui.Value
-                  (dataValue.call_method (ui.lookup s "Qt") "tint" [(dataValue.get (dataValue.get (ui.lookup s "root") "palette") "highlight"), (dataValue.str "#35ff3b30")])
-                ui.num "radius" 6.0
-                ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "highlight") "border"
-            ui.Widget "GridLayout"
-              ui.Attached "Layout"
-                ui.flag "fillWidth" true
-              ui.live "visible" fn (s:ui.Scope) -> ui.Value
-                (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "root") "snapshot") "ok") (dataValue.bool true))
-              ui.live "columns" fn (s:ui.Scope) -> ui.Value
-                mut _q_t52 = dataValue.undefined
-                if dataValue.truthy (dataValue.ge (dataValue.get (ui.lookup s "root") "width") (dataValue.num 760.0))
-                  _q_t52 = (dataValue.num 2.0)
-                else
-                  _q_t52 = (dataValue.num 1.0)
-                _q_t52
-              ui.num "columnSpacing" 18.0
-              ui.num "rowSpacing" 9.0
-              ui.Widget "GroupBox"
+              leftPadding: 12.0
+              rightPadding: 12.0
+              topPadding: 9.0
+              bottomPadding: 9.0
+              Rectangle
+                color:
+                  (call_method (ui.lookup s "Qt") "tint" [(get (get (ui.lookup s "root") "palette") "highlight"), (str "#35ff3b30")])
+                radius: 6.0
+                border.color: get (get (ui.lookup s "root") "palette") "highlight"
+            GridLayout
+              @attached Layout
+                fillWidth: true
+              visible:
+                (seq (get (get (ui.lookup s "root") "snapshot") "ok") (bool true))
+              columns:
+                value52 = if truthy (ge (get (ui.lookup s "root") "width") (num 760.0)) then (num 2.0) else (num 1.0)
+                value52
+              columnSpacing: 18.0
+              rowSpacing: 9.0
+              GroupBox
                 ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
-                  locals = dataValue.rootScope
-                  (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Track")])
-                ui.Attached "Layout"
-                  ui.flag "fillWidth" true
-                ui.Attached "Layout"
-                  ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignTop")
-                ui.Widget "ColumnLayout"
-                  ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-                  ui.num "spacing" 8.0
-                  ui.Widget "TagEditor__EditorField"
-                    ui.id "titleField"
+                  locals = rootScope
+                  (invoke context scopeObject locals "qsTr" [(str "Track")])
+                @attached Layout
+                  fillWidth: true
+                @attached Layout
+                  alignment: get (ui.lookup s "Qt") "AlignTop"
+                ColumnLayout
+                  anchors.fill: ui.lookup s "parent"
+                  spacing: 8.0
+                  TagEditor.EditorField
+                    @id titleField
                     ui.bind "label" fn (context:i64, scopeObject:i64) -> ui.Value
-                      locals = dataValue.rootScope
-                      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Title")])
-                    ui.text "fieldKey" "title"
-                  ui.Widget "TagEditor__EditorField"
-                    ui.id "artistField"
+                      locals = rootScope
+                      (invoke context scopeObject locals "qsTr" [(str "Title")])
+                    fieldKey: "title"
+                  TagEditor.EditorField
+                    @id artistField
                     ui.bind "label" fn (context:i64, scopeObject:i64) -> ui.Value
-                      locals = dataValue.rootScope
-                      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Artist")])
-                    ui.text "fieldKey" "artist"
-                  ui.Widget "TagEditor__EditorField"
-                    ui.id "composerField"
+                      locals = rootScope
+                      (invoke context scopeObject locals "qsTr" [(str "Artist")])
+                    fieldKey: "artist"
+                  TagEditor.EditorField
+                    @id composerField
                     ui.bind "label" fn (context:i64, scopeObject:i64) -> ui.Value
-                      locals = dataValue.rootScope
-                      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Composer")])
-                    ui.text "fieldKey" "composer"
-                  ui.Widget "TagEditor__EditorField"
-                    ui.id "genreField"
+                      locals = rootScope
+                      (invoke context scopeObject locals "qsTr" [(str "Composer")])
+                    fieldKey: "composer"
+                  TagEditor.EditorField
+                    @id genreField
                     ui.bind "label" fn (context:i64, scopeObject:i64) -> ui.Value
-                      locals = dataValue.rootScope
-                      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Genre")])
-                    ui.text "fieldKey" "genre"
-                  ui.Widget "TagEditor__EditorField"
-                    ui.id "dateField"
+                      locals = rootScope
+                      (invoke context scopeObject locals "qsTr" [(str "Genre")])
+                    fieldKey: "genre"
+                  TagEditor.EditorField
+                    @id dateField
                     ui.bind "label" fn (context:i64, scopeObject:i64) -> ui.Value
-                      locals = dataValue.rootScope
-                      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Date")])
-                    ui.text "fieldKey" "year"
-                  ui.Widget "RowLayout"
-                    ui.Attached "Layout"
-                      ui.flag "fillWidth" true
-                    ui.num "spacing" 10.0
-                    ui.Widget "Label"
-                      ui.Attached "Layout"
-                        ui.num "preferredWidth" 104.0
-                      ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignRight")
+                      locals = rootScope
+                      (invoke context scopeObject locals "qsTr" [(str "Date")])
+                    fieldKey: "year"
+                  RowLayout
+                    @attached Layout
+                      fillWidth: true
+                    spacing: 10.0
+                    Label
+                      @attached Layout
+                        preferredWidth: 104.0
+                      horizontalAlignment: get (ui.lookup s "Text") "AlignRight"
                       ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                        locals = dataValue.rootScope
-                        (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Track")])
-                    ui.Widget "TagEditor__EditorField"
-                      ui.id "trackField"
-                      ui.Attached "Layout"
-                        ui.flag "fillWidth" true
-                      ui.text "label" ""
-                      ui.text "fieldKey" "trackNumber"
-                      ui.flag "numeric" true
-                    ui.Widget "Label"
+                        locals = rootScope
+                        (invoke context scopeObject locals "qsTr" [(str "Track")])
+                    TagEditor.EditorField
+                      @id trackField
+                      @attached Layout
+                        fillWidth: true
+                      label: ""
+                      fieldKey: "trackNumber"
+                      numeric: true
+                    Label
                       ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                        locals = dataValue.rootScope
-                        (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "of")])
-                    ui.Widget "TagEditor__EditorField"
-                      ui.id "trackTotalField"
-                      ui.Attached "Layout"
-                        ui.flag "fillWidth" true
-                      ui.text "label" ""
-                      ui.text "fieldKey" "trackTotal"
-                      ui.flag "numeric" true
-                  ui.Widget "RowLayout"
-                    ui.Attached "Layout"
-                      ui.flag "fillWidth" true
-                    ui.num "spacing" 10.0
-                    ui.Widget "Label"
-                      ui.Attached "Layout"
-                        ui.num "preferredWidth" 104.0
-                      ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignRight")
+                        locals = rootScope
+                        (invoke context scopeObject locals "qsTr" [(str "of")])
+                    TagEditor.EditorField
+                      @id trackTotalField
+                      @attached Layout
+                        fillWidth: true
+                      label: ""
+                      fieldKey: "trackTotal"
+                      numeric: true
+                  RowLayout
+                    @attached Layout
+                      fillWidth: true
+                    spacing: 10.0
+                    Label
+                      @attached Layout
+                        preferredWidth: 104.0
+                      horizontalAlignment: get (ui.lookup s "Text") "AlignRight"
                       ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                        locals = dataValue.rootScope
-                        (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Disc")])
-                    ui.Widget "TagEditor__EditorField"
-                      ui.id "discField"
-                      ui.Attached "Layout"
-                        ui.flag "fillWidth" true
-                      ui.text "label" ""
-                      ui.text "fieldKey" "discNumber"
-                      ui.flag "numeric" true
-                    ui.Widget "Label"
+                        locals = rootScope
+                        (invoke context scopeObject locals "qsTr" [(str "Disc")])
+                    TagEditor.EditorField
+                      @id discField
+                      @attached Layout
+                        fillWidth: true
+                      label: ""
+                      fieldKey: "discNumber"
+                      numeric: true
+                    Label
                       ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                        locals = dataValue.rootScope
-                        (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "of")])
-                    ui.Widget "TagEditor__EditorField"
-                      ui.id "discTotalField"
-                      ui.Attached "Layout"
-                        ui.flag "fillWidth" true
-                      ui.text "label" ""
-                      ui.text "fieldKey" "discTotal"
-                      ui.flag "numeric" true
-              ui.Widget "ColumnLayout"
-                ui.Attached "Layout"
-                  ui.flag "fillWidth" true
-                ui.Attached "Layout"
-                  ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignTop")
-                ui.num "spacing" 14.0
-                ui.Widget "GroupBox"
+                        locals = rootScope
+                        (invoke context scopeObject locals "qsTr" [(str "of")])
+                    TagEditor.EditorField
+                      @id discTotalField
+                      @attached Layout
+                        fillWidth: true
+                      label: ""
+                      fieldKey: "discTotal"
+                      numeric: true
+              ColumnLayout
+                @attached Layout
+                  fillWidth: true
+                @attached Layout
+                  alignment: get (ui.lookup s "Qt") "AlignTop"
+                spacing: 14.0
+                GroupBox
                   ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
-                    locals = dataValue.rootScope
-                    (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Album")])
-                  ui.Attached "Layout"
-                    ui.flag "fillWidth" true
-                  ui.Widget "ColumnLayout"
-                    ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-                    ui.num "spacing" 8.0
-                    ui.Widget "TagEditor__EditorField"
-                      ui.id "albumField"
+                    locals = rootScope
+                    (invoke context scopeObject locals "qsTr" [(str "Album")])
+                  @attached Layout
+                    fillWidth: true
+                  ColumnLayout
+                    anchors.fill: ui.lookup s "parent"
+                    spacing: 8.0
+                    TagEditor.EditorField
+                      @id albumField
                       ui.bind "label" fn (context:i64, scopeObject:i64) -> ui.Value
-                        locals = dataValue.rootScope
-                        (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Album")])
-                      ui.text "fieldKey" "album"
-                    ui.Widget "TagEditor__EditorField"
-                      ui.id "albumArtistField"
+                        locals = rootScope
+                        (invoke context scopeObject locals "qsTr" [(str "Album")])
+                      fieldKey: "album"
+                    TagEditor.EditorField
+                      @id albumArtistField
                       ui.bind "label" fn (context:i64, scopeObject:i64) -> ui.Value
-                        locals = dataValue.rootScope
-                        (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Album Artist")])
-                      ui.text "fieldKey" "albumArtist"
-                ui.Widget "GroupBox"
+                        locals = rootScope
+                        (invoke context scopeObject locals "qsTr" [(str "Album Artist")])
+                      fieldKey: "albumArtist"
+                GroupBox
                   ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
-                    locals = dataValue.rootScope
-                    (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Cover Artwork")])
-                  ui.Attached "Layout"
-                    ui.flag "fillWidth" true
-                  ui.Widget "ColumnLayout"
-                    ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-                    ui.num "spacing" 9.0
-                    ui.Widget "Rectangle"
-                      ui.Attached "Layout"
-                        ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignHCenter")
-                      ui.Attached "Layout"
-                        ui.num "preferredWidth" 170.0
-                      ui.Attached "Layout"
-                        ui.num "preferredHeight" 170.0
-                      ui.num "radius" 8.0
-                      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "alternateBase")
-                      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "mid") "border"
-                      ui.flag "clip" true
-                      ui.Widget "Image"
-                        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-                        ui.value "margins" (dataValue.num 1.0) "anchors"
-                        ui.live "source" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "artworkUri")
-                        ui.live "fillMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Image") "PreserveAspectFit")
-                        ui.flag "asynchronous" true
-                        ui.live "visible" fn (s:ui.Scope) -> ui.Value
-                          (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "root") "artworkUri") "length") (dataValue.num 0.0))
-                      ui.Widget "Label"
-                        ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-                        ui.explicit "width"
-                        ui.live "width" fn (s:ui.Scope) -> ui.Value
-                          (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 24.0))
-                        ui.live "visible" fn (s:ui.Scope) -> ui.Value
-                          (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "root") "artworkUri") "length") (dataValue.num 0.0))
+                    locals = rootScope
+                    (invoke context scopeObject locals "qsTr" [(str "Cover Artwork")])
+                  @attached Layout
+                    fillWidth: true
+                  ColumnLayout
+                    anchors.fill: ui.lookup s "parent"
+                    spacing: 9.0
+                    Rectangle
+                      @attached Layout
+                        alignment: get (ui.lookup s "Qt") "AlignHCenter"
+                      @attached Layout
+                        preferredWidth: 170.0
+                      @attached Layout
+                        preferredHeight: 170.0
+                      radius: 8.0
+                      color: get (get (ui.lookup s "root") "palette") "alternateBase"
+                      border.color: get (get (ui.lookup s "root") "palette") "mid"
+                      clip: true
+                      Image
+                        anchors.fill: ui.lookup s "parent"
+                        ui.value "margins" (num 1.0) "anchors"
+                        source: get (ui.lookup s "root") "artworkUri"
+                        fillMode: get (ui.lookup s "Image") "PreserveAspectFit"
+                        asynchronous: true
+                        visible:
+                          (gt (get (get (ui.lookup s "root") "artworkUri") "length") (num 0.0))
+                      Label
+                        anchors.centerIn: ui.lookup s "parent"
+                        width:
+                          (sub (get (ui.lookup s "parent") "width") (num 24.0))
+                        visible:
+                          (seq (get (get (ui.lookup s "root") "artworkUri") "length") (num 0.0))
                         ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                          locals = dataValue.rootScope
-                          mut _q_t70 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "snapshot") "artwork")
-                          if dataValue.truthy _q_t70
-                            _q_t70 = (dataValue.seq (dataValue.get (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "snapshot") "artwork") "state") (dataValue.str "mixed"))
-                          mut _q_t71 = dataValue.undefined
-                          if dataValue.truthy _q_t70
-                            _q_t71 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Different covers")])
-                          else
-                            _q_t71 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "No cover")])
-                          _q_t71
-                        ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
-                        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
-                        ui.value "pixelSize" (dataValue.num 15.0) "font"
-                    ui.Widget "Label"
-                      ui.Attached "Layout"
-                        ui.flag "fillWidth" true
-                      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "artworkDescription")
-                      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
-                      ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
-                      ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
-                    ui.Widget "RowLayout"
-                      ui.Attached "Layout"
-                        ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignHCenter")
-                      ui.Widget "Button"
+                          locals = rootScope
+                          mut value70 = (get (get (lookup context scopeObject locals "root") "snapshot") "artwork")
+                          if truthy value70
+                            value70 = (seq (get (get (get (lookup context scopeObject locals "root") "snapshot") "artwork") "state") (str "mixed"))
+                          value71 = if truthy value70 then (invoke context scopeObject locals "qsTr" [(str "Different covers")]) else (invoke context scopeObject locals "qsTr" [(str "No cover")])
+                          value71
+                        horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
+                        color: get (get (ui.lookup s "root") "palette") "placeholderText"
+                        ui.value "pixelSize" (num 15.0) "font"
+                    Label
+                      @attached Layout
+                        fillWidth: true
+                      text: get (ui.lookup s "root") "artworkDescription"
+                      color: get (get (ui.lookup s "root") "palette") "placeholderText"
+                      horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
+                      elide: get (ui.lookup s "Text") "ElideRight"
+                    RowLayout
+                      @attached Layout
+                        alignment: get (ui.lookup s "Qt") "AlignHCenter"
+                      Button
                         ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                          locals = dataValue.rootScope
-                          (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Choose…")])
-                        ui.value "name" (dataValue.str "image-x-generic") "icon"
-                        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "chooseArtwork" []))
-                      ui.Widget "Button"
+                          locals = rootScope
+                          (invoke context scopeObject locals "qsTr" [(str "Choose…")])
+                        ui.value "name" (str "image-x-generic") "icon"
+                        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "chooseArtwork" []))
+                      Button
                         ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                          locals = dataValue.rootScope
-                          (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Remove")])
-                        ui.value "name" (dataValue.str "edit-delete") "icon"
-                        ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-                          mut _q_t74 = (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "root") "artworkUri") "length") (dataValue.num 0.0))
-                          if not (dataValue.truthy _q_t74)
-                            mut _q_t76 = (dataValue.sne (dataValue.get (dataValue.get (ui.lookup s "root") "snapshot") "artwork") dataValue.undefined)
-                            if dataValue.truthy _q_t76
-                              _q_t76 = (dataValue.sne (dataValue.get (dataValue.get (ui.lookup s "root") "snapshot") "artwork") dataValue.nullValue)
-                            mut _q_t75 = _q_t76
-                            if dataValue.truthy _q_t75
-                              _q_t75 = (dataValue.sne (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "root") "snapshot") "artwork") "state") (dataValue.str "none"))
-                            _q_t74 = _q_t75
-                          _q_t74
-                        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "removeArtwork" []))
-            ui.Widget "TagEditor__EditorArea"
-              ui.id "commentField"
-              ui.live "visible" fn (s:ui.Scope) -> ui.Value
-                (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "root") "snapshot") "ok") (dataValue.bool true))
+                          locals = rootScope
+                          (invoke context scopeObject locals "qsTr" [(str "Remove")])
+                        ui.value "name" (str "edit-delete") "icon"
+                        enabled:
+                          mut value74 = (gt (get (get (ui.lookup s "root") "artworkUri") "length") (num 0.0))
+                          if not (truthy value74)
+                            mut value76 = (sne (get (get (ui.lookup s "root") "snapshot") "artwork") undefined)
+                            if truthy value76
+                              value76 = (sne (get (get (ui.lookup s "root") "snapshot") "artwork") nullValue)
+                            mut value75 = value76
+                            if truthy value75
+                              value75 = (sne (get (get (get (ui.lookup s "root") "snapshot") "artwork") "state") (str "none"))
+                            value74 = value75
+                          value74
+                        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "removeArtwork" []))
+            TagEditor.EditorArea
+              @id commentField
+              visible:
+                (seq (get (get (ui.lookup s "root") "snapshot") "ok") (bool true))
               ui.bind "label" fn (context:i64, scopeObject:i64) -> ui.Value
-                locals = dataValue.rootScope
-                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Comment")])
-              ui.text "fieldKey" "comment"
-            ui.Widget "TagEditor__EditorArea"
-              ui.id "lyricsField"
-              ui.live "visible" fn (s:ui.Scope) -> ui.Value
-                (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "root") "snapshot") "ok") (dataValue.bool true))
+                locals = rootScope
+                (invoke context scopeObject locals "qsTr" [(str "Comment")])
+              fieldKey: "comment"
+            TagEditor.EditorArea
+              @id lyricsField
+              visible:
+                (seq (get (get (ui.lookup s "root") "snapshot") "ok") (bool true))
               ui.bind "label" fn (context:i64, scopeObject:i64) -> ui.Value
-                locals = dataValue.rootScope
-                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Lyrics")])
-              ui.text "fieldKey" "lyrics"
-            ui.Widget "Item"
-              ui.Attached "Layout"
-                ui.num "preferredHeight" 4.0
-        ui.Widget "Rectangle"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.Attached "Layout"
-            ui.num "preferredHeight" 1.0
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "mid")
-        ui.Widget "Pane"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.num "padding" 12.0
-          ui.Widget "RowLayout"
-            ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-            ui.Widget "Label"
-              ui.Attached "Layout"
-                ui.flag "fillWidth" true
+                locals = rootScope
+                (invoke context scopeObject locals "qsTr" [(str "Lyrics")])
+              fieldKey: "lyrics"
+            Item
+              @attached Layout
+                preferredHeight: 4.0
+        Rectangle
+          @attached Layout
+            fillWidth: true
+          @attached Layout
+            preferredHeight: 1.0
+          color: get (get (ui.lookup s "root") "palette") "mid"
+        Pane
+          @attached Layout
+            fillWidth: true
+          padding: 12.0
+          RowLayout
+            anchors.fill: ui.lookup s "parent"
+            Label
+              @attached Layout
+                fillWidth: true
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                locals = dataValue.rootScope
-                mut _q_t82 = dataValue.undefined
-                if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "root") "dirty")
-                  _q_t82 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Unsaved changes")])
-                else
-                  _q_t82 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Only fields you change are written")])
-                _q_t82
-              ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "palette") "placeholderText")
-            ui.Widget "Button"
+                locals = rootScope
+                value82 = if truthy (get (lookup context scopeObject locals "root") "dirty") then (invoke context scopeObject locals "qsTr" [(str "Unsaved changes")]) else (invoke context scopeObject locals "qsTr" [(str "Only fields you change are written")])
+                value82
+              color: get (get (ui.lookup s "root") "palette") "placeholderText"
+            Button
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                locals = dataValue.rootScope
-                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Cancel")])
-              ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "close" []))
-            ui.Widget "Button"
+                locals = rootScope
+                (invoke context scopeObject locals "qsTr" [(str "Cancel")])
+              ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "close" []))
+            Button
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                locals = dataValue.rootScope
-                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Save")])
-              ui.value "name" (dataValue.str "document-save") "icon"
-              ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-                mut _q_t84 = (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "root") "snapshot") "ok") (dataValue.bool true))
-                if dataValue.truthy _q_t84
-                  _q_t84 = (dataValue.get (ui.lookup s "root") "dirty")
-                mut _q_t83 = _q_t84
-                if dataValue.truthy _q_t83
-                  _q_t83 = (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "root") "errorText") "length") (dataValue.num 0.0))
-                _q_t83
-              ui.flag "highlighted" true
-              ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "save" []))
+                locals = rootScope
+                (invoke context scopeObject locals "qsTr" [(str "Save")])
+              ui.value "name" (str "document-save") "icon"
+              enabled:
+                mut value84 = (seq (get (get (ui.lookup s "root") "snapshot") "ok") (bool true))
+                if truthy value84
+                  value84 = (get (ui.lookup s "root") "dirty")
+                mut value83 = value84
+                if truthy value83
+                  value83 = (seq (get (get (ui.lookup s "root") "errorText") "length") (num 0.0))
+                value83
+              highlighted: true
+              ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "save" []))
 
 pub def register -> ()
   ui_items.init
-  ui_core.register_component "TagEditor__EditorField" "RowLayout" buildTagEditor__EditorField_EditorField
-  ui_core.register_component "TagEditor__EditorArea" "ColumnLayout" buildTagEditor__EditorArea_EditorArea
+  ui_core.register_component "TagEditor.EditorField" "RowLayout" buildTagEditorEditorField_EditorField
+  ui_core.register_component "TagEditor.EditorArea" "ColumnLayout" buildTagEditorEditorArea_EditorArea
   ui_core.register_component "TagEditor" "Window" build_TagEditor

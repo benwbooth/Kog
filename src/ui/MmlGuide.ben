@@ -2,214 +2,201 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import num, get, get_idx, seq, set, Object, Value, assign
+from ui_values import call_method, lookup, obj_put, bool, undefined, rootScope, truthy, throwing
+from ui_values import catch_value, arr, obj_get, invoke, str, sub, add, gt
+from ui_values import lt
 
 
 pub def buildItemDelegate_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "ItemDelegate"
-    ui.required "index" "int" (dataValue.num 0.0)
-    ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "contents") "width")
-    ui.live "text" fn (s:ui.Scope) -> ui.Value
-      (dataValue.get (dataValue.get_idx (dataValue.get (ui.lookup s "root") "chapters") (ui.lookup s "index")) "title")
-    ui.live "highlighted" fn (s:ui.Scope) -> ui.Value
-      (dataValue.seq (ui.lookup s "index") (dataValue.get (ui.lookup s "root") "chapter"))
-    ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "root") "chapter" (ui.lookup s "index")))
+  ItemDelegate
+    @required index: int = (num 0.0)
+    width: get (ui.lookup s "contents") "width"
+    text:
+      (get (get_idx (get (ui.lookup s "root") "chapters") (ui.lookup s "index")) "title")
+    highlighted:
+      (seq (ui.lookup s "index") (get (ui.lookup s "root") "chapter"))
+    ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "root") "chapter" (ui.lookup s "index")))
 
-pub def handle_visibleChanged_7Attempt context:i64 scopeObject:i64 locals:Arc[dataValue.Object] -> dataValue.Value
-  _ = (dataValue.assign context scopeObject locals "chapters" (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [(dataValue.call_method (dataValue.lookup context scopeObject locals "app") "mml_guide" [])]))
-  dataValue.obj_put locals "@try_ft" (dataValue.bool true)
-  dataValue.undefined
+pub def handle_visibleChanged_7Attempt context:i64 scopeObject:i64 locals:Arc[Object] -> Value
+  assign context scopeObject locals "chapters" (call_method (lookup context scopeObject locals "JSON") "parse" [(call_method (lookup context scopeObject locals "app") "mml_guide" [])])
+  obj_put locals "@try_ft" (bool true)
+  undefined
 
-pub def root_visibleChanged context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t1 = (dataValue.lookup context scopeObject locals "visible")
-  if dataValue.truthy _q_t1
-    _q_t1 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "chapters") "length") (dataValue.num 0.0))
-  if dataValue.truthy _q_t1
-    dataValue.obj_put locals "@try_ft" (dataValue.bool false)
-    _q_t2 = handle_visibleChanged_7Attempt context scopeObject locals
-    mut _q_t3 = false
-    if dataValue.throwing
-      _q_t4 = dataValue.catch_value
-      dataValue.obj_put locals "_" _q_t4
-      _ = (dataValue.assign context scopeObject locals "chapters" (dataValue.arr []))
-    elif not (dataValue.truthy (dataValue.obj_get locals "@try_ft"))
-      _q_t3 = true
-    if _q_t3
-      return _q_t2
-  dataValue.undefined
+pub def root_visibleChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  mut value1 = (lookup context scopeObject locals "visible")
+  if truthy value1
+    value1 = (seq (get (lookup context scopeObject locals "chapters") "length") (num 0.0))
+  if truthy value1
+    obj_put locals "@try_ft" (bool false)
+    value2 = handle_visibleChanged_7Attempt context scopeObject locals
+    mut value3 = false
+    if throwing
+      value4 = catch_value
+      obj_put locals "_" value4
+      assign context scopeObject locals "chapters" (arr [])
+    elif not (truthy (obj_get locals "@try_ft"))
+      value3 = true
+    if value3
+      return value2
+  undefined
 
 pub def build_MmlGuide buildRequest:ui_core.BuildReq -> i64
   ui.mount "MmlGuide" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "ApplicationWindow"
-    ui.id "root"
-    ui.required "app" "var" (dataValue.undefined)
-    ui.property "chapters" "var" (dataValue.undefined)
-    ui.property "chapter" "int" (dataValue.num 0.0)
-    ui.live "chapters" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
-    ui.num "chapter" 0.0
+  ApplicationWindow
+    @id root
+    @required app: var = (undefined)
+    @property chapters: var = (undefined)
+    @property chapter: int = (num 0.0)
+    chapters: arr []
+    chapter: 0.0
     ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Kog MML Guide")])
-    ui.explicit "width"
-    ui.num "width" 1100.0
-    ui.explicit "height"
-    ui.num "height" 760.0
-    ui.num "minimumWidth" 560.0
-    ui.num "minimumHeight" 360.0
-    ui.text "color" "#10191f"
+      locals = rootScope
+      (invoke context scopeObject locals "qsTr" [(str "Kog MML Guide")])
+    width: 1100.0
+    height: 760.0
+    minimumWidth: 560.0
+    minimumHeight: 360.0
+    color: "#10191f"
     ui.reference "palette" 1
     ui.on "visibleChanged" root_visibleChanged
-    ui.Widget "KogPalette"
-      ui.text "window" "#10191f"
-      ui.text "windowText" "#d7e6ed"
-      ui.text "text" "#d7e6ed"
-      ui.text "base" "#192832"
-      ui.text "highlight" "#50c8ef"
-    ui.Widget "Shortcut"
-      ui.text "sequence" "Escape"
-      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "hide" []))
-    ui.Widget "Shortcut"
-      ui.live "sequences" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [(dataValue.str "Ctrl+PgDown"), (dataValue.str "Alt+Right")])
+    KogPalette
+      window: "#10191f"
+      windowText: "#d7e6ed"
+      text: "#d7e6ed"
+      base: "#192832"
+      highlight: "#50c8ef"
+    Shortcut
+      sequence: "Escape"
+      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "hide" []))
+    Shortcut
+      sequences: arr [(str "Ctrl+PgDown"), (str "Alt+Right")]
       ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "chapter" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.sub (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "chapters") "length") (dataValue.num 1.0)), (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "root") "chapter") (dataValue.num 1.0))]))
-        dataValue.undefined
-    ui.Widget "Shortcut"
-      ui.live "sequences" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [(dataValue.str "Ctrl+PgUp"), (dataValue.str "Alt+Left")])
+        locals = rootScope
+        set (lookup context scopeObject locals "root") "chapter" (call_method (lookup context scopeObject locals "Math") "min" [(sub (get (get (lookup context scopeObject locals "root") "chapters") "length") (num 1.0)), (add (get (lookup context scopeObject locals "root") "chapter") (num 1.0))])
+        undefined
+    Shortcut
+      sequences: arr [(str "Ctrl+PgUp"), (str "Alt+Left")]
       ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "root") "chapter" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "root") "chapter") (dataValue.num 1.0))]))
-        dataValue.undefined
+        locals = rootScope
+        set (lookup context scopeObject locals "root") "chapter" (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (sub (get (lookup context scopeObject locals "root") "chapter") (num 1.0))])
+        undefined
     ui.Content "contentItem"
-      ui.Widget "RowLayout"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.num "spacing" 0.0
-        ui.Widget "ListView"
-          ui.id "contents"
-          ui.text "objectName" "mmlGuideChapters"
-          ui.Attached "Layout"
-            ui.num "preferredWidth" 260.0
-          ui.Attached "Layout"
-            ui.flag "fillHeight" true
-          ui.flag "clip" true
-          ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "chapters") "length")
-          ui.live "currentIndex" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "chapter")
+      RowLayout
+        anchors.fill: ui.lookup s "parent"
+        spacing: 0.0
+        ListView
+          @id contents
+          objectName: "mmlGuideChapters"
+          @attached Layout
+            preferredWidth: 260.0
+          @attached Layout
+            fillHeight: true
+          clip: true
+          model: get (get (ui.lookup s "root") "chapters") "length"
+          currentIndex: get (ui.lookup s "root") "chapter"
           ui.reference "header" 7
           ui.delegate "delegate" "ItemDelegate" buildItemDelegate_delegate
-          ui.Attached "ScrollBar"
+          @attached ScrollBar
             ui.reference "vertical" 8
-          ui.Widget "Label"
-            ui.explicit "width"
-            ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "contents") "width")
+          Label
+            width: get (ui.lookup s "contents") "width"
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Kog MML")])
-            ui.value "pixelSize" (dataValue.num 20.0) "font"
-            ui.value "bold" (dataValue.bool true) "font"
-            ui.text "color" "#edf4f7"
-            ui.num "padding" 16.0
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Kog MML")])
+            ui.value "pixelSize" (num 20.0) "font"
+            ui.value "bold" (bool true) "font"
+            color: "#edf4f7"
+            padding: 16.0
           ui.leaf "ScrollBar"
-          ui.Widget "KineticWheelHandler"
-            ui.live "view" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "contents")
-            ui.live "orientation" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "Vertical")
-        ui.Widget "Rectangle"
-          ui.Attached "Layout"
-            ui.flag "fillHeight" true
-          ui.explicit "width"
-          ui.num "width" 1.0
-          ui.text "color" "#253944"
-        ui.Widget "ColumnLayout"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.Attached "Layout"
-            ui.flag "fillHeight" true
-          ui.num "spacing" 0.0
-          ui.Widget "ScrollView"
-            ui.id "page"
-            ui.flag "clip" true
-            ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.Attached "Layout"
-              ui.flag "fillHeight" true
-            ui.live "contentWidth" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "availableWidth")
-            ui.Widget "TextEdit"
-              ui.id "body"
-              ui.text "objectName" "mmlGuideText"
-              ui.explicit "width"
-              ui.live "width" fn (s:ui.Scope) -> ui.Value
-                (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.get (ui.lookup s "page") "availableWidth"), (dataValue.num 920.0)])
-              ui.num "leftPadding" 36.0
-              ui.num "rightPadding" 36.0
-              ui.num "topPadding" 24.0
-              ui.num "bottomPadding" 36.0
-              ui.flag "readOnly" true
-              ui.flag "selectByMouse" true
-              ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "TextEdit") "Wrap")
-              ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "TextEdit") "RichText")
-              ui.text "color" "#dce3e8"
-              ui.text "selectionColor" "#2e6f86"
-              ui.value "pixelSize" (dataValue.num 15.0) "font"
-              ui.live "text" fn (s:ui.Scope) -> ui.Value
-                mut _q_t13 = dataValue.undefined
-                if dataValue.truthy (dataValue.get (dataValue.get (ui.lookup s "root") "chapters") "length")
-                  _q_t13 = (dataValue.get (dataValue.get_idx (dataValue.get (ui.lookup s "root") "chapters") (dataValue.get (ui.lookup s "root") "chapter")) "html")
-                else
-                  _q_t13 = (dataValue.str "")
-                _q_t13
-              ui.action "textChanged" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (dataValue.get (dataValue.get (ui.lookup s "page") "ScrollBar") "vertical") "position" (dataValue.num 0.0)))
-          ui.Widget "RowLayout"
-            ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.Attached "Layout"
-              ui.num "margins" 10.0
-            ui.Widget "Button"
+          KineticWheelHandler
+            view: ui.lookup s "contents"
+            orientation: get (ui.lookup s "Qt") "Vertical"
+        Rectangle
+          @attached Layout
+            fillHeight: true
+          width: 1.0
+          color: "#253944"
+        ColumnLayout
+          @attached Layout
+            fillWidth: true
+          @attached Layout
+            fillHeight: true
+          spacing: 0.0
+          ScrollView
+            @id page
+            clip: true
+            @attached Layout
+              fillWidth: true
+            @attached Layout
+              fillHeight: true
+            contentWidth: ui.lookup s "availableWidth"
+            TextEdit
+              @id body
+              objectName: "mmlGuideText"
+              width:
+                (call_method (ui.lookup s "Math") "min" [(get (ui.lookup s "page") "availableWidth"), (num 920.0)])
+              leftPadding: 36.0
+              rightPadding: 36.0
+              topPadding: 24.0
+              bottomPadding: 36.0
+              readOnly: true
+              selectByMouse: true
+              wrapMode: get (ui.lookup s "TextEdit") "Wrap"
+              textFormat: get (ui.lookup s "TextEdit") "RichText"
+              color: "#dce3e8"
+              selectionColor: "#2e6f86"
+              ui.value "pixelSize" (num 15.0) "font"
+              text:
+                value13 = if truthy (get (get (ui.lookup s "root") "chapters") "length") then (get (get_idx (get (ui.lookup s "root") "chapters") (get (ui.lookup s "root") "chapter")) "html") else (str "")
+                value13
+              ui.action "textChanged" (fn (s:ui.Scope) -> ui.Value = (set (get (get (ui.lookup s "page") "ScrollBar") "vertical") "position" (num 0.0)))
+          RowLayout
+            @attached Layout
+              fillWidth: true
+            @attached Layout
+              margins: 10.0
+            Button
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                locals = dataValue.rootScope
-                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "‹ Previous")])
-              ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (dataValue.get (ui.lookup s "root") "chapter") (dataValue.num 0.0))
+                locals = rootScope
+                (invoke context scopeObject locals "qsTr" [(str "‹ Previous")])
+              enabled: gt (get (ui.lookup s "root") "chapter") (num 0.0)
               ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-                locals = dataValue.rootScope
-                _q_t17 = (dataValue.lookup context scopeObject locals "root")
-                mut _q_t16 = dataValue.get _q_t17 "chapter"
-                _q_t16 = dataValue.set _q_t17 "chapter" (dataValue.sub _q_t16 (dataValue.num 1.0))
-                _ = _q_t16
-                dataValue.undefined
-            ui.Widget "Item"
-              ui.Attached "Layout"
-                ui.flag "fillWidth" true
-            ui.Widget "Label"
+                locals = rootScope
+                value17 = (lookup context scopeObject locals "root")
+                mut value16 = get value17 "chapter"
+                value16 = set value17 "chapter" (sub value16 (num 1.0))
+                undefined
+            Item
+              @attached Layout
+                fillWidth: true
+            Label
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                locals = dataValue.rootScope
-                mut _q_t19 = dataValue.undefined
-                if dataValue.truthy (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "chapters") "length")
-                  _q_t19 = (dataValue.call_method (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "%1 of %2")]) "arg" [(dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "root") "chapter") (dataValue.num 1.0))]) "arg" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "chapters") "length")])
-                else
-                  _q_t19 = (dataValue.str "")
-                _q_t19
-              ui.text "color" "#a8bdc9"
-            ui.Widget "Item"
-              ui.Attached "Layout"
-                ui.flag "fillWidth" true
-            ui.Widget "Button"
+                locals = rootScope
+                value19 = if truthy (get (get (lookup context scopeObject locals "root") "chapters") "length") then (call_method (call_method (invoke context scopeObject locals "qsTr" [(str "%1 of %2")]) "arg" [(add (get (lookup context scopeObject locals "root") "chapter") (num 1.0))]) "arg" [(get (get (lookup context scopeObject locals "root") "chapters") "length")]) else (str "")
+                value19
+              color: "#a8bdc9"
+            Item
+              @attached Layout
+                fillWidth: true
+            Button
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-                locals = dataValue.rootScope
-                (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Next ›")])
-              ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-                (dataValue.lt (dataValue.get (ui.lookup s "root") "chapter") (dataValue.sub (dataValue.get (dataValue.get (ui.lookup s "root") "chapters") "length") (dataValue.num 1.0)))
+                locals = rootScope
+                (invoke context scopeObject locals "qsTr" [(str "Next ›")])
+              enabled:
+                (lt (get (ui.lookup s "root") "chapter") (sub (get (get (ui.lookup s "root") "chapters") "length") (num 1.0)))
               ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-                locals = dataValue.rootScope
-                _q_t22 = (dataValue.lookup context scopeObject locals "root")
-                mut _q_t21 = dataValue.get _q_t22 "chapter"
-                _q_t21 = dataValue.set _q_t22 "chapter" (dataValue.add _q_t21 (dataValue.num 1.0))
-                _ = _q_t21
-                dataValue.undefined
+                locals = rootScope
+                value22 = (lookup context scopeObject locals "root")
+                mut value21 = get value22 "chapter"
+                value21 = set value22 "chapter" (add value21 (num 1.0))
+                undefined
 
 pub def register -> ()
   ui_items.init

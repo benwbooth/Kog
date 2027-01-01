@@ -2,111 +2,96 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, truthy, lnot, lookup, undefined, get, call_method
+from ui_values import str, bool, seq, nullValue, obj_put, arg, invoke, sne
+from ui_values import band, num, bor, bnot, set
 
 
-pub def DragHandler_activeChanged context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "active"))
-    return dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "ta") "maximized")
-    _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "ta") "window") "showNormal" [])
-  _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "ta") "window") "startSystemMove" [])
-  dataValue.undefined
+pub def DragHandler_activeChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  if truthy (lnot (lookup context scopeObject locals "active"))
+    return undefined
+  if truthy (get (lookup context scopeObject locals "ta") "maximized")
+    call_method (get (lookup context scopeObject locals "ta") "window") "showNormal" []
+  call_method (get (lookup context scopeObject locals "ta") "window") "startSystemMove" []
+  undefined
 
-pub def MacMenuItem_icon_name context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t5 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "ta") "maximized")
-    _q_t5 = (dataValue.str "window-restore")
-  else
-    _q_t5 = (dataValue.str "window-maximize")
-  _q_t5
+pub def MacMenuItem_icon_name context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value5 = if truthy (get (lookup context scopeObject locals "ta") "maximized") then (str "window-restore") else (str "window-maximize")
+  value5
 
 pub def build_ChromeTitleArea buildRequest:ui_core.BuildReq -> i64
   ui.mount "ChromeTitleArea" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "ta"
-    ui.required "window" "var" (dataValue.undefined)
-    ui.readonly "maximized" "bool" (dataValue.bool false)
+  Item
+    @id ta
+    @required window: var = (undefined)
+    @readonly maximized: bool = (bool false)
     ui.method "toggleMaximized" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      mut _q_t0 = dataValue.undefined
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "maximized")
-        _q_t0 = (dataValue.call_method (dataValue.lookup context scopeObject locals "window") "showNormal" [])
-      else
-        _q_t0 = (dataValue.call_method (dataValue.lookup context scopeObject locals "window") "showMaximized" [])
-      _ = _q_t0
-      dataValue.undefined
+      locals = rootScope
+      value0 = if truthy (lookup context scopeObject locals "maximized") then (call_method (lookup context scopeObject locals "window") "showNormal" []) else (call_method (lookup context scopeObject locals "window") "showMaximized" [])
+      undefined
     ui.alias "menuDark" "winMenu" "dark"
     ui.alias "menuAccent" "winMenu" "accent"
-    ui.live "maximized" fn (s:ui.Scope) -> ui.Value
-      mut _q_t3 = (ui.lookup s "window")
-      if dataValue.truthy _q_t3
-        _q_t3 = (dataValue.seq (dataValue.get (ui.lookup s "window") "visibility") (dataValue.get (ui.lookup s "Window") "Maximized"))
-      _q_t3
-    ui.Widget "DragHandler"
-      ui.value "target" (dataValue.nullValue)
-      ui.live "acceptedButtons" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "LeftButton")
-      ui.live "grabPermissions" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "PointerHandler") "CanTakeOverFromAnything")
+    maximized:
+      mut value3 = (ui.lookup s "window")
+      if truthy value3
+        value3 = (seq (get (ui.lookup s "window") "visibility") (get (ui.lookup s "Window") "Maximized"))
+      value3
+    DragHandler
+      ui.value "target" (nullValue)
+      acceptedButtons: get (ui.lookup s "Qt") "LeftButton"
+      grabPermissions: get (ui.lookup s "PointerHandler") "CanTakeOverFromAnything"
       ui.on "activeChanged" DragHandler_activeChanged
-    ui.Widget "TapHandler"
-      ui.live "acceptedButtons" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "LeftButton")
-      ui.action "doubleTapped" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "ta") "toggleMaximized" []))
-    ui.Widget "TapHandler"
-      ui.live "acceptedButtons" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "RightButton")
+    TapHandler
+      acceptedButtons: get (ui.lookup s "Qt") "LeftButton"
+      ui.action "doubleTapped" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "ta") "toggleMaximized" []))
+    TapHandler
+      acceptedButtons: get (ui.lookup s "Qt") "RightButton"
       ui.on "tapped" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        dataValue.obj_put locals "point" (dataValue.arg arguments 0)
-        (dataValue.call_method (dataValue.lookup context scopeObject locals "winMenu") "popup" [(dataValue.lookup context scopeObject locals "ta"), (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "point") "position") "x"), (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "point") "position") "y")])
-    ui.Widget "MacMenu"
-      ui.id "winMenu"
-      ui.Widget "MacMenuItem"
+        locals = rootScope
+        obj_put locals "point" (arg arguments 0)
+        (call_method (lookup context scopeObject locals "winMenu") "popup" [(lookup context scopeObject locals "ta"), (get (get (lookup context scopeObject locals "point") "position") "x"), (get (get (lookup context scopeObject locals "point") "position") "y")])
+    MacMenu
+      @id winMenu
+      MacMenuItem
         ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-          locals = dataValue.rootScope
-          (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Minimize")])
-        ui.value "name" (dataValue.str "window-minimize") "icon"
-        ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "ta") "window") "showMinimized" []))
-      ui.Widget "MacMenuItem"
+          locals = rootScope
+          (invoke context scopeObject locals "qsTr" [(str "Minimize")])
+        ui.value "name" (str "window-minimize") "icon"
+        ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "ta") "window") "showMinimized" []))
+      MacMenuItem
         ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-          locals = dataValue.rootScope
-          mut _q_t4 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "ta") "maximized")
-            _q_t4 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Restore")])
-          else
-            _q_t4 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Maximize")])
-          _q_t4
+          locals = rootScope
+          value4 = if truthy (get (lookup context scopeObject locals "ta") "maximized") then (invoke context scopeObject locals "qsTr" [(str "Restore")]) else (invoke context scopeObject locals "qsTr" [(str "Maximize")])
+          value4
         ui.bind "name" MacMenuItem_icon_name "icon"
-        ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "ta") "toggleMaximized" []))
-      ui.Widget "MacMenuItem"
+        ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "ta") "toggleMaximized" []))
+      MacMenuItem
         ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-          locals = dataValue.rootScope
-          (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Keep Above Others")])
-        ui.value "name" (dataValue.str "window-keep-above") "icon"
-        ui.flag "checkable" true
-        ui.live "checked" fn (s:ui.Scope) -> ui.Value
-          mut _q_t6 = (dataValue.get (ui.lookup s "ta") "window")
-          if dataValue.truthy _q_t6
-            _q_t6 = (dataValue.sne (dataValue.band (dataValue.get (dataValue.get (ui.lookup s "ta") "window") "flags") (dataValue.get (ui.lookup s "Qt") "WindowStaysOnTopHint")) (dataValue.num 0.0))
-          _q_t6
+          locals = rootScope
+          (invoke context scopeObject locals "qsTr" [(str "Keep Above Others")])
+        ui.value "name" (str "window-keep-above") "icon"
+        checkable: true
+        checked:
+          mut value6 = (get (ui.lookup s "ta") "window")
+          if truthy value6
+            value6 = (sne (band (get (get (ui.lookup s "ta") "window") "flags") (get (ui.lookup s "Qt") "WindowStaysOnTopHint")) (num 0.0))
+          value6
         ui.on "triggered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-          locals = dataValue.rootScope
-          mut _q_t7 = dataValue.undefined
-          if dataValue.truthy (dataValue.lookup context scopeObject locals "checked")
-            _q_t7 = (dataValue.bor (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "ta") "window") "flags") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "WindowStaysOnTopHint"))
-          else
-            _q_t7 = (dataValue.band (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "ta") "window") "flags") (dataValue.bnot (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "WindowStaysOnTopHint")))
-          _ = (dataValue.set (dataValue.get (dataValue.lookup context scopeObject locals "ta") "window") "flags" _q_t7)
-          dataValue.undefined
+          locals = rootScope
+          value7 = if truthy (lookup context scopeObject locals "checked") then (bor (get (get (lookup context scopeObject locals "ta") "window") "flags") (get (lookup context scopeObject locals "Qt") "WindowStaysOnTopHint")) else (band (get (get (lookup context scopeObject locals "ta") "window") "flags") (bnot (get (lookup context scopeObject locals "Qt") "WindowStaysOnTopHint")))
+          set (get (lookup context scopeObject locals "ta") "window") "flags" value7
+          undefined
       ui.leaf "MacMenuSeparator"
-      ui.Widget "MacMenuItem"
+      MacMenuItem
         ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-          locals = dataValue.rootScope
-          (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Close")])
-        ui.value "name" (dataValue.str "window-close") "icon"
-        ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "ta") "window") "close" []))
+          locals = rootScope
+          (invoke context scopeObject locals "qsTr" [(str "Close")])
+        ui.value "name" (str "window-close") "icon"
+        ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "ta") "window") "close" []))
 
 pub def register -> ()
   ui_items.init

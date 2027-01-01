@@ -9,18 +9,18 @@ pub def buildItem_handle buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Item"
-    ui.text "objectName" "paneDivider"
-    ui.num "implicitWidth" 0.0
-    ui.num "implicitHeight" 0.0
-    ui.flag "visible" false
+  Item
+    objectName: "paneDivider"
+    implicitWidth: 0.0
+    implicitHeight: 0.0
+    visible: false
 
 pub def build_PaneSplitView buildRequest:ui_core.BuildReq -> i64
   ui.mount "PaneSplitView" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "SplitView"
-    ui.id "root"
+  SplitView
+    @id root
     ui.delegate "handle" "Item" buildItem_handle
 
 pub def register -> ()

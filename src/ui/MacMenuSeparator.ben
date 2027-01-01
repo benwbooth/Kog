@@ -2,18 +2,20 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, truthy, lnot, get, lookup, new_obj, obj_put
+from ui_values import set, call_method, object, undefined, bool, nullValue, invoke, num
+from ui_values import sub, mul
 
 
-pub def ownStyle context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "_own") "style"))
-    _q_t0 = dataValue.new_obj
-    dataValue.obj_put _q_t0 "window" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "sep") "palette") "window")
-    dataValue.obj_put _q_t0 "highlight" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "sep") "palette") "highlight")
-    _ = (dataValue.set (dataValue.lookup context scopeObject locals "_own") "style" (dataValue.call_method (dataValue.lookup context scopeObject locals "ownStyleMaker") "createObject" [(dataValue.lookup context scopeObject locals "sep"), (dataValue.object _q_t0)]))
-  return (dataValue.get (dataValue.lookup context scopeObject locals "_own") "style")
-  dataValue.undefined
+pub def ownStyle context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  if truthy (lnot (get (lookup context scopeObject locals "_own") "style"))
+    value0 = new_obj
+    obj_put value0 "window" (get (get (lookup context scopeObject locals "sep") "palette") "window")
+    obj_put value0 "highlight" (get (get (lookup context scopeObject locals "sep") "palette") "highlight")
+    set (lookup context scopeObject locals "_own") "style" (call_method (lookup context scopeObject locals "ownStyleMaker") "createObject" [(lookup context scopeObject locals "sep"), (object value0)])
+  return (get (lookup context scopeObject locals "_own") "style")
+  undefined
 
 pub def buildownStyleMaker_ownStyleMaker buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
@@ -25,58 +27,43 @@ pub def build_MacMenuSeparator buildRequest:ui_core.BuildReq -> i64
   ui.mount "MacMenuSeparator" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "MenuSeparator"
-    ui.id "sep"
-    ui.readonly "macSeparator" "bool" (dataValue.bool false)
-    ui.property "styleHint" "var" (dataValue.undefined)
-    ui.property "st" "var" (dataValue.undefined)
-    ui.readonly "_own" "var" (dataValue.undefined)
+  MenuSeparator
+    @id sep
+    @readonly macSeparator: bool = (bool false)
+    @property styleHint: var = (undefined)
+    @property st: var = (undefined)
+    @readonly _own: var = (undefined)
     ui.method "ownStyle" ownStyle
     ui.factoryId "ownStyleMaker" "ownStyleMaker" buildownStyleMaker_ownStyleMaker
-    ui.flag "macSeparator" true
-    ui.value "styleHint" (dataValue.nullValue)
+    macSeparator: true
+    ui.value "styleHint" (nullValue)
     ui.bind "st" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      mut _q_t1 = dataValue.undefined
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "styleHint")
-        _q_t1 = (dataValue.lookup context scopeObject locals "styleHint")
-      else
-        _q_t1 = (dataValue.invoke context scopeObject locals "ownStyle" [])
-      _q_t1
-    ui.live "_own" fn (s:ui.Scope) -> ui.Value
-      _q_t2 = dataValue.new_obj
-      (dataValue.object _q_t2)
-    ui.num "padding" 0.0
-    ui.num "topPadding" 0.0
-    ui.num "bottomPadding" 0.0
-    ui.live "implicitHeight" fn (s:ui.Scope) -> ui.Value
-      mut _q_t3 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "visible")
-        _q_t3 = (dataValue.get (ui.lookup s "st") "separatorHeight")
-      else
-        _q_t3 = (dataValue.num 0.0)
-      _q_t3
-    ui.explicit "height"
-    ui.live "height" fn (s:ui.Scope) -> ui.Value
-      mut _q_t4 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "visible")
-        _q_t4 = (ui.lookup s "implicitHeight")
-      else
-        _q_t4 = (dataValue.num 0.0)
-      _q_t4
+      locals = rootScope
+      value1 = if truthy (lookup context scopeObject locals "styleHint") then (lookup context scopeObject locals "styleHint") else (invoke context scopeObject locals "ownStyle" [])
+      value1
+    _own:
+      value2 = new_obj
+      (object value2)
+    padding: 0.0
+    topPadding: 0.0
+    bottomPadding: 0.0
+    implicitHeight:
+      value3 = if truthy (ui.lookup s "visible") then (get (ui.lookup s "st") "separatorHeight") else (num 0.0)
+      value3
+    height:
+      value4 = if truthy (ui.lookup s "visible") then (ui.lookup s "implicitHeight") else (num 0.0)
+      value4
     ui.reference "contentItem" 1
-    ui.Widget "Item"
-      ui.num "implicitWidth" 40.0
-      ui.live "implicitHeight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "sep") "st") "separatorHeight")
-      ui.Widget "Rectangle"
-        ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "sep") "st") "textInset")
-        ui.explicit "width"
-        ui.live "width" fn (s:ui.Scope) -> ui.Value
-          (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.mul (dataValue.num 2.0) (dataValue.get (dataValue.get (ui.lookup s "sep") "st") "textInset")))
-        ui.explicit "height"
-        ui.num "height" 1.0
-        ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "sep") "st") "separator")
+    Item
+      implicitWidth: 40.0
+      implicitHeight: get (get (ui.lookup s "sep") "st") "separatorHeight"
+      Rectangle
+        x: get (get (ui.lookup s "sep") "st") "textInset"
+        width:
+          (sub (get (ui.lookup s "parent") "width") (mul (num 2.0) (get (get (ui.lookup s "sep") "st") "textInset")))
+        height: 1.0
+        anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+        color: get (get (ui.lookup s "sep") "st") "separator"
 
 pub def register -> ()
   ui_items.init

@@ -1,835 +1,783 @@
+from ui_values import orDefault
 ## Generated from ui/PatchEditor.benui
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import undefined, get, rootScope, call_method, lookup, arr, invoke, str
+from ui_values import new_obj, obj_put, num, object, Object, Value, childScope, arg
+from ui_values import truthy, seq, add, bool, sne, get_idx, fun, Call
+from ui_values import gt, set_idx, lnot, ge, set, sub, neg, mul
+from ui_values import for_of_values, obj_clear, lt, to_num, assign
 
 
 pub def buildKogMenuItem_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "KogMenuItem"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "label")
+  KogMenuItem
+    @required modelData: var = (undefined)
+    text: get (ui.lookup s "modelData") "label"
     ui.on "triggered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "addMenu") "target") "push" [(dataValue.call_method (dataValue.lookup context scopeObject locals "root") "newBlock" [(dataValue.get (dataValue.lookup context scopeObject locals "modelData") "kind")])])
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "changed" [])
-      dataValue.undefined
+      locals = rootScope
+      call_method (get (lookup context scopeObject locals "addMenu") "target") "push" [(call_method (lookup context scopeObject locals "root") "newBlock" [(get (lookup context scopeObject locals "modelData") "kind")])]
+      call_method (lookup context scopeObject locals "root") "changed" []
+      undefined
 
-pub def buildPatchEditor__AddMenu_AddMenu buildRequest:ui_core.BuildReq -> i64
+pub def buildPatchEditorAddMenu_AddMenu buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "KogMenu"
-    ui.id "addMenu"
-    ui.property "target" "var" (dataValue.undefined)
-    ui.live "target" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
-    ui.Widget "Repeater"
-      ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "catalog") "blocks")
+  KogMenu
+    @id addMenu
+    @property target: var = (undefined)
+    target: arr []
+    Repeater
+      model: get (get (ui.lookup s "root") "catalog") "blocks"
       ui.delegate "delegate" "KogMenuItem" buildKogMenuItem_delegate
     ui.leaf "KogMenuSeparator"
-    ui.Widget "KogMenuItem"
+    KogMenuItem
       ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-        locals = dataValue.rootScope
-        (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Parallel paths")])
+        locals = rootScope
+        (invoke context scopeObject locals "qsTr" [(str "Parallel paths")])
       ui.on "triggered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _q_t0 = dataValue.new_obj
-        _q_t1 = dataValue.new_obj
-        dataValue.obj_put _q_t1 "level" (dataValue.num 1.0)
-        dataValue.obj_put _q_t1 "stages" (dataValue.arr [])
-        _q_t2 = dataValue.new_obj
-        dataValue.obj_put _q_t2 "level" (dataValue.num 1.0)
-        dataValue.obj_put _q_t2 "stages" (dataValue.arr [])
-        dataValue.obj_put _q_t0 "parallel" (dataValue.arr [(dataValue.object _q_t1), (dataValue.object _q_t2)])
-        _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "addMenu") "target") "push" [(dataValue.object _q_t0)])
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "changed" [])
-        dataValue.undefined
-    ui.Widget "KogMenuItem"
+        locals = rootScope
+        value0 = new_obj
+        value1 = new_obj
+        obj_put value1 "level" (num 1.0)
+        obj_put value1 "stages" (arr [])
+        value2 = new_obj
+        obj_put value2 "level" (num 1.0)
+        obj_put value2 "stages" (arr [])
+        obj_put value0 "parallel" (arr [(object value1), (object value2)])
+        call_method (get (lookup context scopeObject locals "addMenu") "target") "push" [(object value0)]
+        call_method (lookup context scopeObject locals "root") "changed" []
+        undefined
+    KogMenuItem
       ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-        locals = dataValue.rootScope
-        (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Feedback loop")])
+        locals = rootScope
+        (invoke context scopeObject locals "qsTr" [(str "Feedback loop")])
       ui.on "triggered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _q_t3 = dataValue.new_obj
-        dataValue.obj_put _q_t3 "feedback" (dataValue.num 0.5)
-        dataValue.obj_put _q_t3 "stages" (dataValue.arr [])
-        _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "addMenu") "target") "push" [(dataValue.object _q_t3)])
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "changed" [])
-        dataValue.undefined
+        locals = rootScope
+        value3 = new_obj
+        obj_put value3 "feedback" (num 0.5)
+        obj_put value3 "stages" (arr [])
+        call_method (get (lookup context scopeObject locals "addMenu") "target") "push" [(object value3)]
+        call_method (lookup context scopeObject locals "root") "changed" []
+        undefined
 
-pub def MacComboBox_modelCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "m" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "i" (dataValue.arg arguments 1)
-  mut _q_t23 = dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "m") "kind") (dataValue.str "lfo"))
-    _q_t23 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "LFO")])
-  else
-    _q_t23 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Envelope")])
-  (dataValue.call_method (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "%1 %2")]) "arg" [_q_t23]) "arg" [(dataValue.add (dataValue.lookup context scopeObject locals "i") (dataValue.num 1.0))])
+pub def MacComboBox_modelCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "m" (arg arguments 0)
+  obj_put locals "i" (arg arguments 1)
+  value23 = if truthy (seq (get (lookup context scopeObject locals "m") "kind") (str "lfo")) then (invoke context scopeObject locals "qsTr" [(str "LFO")]) else (invoke context scopeObject locals "qsTr" [(str "Envelope")])
+  (call_method (call_method (invoke context scopeObject locals "qsTr" [(str "%1 %2")]) "arg" [value23]) "arg" [(add (lookup context scopeObject locals "i") (num 1.0))])
 
-pub def buildPatchEditor__ParamRow_ParamRow buildRequest:ui_core.BuildReq -> i64
+pub def buildPatchEditorParamRow_ParamRow buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view3
 
 def view3 -> ui.Entry
-  ui.Widget "RowLayout"
-    ui.id "paramRow"
-    ui.property "spec" "var" (dataValue.undefined)
-    ui.property "owner" "var" (dataValue.undefined)
-    ui.property "modulatable" "bool" (dataValue.bool false)
-    ui.readonly "value" "real" (dataValue.num 0.0)
-    ui.readonly "modulation" "var" (dataValue.undefined)
-    ui.live "spec" fn (s:ui.Scope) -> ui.Value
-      _q_t4 = dataValue.new_obj
-      (dataValue.object _q_t4)
-    ui.live "owner" fn (s:ui.Scope) -> ui.Value
-      _q_t5 = dataValue.new_obj
-      (dataValue.object _q_t5)
-    ui.flag "modulatable" false
-    ui.live "value" fn (s:ui.Scope) -> ui.Value
-      mut _q_t6 = dataValue.undefined
-      if dataValue.truthy (dataValue.sne (dataValue.get_idx (dataValue.get (ui.lookup s "owner") "params") (dataValue.get (ui.lookup s "spec") "id")) dataValue.undefined)
-        _q_t6 = (dataValue.get_idx (dataValue.get (ui.lookup s "owner") "params") (dataValue.get (ui.lookup s "spec") "id"))
-      else
-        _q_t6 = (dataValue.get (ui.lookup s "spec") "default")
-      _q_t6
+  RowLayout
+    @id paramRow
+    @property spec: var = (undefined)
+    @property owner: var = (undefined)
+    @property modulatable: bool = (bool false)
+    @readonly value: real = (num 0.0)
+    @readonly modulation: var = (undefined)
+    spec:
+      value4 = new_obj
+      (object value4)
+    owner:
+      value5 = new_obj
+      (object value5)
+    modulatable: false
+    value:
+      value6 = if truthy (sne (get_idx (get (ui.lookup s "owner") "params") (get (ui.lookup s "spec") "id")) undefined) then (get_idx (get (ui.lookup s "owner") "params") (get (ui.lookup s "spec") "id")) else (get (ui.lookup s "spec") "default")
+      value6
     ui.bind "modulation" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      mut _q_t7 = (dataValue.get (dataValue.lookup context scopeObject locals "owner") "modulations")
-      if not (dataValue.truthy _q_t7)
-        _q_t7 = (dataValue.arr [])
-      (dataValue.call_method _q_t7 "find" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.seq (dataValue.get (dataValue.arg invocation.args 0) "param") (dataValue.get (dataValue.lookup context scopeObject locals "spec") "id"))))])
-    ui.num "spacing" 8.0
-    ui.Widget "Label"
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "paramRow") "spec") "label")
-      ui.Attached "Layout"
-        ui.num "preferredWidth" 120.0
-      ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
-    ui.Widget "MacComboBox"
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        mut _q_t9 = (dataValue.get (dataValue.get (ui.lookup s "paramRow") "spec") "choices")
-        if dataValue.truthy _q_t9
-          _q_t9 = (dataValue.gt (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "paramRow") "spec") "choices") "length") (dataValue.num 0.0))
-        _q_t9
-      ui.Attached "Layout"
-        ui.flag "fillWidth" true
-      ui.live "model" fn (s:ui.Scope) -> ui.Value
-        mut _q_t11 = (dataValue.get (dataValue.get (ui.lookup s "paramRow") "spec") "choices")
-        if not (dataValue.truthy _q_t11)
-          _q_t11 = (dataValue.arr [])
-        _q_t11
-      ui.live "currentIndex" fn (s:ui.Scope) -> ui.Value
-        (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.get (ui.lookup s "paramRow") "value")])
+      locals = rootScope
+      mut value7 = (get (lookup context scopeObject locals "owner") "modulations")
+      if not (truthy value7)
+        value7 = (arr [])
+      (call_method value7 "find" [(fun "" (fn (invocation:Call) -> Value = (seq (get (arg invocation.args 0) "param") (get (lookup context scopeObject locals "spec") "id"))))])
+    spacing: 8.0
+    Label
+      text: get (get (ui.lookup s "paramRow") "spec") "label"
+      @attached Layout
+        preferredWidth: 120.0
+      elide: get (ui.lookup s "Text") "ElideRight"
+    MacComboBox
+      visible:
+        mut value9 = (get (get (ui.lookup s "paramRow") "spec") "choices")
+        if truthy value9
+          value9 = (gt (get (get (get (ui.lookup s "paramRow") "spec") "choices") "length") (num 0.0))
+        value9
+      @attached Layout
+        fillWidth: true
+      model:
+        mut value11 = (get (get (ui.lookup s "paramRow") "spec") "choices")
+        if not (truthy value11)
+          value11 = (arr [])
+        value11
+      currentIndex:
+        (call_method (ui.lookup s "Math") "round" [(get (ui.lookup s "paramRow") "value")])
       ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        dataValue.obj_put locals "index" (dataValue.arg arguments 0)
-        _ = (dataValue.set_idx (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "paramRow") "owner") "params") (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "paramRow") "spec") "id") (dataValue.lookup context scopeObject locals "index"))
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "changed" [])
-        dataValue.undefined
-    ui.Widget "Slider"
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        mut _q_t12 = (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "paramRow") "spec") "choices"))
-        if not (dataValue.truthy _q_t12)
-          _q_t12 = (dataValue.seq (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "paramRow") "spec") "choices") "length") (dataValue.num 0.0))
-        _q_t12
-      ui.Attached "Layout"
-        ui.flag "fillWidth" true
-      ui.live "from" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "paramRow") "spec") "min")
-      ui.live "to" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "paramRow") "spec") "max")
-      ui.live "stepSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "paramRow") "spec") "step")
-      ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "paramRow") "value")
+        locals = rootScope
+        obj_put locals "index" (arg arguments 0)
+        set_idx (get (get (lookup context scopeObject locals "paramRow") "owner") "params") (get (get (lookup context scopeObject locals "paramRow") "spec") "id") (lookup context scopeObject locals "index")
+        call_method (lookup context scopeObject locals "root") "changed" []
+        undefined
+    Slider
+      visible:
+        mut value12 = (lnot (get (get (ui.lookup s "paramRow") "spec") "choices"))
+        if not (truthy value12)
+          value12 = (seq (get (get (get (ui.lookup s "paramRow") "spec") "choices") "length") (num 0.0))
+        value12
+      @attached Layout
+        fillWidth: true
+      from: get (get (ui.lookup s "paramRow") "spec") "min"
+      to: get (get (ui.lookup s "paramRow") "spec") "max"
+      stepSize: get (get (ui.lookup s "paramRow") "spec") "step"
+      value: get (ui.lookup s "paramRow") "value"
       ui.on "moved" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.set_idx (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "paramRow") "owner") "params") (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "paramRow") "spec") "id") (dataValue.lookup context scopeObject locals "value"))
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "changed" [])
-        dataValue.undefined
-    ui.Widget "Label"
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        mut _q_t14 = (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "paramRow") "spec") "choices"))
-        if not (dataValue.truthy _q_t14)
-          _q_t14 = (dataValue.seq (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "paramRow") "spec") "choices") "length") (dataValue.num 0.0))
-        _q_t14
-      ui.live "text" fn (s:ui.Scope) -> ui.Value
-        mut _q_t15 = dataValue.undefined
-        if dataValue.truthy (dataValue.ge (dataValue.get (dataValue.get (ui.lookup s "paramRow") "spec") "step") (dataValue.num 1.0))
-          _q_t15 = (dataValue.num 0.0)
+        locals = rootScope
+        set_idx (get (get (lookup context scopeObject locals "paramRow") "owner") "params") (get (get (lookup context scopeObject locals "paramRow") "spec") "id") (lookup context scopeObject locals "value")
+        call_method (lookup context scopeObject locals "root") "changed" []
+        undefined
+    Label
+      visible:
+        mut value14 = (lnot (get (get (ui.lookup s "paramRow") "spec") "choices"))
+        if not (truthy value14)
+          value14 = (seq (get (get (get (ui.lookup s "paramRow") "spec") "choices") "length") (num 0.0))
+        value14
+      text:
+        mut value15 = undefined
+        if truthy (ge (get (get (ui.lookup s "paramRow") "spec") "step") (num 1.0))
+          value15 = (num 0.0)
         else
-          mut _q_t16 = dataValue.undefined
-          if dataValue.truthy (dataValue.ge (dataValue.get (dataValue.get (ui.lookup s "paramRow") "spec") "step") (dataValue.num 0.1))
-            _q_t16 = (dataValue.num 1.0)
-          else
-            _q_t16 = (dataValue.num 2.0)
-          _q_t15 = _q_t16
-        mut _q_t17 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (dataValue.get (ui.lookup s "paramRow") "spec") "unit")
-          _q_t17 = (dataValue.add (dataValue.str " ") (dataValue.get (dataValue.get (ui.lookup s "paramRow") "spec") "unit"))
-        else
-          _q_t17 = (dataValue.str "")
-        (dataValue.add (dataValue.call_method (dataValue.get (ui.lookup s "paramRow") "value") "toFixed" [_q_t15]) _q_t17)
-      ui.Attached "Layout"
-        ui.num "preferredWidth" 80.0
-      ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignRight")
-    ui.Widget "MacComboBox"
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        mut _q_t20 = (dataValue.get (ui.lookup s "paramRow") "modulatable")
-        if dataValue.truthy _q_t20
-          mut _q_t21 = (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "paramRow") "spec") "choices"))
-          if not (dataValue.truthy _q_t21)
-            _q_t21 = (dataValue.seq (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "paramRow") "spec") "choices") "length") (dataValue.num 0.0))
-          _q_t20 = _q_t21
-        mut _q_t19 = _q_t20
-        if dataValue.truthy _q_t19
-          _q_t19 = (dataValue.gt (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "root") "draft") "modulators") "length") (dataValue.num 0.0))
-        _q_t19
-      ui.Attached "Layout"
-        ui.num "preferredWidth" 150.0
+          value16 = if truthy (ge (get (get (ui.lookup s "paramRow") "spec") "step") (num 0.1)) then (num 1.0) else (num 2.0)
+          value15 = value16
+        value17 = if truthy (get (get (ui.lookup s "paramRow") "spec") "unit") then (add (str " ") (get (get (ui.lookup s "paramRow") "spec") "unit")) else (str "")
+        (add (call_method (get (ui.lookup s "paramRow") "value") "toFixed" [value15]) value17)
+      @attached Layout
+        preferredWidth: 80.0
+      horizontalAlignment: get (ui.lookup s "Text") "AlignRight"
+    MacComboBox
+      visible:
+        mut value20 = (get (ui.lookup s "paramRow") "modulatable")
+        if truthy value20
+          mut value21 = (lnot (get (get (ui.lookup s "paramRow") "spec") "choices"))
+          if not (truthy value21)
+            value21 = (seq (get (get (get (ui.lookup s "paramRow") "spec") "choices") "length") (num 0.0))
+          value20 = value21
+        mut value19 = value20
+        if truthy value19
+          value19 = (gt (get (get (get (ui.lookup s "root") "draft") "modulators") "length") (num 0.0))
+        value19
+      @attached Layout
+        preferredWidth: 150.0
       ui.bind "model" fn (context:i64, scopeObject:i64) -> ui.Value
-        locals = dataValue.rootScope
-        (dataValue.call_method (dataValue.arr [(dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Fixed")])]) "concat" [(dataValue.call_method (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "draft") "modulators") "map" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = MacComboBox_modelCallback context scopeObject locals invocation.args))])])
-      ui.live "currentIndex" fn (s:ui.Scope) -> ui.Value
-        mut _q_t24 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "paramRow") "modulation")
-          _q_t24 = (dataValue.add (dataValue.get (dataValue.get (ui.lookup s "paramRow") "modulation") "source") (dataValue.num 1.0))
-        else
-          _q_t24 = (dataValue.num 0.0)
-        _q_t24
+        locals = rootScope
+        (call_method (arr [(invoke context scopeObject locals "qsTr" [(str "Fixed")])]) "concat" [(call_method (get (get (lookup context scopeObject locals "root") "draft") "modulators") "map" [(fun "" (fn (invocation:Call) -> Value = MacComboBox_modelCallback context scopeObject locals invocation.args))])])
+      currentIndex:
+        value24 = if truthy (get (ui.lookup s "paramRow") "modulation") then (add (get (get (ui.lookup s "paramRow") "modulation") "source") (num 1.0)) else (num 0.0)
+        value24
       ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        dataValue.obj_put locals "index" (dataValue.arg arguments 0)
-        mut _q_t25 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "paramRow") "owner") "modulations")
-        if not (dataValue.truthy _q_t25)
-          _q_t25 = (dataValue.arr [])
-        dataValue.obj_put locals "list" (dataValue.set (dataValue.get (dataValue.lookup context scopeObject locals "paramRow") "owner") "modulations" (dataValue.call_method _q_t25 "filter" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.sne (dataValue.get (dataValue.arg invocation.args 0) "param") (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "paramRow") "spec") "id"))))]))
-        if dataValue.truthy (dataValue.gt (dataValue.lookup context scopeObject locals "index") (dataValue.num 0.0))
-          _q_t26 = dataValue.new_obj
-          dataValue.obj_put _q_t26 "param" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "paramRow") "spec") "id")
-          dataValue.obj_put _q_t26 "source" (dataValue.sub (dataValue.lookup context scopeObject locals "index") (dataValue.num 1.0))
-          dataValue.obj_put _q_t26 "depth" (dataValue.num 0.2)
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "list") "push" [(dataValue.object _q_t26)])
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "changed" [])
-        dataValue.undefined
-    ui.Widget "Slider"
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        (dataValue.lnot (dataValue.lnot (dataValue.get (ui.lookup s "paramRow") "modulation")))
-      ui.Attached "Layout"
-        ui.num "preferredWidth" 110.0
-      ui.live "from" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 1.0))
-      ui.num "to" 1.0
-      ui.num "stepSize" 0.01
-      ui.live "value" fn (s:ui.Scope) -> ui.Value
-        mut _q_t28 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "paramRow") "modulation")
-          _q_t28 = (dataValue.get (dataValue.get (ui.lookup s "paramRow") "modulation") "depth")
-        else
-          _q_t28 = (dataValue.num 0.0)
-        _q_t28
-      ui.Attached "ToolTip"
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "hovered")
-      ui.Attached "ToolTip"
+        locals = rootScope
+        obj_put locals "index" (arg arguments 0)
+        mut value25 = (get (get (lookup context scopeObject locals "paramRow") "owner") "modulations")
+        if not (truthy value25)
+          value25 = (arr [])
+        obj_put locals "list" (set (get (lookup context scopeObject locals "paramRow") "owner") "modulations" (call_method value25 "filter" [(fun "" (fn (invocation:Call) -> Value = (sne (get (arg invocation.args 0) "param") (get (get (lookup context scopeObject locals "paramRow") "spec") "id"))))]))
+        if truthy (gt (lookup context scopeObject locals "index") (num 0.0))
+          value26 = new_obj
+          obj_put value26 "param" (get (get (lookup context scopeObject locals "paramRow") "spec") "id")
+          obj_put value26 "source" (sub (lookup context scopeObject locals "index") (num 1.0))
+          obj_put value26 "depth" (num 0.2)
+          call_method (lookup context scopeObject locals "list") "push" [(object value26)]
+        call_method (lookup context scopeObject locals "root") "changed" []
+        undefined
+    Slider
+      visible:
+        (lnot (lnot (get (ui.lookup s "paramRow") "modulation")))
+      @attached Layout
+        preferredWidth: 110.0
+      from: neg (num 1.0)
+      to: 1.0
+      stepSize: 0.01
+      value:
+        value28 = if truthy (get (ui.lookup s "paramRow") "modulation") then (get (get (ui.lookup s "paramRow") "modulation") "depth") else (num 0.0)
+        value28
+      @attached ToolTip
+        visible: ui.lookup s "hovered"
+      @attached ToolTip
         ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-          locals = dataValue.rootScope
-          (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "How far it moves: %1% of the range")]) "arg" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.mul (dataValue.lookup context scopeObject locals "value") (dataValue.num 100.0))])])
+          locals = rootScope
+          (call_method (invoke context scopeObject locals "qsTr" [(str "How far it moves: %1% of the range")]) "arg" [(call_method (lookup context scopeObject locals "Math") "round" [(mul (lookup context scopeObject locals "value") (num 100.0))])])
       ui.on "moved" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.set (dataValue.get (dataValue.lookup context scopeObject locals "paramRow") "modulation") "depth" (dataValue.lookup context scopeObject locals "value"))
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "changed" [])
-        dataValue.undefined
+        locals = rootScope
+        set (get (lookup context scopeObject locals "paramRow") "modulation") "depth" (lookup context scopeObject locals "value")
+        call_method (lookup context scopeObject locals "root") "changed" []
+        undefined
 
-pub def blockInfo context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "kind" (dataValue.arg arguments 0)
-  onResult1 = fn (inputs1:dataValue.Call) -> dataValue.Value
-    callbackScope1 = dataValue.childScope locals
-    dataValue.obj_put callbackScope1 "b" (dataValue.arg inputs1.args 0)
-    (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "b") "kind") (dataValue.lookup context scopeObject callbackScope1 "kind"))
-  mut _q_t32 = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "catalog") "blocks") "find" [(dataValue.fun "" onResult1)])
-  if not (dataValue.truthy _q_t32)
-    _q_t33 = dataValue.new_obj
-    dataValue.obj_put _q_t33 "label" (dataValue.lookup context scopeObject locals "kind")
-    dataValue.obj_put _q_t33 "params" (dataValue.arr [])
-    _q_t32 = (dataValue.object _q_t33)
-  return _q_t32
-  dataValue.undefined
+pub def blockInfo context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "kind" (arg arguments 0)
+  onResult1 = fn (inputs1:Call) -> Value
+    callbackScope1 = childScope locals
+    obj_put callbackScope1 "b" (arg inputs1.args 0)
+    (seq (get (lookup context scopeObject callbackScope1 "b") "kind") (lookup context scopeObject callbackScope1 "kind"))
+  mut value32 = (call_method (get (lookup context scopeObject locals "catalog") "blocks") "find" [(fun "" onResult1)])
+  if not (truthy value32)
+    value33 = new_obj
+    obj_put value33 "label" (lookup context scopeObject locals "kind")
+    obj_put value33 "params" (arr [])
+    value32 = (object value33)
+  return value32
+  undefined
 
-pub def modulatorInfo context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "kind" (dataValue.arg arguments 0)
-  onResult2 = fn (inputs2:dataValue.Call) -> dataValue.Value
-    callbackScope2 = dataValue.childScope locals
-    dataValue.obj_put callbackScope2 "m" (dataValue.arg inputs2.args 0)
-    (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject callbackScope2 "m") "kind") (dataValue.lookup context scopeObject callbackScope2 "kind"))
-  mut _q_t34 = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "catalog") "modulators") "find" [(dataValue.fun "" onResult2)])
-  if not (dataValue.truthy _q_t34)
-    _q_t35 = dataValue.new_obj
-    dataValue.obj_put _q_t35 "label" (dataValue.lookup context scopeObject locals "kind")
-    dataValue.obj_put _q_t35 "params" (dataValue.arr [])
-    _q_t34 = (dataValue.object _q_t35)
-  return _q_t34
-  dataValue.undefined
+pub def modulatorInfo context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "kind" (arg arguments 0)
+  onResult2 = fn (inputs2:Call) -> Value
+    callbackScope2 = childScope locals
+    obj_put callbackScope2 "m" (arg inputs2.args 0)
+    (seq (get (lookup context scopeObject callbackScope2 "m") "kind") (lookup context scopeObject callbackScope2 "kind"))
+  mut value34 = (call_method (get (lookup context scopeObject locals "catalog") "modulators") "find" [(fun "" onResult2)])
+  if not (truthy value34)
+    value35 = new_obj
+    obj_put value35 "label" (lookup context scopeObject locals "kind")
+    obj_put value35 "params" (arr [])
+    value34 = (object value35)
+  return value34
+  undefined
 
-pub def newBlock context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "kind" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "info" (dataValue.invoke context scopeObject locals "blockInfo" [(dataValue.lookup context scopeObject locals "kind")])
-  _q_t36 = dataValue.new_obj
-  dataValue.obj_put locals "params" (dataValue.object _q_t36)
-  for _q_t37 in dataValue.for_of_values (dataValue.get (dataValue.lookup context scopeObject locals "info") "params")
-    dataValue.obj_put locals "spec" _q_t37
-    _ = (dataValue.set_idx (dataValue.lookup context scopeObject locals "params") (dataValue.get (dataValue.lookup context scopeObject locals "spec") "id") (dataValue.get (dataValue.lookup context scopeObject locals "spec") "default"))
-  _q_t38 = dataValue.new_obj
-  dataValue.obj_put _q_t38 "block" (dataValue.lookup context scopeObject locals "kind")
-  dataValue.obj_put _q_t38 "enabled" (dataValue.bool true)
-  dataValue.obj_put _q_t38 "params" (dataValue.lookup context scopeObject locals "params")
-  dataValue.obj_put _q_t38 "modulations" (dataValue.arr [])
-  return (dataValue.object _q_t38)
-  dataValue.undefined
+pub def newBlock context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "kind" (arg arguments 0)
+  obj_put locals "info" (invoke context scopeObject locals "blockInfo" [(lookup context scopeObject locals "kind")])
+  value36 = new_obj
+  obj_put locals "params" (object value36)
+  for value37 in for_of_values (get (lookup context scopeObject locals "info") "params")
+    obj_put locals "spec" value37
+    set_idx (lookup context scopeObject locals "params") (get (lookup context scopeObject locals "spec") "id") (get (lookup context scopeObject locals "spec") "default")
+  value38 = new_obj
+  obj_put value38 "block" (lookup context scopeObject locals "kind")
+  obj_put value38 "enabled" (bool true)
+  obj_put value38 "params" (lookup context scopeObject locals "params")
+  obj_put value38 "modulations" (arr [])
+  return (object value38)
+  undefined
 
-pub def newModulator context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "kind" (dataValue.arg arguments 0)
-  _q_t39 = dataValue.new_obj
-  dataValue.obj_put locals "params" (dataValue.object _q_t39)
-  for _q_t40 in dataValue.for_of_values (dataValue.get (dataValue.invoke context scopeObject locals "modulatorInfo" [(dataValue.lookup context scopeObject locals "kind")]) "params")
-    dataValue.obj_put locals "spec" _q_t40
-    _ = (dataValue.set_idx (dataValue.lookup context scopeObject locals "params") (dataValue.get (dataValue.lookup context scopeObject locals "spec") "id") (dataValue.get (dataValue.lookup context scopeObject locals "spec") "default"))
-  _q_t41 = dataValue.new_obj
-  dataValue.obj_put _q_t41 "kind" (dataValue.lookup context scopeObject locals "kind")
-  dataValue.obj_put _q_t41 "params" (dataValue.lookup context scopeObject locals "params")
-  return (dataValue.object _q_t41)
-  dataValue.undefined
+pub def newModulator context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "kind" (arg arguments 0)
+  value39 = new_obj
+  obj_put locals "params" (object value39)
+  for value40 in for_of_values (get (invoke context scopeObject locals "modulatorInfo" [(lookup context scopeObject locals "kind")]) "params")
+    obj_put locals "spec" value40
+    set_idx (lookup context scopeObject locals "params") (get (lookup context scopeObject locals "spec") "id") (get (lookup context scopeObject locals "spec") "default")
+  value41 = new_obj
+  obj_put value41 "kind" (lookup context scopeObject locals "kind")
+  obj_put value41 "params" (lookup context scopeObject locals "params")
+  return (object value41)
+  undefined
 
-pub def buildPatchEditor__ParamRow_delegate buildRequest:ui_core.BuildReq -> i64
+pub def buildPatchEditorParamRow_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view4
 
 def view4 -> ui.Entry
-  ui.Widget "PatchEditor__ParamRow"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.live "spec" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "modelData")
-    ui.live "owner" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modulatorBox") "modulator")
-    ui.Attached "Layout"
-      ui.flag "fillWidth" true
+  PatchEditor.ParamRow
+    @required modelData: var = (undefined)
+    spec: ui.lookup s "modelData"
+    owner: get (ui.lookup s "modulatorBox") "modulator"
+    @attached Layout
+      fillWidth: true
 
-pub def Button_clickedCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "list" (dataValue.arg arguments 0)
-  for _q_t45 in dataValue.for_of_values (dataValue.lookup context scopeObject locals "list")
-    dataValue.obj_put locals "stage" _q_t45
-    if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "stage") "block")
-      mut _q_t46 = (dataValue.get (dataValue.lookup context scopeObject locals "stage") "modulations")
-      if not (dataValue.truthy _q_t46)
-        _q_t46 = (dataValue.arr [])
-      onResult3 = fn (inputs3:dataValue.Call) -> dataValue.Value
-        callbackScope3 = dataValue.childScope locals
-        dataValue.obj_put callbackScope3 "m" (dataValue.arg inputs3.args 0)
-        (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject callbackScope3 "m") "source") (dataValue.lookup context scopeObject callbackScope3 "gone"))
-      onResult4 = fn (inputs4:dataValue.Call) -> dataValue.Value
-        callbackScope4 = dataValue.childScope locals
-        dataValue.obj_put callbackScope4 "m" (dataValue.arg inputs4.args 0)
-        _q_t47 = dataValue.new_obj
-        mut _q_t48 = dataValue.undefined
-        if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject callbackScope4 "m") "source") (dataValue.lookup context scopeObject callbackScope4 "gone"))
-          _q_t48 = (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject callbackScope4 "m") "source") (dataValue.num 1.0))
-        else
-          _q_t48 = (dataValue.get (dataValue.lookup context scopeObject callbackScope4 "m") "source")
-        dataValue.obj_put _q_t47 "source" _q_t48
-        (dataValue.call_method (dataValue.lookup context scopeObject callbackScope4 "Object") "assign" [(dataValue.lookup context scopeObject callbackScope4 "m"), (dataValue.object _q_t47)])
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "stage") "modulations" (dataValue.call_method (dataValue.call_method _q_t46 "filter" [(dataValue.fun "" onResult3)]) "map" [(dataValue.fun "" onResult4)]))
-    if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "stage") "parallel")
-      for _q_t49 in dataValue.for_of_values (dataValue.get (dataValue.lookup context scopeObject locals "stage") "parallel")
-        dataValue.obj_put locals "branch" _q_t49
-        _ = (dataValue.invoke context scopeObject locals "fix" [(dataValue.get (dataValue.lookup context scopeObject locals "branch") "stages")])
-    if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "stage") "feedback") dataValue.undefined)
-      _ = (dataValue.invoke context scopeObject locals "fix" [(dataValue.get (dataValue.lookup context scopeObject locals "stage") "stages")])
-  dataValue.undefined
+pub def Button_clickedCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "list" (arg arguments 0)
+  for value45 in for_of_values (lookup context scopeObject locals "list")
+    obj_put locals "stage" value45
+    if truthy (get (lookup context scopeObject locals "stage") "block")
+      mut value46 = (get (lookup context scopeObject locals "stage") "modulations")
+      if not (truthy value46)
+        value46 = (arr [])
+      onResult3 = fn (inputs3:Call) -> Value
+        callbackScope3 = childScope locals
+        obj_put callbackScope3 "m" (arg inputs3.args 0)
+        (sne (get (lookup context scopeObject callbackScope3 "m") "source") (lookup context scopeObject callbackScope3 "gone"))
+      onResult4 = fn (inputs4:Call) -> Value
+        callbackScope4 = childScope locals
+        obj_put callbackScope4 "m" (arg inputs4.args 0)
+        value47 = new_obj
+        value48 = if truthy (gt (get (lookup context scopeObject callbackScope4 "m") "source") (lookup context scopeObject callbackScope4 "gone")) then (sub (get (lookup context scopeObject callbackScope4 "m") "source") (num 1.0)) else (get (lookup context scopeObject callbackScope4 "m") "source")
+        obj_put value47 "source" value48
+        (call_method (lookup context scopeObject callbackScope4 "Object") "assign" [(lookup context scopeObject callbackScope4 "m"), (object value47)])
+      set (lookup context scopeObject locals "stage") "modulations" (call_method (call_method value46 "filter" [(fun "" onResult3)]) "map" [(fun "" onResult4)])
+    if truthy (get (lookup context scopeObject locals "stage") "parallel")
+      for value49 in for_of_values (get (lookup context scopeObject locals "stage") "parallel")
+        obj_put locals "branch" value49
+        invoke context scopeObject locals "fix" [(get (lookup context scopeObject locals "branch") "stages")]
+    if truthy (sne (get (lookup context scopeObject locals "stage") "feedback") undefined)
+      invoke context scopeObject locals "fix" [(get (lookup context scopeObject locals "stage") "stages")]
+  undefined
 
 pub def buildGroupBox_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view5
 
 def view5 -> ui.Entry
-  ui.Widget "GroupBox"
-    ui.id "modulatorBox"
-    ui.required "index" "int" (dataValue.num 0.0)
-    ui.readonly "modulator" "var" (dataValue.undefined)
-    ui.live "modulator" fn (s:ui.Scope) -> ui.Value
-      (dataValue.get_idx (dataValue.get (dataValue.get (ui.lookup s "root") "draft") "modulators") (ui.lookup s "index"))
-    ui.Attached "Layout"
-      ui.flag "fillWidth" true
-    ui.live "title" fn (s:ui.Scope) -> ui.Value
-      (dataValue.add (dataValue.add (dataValue.get (dataValue.call_method (ui.lookup s "root") "modulatorInfo" [(dataValue.get (ui.lookup s "modulator") "kind")]) "label") (dataValue.str " ")) (dataValue.add (ui.lookup s "index") (dataValue.num 1.0)))
-    ui.Widget "ColumnLayout"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.Widget "Repeater"
-        ui.live "model" fn (s:ui.Scope) -> ui.Value
-          (dataValue.get (dataValue.call_method (ui.lookup s "root") "modulatorInfo" [(dataValue.get (dataValue.get (ui.lookup s "modulatorBox") "modulator") "kind")]) "params")
-        ui.delegate "delegate" "PatchEditor__ParamRow" buildPatchEditor__ParamRow_delegate
-      ui.Widget "Button"
+  GroupBox
+    @id modulatorBox
+    @required index: int = (num 0.0)
+    @readonly modulator: var = (undefined)
+    modulator:
+      (get_idx (get (get (ui.lookup s "root") "draft") "modulators") (ui.lookup s "index"))
+    @attached Layout
+      fillWidth: true
+    title:
+      (add (add (get (call_method (ui.lookup s "root") "modulatorInfo" [(get (ui.lookup s "modulator") "kind")]) "label") (str " ")) (add (ui.lookup s "index") (num 1.0)))
+    ColumnLayout
+      anchors.fill: ui.lookup s "parent"
+      Repeater
+        model:
+          (get (call_method (ui.lookup s "root") "modulatorInfo" [(get (get (ui.lookup s "modulatorBox") "modulator") "kind")]) "params")
+        ui.delegate "delegate" "PatchEditor.ParamRow" buildPatchEditorParamRow_delegate
+      Button
         ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-          locals = dataValue.rootScope
-          (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Remove")])
+          locals = rootScope
+          (invoke context scopeObject locals "qsTr" [(str "Remove")])
         ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-          locals = dataValue.rootScope
+          locals = rootScope
           defer
-            dataValue.obj_clear locals
-          dataValue.obj_put locals "gone" (dataValue.get (dataValue.lookup context scopeObject locals "modulatorBox") "index")
-          _ = (dataValue.call_method (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "draft") "modulators") "splice" [(dataValue.lookup context scopeObject locals "gone"), (dataValue.num 1.0)])
-          dataValue.obj_put locals "fix" (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = Button_clickedCallback context scopeObject locals invocation.args))
-          _ = (dataValue.invoke context scopeObject locals "fix" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "draft") "stages")])
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "changed" [])
-          dataValue.undefined
+            obj_clear locals
+          obj_put locals "gone" (get (lookup context scopeObject locals "modulatorBox") "index")
+          call_method (get (get (lookup context scopeObject locals "root") "draft") "modulators") "splice" [(lookup context scopeObject locals "gone"), (num 1.0)]
+          obj_put locals "fix" (fun "" (fn (invocation:Call) -> Value = Button_clickedCallback context scopeObject locals invocation.args))
+          invoke context scopeObject locals "fix" [(get (get (lookup context scopeObject locals "root") "draft") "stages")]
+          call_method (lookup context scopeObject locals "root") "changed" []
+          undefined
 
-pub def buildPatchEditor__ParamRow_delegate2 buildRequest:ui_core.BuildReq -> i64
+pub def buildPatchEditorParamRow_delegate2 buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view6
 
 def view6 -> ui.Entry
-  ui.Widget "PatchEditor__ParamRow"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.live "spec" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "modelData")
-    ui.live "owner" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "rowFrame") "row") "stage")
-    ui.flag "modulatable" true
-    ui.Attached "Layout"
-      ui.flag "fillWidth" true
+  PatchEditor.ParamRow
+    @required modelData: var = (undefined)
+    spec: ui.lookup s "modelData"
+    owner: get (get (ui.lookup s "rowFrame") "row") "stage"
+    modulatable: true
+    @attached Layout
+      fillWidth: true
 
 pub def buildFrame_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view7
 
 def view7 -> ui.Entry
-  ui.Widget "Frame"
-    ui.id "rowFrame"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.readonly "row" "var" (dataValue.undefined)
-    ui.live "row" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "modelData")
-    ui.Attached "Layout"
-      ui.flag "fillWidth" true
-    ui.Attached "Layout"
-      ui.live "leftMargin" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "row") "depth") (dataValue.num 22.0))
-    ui.Widget "ColumnLayout"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.num "spacing" 4.0
-      ui.Widget "RowLayout"
-        ui.Widget "CheckBox"
-          ui.live "visible" fn (s:ui.Scope) -> ui.Value
-            (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "rowFrame") "row") "type") (dataValue.str "block"))
-          ui.live "checked" fn (s:ui.Scope) -> ui.Value
-            (dataValue.sne (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "rowFrame") "row") "stage") "enabled") (dataValue.bool false))
+  Frame
+    @id rowFrame
+    @required modelData: var = (undefined)
+    @readonly row: var = (undefined)
+    row: ui.lookup s "modelData"
+    @attached Layout
+      fillWidth: true
+    @attached Layout
+      leftMargin: mul (get (ui.lookup s "row") "depth") (num 22.0)
+    ColumnLayout
+      anchors.fill: ui.lookup s "parent"
+      spacing: 4.0
+      RowLayout
+        CheckBox
+          visible:
+            (seq (get (get (ui.lookup s "rowFrame") "row") "type") (str "block"))
+          checked:
+            (sne (get (get (get (ui.lookup s "rowFrame") "row") "stage") "enabled") (bool false))
           ui.on "toggled" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            _ = (dataValue.set (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "rowFrame") "row") "stage") "enabled" (dataValue.lookup context scopeObject locals "checked"))
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "changed" [])
-            dataValue.undefined
-        ui.Widget "Label"
-          ui.value "bold" (dataValue.bool true) "font"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
+            locals = rootScope
+            set (get (get (lookup context scopeObject locals "rowFrame") "row") "stage") "enabled" (lookup context scopeObject locals "checked")
+            call_method (lookup context scopeObject locals "root") "changed" []
+            undefined
+        Label
+          ui.value "bold" (bool true) "font"
+          @attached Layout
+            fillWidth: true
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            mut _q_t54 = dataValue.undefined
-            if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "rowFrame") "row") "type") (dataValue.str "block"))
-              _q_t54 = (dataValue.get (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "blockInfo" [(dataValue.get (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "rowFrame") "row") "stage") "block")]) "label")
+            locals = rootScope
+            mut value54 = undefined
+            if truthy (seq (get (get (lookup context scopeObject locals "rowFrame") "row") "type") (str "block"))
+              value54 = (get (call_method (lookup context scopeObject locals "root") "blockInfo" [(get (get (get (lookup context scopeObject locals "rowFrame") "row") "stage") "block")]) "label")
             else
-              mut _q_t55 = dataValue.undefined
-              if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "rowFrame") "row") "type") (dataValue.str "parallel"))
-                _q_t55 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Parallel paths")])
+              mut value55 = undefined
+              if truthy (seq (get (get (lookup context scopeObject locals "rowFrame") "row") "type") (str "parallel"))
+                value55 = (invoke context scopeObject locals "qsTr" [(str "Parallel paths")])
               else
-                mut _q_t56 = dataValue.undefined
-                if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "rowFrame") "row") "type") (dataValue.str "branch"))
-                  _q_t56 = (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Path %1")]) "arg" [(dataValue.add (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "rowFrame") "row") "index") (dataValue.num 1.0))])
-                else
-                  _q_t56 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Feedback loop")])
-                _q_t55 = _q_t56
-              _q_t54 = _q_t55
-            _q_t54
-        ui.Widget "Button"
-          ui.live "visible" fn (s:ui.Scope) -> ui.Value
-            (dataValue.sne (dataValue.get (dataValue.get (ui.lookup s "rowFrame") "row") "type") (dataValue.str "block"))
+                value56 = if truthy (seq (get (get (lookup context scopeObject locals "rowFrame") "row") "type") (str "branch")) then (call_method (invoke context scopeObject locals "qsTr" [(str "Path %1")]) "arg" [(add (get (get (lookup context scopeObject locals "rowFrame") "row") "index") (num 1.0))]) else (invoke context scopeObject locals "qsTr" [(str "Feedback loop")])
+                value55 = value56
+              value54 = value55
+            value54
+        Button
+          visible:
+            (sne (get (get (ui.lookup s "rowFrame") "row") "type") (str "block"))
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            mut _q_t57 = dataValue.undefined
-            if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "rowFrame") "row") "type") (dataValue.str "parallel"))
-              _q_t57 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Add path")])
-            else
-              _q_t57 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Add inside")])
-            _q_t57
+            locals = rootScope
+            value57 = if truthy (seq (get (get (lookup context scopeObject locals "rowFrame") "row") "type") (str "parallel")) then (invoke context scopeObject locals "qsTr" [(str "Add path")]) else (invoke context scopeObject locals "qsTr" [(str "Add inside")])
+            value57
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "rowFrame") "row") "type") (dataValue.str "parallel"))
-              _q_t58 = dataValue.new_obj
-              dataValue.obj_put _q_t58 "level" (dataValue.num 1.0)
-              dataValue.obj_put _q_t58 "stages" (dataValue.arr [])
-              _ = (dataValue.call_method (dataValue.get (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "rowFrame") "row") "stage") "parallel") "push" [(dataValue.object _q_t58)])
-              _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "changed" [])
+            locals = rootScope
+            if truthy (seq (get (get (lookup context scopeObject locals "rowFrame") "row") "type") (str "parallel"))
+              value58 = new_obj
+              obj_put value58 "level" (num 1.0)
+              obj_put value58 "stages" (arr [])
+              call_method (get (get (get (lookup context scopeObject locals "rowFrame") "row") "stage") "parallel") "push" [(object value58)]
+              call_method (lookup context scopeObject locals "root") "changed" []
             else
-              _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "innerMenu") "open" [])
-            dataValue.undefined
-          ui.Widget "PatchEditor__AddMenu"
-            ui.id "innerMenu"
-            ui.live "target" fn (s:ui.Scope) -> ui.Value
-              mut _q_t59 = dataValue.undefined
-              if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "rowFrame") "row") "type") (dataValue.str "branch"))
-                _q_t59 = (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "rowFrame") "row") "branch") "stages")
+              call_method (lookup context scopeObject locals "innerMenu") "open" []
+            undefined
+          PatchEditor.AddMenu
+            @id innerMenu
+            target:
+              mut value59 = undefined
+              if truthy (seq (get (get (ui.lookup s "rowFrame") "row") "type") (str "branch"))
+                value59 = (get (get (get (ui.lookup s "rowFrame") "row") "branch") "stages")
               else
-                mut _q_t60 = (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "rowFrame") "row") "stage") "stages")
-                if not (dataValue.truthy _q_t60)
-                  _q_t60 = (dataValue.arr [])
-                _q_t59 = _q_t60
-              _q_t59
-        ui.Widget "ToolButton"
-          ui.text "text" "▲"
-          ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-            (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "rowFrame") "row") "index") (dataValue.num 0.0))
+                mut value60 = (get (get (get (ui.lookup s "rowFrame") "row") "stage") "stages")
+                if not (truthy value60)
+                  value60 = (arr [])
+                value59 = value60
+              value59
+        ToolButton
+          text: "▲"
+          enabled:
+            (gt (get (get (ui.lookup s "rowFrame") "row") "index") (num 0.0))
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            dataValue.obj_put locals "list" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "rowFrame") "row") "list")
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "list") "splice" [(dataValue.sub (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "rowFrame") "row") "index") (dataValue.num 1.0)), (dataValue.num 0.0), (dataValue.get_idx (dataValue.call_method (dataValue.lookup context scopeObject locals "list") "splice" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "rowFrame") "row") "index"), (dataValue.num 1.0)]) (dataValue.num 0.0))])
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "changed" [])
-            dataValue.undefined
-        ui.Widget "ToolButton"
-          ui.text "text" "▼"
-          ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-            (dataValue.lt (dataValue.get (dataValue.get (ui.lookup s "rowFrame") "row") "index") (dataValue.sub (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "rowFrame") "row") "list") "length") (dataValue.num 1.0)))
+            locals = rootScope
+            obj_put locals "list" (get (get (lookup context scopeObject locals "rowFrame") "row") "list")
+            call_method (lookup context scopeObject locals "list") "splice" [(sub (get (get (lookup context scopeObject locals "rowFrame") "row") "index") (num 1.0)), (num 0.0), (get_idx (call_method (lookup context scopeObject locals "list") "splice" [(get (get (lookup context scopeObject locals "rowFrame") "row") "index"), (num 1.0)]) (num 0.0))]
+            call_method (lookup context scopeObject locals "root") "changed" []
+            undefined
+        ToolButton
+          text: "▼"
+          enabled:
+            (lt (get (get (ui.lookup s "rowFrame") "row") "index") (sub (get (get (get (ui.lookup s "rowFrame") "row") "list") "length") (num 1.0)))
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            dataValue.obj_put locals "list" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "rowFrame") "row") "list")
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "list") "splice" [(dataValue.add (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "rowFrame") "row") "index") (dataValue.num 1.0)), (dataValue.num 0.0), (dataValue.get_idx (dataValue.call_method (dataValue.lookup context scopeObject locals "list") "splice" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "rowFrame") "row") "index"), (dataValue.num 1.0)]) (dataValue.num 0.0))])
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "changed" [])
-            dataValue.undefined
-        ui.Widget "ToolButton"
-          ui.text "text" "✕"
+            locals = rootScope
+            obj_put locals "list" (get (get (lookup context scopeObject locals "rowFrame") "row") "list")
+            call_method (lookup context scopeObject locals "list") "splice" [(add (get (get (lookup context scopeObject locals "rowFrame") "row") "index") (num 1.0)), (num 0.0), (get_idx (call_method (lookup context scopeObject locals "list") "splice" [(get (get (lookup context scopeObject locals "rowFrame") "row") "index"), (num 1.0)]) (num 0.0))]
+            call_method (lookup context scopeObject locals "root") "changed" []
+            undefined
+        ToolButton
+          text: "✕"
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            _ = (dataValue.call_method (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "rowFrame") "row") "list") "splice" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "rowFrame") "row") "index"), (dataValue.num 1.0)])
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "changed" [])
-            dataValue.undefined
-      ui.Widget "RowLayout"
-        ui.live "visible" fn (s:ui.Scope) -> ui.Value
-          mut _q_t61 = (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "rowFrame") "row") "type") (dataValue.str "branch"))
-          if not (dataValue.truthy _q_t61)
-            _q_t61 = (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "rowFrame") "row") "type") (dataValue.str "feedback"))
-          _q_t61
-        ui.Widget "Label"
+            locals = rootScope
+            call_method (get (get (lookup context scopeObject locals "rowFrame") "row") "list") "splice" [(get (get (lookup context scopeObject locals "rowFrame") "row") "index"), (num 1.0)]
+            call_method (lookup context scopeObject locals "root") "changed" []
+            undefined
+      RowLayout
+        visible:
+          mut value61 = (seq (get (get (ui.lookup s "rowFrame") "row") "type") (str "branch"))
+          if not (truthy value61)
+            value61 = (seq (get (get (ui.lookup s "rowFrame") "row") "type") (str "feedback"))
+          value61
+        Label
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            mut _q_t62 = dataValue.undefined
-            if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "rowFrame") "row") "type") (dataValue.str "branch"))
-              _q_t62 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Level")])
+            locals = rootScope
+            value62 = if truthy (seq (get (get (lookup context scopeObject locals "rowFrame") "row") "type") (str "branch")) then (invoke context scopeObject locals "qsTr" [(str "Level")]) else (invoke context scopeObject locals "qsTr" [(str "Amount")])
+            value62
+          @attached Layout
+            preferredWidth: 120.0
+        Slider
+          @attached Layout
+            fillWidth: true
+          from: 0.0
+          to:
+            value65 = if truthy (seq (get (get (ui.lookup s "rowFrame") "row") "type") (str "branch")) then (num 2.0) else (num 0.98)
+            value65
+          stepSize: 0.01
+          value:
+            mut value66 = undefined
+            if truthy (seq (get (get (ui.lookup s "rowFrame") "row") "type") (str "branch"))
+              value66 = (get (get (get (ui.lookup s "rowFrame") "row") "branch") "level")
             else
-              _q_t62 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Amount")])
-            _q_t62
-          ui.Attached "Layout"
-            ui.num "preferredWidth" 120.0
-        ui.Widget "Slider"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.num "from" 0.0
-          ui.live "to" fn (s:ui.Scope) -> ui.Value
-            mut _q_t65 = dataValue.undefined
-            if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "rowFrame") "row") "type") (dataValue.str "branch"))
-              _q_t65 = (dataValue.num 2.0)
-            else
-              _q_t65 = (dataValue.num 0.98)
-            _q_t65
-          ui.num "stepSize" 0.01
-          ui.live "value" fn (s:ui.Scope) -> ui.Value
-            mut _q_t66 = dataValue.undefined
-            if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "rowFrame") "row") "type") (dataValue.str "branch"))
-              _q_t66 = (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "rowFrame") "row") "branch") "level")
-            else
-              mut _q_t67 = (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "rowFrame") "row") "stage") "feedback")
-              if not (dataValue.truthy _q_t67)
-                _q_t67 = (dataValue.num 0.0)
-              _q_t66 = _q_t67
-            _q_t66
+              value67 = orDefault (get (get (get (ui.lookup s "rowFrame") "row") "stage") "feedback") (num 0.0)
+              value66 = value67
+            value66
           ui.on "moved" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "rowFrame") "row") "type") (dataValue.str "branch"))
-              _ = (dataValue.set (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "rowFrame") "row") "branch") "level" (dataValue.lookup context scopeObject locals "value"))
+            locals = rootScope
+            if truthy (seq (get (get (lookup context scopeObject locals "rowFrame") "row") "type") (str "branch"))
+              set (get (get (lookup context scopeObject locals "rowFrame") "row") "branch") "level" (lookup context scopeObject locals "value")
             else
-              _ = (dataValue.set (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "rowFrame") "row") "stage") "feedback" (dataValue.lookup context scopeObject locals "value"))
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "changed" [])
-            dataValue.undefined
-      ui.Widget "Repeater"
-        ui.live "model" fn (s:ui.Scope) -> ui.Value
-          mut _q_t68 = dataValue.undefined
-          if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "rowFrame") "row") "type") (dataValue.str "block"))
-            _q_t68 = (dataValue.get (dataValue.call_method (ui.lookup s "root") "blockInfo" [(dataValue.get (dataValue.get (dataValue.get (ui.lookup s "rowFrame") "row") "stage") "block")]) "params")
-          else
-            _q_t68 = (dataValue.arr [])
-          _q_t68
-        ui.delegate "delegate" "PatchEditor__ParamRow" buildPatchEditor__ParamRow_delegate2
+              set (get (get (lookup context scopeObject locals "rowFrame") "row") "stage") "feedback" (lookup context scopeObject locals "value")
+            call_method (lookup context scopeObject locals "root") "changed" []
+            undefined
+      Repeater
+        model:
+          value68 = if truthy (seq (get (get (ui.lookup s "rowFrame") "row") "type") (str "block")) then (get (call_method (ui.lookup s "root") "blockInfo" [(get (get (get (ui.lookup s "rowFrame") "row") "stage") "block")]) "params") else (arr [])
+          value68
+        ui.delegate "delegate" "PatchEditor.ParamRow" buildPatchEditorParamRow_delegate2
 
-pub def root_rowsCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
+pub def root_rowsCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
   defer
-    dataValue.obj_clear locals
-  dataValue.obj_put locals "out" (dataValue.arr [])
-  onResult5 = fn (inputs5:dataValue.Call) -> dataValue.Value
-    callbackScope5 = dataValue.childScope locals
-    dataValue.obj_put callbackScope5 "list" (dataValue.arg inputs5.args 0)
-    dataValue.obj_put callbackScope5 "depth" (dataValue.arg inputs5.args 1)
-    dataValue.obj_put callbackScope5 "i" (dataValue.num 0.0)
-    mut _q_t71 = true
+    obj_clear locals
+  obj_put locals "out" (arr [])
+  onResult5 = fn (inputs5:Call) -> Value
+    callbackScope5 = childScope locals
+    obj_put callbackScope5 "list" (arg inputs5.args 0)
+    obj_put callbackScope5 "depth" (arg inputs5.args 1)
+    obj_put callbackScope5 "i" (num 0.0)
+    mut value71 = true
     while true
-      if not _q_t71
-        _q_t72 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject callbackScope5 "i"))
-        _q_t73 = dataValue.add _q_t72 (dataValue.num 1.0)
-        _ = dataValue.assign context scopeObject callbackScope5 "i" _q_t73
-        _ = _q_t73
-      _q_t71 = false
-      if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject callbackScope5 "i") (dataValue.get (dataValue.lookup context scopeObject callbackScope5 "list") "length")))
+      if not value71
+        value72 = num (to_num (lookup context scopeObject callbackScope5 "i"))
+        value73 = add value72 (num 1.0)
+        assign context scopeObject callbackScope5 "i" value73
+        value73
+      value71 = false
+      if not (truthy (lt (lookup context scopeObject callbackScope5 "i") (get (lookup context scopeObject callbackScope5 "list") "length")))
         break
-      dataValue.obj_put callbackScope5 "stage" (dataValue.get_idx (dataValue.lookup context scopeObject callbackScope5 "list") (dataValue.lookup context scopeObject callbackScope5 "i"))
-      if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject callbackScope5 "stage") "block")
-        _q_t74 = dataValue.new_obj
-        dataValue.obj_put _q_t74 "type" (dataValue.str "block")
-        dataValue.obj_put _q_t74 "stage" (dataValue.lookup context scopeObject callbackScope5 "stage")
-        dataValue.obj_put _q_t74 "list" (dataValue.lookup context scopeObject callbackScope5 "list")
-        dataValue.obj_put _q_t74 "index" (dataValue.lookup context scopeObject callbackScope5 "i")
-        dataValue.obj_put _q_t74 "depth" (dataValue.lookup context scopeObject callbackScope5 "depth")
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject callbackScope5 "out") "push" [(dataValue.object _q_t74)])
+      obj_put callbackScope5 "stage" (get_idx (lookup context scopeObject callbackScope5 "list") (lookup context scopeObject callbackScope5 "i"))
+      if truthy (get (lookup context scopeObject callbackScope5 "stage") "block")
+        value74 = new_obj
+        obj_put value74 "type" (str "block")
+        obj_put value74 "stage" (lookup context scopeObject callbackScope5 "stage")
+        obj_put value74 "list" (lookup context scopeObject callbackScope5 "list")
+        obj_put value74 "index" (lookup context scopeObject callbackScope5 "i")
+        obj_put value74 "depth" (lookup context scopeObject callbackScope5 "depth")
+        call_method (lookup context scopeObject callbackScope5 "out") "push" [(object value74)]
       else
-        if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject callbackScope5 "stage") "parallel")
-          _q_t75 = dataValue.new_obj
-          dataValue.obj_put _q_t75 "type" (dataValue.str "parallel")
-          dataValue.obj_put _q_t75 "stage" (dataValue.lookup context scopeObject callbackScope5 "stage")
-          dataValue.obj_put _q_t75 "list" (dataValue.lookup context scopeObject callbackScope5 "list")
-          dataValue.obj_put _q_t75 "index" (dataValue.lookup context scopeObject callbackScope5 "i")
-          dataValue.obj_put _q_t75 "depth" (dataValue.lookup context scopeObject callbackScope5 "depth")
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject callbackScope5 "out") "push" [(dataValue.object _q_t75)])
-          dataValue.obj_put callbackScope5 "b" (dataValue.num 0.0)
-          mut _q_t76 = true
+        if truthy (get (lookup context scopeObject callbackScope5 "stage") "parallel")
+          value75 = new_obj
+          obj_put value75 "type" (str "parallel")
+          obj_put value75 "stage" (lookup context scopeObject callbackScope5 "stage")
+          obj_put value75 "list" (lookup context scopeObject callbackScope5 "list")
+          obj_put value75 "index" (lookup context scopeObject callbackScope5 "i")
+          obj_put value75 "depth" (lookup context scopeObject callbackScope5 "depth")
+          call_method (lookup context scopeObject callbackScope5 "out") "push" [(object value75)]
+          obj_put callbackScope5 "b" (num 0.0)
+          mut value76 = true
           while true
-            if not _q_t76
-              _q_t77 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject callbackScope5 "b"))
-              _q_t78 = dataValue.add _q_t77 (dataValue.num 1.0)
-              _ = dataValue.assign context scopeObject callbackScope5 "b" _q_t78
-              _ = _q_t78
-            _q_t76 = false
-            if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject callbackScope5 "b") (dataValue.get (dataValue.get (dataValue.lookup context scopeObject callbackScope5 "stage") "parallel") "length")))
+            if not value76
+              value77 = num (to_num (lookup context scopeObject callbackScope5 "b"))
+              value78 = add value77 (num 1.0)
+              assign context scopeObject callbackScope5 "b" value78
+              value78
+            value76 = false
+            if not (truthy (lt (lookup context scopeObject callbackScope5 "b") (get (get (lookup context scopeObject callbackScope5 "stage") "parallel") "length")))
               break
-            _q_t79 = dataValue.new_obj
-            dataValue.obj_put _q_t79 "type" (dataValue.str "branch")
-            dataValue.obj_put _q_t79 "stage" (dataValue.lookup context scopeObject callbackScope5 "stage")
-            dataValue.obj_put _q_t79 "branch" (dataValue.get_idx (dataValue.get (dataValue.lookup context scopeObject callbackScope5 "stage") "parallel") (dataValue.lookup context scopeObject callbackScope5 "b"))
-            dataValue.obj_put _q_t79 "list" (dataValue.get (dataValue.lookup context scopeObject callbackScope5 "stage") "parallel")
-            dataValue.obj_put _q_t79 "index" (dataValue.lookup context scopeObject callbackScope5 "b")
-            dataValue.obj_put _q_t79 "depth" (dataValue.add (dataValue.lookup context scopeObject callbackScope5 "depth") (dataValue.num 1.0))
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject callbackScope5 "out") "push" [(dataValue.object _q_t79)])
-            _ = (dataValue.invoke context scopeObject callbackScope5 "walk" [(dataValue.get (dataValue.get_idx (dataValue.get (dataValue.lookup context scopeObject callbackScope5 "stage") "parallel") (dataValue.lookup context scopeObject callbackScope5 "b")) "stages"), (dataValue.add (dataValue.lookup context scopeObject callbackScope5 "depth") (dataValue.num 2.0))])
+            value79 = new_obj
+            obj_put value79 "type" (str "branch")
+            obj_put value79 "stage" (lookup context scopeObject callbackScope5 "stage")
+            obj_put value79 "branch" (get_idx (get (lookup context scopeObject callbackScope5 "stage") "parallel") (lookup context scopeObject callbackScope5 "b"))
+            obj_put value79 "list" (get (lookup context scopeObject callbackScope5 "stage") "parallel")
+            obj_put value79 "index" (lookup context scopeObject callbackScope5 "b")
+            obj_put value79 "depth" (add (lookup context scopeObject callbackScope5 "depth") (num 1.0))
+            call_method (lookup context scopeObject callbackScope5 "out") "push" [(object value79)]
+            invoke context scopeObject callbackScope5 "walk" [(get (get_idx (get (lookup context scopeObject callbackScope5 "stage") "parallel") (lookup context scopeObject callbackScope5 "b")) "stages"), (add (lookup context scopeObject callbackScope5 "depth") (num 2.0))]
         else
-          if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject callbackScope5 "stage") "stages")
-            _q_t80 = dataValue.new_obj
-            dataValue.obj_put _q_t80 "type" (dataValue.str "feedback")
-            dataValue.obj_put _q_t80 "stage" (dataValue.lookup context scopeObject callbackScope5 "stage")
-            dataValue.obj_put _q_t80 "list" (dataValue.lookup context scopeObject callbackScope5 "list")
-            dataValue.obj_put _q_t80 "index" (dataValue.lookup context scopeObject callbackScope5 "i")
-            dataValue.obj_put _q_t80 "depth" (dataValue.lookup context scopeObject callbackScope5 "depth")
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject callbackScope5 "out") "push" [(dataValue.object _q_t80)])
-            _ = (dataValue.invoke context scopeObject callbackScope5 "walk" [(dataValue.get (dataValue.lookup context scopeObject callbackScope5 "stage") "stages"), (dataValue.add (dataValue.lookup context scopeObject callbackScope5 "depth") (dataValue.num 1.0))])
-    dataValue.undefined
-  dataValue.obj_put locals "walk" (dataValue.fun "" onResult5)
-  _ = (dataValue.invoke context scopeObject locals "walk" [(dataValue.get (dataValue.lookup context scopeObject locals "draft") "stages"), (dataValue.num 0.0)])
-  return (dataValue.lookup context scopeObject locals "out")
-  dataValue.undefined
+          if truthy (get (lookup context scopeObject callbackScope5 "stage") "stages")
+            value80 = new_obj
+            obj_put value80 "type" (str "feedback")
+            obj_put value80 "stage" (lookup context scopeObject callbackScope5 "stage")
+            obj_put value80 "list" (lookup context scopeObject callbackScope5 "list")
+            obj_put value80 "index" (lookup context scopeObject callbackScope5 "i")
+            obj_put value80 "depth" (lookup context scopeObject callbackScope5 "depth")
+            call_method (lookup context scopeObject callbackScope5 "out") "push" [(object value80)]
+            invoke context scopeObject callbackScope5 "walk" [(get (lookup context scopeObject callbackScope5 "stage") "stages"), (add (lookup context scopeObject callbackScope5 "depth") (num 1.0))]
+    undefined
+  obj_put locals "walk" (fun "" onResult5)
+  invoke context scopeObject locals "walk" [(get (lookup context scopeObject locals "draft") "stages"), (num 0.0)]
+  return (lookup context scopeObject locals "out")
+  undefined
 
 pub def build_PatchEditor buildRequest:ui_core.BuildReq -> i64
   ui.mount "PatchEditor" buildRequest view8
 
 def view8 -> ui.Entry
-  ui.Widget "ApplicationWindow"
-    ui.id "root"
-    ui.component "AddMenu" "PatchEditor__AddMenu" buildPatchEditor__AddMenu_AddMenu
-    ui.component "ParamRow" "PatchEditor__ParamRow" buildPatchEditor__ParamRow_ParamRow
-    ui.property "catalog" "var" (dataValue.undefined)
-    ui.property "draft" "var" (dataValue.undefined)
-    ui.property "originalName" "string" (dataValue.str "")
-    ui.property "takenNames" "var" (dataValue.undefined)
-    ui.readonly "rows" "var" (dataValue.undefined)
-    ui.readonly "nameProblem" "string" (dataValue.str "")
+  ApplicationWindow
+    @id root
+    ui.component "AddMenu" "PatchEditor.AddMenu" buildPatchEditorAddMenu_AddMenu
+    ui.component "ParamRow" "PatchEditor.ParamRow" buildPatchEditorParamRow_ParamRow
+    @property catalog: var = (undefined)
+    @property draft: var = (undefined)
+    @property originalName: string = (str "")
+    @property takenNames: var = (undefined)
+    @readonly rows: var = (undefined)
+    @readonly nameProblem: string = (str "")
     ui.signal "saved" ["patch", "originalName"]
     ui.method "edit" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "patch" (dataValue.arg arguments 0)
-      dataValue.obj_put locals "taken" (dataValue.arg arguments 1)
-      _ = (dataValue.assign context scopeObject locals "draft" (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [(dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "stringify" [(dataValue.lookup context scopeObject locals "patch")])]))
-      _ = (dataValue.assign context scopeObject locals "originalName" (dataValue.get (dataValue.lookup context scopeObject locals "patch") "name"))
-      _ = (dataValue.assign context scopeObject locals "takenNames" (dataValue.call_method (dataValue.lookup context scopeObject locals "taken") "filter" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.sne (dataValue.arg invocation.args 0) (dataValue.get (dataValue.lookup context scopeObject locals "patch") "name"))))]))
-      _ = (dataValue.invoke context scopeObject locals "show" [])
-      _ = (dataValue.invoke context scopeObject locals "raise" [])
-      _ = (dataValue.invoke context scopeObject locals "requestActivate" [])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "patch" (arg arguments 0)
+      obj_put locals "taken" (arg arguments 1)
+      assign context scopeObject locals "draft" (call_method (lookup context scopeObject locals "JSON") "parse" [(call_method (lookup context scopeObject locals "JSON") "stringify" [(lookup context scopeObject locals "patch")])])
+      assign context scopeObject locals "originalName" (get (lookup context scopeObject locals "patch") "name")
+      assign context scopeObject locals "takenNames" (call_method (lookup context scopeObject locals "taken") "filter" [(fun "" (fn (invocation:Call) -> Value = (sne (arg invocation.args 0) (get (lookup context scopeObject locals "patch") "name"))))])
+      invoke context scopeObject locals "show" []
+      invoke context scopeObject locals "raise" []
+      invoke context scopeObject locals "requestActivate" []
+      undefined
     ui.method "changed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _q_t31 = dataValue.new_obj
-      _ = (dataValue.assign context scopeObject locals "draft" (dataValue.call_method (dataValue.lookup context scopeObject locals "Object") "assign" [(dataValue.object _q_t31), (dataValue.lookup context scopeObject locals "draft")]))
-      dataValue.undefined
+      locals = rootScope
+      value31 = new_obj
+      assign context scopeObject locals "draft" (call_method (lookup context scopeObject locals "Object") "assign" [(object value31), (lookup context scopeObject locals "draft")])
+      undefined
     ui.method "blockInfo" blockInfo
     ui.method "modulatorInfo" modulatorInfo
     ui.method "newBlock" newBlock
     ui.method "newModulator" newModulator
-    ui.live "catalog" fn (s:ui.Scope) -> ui.Value
-      _q_t69 = dataValue.new_obj
-      dataValue.obj_put _q_t69 "blocks" (dataValue.arr [])
-      dataValue.obj_put _q_t69 "modulators" (dataValue.arr [])
-      dataValue.obj_put _q_t69 "templates" (dataValue.arr [])
-      (dataValue.object _q_t69)
-    ui.live "draft" fn (s:ui.Scope) -> ui.Value
-      _q_t70 = dataValue.new_obj
-      dataValue.obj_put _q_t70 "name" (dataValue.str "")
-      dataValue.obj_put _q_t70 "modulators" (dataValue.arr [])
-      dataValue.obj_put _q_t70 "stages" (dataValue.arr [])
-      (dataValue.object _q_t70)
-    ui.text "originalName" ""
-    ui.live "takenNames" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
+    catalog:
+      value69 = new_obj
+      obj_put value69 "blocks" (arr [])
+      obj_put value69 "modulators" (arr [])
+      obj_put value69 "templates" (arr [])
+      (object value69)
+    draft:
+      value70 = new_obj
+      obj_put value70 "name" (str "")
+      obj_put value70 "modulators" (arr [])
+      obj_put value70 "stages" (arr [])
+      (object value70)
+    originalName: ""
+    takenNames: arr []
     ui.bind "rows" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
+      locals = rootScope
       (root_rowsCallback context scopeObject locals [])
     ui.bind "nameProblem" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      mut _q_t81 = (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "draft") "name"))
-      if not (dataValue.truthy _q_t81)
-        _q_t81 = (dataValue.lnot (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "draft") "name") "trim" []))
-      mut _q_t82 = dataValue.undefined
-      if dataValue.truthy _q_t81
-        _q_t82 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Give the effect a name")])
+      locals = rootScope
+      mut value81 = (lnot (get (lookup context scopeObject locals "draft") "name"))
+      if not (truthy value81)
+        value81 = (lnot (call_method (get (lookup context scopeObject locals "draft") "name") "trim" []))
+      mut value82 = undefined
+      if truthy value81
+        value82 = (invoke context scopeObject locals "qsTr" [(str "Give the effect a name")])
       else
-        mut _q_t83 = dataValue.undefined
-        if dataValue.truthy (dataValue.ge (dataValue.call_method (dataValue.lookup context scopeObject locals "takenNames") "indexOf" [(dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "draft") "name") "trim" [])]) (dataValue.num 0.0))
-          _q_t83 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Another custom effect has this name")])
-        else
-          _q_t83 = (dataValue.str "")
-        _q_t82 = _q_t83
-      _q_t82
+        value83 = if truthy (ge (call_method (lookup context scopeObject locals "takenNames") "indexOf" [(call_method (get (lookup context scopeObject locals "draft") "name") "trim" [])]) (num 0.0)) then (invoke context scopeObject locals "qsTr" [(str "Another custom effect has this name")]) else (str "")
+        value82 = value83
+      value82
     ui.reference "palette" 1
     ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Custom effect")])
-    ui.explicit "width"
-    ui.num "width" 860.0
-    ui.explicit "height"
-    ui.num "height" 760.0
-    ui.num "minimumWidth" 560.0
-    ui.num "minimumHeight" 420.0
+      locals = rootScope
+      (invoke context scopeObject locals "qsTr" [(str "Custom effect")])
+    width: 860.0
+    height: 760.0
+    minimumWidth: 560.0
+    minimumHeight: 420.0
     ui.reference "header" 2
     ui.reference "footer" 10
     ui.leaf "KogPalette"
-    ui.Widget "ToolBar"
-      ui.Widget "RowLayout"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.value "margins" (dataValue.num 6.0) "anchors"
-        ui.Widget "Label"
+    ToolBar
+      RowLayout
+        anchors.fill: ui.lookup s "parent"
+        ui.value "margins" (num 6.0) "anchors"
+        Label
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Name")])
-        ui.Widget "TextField"
-          ui.text "objectName" "patchName"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "draft") "name")
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Name")])
+        TextField
+          objectName: "patchName"
+          @attached Layout
+            fillWidth: true
+          text: get (get (ui.lookup s "root") "draft") "name"
           ui.on "textEdited" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            _ = (dataValue.set (dataValue.get (dataValue.lookup context scopeObject locals "root") "draft") "name" (dataValue.lookup context scopeObject locals "text"))
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "changed" [])
-            dataValue.undefined
-        ui.Widget "Button"
+            locals = rootScope
+            set (get (lookup context scopeObject locals "root") "draft") "name" (lookup context scopeObject locals "text")
+            call_method (lookup context scopeObject locals "root") "changed" []
+            undefined
+        Button
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Add")])
-          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "topMenu") "open" []))
-          ui.Widget "PatchEditor__AddMenu"
-            ui.id "topMenu"
-            ui.live "target" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "draft") "stages")
-        ui.Widget "Button"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Add")])
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "topMenu") "open" []))
+          PatchEditor.AddMenu
+            @id topMenu
+            target: get (get (ui.lookup s "root") "draft") "stages"
+        Button
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Add LFO")])
-          ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-            (dataValue.lt (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "root") "draft") "modulators") "length") (dataValue.num 8.0))
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Add LFO")])
+          enabled:
+            (lt (get (get (get (ui.lookup s "root") "draft") "modulators") "length") (num 8.0))
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            _ = (dataValue.call_method (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "draft") "modulators") "push" [(dataValue.call_method (dataValue.lookup context scopeObject locals "root") "newModulator" [(dataValue.str "lfo")])])
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "changed" [])
-            dataValue.undefined
-        ui.Widget "Button"
+            locals = rootScope
+            call_method (get (get (lookup context scopeObject locals "root") "draft") "modulators") "push" [(call_method (lookup context scopeObject locals "root") "newModulator" [(str "lfo")])]
+            call_method (lookup context scopeObject locals "root") "changed" []
+            undefined
+        Button
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Add envelope")])
-          ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-            (dataValue.lt (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "root") "draft") "modulators") "length") (dataValue.num 8.0))
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Add envelope")])
+          enabled:
+            (lt (get (get (get (ui.lookup s "root") "draft") "modulators") "length") (num 8.0))
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            _ = (dataValue.call_method (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "draft") "modulators") "push" [(dataValue.call_method (dataValue.lookup context scopeObject locals "root") "newModulator" [(dataValue.str "envelope")])])
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "changed" [])
-            dataValue.undefined
-    ui.Widget "ToolBar"
-      ui.Widget "RowLayout"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.value "margins" (dataValue.num 6.0) "anchors"
-        ui.Widget "Label"
-          ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "nameProblem")
-          ui.text "color" "#d9534f"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-        ui.Widget "Button"
+            locals = rootScope
+            call_method (get (get (lookup context scopeObject locals "root") "draft") "modulators") "push" [(call_method (lookup context scopeObject locals "root") "newModulator" [(str "envelope")])]
+            call_method (lookup context scopeObject locals "root") "changed" []
+            undefined
+    ToolBar
+      RowLayout
+        anchors.fill: ui.lookup s "parent"
+        ui.value "margins" (num 6.0) "anchors"
+        Label
+          text: get (ui.lookup s "root") "nameProblem"
+          color: "#d9534f"
+          @attached Layout
+            fillWidth: true
+        Button
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Cancel")])
-          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "root") "close" []))
-        ui.Widget "Button"
-          ui.text "objectName" "patchSave"
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Cancel")])
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "close" []))
+        Button
+          objectName: "patchSave"
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Save")])
-          ui.flag "highlighted" true
-          ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-            (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "root") "nameProblem") "length") (dataValue.num 0.0))
+            locals = rootScope
+            (invoke context scopeObject locals "qsTr" [(str "Save")])
+          highlighted: true
+          enabled:
+            (seq (get (get (ui.lookup s "root") "nameProblem") "length") (num 0.0))
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            _ = (dataValue.set (dataValue.get (dataValue.lookup context scopeObject locals "root") "draft") "name" (dataValue.call_method (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "root") "draft") "name") "trim" []))
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "saved" [(dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [(dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "stringify" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "draft")])]), (dataValue.get (dataValue.lookup context scopeObject locals "root") "originalName")])
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "close" [])
-            dataValue.undefined
+            locals = rootScope
+            set (get (lookup context scopeObject locals "root") "draft") "name" (call_method (get (get (lookup context scopeObject locals "root") "draft") "name") "trim" [])
+            call_method (lookup context scopeObject locals "root") "saved" [(call_method (lookup context scopeObject locals "JSON") "parse" [(call_method (lookup context scopeObject locals "JSON") "stringify" [(get (lookup context scopeObject locals "root") "draft")])]), (get (lookup context scopeObject locals "root") "originalName")]
+            call_method (lookup context scopeObject locals "root") "close" []
+            undefined
     ui.Content "contentItem"
-      ui.Widget "ScrollView"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.live "contentWidth" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "availableWidth")
-        ui.Widget "ColumnLayout"
-          ui.explicit "width"
-          ui.live "width" fn (s:ui.Scope) -> ui.Value
-            (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 24.0))
-          ui.num "x" 12.0
-          ui.num "spacing" 10.0
-          ui.Widget "Label"
-            ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.Attached "Layout"
-              ui.num "topMargin" 10.0
-            ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-            ui.num "opacity" 0.75
+      ScrollView
+        anchors.fill: ui.lookup s "parent"
+        contentWidth: ui.lookup s "availableWidth"
+        ColumnLayout
+          width:
+            (sub (get (ui.lookup s "parent") "width") (num 24.0))
+          x: 12.0
+          spacing: 10.0
+          Label
+            @attached Layout
+              fillWidth: true
+            @attached Layout
+              topMargin: 10.0
+            wrapMode: get (ui.lookup s "Text") "Wrap"
+            opacity: 0.75
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Blocks run top to bottom. Parallel paths each take the input and are added together at their own levels; an empty path passes the input through. A feedback loop sends its output back to its input. LFOs and envelope followers can move any setting.")])
-          ui.Widget "Repeater"
-            ui.live "model" fn (s:ui.Scope) -> ui.Value
-              (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "root") "draft") "modulators") "length")
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Blocks run top to bottom. Parallel paths each take the input and are added together at their own levels; an empty path passes the input through. A feedback loop sends its output back to its input. LFOs and envelope followers can move any setting.")])
+          Repeater
+            model:
+              (get (get (get (ui.lookup s "root") "draft") "modulators") "length")
             ui.delegate "delegate" "GroupBox" buildGroupBox_delegate
-          ui.Widget "Label"
-            ui.live "visible" fn (s:ui.Scope) -> ui.Value
-              (dataValue.seq (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "root") "draft") "stages") "length") (dataValue.num 0.0))
+          Label
+            visible:
+              (seq (get (get (get (ui.lookup s "root") "draft") "stages") "length") (num 0.0))
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-              locals = dataValue.rootScope
-              (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Empty. Use Add to put in a block, parallel paths or a feedback loop.")])
-            ui.num "opacity" 0.7
-          ui.Widget "Repeater"
-            ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "rows")
+              locals = rootScope
+              (invoke context scopeObject locals "qsTr" [(str "Empty. Use Add to put in a block, parallel paths or a feedback loop.")])
+            opacity: 0.7
+          Repeater
+            model: get (ui.lookup s "root") "rows"
             ui.delegate "delegate" "Frame" buildFrame_delegate
-          ui.Widget "Item"
-            ui.Attached "Layout"
-              ui.num "preferredHeight" 10.0
+          Item
+            @attached Layout
+              preferredHeight: 10.0
 
 pub def register -> ()
   ui_items.init
-  ui_core.register_component "PatchEditor__AddMenu" "KogMenu" buildPatchEditor__AddMenu_AddMenu
-  ui_core.register_component "PatchEditor__ParamRow" "RowLayout" buildPatchEditor__ParamRow_ParamRow
+  ui_core.register_component "PatchEditor.AddMenu" "KogMenu" buildPatchEditorAddMenu_AddMenu
+  ui_core.register_component "PatchEditor.ParamRow" "RowLayout" buildPatchEditorParamRow_ParamRow
   ui_core.register_component "PatchEditor" "ApplicationWindow" build_PatchEditor

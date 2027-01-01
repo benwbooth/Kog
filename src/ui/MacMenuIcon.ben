@@ -1,152 +1,136 @@
+from ui_values import orDefault
 ## Generated from ui/MacMenuIcon.benui
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, lnot, lookup, truthy, le, num, undefined
+from ui_values import obj_put, invoke, nullValue, sub, get, set, div, call_method
+from ui_values import mul, get_idx, str, gt, Object, childScope, for_of_values, arr
+from ui_values import lt, assign, color, sne
 
 
-pub def snap context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t0 = (dataValue.lnot (dataValue.lookup context scopeObject locals "visible"))
-  if not (dataValue.truthy _q_t0)
-    _q_t0 = (dataValue.le (dataValue.lookup context scopeObject locals "px") (dataValue.num 0.0))
-  if dataValue.truthy _q_t0
-    return dataValue.undefined
-  dataValue.obj_put locals "p" (dataValue.invoke context scopeObject locals "mapToItem" [dataValue.nullValue, (dataValue.num 0.0), (dataValue.num 0.0)])
-  dataValue.obj_put locals "rx" (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "p") "x") (dataValue.get (dataValue.lookup context scopeObject locals "gridSnap") "x"))
-  dataValue.obj_put locals "ry" (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "p") "y") (dataValue.get (dataValue.lookup context scopeObject locals "gridSnap") "y"))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "gridSnap") "x" (dataValue.sub (dataValue.div (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.mul (dataValue.lookup context scopeObject locals "rx") (dataValue.lookup context scopeObject locals "dpr"))]) (dataValue.lookup context scopeObject locals "dpr")) (dataValue.lookup context scopeObject locals "rx")))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "gridSnap") "y" (dataValue.sub (dataValue.div (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.mul (dataValue.lookup context scopeObject locals "ry") (dataValue.lookup context scopeObject locals "dpr"))]) (dataValue.lookup context scopeObject locals "dpr")) (dataValue.lookup context scopeObject locals "ry")))
-  dataValue.undefined
+pub def snap context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  mut value0 = (lnot (lookup context scopeObject locals "visible"))
+  if not (truthy value0)
+    value0 = (le (lookup context scopeObject locals "px") (num 0.0))
+  if truthy value0
+    return undefined
+  obj_put locals "p" (invoke context scopeObject locals "mapToItem" [nullValue, (num 0.0), (num 0.0)])
+  obj_put locals "rx" (sub (get (lookup context scopeObject locals "p") "x") (get (lookup context scopeObject locals "gridSnap") "x"))
+  obj_put locals "ry" (sub (get (lookup context scopeObject locals "p") "y") (get (lookup context scopeObject locals "gridSnap") "y"))
+  set (lookup context scopeObject locals "gridSnap") "x" (sub (div (call_method (lookup context scopeObject locals "Math") "round" [(mul (lookup context scopeObject locals "rx") (lookup context scopeObject locals "dpr"))]) (lookup context scopeObject locals "dpr")) (lookup context scopeObject locals "rx"))
+  set (lookup context scopeObject locals "gridSnap") "y" (sub (div (call_method (lookup context scopeObject locals "Math") "round" [(mul (lookup context scopeObject locals "ry") (lookup context scopeObject locals "dpr"))]) (lookup context scopeObject locals "dpr")) (lookup context scopeObject locals "ry"))
+  undefined
 
 pub def buildthemeIcon_themeIcon buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "IconImage"
-    ui.live "name" fn (s:ui.Scope) -> ui.Value
-      (dataValue.get_idx (dataValue.call_method (dataValue.get (ui.lookup s "ci") "name") "split" [(dataValue.str "|")]) (dataValue.num 0.0))
-    ui.live "sourceSize" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Qt") "size" [(dataValue.get (ui.lookup s "ci") "pt"), (dataValue.get (ui.lookup s "ci") "pt")])
-    ui.Widget "Binding"
-      ui.live "when" fn (s:ui.Scope) -> ui.Value
-        (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "ci") "color") "a") (dataValue.num 0.0))
-      ui.live "value" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "ci") "color")
+  IconImage
+    name:
+      (get_idx (call_method (get (ui.lookup s "ci") "name") "split" [(str "|")]) (num 0.0))
+    sourceSize:
+      (call_method (ui.lookup s "Qt") "size" [(get (ui.lookup s "ci") "pt"), (get (ui.lookup s "ci") "pt")])
+    Binding
+      when:
+        (gt (get (get (ui.lookup s "ci") "color") "a") (num 0.0))
+      value: get (ui.lookup s "ci") "color"
       ui.reference "target" 0
-      ui.text "property" "color"
+      property: "color"
 
 pub def buildproviderIcon_providerIcon buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Image"
-    ui.live "source" fn (s:ui.Scope) -> ui.Value
-      mut _q_t1 = dataValue.undefined
-      if dataValue.truthy (dataValue.gt (dataValue.get (ui.lookup s "ci") "px") (dataValue.num 0.0))
-        _q_t1 = (dataValue.get (ui.lookup s "ci") "px")
-      else
-        _q_t1 = (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.get (ui.lookup s "ci") "size") (dataValue.get (ui.lookup s "ci") "dpr"))])
-      (dataValue.call_method (ui.lookup s "ci") "iconUrl" [(dataValue.get (ui.lookup s "ci") "name"), _q_t1])
-    ui.live "sourceSize" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Qt") "size" [(dataValue.get (ui.lookup s "ci") "pt"), (dataValue.get (ui.lookup s "ci") "pt")])
-    ui.flag "asynchronous" true
-    ui.flag "cache" true
+  Image
+    source:
+      value1 = if truthy (gt (get (ui.lookup s "ci") "px") (num 0.0)) then (get (ui.lookup s "ci") "px") else (call_method (ui.lookup s "Math") "round" [(mul (get (ui.lookup s "ci") "size") (get (ui.lookup s "ci") "dpr"))])
+      (call_method (ui.lookup s "ci") "iconUrl" [(get (ui.lookup s "ci") "name"), value1])
+    sourceSize:
+      (call_method (ui.lookup s "Qt") "size" [(get (ui.lookup s "ci") "pt"), (get (ui.lookup s "ci") "pt")])
+    asynchronous: true
+    cache: true
 
-pub def ci_dprCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "w" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "ci") "Window") "window")
-  mut _q_t2 = (dataValue.lookup context scopeObject locals "w")
-  if dataValue.truthy _q_t2
-    _q_t2 = (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "w") "devicePixelRatio") (dataValue.num 0.0))
-  mut _q_t3 = dataValue.undefined
-  if dataValue.truthy _q_t2
-    _q_t3 = (dataValue.get (dataValue.lookup context scopeObject locals "w") "devicePixelRatio")
+pub def ci_dprCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "w" (get (get (lookup context scopeObject locals "ci") "Window") "window")
+  mut value2 = (lookup context scopeObject locals "w")
+  if truthy value2
+    value2 = (gt (get (lookup context scopeObject locals "w") "devicePixelRatio") (num 0.0))
+  mut value3 = undefined
+  if truthy value2
+    value3 = (get (lookup context scopeObject locals "w") "devicePixelRatio")
   else
-    mut _q_t4 = (dataValue.get (dataValue.lookup context scopeObject locals "Screen") "devicePixelRatio")
-    if not (dataValue.truthy _q_t4)
-      _q_t4 = (dataValue.num 1.0)
-    _q_t3 = _q_t4
-  return _q_t3
-  dataValue.undefined
+    value4 = orDefault (get (lookup context scopeObject locals "Screen") "devicePixelRatio") (num 1.0)
+    value3 = value4
+  return value3
+  undefined
 
-pub def ci_pxCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "want" (dataValue.mul (dataValue.lookup context scopeObject locals "size") (dataValue.lookup context scopeObject locals "dpr"))
-  dataValue.obj_put locals "best" (dataValue.num 0.0)
-  for _q_t5 in dataValue.for_of_values (dataValue.arr [(dataValue.num 16.0), (dataValue.num 22.0), (dataValue.num 24.0), (dataValue.num 32.0)])
-    dataValue.obj_put locals "d" _q_t5
-    dataValue.obj_put locals "pt" (dataValue.div (dataValue.lookup context scopeObject locals "d") (dataValue.lookup context scopeObject locals "dpr"))
-    if dataValue.truthy (dataValue.gt (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.sub (dataValue.lookup context scopeObject locals "pt") (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.lookup context scopeObject locals "pt")]))]) (dataValue.num 0.01))
+pub def ci_pxCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "want" (mul (lookup context scopeObject locals "size") (lookup context scopeObject locals "dpr"))
+  obj_put locals "best" (num 0.0)
+  for value5 in for_of_values (arr [(num 16.0), (num 22.0), (num 24.0), (num 32.0)])
+    obj_put locals "d" value5
+    obj_put locals "pt" (div (lookup context scopeObject locals "d") (lookup context scopeObject locals "dpr"))
+    if truthy (gt (call_method (lookup context scopeObject locals "Math") "abs" [(sub (lookup context scopeObject locals "pt") (call_method (lookup context scopeObject locals "Math") "round" [(lookup context scopeObject locals "pt")]))]) (num 0.01))
       continue
-    mut _q_t6 = (dataValue.lnot (dataValue.lookup context scopeObject locals "best"))
-    if not (dataValue.truthy _q_t6)
-      _q_t6 = (dataValue.lt (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.sub (dataValue.lookup context scopeObject locals "d") (dataValue.lookup context scopeObject locals "want"))]) (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.sub (dataValue.lookup context scopeObject locals "best") (dataValue.lookup context scopeObject locals "want"))]))
-    if dataValue.truthy _q_t6
-      _ = (dataValue.assign context scopeObject locals "best" (dataValue.lookup context scopeObject locals "d"))
-  return (dataValue.lookup context scopeObject locals "best")
-  dataValue.undefined
+    mut value6 = (lnot (lookup context scopeObject locals "best"))
+    if not (truthy value6)
+      value6 = (lt (call_method (lookup context scopeObject locals "Math") "abs" [(sub (lookup context scopeObject locals "d") (lookup context scopeObject locals "want"))]) (call_method (lookup context scopeObject locals "Math") "abs" [(sub (lookup context scopeObject locals "best") (lookup context scopeObject locals "want"))]))
+    if truthy value6
+      assign context scopeObject locals "best" (lookup context scopeObject locals "d")
+  return (lookup context scopeObject locals "best")
+  undefined
 
 pub def build_MacMenuIcon buildRequest:ui_core.BuildReq -> i64
   ui.mount "MacMenuIcon" buildRequest view3
 
 def view3 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "ci"
-    ui.property "name" "string" (dataValue.str "")
-    ui.property "size" "real" (dataValue.num 0.0)
-    ui.property "iconUrl" "var" (dataValue.undefined)
-    ui.property "color" "color" (dataValue.color 0)
-    ui.readonly "dpr" "real" (dataValue.num 0.0)
-    ui.readonly "px" "int" (dataValue.num 0.0)
-    ui.readonly "pt" "int" (dataValue.num 0.0)
+  Item
+    @id ci
+    @property name: string = (str "")
+    @property size: real = (num 0.0)
+    @property iconUrl: var = (undefined)
+    @property color: color = (color 0)
+    @readonly dpr: real = (num 0.0)
+    @readonly px: int = (num 0.0)
+    @readonly pt: int = (num 0.0)
     ui.method "snap" snap
     ui.factoryId "themeIcon" "themeIcon" buildthemeIcon_themeIcon
     ui.factoryId "providerIcon" "providerIcon" buildproviderIcon_providerIcon
-    ui.text "name" ""
-    ui.num "size" 16.0
-    ui.value "iconUrl" (dataValue.nullValue)
-    ui.text "color" "transparent"
+    name: ""
+    size: 16.0
+    ui.value "iconUrl" (nullValue)
+    color: "transparent"
     ui.bind "dpr" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
+      locals = rootScope
       (ci_dprCallback context scopeObject locals [])
     ui.bind "px" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
+      locals = rootScope
       (ci_pxCallback context scopeObject locals [])
-    ui.live "pt" fn (s:ui.Scope) -> ui.Value
-      mut _q_t7 = dataValue.undefined
-      if dataValue.truthy (dataValue.gt (ui.lookup s "px") (dataValue.num 0.0))
-        _q_t7 = (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.div (ui.lookup s "px") (ui.lookup s "dpr"))])
-      else
-        _q_t7 = (dataValue.call_method (ui.lookup s "Math") "round" [(ui.lookup s "size")])
-      _q_t7
-    ui.explicit "width"
-    ui.live "width" fn (s:ui.Scope) -> ui.Value
-      mut _q_t8 = dataValue.undefined
-      if dataValue.truthy (dataValue.gt (ui.lookup s "px") (dataValue.num 0.0))
-        _q_t8 = (dataValue.div (ui.lookup s "px") (ui.lookup s "dpr"))
-      else
-        _q_t8 = (ui.lookup s "size")
-      _q_t8
-    ui.explicit "height"
-    ui.live "height" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "width")
+    pt:
+      value7 = if truthy (gt (ui.lookup s "px") (num 0.0)) then (call_method (ui.lookup s "Math") "round" [(div (ui.lookup s "px") (ui.lookup s "dpr"))]) else (call_method (ui.lookup s "Math") "round" [(ui.lookup s "size")])
+      value7
+    width:
+      value8 = if truthy (gt (ui.lookup s "px") (num 0.0)) then (div (ui.lookup s "px") (ui.lookup s "dpr")) else (ui.lookup s "size")
+      value8
+    height: ui.lookup s "width"
     ui.reference "transform" 1
-    ui.action "visibleChanged" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Qt") "callLater" [(ui.lookup s "snap")]))
-    ui.action "xChanged" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Qt") "callLater" [(ui.lookup s "snap")]))
-    ui.action "yChanged" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Qt") "callLater" [(ui.lookup s "snap")]))
-    ui.action "dprChanged" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Qt") "callLater" [(ui.lookup s "snap")]))
-    ui.action "completed" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Qt") "callLater" [(ui.lookup s "snap")]))
-    ui.Widget "Translate"
-      ui.id "gridSnap"
-    ui.Widget "Loader"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.live "active" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "ci") "name") (dataValue.str ""))
-      ui.live "sourceComponent" fn (s:ui.Scope) -> ui.Value
-        mut _q_t9 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "ci") "iconUrl")
-          _q_t9 = (ui.lookup s "providerIcon")
-        else
-          _q_t9 = (ui.lookup s "themeIcon")
-        _q_t9
+    ui.action "visibleChanged" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Qt") "callLater" [(ui.lookup s "snap")]))
+    ui.action "xChanged" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Qt") "callLater" [(ui.lookup s "snap")]))
+    ui.action "yChanged" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Qt") "callLater" [(ui.lookup s "snap")]))
+    ui.action "dprChanged" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Qt") "callLater" [(ui.lookup s "snap")]))
+    ui.action "completed" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Qt") "callLater" [(ui.lookup s "snap")]))
+    Translate
+      @id gridSnap
+    Loader
+      anchors.fill: ui.lookup s "parent"
+      active: sne (get (ui.lookup s "ci") "name") (str "")
+      sourceComponent:
+        value9 = if truthy (get (ui.lookup s "ci") "iconUrl") then (ui.lookup s "providerIcon") else (ui.lookup s "themeIcon")
+        value9
 
 pub def register -> ()
   ui_items.init

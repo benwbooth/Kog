@@ -1,128 +1,114 @@
+from ui_values import orDefault
 ## Generated from ui/MacMenuItem.benui
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, truthy, lnot, get, lookup, new_obj, obj_put
+from ui_values import set, call_method, object, undefined, sub, div, num, get_idx
+from ui_values import str, nullValue, seq, arr, invoke, sne, bool, ge
+from ui_values import add, mul, gt, assign, color
 
 
-pub def ownStyle context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "_own") "style"))
-    _q_t0 = dataValue.new_obj
-    dataValue.obj_put _q_t0 "window" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "mi") "palette") "window")
-    dataValue.obj_put _q_t0 "highlight" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "mi") "palette") "highlight")
-    _ = (dataValue.set (dataValue.lookup context scopeObject locals "_own") "style" (dataValue.call_method (dataValue.lookup context scopeObject locals "ownStyleMaker") "createObject" [(dataValue.lookup context scopeObject locals "mi"), (dataValue.object _q_t0)]))
-  return (dataValue.get (dataValue.lookup context scopeObject locals "_own") "style")
-  dataValue.undefined
+pub def ownStyle context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  if truthy (lnot (get (lookup context scopeObject locals "_own") "style"))
+    value0 = new_obj
+    obj_put value0 "window" (get (get (lookup context scopeObject locals "mi") "palette") "window")
+    obj_put value0 "highlight" (get (get (lookup context scopeObject locals "mi") "palette") "highlight")
+    set (lookup context scopeObject locals "_own") "style" (call_method (lookup context scopeObject locals "ownStyleMaker") "createObject" [(lookup context scopeObject locals "mi"), (object value0)])
+  return (get (lookup context scopeObject locals "_own") "style")
+  undefined
 
-pub def rowIcon_value_x context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.sub (dataValue.div (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "parent") "width") (dataValue.lookup context scopeObject locals "width")) (dataValue.num 2.0)) (dataValue.num 2.0))
+pub def rowIcon_value_x context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (sub (div (sub (get (lookup context scopeObject locals "parent") "width") (lookup context scopeObject locals "width")) (num 2.0)) (num 2.0))
 
-pub def rowIcon_value_y context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.div (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "parent") "height") (dataValue.lookup context scopeObject locals "height")) (dataValue.num 2.0))
+pub def rowIcon_value_y context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (div (sub (get (lookup context scopeObject locals "parent") "height") (lookup context scopeObject locals "height")) (num 2.0))
 
-pub def rowIcon_value_name context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t1 = (dataValue.get (dataValue.lookup context scopeObject locals "mi") "menu")
-  if dataValue.truthy _q_t1
-    _q_t1 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "mi") "menu") "iconUrl")
-  mut _q_t2 = dataValue.undefined
-  if dataValue.truthy _q_t1
-    _q_t2 = (dataValue.get (dataValue.lookup context scopeObject locals "mi") "iconName")
-  else
-    _q_t2 = (dataValue.get_idx (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "mi") "iconName") "split" [(dataValue.str "|")]) (dataValue.num 0.0))
-  _q_t2
+pub def rowIcon_value_name context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value1 = (get (lookup context scopeObject locals "mi") "menu")
+  if truthy value1
+    value1 = (get (get (lookup context scopeObject locals "mi") "menu") "iconUrl")
+  value2 = if truthy value1 then (get (lookup context scopeObject locals "mi") "iconName") else (get_idx (call_method (get (lookup context scopeObject locals "mi") "iconName") "split" [(str "|")]) (num 0.0))
+  value2
 
-pub def rowIcon_value_iconUrl context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t3 = (dataValue.get (dataValue.lookup context scopeObject locals "mi") "menu")
-  if dataValue.truthy _q_t3
-    _q_t3 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "mi") "menu") "iconUrl")
-  mut _q_t4 = dataValue.undefined
-  if dataValue.truthy _q_t3
-    _q_t4 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "mi") "menu") "iconUrl")
-  else
-    _q_t4 = dataValue.nullValue
-  _q_t4
+pub def rowIcon_value_iconUrl context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value3 = (get (lookup context scopeObject locals "mi") "menu")
+  if truthy value3
+    value3 = (get (get (lookup context scopeObject locals "mi") "menu") "iconUrl")
+  value4 = if truthy value3 then (get (get (lookup context scopeObject locals "mi") "menu") "iconUrl") else nullValue
+  value4
 
-pub def rowIcon_value_color context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t6 = (dataValue.get (dataValue.lookup context scopeObject locals "mi") "menu")
-  if dataValue.truthy _q_t6
-    _q_t6 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "mi") "menu") "monoIcon")
-  mut _q_t5 = _q_t6
-  if dataValue.truthy _q_t5
-    _q_t5 = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "mi") "menu") "monoIcon" [(dataValue.get (dataValue.lookup context scopeObject locals "mi") "iconName")])
-  mut _q_t7 = dataValue.undefined
-  if dataValue.truthy _q_t5
-    _q_t7 = (dataValue.get (dataValue.lookup context scopeObject locals "mi") "textColor")
-  else
-    _q_t7 = (dataValue.str "transparent")
-  _q_t7
+pub def rowIcon_value_color context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value6 = (get (lookup context scopeObject locals "mi") "menu")
+  if truthy value6
+    value6 = (get (get (lookup context scopeObject locals "mi") "menu") "monoIcon")
+  mut value5 = value6
+  if truthy value5
+    value5 = (call_method (get (lookup context scopeObject locals "mi") "menu") "monoIcon" [(get (lookup context scopeObject locals "mi") "iconName")])
+  value7 = if truthy value5 then (get (lookup context scopeObject locals "mi") "textColor") else (str "transparent")
+  value7
 
-pub def rowIcon_value_opacity context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t8 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "mi") "enabled")
-    _q_t8 = (dataValue.num 1.0)
-  else
-    _q_t8 = (dataValue.num 0.4)
-  _q_t8
+pub def rowIcon_value_opacity context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value8 = if truthy (get (lookup context scopeObject locals "mi") "enabled") then (num 1.0) else (num 0.4)
+  value8
 
 pub def buildMacMenuIcon_sourceComponent buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "MacMenuIcon"
-    ui.id "rowIcon"
+  MacMenuIcon
+    @id rowIcon
     ui.bind "x" rowIcon_value_x
     ui.bind "y" rowIcon_value_y
     ui.bind "name" rowIcon_value_name
     ui.bind "iconUrl" rowIcon_value_iconUrl
     ui.bind "color" rowIcon_value_color
     ui.bind "opacity" rowIcon_value_opacity
-    ui.Widget "Connections"
-      ui.live "target" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "mi") "menu")
-      ui.flag "ignoreUnknownSignals" true
-      ui.connection "opened" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "callLater" [(dataValue.get (dataValue.lookup context scopeObject locals "rowIcon") "snap")])
-        dataValue.undefined
-      ui.connection "xChanged" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "callLater" [(dataValue.get (dataValue.lookup context scopeObject locals "rowIcon") "snap")])
-        dataValue.undefined
-      ui.connection "yChanged" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "callLater" [(dataValue.get (dataValue.lookup context scopeObject locals "rowIcon") "snap")])
-        dataValue.undefined
+    Connections
+      target: get (ui.lookup s "mi") "menu"
+      ignoreUnknownSignals: true
+      ui.connection "opened" fn (context:i64, scopeObject:i64, arguments:Array[Value]) -> ui.Value
+        locals = rootScope
+        call_method (lookup context scopeObject locals "Qt") "callLater" [(get (lookup context scopeObject locals "rowIcon") "snap")]
+        undefined
+      ui.connection "xChanged" fn (context:i64, scopeObject:i64, arguments:Array[Value]) -> ui.Value
+        locals = rootScope
+        call_method (lookup context scopeObject locals "Qt") "callLater" [(get (lookup context scopeObject locals "rowIcon") "snap")]
+        undefined
+      ui.connection "yChanged" fn (context:i64, scopeObject:i64, arguments:Array[Value]) -> ui.Value
+        locals = rootScope
+        call_method (lookup context scopeObject locals "Qt") "callLater" [(get (lookup context scopeObject locals "rowIcon") "snap")]
+        undefined
 
 pub def buildShape_sourceComponent buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Shape"
-    ui.explicit "width"
-    ui.num "width" 6.0
-    ui.explicit "height"
-    ui.num "height" 11.0
-    ui.live "preferredRendererType" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Shape") "CurveRenderer")
-    ui.Widget "ShapePath"
-      ui.live "strokeColor" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "mi") "textColor")
-      ui.num "strokeWidth" 1.6
-      ui.text "fillColor" "transparent"
-      ui.live "capStyle" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "ShapePath") "RoundCap")
-      ui.live "joinStyle" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "ShapePath") "RoundJoin")
-      ui.num "startX" 0.8
-      ui.num "startY" 0.8
-      ui.Widget "PathLine"
-        ui.num "x" 5.2
-        ui.num "y" 5.5
-      ui.Widget "PathLine"
-        ui.num "x" 0.8
-        ui.num "y" 10.2
+  Shape
+    width: 6.0
+    height: 11.0
+    preferredRendererType: get (ui.lookup s "Shape") "CurveRenderer"
+    ShapePath
+      strokeColor: get (ui.lookup s "mi") "textColor"
+      strokeWidth: 1.6
+      fillColor: "transparent"
+      capStyle: get (ui.lookup s "ShapePath") "RoundCap"
+      joinStyle: get (ui.lookup s "ShapePath") "RoundJoin"
+      startX: 0.8
+      startY: 0.8
+      PathLine
+        x: 5.2
+        y: 5.5
+      PathLine
+        x: 0.8
+        y: 10.2
 
 pub def buildownStyleMaker_ownStyleMaker buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view3
@@ -130,495 +116,396 @@ pub def buildownStyleMaker_ownStyleMaker buildRequest:ui_core.BuildReq -> i64
 def view3 -> ui.Entry
   ui.leaf "MacMenuStyle"
 
-pub def Shortcut_value_sequences context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t9 = dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "mi") "_key") dataValue.undefined)
-    _q_t9 = (dataValue.arr [])
-  else
-    _q_t9 = (dataValue.arr [(dataValue.get (dataValue.lookup context scopeObject locals "mi") "_key")])
-  _q_t9
+pub def Shortcut_value_sequences context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value9 = if truthy (seq (get (lookup context scopeObject locals "mi") "_key") undefined) then (arr []) else (arr [(get (lookup context scopeObject locals "mi") "_key")])
+  value9
 
 pub def buildShortcut_sourceComponent buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view4
 
 def view4 -> ui.Entry
-  ui.Widget "Shortcut"
-    ui.flag "enabled" false
+  Shortcut
+    enabled: false
     ui.bind "sequences" Shortcut_value_sequences
 
-pub def mi_value_iconName context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t10 = (dataValue.lookup context scopeObject locals "icon")
-  if dataValue.truthy _q_t10
-    _q_t10 = (dataValue.get (dataValue.lookup context scopeObject locals "icon") "name")
-  mut _q_t11 = dataValue.undefined
-  if dataValue.truthy _q_t10
-    _q_t11 = (dataValue.get (dataValue.lookup context scopeObject locals "icon") "name")
+pub def mi_value_iconName context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value10 = (lookup context scopeObject locals "icon")
+  if truthy value10
+    value10 = (get (lookup context scopeObject locals "icon") "name")
+  mut value11 = undefined
+  if truthy value10
+    value11 = (get (lookup context scopeObject locals "icon") "name")
   else
-    mut _q_t13 = (dataValue.lookup context scopeObject locals "action")
-    if dataValue.truthy _q_t13
-      _q_t13 = (dataValue.get (dataValue.lookup context scopeObject locals "action") "icon")
-    mut _q_t12 = _q_t13
-    if dataValue.truthy _q_t12
-      _q_t12 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "action") "icon") "name")
-    mut _q_t14 = dataValue.undefined
-    if dataValue.truthy _q_t12
-      _q_t14 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "action") "icon") "name")
+    mut value13 = (lookup context scopeObject locals "action")
+    if truthy value13
+      value13 = (get (lookup context scopeObject locals "action") "icon")
+    mut value12 = value13
+    if truthy value12
+      value12 = (get (get (lookup context scopeObject locals "action") "icon") "name")
+    value14 = if truthy value12 then (get (get (lookup context scopeObject locals "action") "icon") "name") else (str "")
+    value11 = value14
+  value11
+
+pub def mi_value_st context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value15 = undefined
+  if truthy (lookup context scopeObject locals "styleHint")
+    value15 = (lookup context scopeObject locals "styleHint")
+  else
+    mut value16 = (lookup context scopeObject locals "menu")
+    if truthy value16
+      value16 = (get (lookup context scopeObject locals "menu") "macStyle")
+    value17 = if truthy value16 then (get (lookup context scopeObject locals "menu") "macStyle") else (invoke context scopeObject locals "ownStyle" [])
+    value15 = value17
+  value15
+
+pub def mi_value_own context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value18 = new_obj
+  (object value18)
+
+pub def mi_value_gutter context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value19 = (lookup context scopeObject locals "menu")
+  if truthy value19
+    value19 = (sne (get (lookup context scopeObject locals "menu") "gutter") undefined)
+  value20 = if truthy value19 then (get (lookup context scopeObject locals "menu") "gutter") else (bool true)
+  value20
+
+pub def mi_value_effectiveText context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value22 = (sne (lookup context scopeObject locals "text") undefined)
+  if truthy value22
+    value22 = (sne (lookup context scopeObject locals "text") nullValue)
+  mut value21 = value22
+  if truthy value21
+    value21 = (sne (invoke context scopeObject locals "String" [(lookup context scopeObject locals "text")]) (str ""))
+  mut value23 = undefined
+  if truthy value21
+    value23 = (invoke context scopeObject locals "String" [(lookup context scopeObject locals "text")])
+  else
+    mut value25 = (lookup context scopeObject locals "action")
+    if truthy value25
+      value25 = (sne (get (lookup context scopeObject locals "action") "text") undefined)
+    mut value24 = value25
+    if truthy value24
+      value24 = (sne (get (lookup context scopeObject locals "action") "text") nullValue)
+    value26 = if truthy value24 then (invoke context scopeObject locals "String" [(get (lookup context scopeObject locals "action") "text")]) else (str "")
+    value23 = value26
+  value23
+
+pub def mi_value_label context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (get_idx (call_method (lookup context scopeObject locals "effectiveText") "split" [(str "\t")]) (num 0.0))
+
+pub def mi_value_tabKey context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value27 = if truthy (ge (call_method (lookup context scopeObject locals "effectiveText") "indexOf" [(str "\t")]) (num 0.0)) then (get_idx (call_method (lookup context scopeObject locals "effectiveText") "split" [(str "\t")]) (num 1.0)) else (str "")
+  value27
+
+pub def mi_value_keyText context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value28 = undefined
+  if truthy (lookup context scopeObject locals "subMenu")
+    value28 = (str "")
+  else
+    mut value29 = undefined
+    if truthy (sne (lookup context scopeObject locals "shortcutText") (str ""))
+      value29 = (lookup context scopeObject locals "shortcutText")
     else
-      _q_t14 = (dataValue.str "")
-    _q_t11 = _q_t14
-  _q_t11
-
-pub def mi_value_st context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t15 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "styleHint")
-    _q_t15 = (dataValue.lookup context scopeObject locals "styleHint")
-  else
-    mut _q_t16 = (dataValue.lookup context scopeObject locals "menu")
-    if dataValue.truthy _q_t16
-      _q_t16 = (dataValue.get (dataValue.lookup context scopeObject locals "menu") "macStyle")
-    mut _q_t17 = dataValue.undefined
-    if dataValue.truthy _q_t16
-      _q_t17 = (dataValue.get (dataValue.lookup context scopeObject locals "menu") "macStyle")
-    else
-      _q_t17 = (dataValue.invoke context scopeObject locals "ownStyle" [])
-    _q_t15 = _q_t17
-  _q_t15
-
-pub def mi_value__own context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  _q_t18 = dataValue.new_obj
-  (dataValue.object _q_t18)
-
-pub def mi_value_gutter context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t19 = (dataValue.lookup context scopeObject locals "menu")
-  if dataValue.truthy _q_t19
-    _q_t19 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "menu") "gutter") dataValue.undefined)
-  mut _q_t20 = dataValue.undefined
-  if dataValue.truthy _q_t19
-    _q_t20 = (dataValue.get (dataValue.lookup context scopeObject locals "menu") "gutter")
-  else
-    _q_t20 = (dataValue.bool true)
-  _q_t20
-
-pub def mi_value_effectiveText context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t22 = (dataValue.sne (dataValue.lookup context scopeObject locals "text") dataValue.undefined)
-  if dataValue.truthy _q_t22
-    _q_t22 = (dataValue.sne (dataValue.lookup context scopeObject locals "text") dataValue.nullValue)
-  mut _q_t21 = _q_t22
-  if dataValue.truthy _q_t21
-    _q_t21 = (dataValue.sne (dataValue.invoke context scopeObject locals "String" [(dataValue.lookup context scopeObject locals "text")]) (dataValue.str ""))
-  mut _q_t23 = dataValue.undefined
-  if dataValue.truthy _q_t21
-    _q_t23 = (dataValue.invoke context scopeObject locals "String" [(dataValue.lookup context scopeObject locals "text")])
-  else
-    mut _q_t25 = (dataValue.lookup context scopeObject locals "action")
-    if dataValue.truthy _q_t25
-      _q_t25 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "action") "text") dataValue.undefined)
-    mut _q_t24 = _q_t25
-    if dataValue.truthy _q_t24
-      _q_t24 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "action") "text") dataValue.nullValue)
-    mut _q_t26 = dataValue.undefined
-    if dataValue.truthy _q_t24
-      _q_t26 = (dataValue.invoke context scopeObject locals "String" [(dataValue.get (dataValue.lookup context scopeObject locals "action") "text")])
-    else
-      _q_t26 = (dataValue.str "")
-    _q_t23 = _q_t26
-  _q_t23
-
-pub def mi_value_label context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.get_idx (dataValue.call_method (dataValue.lookup context scopeObject locals "effectiveText") "split" [(dataValue.str "\t")]) (dataValue.num 0.0))
-
-pub def mi_value_tabKey context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t27 = dataValue.undefined
-  if dataValue.truthy (dataValue.ge (dataValue.call_method (dataValue.lookup context scopeObject locals "effectiveText") "indexOf" [(dataValue.str "\t")]) (dataValue.num 0.0))
-    _q_t27 = (dataValue.get_idx (dataValue.call_method (dataValue.lookup context scopeObject locals "effectiveText") "split" [(dataValue.str "\t")]) (dataValue.num 1.0))
-  else
-    _q_t27 = (dataValue.str "")
-  _q_t27
-
-pub def mi_value_keyText context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t28 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "subMenu")
-    _q_t28 = (dataValue.str "")
-  else
-    mut _q_t29 = dataValue.undefined
-    if dataValue.truthy (dataValue.sne (dataValue.lookup context scopeObject locals "shortcutText") (dataValue.str ""))
-      _q_t29 = (dataValue.lookup context scopeObject locals "shortcutText")
-    else
-      mut _q_t30 = dataValue.undefined
-      if dataValue.truthy (dataValue.sne (dataValue.lookup context scopeObject locals "tabKey") (dataValue.str ""))
-        _q_t30 = (dataValue.lookup context scopeObject locals "tabKey")
+      mut value30 = undefined
+      if truthy (sne (lookup context scopeObject locals "tabKey") (str ""))
+        value30 = (lookup context scopeObject locals "tabKey")
       else
-        mut _q_t31 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "keyReader") "item")
-          _q_t31 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "keyReader") "item") "nativeText")
-        else
-          _q_t31 = (dataValue.str "")
-        _q_t30 = _q_t31
-      _q_t29 = _q_t30
-    _q_t28 = (dataValue.call_method (dataValue.lookup context scopeObject locals "st") "pcShortcut" [_q_t29])
-  _q_t28
+        value31 = if truthy (get (lookup context scopeObject locals "keyReader") "item") then (get (get (lookup context scopeObject locals "keyReader") "item") "nativeText") else (str "")
+        value30 = value31
+      value29 = value30
+    value28 = (call_method (lookup context scopeObject locals "st") "pcShortcut" [value29])
+  value28
 
-pub def mi_value__key context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t33 = (dataValue.sne (dataValue.lookup context scopeObject locals "shortcut") dataValue.undefined)
-  if dataValue.truthy _q_t33
-    _q_t33 = (dataValue.sne (dataValue.lookup context scopeObject locals "shortcut") dataValue.nullValue)
-  mut _q_t32 = _q_t33
-  if dataValue.truthy _q_t32
-    _q_t32 = (dataValue.sne (dataValue.lookup context scopeObject locals "shortcut") (dataValue.str ""))
-  mut _q_t34 = dataValue.undefined
-  if dataValue.truthy _q_t32
-    _q_t34 = (dataValue.lookup context scopeObject locals "shortcut")
+pub def mi_value_key context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value33 = (sne (lookup context scopeObject locals "shortcut") undefined)
+  if truthy value33
+    value33 = (sne (lookup context scopeObject locals "shortcut") nullValue)
+  mut value32 = value33
+  if truthy value32
+    value32 = (sne (lookup context scopeObject locals "shortcut") (str ""))
+  mut value34 = undefined
+  if truthy value32
+    value34 = (lookup context scopeObject locals "shortcut")
   else
-    mut _q_t37 = (dataValue.lookup context scopeObject locals "action")
-    if dataValue.truthy _q_t37
-      _q_t37 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "action") "shortcut") dataValue.undefined)
-    mut _q_t36 = _q_t37
-    if dataValue.truthy _q_t36
-      _q_t36 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "action") "shortcut") dataValue.nullValue)
-    mut _q_t35 = _q_t36
-    if dataValue.truthy _q_t35
-      _q_t35 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "action") "shortcut") (dataValue.str ""))
-    mut _q_t38 = dataValue.undefined
-    if dataValue.truthy _q_t35
-      _q_t38 = (dataValue.get (dataValue.lookup context scopeObject locals "action") "shortcut")
-    else
-      _q_t38 = dataValue.undefined
-    _q_t34 = _q_t38
-  _q_t34
+    mut value37 = (lookup context scopeObject locals "action")
+    if truthy value37
+      value37 = (sne (get (lookup context scopeObject locals "action") "shortcut") undefined)
+    mut value36 = value37
+    if truthy value36
+      value36 = (sne (get (lookup context scopeObject locals "action") "shortcut") nullValue)
+    mut value35 = value36
+    if truthy value35
+      value35 = (sne (get (lookup context scopeObject locals "action") "shortcut") (str ""))
+    value38 = if truthy value35 then (get (lookup context scopeObject locals "action") "shortcut") else undefined
+    value34 = value38
+  value34
 
-pub def mi_value_lit context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t40 = (dataValue.lookup context scopeObject locals "enabled")
-  if dataValue.truthy _q_t40
-    _q_t40 = (dataValue.lnot (dataValue.lookup context scopeObject locals "blinkOff"))
-  mut _q_t39 = _q_t40
-  if dataValue.truthy _q_t39
-    mut _q_t41 = (dataValue.lookup context scopeObject locals "highlighted")
-    if not (dataValue.truthy _q_t41)
-      _q_t41 = (dataValue.lookup context scopeObject locals "chosen")
-    _q_t39 = _q_t41
-  _q_t39
+pub def mi_value_lit context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value40 = (lookup context scopeObject locals "enabled")
+  if truthy value40
+    value40 = (lnot (lookup context scopeObject locals "blinkOff"))
+  mut value39 = value40
+  if truthy value39
+    mut value41 = (lookup context scopeObject locals "highlighted")
+    if not (truthy value41)
+      value41 = (lookup context scopeObject locals "chosen")
+    value39 = value41
+  value39
 
-pub def mi_value_textColor context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t42 = dataValue.undefined
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "enabled"))
-    _q_t42 = (dataValue.get (dataValue.lookup context scopeObject locals "st") "fgDisabled")
+pub def mi_value_textColor context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value42 = undefined
+  if truthy (lnot (lookup context scopeObject locals "enabled"))
+    value42 = (get (lookup context scopeObject locals "st") "fgDisabled")
   else
-    mut _q_t43 = dataValue.undefined
-    if dataValue.truthy (dataValue.lookup context scopeObject locals "lit")
-      _q_t43 = (dataValue.get (dataValue.lookup context scopeObject locals "st") "accentText")
-    else
-      _q_t43 = (dataValue.get (dataValue.lookup context scopeObject locals "st") "fg")
-    _q_t42 = _q_t43
-  _q_t42
+    value43 = if truthy (lookup context scopeObject locals "lit") then (get (lookup context scopeObject locals "st") "accentText") else (get (lookup context scopeObject locals "st") "fg")
+    value42 = value43
+  value42
 
-pub def mi_value_implicitHeight context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t44 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "visible")
-    _q_t44 = (dataValue.get (dataValue.lookup context scopeObject locals "st") "rowHeight")
+pub def mi_value_implicitHeight context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value44 = if truthy (lookup context scopeObject locals "visible") then (get (lookup context scopeObject locals "st") "rowHeight") else (num 0.0)
+  value44
+
+pub def mi_value_height context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value45 = if truthy (lookup context scopeObject locals "visible") then (lookup context scopeObject locals "implicitHeight") else (num 0.0)
+  value45
+
+pub def mi_value_implicitWidth context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value46 = if truthy (lookup context scopeObject locals "gutter") then (get (lookup context scopeObject locals "st") "gutter") else (get (lookup context scopeObject locals "st") "textInset")
+  value47 = if truthy (sne (lookup context scopeObject locals "keyText") (str "")) then (add (get (lookup context scopeObject locals "key") "implicitWidth") (call_method (lookup context scopeObject locals "Math") "round" [(mul (num 28.0) (get (lookup context scopeObject locals "st") "pt"))])) else (num 0.0)
+  value48 = if truthy (lookup context scopeObject locals "subMenu") then (call_method (lookup context scopeObject locals "Math") "round" [(mul (num 26.0) (get (lookup context scopeObject locals "st") "pt"))]) else (num 0.0)
+  (call_method (lookup context scopeObject locals "Math") "max" [(sub (get (lookup context scopeObject locals "st") "minWidth") (mul (num 2.0) (get (lookup context scopeObject locals "st") "padding"))), (add (add (add (add value46 (get (lookup context scopeObject locals "labelText") "implicitWidth")) value47) value48) (get (lookup context scopeObject locals "st") "textInset"))])
+
+pub def Rectangle_value_opacity context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value49 = if truthy (get (lookup context scopeObject locals "mi") "lit") then (num 1.0) else (num 0.0)
+  value49
+
+pub def Behavior_value_enabled context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value50 = (lnot (get (lookup context scopeObject locals "mi") "lit"))
+  if truthy value50
+    value50 = (lnot (get (lookup context scopeObject locals "mi") "blinkOff"))
+  value50
+
+pub def column_value_x context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (call_method (lookup context scopeObject locals "Math") "round" [(mul (num 5.0) (get (get (lookup context scopeObject locals "mi") "st") "pt"))])
+
+pub def column_value_width context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (sub (get (get (lookup context scopeObject locals "mi") "st") "gutter") (lookup context scopeObject locals "x"))
+
+pub def Rectangle_value_x context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (sub (div (sub (get (lookup context scopeObject locals "parent") "width") (lookup context scopeObject locals "width")) (num 2.0)) (num 2.0))
+
+pub def Rectangle_value_y context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (div (sub (get (lookup context scopeObject locals "parent") "height") (lookup context scopeObject locals "height")) (num 2.0))
+
+pub def Rectangle_value_color context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value51 = if truthy (get (lookup context scopeObject locals "mi") "lit") then (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.25)]) else (get (get (lookup context scopeObject locals "mi") "st") "accentDim")
+  value51
+
+pub def Rectangle_value_visible context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value53 = (get (lookup context scopeObject locals "mi") "checkable")
+  if truthy value53
+    value53 = (get (lookup context scopeObject locals "mi") "checked")
+  mut value52 = value53
+  if truthy value52
+    value52 = (sne (get (lookup context scopeObject locals "mi") "iconName") (str ""))
+  value52
+
+pub def Text_value_x context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (sub (div (sub (get (lookup context scopeObject locals "parent") "width") (lookup context scopeObject locals "width")) (num 2.0)) (num 2.0))
+
+pub def Text_value_visible context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value56 = (get (lookup context scopeObject locals "mi") "checkable")
+  if truthy value56
+    value56 = (get (lookup context scopeObject locals "mi") "checked")
+  mut value55 = value56
+  if truthy value55
+    value55 = (seq (get (lookup context scopeObject locals "mi") "iconName") (str ""))
+  mut value54 = value55
+  if truthy value54
+    value54 = (seq (get (get (lookup context scopeObject locals "mi") "swatch") "a") (num 0.0))
+  value54
+
+pub def Text_value_text context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value57 = if truthy (get (lookup context scopeObject locals "mi") "radio") then (str "●") else (str "✓")
+  value57
+
+pub def Text_font_pixelSize context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value58 = if truthy (get (lookup context scopeObject locals "mi") "radio") then (call_method (lookup context scopeObject locals "Math") "round" [(mul (get (get (lookup context scopeObject locals "mi") "st") "fontSize") (num 0.6))]) else (get (get (lookup context scopeObject locals "mi") "st") "fontSize")
+  value58
+
+pub def Rectangle_value_x2 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (sub (div (sub (get (lookup context scopeObject locals "parent") "width") (lookup context scopeObject locals "width")) (num 2.0)) (num 2.0))
+
+pub def Rectangle_value_y2 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (div (sub (get (lookup context scopeObject locals "parent") "height") (lookup context scopeObject locals "height")) (num 2.0))
+
+pub def Rectangle_value_visible2 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (gt (get (get (lookup context scopeObject locals "mi") "swatch") "a") (num 0.0))
+
+pub def Rectangle_border_width context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value59 = (get (lookup context scopeObject locals "mi") "checkable")
+  if truthy value59
+    value59 = (get (lookup context scopeObject locals "mi") "checked")
+  value60 = if truthy value59 then (num 2.0) else (num 1.0)
+  value60
+
+pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value61 = (get (lookup context scopeObject locals "mi") "checkable")
+  if truthy value61
+    value61 = (get (lookup context scopeObject locals "mi") "checked")
+  value62 = if truthy value61 then (get (lookup context scopeObject locals "mi") "textColor") else (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.2)])
+  value62
+
+pub def Loader_value_active context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value63 = (sne (get (lookup context scopeObject locals "mi") "iconName") (str ""))
+  if truthy value63
+    value63 = (seq (get (get (lookup context scopeObject locals "mi") "swatch") "a") (num 0.0))
+  value63
+
+pub def labelText_value_textLeft context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value64 = if truthy (get (lookup context scopeObject locals "mi") "gutter") then (get (get (lookup context scopeObject locals "mi") "st") "gutter") else (get (get (lookup context scopeObject locals "mi") "st") "textInset")
+  value64
+
+pub def labelText_value_width context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value65 = if truthy (get (lookup context scopeObject locals "key") "visible") then (add (get (lookup context scopeObject locals "key") "implicitWidth") (num 16.0)) else (num 0.0)
+  value66 = if truthy (get (lookup context scopeObject locals "mi") "subMenu") then (num 20.0) else (num 0.0)
+  (sub (sub (sub (sub (get (lookup context scopeObject locals "parent") "width") (lookup context scopeObject locals "textLeft")) value65) value66) (get (get (lookup context scopeObject locals "mi") "st") "textInset"))
+
+pub def labelText_value_text context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value67 = orDefault (get (lookup context scopeObject locals "mi") "label") (str "")
+  value67
+
+pub def key_value_color context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value68 = undefined
+  if truthy (lnot (get (lookup context scopeObject locals "mi") "enabled"))
+    value68 = (get (get (lookup context scopeObject locals "mi") "st") "fgDisabled")
   else
-    _q_t44 = (dataValue.num 0.0)
-  _q_t44
+    value69 = if truthy (get (lookup context scopeObject locals "mi") "lit") then (get (get (lookup context scopeObject locals "mi") "st") "accentText") else (get (get (lookup context scopeObject locals "mi") "st") "fgSecondary")
+    value68 = value69
+  value68
 
-pub def mi_value_height context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t45 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "visible")
-    _q_t45 = (dataValue.lookup context scopeObject locals "implicitHeight")
-  else
-    _q_t45 = (dataValue.num 0.0)
-  _q_t45
+pub def mi_triggered context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  mut value71 = (lnot (lookup context scopeObject locals "subMenu"))
+  if truthy value71
+    value71 = (lookup context scopeObject locals "menu")
+  mut value70 = value71
+  if truthy value70
+    value70 = (get (lookup context scopeObject locals "menu") "macStyle")
+  if truthy value70
+    assign context scopeObject locals "chosen" (bool true)
+    call_method (lookup context scopeObject locals "blink") "restart" []
+    if truthy (get (lookup context scopeObject locals "menu") "choose")
+      call_method (lookup context scopeObject locals "menu") "choose" []
+  undefined
 
-pub def mi_value_implicitWidth context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t46 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "gutter")
-    _q_t46 = (dataValue.get (dataValue.lookup context scopeObject locals "st") "gutter")
-  else
-    _q_t46 = (dataValue.get (dataValue.lookup context scopeObject locals "st") "textInset")
-  mut _q_t47 = dataValue.undefined
-  if dataValue.truthy (dataValue.sne (dataValue.lookup context scopeObject locals "keyText") (dataValue.str ""))
-    _q_t47 = (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "key") "implicitWidth") (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.mul (dataValue.num 28.0) (dataValue.get (dataValue.lookup context scopeObject locals "st") "pt"))]))
-  else
-    _q_t47 = (dataValue.num 0.0)
-  mut _q_t48 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "subMenu")
-    _q_t48 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.mul (dataValue.num 26.0) (dataValue.get (dataValue.lookup context scopeObject locals "st") "pt"))])
-  else
-    _q_t48 = (dataValue.num 0.0)
-  (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "st") "minWidth") (dataValue.mul (dataValue.num 2.0) (dataValue.get (dataValue.lookup context scopeObject locals "st") "padding"))), (dataValue.add (dataValue.add (dataValue.add (dataValue.add _q_t46 (dataValue.get (dataValue.lookup context scopeObject locals "labelText") "implicitWidth")) _q_t47) _q_t48) (dataValue.get (dataValue.lookup context scopeObject locals "st") "textInset"))])
+pub def keyReader_value_active context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value73 = (sne (get (lookup context scopeObject locals "mi") "_key") undefined)
+  if truthy value73
+    value73 = (seq (get (lookup context scopeObject locals "mi") "shortcutText") (str ""))
+  mut value72 = value73
+  if truthy value72
+    value72 = (seq (get (lookup context scopeObject locals "mi") "tabKey") (str ""))
+  value72
 
-pub def Rectangle_value_opacity context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t49 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "mi") "lit")
-    _q_t49 = (dataValue.num 1.0)
-  else
-    _q_t49 = (dataValue.num 0.0)
-  _q_t49
-
-pub def Behavior_value_enabled context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t50 = (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "mi") "lit"))
-  if dataValue.truthy _q_t50
-    _q_t50 = (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "mi") "blinkOff"))
-  _q_t50
-
-pub def column_value_x context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.mul (dataValue.num 5.0) (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "mi") "st") "pt"))])
-
-pub def column_value_width context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.sub (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "mi") "st") "gutter") (dataValue.lookup context scopeObject locals "x"))
-
-pub def Rectangle_value_x context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.sub (dataValue.div (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "parent") "width") (dataValue.lookup context scopeObject locals "width")) (dataValue.num 2.0)) (dataValue.num 2.0))
-
-pub def Rectangle_value_y context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.div (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "parent") "height") (dataValue.lookup context scopeObject locals "height")) (dataValue.num 2.0))
-
-pub def Rectangle_value_color context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t51 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "mi") "lit")
-    _q_t51 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.25)])
-  else
-    _q_t51 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "mi") "st") "accentDim")
-  _q_t51
-
-pub def Rectangle_value_visible context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t53 = (dataValue.get (dataValue.lookup context scopeObject locals "mi") "checkable")
-  if dataValue.truthy _q_t53
-    _q_t53 = (dataValue.get (dataValue.lookup context scopeObject locals "mi") "checked")
-  mut _q_t52 = _q_t53
-  if dataValue.truthy _q_t52
-    _q_t52 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "mi") "iconName") (dataValue.str ""))
-  _q_t52
-
-pub def Text_value_x context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.sub (dataValue.div (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "parent") "width") (dataValue.lookup context scopeObject locals "width")) (dataValue.num 2.0)) (dataValue.num 2.0))
-
-pub def Text_value_visible context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t56 = (dataValue.get (dataValue.lookup context scopeObject locals "mi") "checkable")
-  if dataValue.truthy _q_t56
-    _q_t56 = (dataValue.get (dataValue.lookup context scopeObject locals "mi") "checked")
-  mut _q_t55 = _q_t56
-  if dataValue.truthy _q_t55
-    _q_t55 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "mi") "iconName") (dataValue.str ""))
-  mut _q_t54 = _q_t55
-  if dataValue.truthy _q_t54
-    _q_t54 = (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "mi") "swatch") "a") (dataValue.num 0.0))
-  _q_t54
-
-pub def Text_value_text context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t57 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "mi") "radio")
-    _q_t57 = (dataValue.str "●")
-  else
-    _q_t57 = (dataValue.str "✓")
-  _q_t57
-
-pub def Text_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t58 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "mi") "radio")
-    _q_t58 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.mul (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "mi") "st") "fontSize") (dataValue.num 0.6))])
-  else
-    _q_t58 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "mi") "st") "fontSize")
-  _q_t58
-
-pub def Rectangle_value_x2 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.sub (dataValue.div (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "parent") "width") (dataValue.lookup context scopeObject locals "width")) (dataValue.num 2.0)) (dataValue.num 2.0))
-
-pub def Rectangle_value_y2 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.div (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "parent") "height") (dataValue.lookup context scopeObject locals "height")) (dataValue.num 2.0))
-
-pub def Rectangle_value_visible2 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.gt (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "mi") "swatch") "a") (dataValue.num 0.0))
-
-pub def Rectangle_border_width context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t59 = (dataValue.get (dataValue.lookup context scopeObject locals "mi") "checkable")
-  if dataValue.truthy _q_t59
-    _q_t59 = (dataValue.get (dataValue.lookup context scopeObject locals "mi") "checked")
-  mut _q_t60 = dataValue.undefined
-  if dataValue.truthy _q_t59
-    _q_t60 = (dataValue.num 2.0)
-  else
-    _q_t60 = (dataValue.num 1.0)
-  _q_t60
-
-pub def Rectangle_border_color context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t61 = (dataValue.get (dataValue.lookup context scopeObject locals "mi") "checkable")
-  if dataValue.truthy _q_t61
-    _q_t61 = (dataValue.get (dataValue.lookup context scopeObject locals "mi") "checked")
-  mut _q_t62 = dataValue.undefined
-  if dataValue.truthy _q_t61
-    _q_t62 = (dataValue.get (dataValue.lookup context scopeObject locals "mi") "textColor")
-  else
-    _q_t62 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.2)])
-  _q_t62
-
-pub def Loader_value_active context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t63 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "mi") "iconName") (dataValue.str ""))
-  if dataValue.truthy _q_t63
-    _q_t63 = (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "mi") "swatch") "a") (dataValue.num 0.0))
-  _q_t63
-
-pub def labelText_value_textLeft context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t64 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "mi") "gutter")
-    _q_t64 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "mi") "st") "gutter")
-  else
-    _q_t64 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "mi") "st") "textInset")
-  _q_t64
-
-pub def labelText_value_width context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t65 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "key") "visible")
-    _q_t65 = (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "key") "implicitWidth") (dataValue.num 16.0))
-  else
-    _q_t65 = (dataValue.num 0.0)
-  mut _q_t66 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "mi") "subMenu")
-    _q_t66 = (dataValue.num 20.0)
-  else
-    _q_t66 = (dataValue.num 0.0)
-  (dataValue.sub (dataValue.sub (dataValue.sub (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "parent") "width") (dataValue.lookup context scopeObject locals "textLeft")) _q_t65) _q_t66) (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "mi") "st") "textInset"))
-
-pub def labelText_value_text context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t67 = (dataValue.get (dataValue.lookup context scopeObject locals "mi") "label")
-  if not (dataValue.truthy _q_t67)
-    _q_t67 = (dataValue.str "")
-  _q_t67
-
-pub def key_value_color context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t68 = dataValue.undefined
-  if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "mi") "enabled"))
-    _q_t68 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "mi") "st") "fgDisabled")
-  else
-    mut _q_t69 = dataValue.undefined
-    if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "mi") "lit")
-      _q_t69 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "mi") "st") "accentText")
-    else
-      _q_t69 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "mi") "st") "fgSecondary")
-    _q_t68 = _q_t69
-  _q_t68
-
-pub def mi_triggered context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t71 = (dataValue.lnot (dataValue.lookup context scopeObject locals "subMenu"))
-  if dataValue.truthy _q_t71
-    _q_t71 = (dataValue.lookup context scopeObject locals "menu")
-  mut _q_t70 = _q_t71
-  if dataValue.truthy _q_t70
-    _q_t70 = (dataValue.get (dataValue.lookup context scopeObject locals "menu") "macStyle")
-  if dataValue.truthy _q_t70
-    _ = (dataValue.assign context scopeObject locals "chosen" (dataValue.bool true))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "blink") "restart" [])
-    if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "menu") "choose")
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "menu") "choose" [])
-  dataValue.undefined
-
-pub def keyReader_value_active context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t73 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "mi") "_key") dataValue.undefined)
-  if dataValue.truthy _q_t73
-    _q_t73 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "mi") "shortcutText") (dataValue.str ""))
-  mut _q_t72 = _q_t73
-  if dataValue.truthy _q_t72
-    _q_t72 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "mi") "tabKey") (dataValue.str ""))
-  _q_t72
-
-pub def PauseAnimation_value_duration context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.mul (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "mi") "st") "blinkMs") (dataValue.num 4.0))
+pub def PauseAnimation_value_duration context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (mul (get (get (lookup context scopeObject locals "mi") "st") "blinkMs") (num 4.0))
 
 pub def build_MacMenuItem buildRequest:ui_core.BuildReq -> i64
   ui.mount "MacMenuItem" buildRequest view5
 
 def view5 -> ui.Entry
-  ui.Widget "MenuItem"
-    ui.id "mi"
-    ui.property "shortcutText" "string" (dataValue.str "")
-    ui.property "shortcut" "var" (dataValue.undefined)
-    ui.property "iconName" "string" (dataValue.str "")
-    ui.property "radio" "bool" (dataValue.bool false)
-    ui.property "swatch" "color" (dataValue.color 0)
-    ui.property "styleHint" "var" (dataValue.undefined)
-    ui.readonly "st" "var" (dataValue.undefined)
-    ui.readonly "_own" "var" (dataValue.undefined)
-    ui.readonly "gutter" "bool" (dataValue.bool false)
-    ui.readonly "effectiveText" "string" (dataValue.str "")
-    ui.readonly "label" "string" (dataValue.str "")
-    ui.readonly "tabKey" "string" (dataValue.str "")
-    ui.readonly "keyText" "string" (dataValue.str "")
-    ui.readonly "_key" "var" (dataValue.undefined)
-    ui.property "chosen" "bool" (dataValue.bool false)
-    ui.property "blinkOff" "bool" (dataValue.bool false)
-    ui.readonly "lit" "bool" (dataValue.bool false)
-    ui.readonly "textColor" "color" (dataValue.color 0)
+  MenuItem
+    @id mi
+    @property shortcutText: string = (str "")
+    @property shortcut: var = (undefined)
+    @property iconName: string = (str "")
+    @property radio: bool = (bool false)
+    @property swatch: color = (color 0)
+    @property styleHint: var = (undefined)
+    @readonly st: var = (undefined)
+    @readonly _own: var = (undefined)
+    @readonly gutter: bool = (bool false)
+    @readonly effectiveText: string = (str "")
+    @readonly label: string = (str "")
+    @readonly tabKey: string = (str "")
+    @readonly keyText: string = (str "")
+    @readonly _key: var = (undefined)
+    @property chosen: bool = (bool false)
+    @property blinkOff: bool = (bool false)
+    @readonly lit: bool = (bool false)
+    @readonly textColor: color = (color 0)
     ui.method "ownStyle" ownStyle
     ui.factoryId "ownStyleMaker" "ownStyleMaker" buildownStyleMaker_ownStyleMaker
-    ui.text "shortcutText" ""
-    ui.value "shortcut" (dataValue.undefined)
+    shortcutText: ""
+    ui.value "shortcut" (undefined)
     ui.bind "iconName" mi_value_iconName
-    ui.flag "radio" false
-    ui.text "swatch" "transparent"
-    ui.value "styleHint" (dataValue.nullValue)
+    radio: false
+    swatch: "transparent"
+    ui.value "styleHint" (nullValue)
     ui.bind "st" mi_value_st
-    ui.bind "_own" mi_value__own
+    ui.bind "_own" mi_value_own
     ui.bind "gutter" mi_value_gutter
     ui.bind "effectiveText" mi_value_effectiveText
     ui.bind "label" mi_value_label
     ui.bind "tabKey" mi_value_tabKey
     ui.bind "keyText" mi_value_keyText
-    ui.bind "_key" mi_value__key
-    ui.flag "chosen" false
-    ui.flag "blinkOff" false
+    ui.bind "_key" mi_value_key
+    chosen: false
+    blinkOff: false
     ui.bind "lit" mi_value_lit
     ui.bind "textColor" mi_value_textColor
     ui.bind "implicitHeight" mi_value_implicitHeight
-    ui.explicit "height"
     ui.bind "height" mi_value_height
     ui.bind "implicitWidth" mi_value_implicitWidth
-    ui.num "padding" 0.0
-    ui.num "leftPadding" 0.0
-    ui.num "rightPadding" 0.0
-    ui.num "topPadding" 0.0
-    ui.num "bottomPadding" 0.0
-    ui.num "spacing" 0.0
-    ui.flag "hoverEnabled" true
-    ui.live "family" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "st") "family") "font"
-    ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "st") "fontSize") "font"
+    padding: 0.0
+    leftPadding: 0.0
+    rightPadding: 0.0
+    topPadding: 0.0
+    bottomPadding: 0.0
+    spacing: 0.0
+    hoverEnabled: true
+    font.family: get (ui.lookup s "st") "family"
+    font.pixelSize: get (ui.lookup s "st") "fontSize"
     ui.reference "indicator" 1
     ui.reference "arrow" 2
     ui.reference "background" 3
@@ -626,122 +513,115 @@ def view5 -> ui.Entry
     ui.on "triggered" mi_triggered
     ui.leaf "Item"
     ui.leaf "Item"
-    ui.Widget "Rectangle"
-      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "mi") "st") "selectionRadius")
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "mi") "st") "accent")
+    Rectangle
+      radius: get (get (ui.lookup s "mi") "st") "selectionRadius"
+      color: get (get (ui.lookup s "mi") "st") "accent"
       ui.bind "opacity" Rectangle_value_opacity
-      ui.Widget "Behavior"
+      Behavior
         ui.bind "enabled" Behavior_value_enabled
         ui.reference "animation" 5
-        ui.Widget "NumberAnimation"
-          ui.num "duration" 70.0
+        NumberAnimation
+          duration: 70.0
           ui.reference "target" 3
-          ui.text "property" "opacity"
-    ui.Widget "Item"
-      ui.Widget "Item"
-        ui.id "column"
+          property: "opacity"
+    Item
+      Item
+        @id column
         ui.bind "x" column_value_x
-        ui.explicit "width"
         ui.bind "width" column_value_width
-        ui.explicit "height"
-        ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "height")
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "mi") "gutter")
-        ui.Widget "Rectangle"
+        height: get (ui.lookup s "parent") "height"
+        visible: get (ui.lookup s "mi") "gutter"
+        Rectangle
           ui.bind "x" Rectangle_value_x
           ui.bind "y" Rectangle_value_y
-          ui.explicit "width"
-          ui.num "width" 22.0
-          ui.explicit "height"
-          ui.num "height" 22.0
-          ui.num "radius" 5.0
+          width: 22.0
+          height: 22.0
+          radius: 5.0
           ui.bind "color" Rectangle_value_color
           ui.bind "visible" Rectangle_value_visible
-        ui.Widget "Text"
+        Text
           ui.bind "x" Text_value_x
-          ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-          ui.value "verticalCenterOffset" (dataValue.num 0.001) "anchors"
+          anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+          ui.value "verticalCenterOffset" (num 0.001) "anchors"
           ui.bind "visible" Text_value_visible
           ui.bind "text" Text_value_text
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "mi") "textColor")
-          ui.live "family" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "mi") "st") "family") "font"
+          color: get (ui.lookup s "mi") "textColor"
+          font.family: get (get (ui.lookup s "mi") "st") "family"
           ui.bind "pixelSize" Text_font_pixelSize "font"
-          ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
-          ui.live "renderType" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "NativeRendering")
-        ui.Widget "Rectangle"
+          font.weight: get (ui.lookup s "Font") "DemiBold"
+          renderType: get (ui.lookup s "Text") "NativeRendering"
+        Rectangle
           ui.bind "x" Rectangle_value_x2
           ui.bind "y" Rectangle_value_y2
-          ui.explicit "width"
-          ui.num "width" 11.0
-          ui.explicit "height"
-          ui.num "height" 11.0
-          ui.num "radius" 6.0
+          width: 11.0
+          height: 11.0
+          radius: 6.0
           ui.bind "visible" Rectangle_value_visible2
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "mi") "swatch")
+          color: get (ui.lookup s "mi") "swatch"
           ui.bind "width" Rectangle_border_width "border"
           ui.bind "color" Rectangle_border_color "border"
-        ui.Widget "Loader"
-          ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+        Loader
+          anchors.fill: ui.lookup s "parent"
           ui.bind "active" Loader_value_active
           ui.delegate "sourceComponent" "MacMenuIcon" buildMacMenuIcon_sourceComponent
-      ui.Widget "Text"
-        ui.id "labelText"
-        ui.readonly "textLeft" "int" (dataValue.num 0.0)
+      Text
+        @id labelText
+        @readonly textLeft: int = (num 0.0)
         ui.bind "textLeft" labelText_value_textLeft
-        ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.add (ui.lookup s "textLeft") (dataValue.num 0.001))
-        ui.explicit "width"
+        x: add (ui.lookup s "textLeft") (num 0.001)
         ui.bind "width" labelText_value_width
-        ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-        ui.value "verticalCenterOffset" (dataValue.num 0.001) "anchors"
+        anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+        ui.value "verticalCenterOffset" (num 0.001) "anchors"
         ui.bind "text" labelText_value_text
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "mi") "textColor")
-        ui.live "family" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "mi") "st") "family") "font"
-        ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "mi") "st") "fontSize") "font"
-        ui.live "letterSpacing" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "mi") "st") "letterSpacing") "font"
-        ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
-        ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
-        ui.live "renderType" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "NativeRendering")
-      ui.Widget "Text"
-        ui.id "key"
-        ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-        ui.live "rightMargin" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "mi") "st") "textInset") "anchors"
-        ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-        ui.value "verticalCenterOffset" (dataValue.num 0.001) "anchors"
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "mi") "keyText") (dataValue.str ""))
-        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "mi") "keyText")
+        color: get (ui.lookup s "mi") "textColor"
+        font.family: get (get (ui.lookup s "mi") "st") "family"
+        font.pixelSize: get (get (ui.lookup s "mi") "st") "fontSize"
+        font.letterSpacing: get (get (ui.lookup s "mi") "st") "letterSpacing"
+        elide: get (ui.lookup s "Text") "ElideRight"
+        textFormat: get (ui.lookup s "Text") "PlainText"
+        renderType: get (ui.lookup s "Text") "NativeRendering"
+      Text
+        @id key
+        anchors.right: get (ui.lookup s "parent") "right"
+        anchors.rightMargin: get (get (ui.lookup s "mi") "st") "textInset"
+        anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+        ui.value "verticalCenterOffset" (num 0.001) "anchors"
+        visible: sne (get (ui.lookup s "mi") "keyText") (str "")
+        text: get (ui.lookup s "mi") "keyText"
         ui.bind "color" key_value_color
-        ui.live "family" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "mi") "st") "family") "font"
-        ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "mi") "st") "fontSize") "font"
-        ui.live "letterSpacing" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "mi") "st") "keySpacing") "font"
-        ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
-        ui.live "renderType" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "NativeRendering")
-      ui.Widget "Loader"
-        ui.live "active" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "mi") "subMenu") dataValue.nullValue)
-        ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-        ui.live "rightMargin" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "mi") "st") "textInset") "anchors"
-        ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
+        font.family: get (get (ui.lookup s "mi") "st") "family"
+        font.pixelSize: get (get (ui.lookup s "mi") "st") "fontSize"
+        font.letterSpacing: get (get (ui.lookup s "mi") "st") "keySpacing"
+        textFormat: get (ui.lookup s "Text") "PlainText"
+        renderType: get (ui.lookup s "Text") "NativeRendering"
+      Loader
+        active: sne (get (ui.lookup s "mi") "subMenu") nullValue
+        anchors.right: get (ui.lookup s "parent") "right"
+        anchors.rightMargin: get (get (ui.lookup s "mi") "st") "textInset"
+        anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
         ui.delegate "sourceComponent" "Shape" buildShape_sourceComponent
-    ui.Widget "Loader"
-      ui.id "keyReader"
+    Loader
+      @id keyReader
       ui.bind "active" keyReader_value_active
       ui.delegate "sourceComponent" "Shortcut" buildShortcut_sourceComponent
-    ui.Widget "SequentialAnimation"
-      ui.id "blink"
-      ui.Widget "PropertyAction"
-        ui.live "target" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "mi")
-        ui.text "property" "blinkOff"
-        ui.flag "value" true
-      ui.Widget "PauseAnimation"
-        ui.live "duration" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "mi") "st") "blinkMs")
-      ui.Widget "PropertyAction"
-        ui.live "target" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "mi")
-        ui.text "property" "blinkOff"
-        ui.flag "value" false
-      ui.Widget "PauseAnimation"
+    SequentialAnimation
+      @id blink
+      PropertyAction
+        target: ui.lookup s "mi"
+        property: "blinkOff"
+        value: true
+      PauseAnimation
+        duration: get (get (ui.lookup s "mi") "st") "blinkMs"
+      PropertyAction
+        target: ui.lookup s "mi"
+        property: "blinkOff"
+        value: false
+      PauseAnimation
         ui.bind "duration" PauseAnimation_value_duration
-      ui.Widget "PropertyAction"
-        ui.live "target" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "mi")
-        ui.text "property" "chosen"
-        ui.flag "value" false
+      PropertyAction
+        target: ui.lookup s "mi"
+        property: "chosen"
+        value: false
 
 pub def register -> ()
   ui_items.init

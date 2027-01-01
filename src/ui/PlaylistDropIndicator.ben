@@ -2,82 +2,80 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Object, Value, childScope, truthy, lnot, get, lookup, num
+from ui_values import obj_put, gt, undefined, call_method, sub, nullValue, lt, add
+from ui_values import mul, div, color, ge, le, rootScope
 
 
-pub def Rectangle_yCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "indicator") "visible"))
-    return (dataValue.num 0.0)
-  dataValue.obj_put locals "view" (dataValue.get (dataValue.lookup context scopeObject locals "indicator") "view")
-  dataValue.obj_put locals "count" (dataValue.get (dataValue.lookup context scopeObject locals "view") "count")
-  mut _q_t2 = (dataValue.gt (dataValue.lookup context scopeObject locals "count") (dataValue.num 0.0))
-  if dataValue.truthy _q_t2
-    _q_t2 = (dataValue.get (dataValue.lookup context scopeObject locals "view") "itemAtIndex")
-  mut _q_t3 = dataValue.undefined
-  if dataValue.truthy _q_t2
-    _q_t3 = (dataValue.call_method (dataValue.lookup context scopeObject locals "view") "itemAtIndex" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.get (dataValue.lookup context scopeObject locals "indicator") "target"), (dataValue.sub (dataValue.lookup context scopeObject locals "count") (dataValue.num 1.0))])])
+pub def Rectangle_yCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  if truthy (lnot (get (lookup context scopeObject locals "indicator") "visible"))
+    return (num 0.0)
+  obj_put locals "view" (get (lookup context scopeObject locals "indicator") "view")
+  obj_put locals "count" (get (lookup context scopeObject locals "view") "count")
+  mut value2 = (gt (lookup context scopeObject locals "count") (num 0.0))
+  if truthy value2
+    value2 = (get (lookup context scopeObject locals "view") "itemAtIndex")
+  mut value3 = undefined
+  if truthy value2
+    value3 = (call_method (lookup context scopeObject locals "view") "itemAtIndex" [(call_method (lookup context scopeObject locals "Math") "min" [(get (lookup context scopeObject locals "indicator") "target"), (sub (lookup context scopeObject locals "count") (num 1.0))])])
   else
-    _q_t3 = dataValue.nullValue
-  dataValue.obj_put locals "item" _q_t3
-  mut _q_t4 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "item")
-    mut _q_t5 = dataValue.undefined
-    if dataValue.truthy (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "indicator") "target") (dataValue.lookup context scopeObject locals "count"))
-      _q_t5 = (dataValue.get (dataValue.lookup context scopeObject locals "item") "y")
+    value3 = nullValue
+  obj_put locals "item" value3
+  mut value4 = undefined
+  if truthy (lookup context scopeObject locals "item")
+    mut value5 = undefined
+    if truthy (lt (get (lookup context scopeObject locals "indicator") "target") (lookup context scopeObject locals "count"))
+      value5 = (get (lookup context scopeObject locals "item") "y")
     else
-      _q_t5 = (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "item") "y") (dataValue.get (dataValue.lookup context scopeObject locals "item") "height"))
-    _q_t4 = _q_t5
+      value5 = (add (get (lookup context scopeObject locals "item") "y") (get (lookup context scopeObject locals "item") "height"))
+    value4 = value5
   else
-    _q_t4 = (dataValue.add (dataValue.mul (dataValue.get (dataValue.lookup context scopeObject locals "indicator") "target") (dataValue.get (dataValue.lookup context scopeObject locals "indicator") "rowHeight")) (dataValue.get (dataValue.lookup context scopeObject locals "view") "originY"))
-  dataValue.obj_put locals "edge" _q_t4
-  return (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "indicator") "height") (dataValue.lookup context scopeObject locals "height")), (dataValue.sub (dataValue.sub (dataValue.lookup context scopeObject locals "edge") (dataValue.get (dataValue.lookup context scopeObject locals "view") "contentY")) (dataValue.div (dataValue.lookup context scopeObject locals "height") (dataValue.num 2.0)))])])
-  dataValue.undefined
+    value4 = (add (mul (get (lookup context scopeObject locals "indicator") "target") (get (lookup context scopeObject locals "indicator") "rowHeight")) (get (lookup context scopeObject locals "view") "originY"))
+  obj_put locals "edge" value4
+  return (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "Math") "min" [(sub (get (lookup context scopeObject locals "indicator") "height") (lookup context scopeObject locals "height")), (sub (sub (lookup context scopeObject locals "edge") (get (lookup context scopeObject locals "view") "contentY")) (div (lookup context scopeObject locals "height") (num 2.0)))])])
+  undefined
 
 pub def build_PlaylistDropIndicator buildRequest:ui_core.BuildReq -> i64
   ui.mount "PlaylistDropIndicator" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "indicator"
-    ui.required "view" "var" (dataValue.undefined)
-    ui.required "target" "int" (dataValue.num 0.0)
-    ui.required "color" "color" (dataValue.color 0)
-    ui.property "rowHeight" "real" (dataValue.num 0.0)
-    ui.property "rightInset" "real" (dataValue.num 0.0)
-    ui.property "bottomInset" "real" (dataValue.num 0.0)
-    ui.num "rowHeight" 24.0
-    ui.num "rightInset" 0.0
-    ui.num "bottomInset" 0.0
-    ui.live "parent" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "view")
-    ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "view") "width")
-    ui.explicit "height"
-    ui.live "height" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), (dataValue.sub (dataValue.get (ui.lookup s "view") "height") (ui.lookup s "bottomInset"))])
-    ui.num "z" 50.0
-    ui.flag "clip" true
-    ui.live "visible" fn (s:ui.Scope) -> ui.Value
-      mut _q_t1 = (dataValue.get (ui.lookup s "view") "visible")
-      if dataValue.truthy _q_t1
-        _q_t1 = (dataValue.ge (ui.lookup s "target") (dataValue.num 0.0))
-      mut _q_t0 = _q_t1
-      if dataValue.truthy _q_t0
-        _q_t0 = (dataValue.le (ui.lookup s "target") (dataValue.get (ui.lookup s "view") "count"))
-      _q_t0
-    ui.Widget "Rectangle"
-      ui.text "objectName" "insertionLine"
-      ui.num "x" 4.0
+  Item
+    @id indicator
+    @required view: var = (undefined)
+    @required target: int = (num 0.0)
+    @required color: color = (color 0)
+    @property rowHeight: real = (num 0.0)
+    @property rightInset: real = (num 0.0)
+    @property bottomInset: real = (num 0.0)
+    rowHeight: 24.0
+    rightInset: 0.0
+    bottomInset: 0.0
+    parent: ui.lookup s "view"
+    width: get (ui.lookup s "view") "width"
+    height:
+      (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (get (ui.lookup s "view") "height") (ui.lookup s "bottomInset"))])
+    z: 50.0
+    clip: true
+    visible:
+      mut value1 = (get (ui.lookup s "view") "visible")
+      if truthy value1
+        value1 = (ge (ui.lookup s "target") (num 0.0))
+      mut value0 = value1
+      if truthy value0
+        value0 = (le (ui.lookup s "target") (get (ui.lookup s "view") "count"))
+      value0
+    Rectangle
+      objectName: "insertionLine"
+      x: 4.0
       ui.bind "y" fn (context:i64, scopeObject:i64) -> ui.Value
-        locals = dataValue.rootScope
+        locals = rootScope
         (Rectangle_yCallback context scopeObject locals [])
-      ui.explicit "width"
-      ui.live "width" fn (s:ui.Scope) -> ui.Value
-        (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), (dataValue.sub (dataValue.sub (dataValue.get (ui.lookup s "indicator") "width") (dataValue.get (ui.lookup s "indicator") "rightInset")) (dataValue.num 8.0))])
-      ui.explicit "height"
-      ui.num "height" 3.0
-      ui.num "radius" 1.0
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "indicator") "color")
+      width:
+        (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (sub (get (ui.lookup s "indicator") "width") (get (ui.lookup s "indicator") "rightInset")) (num 8.0))])
+      height: 3.0
+      radius: 1.0
+      color: get (ui.lookup s "indicator") "color"
 
 pub def register -> ()
   ui_items.init

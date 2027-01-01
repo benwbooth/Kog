@@ -2,404 +2,370 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, obj_put, arg, ge, call_method, arr, num
+from ui_values import mod, add, lookup, undefined, to_num, assign, truthy, lt
+from ui_values import lnot, invoke, get_idx, get, new_obj, neg, bool, object
+from ui_values import str, le, mul, sub, gt, color, div, Object
+from ui_values import childScope, fun, Call, set
 
 
-pub def black context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "key" (dataValue.arg arguments 0)
-  return (dataValue.ge (dataValue.call_method (dataValue.arr [(dataValue.num 1.0), (dataValue.num 3.0), (dataValue.num 6.0), (dataValue.num 8.0), (dataValue.num 10.0)]) "indexOf" [(dataValue.mod (dataValue.add (dataValue.mod (dataValue.lookup context scopeObject locals "key") (dataValue.num 12.0)) (dataValue.num 12.0)) (dataValue.num 12.0))]) (dataValue.num 0.0))
-  dataValue.undefined
+pub def black context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "key" (arg arguments 0)
+  return (ge (call_method (arr [(num 1.0), (num 3.0), (num 6.0), (num 8.0), (num 10.0)]) "indexOf" [(mod (add (mod (lookup context scopeObject locals "key") (num 12.0)) (num 12.0)) (num 12.0))]) (num 0.0))
+  undefined
 
-pub def whiteIndex context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "key" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "count" (dataValue.num 0.0)
-  dataValue.obj_put locals "k" (dataValue.lookup context scopeObject locals "firstKey")
-  mut _q_t0 = true
+pub def whiteIndex context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "key" (arg arguments 0)
+  obj_put locals "count" (num 0.0)
+  obj_put locals "k" (lookup context scopeObject locals "firstKey")
+  mut value0 = true
   while true
-    if not _q_t0
-      _q_t1 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "k"))
-      _q_t2 = dataValue.add _q_t1 (dataValue.num 1.0)
-      _ = dataValue.assign context scopeObject locals "k" _q_t2
-      _ = _q_t2
-    _q_t0 = false
-    if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "k") (dataValue.lookup context scopeObject locals "key")))
+    if not value0
+      value1 = num (to_num (lookup context scopeObject locals "k"))
+      value2 = add value1 (num 1.0)
+      assign context scopeObject locals "k" value2
+      value2
+    value0 = false
+    if not (truthy (lt (lookup context scopeObject locals "k") (lookup context scopeObject locals "key")))
       break
-    if dataValue.truthy (dataValue.lnot (dataValue.invoke context scopeObject locals "black" [(dataValue.lookup context scopeObject locals "k")]))
-      _q_t3 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "count"))
-      _q_t4 = dataValue.add _q_t3 (dataValue.num 1.0)
-      _ = dataValue.assign context scopeObject locals "count" _q_t4
-      _ = _q_t3
-  return (dataValue.lookup context scopeObject locals "count")
-  dataValue.undefined
+    if truthy (lnot (invoke context scopeObject locals "black" [(lookup context scopeObject locals "k")]))
+      value3 = num (to_num (lookup context scopeObject locals "count"))
+      value4 = add value3 (num 1.0)
+      assign context scopeObject locals "count" value4
+      value3
+  return (lookup context scopeObject locals "count")
+  undefined
 
-pub def highlight_value_note context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t5 = (dataValue.get_idx (dataValue.get (dataValue.lookup context scopeObject locals "root") "notes") (dataValue.lookup context scopeObject locals "index"))
-  if not (dataValue.truthy _q_t5)
-    _q_t6 = dataValue.new_obj
-    dataValue.obj_put _q_t6 "key" (dataValue.neg (dataValue.num 1.0))
-    dataValue.obj_put _q_t6 "held" (dataValue.bool false)
-    _q_t5 = (dataValue.object _q_t6)
-  _q_t5
+pub def highlight_value_note context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value5 = (get_idx (get (lookup context scopeObject locals "root") "notes") (lookup context scopeObject locals "index"))
+  if not (truthy value5)
+    value6 = new_obj
+    obj_put value6 "key" (neg (num 1.0))
+    obj_put value6 "held" (bool false)
+    value5 = (object value6)
+  value5
 
-pub def highlight_value_key context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.get (dataValue.lookup context scopeObject locals "note") "key")])
+pub def highlight_value_key context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (call_method (lookup context scopeObject locals "Math") "round" [(get (lookup context scopeObject locals "note") "key")])
 
-pub def highlight_value_fill context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t7 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "note") "held")
-    _q_t7 = (dataValue.get (dataValue.lookup context scopeObject locals "root") "accent")
+pub def highlight_value_fill context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value7 = if truthy (get (lookup context scopeObject locals "note") "held") then (get (lookup context scopeObject locals "root") "accent") else (str "#83d4bb")
+  value7
+
+pub def highlight_value_visible context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value8 = (ge (lookup context scopeObject locals "key") (get (lookup context scopeObject locals "root") "firstKey"))
+  if truthy value8
+    value8 = (le (lookup context scopeObject locals "key") (get (lookup context scopeObject locals "root") "lastKey"))
+  value8
+
+pub def highlight_value_x context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value9 = if truthy (lookup context scopeObject locals "blackKey") then (num 0.31) else (num 0.0)
+  (add (get (lookup context scopeObject locals "root") "leftInset") (mul (sub (call_method (lookup context scopeObject locals "root") "whiteIndex" [(lookup context scopeObject locals "key")]) value9) (get (lookup context scopeObject locals "root") "keyWidth")))
+
+pub def highlight_value_width context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value10 = if truthy (lookup context scopeObject locals "blackKey") then (num 0.62) else (num 1.0)
+  (mul (get (lookup context scopeObject locals "root") "keyWidth") value10)
+
+pub def highlight_value_height context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value11 = if truthy (lookup context scopeObject locals "blackKey") then (num 0.62) else (num 1.0)
+  (mul (get (lookup context scopeObject locals "root") "keyHeight") value11)
+
+pub def Rectangle_value_x context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value12 = (lnot (get (lookup context scopeObject locals "highlight") "blackKey"))
+  if truthy value12
+    value12 = (call_method (lookup context scopeObject locals "root") "black" [(sub (get (lookup context scopeObject locals "highlight") "key") (num 1.0))])
+  value13 = if truthy value12 then (add (mul (get (lookup context scopeObject locals "root") "keyWidth") (num 0.31)) (num 1.0)) else (num 1.0)
+  value13
+
+pub def Rectangle_value_width context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value14 = undefined
+  if truthy (get (lookup context scopeObject locals "highlight") "blackKey")
+    value14 = (sub (get (lookup context scopeObject locals "parent") "width") (num 2.0))
   else
-    _q_t7 = (dataValue.str "#83d4bb")
-  _q_t7
+    value15 = if truthy (call_method (lookup context scopeObject locals "root") "black" [(add (get (lookup context scopeObject locals "highlight") "key") (num 1.0))]) then (add (mul (get (lookup context scopeObject locals "root") "keyWidth") (num 0.31)) (num 1.0)) else (num 1.0)
+    value14 = (sub (sub (get (lookup context scopeObject locals "root") "keyWidth") (lookup context scopeObject locals "x")) value15)
+  value14
 
-pub def highlight_value_visible context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t8 = (dataValue.ge (dataValue.lookup context scopeObject locals "key") (dataValue.get (dataValue.lookup context scopeObject locals "root") "firstKey"))
-  if dataValue.truthy _q_t8
-    _q_t8 = (dataValue.le (dataValue.lookup context scopeObject locals "key") (dataValue.get (dataValue.lookup context scopeObject locals "root") "lastKey"))
-  _q_t8
+pub def Rectangle_value_height context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value16 = if truthy (get (lookup context scopeObject locals "highlight") "blackKey") then (sub (get (lookup context scopeObject locals "parent") "height") (num 2.0)) else (mul (get (lookup context scopeObject locals "root") "keyHeight") (num 0.62))
+  value16
 
-pub def highlight_value_x context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t9 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "blackKey")
-    _q_t9 = (dataValue.num 0.31)
-  else
-    _q_t9 = (dataValue.num 0.0)
-  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "root") "leftInset") (dataValue.mul (dataValue.sub (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "whiteIndex" [(dataValue.lookup context scopeObject locals "key")]) _q_t9) (dataValue.get (dataValue.lookup context scopeObject locals "root") "keyWidth")))
+pub def Rectangle_value_y context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (add (mul (get (lookup context scopeObject locals "root") "keyHeight") (num 0.62)) (num 1.0))
 
-pub def highlight_value_width context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t10 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "blackKey")
-    _q_t10 = (dataValue.num 0.62)
-  else
-    _q_t10 = (dataValue.num 1.0)
-  (dataValue.mul (dataValue.get (dataValue.lookup context scopeObject locals "root") "keyWidth") _q_t10)
+pub def Rectangle_value_height2 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (sub (sub (get (lookup context scopeObject locals "parent") "height") (lookup context scopeObject locals "y")) (num 1.0))
 
-pub def highlight_value_height context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t11 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "blackKey")
-    _q_t11 = (dataValue.num 0.62)
-  else
-    _q_t11 = (dataValue.num 1.0)
-  (dataValue.mul (dataValue.get (dataValue.lookup context scopeObject locals "root") "keyHeight") _q_t11)
+pub def Rectangle_value_visible context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value17 = (get (lookup context scopeObject locals "root") "showPitchOffsets")
+  if truthy value17
+    value17 = (gt (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (get (lookup context scopeObject locals "highlight") "note") "key") (get (lookup context scopeObject locals "highlight") "key"))]) (num 0.25))
+  value17
 
-pub def Rectangle_value_x context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t12 = (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "highlight") "blackKey"))
-  if dataValue.truthy _q_t12
-    _q_t12 = (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "black" [(dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "highlight") "key") (dataValue.num 1.0))])
-  mut _q_t13 = dataValue.undefined
-  if dataValue.truthy _q_t12
-    _q_t13 = (dataValue.add (dataValue.mul (dataValue.get (dataValue.lookup context scopeObject locals "root") "keyWidth") (dataValue.num 0.31)) (dataValue.num 1.0))
-  else
-    _q_t13 = (dataValue.num 1.0)
-  _q_t13
+pub def Rectangle_value_x2 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (sub (mul (get (lookup context scopeObject locals "parent") "width") (sub (add (num 0.5) (get (get (lookup context scopeObject locals "highlight") "note") "key")) (get (lookup context scopeObject locals "highlight") "key"))) (num 1.0))
 
-pub def Rectangle_value_width context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t14 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "highlight") "blackKey")
-    _q_t14 = (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "parent") "width") (dataValue.num 2.0))
-  else
-    mut _q_t15 = dataValue.undefined
-    if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "black" [(dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "highlight") "key") (dataValue.num 1.0))])
-      _q_t15 = (dataValue.add (dataValue.mul (dataValue.get (dataValue.lookup context scopeObject locals "root") "keyWidth") (dataValue.num 0.31)) (dataValue.num 1.0))
-    else
-      _q_t15 = (dataValue.num 1.0)
-    _q_t14 = (dataValue.sub (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "root") "keyWidth") (dataValue.lookup context scopeObject locals "x")) _q_t15)
-  _q_t14
+pub def Rectangle_value_y2 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (mul (get (lookup context scopeObject locals "parent") "height") (num 0.7))
 
-pub def Rectangle_value_height context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t16 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "highlight") "blackKey")
-    _q_t16 = (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "parent") "height") (dataValue.num 2.0))
-  else
-    _q_t16 = (dataValue.mul (dataValue.get (dataValue.lookup context scopeObject locals "root") "keyHeight") (dataValue.num 0.62))
-  _q_t16
-
-pub def Rectangle_value_y context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.add (dataValue.mul (dataValue.get (dataValue.lookup context scopeObject locals "root") "keyHeight") (dataValue.num 0.62)) (dataValue.num 1.0))
-
-pub def Rectangle_value_height2 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.sub (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "parent") "height") (dataValue.lookup context scopeObject locals "y")) (dataValue.num 1.0))
-
-pub def Rectangle_value_visible context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t17 = (dataValue.get (dataValue.lookup context scopeObject locals "root") "showPitchOffsets")
-  if dataValue.truthy _q_t17
-    _q_t17 = (dataValue.gt (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.sub (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "highlight") "note") "key") (dataValue.get (dataValue.lookup context scopeObject locals "highlight") "key"))]) (dataValue.num 0.25))
-  _q_t17
-
-pub def Rectangle_value_x2 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.sub (dataValue.mul (dataValue.get (dataValue.lookup context scopeObject locals "parent") "width") (dataValue.sub (dataValue.add (dataValue.num 0.5) (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "highlight") "note") "key")) (dataValue.get (dataValue.lookup context scopeObject locals "highlight") "key"))) (dataValue.num 1.0))
-
-pub def Rectangle_value_y2 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.mul (dataValue.get (dataValue.lookup context scopeObject locals "parent") "height") (dataValue.num 0.7))
-
-pub def Rectangle_value_height3 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.mul (dataValue.get (dataValue.lookup context scopeObject locals "parent") "height") (dataValue.num 0.22))
+pub def Rectangle_value_height3 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (mul (get (lookup context scopeObject locals "parent") "height") (num 0.22))
 
 pub def buildItem_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "highlight"
-    ui.required "index" "int" (dataValue.num 0.0)
-    ui.readonly "note" "var" (dataValue.undefined)
-    ui.readonly "key" "int" (dataValue.num 0.0)
-    ui.readonly "blackKey" "bool" (dataValue.bool false)
-    ui.readonly "fill" "color" (dataValue.color 0)
+  Item
+    @id highlight
+    @required index: int = (num 0.0)
+    @readonly note: var = (undefined)
+    @readonly key: int = (num 0.0)
+    @readonly blackKey: bool = (bool false)
+    @readonly fill: color = (color 0)
     ui.bind "note" highlight_value_note
     ui.bind "key" highlight_value_key
-    ui.live "blackKey" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "root") "black" [(ui.lookup s "key")])
+    blackKey: call_method (ui.lookup s "root") "black" [(ui.lookup s "key")]
     ui.bind "fill" highlight_value_fill
-    ui.text "objectName" "channelKeyHighlight"
+    objectName: "channelKeyHighlight"
     ui.bind "visible" highlight_value_visible
     ui.bind "x" highlight_value_x
-    ui.live "y" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "topInset")
-    ui.explicit "width"
+    y: get (ui.lookup s "root") "topInset"
     ui.bind "width" highlight_value_width
-    ui.explicit "height"
     ui.bind "height" highlight_value_height
-    ui.Widget "Rectangle"
+    Rectangle
       ui.bind "x" Rectangle_value_x
-      ui.num "y" 1.0
-      ui.explicit "width"
+      y: 1.0
       ui.bind "width" Rectangle_value_width
-      ui.explicit "height"
       ui.bind "height" Rectangle_value_height
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "highlight") "fill")
-    ui.Widget "Rectangle"
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "highlight") "blackKey"))
-      ui.num "x" 1.0
+      color: get (ui.lookup s "highlight") "fill"
+    Rectangle
+      visible: lnot (get (ui.lookup s "highlight") "blackKey")
+      x: 1.0
       ui.bind "y" Rectangle_value_y
-      ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 2.0))
-      ui.explicit "height"
+      width: sub (get (ui.lookup s "parent") "width") (num 2.0)
       ui.bind "height" Rectangle_value_height2
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "highlight") "fill")
-    ui.Widget "Rectangle"
-      ui.text "objectName" "channelPitchOffset"
+      color: get (ui.lookup s "highlight") "fill"
+    Rectangle
+      objectName: "channelPitchOffset"
       ui.bind "visible" Rectangle_value_visible
-      ui.text "color" "#e66b33"
+      color: "#e66b33"
       ui.bind "x" Rectangle_value_x2
       ui.bind "y" Rectangle_value_y2
-      ui.explicit "width"
-      ui.num "width" 2.0
-      ui.explicit "height"
+      width: 2.0
       ui.bind "height" Rectangle_value_height3
 
-pub def Text_value_key context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.mul (dataValue.add (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "ceil" [(dataValue.div (dataValue.get (dataValue.lookup context scopeObject locals "root") "firstKey") (dataValue.num 12.0))]) (dataValue.lookup context scopeObject locals "index")) (dataValue.num 12.0))
+pub def Text_value_key context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (mul (add (call_method (lookup context scopeObject locals "Math") "ceil" [(div (get (lookup context scopeObject locals "root") "firstKey") (num 12.0))]) (lookup context scopeObject locals "index")) (num 12.0))
 
-pub def Text_value_x context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.add (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "root") "leftInset") (dataValue.mul (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "whiteIndex" [(dataValue.lookup context scopeObject locals "key")]) (dataValue.get (dataValue.lookup context scopeObject locals "root") "keyWidth"))) (dataValue.num 1.0))
+pub def Text_value_x context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (add (add (get (lookup context scopeObject locals "root") "leftInset") (mul (call_method (lookup context scopeObject locals "root") "whiteIndex" [(lookup context scopeObject locals "key")]) (get (lookup context scopeObject locals "root") "keyWidth"))) (num 1.0))
 
-pub def Text_value_y context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.sub (dataValue.sub (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "root") "topInset") (dataValue.get (dataValue.lookup context scopeObject locals "root") "keyHeight")) (dataValue.lookup context scopeObject locals "height")) (dataValue.num 1.0))
+pub def Text_value_y context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (sub (sub (add (get (lookup context scopeObject locals "root") "topInset") (get (lookup context scopeObject locals "root") "keyHeight")) (lookup context scopeObject locals "height")) (num 1.0))
 
-pub def Text_value_width context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "root") "keyWidth") (dataValue.num 3.0))
+pub def Text_value_width context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (sub (get (lookup context scopeObject locals "root") "keyWidth") (num 3.0))
 
-pub def Text_value_text context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.add (dataValue.str "C") (dataValue.sub (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [(dataValue.div (dataValue.lookup context scopeObject locals "key") (dataValue.num 12.0))]) (dataValue.num 1.0)))
+pub def Text_value_text context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (add (str "C") (sub (call_method (lookup context scopeObject locals "Math") "floor" [(div (lookup context scopeObject locals "key") (num 12.0))]) (num 1.0)))
 
 pub def buildText_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Text"
-    ui.required "index" "int" (dataValue.num 0.0)
-    ui.readonly "key" "int" (dataValue.num 0.0)
+  Text
+    @required index: int = (num 0.0)
+    @readonly key: int = (num 0.0)
     ui.bind "key" Text_value_key
     ui.bind "x" Text_value_x
     ui.bind "y" Text_value_y
-    ui.explicit "width"
     ui.bind "width" Text_value_width
     ui.bind "text" Text_value_text
-    ui.text "color" "#32424e"
-    ui.value "pixelSize" (dataValue.num 12.0) "font"
-    ui.num "minimumPixelSize" 6.0
-    ui.live "fontSizeMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "HorizontalFit")
+    color: "#32424e"
+    ui.value "pixelSize" (num 12.0) "font"
+    minimumPixelSize: 6.0
+    fontSizeMode: get (ui.lookup s "Text") "HorizontalFit"
 
-pub def root_value_whiteCount context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.invoke context scopeObject locals "whiteIndex" [(dataValue.add (dataValue.lookup context scopeObject locals "lastKey") (dataValue.num 1.0))])
+pub def root_value_whiteCount context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (invoke context scopeObject locals "whiteIndex" [(add (lookup context scopeObject locals "lastKey") (num 1.0))])
 
-pub def root_value_keyWidth context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.div (dataValue.lookup context scopeObject locals "width") (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 1.0), (dataValue.lookup context scopeObject locals "whiteCount")])), (dataValue.div (dataValue.mul (dataValue.lookup context scopeObject locals "height") (dataValue.num 1520.0)) (dataValue.mul (dataValue.num 75.0) (dataValue.num 64.0)))])
+pub def root_value_keyWidth context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (call_method (lookup context scopeObject locals "Math") "min" [(div (lookup context scopeObject locals "width") (call_method (lookup context scopeObject locals "Math") "max" [(num 1.0), (lookup context scopeObject locals "whiteCount")])), (div (mul (lookup context scopeObject locals "height") (num 1520.0)) (mul (num 75.0) (num 64.0)))])
 
-pub def root_value_keyHeight context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.div (dataValue.mul (dataValue.mul (dataValue.lookup context scopeObject locals "keyWidth") (dataValue.num 75.0)) (dataValue.num 64.0)) (dataValue.num 1520.0))
+pub def root_value_keyHeight context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (div (mul (mul (lookup context scopeObject locals "keyWidth") (num 75.0)) (num 64.0)) (num 1520.0))
 
-pub def root_value_leftInset context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.div (dataValue.sub (dataValue.lookup context scopeObject locals "width") (dataValue.mul (dataValue.lookup context scopeObject locals "keyWidth") (dataValue.lookup context scopeObject locals "whiteCount"))) (dataValue.num 2.0))
+pub def root_value_leftInset context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (div (sub (lookup context scopeObject locals "width") (mul (lookup context scopeObject locals "keyWidth") (lookup context scopeObject locals "whiteCount"))) (num 2.0))
 
-pub def root_value_topInset context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.div (dataValue.sub (dataValue.lookup context scopeObject locals "height") (dataValue.lookup context scopeObject locals "keyHeight")) (dataValue.num 2.0))
+pub def root_value_topInset context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (div (sub (lookup context scopeObject locals "height") (lookup context scopeObject locals "keyHeight")) (num 2.0))
 
-pub def bind_name_39Callback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "n" (dataValue.arg arguments 0)
-  (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.get (dataValue.lookup context scopeObject locals "n") "key")])
+pub def bind_name_39Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "n" (arg arguments 0)
+  (call_method (lookup context scopeObject locals "Math") "round" [(get (lookup context scopeObject locals "n") "key")])
 
-pub def root_value_name context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t20 = (dataValue.call_method (dataValue.call_method (dataValue.lookup context scopeObject locals "notes") "map" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = bind_name_39Callback context scopeObject locals invocation.args))]) "join" [(dataValue.str ", ")])
-  if not (dataValue.truthy _q_t20)
-    _q_t20 = (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "none")])
-  (dataValue.call_method (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Active keys: %1")]) "arg" [_q_t20])
+pub def root_value_name context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value20 = (call_method (call_method (lookup context scopeObject locals "notes") "map" [(fun "" (fn (invocation:Call) -> Value = bind_name_39Callback context scopeObject locals invocation.args))]) "join" [(str ", ")])
+  if not (truthy value20)
+    value20 = (invoke context scopeObject locals "qsTr" [(str "none")])
+  (call_method (invoke context scopeObject locals "qsTr" [(str "Active keys: %1")]) "arg" [value20])
 
-pub def background_widthChanged context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  _ = (dataValue.invoke context scopeObject locals "requestPaint" [])
-  dataValue.undefined
+pub def background_widthChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  invoke context scopeObject locals "requestPaint" []
+  undefined
 
-pub def background_heightChanged context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  _ = (dataValue.invoke context scopeObject locals "requestPaint" [])
-  dataValue.undefined
+pub def background_heightChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  invoke context scopeObject locals "requestPaint" []
+  undefined
 
-pub def background_paint context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "ctx" (dataValue.invoke context scopeObject locals "getContext" [(dataValue.str "2d")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "clearRect" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.lookup context scopeObject locals "width"), (dataValue.lookup context scopeObject locals "height")])
-  dataValue.obj_put locals "w" (dataValue.get (dataValue.lookup context scopeObject locals "root") "keyWidth")
-  dataValue.obj_put locals "h" (dataValue.get (dataValue.lookup context scopeObject locals "root") "keyHeight")
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "save" [])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "translate" [(dataValue.get (dataValue.lookup context scopeObject locals "root") "leftInset"), (dataValue.get (dataValue.lookup context scopeObject locals "root") "topInset")])
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "lineWidth" (dataValue.num 1.0))
-  dataValue.obj_put locals "white" (dataValue.num 0.0)
-  dataValue.obj_put locals "k" (dataValue.get (dataValue.lookup context scopeObject locals "root") "firstKey")
-  mut _q_t21 = true
+pub def background_paint context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "ctx" (invoke context scopeObject locals "getContext" [(str "2d")])
+  call_method (lookup context scopeObject locals "ctx") "clearRect" [(num 0.0), (num 0.0), (lookup context scopeObject locals "width"), (lookup context scopeObject locals "height")]
+  obj_put locals "w" (get (lookup context scopeObject locals "root") "keyWidth")
+  obj_put locals "h" (get (lookup context scopeObject locals "root") "keyHeight")
+  call_method (lookup context scopeObject locals "ctx") "save" []
+  call_method (lookup context scopeObject locals "ctx") "translate" [(get (lookup context scopeObject locals "root") "leftInset"), (get (lookup context scopeObject locals "root") "topInset")]
+  set (lookup context scopeObject locals "ctx") "lineWidth" (num 1.0)
+  obj_put locals "white" (num 0.0)
+  obj_put locals "k" (get (lookup context scopeObject locals "root") "firstKey")
+  mut value21 = true
   while true
-    if not _q_t21
-      _q_t22 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "k"))
-      _q_t23 = dataValue.add _q_t22 (dataValue.num 1.0)
-      _ = dataValue.assign context scopeObject locals "k" _q_t23
-      _ = _q_t23
-    _q_t21 = false
-    if not (dataValue.truthy (dataValue.le (dataValue.lookup context scopeObject locals "k") (dataValue.get (dataValue.lookup context scopeObject locals "root") "lastKey")))
+    if not value21
+      value22 = num (to_num (lookup context scopeObject locals "k"))
+      value23 = add value22 (num 1.0)
+      assign context scopeObject locals "k" value23
+      value23
+    value21 = false
+    if not (truthy (le (lookup context scopeObject locals "k") (get (lookup context scopeObject locals "root") "lastKey")))
       break
-    if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "black" [(dataValue.lookup context scopeObject locals "k")])
+    if truthy (call_method (lookup context scopeObject locals "root") "black" [(lookup context scopeObject locals "k")])
       continue
-    _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "fillStyle" (dataValue.str "#dde4e8"))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "fillRect" [(dataValue.mul (dataValue.lookup context scopeObject locals "white") (dataValue.lookup context scopeObject locals "w")), (dataValue.num 0.0), (dataValue.sub (dataValue.lookup context scopeObject locals "w") (dataValue.num 0.5)), (dataValue.lookup context scopeObject locals "h")])
-    _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "strokeStyle" (dataValue.str "#33434d"))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "strokeRect" [(dataValue.mul (dataValue.lookup context scopeObject locals "white") (dataValue.lookup context scopeObject locals "w")), (dataValue.num 0.0), (dataValue.lookup context scopeObject locals "w"), (dataValue.lookup context scopeObject locals "h")])
-    _q_t24 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "white"))
-    _q_t25 = dataValue.add _q_t24 (dataValue.num 1.0)
-    _ = dataValue.assign context scopeObject locals "white" _q_t25
-    _ = _q_t24
-  _ = (dataValue.assign context scopeObject locals "white" (dataValue.num 0.0))
-  dataValue.obj_put locals "k" (dataValue.get (dataValue.lookup context scopeObject locals "root") "firstKey")
-  mut _q_t26 = true
+    set (lookup context scopeObject locals "ctx") "fillStyle" (str "#dde4e8")
+    call_method (lookup context scopeObject locals "ctx") "fillRect" [(mul (lookup context scopeObject locals "white") (lookup context scopeObject locals "w")), (num 0.0), (sub (lookup context scopeObject locals "w") (num 0.5)), (lookup context scopeObject locals "h")]
+    set (lookup context scopeObject locals "ctx") "strokeStyle" (str "#33434d")
+    call_method (lookup context scopeObject locals "ctx") "strokeRect" [(mul (lookup context scopeObject locals "white") (lookup context scopeObject locals "w")), (num 0.0), (lookup context scopeObject locals "w"), (lookup context scopeObject locals "h")]
+    value24 = num (to_num (lookup context scopeObject locals "white"))
+    value25 = add value24 (num 1.0)
+    assign context scopeObject locals "white" value25
+    value24
+  assign context scopeObject locals "white" (num 0.0)
+  obj_put locals "k" (get (lookup context scopeObject locals "root") "firstKey")
+  mut value26 = true
   while true
-    if not _q_t26
-      _q_t27 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "k"))
-      _q_t28 = dataValue.add _q_t27 (dataValue.num 1.0)
-      _ = dataValue.assign context scopeObject locals "k" _q_t28
-      _ = _q_t28
-    _q_t26 = false
-    if not (dataValue.truthy (dataValue.le (dataValue.lookup context scopeObject locals "k") (dataValue.get (dataValue.lookup context scopeObject locals "root") "lastKey")))
+    if not value26
+      value27 = num (to_num (lookup context scopeObject locals "k"))
+      value28 = add value27 (num 1.0)
+      assign context scopeObject locals "k" value28
+      value28
+    value26 = false
+    if not (truthy (le (lookup context scopeObject locals "k") (get (lookup context scopeObject locals "root") "lastKey")))
       break
-    if dataValue.truthy (dataValue.lnot (dataValue.call_method (dataValue.lookup context scopeObject locals "root") "black" [(dataValue.lookup context scopeObject locals "k")]))
-      _q_t29 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "white"))
-      _q_t30 = dataValue.add _q_t29 (dataValue.num 1.0)
-      _ = dataValue.assign context scopeObject locals "white" _q_t30
-      _ = _q_t29
+    if truthy (lnot (call_method (lookup context scopeObject locals "root") "black" [(lookup context scopeObject locals "k")]))
+      value29 = num (to_num (lookup context scopeObject locals "white"))
+      value30 = add value29 (num 1.0)
+      assign context scopeObject locals "white" value30
       continue
-    _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "fillStyle" (dataValue.str "#18242d"))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "fillRect" [(dataValue.sub (dataValue.mul (dataValue.lookup context scopeObject locals "white") (dataValue.lookup context scopeObject locals "w")) (dataValue.mul (dataValue.lookup context scopeObject locals "w") (dataValue.num 0.31))), (dataValue.num 0.0), (dataValue.mul (dataValue.lookup context scopeObject locals "w") (dataValue.num 0.62)), (dataValue.mul (dataValue.lookup context scopeObject locals "h") (dataValue.num 0.62))])
-    _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "strokeStyle" (dataValue.str "#0c141b"))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "strokeRect" [(dataValue.sub (dataValue.mul (dataValue.lookup context scopeObject locals "white") (dataValue.lookup context scopeObject locals "w")) (dataValue.mul (dataValue.lookup context scopeObject locals "w") (dataValue.num 0.31))), (dataValue.num 0.0), (dataValue.mul (dataValue.lookup context scopeObject locals "w") (dataValue.num 0.62)), (dataValue.mul (dataValue.lookup context scopeObject locals "h") (dataValue.num 0.62))])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "restore" [])
-  dataValue.undefined
+    set (lookup context scopeObject locals "ctx") "fillStyle" (str "#18242d")
+    call_method (lookup context scopeObject locals "ctx") "fillRect" [(sub (mul (lookup context scopeObject locals "white") (lookup context scopeObject locals "w")) (mul (lookup context scopeObject locals "w") (num 0.31))), (num 0.0), (mul (lookup context scopeObject locals "w") (num 0.62)), (mul (lookup context scopeObject locals "h") (num 0.62))]
+    set (lookup context scopeObject locals "ctx") "strokeStyle" (str "#0c141b")
+    call_method (lookup context scopeObject locals "ctx") "strokeRect" [(sub (mul (lookup context scopeObject locals "white") (lookup context scopeObject locals "w")) (mul (lookup context scopeObject locals "w") (num 0.31))), (num 0.0), (mul (lookup context scopeObject locals "w") (num 0.62)), (mul (lookup context scopeObject locals "h") (num 0.62))]
+  call_method (lookup context scopeObject locals "ctx") "restore" []
+  undefined
 
-pub def Repeater_value_model context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.add (dataValue.sub (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [(dataValue.div (dataValue.get (dataValue.lookup context scopeObject locals "root") "lastKey") (dataValue.num 12.0))]) (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "ceil" [(dataValue.div (dataValue.get (dataValue.lookup context scopeObject locals "root") "firstKey") (dataValue.num 12.0))])) (dataValue.num 1.0))])
+pub def Repeater_value_model context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (add (sub (call_method (lookup context scopeObject locals "Math") "floor" [(div (get (lookup context scopeObject locals "root") "lastKey") (num 12.0))]) (call_method (lookup context scopeObject locals "Math") "ceil" [(div (get (lookup context scopeObject locals "root") "firstKey") (num 12.0))])) (num 1.0))])
 
 pub def build_ChannelKeyboard buildRequest:ui_core.BuildReq -> i64
   ui.mount "ChannelKeyboard" buildRequest view3
 
 def view3 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "root"
-    ui.property "notes" "var" (dataValue.undefined)
-    ui.property "firstKey" "int" (dataValue.num 0.0)
-    ui.property "lastKey" "int" (dataValue.num 0.0)
-    ui.property "accent" "color" (dataValue.color 0)
-    ui.property "showPitchOffsets" "bool" (dataValue.bool false)
-    ui.readonly "whiteCount" "int" (dataValue.num 0.0)
-    ui.readonly "keyWidth" "real" (dataValue.num 0.0)
-    ui.readonly "keyHeight" "real" (dataValue.num 0.0)
-    ui.readonly "leftInset" "real" (dataValue.num 0.0)
-    ui.readonly "topInset" "real" (dataValue.num 0.0)
+  Item
+    @id root
+    @property notes: var = (undefined)
+    @property firstKey: int = (num 0.0)
+    @property lastKey: int = (num 0.0)
+    @property accent: color = (color 0)
+    @property showPitchOffsets: bool = (bool false)
+    @readonly whiteCount: int = (num 0.0)
+    @readonly keyWidth: real = (num 0.0)
+    @readonly keyHeight: real = (num 0.0)
+    @readonly leftInset: real = (num 0.0)
+    @readonly topInset: real = (num 0.0)
     ui.method "black" black
     ui.method "whiteIndex" whiteIndex
-    ui.live "notes" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
-    ui.num "firstKey" 0.0
-    ui.num "lastKey" 127.0
-    ui.text "accent" "#50c8ef"
-    ui.flag "showPitchOffsets" true
+    notes: arr []
+    firstKey: 0.0
+    lastKey: 127.0
+    accent: "#50c8ef"
+    showPitchOffsets: true
     ui.bind "whiteCount" root_value_whiteCount
     ui.bind "keyWidth" root_value_keyWidth
     ui.bind "keyHeight" root_value_keyHeight
     ui.bind "leftInset" root_value_leftInset
     ui.bind "topInset" root_value_topInset
-    ui.num "implicitWidth" 1520.0
-    ui.num "implicitHeight" 64.0
-    ui.Attached "Accessible"
-      ui.live "role" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Accessible") "Graphic")
-    ui.Attached "Accessible"
+    implicitWidth: 1520.0
+    implicitHeight: 64.0
+    @attached Accessible
+      role: get (ui.lookup s "Accessible") "Graphic"
+    @attached Accessible
       ui.bind "name" root_value_name
-    ui.Widget "Canvas"
-      ui.id "background"
-      ui.text "objectName" "channelKeyboardBackground"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+    Canvas
+      @id background
+      objectName: "channelKeyboardBackground"
+      anchors.fill: ui.lookup s "parent"
       ui.on "widthChanged" background_widthChanged
       ui.on "heightChanged" background_heightChanged
       ui.on "paint" background_paint
-      ui.Widget "Connections"
-        ui.live "target" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "root")
-        ui.connection "firstKeyChanged" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
-          locals = dataValue.rootScope
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "background") "requestPaint" [])
-          dataValue.undefined
-        ui.connection "lastKeyChanged" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
-          locals = dataValue.rootScope
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "background") "requestPaint" [])
-          dataValue.undefined
-    ui.Widget "Repeater"
-      ui.text "objectName" "channelKeyHighlights"
-      ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "root") "notes") "length")
+      Connections
+        target: ui.lookup s "root"
+        ui.connection "firstKeyChanged" fn (context:i64, scopeObject:i64, arguments:Array[Value]) -> ui.Value
+          locals = rootScope
+          call_method (lookup context scopeObject locals "background") "requestPaint" []
+          undefined
+        ui.connection "lastKeyChanged" fn (context:i64, scopeObject:i64, arguments:Array[Value]) -> ui.Value
+          locals = rootScope
+          call_method (lookup context scopeObject locals "background") "requestPaint" []
+          undefined
+    Repeater
+      objectName: "channelKeyHighlights"
+      model: get (get (ui.lookup s "root") "notes") "length"
       ui.delegate "delegate" "Item" buildItem_delegate
-    ui.Widget "Repeater"
+    Repeater
       ui.bind "model" Repeater_value_model
       ui.delegate "delegate" "Text" buildText_delegate
 
