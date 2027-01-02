@@ -99,345 +99,186 @@ pub def command context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   elif not (truthy (obj_get locals "@try_ft"))
     return value16
   value19 = (lookup context scopeObject locals "name")
-  mut value20: i64 = -1
-  if value20 < 0
-    if strict_eq value19 (str "libraryStyle")
-      value20 = 0
-  if value20 < 0
-    if strict_eq value19 (str "windowGeometry")
-      value20 = 1
-  if value20 < 0
-    if strict_eq value19 (str "windowMove")
-      value20 = 2
-  if value20 < 0
-    if strict_eq value19 (str "windowResize")
-      value20 = 3
-  if value20 < 0
-    if strict_eq value19 (str "windowMinimize")
-      value20 = 4
-  if value20 < 0
-    if strict_eq value19 (str "libraryViewport")
-      value20 = 5
-  if value20 < 0
-    if strict_eq value19 (str "ready")
-      value20 = 6
-  if value20 < 0
-    if strict_eq value19 (str "error")
-      value20 = 7
-  if value20 < 0
-    if strict_eq value19 (str "play")
-      value20 = 8
-  if value20 < 0
-    if strict_eq value19 (str "pause")
-      value20 = 9
-  if value20 < 0
-    if strict_eq value19 (str "stop")
-      value20 = 10
-  if value20 < 0
-    if strict_eq value19 (str "next")
-      value20 = 11
-  if value20 < 0
-    if strict_eq value19 (str "previous")
-      value20 = 12
-  if value20 < 0
-    if strict_eq value19 (str "seek")
-      value20 = 13
-  if value20 < 0
-    if strict_eq value19 (str "volume")
-      value20 = 14
-  if value20 < 0
-    if strict_eq value19 (str "playIndex")
-      value20 = 15
-  if value20 < 0
-    if strict_eq value19 (str "remove")
-      value20 = 16
-  if value20 < 0
-    if strict_eq value19 (str "swap")
-      value20 = 17
-  if value20 < 0
-    if strict_eq value19 (str "move")
-      value20 = 18
-  if value20 < 0
-    if strict_eq value19 (str "clear")
-      value20 = 19
-  if value20 < 0
-    if strict_eq value19 (str "openFiles")
-      value20 = 20
-  if value20 < 0
-    if strict_eq value19 (str "savePlaylist")
-      value20 = 21
-  if value20 < 0
-    if strict_eq value19 (str "restore")
-      value20 = 22
-  if value20 < 0
-    if strict_eq value19 (str "shuffle")
-      value20 = 23
-  if value20 < 0
-    if strict_eq value19 (str "repeat")
-      value20 = 24
-  if value20 < 0
-    if strict_eq value19 (str "eqBand")
-      value20 = 25
-  if value20 < 0
-    if strict_eq value19 (str "eqPreamp")
-      value20 = 26
-  if value20 < 0
-    if strict_eq value19 (str "eqEnabled")
-      value20 = 27
-  if value20 < 0
-    if strict_eq value19 (str "openEqualizer")
-      value20 = 28
-  if value20 < 0
-    if strict_eq value19 (str "openVisualizer")
-      value20 = 29
-  if value20 < 0
-    if strict_eq value19 (str "openGallery")
-      value20 = 30
-  mut value21 = false
-  while true
-    if value21 or value20 == 0
-      value21 = true
-      mut value22 = (lookup context scopeObject locals "data")
-      if truthy value22
-        onResult1 = fn (inputs1:Call) -> Value
-          callbackScope1 = childScope locals
-          obj_put callbackScope1 "key" (arg inputs1.args 0)
-          value23 = andThen (seq (typeof (get_idx (lookup context scopeObject callbackScope1 "data") (lookup context scopeObject callbackScope1 "key"))) (str "string")) (fn () -> Value = (call_method (new_regexp "^#[0-9a-f]{6}\$" "i") "test" [(get_idx (lookup context scopeObject callbackScope1 "data") (lookup context scopeObject callbackScope1 "key"))]))
-          andThen (seq (typeof (get_idx (lookup context scopeObject callbackScope1 "data") (lookup context scopeObject callbackScope1 "key"))) (str "string")) (fn () -> Value = (call_method (new_regexp "^#[0-9a-f]{6}\$" "i") "test" [(get_idx (lookup context scopeObject callbackScope1 "data") (lookup context scopeObject callbackScope1 "key"))]))
-        value22 = (call_method (arr [(str "background"), (str "text"), (str "selection"), (str "selectionText"), (str "frame"), (str "header"), (str "headerText")]) "every" [(fun "" onResult1)])
-      if truthy value22
-        value24 = new_obj
-        obj_put value24 "background" (get (lookup context scopeObject locals "data") "background")
-        obj_put value24 "text" (get (lookup context scopeObject locals "data") "text")
-        obj_put value24 "selection" (get (lookup context scopeObject locals "data") "selection")
-        obj_put value24 "selectionText" (get (lookup context scopeObject locals "data") "selectionText")
-        obj_put value24 "frame" (get (lookup context scopeObject locals "data") "frame")
-        obj_put value24 "header" (get (lookup context scopeObject locals "data") "header")
-        obj_put value24 "headerText" (get (lookup context scopeObject locals "data") "headerText")
-        assign context scopeObject locals "libraryStyle" (object value24)
-      break
-    if value21 or value20 == 1
-      value21 = true
-      value33 = andThen (lookup context scopeObject locals "data") (fn () -> Value = (call_method (arr [(get (lookup context scopeObject locals "data") "width"), (get (lookup context scopeObject locals "data") "height"), (get (lookup context scopeObject locals "data") "minimumWidth"), (get (lookup context scopeObject locals "data") "minimumHeight"), (get (lookup context scopeObject locals "data") "maximumWidth"), (get (lookup context scopeObject locals "data") "maximumHeight")]) "every" [(lookup context scopeObject locals "number")]))
-      value32 = andThen (value33) (fn () -> Value = (ge (get (lookup context scopeObject locals "data") "width") (get (lookup context scopeObject locals "data") "minimumWidth")))
-      value31 = andThen (value32) (fn () -> Value = (ge (get (lookup context scopeObject locals "data") "height") (get (lookup context scopeObject locals "data") "minimumHeight")))
-      value30 = andThen (value31) (fn () -> Value = (gt (get (lookup context scopeObject locals "data") "minimumWidth") (num 0.0)))
-      value29 = andThen (value30) (fn () -> Value = (gt (get (lookup context scopeObject locals "data") "minimumHeight") (num 0.0)))
-      value28 = andThen (value29) (fn () -> Value = (ge (get (lookup context scopeObject locals "data") "maximumWidth") (get (lookup context scopeObject locals "data") "width")))
-      value27 = andThen (value28) (fn () -> Value = (ge (get (lookup context scopeObject locals "data") "maximumHeight") (get (lookup context scopeObject locals "data") "height")))
-      value26 = andThen (value27) (fn () -> Value = (le (get (lookup context scopeObject locals "data") "maximumWidth") (num 16384.0)))
-      value25 = andThen (value26) (fn () -> Value = (le (get (lookup context scopeObject locals "data") "maximumHeight") (num 16384.0)))
-      if truthy value25
-        assign context scopeObject locals "minimumWidth" (get (lookup context scopeObject locals "data") "minimumWidth")
-        assign context scopeObject locals "minimumHeight" (get (lookup context scopeObject locals "data") "minimumHeight")
-        assign context scopeObject locals "maximumWidth" (get (lookup context scopeObject locals "data") "maximumWidth")
-        assign context scopeObject locals "maximumHeight" (get (lookup context scopeObject locals "data") "maximumHeight")
-        assign context scopeObject locals "width" (get (lookup context scopeObject locals "data") "width")
-        assign context scopeObject locals "height" (get (lookup context scopeObject locals "data") "height")
-        assign context scopeObject locals "skinOwnsWindow" (bool true)
-      break
-    if value21 or value20 == 2
-      value21 = true
-      invoke context scopeObject locals "systemMoveRequested" []
-      break
-    if value21 or value20 == 3
-      value21 = true
-      value37 = andThen (lookup context scopeObject locals "skinOwnsWindow") (fn () -> Value = (lookup context scopeObject locals "data"))
-      mut value36 = value37
-      if truthy value36
-        onResult2 = fn (inputs2:Call) -> Value
-          callbackScope2 = childScope locals
-          obj_put callbackScope2 "v" (arg inputs2.args 0)
-          mut value38 = lookup context scopeObject callbackScope2 "v"
-          if throwing
-            catch_value
-            value38 = undefined
-          (seq (typeof value38) (str "boolean"))
-        value36 = (call_method (arr [(get (lookup context scopeObject locals "data") "left"), (get (lookup context scopeObject locals "data") "right"), (get (lookup context scopeObject locals "data") "top"), (get (lookup context scopeObject locals "data") "bottom")]) "every" [(fun "" onResult2)])
-      mut value35 = value36
-      if truthy value35
-        value39 = andThen (get (lookup context scopeObject locals "data") "left") (fn () -> Value = (get (lookup context scopeObject locals "data") "right"))
-        value35 = (lnot value39)
-      mut value34 = value35
-      if truthy value34
-        value40 = andThen (get (lookup context scopeObject locals "data") "top") (fn () -> Value = (get (lookup context scopeObject locals "data") "bottom"))
-        value34 = (lnot value40)
-      if truthy value34
-        value41 = if truthy (get (lookup context scopeObject locals "data") "left") then (get (lookup context scopeObject locals "Qt") "LeftEdge") else (num 0.0)
-        value42 = if truthy (get (lookup context scopeObject locals "data") "right") then (get (lookup context scopeObject locals "Qt") "RightEdge") else (num 0.0)
-        value43 = if truthy (get (lookup context scopeObject locals "data") "top") then (get (lookup context scopeObject locals "Qt") "TopEdge") else (num 0.0)
-        value44 = if truthy (get (lookup context scopeObject locals "data") "bottom") then (get (lookup context scopeObject locals "Qt") "BottomEdge") else (num 0.0)
-        obj_put locals "edges" (bor (bor (bor value41 value42) value43) value44)
-        if truthy (lookup context scopeObject locals "edges")
-          invoke context scopeObject locals "startSystemResize" [(lookup context scopeObject locals "edges")]
-      break
-    if value21 or value20 == 4
-      value21 = true
-      invoke context scopeObject locals "showMinimized" []
-      break
-    if value21 or value20 == 5
-      value21 = true
-      if truthy (seq (lookup context scopeObject locals "data") nullValue)
-        assign context scopeObject locals "libraryViewport" nullValue
+  if strict_eq value19 (str "libraryStyle")
+    mut value22 = (lookup context scopeObject locals "data")
+    if truthy value22
+      onResult1 = fn (inputs1:Call) -> Value
+        callbackScope1 = childScope locals
+        obj_put callbackScope1 "key" (arg inputs1.args 0)
+        value23 = andThen (seq (typeof (get_idx (lookup context scopeObject callbackScope1 "data") (lookup context scopeObject callbackScope1 "key"))) (str "string")) (fn () -> Value = (call_method (new_regexp "^#[0-9a-f]{6}\$" "i") "test" [(get_idx (lookup context scopeObject callbackScope1 "data") (lookup context scopeObject callbackScope1 "key"))]))
+        andThen (seq (typeof (get_idx (lookup context scopeObject callbackScope1 "data") (lookup context scopeObject callbackScope1 "key"))) (str "string")) (fn () -> Value = (call_method (new_regexp "^#[0-9a-f]{6}\$" "i") "test" [(get_idx (lookup context scopeObject callbackScope1 "data") (lookup context scopeObject callbackScope1 "key"))]))
+      value22 = (call_method (arr [(str "background"), (str "text"), (str "selection"), (str "selectionText"), (str "frame"), (str "header"), (str "headerText")]) "every" [(fun "" onResult1)])
+    if truthy value22
+      value24 = new_obj
+      obj_put value24 "background" (get (lookup context scopeObject locals "data") "background")
+      obj_put value24 "text" (get (lookup context scopeObject locals "data") "text")
+      obj_put value24 "selection" (get (lookup context scopeObject locals "data") "selection")
+      obj_put value24 "selectionText" (get (lookup context scopeObject locals "data") "selectionText")
+      obj_put value24 "frame" (get (lookup context scopeObject locals "data") "frame")
+      obj_put value24 "header" (get (lookup context scopeObject locals "data") "header")
+      obj_put value24 "headerText" (get (lookup context scopeObject locals "data") "headerText")
+      assign context scopeObject locals "libraryStyle" (object value24)
+  else if strict_eq value19 (str "windowGeometry")
+    value33 = andThen (lookup context scopeObject locals "data") (fn () -> Value = (call_method (arr [(get (lookup context scopeObject locals "data") "width"), (get (lookup context scopeObject locals "data") "height"), (get (lookup context scopeObject locals "data") "minimumWidth"), (get (lookup context scopeObject locals "data") "minimumHeight"), (get (lookup context scopeObject locals "data") "maximumWidth"), (get (lookup context scopeObject locals "data") "maximumHeight")]) "every" [(lookup context scopeObject locals "number")]))
+    value32 = andThen (value33) (fn () -> Value = (ge (get (lookup context scopeObject locals "data") "width") (get (lookup context scopeObject locals "data") "minimumWidth")))
+    value31 = andThen (value32) (fn () -> Value = (ge (get (lookup context scopeObject locals "data") "height") (get (lookup context scopeObject locals "data") "minimumHeight")))
+    value30 = andThen (value31) (fn () -> Value = (gt (get (lookup context scopeObject locals "data") "minimumWidth") (num 0.0)))
+    value29 = andThen (value30) (fn () -> Value = (gt (get (lookup context scopeObject locals "data") "minimumHeight") (num 0.0)))
+    value28 = andThen (value29) (fn () -> Value = (ge (get (lookup context scopeObject locals "data") "maximumWidth") (get (lookup context scopeObject locals "data") "width")))
+    value27 = andThen (value28) (fn () -> Value = (ge (get (lookup context scopeObject locals "data") "maximumHeight") (get (lookup context scopeObject locals "data") "height")))
+    value26 = andThen (value27) (fn () -> Value = (le (get (lookup context scopeObject locals "data") "maximumWidth") (num 16384.0)))
+    value25 = andThen (value26) (fn () -> Value = (le (get (lookup context scopeObject locals "data") "maximumHeight") (num 16384.0)))
+    if truthy value25
+      assign context scopeObject locals "minimumWidth" (get (lookup context scopeObject locals "data") "minimumWidth")
+      assign context scopeObject locals "minimumHeight" (get (lookup context scopeObject locals "data") "minimumHeight")
+      assign context scopeObject locals "maximumWidth" (get (lookup context scopeObject locals "data") "maximumWidth")
+      assign context scopeObject locals "maximumHeight" (get (lookup context scopeObject locals "data") "maximumHeight")
+      assign context scopeObject locals "width" (get (lookup context scopeObject locals "data") "width")
+      assign context scopeObject locals "height" (get (lookup context scopeObject locals "data") "height")
+      assign context scopeObject locals "skinOwnsWindow" (bool true)
+  else if strict_eq value19 (str "windowMove")
+    invoke context scopeObject locals "systemMoveRequested" []
+  else if strict_eq value19 (str "windowResize")
+    value37 = andThen (lookup context scopeObject locals "skinOwnsWindow") (fn () -> Value = (lookup context scopeObject locals "data"))
+    mut value36 = value37
+    if truthy value36
+      onResult2 = fn (inputs2:Call) -> Value
+        callbackScope2 = childScope locals
+        obj_put callbackScope2 "v" (arg inputs2.args 0)
+        mut value38 = lookup context scopeObject callbackScope2 "v"
+        if throwing
+          catch_value
+          value38 = undefined
+        (seq (typeof value38) (str "boolean"))
+      value36 = (call_method (arr [(get (lookup context scopeObject locals "data") "left"), (get (lookup context scopeObject locals "data") "right"), (get (lookup context scopeObject locals "data") "top"), (get (lookup context scopeObject locals "data") "bottom")]) "every" [(fun "" onResult2)])
+    mut value35 = value36
+    if truthy value35
+      value39 = andThen (get (lookup context scopeObject locals "data") "left") (fn () -> Value = (get (lookup context scopeObject locals "data") "right"))
+      value35 = (lnot value39)
+    mut value34 = value35
+    if truthy value34
+      value40 = andThen (get (lookup context scopeObject locals "data") "top") (fn () -> Value = (get (lookup context scopeObject locals "data") "bottom"))
+      value34 = (lnot value40)
+    if truthy value34
+      value41 = if truthy (get (lookup context scopeObject locals "data") "left") then (get (lookup context scopeObject locals "Qt") "LeftEdge") else (num 0.0)
+      value42 = if truthy (get (lookup context scopeObject locals "data") "right") then (get (lookup context scopeObject locals "Qt") "RightEdge") else (num 0.0)
+      value43 = if truthy (get (lookup context scopeObject locals "data") "top") then (get (lookup context scopeObject locals "Qt") "TopEdge") else (num 0.0)
+      value44 = if truthy (get (lookup context scopeObject locals "data") "bottom") then (get (lookup context scopeObject locals "Qt") "BottomEdge") else (num 0.0)
+      obj_put locals "edges" (bor (bor (bor value41 value42) value43) value44)
+      if truthy (lookup context scopeObject locals "edges")
+        invoke context scopeObject locals "startSystemResize" [(lookup context scopeObject locals "edges")]
+  else if strict_eq value19 (str "windowMinimize")
+    invoke context scopeObject locals "showMinimized" []
+  else if strict_eq value19 (str "libraryViewport")
+    if truthy (seq (lookup context scopeObject locals "data") nullValue)
+      assign context scopeObject locals "libraryViewport" nullValue
+    else
+      value51 = andThen (lookup context scopeObject locals "data") (fn () -> Value = (call_method (arr [(get (lookup context scopeObject locals "data") "x"), (get (lookup context scopeObject locals "data") "y"), (get (lookup context scopeObject locals "data") "width"), (get (lookup context scopeObject locals "data") "height")]) "every" [(lookup context scopeObject locals "number")]))
+      value50 = andThen (value51) (fn () -> Value = (ge (get (lookup context scopeObject locals "data") "x") (num 0.0)))
+      value49 = andThen (value50) (fn () -> Value = (ge (get (lookup context scopeObject locals "data") "y") (num 0.0)))
+      value48 = andThen (value49) (fn () -> Value = (gt (get (lookup context scopeObject locals "data") "width") (num 0.0)))
+      value47 = andThen (value48) (fn () -> Value = (gt (get (lookup context scopeObject locals "data") "height") (num 0.0)))
+      value46 = andThen (value47) (fn () -> Value = (le (add (get (lookup context scopeObject locals "data") "x") (get (lookup context scopeObject locals "data") "width")) (add (get (lookup context scopeObject locals "web") "width") (num 1.0))))
+      value45 = andThen (value46) (fn () -> Value = (le (add (get (lookup context scopeObject locals "data") "y") (get (lookup context scopeObject locals "data") "height")) (add (get (lookup context scopeObject locals "web") "height") (num 1.0))))
+      if truthy value45
+        assign context scopeObject locals "libraryViewport" (lookup context scopeObject locals "data")
       else
-        value51 = andThen (lookup context scopeObject locals "data") (fn () -> Value = (call_method (arr [(get (lookup context scopeObject locals "data") "x"), (get (lookup context scopeObject locals "data") "y"), (get (lookup context scopeObject locals "data") "width"), (get (lookup context scopeObject locals "data") "height")]) "every" [(lookup context scopeObject locals "number")]))
-        value50 = andThen (value51) (fn () -> Value = (ge (get (lookup context scopeObject locals "data") "x") (num 0.0)))
-        value49 = andThen (value50) (fn () -> Value = (ge (get (lookup context scopeObject locals "data") "y") (num 0.0)))
-        value48 = andThen (value49) (fn () -> Value = (gt (get (lookup context scopeObject locals "data") "width") (num 0.0)))
-        value47 = andThen (value48) (fn () -> Value = (gt (get (lookup context scopeObject locals "data") "height") (num 0.0)))
-        value46 = andThen (value47) (fn () -> Value = (le (add (get (lookup context scopeObject locals "data") "x") (get (lookup context scopeObject locals "data") "width")) (add (get (lookup context scopeObject locals "web") "width") (num 1.0))))
-        value45 = andThen (value46) (fn () -> Value = (le (add (get (lookup context scopeObject locals "data") "y") (get (lookup context scopeObject locals "data") "height")) (add (get (lookup context scopeObject locals "web") "height") (num 1.0))))
-        if truthy value45
-          assign context scopeObject locals "libraryViewport" (lookup context scopeObject locals "data")
-        else
-          assign context scopeObject locals "libraryViewport" nullValue
-      break
-    if value21 or value20 == 6
-      value21 = true
-      assign context scopeObject locals "rendererStatus" (invoke context scopeObject locals "qsTr" [(str "Experimental modern skin — some skin features may be unsupported")])
-      invoke context scopeObject locals "updateState" [(bool true)]
-      break
-    if value21 or value20 == 7
-      value21 = true
-      assign context scopeObject locals "rendererStatus" (call_method (invoke context scopeObject locals "qsTr" [(str "Skin error: %1")]) "arg" [(call_method (invoke context scopeObject locals "String" [(lookup context scopeObject locals "data")]) "slice" [(num 0.0), (num 300.0)])])
-      break
-    if value21 or value20 == 8
-      value21 = true
-      if truthy (sne (get (lookup context scopeObject locals "app") "playback_state") (str "playing"))
-        call_method (lookup context scopeObject locals "app") "play_pause" []
-      break
-    if value21 or value20 == 9
-      value21 = true
-      if truthy (seq (get (lookup context scopeObject locals "app") "playback_state") (str "playing"))
-        call_method (lookup context scopeObject locals "app") "play_pause" []
-      break
-    if value21 or value20 == 10
-      value21 = true
-      call_method (lookup context scopeObject locals "app") "stop" []
-      break
-    if value21 or value20 == 11
-      value21 = true
-      call_method (lookup context scopeObject locals "app") "next" []
-      break
-    if value21 or value20 == 12
-      value21 = true
-      call_method (lookup context scopeObject locals "app") "previous" []
-      break
-    if value21 or value20 == 13
-      value21 = true
-      if truthy (invoke context scopeObject locals "number" [(lookup context scopeObject locals "data")])
-        call_method (lookup context scopeObject locals "app") "seek" [(call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "Math") "min" [(lookup context scopeObject locals "data"), (get (lookup context scopeObject locals "app") "duration_seconds")])])]
-      break
-    if value21 or value20 == 14
-      value21 = true
-      if truthy (invoke context scopeObject locals "number" [(lookup context scopeObject locals "data")])
-        call_method (lookup context scopeObject locals "app") "set_volume_level" [(call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "Math") "min" [(num 1.0), (lookup context scopeObject locals "data")])])]
-      break
-    if value21 or value20 == 15
-      value21 = true
-      if truthy (invoke context scopeObject locals "row" [(lookup context scopeObject locals "data")])
-        call_method (lookup context scopeObject locals "app") "activate_playlist_index" [(lookup context scopeObject locals "data")]
-      break
-    if value21 or value20 == 16
-      value21 = true
-      if truthy (invoke context scopeObject locals "rows" [(lookup context scopeObject locals "data")])
-        call_method (lookup context scopeObject locals "app") "remove_tracks" [(call_method (lookup context scopeObject locals "data") "join" [(str ",")])]
-      break
-    if value21 or value20 == 17
-      value21 = true
-      value54 = andThen (lookup context scopeObject locals "data") (fn () -> Value = (invoke context scopeObject locals "row" [(get (lookup context scopeObject locals "data") "first")]))
-      value53 = andThen (value54) (fn () -> Value = (invoke context scopeObject locals "row" [(get (lookup context scopeObject locals "data") "second")]))
-      value52 = andThen (value53) (fn () -> Value = (sne (get (lookup context scopeObject locals "data") "first") (get (lookup context scopeObject locals "data") "second")))
-      if truthy value52
-        obj_put locals "first" (call_method (lookup context scopeObject locals "Math") "min" [(get (lookup context scopeObject locals "data") "first"), (get (lookup context scopeObject locals "data") "second")])
-        obj_put locals "last" (call_method (lookup context scopeObject locals "Math") "max" [(get (lookup context scopeObject locals "data") "first"), (get (lookup context scopeObject locals "data") "second")])
-        call_method (lookup context scopeObject locals "app") "move_tracks" [(invoke context scopeObject locals "String" [(lookup context scopeObject locals "first")]), (add (lookup context scopeObject locals "last") (num 1.0))]
-        call_method (lookup context scopeObject locals "app") "move_tracks" [(invoke context scopeObject locals "String" [(sub (lookup context scopeObject locals "last") (num 1.0))]), (lookup context scopeObject locals "first")]
-      break
-    if value21 or value20 == 18
-      value21 = true
-      value59 = andThen (lookup context scopeObject locals "data") (fn () -> Value = (invoke context scopeObject locals "rows" [(get (lookup context scopeObject locals "data") "indices")]))
-      value58 = andThen (value59) (fn () -> Value = (invoke context scopeObject locals "number" [(get (lookup context scopeObject locals "data") "target")]))
-      value57 = andThen (value58) (fn () -> Value = (seq (call_method (lookup context scopeObject locals "Math") "floor" [(get (lookup context scopeObject locals "data") "target")]) (get (lookup context scopeObject locals "data") "target")))
-      value56 = andThen (value57) (fn () -> Value = (ge (get (lookup context scopeObject locals "data") "target") (num 0.0)))
-      value55 = andThen (value56) (fn () -> Value = (le (get (lookup context scopeObject locals "data") "target") (get (lookup context scopeObject locals "app") "playlist_count")))
-      if truthy value55
-        obj_put locals "remaining" (arr [])
-        obj_put locals "i" (num 0.0)
-        while truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "app") "playlist_count"))
-          if truthy (lt (call_method (get (lookup context scopeObject locals "data") "indices") "indexOf" [(lookup context scopeObject locals "i")]) (num 0.0))
-            call_method (lookup context scopeObject locals "remaining") "push" [(lookup context scopeObject locals "i")]
-          value61 = num (to_num (lookup context scopeObject locals "i"))
-          value62 = add value61 (num 1.0)
-          assign context scopeObject locals "i" value62
-          value62
-        value63 = if truthy (lt (get (lookup context scopeObject locals "data") "target") (get (lookup context scopeObject locals "remaining") "length")) then (get_idx (lookup context scopeObject locals "remaining") (get (lookup context scopeObject locals "data") "target")) else (get (lookup context scopeObject locals "app") "playlist_count")
-        call_method (lookup context scopeObject locals "app") "move_tracks" [(call_method (get (lookup context scopeObject locals "data") "indices") "join" [(str ",")]), value63]
-      break
-    if value21 or value20 == 19
-      value21 = true
-      call_method (lookup context scopeObject locals "app") "clear_playlist" []
-      break
-    if value21 or value20 == 20
-      value21 = true
-      call_method (lookup context scopeObject locals "app") "open_audio_files" []
-      break
-    if value21 or value20 == 21
-      value21 = true
-      call_method (lookup context scopeObject locals "app") "save_playlist" []
-      break
-    if value21 or value20 == 22
-      value21 = true
-      invoke context scopeObject locals "hide" []
-      call_method (lookup context scopeObject locals "mainWindow") "showFromTray" []
-      break
-    if value21 or value20 == 23
-      value21 = true
-      if truthy (ge (call_method (arr [(str "off"), (str "all"), (str "albums"), (str "spread")]) "indexOf" [(lookup context scopeObject locals "data")]) (num 0.0))
-        call_method (lookup context scopeObject locals "app") "select_shuffle_mode" [(lookup context scopeObject locals "data")]
-      break
-    if value21 or value20 == 24
-      value21 = true
-      if truthy (ge (call_method (arr [(str "off"), (str "playlist"), (str "track"), (str "one"), (str "album"), (str "all")]) "indexOf" [(lookup context scopeObject locals "data")]) (num 0.0))
-        call_method (lookup context scopeObject locals "app") "select_repeat_mode" [(lookup context scopeObject locals "data")]
-      break
-    if value21 or value20 == 25
-      value21 = true
-      value68 = andThen (lookup context scopeObject locals "data") (fn () -> Value = (invoke context scopeObject locals "number" [(get (lookup context scopeObject locals "data") "index")]))
-      value67 = andThen (value68) (fn () -> Value = (seq (call_method (lookup context scopeObject locals "Math") "floor" [(get (lookup context scopeObject locals "data") "index")]) (get (lookup context scopeObject locals "data") "index")))
-      value66 = andThen (value67) (fn () -> Value = (ge (get (lookup context scopeObject locals "data") "index") (num 0.0)))
-      value65 = andThen (value66) (fn () -> Value = (lt (get (lookup context scopeObject locals "data") "index") (num 10.0)))
-      value64 = andThen (value65) (fn () -> Value = (invoke context scopeObject locals "number" [(get (lookup context scopeObject locals "data") "gain")]))
-      if truthy value64
-        call_method (lookup context scopeObject locals "app") "update_skin_equalizer_band" [(get (lookup context scopeObject locals "data") "index"), (call_method (lookup context scopeObject locals "Math") "max" [(neg (num 20.0)), (call_method (lookup context scopeObject locals "Math") "min" [(num 20.0), (get (lookup context scopeObject locals "data") "gain")])])]
-      break
-    if value21 or value20 == 26
-      value21 = true
-      if truthy (invoke context scopeObject locals "number" [(lookup context scopeObject locals "data")])
-        call_method (lookup context scopeObject locals "app") "update_equalizer_preamp" [(call_method (lookup context scopeObject locals "Math") "max" [(neg (num 20.0)), (call_method (lookup context scopeObject locals "Math") "min" [(num 20.0), (lookup context scopeObject locals "data")])])]
-      break
-    if value21 or value20 == 27
-      value21 = true
-      mut value69 = lookup context scopeObject locals "data"
-      if throwing
-        catch_value
-        value69 = undefined
-      if truthy (seq (typeof value69) (str "boolean"))
-        call_method (lookup context scopeObject locals "app") "update_equalizer_enabled" [(lookup context scopeObject locals "data")]
-      break
-    if value21 or value20 == 28
-      value21 = true
-      invoke context scopeObject locals "openEqualizer" []
-      break
-    if value21 or value20 == 29
-      value21 = true
-      invoke context scopeObject locals "openVisualizer" []
-      break
-    if value21 or value20 == 30
-      value21 = true
-      invoke context scopeObject locals "openGallery" []
-      break
-    break
+        assign context scopeObject locals "libraryViewport" nullValue
+  else if strict_eq value19 (str "ready")
+    assign context scopeObject locals "rendererStatus" (invoke context scopeObject locals "qsTr" [(str "Experimental modern skin — some skin features may be unsupported")])
+    invoke context scopeObject locals "updateState" [(bool true)]
+  else if strict_eq value19 (str "error")
+    assign context scopeObject locals "rendererStatus" (call_method (invoke context scopeObject locals "qsTr" [(str "Skin error: %1")]) "arg" [(call_method (invoke context scopeObject locals "String" [(lookup context scopeObject locals "data")]) "slice" [(num 0.0), (num 300.0)])])
+  else if strict_eq value19 (str "play")
+    if truthy (sne (get (lookup context scopeObject locals "app") "playback_state") (str "playing"))
+      call_method (lookup context scopeObject locals "app") "play_pause" []
+  else if strict_eq value19 (str "pause")
+    if truthy (seq (get (lookup context scopeObject locals "app") "playback_state") (str "playing"))
+      call_method (lookup context scopeObject locals "app") "play_pause" []
+  else if strict_eq value19 (str "stop")
+    call_method (lookup context scopeObject locals "app") "stop" []
+  else if strict_eq value19 (str "next")
+    call_method (lookup context scopeObject locals "app") "next" []
+  else if strict_eq value19 (str "previous")
+    call_method (lookup context scopeObject locals "app") "previous" []
+  else if strict_eq value19 (str "seek")
+    if truthy (invoke context scopeObject locals "number" [(lookup context scopeObject locals "data")])
+      call_method (lookup context scopeObject locals "app") "seek" [(call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "Math") "min" [(lookup context scopeObject locals "data"), (get (lookup context scopeObject locals "app") "duration_seconds")])])]
+  else if strict_eq value19 (str "volume")
+    if truthy (invoke context scopeObject locals "number" [(lookup context scopeObject locals "data")])
+      call_method (lookup context scopeObject locals "app") "set_volume_level" [(call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "Math") "min" [(num 1.0), (lookup context scopeObject locals "data")])])]
+  else if strict_eq value19 (str "playIndex")
+    if truthy (invoke context scopeObject locals "row" [(lookup context scopeObject locals "data")])
+      call_method (lookup context scopeObject locals "app") "activate_playlist_index" [(lookup context scopeObject locals "data")]
+  else if strict_eq value19 (str "remove")
+    if truthy (invoke context scopeObject locals "rows" [(lookup context scopeObject locals "data")])
+      call_method (lookup context scopeObject locals "app") "remove_tracks" [(call_method (lookup context scopeObject locals "data") "join" [(str ",")])]
+  else if strict_eq value19 (str "swap")
+    value54 = andThen (lookup context scopeObject locals "data") (fn () -> Value = (invoke context scopeObject locals "row" [(get (lookup context scopeObject locals "data") "first")]))
+    value53 = andThen (value54) (fn () -> Value = (invoke context scopeObject locals "row" [(get (lookup context scopeObject locals "data") "second")]))
+    value52 = andThen (value53) (fn () -> Value = (sne (get (lookup context scopeObject locals "data") "first") (get (lookup context scopeObject locals "data") "second")))
+    if truthy value52
+      obj_put locals "first" (call_method (lookup context scopeObject locals "Math") "min" [(get (lookup context scopeObject locals "data") "first"), (get (lookup context scopeObject locals "data") "second")])
+      obj_put locals "last" (call_method (lookup context scopeObject locals "Math") "max" [(get (lookup context scopeObject locals "data") "first"), (get (lookup context scopeObject locals "data") "second")])
+      call_method (lookup context scopeObject locals "app") "move_tracks" [(invoke context scopeObject locals "String" [(lookup context scopeObject locals "first")]), (add (lookup context scopeObject locals "last") (num 1.0))]
+      call_method (lookup context scopeObject locals "app") "move_tracks" [(invoke context scopeObject locals "String" [(sub (lookup context scopeObject locals "last") (num 1.0))]), (lookup context scopeObject locals "first")]
+  else if strict_eq value19 (str "move")
+    value59 = andThen (lookup context scopeObject locals "data") (fn () -> Value = (invoke context scopeObject locals "rows" [(get (lookup context scopeObject locals "data") "indices")]))
+    value58 = andThen (value59) (fn () -> Value = (invoke context scopeObject locals "number" [(get (lookup context scopeObject locals "data") "target")]))
+    value57 = andThen (value58) (fn () -> Value = (seq (call_method (lookup context scopeObject locals "Math") "floor" [(get (lookup context scopeObject locals "data") "target")]) (get (lookup context scopeObject locals "data") "target")))
+    value56 = andThen (value57) (fn () -> Value = (ge (get (lookup context scopeObject locals "data") "target") (num 0.0)))
+    value55 = andThen (value56) (fn () -> Value = (le (get (lookup context scopeObject locals "data") "target") (get (lookup context scopeObject locals "app") "playlist_count")))
+    if truthy value55
+      obj_put locals "remaining" (arr [])
+      obj_put locals "i" (num 0.0)
+      while truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "app") "playlist_count"))
+        if truthy (lt (call_method (get (lookup context scopeObject locals "data") "indices") "indexOf" [(lookup context scopeObject locals "i")]) (num 0.0))
+          call_method (lookup context scopeObject locals "remaining") "push" [(lookup context scopeObject locals "i")]
+        value61 = num (to_num (lookup context scopeObject locals "i"))
+        value62 = add value61 (num 1.0)
+        assign context scopeObject locals "i" value62
+        value62
+      value63 = if truthy (lt (get (lookup context scopeObject locals "data") "target") (get (lookup context scopeObject locals "remaining") "length")) then (get_idx (lookup context scopeObject locals "remaining") (get (lookup context scopeObject locals "data") "target")) else (get (lookup context scopeObject locals "app") "playlist_count")
+      call_method (lookup context scopeObject locals "app") "move_tracks" [(call_method (get (lookup context scopeObject locals "data") "indices") "join" [(str ",")]), value63]
+  else if strict_eq value19 (str "clear")
+    call_method (lookup context scopeObject locals "app") "clear_playlist" []
+  else if strict_eq value19 (str "openFiles")
+    call_method (lookup context scopeObject locals "app") "open_audio_files" []
+  else if strict_eq value19 (str "savePlaylist")
+    call_method (lookup context scopeObject locals "app") "save_playlist" []
+  else if strict_eq value19 (str "restore")
+    invoke context scopeObject locals "hide" []
+    call_method (lookup context scopeObject locals "mainWindow") "showFromTray" []
+  else if strict_eq value19 (str "shuffle")
+    if truthy (ge (call_method (arr [(str "off"), (str "all"), (str "albums"), (str "spread")]) "indexOf" [(lookup context scopeObject locals "data")]) (num 0.0))
+      call_method (lookup context scopeObject locals "app") "select_shuffle_mode" [(lookup context scopeObject locals "data")]
+  else if strict_eq value19 (str "repeat")
+    if truthy (ge (call_method (arr [(str "off"), (str "playlist"), (str "track"), (str "one"), (str "album"), (str "all")]) "indexOf" [(lookup context scopeObject locals "data")]) (num 0.0))
+      call_method (lookup context scopeObject locals "app") "select_repeat_mode" [(lookup context scopeObject locals "data")]
+  else if strict_eq value19 (str "eqBand")
+    value68 = andThen (lookup context scopeObject locals "data") (fn () -> Value = (invoke context scopeObject locals "number" [(get (lookup context scopeObject locals "data") "index")]))
+    value67 = andThen (value68) (fn () -> Value = (seq (call_method (lookup context scopeObject locals "Math") "floor" [(get (lookup context scopeObject locals "data") "index")]) (get (lookup context scopeObject locals "data") "index")))
+    value66 = andThen (value67) (fn () -> Value = (ge (get (lookup context scopeObject locals "data") "index") (num 0.0)))
+    value65 = andThen (value66) (fn () -> Value = (lt (get (lookup context scopeObject locals "data") "index") (num 10.0)))
+    value64 = andThen (value65) (fn () -> Value = (invoke context scopeObject locals "number" [(get (lookup context scopeObject locals "data") "gain")]))
+    if truthy value64
+      call_method (lookup context scopeObject locals "app") "update_skin_equalizer_band" [(get (lookup context scopeObject locals "data") "index"), (call_method (lookup context scopeObject locals "Math") "max" [(neg (num 20.0)), (call_method (lookup context scopeObject locals "Math") "min" [(num 20.0), (get (lookup context scopeObject locals "data") "gain")])])]
+  else if strict_eq value19 (str "eqPreamp")
+    if truthy (invoke context scopeObject locals "number" [(lookup context scopeObject locals "data")])
+      call_method (lookup context scopeObject locals "app") "update_equalizer_preamp" [(call_method (lookup context scopeObject locals "Math") "max" [(neg (num 20.0)), (call_method (lookup context scopeObject locals "Math") "min" [(num 20.0), (lookup context scopeObject locals "data")])])]
+  else if strict_eq value19 (str "eqEnabled")
+    mut value69 = lookup context scopeObject locals "data"
+    if throwing
+      catch_value
+      value69 = undefined
+    if truthy (seq (typeof value69) (str "boolean"))
+      call_method (lookup context scopeObject locals "app") "update_equalizer_enabled" [(lookup context scopeObject locals "data")]
+  else if strict_eq value19 (str "openEqualizer")
+    invoke context scopeObject locals "openEqualizer" []
+  else if strict_eq value19 (str "openVisualizer")
+    invoke context scopeObject locals "openVisualizer" []
+  else if strict_eq value19 (str "openGallery")
+    invoke context scopeObject locals "openGallery" []
   undefined
 
 pub def buildModernLibraryPanel_sourceComponent buildRequest:ui_core.BuildReq -> i64
