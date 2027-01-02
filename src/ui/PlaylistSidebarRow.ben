@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 ## Generated from ui/PlaylistSidebarRow.benui
 import ui_component as ui
 import ui_core
@@ -28,9 +29,7 @@ def view1 -> ui.Entry
       ui.action "escapePressed" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "row") "renameCancelled" []))
     ui.on "activeFocusChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
       locals = rootScope
-      mut value1 = (lnot (lookup context scopeObject locals "activeFocus"))
-      if truthy value1
-        value1 = (get (lookup context scopeObject locals "row") "renaming")
+      value1 = andThen (lnot (lookup context scopeObject locals "activeFocus")) (fn () -> Value = (get (lookup context scopeObject locals "row") "renaming"))
       if truthy value1
         call_method (lookup context scopeObject locals "row") "renameAccepted" [(lookup context scopeObject locals "text")]
       undefined
@@ -45,10 +44,8 @@ def view2 -> ui.Entry
     objectName: "appendPlaylistButton"
     padding: 0.0
     enabled:
-      mut value2 = (get (ui.lookup s "row") "canAppend")
-      if truthy value2
-        value2 = (gt (get (ui.lookup s "row") "entryCount") (num 0.0))
-      value2
+      value2 = andThen (get (ui.lookup s "row") "canAppend") (fn () -> Value = (gt (get (ui.lookup s "row") "entryCount") (num 0.0)))
+      andThen (get (ui.lookup s "row") "canAppend") (fn () -> Value = (gt (get (ui.lookup s "row") "entryCount") (num 0.0)))
     text: "+"
     ui.value "pixelSize" (num 15.0) "font"
     display: get (ui.lookup s "AbstractButton") "TextOnly"
@@ -64,13 +61,11 @@ def view2 -> ui.Entry
     @attached ToolTip
       ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
         locals = rootScope
-        mut value7 = undefined
         if truthy (seq (get (lookup context scopeObject locals "row") "entryCount") (num 0.0))
-          value7 = (invoke context scopeObject locals "qsTr" [(str "This playlist is empty")])
+          (invoke context scopeObject locals "qsTr" [(str "This playlist is empty")])
         else
           value8 = if truthy (lookup context scopeObject locals "enabled") then (get (lookup context scopeObject locals "Accessible") "name") else (call_method (invoke context scopeObject locals "qsTr" [(str "“%1” cannot be edited")]) "arg" [(get (lookup context scopeObject locals "row") "destinationName")])
-          value7 = value8
-        value7
+          value8
     ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "row") "appendRequested" []))
 
 pub def Rectangle_border_width context:i64 scopeObject:i64 -> Value
@@ -83,12 +78,7 @@ pub def pointer_positionChanged context:i64 scopeObject:i64 arguments:Array[Valu
   obj_put locals "mouse" (arg arguments 0)
   if truthy (lnot (band (get (lookup context scopeObject locals "mouse") "buttons") (get (lookup context scopeObject locals "Qt") "LeftButton")))
     return undefined
-  mut value39 = (lnot (lookup context scopeObject locals "dragging"))
-  if truthy value39
-    mut value40 = (ge (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (lookup context scopeObject locals "mouse") "x") (lookup context scopeObject locals "pressX"))]) (get (get (lookup context scopeObject locals "Application") "styleHints") "startDragDistance"))
-    if not (truthy value40)
-      value40 = (ge (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (lookup context scopeObject locals "mouse") "y") (lookup context scopeObject locals "pressY"))]) (get (get (lookup context scopeObject locals "Application") "styleHints") "startDragDistance"))
-    value39 = value40
+  value39 = andThen (lnot (lookup context scopeObject locals "dragging")) (fn () -> Value = orElse (ge (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (lookup context scopeObject locals "mouse") "x") (lookup context scopeObject locals "pressX"))]) (get (get (lookup context scopeObject locals "Application") "styleHints") "startDragDistance")) (fn () -> Value = (ge (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (lookup context scopeObject locals "mouse") "y") (lookup context scopeObject locals "pressY"))]) (get (get (lookup context scopeObject locals "Application") "styleHints") "startDragDistance"))))
   if truthy value39
     assign context scopeObject locals "dragging" (bool true)
     assign context scopeObject locals "dragged" (bool true)
@@ -174,12 +164,7 @@ def view3 -> ui.Entry
       ui.on "pressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
         locals = rootScope
         obj_put locals "event" (arg arguments 0)
-        mut value16 = (seq (get (lookup context scopeObject locals "event") "key") (get (lookup context scopeObject locals "Qt") "Key_Menu"))
-        if not (truthy value16)
-          mut value17 = (seq (get (lookup context scopeObject locals "event") "key") (get (lookup context scopeObject locals "Qt") "Key_F10"))
-          if truthy value17
-            value17 = (band (get (lookup context scopeObject locals "event") "modifiers") (get (lookup context scopeObject locals "Qt") "ShiftModifier"))
-          value16 = value17
+        value16 = orElse (seq (get (lookup context scopeObject locals "event") "key") (get (lookup context scopeObject locals "Qt") "Key_Menu")) (fn () -> Value = andThen (seq (get (lookup context scopeObject locals "event") "key") (get (lookup context scopeObject locals "Qt") "Key_F10")) (fn () -> Value = (band (get (lookup context scopeObject locals "event") "modifiers") (get (lookup context scopeObject locals "Qt") "ShiftModifier"))))
         if truthy value16
           invoke context scopeObject locals "contextRequested" []
           set (lookup context scopeObject locals "event") "accepted" (bool true)
@@ -188,13 +173,9 @@ def view3 -> ui.Entry
       anchors.fill: ui.lookup s "parent"
       radius: 4.0
       visible:
-        mut value20 = (get (ui.lookup s "row") "selected")
-        if not (truthy value20)
-          value20 = (get (ui.lookup s "hover") "hovered")
-        mut value19 = value20
-        if not (truthy value19)
-          value19 = (get (ui.lookup s "row") "activeFocus")
-        value19
+        value20 = orElse (get (ui.lookup s "row") "selected") (fn () -> Value = (get (ui.lookup s "hover") "hovered"))
+        value19 = orElse (value20) (fn () -> Value = (get (ui.lookup s "row") "activeFocus"))
+        orElse (value20) (fn () -> Value = (get (ui.lookup s "row") "activeFocus"))
       color:
         value21 = if truthy (get (ui.lookup s "row") "selected") then (get (get (ui.lookup s "row") "theme") "highlight") else (get (get (ui.lookup s "row") "theme") "button")
         value21
@@ -229,16 +210,13 @@ def view3 -> ui.Entry
             value25
           height: ui.lookup s "width"
           source:
-            mut value26 = undefined
-            if truthy (get (ui.lookup s "row") "favorite")
-              value26 = (str "icons/star-filled.svg")
+            value26 = if truthy (get (ui.lookup s "row") "favorite")
+              (str "icons/star-filled.svg")
             else
               value27 = if truthy (get (ui.lookup s "row") "history") then (str "icons/history") else (str "icons/kog-format-playlist")
-              mut value28 = (get (ui.lookup s "row") "selected")
-              if not (truthy value28)
-                value28 = (get (ui.lookup s "row") "darkTheme")
+              value28 = orElse (get (ui.lookup s "row") "selected") (fn () -> Value = (get (ui.lookup s "row") "darkTheme"))
               value29 = if truthy value28 then (str "-light") else (str "")
-              value26 = (add (add value27 value29) (str ".svg"))
+              (add (add value27 value29) (str ".svg"))
             (call_method (ui.lookup s "Qt") "resolvedUrl" [value26])
           sourceSize.width: mul (ui.lookup s "width") (num 2.0)
           sourceSize.height: mul (ui.lookup s "height") (num 2.0)
@@ -258,13 +236,9 @@ def view3 -> ui.Entry
         elide: get (ui.lookup s "Text") "ElideRight"
         @attached ToolTip
           visible:
-            mut value34 = (get (ui.lookup s "hover") "hovered")
-            if truthy value34
-              value34 = (ui.lookup s "truncated")
-            mut value33 = value34
-            if truthy value33
-              value33 = (lnot (get (ui.lookup s "pointer") "dragging"))
-            value33
+            value34 = andThen (get (ui.lookup s "hover") "hovered") (fn () -> Value = (ui.lookup s "truncated"))
+            value33 = andThen (value34) (fn () -> Value = (lnot (get (ui.lookup s "pointer") "dragging")))
+            andThen (value34) (fn () -> Value = (lnot (get (ui.lookup s "pointer") "dragging")))
         @attached ToolTip
           delay: 600.0
         @attached ToolTip
@@ -317,18 +291,14 @@ def view3 -> ui.Entry
       ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
         locals = rootScope
         obj_put locals "mouse" (arg arguments 0)
-        mut value41 = (seq (get (lookup context scopeObject locals "mouse") "button") (get (lookup context scopeObject locals "Qt") "LeftButton"))
-        if truthy value41
-          value41 = (lnot (lookup context scopeObject locals "dragged"))
+        value41 = andThen (seq (get (lookup context scopeObject locals "mouse") "button") (get (lookup context scopeObject locals "Qt") "LeftButton")) (fn () -> Value = (lnot (lookup context scopeObject locals "dragged")))
         if truthy value41
           call_method (lookup context scopeObject locals "row") "selectedWithModifiers" [(get (lookup context scopeObject locals "mouse") "modifiers")]
         undefined
       ui.on "doubleClicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
         locals = rootScope
         obj_put locals "mouse" (arg arguments 0)
-        mut value42 = (seq (get (lookup context scopeObject locals "mouse") "button") (get (lookup context scopeObject locals "Qt") "LeftButton"))
-        if truthy value42
-          value42 = (lnot (lookup context scopeObject locals "dragged"))
+        value42 = andThen (seq (get (lookup context scopeObject locals "mouse") "button") (get (lookup context scopeObject locals "Qt") "LeftButton")) (fn () -> Value = (lnot (lookup context scopeObject locals "dragged")))
         if truthy value42
           call_method (lookup context scopeObject locals "row") "opened" []
         undefined
@@ -354,12 +324,8 @@ def view3 -> ui.Entry
       active:
         mut value43 = (lnot (get (ui.lookup s "row") "renaming"))
         if truthy value43
-          mut value45 = (get (ui.lookup s "hover") "hovered")
-          if not (truthy value45)
-            value45 = (get (ui.lookup s "row") "selected")
-          mut value44 = value45
-          if not (truthy value44)
-            value44 = (get (ui.lookup s "row") "activeFocus")
+          value45 = orElse (get (ui.lookup s "hover") "hovered") (fn () -> Value = (get (ui.lookup s "row") "selected"))
+          value44 = orElse (value45) (fn () -> Value = (get (ui.lookup s "row") "activeFocus"))
           value43 = value44
         value43
       ui.delegate "sourceComponent" "ToolButton" buildToolButton_sourceComponent

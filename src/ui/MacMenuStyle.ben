@@ -1,3 +1,4 @@
+from ui_values import orElse
 ## Generated from ui/MacMenuStyle.benui
 import ui_component as ui
 import ui_core
@@ -75,10 +76,7 @@ pub def pcShortcut context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     if truthy (get_idx (lookup context scopeObject locals "mods") (lookup context scopeObject locals "l"))
       call_method (lookup context scopeObject locals "m") "push" [(get_idx (lookup context scopeObject locals "mods") (lookup context scopeObject locals "l"))]
     else
-      mut value4 = (get_idx (lookup context scopeObject locals "keys") (lookup context scopeObject locals "l"))
-      if not (truthy value4)
-        value5 = if truthy (seq (get (lookup context scopeObject locals "p") "length") (num 1.0)) then (call_method (lookup context scopeObject locals "p") "toUpperCase" []) else (lookup context scopeObject locals "p")
-        value4 = value5
+      value4 = orElse (get_idx (lookup context scopeObject locals "keys") (lookup context scopeObject locals "l")) (fn () -> Value = (if truthy (seq (get (lookup context scopeObject locals "p") "length") (num 1.0)) then (call_method (lookup context scopeObject locals "p") "toUpperCase" []) else (lookup context scopeObject locals "p")))
       call_method (lookup context scopeObject locals "k") "push" [value4]
   mut value6: Array[Value] = []
   spread_into value6 (construct (lookup context scopeObject locals "Set") [(lookup context scopeObject locals "m")])

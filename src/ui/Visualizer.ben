@@ -1,3 +1,4 @@
+from ui_values import Value, andThen, orElse
 from ui_values import orDefault
 ## Generated from ui/Visualizer.benui
 import ui_component as ui
@@ -67,9 +68,7 @@ def view1 -> ui.Entry
               value4
           ui.on "currentIndexChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
             locals = rootScope
-            mut value5 = (lt (lookup context scopeObject locals "currentIndex") (num 0.0))
-            if not (truthy value5)
-              value5 = (ge (lookup context scopeObject locals "currentIndex") (get (get (lookup context scopeObject locals "root") "modeIds") "length"))
+            value5 = orElse (lt (lookup context scopeObject locals "currentIndex") (num 0.0)) (fn () -> Value = (ge (lookup context scopeObject locals "currentIndex") (get (get (lookup context scopeObject locals "root") "modeIds") "length")))
             if truthy value5
               assign context scopeObject locals "currentIndex" (num 0.0)
             undefined
@@ -114,10 +113,8 @@ def view1 -> ui.Entry
           objectName: "audioVisualization"
           app: get (ui.lookup s "root") "app"
           active:
-            mut value10 = (get (ui.lookup s "root") "visible")
-            if truthy value10
-              value10 = (sne (get (ui.lookup s "root") "visibility") (get (ui.lookup s "Window") "Minimized"))
-            value10
+            value10 = andThen (get (ui.lookup s "root") "visible") (fn () -> Value = (sne (get (ui.lookup s "root") "visibility") (get (ui.lookup s "Window") "Minimized")))
+            andThen (get (ui.lookup s "root") "visible") (fn () -> Value = (sne (get (ui.lookup s "root") "visibility") (get (ui.lookup s "Window") "Minimized")))
           waveform:
             (seq (get (ui.lookup s "mode") "currentIndex") (num 1.0))
           mode:
@@ -159,10 +156,8 @@ def view1 -> ui.Entry
             Label
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
                 locals = rootScope
-                mut value22 = (get (get (lookup context scopeObject locals "root") "app") "now_artist")
-                if not (truthy value22)
-                  value22 = (invoke context scopeObject locals "qsTr" [(str "Live audio • 40-band spectrum / PCM oscilloscope")])
-                value22
+                value22 = orElse (get (get (lookup context scopeObject locals "root") "app") "now_artist") (fn () -> Value = (invoke context scopeObject locals "qsTr" [(str "Live audio • 40-band spectrum / PCM oscilloscope")]))
+                orElse (get (get (lookup context scopeObject locals "root") "app") "now_artist") (fn () -> Value = (invoke context scopeObject locals "qsTr" [(str "Live audio • 40-band spectrum / PCM oscilloscope")]))
               textFormat: get (ui.lookup s "Text") "PlainText"
               color: "#98afb9"
               elide: get (ui.lookup s "Text") "ElideRight"

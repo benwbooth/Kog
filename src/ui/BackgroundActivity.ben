@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import objectOrEmpty
 from ui_values import orDefault
 ## Generated from ui/BackgroundActivity.benui
@@ -127,21 +128,15 @@ def view2 -> ui.Entry
       value8 = orDefault (get (ui.lookup s "status") "embed_at") (num 0.0)
       (gt value8 (sub (ui.lookup s "now") (num 20000.0)))
     busy:
-      mut value10 = (ui.lookup s "crawling")
-      if not (truthy value10)
-        value10 = (ui.lookup s "listening")
-      mut value9 = value10
-      if not (truthy value9)
-        value9 = (ui.lookup s "refreshing")
-      value9
+      value10 = orElse (ui.lookup s "crawling") (fn () -> Value = (ui.lookup s "listening"))
+      value9 = orElse (value10) (fn () -> Value = (ui.lookup s "refreshing"))
+      orElse (value10) (fn () -> Value = (ui.lookup s "refreshing"))
     implicitWidth: 14.0
     implicitHeight: 14.0
     @attached ToolTip
       visible:
-        mut value12 = (get (ui.lookup s "hover") "hovered")
-        if truthy value12
-          value12 = (lnot (get (ui.lookup s "panel") "opened"))
-        value12
+        value12 = andThen (get (ui.lookup s "hover") "hovered") (fn () -> Value = (lnot (get (ui.lookup s "panel") "opened")))
+        andThen (get (ui.lookup s "hover") "hovered") (fn () -> Value = (lnot (get (ui.lookup s "panel") "opened")))
     @attached ToolTip
       delay: 500.0
     @attached ToolTip
@@ -164,9 +159,7 @@ def view2 -> ui.Entry
       anchors.fill: ui.lookup s "parent"
       radius: div (ui.lookup s "height") (num 2.0)
       color:
-        mut value22 = (get (ui.lookup s "hover") "hovered")
-        if not (truthy value22)
-          value22 = (get (ui.lookup s "panel") "opened")
+        value22 = orElse (get (ui.lookup s "hover") "hovered") (fn () -> Value = (get (ui.lookup s "panel") "opened"))
         value23 = if truthy value22 then (get (get (ui.lookup s "activity") "colors") "button") else (str "transparent")
         value23
       Behavior
@@ -186,13 +179,11 @@ def view2 -> ui.Entry
         value24 = if truthy (get (ui.lookup s "activity") "busy") then (get (get (ui.lookup s "activity") "colors") "accent") else (get (get (ui.lookup s "activity") "colors") "placeholderText")
         value24
       opacity:
-        mut value25 = undefined
         if truthy (get (ui.lookup s "activity") "busy")
-          value25 = (num 1.0)
+          (num 1.0)
         else
           value26 = if truthy (get (ui.lookup s "hover") "hovered") then (num 0.8) else (num 0.45)
-          value25 = value26
-        value25
+          value26
       Behavior
         ui.reference "animation" 7
         ColorAnimation

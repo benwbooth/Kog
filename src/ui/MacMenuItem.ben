@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 ## Generated from ui/MacMenuItem.benui
 import ui_component as ui
@@ -29,28 +30,20 @@ pub def rowIcon_value_y context:i64 scopeObject:i64 -> Value
 
 pub def rowIcon_value_name context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value1 = (get (lookup context scopeObject locals "mi") "menu")
-  if truthy value1
-    value1 = (get (get (lookup context scopeObject locals "mi") "menu") "iconUrl")
+  value1 = andThen (get (lookup context scopeObject locals "mi") "menu") (fn () -> Value = (get (get (lookup context scopeObject locals "mi") "menu") "iconUrl"))
   value2 = if truthy value1 then (get (lookup context scopeObject locals "mi") "iconName") else (get_idx (call_method (get (lookup context scopeObject locals "mi") "iconName") "split" [(str "|")]) (num 0.0))
   value2
 
 pub def rowIcon_value_iconUrl context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value3 = (get (lookup context scopeObject locals "mi") "menu")
-  if truthy value3
-    value3 = (get (get (lookup context scopeObject locals "mi") "menu") "iconUrl")
+  value3 = andThen (get (lookup context scopeObject locals "mi") "menu") (fn () -> Value = (get (get (lookup context scopeObject locals "mi") "menu") "iconUrl"))
   value4 = if truthy value3 then (get (get (lookup context scopeObject locals "mi") "menu") "iconUrl") else nullValue
   value4
 
 pub def rowIcon_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value6 = (get (lookup context scopeObject locals "mi") "menu")
-  if truthy value6
-    value6 = (get (get (lookup context scopeObject locals "mi") "menu") "monoIcon")
-  mut value5 = value6
-  if truthy value5
-    value5 = (call_method (get (lookup context scopeObject locals "mi") "menu") "monoIcon" [(get (lookup context scopeObject locals "mi") "iconName")])
+  value6 = andThen (get (lookup context scopeObject locals "mi") "menu") (fn () -> Value = (get (get (lookup context scopeObject locals "mi") "menu") "monoIcon"))
+  value5 = andThen (value6) (fn () -> Value = (call_method (get (lookup context scopeObject locals "mi") "menu") "monoIcon" [(get (lookup context scopeObject locals "mi") "iconName")]))
   value7 = if truthy value5 then (get (lookup context scopeObject locals "mi") "textColor") else (str "transparent")
   value7
 
@@ -131,35 +124,23 @@ def view4 -> ui.Entry
 
 pub def mi_value_iconName context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value10 = (lookup context scopeObject locals "icon")
+  value10 = andThen (lookup context scopeObject locals "icon") (fn () -> Value = (get (lookup context scopeObject locals "icon") "name"))
   if truthy value10
-    value10 = (get (lookup context scopeObject locals "icon") "name")
-  mut value11 = undefined
-  if truthy value10
-    value11 = (get (lookup context scopeObject locals "icon") "name")
+    (get (lookup context scopeObject locals "icon") "name")
   else
-    mut value13 = (lookup context scopeObject locals "action")
-    if truthy value13
-      value13 = (get (lookup context scopeObject locals "action") "icon")
-    mut value12 = value13
-    if truthy value12
-      value12 = (get (get (lookup context scopeObject locals "action") "icon") "name")
+    value13 = andThen (lookup context scopeObject locals "action") (fn () -> Value = (get (lookup context scopeObject locals "action") "icon"))
+    value12 = andThen (value13) (fn () -> Value = (get (get (lookup context scopeObject locals "action") "icon") "name"))
     value14 = if truthy value12 then (get (get (lookup context scopeObject locals "action") "icon") "name") else (str "")
-    value11 = value14
-  value11
+    value14
 
 pub def mi_value_st context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value15 = undefined
   if truthy (lookup context scopeObject locals "styleHint")
-    value15 = (lookup context scopeObject locals "styleHint")
+    (lookup context scopeObject locals "styleHint")
   else
-    mut value16 = (lookup context scopeObject locals "menu")
-    if truthy value16
-      value16 = (get (lookup context scopeObject locals "menu") "macStyle")
+    value16 = andThen (lookup context scopeObject locals "menu") (fn () -> Value = (get (lookup context scopeObject locals "menu") "macStyle"))
     value17 = if truthy value16 then (get (lookup context scopeObject locals "menu") "macStyle") else (invoke context scopeObject locals "ownStyle" [])
-    value15 = value17
-  value15
+    value17
 
 pub def mi_value_own context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -168,33 +149,21 @@ pub def mi_value_own context:i64 scopeObject:i64 -> Value
 
 pub def mi_value_gutter context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value19 = (lookup context scopeObject locals "menu")
-  if truthy value19
-    value19 = (sne (get (lookup context scopeObject locals "menu") "gutter") undefined)
+  value19 = andThen (lookup context scopeObject locals "menu") (fn () -> Value = (sne (get (lookup context scopeObject locals "menu") "gutter") undefined))
   value20 = if truthy value19 then (get (lookup context scopeObject locals "menu") "gutter") else (bool true)
   value20
 
 pub def mi_value_effectiveText context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value22 = (sne (lookup context scopeObject locals "text") undefined)
-  if truthy value22
-    value22 = (sne (lookup context scopeObject locals "text") nullValue)
-  mut value21 = value22
+  value22 = andThen (sne (lookup context scopeObject locals "text") undefined) (fn () -> Value = (sne (lookup context scopeObject locals "text") nullValue))
+  value21 = andThen (value22) (fn () -> Value = (sne (invoke context scopeObject locals "String" [(lookup context scopeObject locals "text")]) (str "")))
   if truthy value21
-    value21 = (sne (invoke context scopeObject locals "String" [(lookup context scopeObject locals "text")]) (str ""))
-  mut value23 = undefined
-  if truthy value21
-    value23 = (invoke context scopeObject locals "String" [(lookup context scopeObject locals "text")])
+    (invoke context scopeObject locals "String" [(lookup context scopeObject locals "text")])
   else
-    mut value25 = (lookup context scopeObject locals "action")
-    if truthy value25
-      value25 = (sne (get (lookup context scopeObject locals "action") "text") undefined)
-    mut value24 = value25
-    if truthy value24
-      value24 = (sne (get (lookup context scopeObject locals "action") "text") nullValue)
+    value25 = andThen (lookup context scopeObject locals "action") (fn () -> Value = (sne (get (lookup context scopeObject locals "action") "text") undefined))
+    value24 = andThen (value25) (fn () -> Value = (sne (get (lookup context scopeObject locals "action") "text") nullValue))
     value26 = if truthy value24 then (invoke context scopeObject locals "String" [(get (lookup context scopeObject locals "action") "text")]) else (str "")
-    value23 = value26
-  value23
+    value26
 
 pub def mi_value_label context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -207,9 +176,8 @@ pub def mi_value_tabKey context:i64 scopeObject:i64 -> Value
 
 pub def mi_value_keyText context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value28 = undefined
   if truthy (lookup context scopeObject locals "subMenu")
-    value28 = (str "")
+    (str "")
   else
     mut value29 = undefined
     if truthy (sne (lookup context scopeObject locals "shortcutText") (str ""))
@@ -222,56 +190,34 @@ pub def mi_value_keyText context:i64 scopeObject:i64 -> Value
         value31 = if truthy (get (lookup context scopeObject locals "keyReader") "item") then (get (get (lookup context scopeObject locals "keyReader") "item") "nativeText") else (str "")
         value30 = value31
       value29 = value30
-    value28 = (call_method (lookup context scopeObject locals "st") "pcShortcut" [value29])
-  value28
+    (call_method (lookup context scopeObject locals "st") "pcShortcut" [value29])
 
 pub def mi_value_key context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value33 = (sne (lookup context scopeObject locals "shortcut") undefined)
-  if truthy value33
-    value33 = (sne (lookup context scopeObject locals "shortcut") nullValue)
-  mut value32 = value33
+  value33 = andThen (sne (lookup context scopeObject locals "shortcut") undefined) (fn () -> Value = (sne (lookup context scopeObject locals "shortcut") nullValue))
+  value32 = andThen (value33) (fn () -> Value = (sne (lookup context scopeObject locals "shortcut") (str "")))
   if truthy value32
-    value32 = (sne (lookup context scopeObject locals "shortcut") (str ""))
-  mut value34 = undefined
-  if truthy value32
-    value34 = (lookup context scopeObject locals "shortcut")
+    (lookup context scopeObject locals "shortcut")
   else
-    mut value37 = (lookup context scopeObject locals "action")
-    if truthy value37
-      value37 = (sne (get (lookup context scopeObject locals "action") "shortcut") undefined)
-    mut value36 = value37
-    if truthy value36
-      value36 = (sne (get (lookup context scopeObject locals "action") "shortcut") nullValue)
-    mut value35 = value36
-    if truthy value35
-      value35 = (sne (get (lookup context scopeObject locals "action") "shortcut") (str ""))
+    value37 = andThen (lookup context scopeObject locals "action") (fn () -> Value = (sne (get (lookup context scopeObject locals "action") "shortcut") undefined))
+    value36 = andThen (value37) (fn () -> Value = (sne (get (lookup context scopeObject locals "action") "shortcut") nullValue))
+    value35 = andThen (value36) (fn () -> Value = (sne (get (lookup context scopeObject locals "action") "shortcut") (str "")))
     value38 = if truthy value35 then (get (lookup context scopeObject locals "action") "shortcut") else undefined
-    value34 = value38
-  value34
+    value38
 
 pub def mi_value_lit context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value40 = (lookup context scopeObject locals "enabled")
-  if truthy value40
-    value40 = (lnot (lookup context scopeObject locals "blinkOff"))
-  mut value39 = value40
-  if truthy value39
-    mut value41 = (lookup context scopeObject locals "highlighted")
-    if not (truthy value41)
-      value41 = (lookup context scopeObject locals "chosen")
-    value39 = value41
-  value39
+  value40 = andThen (lookup context scopeObject locals "enabled") (fn () -> Value = (lnot (lookup context scopeObject locals "blinkOff")))
+  value39 = andThen (value40) (fn () -> Value = orElse (lookup context scopeObject locals "highlighted") (fn () -> Value = (lookup context scopeObject locals "chosen")))
+  andThen (value40) (fn () -> Value = orElse (lookup context scopeObject locals "highlighted") (fn () -> Value = (lookup context scopeObject locals "chosen")))
 
 pub def mi_value_textColor context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value42 = undefined
   if truthy (lnot (lookup context scopeObject locals "enabled"))
-    value42 = (get (lookup context scopeObject locals "st") "fgDisabled")
+    (get (lookup context scopeObject locals "st") "fgDisabled")
   else
     value43 = if truthy (lookup context scopeObject locals "lit") then (get (lookup context scopeObject locals "st") "accentText") else (get (lookup context scopeObject locals "st") "fg")
-    value42 = value43
-  value42
+    value43
 
 pub def mi_value_implicitHeight context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -297,10 +243,8 @@ pub def Rectangle_value_opacity context:i64 scopeObject:i64 -> Value
 
 pub def Behavior_value_enabled context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value50 = (lnot (get (lookup context scopeObject locals "mi") "lit"))
-  if truthy value50
-    value50 = (lnot (get (lookup context scopeObject locals "mi") "blinkOff"))
-  value50
+  value50 = andThen (lnot (get (lookup context scopeObject locals "mi") "lit")) (fn () -> Value = (lnot (get (lookup context scopeObject locals "mi") "blinkOff")))
+  andThen (lnot (get (lookup context scopeObject locals "mi") "lit")) (fn () -> Value = (lnot (get (lookup context scopeObject locals "mi") "blinkOff")))
 
 pub def column_value_x context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -325,13 +269,9 @@ pub def Rectangle_value_color context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value53 = (get (lookup context scopeObject locals "mi") "checkable")
-  if truthy value53
-    value53 = (get (lookup context scopeObject locals "mi") "checked")
-  mut value52 = value53
-  if truthy value52
-    value52 = (sne (get (lookup context scopeObject locals "mi") "iconName") (str ""))
-  value52
+  value53 = andThen (get (lookup context scopeObject locals "mi") "checkable") (fn () -> Value = (get (lookup context scopeObject locals "mi") "checked"))
+  value52 = andThen (value53) (fn () -> Value = (sne (get (lookup context scopeObject locals "mi") "iconName") (str "")))
+  andThen (value53) (fn () -> Value = (sne (get (lookup context scopeObject locals "mi") "iconName") (str "")))
 
 pub def Text_value_x context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -339,16 +279,10 @@ pub def Text_value_x context:i64 scopeObject:i64 -> Value
 
 pub def Text_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value56 = (get (lookup context scopeObject locals "mi") "checkable")
-  if truthy value56
-    value56 = (get (lookup context scopeObject locals "mi") "checked")
-  mut value55 = value56
-  if truthy value55
-    value55 = (seq (get (lookup context scopeObject locals "mi") "iconName") (str ""))
-  mut value54 = value55
-  if truthy value54
-    value54 = (seq (get (get (lookup context scopeObject locals "mi") "swatch") "a") (num 0.0))
-  value54
+  value56 = andThen (get (lookup context scopeObject locals "mi") "checkable") (fn () -> Value = (get (lookup context scopeObject locals "mi") "checked"))
+  value55 = andThen (value56) (fn () -> Value = (seq (get (lookup context scopeObject locals "mi") "iconName") (str "")))
+  value54 = andThen (value55) (fn () -> Value = (seq (get (get (lookup context scopeObject locals "mi") "swatch") "a") (num 0.0)))
+  andThen (value55) (fn () -> Value = (seq (get (get (lookup context scopeObject locals "mi") "swatch") "a") (num 0.0)))
 
 pub def Text_value_text context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -374,26 +308,20 @@ pub def Rectangle_value_visible2 context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_border_width context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value59 = (get (lookup context scopeObject locals "mi") "checkable")
-  if truthy value59
-    value59 = (get (lookup context scopeObject locals "mi") "checked")
+  value59 = andThen (get (lookup context scopeObject locals "mi") "checkable") (fn () -> Value = (get (lookup context scopeObject locals "mi") "checked"))
   value60 = if truthy value59 then (num 2.0) else (num 1.0)
   value60
 
 pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value61 = (get (lookup context scopeObject locals "mi") "checkable")
-  if truthy value61
-    value61 = (get (lookup context scopeObject locals "mi") "checked")
+  value61 = andThen (get (lookup context scopeObject locals "mi") "checkable") (fn () -> Value = (get (lookup context scopeObject locals "mi") "checked"))
   value62 = if truthy value61 then (get (lookup context scopeObject locals "mi") "textColor") else (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.2)])
   value62
 
 pub def Loader_value_active context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value63 = (sne (get (lookup context scopeObject locals "mi") "iconName") (str ""))
-  if truthy value63
-    value63 = (seq (get (get (lookup context scopeObject locals "mi") "swatch") "a") (num 0.0))
-  value63
+  value63 = andThen (sne (get (lookup context scopeObject locals "mi") "iconName") (str "")) (fn () -> Value = (seq (get (get (lookup context scopeObject locals "mi") "swatch") "a") (num 0.0)))
+  andThen (sne (get (lookup context scopeObject locals "mi") "iconName") (str "")) (fn () -> Value = (seq (get (get (lookup context scopeObject locals "mi") "swatch") "a") (num 0.0)))
 
 pub def labelText_value_textLeft context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -413,22 +341,16 @@ pub def labelText_value_text context:i64 scopeObject:i64 -> Value
 
 pub def key_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value68 = undefined
   if truthy (lnot (get (lookup context scopeObject locals "mi") "enabled"))
-    value68 = (get (get (lookup context scopeObject locals "mi") "st") "fgDisabled")
+    (get (get (lookup context scopeObject locals "mi") "st") "fgDisabled")
   else
     value69 = if truthy (get (lookup context scopeObject locals "mi") "lit") then (get (get (lookup context scopeObject locals "mi") "st") "accentText") else (get (get (lookup context scopeObject locals "mi") "st") "fgSecondary")
-    value68 = value69
-  value68
+    value69
 
 pub def mi_triggered context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value71 = (lnot (lookup context scopeObject locals "subMenu"))
-  if truthy value71
-    value71 = (lookup context scopeObject locals "menu")
-  mut value70 = value71
-  if truthy value70
-    value70 = (get (lookup context scopeObject locals "menu") "macStyle")
+  value71 = andThen (lnot (lookup context scopeObject locals "subMenu")) (fn () -> Value = (lookup context scopeObject locals "menu"))
+  value70 = andThen (value71) (fn () -> Value = (get (lookup context scopeObject locals "menu") "macStyle"))
   if truthy value70
     assign context scopeObject locals "chosen" (bool true)
     call_method (lookup context scopeObject locals "blink") "restart" []
@@ -438,13 +360,9 @@ pub def mi_triggered context:i64 scopeObject:i64 arguments:Array[Value] -> Value
 
 pub def keyReader_value_active context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value73 = (sne (get (lookup context scopeObject locals "mi") "_key") undefined)
-  if truthy value73
-    value73 = (seq (get (lookup context scopeObject locals "mi") "shortcutText") (str ""))
-  mut value72 = value73
-  if truthy value72
-    value72 = (seq (get (lookup context scopeObject locals "mi") "tabKey") (str ""))
-  value72
+  value73 = andThen (sne (get (lookup context scopeObject locals "mi") "_key") undefined) (fn () -> Value = (seq (get (lookup context scopeObject locals "mi") "shortcutText") (str "")))
+  value72 = andThen (value73) (fn () -> Value = (seq (get (lookup context scopeObject locals "mi") "tabKey") (str "")))
+  andThen (value73) (fn () -> Value = (seq (get (lookup context scopeObject locals "mi") "tabKey") (str "")))
 
 pub def PauseAnimation_value_duration context:i64 scopeObject:i64 -> Value
   locals = rootScope

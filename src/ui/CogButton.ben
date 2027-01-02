@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 ## Generated from ui/CogButton.benui
 import ui_component as ui
 import ui_core
@@ -14,16 +15,12 @@ pub def control_icon_name context:i64 scopeObject:i64 -> Value
 
 pub def control_icon_source context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value1 = undefined
   if truthy (lookup context scopeObject locals "ownIcon")
-    mut value2 = (lookup context scopeObject locals "forceLightIcon")
-    if not (truthy value2)
-      value2 = (lookup context scopeObject locals "useLightIcon")
+    value2 = orElse (lookup context scopeObject locals "forceLightIcon") (fn () -> Value = (lookup context scopeObject locals "useLightIcon"))
     value3 = if truthy value2 then (str "-light") else (str "")
-    value1 = (call_method (lookup context scopeObject locals "Qt") "resolvedUrl" [(add (add (add (str "icons/") (lookup context scopeObject locals "iconName")) value3) (str ".svg"))])
+    (call_method (lookup context scopeObject locals "Qt") "resolvedUrl" [(add (add (add (str "icons/") (lookup context scopeObject locals "iconName")) value3) (str ".svg"))])
   else
-    value1 = (str "")
-  value1
+    (str "")
 
 pub def build_CogButton buildRequest:ui_core.BuildReq -> i64
   ui.mount "CogButton" buildRequest view1
@@ -73,10 +70,8 @@ def view1 -> ui.Entry
     ui.reference "contentItem" 4
     @attached ToolTip
       visible:
-        mut value15 = (ui.lookup s "hovered")
-        if truthy value15
-          value15 = (gt (get (ui.lookup s "toolTip") "length") (num 0.0))
-        value15
+        value15 = andThen (ui.lookup s "hovered") (fn () -> Value = (gt (get (ui.lookup s "toolTip") "length") (num 0.0)))
+        andThen (ui.lookup s "hovered") (fn () -> Value = (gt (get (ui.lookup s "toolTip") "length") (num 0.0)))
     @attached ToolTip
       text: ui.lookup s "toolTip"
     @attached ToolTip
@@ -84,18 +79,13 @@ def view1 -> ui.Entry
     Rectangle
       radius: 8.0
       color:
-        mut value6 = (get (ui.lookup s "control") "down")
-        if not (truthy value6)
-          value6 = (get (ui.lookup s "control") "checked")
-        mut value7 = undefined
-        if truthy value6
-          value7 = (num 0.14)
+        value6 = orElse (get (ui.lookup s "control") "down") (fn () -> Value = (get (ui.lookup s "control") "checked"))
+        value7 = if truthy value6
+          (num 0.14)
         else
-          mut value8 = (get (ui.lookup s "control") "hovered")
-          if truthy value8
-            value8 = (get (ui.lookup s "control") "enabled")
+          value8 = andThen (get (ui.lookup s "control") "hovered") (fn () -> Value = (get (ui.lookup s "control") "enabled"))
           value9 = if truthy value8 then (num 0.08) else (num 0.0)
-          value7 = value9
+          value9
         (call_method (ui.lookup s "Qt") "rgba" [(get (get (get (ui.lookup s "control") "palette") "buttonText") "r"), (get (get (get (ui.lookup s "control") "palette") "buttonText") "g"), (get (get (get (ui.lookup s "control") "palette") "buttonText") "b"), value7])
       Behavior
         ui.reference "animation" 3

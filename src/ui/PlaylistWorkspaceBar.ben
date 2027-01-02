@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 ## Generated from ui/PlaylistWorkspaceBar.benui
 import ui_component as ui
 import ui_core
@@ -17,15 +18,9 @@ pub def updateTabDrop context:i64 scopeObject:i64 arguments:Array[Value] -> Valu
   assign context scopeObject locals "dragY" (lookup context scopeObject locals "y")
   assign context scopeObject locals "dropX" (neg (num 1.0))
   assign context scopeObject locals "dropBefore" undefined
-  mut value2 = (lt (lookup context scopeObject locals "x") (num 0.0))
-  if not (truthy value2)
-    value2 = (gt (lookup context scopeObject locals "x") (lookup context scopeObject locals "width"))
-  mut value1 = value2
-  if not (truthy value1)
-    value1 = (lt (lookup context scopeObject locals "y") (num 0.0))
-  mut value0 = value1
-  if not (truthy value0)
-    value0 = (gt (lookup context scopeObject locals "y") (lookup context scopeObject locals "height"))
+  value2 = orElse (lt (lookup context scopeObject locals "x") (num 0.0)) (fn () -> Value = (gt (lookup context scopeObject locals "x") (lookup context scopeObject locals "width")))
+  value1 = orElse (value2) (fn () -> Value = (lt (lookup context scopeObject locals "y") (num 0.0)))
+  value0 = orElse (value1) (fn () -> Value = (gt (lookup context scopeObject locals "y") (lookup context scopeObject locals "height")))
   if truthy value0
     return undefined
   obj_put locals "index" (num 0.0)
@@ -58,18 +53,10 @@ pub def tabAtPoint context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   obj_put locals "x" (arg arguments 1)
   obj_put locals "y" (arg arguments 2)
   obj_put locals "point" (call_method (lookup context scopeObject locals "from") "mapToItem" [(lookup context scopeObject locals "tabFlick"), (lookup context scopeObject locals "x"), (lookup context scopeObject locals "y")])
-  mut value9 = (lnot (lookup context scopeObject locals "visible"))
-  if not (truthy value9)
-    value9 = (lt (get (lookup context scopeObject locals "point") "x") (num 0.0))
-  mut value8 = value9
-  if not (truthy value8)
-    value8 = (ge (get (lookup context scopeObject locals "point") "x") (get (lookup context scopeObject locals "tabFlick") "width"))
-  mut value7 = value8
-  if not (truthy value7)
-    value7 = (lt (get (lookup context scopeObject locals "point") "y") (num 0.0))
-  mut value6 = value7
-  if not (truthy value6)
-    value6 = (ge (get (lookup context scopeObject locals "point") "y") (get (lookup context scopeObject locals "tabFlick") "height"))
+  value9 = orElse (lnot (lookup context scopeObject locals "visible")) (fn () -> Value = (lt (get (lookup context scopeObject locals "point") "x") (num 0.0)))
+  value8 = orElse (value9) (fn () -> Value = (ge (get (lookup context scopeObject locals "point") "x") (get (lookup context scopeObject locals "tabFlick") "width")))
+  value7 = orElse (value8) (fn () -> Value = (lt (get (lookup context scopeObject locals "point") "y") (num 0.0)))
+  value6 = orElse (value7) (fn () -> Value = (ge (get (lookup context scopeObject locals "point") "y") (get (lookup context scopeObject locals "tabFlick") "height")))
   if truthy value6
     return (str "")
   obj_put locals "index" (num 0.0)
@@ -85,15 +72,9 @@ pub def tabAtPoint context:i64 scopeObject:i64 arguments:Array[Value] -> Value
       break
     obj_put locals "item" (call_method (lookup context scopeObject locals "tabs") "itemAt" [(lookup context scopeObject locals "index")])
     obj_put locals "local" (call_method (lookup context scopeObject locals "from") "mapToItem" [(lookup context scopeObject locals "item"), (lookup context scopeObject locals "x"), (lookup context scopeObject locals "y")])
-    mut value15 = (ge (get (lookup context scopeObject locals "local") "x") (num 0.0))
-    if truthy value15
-      value15 = (lt (get (lookup context scopeObject locals "local") "x") (get (lookup context scopeObject locals "item") "width"))
-    mut value14 = value15
-    if truthy value14
-      value14 = (ge (get (lookup context scopeObject locals "local") "y") (num 0.0))
-    mut value13 = value14
-    if truthy value13
-      value13 = (lt (get (lookup context scopeObject locals "local") "y") (get (lookup context scopeObject locals "item") "height"))
+    value15 = andThen (ge (get (lookup context scopeObject locals "local") "x") (num 0.0)) (fn () -> Value = (lt (get (lookup context scopeObject locals "local") "x") (get (lookup context scopeObject locals "item") "width")))
+    value14 = andThen (value15) (fn () -> Value = (ge (get (lookup context scopeObject locals "local") "y") (num 0.0)))
+    value13 = andThen (value14) (fn () -> Value = (lt (get (lookup context scopeObject locals "local") "y") (get (lookup context scopeObject locals "item") "height")))
     if truthy value13
       return (get (lookup context scopeObject locals "item") "tabKey")
   return (str "")
@@ -118,9 +99,7 @@ pub def syncTabs context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     obj_put locals "entry" (get_idx (lookup context scopeObject locals "entries") (lookup context scopeObject locals "index"))
     obj_put locals "existing" (lookup context scopeObject locals "index")
     while true
-      mut value19 = (lt (lookup context scopeObject locals "existing") (get (lookup context scopeObject locals "tabs") "count"))
-      if truthy value19
-        value19 = (sne (get (call_method (lookup context scopeObject locals "tabs") "itemAt" [(lookup context scopeObject locals "existing")]) "tabKey") (get (lookup context scopeObject locals "entry") "key"))
+      value19 = andThen (lt (lookup context scopeObject locals "existing") (get (lookup context scopeObject locals "tabs") "count")) (fn () -> Value = (sne (get (call_method (lookup context scopeObject locals "tabs") "itemAt" [(lookup context scopeObject locals "existing")]) "tabKey") (get (lookup context scopeObject locals "entry") "key")))
       if not (truthy value19)
         break
       value20 = num (to_num (lookup context scopeObject locals "existing"))
@@ -171,9 +150,7 @@ def view1 -> ui.Entry
 
 pub def queueRevealCurrent context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value26 = (lookup context scopeObject locals "revealing")
-  if not (truthy value26)
-    value26 = (lookup context scopeObject locals "revealQueued")
+  value26 = orElse (lookup context scopeObject locals "revealing") (fn () -> Value = (lookup context scopeObject locals "revealQueued"))
   if truthy value26
     return undefined
   assign context scopeObject locals "revealQueued" (bool true)
@@ -185,15 +162,9 @@ pub def revealCurrent context:i64 scopeObject:i64 arguments:Array[Value] -> Valu
   assign context scopeObject locals "revealQueued" (bool false)
   if truthy (lookup context scopeObject locals "revealing")
     return undefined
-  mut value29 = (sne (get (lookup context scopeObject locals "bar") "draggedKey") (str ""))
-  if not (truthy value29)
-    value29 = (le (get (lookup context scopeObject locals "tabFlick") "width") (num 0.0))
-  mut value28 = value29
-  if not (truthy value28)
-    value28 = (lt (lookup context scopeObject locals "currentIndex") (num 0.0))
-  mut value27 = value28
-  if not (truthy value27)
-    value27 = (ge (lookup context scopeObject locals "currentIndex") (lookup context scopeObject locals "count"))
+  value29 = orElse (sne (get (lookup context scopeObject locals "bar") "draggedKey") (str "")) (fn () -> Value = (le (get (lookup context scopeObject locals "tabFlick") "width") (num 0.0)))
+  value28 = orElse (value29) (fn () -> Value = (lt (lookup context scopeObject locals "currentIndex") (num 0.0)))
+  value27 = orElse (value28) (fn () -> Value = (ge (lookup context scopeObject locals "currentIndex") (lookup context scopeObject locals "count")))
   if truthy value27
     return undefined
   obj_put locals "item" (invoke context scopeObject locals "itemAt" [(lookup context scopeObject locals "currentIndex")])
@@ -234,14 +205,10 @@ pub def MouseArea_anchors_rightMargin context:i64 scopeObject:i64 -> Value
 pub def MouseArea_positionChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "mouse" (arg arguments 0)
-  mut value44 = (lnot (lookup context scopeObject locals "pressed"))
-  if not (truthy value44)
-    value44 = (get (lookup context scopeObject locals "bar") "dragCanceled")
+  value44 = orElse (lnot (lookup context scopeObject locals "pressed")) (fn () -> Value = (get (lookup context scopeObject locals "bar") "dragCanceled"))
   if truthy value44
     return undefined
-  mut value45 = (lnot (get (lookup context scopeObject locals "bar") "draggedKey"))
-  if truthy value45
-    value45 = (gt (add (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (lookup context scopeObject locals "mouse") "x") (lookup context scopeObject locals "startX"))]) (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (lookup context scopeObject locals "mouse") "y") (lookup context scopeObject locals "startY"))])) (get (get (lookup context scopeObject locals "Qt") "styleHints") "startDragDistance"))
+  value45 = andThen (lnot (get (lookup context scopeObject locals "bar") "draggedKey")) (fn () -> Value = (gt (add (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (lookup context scopeObject locals "mouse") "x") (lookup context scopeObject locals "startX"))]) (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (lookup context scopeObject locals "mouse") "y") (lookup context scopeObject locals "startY"))])) (get (get (lookup context scopeObject locals "Qt") "styleHints") "startDragDistance")))
   if truthy value45
     set (lookup context scopeObject locals "bar") "draggedKey" (get (lookup context scopeObject locals "tab") "tabKey")
   if truthy (get (lookup context scopeObject locals "bar") "draggedKey")
@@ -262,9 +229,7 @@ pub def MouseArea_released context:i64 scopeObject:i64 arguments:Array[Value] ->
       obj_put value46 "before" (get (lookup context scopeObject locals "bar") "dropBefore")
       call_method (lookup context scopeObject locals "bar") "send" [(object value46)]
   else
-    mut value47 = (lnot (get (lookup context scopeObject locals "bar") "dragCanceled"))
-    if truthy value47
-      value47 = (sne (get (get (lookup context scopeObject locals "bar") "workspaceState") "active") (get (lookup context scopeObject locals "tab") "tabKey"))
+    value47 = andThen (lnot (get (lookup context scopeObject locals "bar") "dragCanceled")) (fn () -> Value = (sne (get (get (lookup context scopeObject locals "bar") "workspaceState") "active") (get (lookup context scopeObject locals "tab") "tabKey")))
     if truthy value47
       value48 = new_obj
       obj_put value48 "op" (str "focus")
@@ -287,10 +252,8 @@ def view2 -> ui.Entry
     @property handledByMouseArea: bool = (bool false)
     nativePaintedLabel: true
     pinned:
-      mut value30 = (seq (ui.lookup s "tabKey") (str "queue"))
-      if not (truthy value30)
-        value30 = (seq (ui.lookup s "tabKey") (str "home"))
-      value30
+      value30 = orElse (seq (ui.lookup s "tabKey") (str "queue")) (fn () -> Value = (seq (ui.lookup s "tabKey") (str "home")))
+      orElse (seq (ui.lookup s "tabKey") (str "queue")) (fn () -> Value = (seq (ui.lookup s "tabKey") (str "home")))
     handledByMouseArea: false
     text:
       value31 = if truthy (ui.lookup s "dirty") then (str " •") else (str "")
@@ -334,13 +297,11 @@ def view2 -> ui.Entry
         radius: 6.0
         ui.value "width" (num 0.0) "border"
         color:
-          mut value33 = undefined
           if truthy (get (ui.lookup s "tab") "checked")
-            value33 = (get (get (ui.lookup s "bar") "palette") "button")
+            (get (get (ui.lookup s "bar") "palette") "button")
           else
             value34 = if truthy (get (ui.lookup s "tab") "hovered") then (get (get (ui.lookup s "bar") "palette") "alternateBase") else (str "transparent")
-            value33 = value34
-          value33
+            value34
         Behavior
           ui.reference "animation" 4
           ColorAnimation
@@ -439,9 +400,8 @@ def view2 -> ui.Entry
       Rectangle
         radius: 4.0
         color:
-          mut value49 = undefined
           if truthy (get (ui.lookup s "closeButton") "down")
-            value49 = (get (get (ui.lookup s "bar") "palette") "mid")
+            (get (get (ui.lookup s "bar") "palette") "mid")
           else
             mut value50 = undefined
             if truthy (get (ui.lookup s "closeButton") "hovered")
@@ -449,8 +409,7 @@ def view2 -> ui.Entry
               value50 = value51
             else
               value50 = (str "transparent")
-            value49 = value50
-          value49
+            value50
         Behavior
           ui.reference "animation" 12
           ColorAnimation
@@ -466,17 +425,14 @@ def view2 -> ui.Entry
 
 pub def Timer_triggered context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value59 = (lt (get (lookup context scopeObject locals "bar") "dragY") (num 0.0))
-  if not (truthy value59)
-    value59 = (gt (get (lookup context scopeObject locals "bar") "dragY") (get (lookup context scopeObject locals "bar") "height"))
+  value59 = orElse (lt (get (lookup context scopeObject locals "bar") "dragY") (num 0.0)) (fn () -> Value = (gt (get (lookup context scopeObject locals "bar") "dragY") (get (lookup context scopeObject locals "bar") "height")))
   if truthy value59
     return undefined
-  mut value60 = undefined
-  if truthy (lt (get (lookup context scopeObject locals "bar") "dragX") (num 28.0))
-    value60 = (neg (num 12.0))
+  value60 = if truthy (lt (get (lookup context scopeObject locals "bar") "dragX") (num 28.0))
+    (neg (num 12.0))
   else
     value61 = if truthy (gt (get (lookup context scopeObject locals "bar") "dragX") (sub (get (lookup context scopeObject locals "bar") "width") (num 28.0))) then (num 12.0) else (num 0.0)
-    value60 = value61
+    value61
   obj_put locals "delta" value60
   set (lookup context scopeObject locals "tabFlick") "contentX" (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "Math") "min" [(call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (sub (get (lookup context scopeObject locals "tabFlick") "contentWidth") (get (lookup context scopeObject locals "tabFlick") "width"))]), (add (get (lookup context scopeObject locals "tabFlick") "contentX") (lookup context scopeObject locals "delta"))])])
   call_method (lookup context scopeObject locals "bar") "updateTabDrop" [(get (lookup context scopeObject locals "bar") "dragX"), (get (lookup context scopeObject locals "bar") "dragY")]
@@ -495,15 +451,9 @@ pub def tabs_currentIndexChanged context:i64 scopeObject:i64 arguments:Array[Val
   onResult1 = fn (inputs1:Call) -> Value
     callbackScope1 = childScope locals
     obj_put callbackScope1 "entry" (get_idx (get (lookup context scopeObject callbackScope1 "bar") "entries") (get (lookup context scopeObject callbackScope1 "tabs") "currentIndex"))
-    mut value70 = (get (lookup context scopeObject callbackScope1 "tabs") "activeFocus")
-    if truthy value70
-      value70 = (lookup context scopeObject callbackScope1 "entry")
-    mut value69 = value70
-    if truthy value69
-      value69 = (seq (get (lookup context scopeObject callbackScope1 "tabs") "count") (get (get (lookup context scopeObject callbackScope1 "bar") "entries") "length"))
-    mut value68 = value69
-    if truthy value68
-      value68 = (sne (get (lookup context scopeObject callbackScope1 "entry") "key") (get (get (lookup context scopeObject callbackScope1 "bar") "workspaceState") "active"))
+    value70 = andThen (get (lookup context scopeObject callbackScope1 "tabs") "activeFocus") (fn () -> Value = (lookup context scopeObject callbackScope1 "entry"))
+    value69 = andThen (value70) (fn () -> Value = (seq (get (lookup context scopeObject callbackScope1 "tabs") "count") (get (get (lookup context scopeObject callbackScope1 "bar") "entries") "length")))
+    value68 = andThen (value69) (fn () -> Value = (sne (get (lookup context scopeObject callbackScope1 "entry") "key") (get (get (lookup context scopeObject callbackScope1 "bar") "workspaceState") "active")))
     if truthy value68
       value71 = new_obj
       obj_put value71 "op" (str "focus")
@@ -549,9 +499,7 @@ def view3 -> ui.Entry
     ui.method "syncTabs" syncTabs
     ui.method "syncActive" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
       locals = rootScope
-      mut value23 = (lookup context scopeObject locals "tabs")
-      if truthy value23
-        value23 = (seq (get (lookup context scopeObject locals "tabs") "count") (get (lookup context scopeObject locals "entries") "length"))
+      value23 = andThen (lookup context scopeObject locals "tabs") (fn () -> Value = (seq (get (lookup context scopeObject locals "tabs") "count") (get (lookup context scopeObject locals "entries") "length")))
       if truthy value23
         call_method (lookup context scopeObject locals "tabs") "setCurrentIndex" [(call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "entries") "findIndex" [(fun "" (fn (invocation:Call) -> Value = (seq (get (arg invocation.args 0) "key") (get (lookup context scopeObject locals "workspaceState") "active"))))])])]
         call_method (lookup context scopeObject locals "tabs") "queueRevealCurrent" []
@@ -567,10 +515,8 @@ def view3 -> ui.Entry
     ui.value "dropBefore" (undefined)
     dropX: neg (num 1.0)
     entries:
-      mut value57 = (get (ui.lookup s "workspaceState") "tabs")
-      if not (truthy value57)
-        value57 = (arr [])
-      value57
+      value57 = orElse (get (ui.lookup s "workspaceState") "tabs") (fn () -> Value = (arr []))
+      orElse (get (ui.lookup s "workspaceState") "tabs") (fn () -> Value = (arr []))
     multipleTabs:
       (gt (get (ui.lookup s "entries") "length") (num 1.0))
     overflowing:
@@ -614,10 +560,8 @@ def view3 -> ui.Entry
         (sub (get (ui.lookup s "parent") "height") (num 4.0))
       color: get (get (ui.lookup s "bar") "palette") "highlight"
       visible:
-        mut value62 = (sne (get (ui.lookup s "bar") "draggedKey") (str ""))
-        if truthy value62
-          value62 = (ge (get (ui.lookup s "bar") "dropX") (num 0.0))
-        value62
+        value62 = andThen (sne (get (ui.lookup s "bar") "draggedKey") (str "")) (fn () -> Value = (ge (get (ui.lookup s "bar") "dropX") (num 0.0)))
+        andThen (sne (get (ui.lookup s "bar") "draggedKey") (str "")) (fn () -> Value = (ge (get (ui.lookup s "bar") "dropX") (num 0.0)))
     TabButton
       @id tabMetrics
       visible: false
@@ -650,13 +594,11 @@ def view3 -> ui.Entry
       Rectangle
         radius: 4.0
         color:
-          mut value63 = undefined
           if truthy (get (ui.lookup s "tabListButton") "down")
-            value63 = (get (get (ui.lookup s "bar") "palette") "mid")
+            (get (get (ui.lookup s "bar") "palette") "mid")
           else
             value64 = if truthy (get (ui.lookup s "tabListButton") "hovered") then (get (get (ui.lookup s "bar") "palette") "alternateBase") else (str "transparent")
-            value63 = value64
-          value63
+            value64
       Text
         text: get (ui.lookup s "tabListButton") "text"
         font: get (ui.lookup s "tabListButton") "font"
@@ -686,10 +628,8 @@ def view3 -> ui.Entry
       ui.bind "right" tabFlick_anchors_right "anchors"
       clip: true
       interactive:
-        mut value67 = (get (ui.lookup s "bar") "overflowing")
-        if truthy value67
-          value67 = (seq (get (ui.lookup s "bar") "draggedKey") (str ""))
-        value67
+        value67 = andThen (get (ui.lookup s "bar") "overflowing") (fn () -> Value = (seq (get (ui.lookup s "bar") "draggedKey") (str "")))
+        andThen (get (ui.lookup s "bar") "overflowing") (fn () -> Value = (seq (get (ui.lookup s "bar") "draggedKey") (str "")))
       flickableDirection: get (ui.lookup s "Flickable") "HorizontalFlick"
       boundsBehavior: get (ui.lookup s "Flickable") "StopAtBounds"
       contentWidth: get (ui.lookup s "tabs") "width"
@@ -728,16 +668,10 @@ def view3 -> ui.Entry
         locals = rootScope
         (invoke context scopeObject locals "qsTr" [(str "Save playlist changes?")])
       visible:
-        mut value74 = (get (ui.lookup s "bar") "visible")
-        if truthy value74
-          value74 = (lnot (lnot (get (get (ui.lookup s "bar") "Window") "window")))
-        mut value73 = value74
-        if truthy value73
-          value73 = (get (get (get (ui.lookup s "bar") "Window") "window") "visible")
-        mut value72 = value73
-        if truthy value72
-          value72 = (lnot (lnot (get (get (ui.lookup s "bar") "workspaceState") "pending_close")))
-        value72
+        value74 = andThen (get (ui.lookup s "bar") "visible") (fn () -> Value = (lnot (lnot (get (get (ui.lookup s "bar") "Window") "window"))))
+        value73 = andThen (value74) (fn () -> Value = (get (get (get (ui.lookup s "bar") "Window") "window") "visible"))
+        value72 = andThen (value73) (fn () -> Value = (lnot (lnot (get (get (ui.lookup s "bar") "workspaceState") "pending_close"))))
+        andThen (value73) (fn () -> Value = (lnot (lnot (get (get (ui.lookup s "bar") "workspaceState") "pending_close"))))
       closePolicy: get (ui.lookup s "Popup") "NoAutoClose"
       ui.reference "footer" 15
       DialogButtonBox

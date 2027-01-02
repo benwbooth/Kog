@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 ## Generated from ui/NowPlayingNotification.benui
 import ui_component as ui
 import ui_core
@@ -43,9 +44,8 @@ def view1 -> ui.Entry
         value4 = if truthy (get (ui.lookup s "button") "primary") then (div (ui.lookup s "height") (num 2.0)) else (num 6.0)
         value4
       color:
-        mut value5 = undefined
         if truthy (get (ui.lookup s "button") "primary")
-          value5 = (get (get (ui.lookup s "button") "palette") "highlight")
+          (get (get (ui.lookup s "button") "palette") "highlight")
         else
           mut value6 = undefined
           if truthy (get (ui.lookup s "button") "down")
@@ -53,8 +53,7 @@ def view1 -> ui.Entry
           else
             value7 = if truthy (get (ui.lookup s "button") "hovered") then (get (get (ui.lookup s "button") "palette") "alternateBase") else (str "transparent")
             value6 = value7
-          value5 = value6
-        value5
+          value6
       opacity:
         value8 = if truthy (get (ui.lookup s "button") "enabled") then (num 1.0) else (num 0.4)
         value8
@@ -119,18 +118,14 @@ pub def timeLabel context:i64 scopeObject:i64 arguments:Array[Value] -> Value
 
 pub def present context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value9 = (lt (get (lookup context scopeObject locals "app") "current_index") (num 0.0))
-  if truthy value9
-    value9 = (seq (get (lookup context scopeObject locals "app") "playback_state") (str "stopped"))
+  value9 = andThen (lt (get (lookup context scopeObject locals "app") "current_index") (num 0.0)) (fn () -> Value = (seq (get (lookup context scopeObject locals "app") "playback_state") (str "stopped")))
   if truthy value9
     return undefined
   assign context scopeObject locals "rightMargin" (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "Math") "min" [(lookup context scopeObject locals "rightMargin"), (sub (get (get (lookup context scopeObject locals "root") "screen") "desktopAvailableWidth") (lookup context scopeObject locals "width"))])])
   assign context scopeObject locals "bottomMargin" (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "Math") "min" [(lookup context scopeObject locals "bottomMargin"), (sub (get (get (lookup context scopeObject locals "root") "screen") "desktopAvailableHeight") (lookup context scopeObject locals "height"))])])
   invoke context scopeObject locals "applyPosition" []
   invoke context scopeObject locals "show" []
-  mut value10 = (lnot (lookup context scopeObject locals "pointerInside"))
-  if truthy value10
-    value10 = (lnot (lookup context scopeObject locals "dragging"))
+  value10 = andThen (lnot (lookup context scopeObject locals "pointerInside")) (fn () -> Value = (lnot (lookup context scopeObject locals "dragging")))
   if truthy value10
     call_method (lookup context scopeObject locals "dismissTimer") "restart" []
   undefined
@@ -227,9 +222,7 @@ def view4 -> ui.Entry
     ui.value "transientParent" (nullValue)
     ui.on "completed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
       locals = rootScope
-      mut value15 = (seq (get (get (lookup context scopeObject locals "Qt") "platform") "pluginName") (str "wayland"))
-      if not (truthy value15)
-        value15 = (seq (get (get (lookup context scopeObject locals "Qt") "platform") "pluginName") (str "wayland-egl"))
+      value15 = orElse (seq (get (get (lookup context scopeObject locals "Qt") "platform") "pluginName") (str "wayland")) (fn () -> Value = (seq (get (get (lookup context scopeObject locals "Qt") "platform") "pluginName") (str "wayland-egl")))
       if truthy value15
         obj_put locals "component" (call_method (lookup context scopeObject locals "Qt") "createComponent" [(call_method (lookup context scopeObject locals "Qt") "resolvedUrl" [(str "NotificationLayerShell.benui")])])
         if truthy (seq (get (lookup context scopeObject locals "component") "status") (get (lookup context scopeObject locals "Component") "Ready"))
@@ -275,9 +268,7 @@ def view4 -> ui.Entry
         parent: get (ui.lookup s "root") "contentItem"
         ui.on "hoveredChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
           locals = rootScope
-          mut value18 = (lookup context scopeObject locals "hovered")
-          if not (truthy value18)
-            value18 = (get (lookup context scopeObject locals "root") "dragging")
+          value18 = orElse (lookup context scopeObject locals "hovered") (fn () -> Value = (get (lookup context scopeObject locals "root") "dragging"))
           if truthy value18
             call_method (lookup context scopeObject locals "dismissTimer") "stop" []
           else
@@ -363,13 +354,11 @@ def view4 -> ui.Entry
             Label
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
                 locals = rootScope
-                mut value24 = undefined
                 if truthy (get (lookup context scopeObject locals "root") "playing")
-                  value24 = (invoke context scopeObject locals "qsTr" [(str "Now playing")])
+                  (invoke context scopeObject locals "qsTr" [(str "Now playing")])
                 else
                   value25 = if truthy (seq (get (get (lookup context scopeObject locals "root") "app") "playback_state") (str "paused")) then (invoke context scopeObject locals "qsTr" [(str "Paused")]) else (invoke context scopeObject locals "qsTr" [(str "Stopped")])
-                  value24 = value25
-                value24
+                  value25
               color: get (get (ui.lookup s "root") "palette") "placeholderText"
               ui.value "pixelSize" (num 11.0) "font"
             Item
@@ -401,10 +390,8 @@ def view4 -> ui.Entry
                 (gt (get (get (get (ui.lookup s "root") "app") "current_artwork_path") "length") (num 0.0))
               objectName: "notificationCover"
               visible:
-                mut value29 = (ui.lookup s "hasCover")
-                if truthy value29
-                  value29 = (sne (ui.lookup s "status") (get (ui.lookup s "Image") "Error"))
-                value29
+                value29 = andThen (ui.lookup s "hasCover") (fn () -> Value = (sne (ui.lookup s "status") (get (ui.lookup s "Image") "Error")))
+                andThen (ui.lookup s "hasCover") (fn () -> Value = (sne (ui.lookup s "status") (get (ui.lookup s "Image") "Error")))
               @attached Layout
                 preferredWidth: 88.0
               @attached Layout
@@ -449,10 +436,8 @@ def view4 -> ui.Entry
                   elide: get (ui.lookup s "Text") "ElideRight"
                   @attached ToolTip
                     visible:
-                      mut value39 = (get (ui.lookup s "titleHover") "hovered")
-                      if truthy value39
-                        value39 = (ui.lookup s "truncated")
-                      value39
+                      value39 = andThen (get (ui.lookup s "titleHover") "hovered") (fn () -> Value = (ui.lookup s "truncated"))
+                      andThen (get (ui.lookup s "titleHover") "hovered") (fn () -> Value = (ui.lookup s "truncated"))
                   @attached ToolTip
                     text: ui.lookup s "text"
                   @attached ToolTip
@@ -505,10 +490,8 @@ def view4 -> ui.Entry
                     locals = rootScope
                     (invoke context scopeObject locals "qsTr" [(str "Previous")])
                   enabled:
-                    mut value50 = (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0))
-                    if not (truthy value50)
-                      value50 = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped"))
-                    value50
+                    value50 = orElse (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0)) (fn () -> Value = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped")))
+                    orElse (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0)) (fn () -> Value = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped")))
                   ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "previous" []))
                 NowPlayingNotification.TransportButton
                   objectName: "notificationPlayPause"
@@ -521,10 +504,8 @@ def view4 -> ui.Entry
                     value52 = if truthy (get (lookup context scopeObject locals "root") "playing") then (invoke context scopeObject locals "qsTr" [(str "Pause")]) else (invoke context scopeObject locals "qsTr" [(str "Play")])
                     value52
                   enabled:
-                    mut value53 = (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0))
-                    if not (truthy value53)
-                      value53 = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped"))
-                    value53
+                    value53 = orElse (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0)) (fn () -> Value = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped")))
+                    orElse (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0)) (fn () -> Value = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped")))
                   ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "play_pause" []))
                 NowPlayingNotification.TransportButton
                   objectName: "notificationStop"
@@ -542,10 +523,8 @@ def view4 -> ui.Entry
                     locals = rootScope
                     (invoke context scopeObject locals "qsTr" [(str "Next")])
                   enabled:
-                    mut value54 = (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0))
-                    if not (truthy value54)
-                      value54 = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped"))
-                    value54
+                    value54 = orElse (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0)) (fn () -> Value = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped")))
+                    orElse (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0)) (fn () -> Value = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped")))
                   ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "next" []))
           Rectangle
             @attached Layout

@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 ## Generated from ui/ChromeResizeEdges.benui
 import ui_component as ui
 import ui_core
@@ -12,31 +13,15 @@ pub def MouseArea_cursorShapeCallback context:i64 scopeObject:i64 parentEnv:Arc[
   obj_put locals "r" (band (lookup context scopeObject locals "edges") (get (lookup context scopeObject locals "Qt") "RightEdge"))
   obj_put locals "t" (band (lookup context scopeObject locals "edges") (get (lookup context scopeObject locals "Qt") "TopEdge"))
   obj_put locals "b" (band (lookup context scopeObject locals "edges") (get (lookup context scopeObject locals "Qt") "BottomEdge"))
-  mut value1 = (lookup context scopeObject locals "l")
-  if truthy value1
-    value1 = (lookup context scopeObject locals "t")
-  mut value0 = value1
-  if not (truthy value0)
-    mut value2 = (lookup context scopeObject locals "r")
-    if truthy value2
-      value2 = (lookup context scopeObject locals "b")
-    value0 = value2
+  value1 = andThen (lookup context scopeObject locals "l") (fn () -> Value = (lookup context scopeObject locals "t"))
+  value0 = orElse (value1) (fn () -> Value = andThen (lookup context scopeObject locals "r") (fn () -> Value = (lookup context scopeObject locals "b")))
   if truthy value0
     return (get (lookup context scopeObject locals "Qt") "SizeFDiagCursor")
-  mut value4 = (lookup context scopeObject locals "r")
-  if truthy value4
-    value4 = (lookup context scopeObject locals "t")
-  mut value3 = value4
-  if not (truthy value3)
-    mut value5 = (lookup context scopeObject locals "l")
-    if truthy value5
-      value5 = (lookup context scopeObject locals "b")
-    value3 = value5
+  value4 = andThen (lookup context scopeObject locals "r") (fn () -> Value = (lookup context scopeObject locals "t"))
+  value3 = orElse (value4) (fn () -> Value = andThen (lookup context scopeObject locals "l") (fn () -> Value = (lookup context scopeObject locals "b")))
   if truthy value3
     return (get (lookup context scopeObject locals "Qt") "SizeBDiagCursor")
-  mut value6 = (lookup context scopeObject locals "l")
-  if not (truthy value6)
-    value6 = (lookup context scopeObject locals "r")
+  value6 = orElse (lookup context scopeObject locals "l") (fn () -> Value = (lookup context scopeObject locals "r"))
   value7 = if truthy value6 then (get (lookup context scopeObject locals "Qt") "SizeHorCursor") else (get (lookup context scopeObject locals "Qt") "SizeVerCursor")
   return value7
   undefined
@@ -65,13 +50,9 @@ def view2 -> ui.Entry
     @property grip: int = (num 0.0)
     grip: 6.0
     visible:
-      mut value9 = (ui.lookup s "window")
-      if truthy value9
-        value9 = (sne (get (ui.lookup s "window") "visibility") (get (ui.lookup s "Window") "Maximized"))
-      mut value8 = value9
-      if truthy value8
-        value8 = (sne (get (ui.lookup s "window") "visibility") (get (ui.lookup s "Window") "FullScreen"))
-      value8
+      value9 = andThen (ui.lookup s "window") (fn () -> Value = (sne (get (ui.lookup s "window") "visibility") (get (ui.lookup s "Window") "Maximized")))
+      value8 = andThen (value9) (fn () -> Value = (sne (get (ui.lookup s "window") "visibility") (get (ui.lookup s "Window") "FullScreen")))
+      andThen (value9) (fn () -> Value = (sne (get (ui.lookup s "window") "visibility") (get (ui.lookup s "Window") "FullScreen")))
     ChromeResizeEdges.Edge
       edges: get (ui.lookup s "Qt") "LeftEdge"
       x: 0.0

@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 ## Generated from ui/TreeSearchLayout.benui
 import ui_component as ui
 import ui_core
@@ -19,9 +20,7 @@ pub def prepare context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     value0 = new_obj
     assign context scopeObject locals "openedAncestors" (object value0)
     assign context scopeObject locals "settlingFrames" (num 0.0)
-  mut value1 = (lookup context scopeObject locals "reset")
-  if truthy value1
-    value1 = (get (lookup context scopeObject locals "model") "searching")
+  value1 = andThen (lookup context scopeObject locals "reset") (fn () -> Value = (get (lookup context scopeObject locals "model") "searching"))
   if truthy value1
     return undefined
   assign context scopeObject locals "anotherPass" (bool true)
@@ -48,12 +47,8 @@ pub def expandBatch context:i64 scopeObject:i64 arguments:Array[Value] -> Value
       assign context scopeObject locals "count" value4
       value4
     value2 = false
-    mut value6 = (ge (lookup context scopeObject locals "nextRow") (num 0.0))
-    if truthy value6
-      value6 = (lt (lookup context scopeObject locals "count") (num 512.0))
-    mut value5 = value6
-    if truthy value5
-      value5 = (lt (sub (call_method (lookup context scopeObject locals "Date") "now" []) (lookup context scopeObject locals "started")) (num 3.0))
+    value6 = andThen (ge (lookup context scopeObject locals "nextRow") (num 0.0)) (fn () -> Value = (lt (lookup context scopeObject locals "count") (num 512.0)))
+    value5 = andThen (value6) (fn () -> Value = (lt (sub (call_method (lookup context scopeObject locals "Date") "now" []) (lookup context scopeObject locals "started")) (num 3.0)))
     if not (truthy value5)
       break
     value7 = num (to_num (lookup context scopeObject locals "nextRow"))
@@ -68,27 +63,17 @@ pub def expandBatch context:i64 scopeObject:i64 arguments:Array[Value] -> Value
           set_idx (lookup context scopeObject locals "openedAncestors") (lookup context scopeObject locals "key") (bool true)
           assign context scopeObject locals "anotherPass" (bool true)
   obj_put locals "window" (get (get (lookup context scopeObject locals "view") "Window") "window")
-  mut value11 = (lnot (lookup context scopeObject locals "ready"))
-  if truthy value11
-    value11 = (seq (lookup context scopeObject locals "settlingFrames") (num 0.0))
-  mut value10 = value11
-  if truthy value10
-    value10 = (lookup context scopeObject locals "window")
-  mut value9 = value10
-  if truthy value9
-    value9 = (get (lookup context scopeObject locals "window") "visible")
+  value11 = andThen (lnot (lookup context scopeObject locals "ready")) (fn () -> Value = (seq (lookup context scopeObject locals "settlingFrames") (num 0.0)))
+  value10 = andThen (value11) (fn () -> Value = (lookup context scopeObject locals "window"))
+  value9 = andThen (value10) (fn () -> Value = (get (lookup context scopeObject locals "window") "visible"))
   if truthy value9
     assign context scopeObject locals "settlingFrames" (num 2.0)
     call_method (lookup context scopeObject locals "window") "update" []
   else
-    mut value12 = (lnot (lookup context scopeObject locals "window"))
-    if not (truthy value12)
-      value12 = (lnot (get (lookup context scopeObject locals "window") "visible"))
+    value12 = orElse (lnot (lookup context scopeObject locals "window")) (fn () -> Value = (lnot (get (lookup context scopeObject locals "window") "visible")))
     if truthy value12
       assign context scopeObject locals "ready" (bool true)
-  mut value13 = (lt (lookup context scopeObject locals "nextRow") (num 0.0))
-  if truthy value13
-    value13 = (lnot (lookup context scopeObject locals "anotherPass"))
+  value13 = andThen (lt (lookup context scopeObject locals "nextRow") (num 0.0)) (fn () -> Value = (lnot (lookup context scopeObject locals "anotherPass")))
   if truthy value13
     assign context scopeObject locals "busy" (bool false)
     call_method (lookup context scopeObject locals "work") "stop" []

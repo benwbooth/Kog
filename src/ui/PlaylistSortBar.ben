@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 ## Generated from ui/PlaylistSortBar.benui
 import ui_component as ui
 import ui_core
@@ -25,12 +26,11 @@ def view1 -> ui.Entry
     Rectangle
       radius: 6.0
       color:
-        mut value0 = undefined
-        if truthy (get (ui.lookup s "button") "down")
-          value0 = (num 0.14)
+        value0 = if truthy (get (ui.lookup s "button") "down")
+          (num 0.14)
         else
           value1 = if truthy (get (ui.lookup s "button") "hovered") then (num 0.08) else (num 0.0)
-          value0 = value1
+          value1
         (call_method (ui.lookup s "Qt") "rgba" [(get (get (get (ui.lookup s "root") "theme") "buttonText") "r"), (get (get (get (ui.lookup s "root") "theme") "buttonText") "g"), (get (get (get (ui.lookup s "root") "theme") "buttonText") "b"), value0])
       Behavior
         ui.reference "animation" 3
@@ -50,13 +50,7 @@ def view1 -> ui.Entry
 pub def shows context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "field" (arg arguments 0)
-  mut value2 = (seq (lookup context scopeObject locals "field") (str "title"))
-  if not (truthy value2)
-    mut value3 = (call_method (lookup context scopeObject locals "Array") "isArray" [(lookup context scopeObject locals "rowLines")])
-    if truthy value3
-      value3 = (ge (call_method (lookup context scopeObject locals "rowLines") "indexOf" [(lookup context scopeObject locals "field")]) (num 0.0))
-    value2 = value3
-  return value2
+  return (orElse (seq (lookup context scopeObject locals "field") (str "title")) (fn () -> Value = andThen (call_method (lookup context scopeObject locals "Array") "isArray" [(lookup context scopeObject locals "rowLines")]) (fn () -> Value = (ge (call_method (lookup context scopeObject locals "rowLines") "indexOf" [(lookup context scopeObject locals "field")]) (num 0.0)))))
   undefined
 
 pub def toggleField context:i64 scopeObject:i64 arguments:Array[Value] -> Value

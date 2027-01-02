@@ -1,3 +1,4 @@
+from ui_values import andThen
 ## Generated from ui/PlaylistDropIndicator.benui
 import ui_component as ui
 import ui_core
@@ -13,25 +14,21 @@ pub def Rectangle_yCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] ar
     return (num 0.0)
   obj_put locals "view" (get (lookup context scopeObject locals "indicator") "view")
   obj_put locals "count" (get (lookup context scopeObject locals "view") "count")
-  mut value2 = (gt (lookup context scopeObject locals "count") (num 0.0))
-  if truthy value2
-    value2 = (get (lookup context scopeObject locals "view") "itemAtIndex")
-  mut value3 = undefined
-  if truthy value2
-    value3 = (call_method (lookup context scopeObject locals "view") "itemAtIndex" [(call_method (lookup context scopeObject locals "Math") "min" [(get (lookup context scopeObject locals "indicator") "target"), (sub (lookup context scopeObject locals "count") (num 1.0))])])
+  value2 = andThen (gt (lookup context scopeObject locals "count") (num 0.0)) (fn () -> Value = (get (lookup context scopeObject locals "view") "itemAtIndex"))
+  value3 = if truthy value2
+    (call_method (lookup context scopeObject locals "view") "itemAtIndex" [(call_method (lookup context scopeObject locals "Math") "min" [(get (lookup context scopeObject locals "indicator") "target"), (sub (lookup context scopeObject locals "count") (num 1.0))])])
   else
-    value3 = nullValue
+    nullValue
   obj_put locals "item" value3
-  mut value4 = undefined
-  if truthy (lookup context scopeObject locals "item")
+  value4 = if truthy (lookup context scopeObject locals "item")
     mut value5 = undefined
     if truthy (lt (get (lookup context scopeObject locals "indicator") "target") (lookup context scopeObject locals "count"))
       value5 = (get (lookup context scopeObject locals "item") "y")
     else
       value5 = (add (get (lookup context scopeObject locals "item") "y") (get (lookup context scopeObject locals "item") "height"))
-    value4 = value5
+    value5
   else
-    value4 = (add (mul (get (lookup context scopeObject locals "indicator") "target") (get (lookup context scopeObject locals "indicator") "rowHeight")) (get (lookup context scopeObject locals "view") "originY"))
+    (add (mul (get (lookup context scopeObject locals "indicator") "target") (get (lookup context scopeObject locals "indicator") "rowHeight")) (get (lookup context scopeObject locals "view") "originY"))
   obj_put locals "edge" value4
   return (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "Math") "min" [(sub (get (lookup context scopeObject locals "indicator") "height") (lookup context scopeObject locals "height")), (sub (sub (lookup context scopeObject locals "edge") (get (lookup context scopeObject locals "view") "contentY")) (div (lookup context scopeObject locals "height") (num 2.0)))])])
   undefined
@@ -58,13 +55,9 @@ def view1 -> ui.Entry
     z: 50.0
     clip: true
     visible:
-      mut value1 = (get (ui.lookup s "view") "visible")
-      if truthy value1
-        value1 = (ge (ui.lookup s "target") (num 0.0))
-      mut value0 = value1
-      if truthy value0
-        value0 = (le (ui.lookup s "target") (get (ui.lookup s "view") "count"))
-      value0
+      value1 = andThen (get (ui.lookup s "view") "visible") (fn () -> Value = (ge (ui.lookup s "target") (num 0.0)))
+      value0 = andThen (value1) (fn () -> Value = (le (ui.lookup s "target") (get (ui.lookup s "view") "count")))
+      andThen (value1) (fn () -> Value = (le (ui.lookup s "target") (get (ui.lookup s "view") "count")))
     Rectangle
       objectName: "insertionLine"
       x: 4.0

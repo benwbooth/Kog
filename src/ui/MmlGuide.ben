@@ -1,3 +1,4 @@
+from ui_values import andThen
 ## Generated from ui/MmlGuide.benui
 import ui_component as ui
 import ui_core
@@ -28,9 +29,7 @@ pub def handle_visibleChanged_7Attempt context:i64 scopeObject:i64 locals:Arc[Ob
 
 pub def root_visibleChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value1 = (lookup context scopeObject locals "visible")
-  if truthy value1
-    value1 = (seq (get (lookup context scopeObject locals "chapters") "length") (num 0.0))
+  value1 = andThen (lookup context scopeObject locals "visible") (fn () -> Value = (seq (get (lookup context scopeObject locals "chapters") "length") (num 0.0)))
   if truthy value1
     obj_put locals "@try_ft" (bool false)
     value2 = handle_visibleChanged_7Attempt context scopeObject locals

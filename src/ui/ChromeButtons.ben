@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 ## Generated from ui/ChromeButtons.benui
 import ui_component as ui
 import ui_core
@@ -57,13 +58,9 @@ def view2 -> ui.Entry
     ui.bind "verticalCenter" b_anchors_verticalCenter "anchors"
     @attached ToolTip
       visible:
-        mut value3 = (get (ui.lookup s "wc") "showTips")
-        if truthy value3
-          value3 = (get (ui.lookup s "b") "hot")
-        mut value2 = value3
-        if truthy value2
-          value2 = (sne (get (ui.lookup s "b") "tip") (str ""))
-        value2
+        value3 = andThen (get (ui.lookup s "wc") "showTips") (fn () -> Value = (get (ui.lookup s "b") "hot"))
+        value2 = andThen (value3) (fn () -> Value = (sne (get (ui.lookup s "b") "tip") (str "")))
+        andThen (value3) (fn () -> Value = (sne (get (ui.lookup s "b") "tip") (str "")))
     @attached ToolTip
       delay: 700.0
     @attached ToolTip
@@ -72,48 +69,34 @@ def view2 -> ui.Entry
       anchors.fill: ui.lookup s "parent"
       radius: div (ui.lookup s "width") (num 2.0)
       visible:
-        mut value6 = (get (ui.lookup s "b") "hot")
-        if not (truthy value6)
-          value6 = (get (ui.lookup s "b") "down")
-        value6
+        value6 = orElse (get (ui.lookup s "b") "hot") (fn () -> Value = (get (ui.lookup s "b") "down"))
+        orElse (get (ui.lookup s "b") "hot") (fn () -> Value = (get (ui.lookup s "b") "down"))
       color:
-        mut value7 = undefined
         if truthy (get (ui.lookup s "b") "danger")
           value8 = if truthy (get (ui.lookup s "b") "down") then (str "#c03045") else (str "#da4453")
-          value7 = value8
+          value8
         else
-          value7 = (get (ui.lookup s "wc") "fg")
-        value7
+          (get (ui.lookup s "wc") "fg")
       opacity:
-        mut value9 = undefined
         if truthy (get (ui.lookup s "b") "danger")
-          value9 = (num 1.0)
+          (num 1.0)
         else
           value10 = if truthy (get (ui.lookup s "b") "down") then (num 0.75) else (num 1.0)
-          value9 = value10
-        value9
+          value10
     Item
       @id icon
       @readonly ink: color = (color 0)
       ink:
-        mut value11 = (get (ui.lookup s "b") "hot")
-        if not (truthy value11)
-          value11 = (get (ui.lookup s "b") "down")
-        mut value12 = undefined
+        value11 = orElse (get (ui.lookup s "b") "hot") (fn () -> Value = (get (ui.lookup s "b") "down"))
         if truthy value11
           value13 = if truthy (get (ui.lookup s "b") "danger") then (str "white") else (get (ui.lookup s "wc") "bg")
-          value12 = value13
+          value13
         else
-          value12 = (get (ui.lookup s "wc") "fg")
-        value12
+          (get (ui.lookup s "wc") "fg")
       anchors.fill: ui.lookup s "parent"
       opacity:
-        mut value15 = (lnot (get (ui.lookup s "wc") "window"))
-        if not (truthy value15)
-          value15 = (get (get (ui.lookup s "wc") "window") "active")
-        mut value14 = value15
-        if not (truthy value14)
-          value14 = (get (ui.lookup s "b") "hot")
+        value15 = orElse (lnot (get (ui.lookup s "wc") "window")) (fn () -> Value = (get (get (ui.lookup s "wc") "window") "active"))
+        value14 = orElse (value15) (fn () -> Value = (get (ui.lookup s "b") "hot"))
         value16 = if truthy value14 then (num 1.0) else (num 0.55)
         value16
       layer.enabled: lt (ui.lookup s "opacity") (num 1.0)
@@ -201,13 +184,8 @@ def view3 -> ui.Entry
     bg: get (ui.lookup s "palette") "window"
     showTips: true
     maximized:
-      mut value17 = (ui.lookup s "window")
-      if truthy value17
-        mut value18 = (seq (get (ui.lookup s "window") "visibility") (get (ui.lookup s "Window") "Maximized"))
-        if not (truthy value18)
-          value18 = (seq (get (ui.lookup s "window") "visibility") (get (ui.lookup s "Window") "FullScreen"))
-        value17 = value18
-      value17
+      value17 = andThen (ui.lookup s "window") (fn () -> Value = orElse (seq (get (ui.lookup s "window") "visibility") (get (ui.lookup s "Window") "Maximized")) (fn () -> Value = (seq (get (ui.lookup s "window") "visibility") (get (ui.lookup s "Window") "FullScreen"))))
+      andThen (ui.lookup s "window") (fn () -> Value = orElse (seq (get (ui.lookup s "window") "visibility") (get (ui.lookup s "Window") "Maximized")) (fn () -> Value = (seq (get (ui.lookup s "window") "visibility") (get (ui.lookup s "Window") "FullScreen"))))
     spacing: 6.0
     rightPadding: 6.0
     ChromeButtons.WinButton

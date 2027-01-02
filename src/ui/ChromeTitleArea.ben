@@ -1,3 +1,4 @@
+from ui_values import andThen
 ## Generated from ui/ChromeTitleArea.benui
 import ui_component as ui
 import ui_core
@@ -36,10 +37,8 @@ def view1 -> ui.Entry
     ui.alias "menuDark" "winMenu" "dark"
     ui.alias "menuAccent" "winMenu" "accent"
     maximized:
-      mut value3 = (ui.lookup s "window")
-      if truthy value3
-        value3 = (seq (get (ui.lookup s "window") "visibility") (get (ui.lookup s "Window") "Maximized"))
-      value3
+      value3 = andThen (ui.lookup s "window") (fn () -> Value = (seq (get (ui.lookup s "window") "visibility") (get (ui.lookup s "Window") "Maximized")))
+      andThen (ui.lookup s "window") (fn () -> Value = (seq (get (ui.lookup s "window") "visibility") (get (ui.lookup s "Window") "Maximized")))
     DragHandler
       ui.value "target" (nullValue)
       acceptedButtons: get (ui.lookup s "Qt") "LeftButton"
@@ -76,10 +75,8 @@ def view1 -> ui.Entry
         ui.value "name" (str "window-keep-above") "icon"
         checkable: true
         checked:
-          mut value6 = (get (ui.lookup s "ta") "window")
-          if truthy value6
-            value6 = (sne (band (get (get (ui.lookup s "ta") "window") "flags") (get (ui.lookup s "Qt") "WindowStaysOnTopHint")) (num 0.0))
-          value6
+          value6 = andThen (get (ui.lookup s "ta") "window") (fn () -> Value = (sne (band (get (get (ui.lookup s "ta") "window") "flags") (get (ui.lookup s "Qt") "WindowStaysOnTopHint")) (num 0.0)))
+          andThen (get (ui.lookup s "ta") "window") (fn () -> Value = (sne (band (get (get (ui.lookup s "ta") "window") "flags") (get (ui.lookup s "Qt") "WindowStaysOnTopHint")) (num 0.0)))
         ui.on "triggered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
           locals = rootScope
           value7 = if truthy (lookup context scopeObject locals "checked") then (bor (get (get (lookup context scopeObject locals "ta") "window") "flags") (get (lookup context scopeObject locals "Qt") "WindowStaysOnTopHint")) else (band (get (get (lookup context scopeObject locals "ta") "window") "flags") (bnot (get (lookup context scopeObject locals "Qt") "WindowStaysOnTopHint")))

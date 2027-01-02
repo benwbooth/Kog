@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 ## Generated from ui/ClassicBitmapText.benui
 import ui_component as ui
@@ -197,19 +198,13 @@ pub def glyphCell context:i64 scopeObject:i64 arguments:Array[Value] -> Value
       break
     break
   obj_put locals "code" (call_method (lookup context scopeObject locals "value") "charCodeAt" [(num 0.0)])
-  mut value4 = (ge (lookup context scopeObject locals "code") (num 65.0))
-  if truthy value4
-    value4 = (le (lookup context scopeObject locals "code") (num 90.0))
+  value4 = andThen (ge (lookup context scopeObject locals "code") (num 65.0)) (fn () -> Value = (le (lookup context scopeObject locals "code") (num 90.0)))
   if truthy value4
     return (call_method (lookup context scopeObject locals "Qt") "point" [(mul (sub (lookup context scopeObject locals "code") (num 65.0)) (lookup context scopeObject locals "glyphWidth")), (num 0.0)])
-  mut value5 = (ge (lookup context scopeObject locals "code") (num 97.0))
-  if truthy value5
-    value5 = (le (lookup context scopeObject locals "code") (num 122.0))
+  value5 = andThen (ge (lookup context scopeObject locals "code") (num 97.0)) (fn () -> Value = (le (lookup context scopeObject locals "code") (num 122.0)))
   if truthy value5
     return (call_method (lookup context scopeObject locals "Qt") "point" [(mul (sub (lookup context scopeObject locals "code") (num 97.0)) (lookup context scopeObject locals "glyphWidth")), (num 0.0)])
-  mut value6 = (ge (lookup context scopeObject locals "code") (num 48.0))
-  if truthy value6
-    value6 = (le (lookup context scopeObject locals "code") (num 57.0))
+  value6 = andThen (ge (lookup context scopeObject locals "code") (num 48.0)) (fn () -> Value = (le (lookup context scopeObject locals "code") (num 57.0)))
   if truthy value6
     return (call_method (lookup context scopeObject locals "Qt") "point" [(mul (sub (lookup context scopeObject locals "code") (num 48.0)) (lookup context scopeObject locals "glyphWidth")), (num 6.0)])
   value7 = new_obj
@@ -264,9 +259,7 @@ pub def glyphCell context:i64 scopeObject:i64 arguments:Array[Value] -> Value
 
 pub def advanceScroll context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value9 = (lnot (lookup context scopeObject locals "scrolling"))
-  if not (truthy value9)
-    value9 = (le (lookup context scopeObject locals "cycleWidth") (num 0.0))
+  value9 = orElse (lnot (lookup context scopeObject locals "scrolling")) (fn () -> Value = (le (lookup context scopeObject locals "cycleWidth") (num 0.0)))
   if truthy value9
     assign context scopeObject locals "scrollOffset" (num 0.0)
     return undefined
@@ -300,10 +293,8 @@ def view1 -> ui.Entry
     sheetX: get (ui.lookup s "cell") "x"
     sheetY: get (ui.lookup s "cell") "y"
     visible:
-      mut value13 = (le (add (get (ui.lookup s "cell") "x") (ui.lookup s "width")) (get (get (ui.lookup s "atlas") "sourceSize") "width"))
-      if truthy value13
-        value13 = (le (add (get (ui.lookup s "cell") "y") (ui.lookup s "height")) (get (get (ui.lookup s "atlas") "sourceSize") "height"))
-      value13
+      value13 = andThen (le (add (get (ui.lookup s "cell") "x") (ui.lookup s "width")) (get (get (ui.lookup s "atlas") "sourceSize") "width")) (fn () -> Value = (le (add (get (ui.lookup s "cell") "y") (ui.lookup s "height")) (get (get (ui.lookup s "atlas") "sourceSize") "height")))
+      andThen (le (add (get (ui.lookup s "cell") "x") (ui.lookup s "width")) (get (get (ui.lookup s "atlas") "sourceSize") "width")) (fn () -> Value = (le (add (get (ui.lookup s "cell") "y") (ui.lookup s "height")) (get (get (ui.lookup s "atlas") "sourceSize") "height")))
 
 pub def build_ClassicBitmapText buildRequest:ui_core.BuildReq -> i64
   ui.mount "ClassicBitmapText" buildRequest view2
@@ -342,13 +333,9 @@ def view2 -> ui.Entry
     glyphHeight: 6.0
     scrollSeparator: "  ***  "
     bitmapAvailable:
-      mut value15 = (seq (get (ui.lookup s "atlas") "status") (get (ui.lookup s "Image") "Ready"))
-      if truthy value15
-        value15 = (ge (get (get (ui.lookup s "atlas") "sourceSize") "width") (num 150.0))
-      mut value14 = value15
-      if truthy value14
-        value14 = (ge (get (get (ui.lookup s "atlas") "sourceSize") "height") (num 12.0))
-      value14
+      value15 = andThen (seq (get (ui.lookup s "atlas") "status") (get (ui.lookup s "Image") "Ready")) (fn () -> Value = (ge (get (get (ui.lookup s "atlas") "sourceSize") "width") (num 150.0)))
+      value14 = andThen (value15) (fn () -> Value = (ge (get (get (ui.lookup s "atlas") "sourceSize") "height") (num 12.0)))
+      andThen (value15) (fn () -> Value = (ge (get (get (ui.lookup s "atlas") "sourceSize") "height") (num 12.0)))
     scrolling:
       (gt (mul (get (ui.lookup s "text") "length") (ui.lookup s "glyphWidth")) (ui.lookup s "scrollThreshold"))
     cycleWidth:
@@ -399,16 +386,10 @@ def view2 -> ui.Entry
       interval: get (ui.lookup s "root") "scrollInterval"
       repeat: true
       running:
-        mut value21 = (get (ui.lookup s "root") "automaticScroll")
-        if truthy value21
-          value21 = (get (ui.lookup s "root") "bitmapAvailable")
-        mut value20 = value21
-        if truthy value20
-          value20 = (get (ui.lookup s "root") "scrolling")
-        mut value19 = value20
-        if truthy value19
-          value19 = (get (ui.lookup s "root") "visible")
-        value19
+        value21 = andThen (get (ui.lookup s "root") "automaticScroll") (fn () -> Value = (get (ui.lookup s "root") "bitmapAvailable"))
+        value20 = andThen (value21) (fn () -> Value = (get (ui.lookup s "root") "scrolling"))
+        value19 = andThen (value20) (fn () -> Value = (get (ui.lookup s "root") "visible"))
+        andThen (value20) (fn () -> Value = (get (ui.lookup s "root") "visible"))
       ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "advanceScroll" []))
 
 pub def register -> ()

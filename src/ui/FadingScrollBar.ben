@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 ## Generated from ui/FadingScrollBar.benui
 import ui_component as ui
 import ui_core
@@ -11,9 +12,7 @@ pub def flash context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   if truthy (lt (lookup context scopeObject locals "size") (num 0.999))
     obj_put locals "now" (call_method (lookup context scopeObject locals "Date") "now" [])
-    mut value0 = (lookup context scopeObject locals "scrolling")
-    if truthy value0
-      value0 = (lt (sub (lookup context scopeObject locals "now") (lookup context scopeObject locals "lastFlashMs")) (num 150.0))
+    value0 = andThen (lookup context scopeObject locals "scrolling") (fn () -> Value = (lt (sub (lookup context scopeObject locals "now") (lookup context scopeObject locals "lastFlashMs")) (num 150.0)))
     if truthy value0
       return undefined
     assign context scopeObject locals "scrolling" (bool true)
@@ -43,33 +42,21 @@ def view1 -> ui.Entry
     shown:
       mut value1 = (lt (ui.lookup s "size") (num 0.999))
       if truthy value1
-        mut value4 = (ui.lookup s "active")
-        if not (truthy value4)
-          value4 = (ui.lookup s "scrolling")
-        mut value3 = value4
-        if not (truthy value3)
-          value3 = (ui.lookup s "hovered")
-        mut value2 = value3
-        if not (truthy value2)
-          value2 = (ui.lookup s "pressed")
+        value4 = orElse (ui.lookup s "active") (fn () -> Value = (ui.lookup s "scrolling"))
+        value3 = orElse (value4) (fn () -> Value = (ui.lookup s "hovered"))
+        value2 = orElse (value3) (fn () -> Value = (ui.lookup s "pressed"))
         value1 = value2
       value1
     thickness:
-      mut value5 = (ui.lookup s "hovered")
-      if not (truthy value5)
-        value5 = (ui.lookup s "pressed")
+      value5 = orElse (ui.lookup s "hovered") (fn () -> Value = (ui.lookup s "pressed"))
       value6 = if truthy value5 then (num 7.0) else (num 5.0)
       value6
     stripWidth:
-      mut value7 = (ui.lookup s "hovered")
-      if not (truthy value7)
-        value7 = (ui.lookup s "pressed")
+      value7 = orElse (ui.lookup s "hovered") (fn () -> Value = (ui.lookup s "pressed"))
       value8 = if truthy value7 then (num 11.0) else (num 8.0)
       (add value8 (ui.lookup s "edgeInset"))
     stripHeight:
-      mut value9 = (ui.lookup s "hovered")
-      if not (truthy value9)
-        value9 = (ui.lookup s "pressed")
+      value9 = orElse (ui.lookup s "hovered") (fn () -> Value = (ui.lookup s "pressed"))
       value10 = if truthy value9 then (num 11.0) else (num 8.0)
       value10
     lastFlashMs: 0.0
@@ -81,7 +68,6 @@ def view1 -> ui.Entry
     hoverEnabled: true
     z: 20.0
     x:
-      mut value12 = undefined
       if truthy (ui.lookup s "isVert")
         mut value13 = undefined
         if truthy (ui.lookup s "parent")
@@ -89,34 +75,27 @@ def view1 -> ui.Entry
           value13 = (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (sub (get (ui.lookup s "parent") "width") (ui.lookup s "width")) value14)])
         else
           value13 = (num 0.0)
-        value12 = value13
+        value13
       else
-        value12 = (num 2.0)
-      value12
+        (num 2.0)
     y:
-      mut value15 = undefined
       if truthy (ui.lookup s "isVert")
-        value15 = (num 2.0)
+        (num 2.0)
       else
         value16 = if truthy (ui.lookup s "parent") then (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (sub (get (ui.lookup s "parent") "height") (ui.lookup s "height")) (num 2.0))]) else (num 0.0)
-        value15 = value16
-      value15
+        value16
     width:
-      mut value17 = undefined
       if truthy (ui.lookup s "isVert")
-        value17 = (ui.lookup s "stripWidth")
+        (ui.lookup s "stripWidth")
       else
         value18 = if truthy (ui.lookup s "parent") then (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (get (ui.lookup s "parent") "width") (num 4.0))]) else (num 100.0)
-        value17 = value18
-      value17
+        value18
     height:
-      mut value19 = undefined
       if truthy (ui.lookup s "isVert")
         value20 = if truthy (ui.lookup s "parent") then (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (get (ui.lookup s "parent") "height") (num 4.0))]) else (num 100.0)
-        value19 = value20
+        value20
       else
-        value19 = (ui.lookup s "stripHeight")
-      value19
+        (ui.lookup s "stripHeight")
     implicitWidth:
       value21 = if truthy (ui.lookup s "isVert") then (add (num 8.0) (ui.lookup s "edgeInset")) else (num 0.0)
       value21
@@ -167,13 +146,11 @@ def view1 -> ui.Entry
         (div (get (ui.lookup s "bar") "thickness") (num 2.0))
       color: get (get (ui.lookup s "bar") "palette") "text"
       opacity:
-        mut value29 = undefined
         if truthy (get (ui.lookup s "bar") "pressed")
-          value29 = (num 0.72)
+          (num 0.72)
         else
           value30 = if truthy (get (ui.lookup s "bar") "hovered") then (num 0.62) else (num 0.48)
-          value29 = value30
-        value29
+          value30
     Behavior
       ui.reference "animation" 4
       NumberAnimation

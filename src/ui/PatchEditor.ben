@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 ## Generated from ui/PatchEditor.benui
 import ui_component as ui
@@ -95,9 +96,7 @@ def view3 -> ui.Entry
       value6
     ui.bind "modulation" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = rootScope
-      mut value7 = (get (lookup context scopeObject locals "owner") "modulations")
-      if not (truthy value7)
-        value7 = (arr [])
+      value7 = orElse (get (lookup context scopeObject locals "owner") "modulations") (fn () -> Value = (arr []))
       (call_method value7 "find" [(fun "" (fn (invocation:Call) -> Value = (seq (get (arg invocation.args 0) "param") (get (lookup context scopeObject locals "spec") "id"))))])
     spacing: 8.0
     Label
@@ -107,17 +106,13 @@ def view3 -> ui.Entry
       elide: get (ui.lookup s "Text") "ElideRight"
     MacComboBox
       visible:
-        mut value9 = (get (get (ui.lookup s "paramRow") "spec") "choices")
-        if truthy value9
-          value9 = (gt (get (get (get (ui.lookup s "paramRow") "spec") "choices") "length") (num 0.0))
-        value9
+        value9 = andThen (get (get (ui.lookup s "paramRow") "spec") "choices") (fn () -> Value = (gt (get (get (get (ui.lookup s "paramRow") "spec") "choices") "length") (num 0.0)))
+        andThen (get (get (ui.lookup s "paramRow") "spec") "choices") (fn () -> Value = (gt (get (get (get (ui.lookup s "paramRow") "spec") "choices") "length") (num 0.0)))
       @attached Layout
         fillWidth: true
       model:
-        mut value11 = (get (get (ui.lookup s "paramRow") "spec") "choices")
-        if not (truthy value11)
-          value11 = (arr [])
-        value11
+        value11 = orElse (get (get (ui.lookup s "paramRow") "spec") "choices") (fn () -> Value = (arr []))
+        orElse (get (get (ui.lookup s "paramRow") "spec") "choices") (fn () -> Value = (arr []))
       currentIndex:
         (call_method (ui.lookup s "Math") "round" [(get (ui.lookup s "paramRow") "value")])
       ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
@@ -128,10 +123,8 @@ def view3 -> ui.Entry
         undefined
     Slider
       visible:
-        mut value12 = (lnot (get (get (ui.lookup s "paramRow") "spec") "choices"))
-        if not (truthy value12)
-          value12 = (seq (get (get (get (ui.lookup s "paramRow") "spec") "choices") "length") (num 0.0))
-        value12
+        value12 = orElse (lnot (get (get (ui.lookup s "paramRow") "spec") "choices")) (fn () -> Value = (seq (get (get (get (ui.lookup s "paramRow") "spec") "choices") "length") (num 0.0)))
+        orElse (lnot (get (get (ui.lookup s "paramRow") "spec") "choices")) (fn () -> Value = (seq (get (get (get (ui.lookup s "paramRow") "spec") "choices") "length") (num 0.0)))
       @attached Layout
         fillWidth: true
       from: get (get (ui.lookup s "paramRow") "spec") "min"
@@ -145,17 +138,14 @@ def view3 -> ui.Entry
         undefined
     Label
       visible:
-        mut value14 = (lnot (get (get (ui.lookup s "paramRow") "spec") "choices"))
-        if not (truthy value14)
-          value14 = (seq (get (get (get (ui.lookup s "paramRow") "spec") "choices") "length") (num 0.0))
-        value14
+        value14 = orElse (lnot (get (get (ui.lookup s "paramRow") "spec") "choices")) (fn () -> Value = (seq (get (get (get (ui.lookup s "paramRow") "spec") "choices") "length") (num 0.0)))
+        orElse (lnot (get (get (ui.lookup s "paramRow") "spec") "choices")) (fn () -> Value = (seq (get (get (get (ui.lookup s "paramRow") "spec") "choices") "length") (num 0.0)))
       text:
-        mut value15 = undefined
-        if truthy (ge (get (get (ui.lookup s "paramRow") "spec") "step") (num 1.0))
-          value15 = (num 0.0)
+        value15 = if truthy (ge (get (get (ui.lookup s "paramRow") "spec") "step") (num 1.0))
+          (num 0.0)
         else
           value16 = if truthy (ge (get (get (ui.lookup s "paramRow") "spec") "step") (num 0.1)) then (num 1.0) else (num 2.0)
-          value15 = value16
+          value16
         value17 = if truthy (get (get (ui.lookup s "paramRow") "spec") "unit") then (add (str " ") (get (get (ui.lookup s "paramRow") "spec") "unit")) else (str "")
         (add (call_method (get (ui.lookup s "paramRow") "value") "toFixed" [value15]) value17)
       @attached Layout
@@ -163,16 +153,9 @@ def view3 -> ui.Entry
       horizontalAlignment: get (ui.lookup s "Text") "AlignRight"
     MacComboBox
       visible:
-        mut value20 = (get (ui.lookup s "paramRow") "modulatable")
-        if truthy value20
-          mut value21 = (lnot (get (get (ui.lookup s "paramRow") "spec") "choices"))
-          if not (truthy value21)
-            value21 = (seq (get (get (get (ui.lookup s "paramRow") "spec") "choices") "length") (num 0.0))
-          value20 = value21
-        mut value19 = value20
-        if truthy value19
-          value19 = (gt (get (get (get (ui.lookup s "root") "draft") "modulators") "length") (num 0.0))
-        value19
+        value20 = andThen (get (ui.lookup s "paramRow") "modulatable") (fn () -> Value = orElse (lnot (get (get (ui.lookup s "paramRow") "spec") "choices")) (fn () -> Value = (seq (get (get (get (ui.lookup s "paramRow") "spec") "choices") "length") (num 0.0))))
+        value19 = andThen (value20) (fn () -> Value = (gt (get (get (get (ui.lookup s "root") "draft") "modulators") "length") (num 0.0)))
+        andThen (value20) (fn () -> Value = (gt (get (get (get (ui.lookup s "root") "draft") "modulators") "length") (num 0.0)))
       @attached Layout
         preferredWidth: 150.0
       ui.bind "model" fn (context:i64, scopeObject:i64) -> ui.Value
@@ -184,9 +167,7 @@ def view3 -> ui.Entry
       ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
         locals = rootScope
         obj_put locals "index" (arg arguments 0)
-        mut value25 = (get (get (lookup context scopeObject locals "paramRow") "owner") "modulations")
-        if not (truthy value25)
-          value25 = (arr [])
+        value25 = orElse (get (get (lookup context scopeObject locals "paramRow") "owner") "modulations") (fn () -> Value = (arr []))
         obj_put locals "list" (set (get (lookup context scopeObject locals "paramRow") "owner") "modulations" (call_method value25 "filter" [(fun "" (fn (invocation:Call) -> Value = (sne (get (arg invocation.args 0) "param") (get (get (lookup context scopeObject locals "paramRow") "spec") "id"))))]))
         if truthy (gt (lookup context scopeObject locals "index") (num 0.0))
           value26 = new_obj
@@ -299,9 +280,7 @@ pub def Button_clickedCallback context:i64 scopeObject:i64 parentEnv:Arc[Object]
   for value45 in for_of_values (lookup context scopeObject locals "list")
     obj_put locals "stage" value45
     if truthy (get (lookup context scopeObject locals "stage") "block")
-      mut value46 = (get (lookup context scopeObject locals "stage") "modulations")
-      if not (truthy value46)
-        value46 = (arr [])
+      value46 = orElse (get (lookup context scopeObject locals "stage") "modulations") (fn () -> Value = (arr []))
       onResult3 = fn (inputs3:Call) -> Value
         callbackScope3 = childScope locals
         obj_put callbackScope3 "m" (arg inputs3.args 0)
@@ -402,9 +381,8 @@ def view7 -> ui.Entry
             fillWidth: true
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
             locals = rootScope
-            mut value54 = undefined
             if truthy (seq (get (get (lookup context scopeObject locals "rowFrame") "row") "type") (str "block"))
-              value54 = (get (call_method (lookup context scopeObject locals "root") "blockInfo" [(get (get (get (lookup context scopeObject locals "rowFrame") "row") "stage") "block")]) "label")
+              (get (call_method (lookup context scopeObject locals "root") "blockInfo" [(get (get (get (lookup context scopeObject locals "rowFrame") "row") "stage") "block")]) "label")
             else
               mut value55 = undefined
               if truthy (seq (get (get (lookup context scopeObject locals "rowFrame") "row") "type") (str "parallel"))
@@ -412,8 +390,7 @@ def view7 -> ui.Entry
               else
                 value56 = if truthy (seq (get (get (lookup context scopeObject locals "rowFrame") "row") "type") (str "branch")) then (call_method (invoke context scopeObject locals "qsTr" [(str "Path %1")]) "arg" [(add (get (get (lookup context scopeObject locals "rowFrame") "row") "index") (num 1.0))]) else (invoke context scopeObject locals "qsTr" [(str "Feedback loop")])
                 value55 = value56
-              value54 = value55
-            value54
+              value55
         Button
           visible:
             (sne (get (get (ui.lookup s "rowFrame") "row") "type") (str "block"))
@@ -435,15 +412,11 @@ def view7 -> ui.Entry
           PatchEditor.AddMenu
             @id innerMenu
             target:
-              mut value59 = undefined
               if truthy (seq (get (get (ui.lookup s "rowFrame") "row") "type") (str "branch"))
-                value59 = (get (get (get (ui.lookup s "rowFrame") "row") "branch") "stages")
+                (get (get (get (ui.lookup s "rowFrame") "row") "branch") "stages")
               else
-                mut value60 = (get (get (get (ui.lookup s "rowFrame") "row") "stage") "stages")
-                if not (truthy value60)
-                  value60 = (arr [])
-                value59 = value60
-              value59
+                value60 = orElse (get (get (get (ui.lookup s "rowFrame") "row") "stage") "stages") (fn () -> Value = (arr []))
+                value60
         ToolButton
           text: "▲"
           enabled:
@@ -473,10 +446,8 @@ def view7 -> ui.Entry
             undefined
       RowLayout
         visible:
-          mut value61 = (seq (get (get (ui.lookup s "rowFrame") "row") "type") (str "branch"))
-          if not (truthy value61)
-            value61 = (seq (get (get (ui.lookup s "rowFrame") "row") "type") (str "feedback"))
-          value61
+          value61 = orElse (seq (get (get (ui.lookup s "rowFrame") "row") "type") (str "branch")) (fn () -> Value = (seq (get (get (ui.lookup s "rowFrame") "row") "type") (str "feedback")))
+          orElse (seq (get (get (ui.lookup s "rowFrame") "row") "type") (str "branch")) (fn () -> Value = (seq (get (get (ui.lookup s "rowFrame") "row") "type") (str "feedback")))
         Label
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
             locals = rootScope
@@ -493,13 +464,11 @@ def view7 -> ui.Entry
             value65
           stepSize: 0.01
           value:
-            mut value66 = undefined
             if truthy (seq (get (get (ui.lookup s "rowFrame") "row") "type") (str "branch"))
-              value66 = (get (get (get (ui.lookup s "rowFrame") "row") "branch") "level")
+              (get (get (get (ui.lookup s "rowFrame") "row") "branch") "level")
             else
               value67 = orDefault (get (get (get (ui.lookup s "rowFrame") "row") "stage") "feedback") (num 0.0)
-              value66 = value67
-            value66
+              value67
           ui.on "moved" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
             locals = rootScope
             if truthy (seq (get (get (lookup context scopeObject locals "rowFrame") "row") "type") (str "branch"))
@@ -642,16 +611,12 @@ def view8 -> ui.Entry
       (root_rowsCallback context scopeObject locals [])
     ui.bind "nameProblem" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = rootScope
-      mut value81 = (lnot (get (lookup context scopeObject locals "draft") "name"))
-      if not (truthy value81)
-        value81 = (lnot (call_method (get (lookup context scopeObject locals "draft") "name") "trim" []))
-      mut value82 = undefined
+      value81 = orElse (lnot (get (lookup context scopeObject locals "draft") "name")) (fn () -> Value = (lnot (call_method (get (lookup context scopeObject locals "draft") "name") "trim" [])))
       if truthy value81
-        value82 = (invoke context scopeObject locals "qsTr" [(str "Give the effect a name")])
+        (invoke context scopeObject locals "qsTr" [(str "Give the effect a name")])
       else
         value83 = if truthy (ge (call_method (lookup context scopeObject locals "takenNames") "indexOf" [(call_method (get (lookup context scopeObject locals "draft") "name") "trim" [])]) (num 0.0)) then (invoke context scopeObject locals "qsTr" [(str "Another custom effect has this name")]) else (str "")
-        value82 = value83
-      value82
+        value83
     ui.reference "palette" 1
     ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = rootScope

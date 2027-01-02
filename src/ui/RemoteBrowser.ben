@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 ## Generated from ui/RemoteBrowser.benui
 import ui_component as ui
 import ui_core
@@ -22,9 +23,7 @@ pub def request context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   obj_put locals "xhr" (construct (lookup context scopeObject locals "XMLHttpRequest") [])
   obj_put locals "url" (add (get (lookup context scopeObject locals "root") "baseUrl") (lookup context scopeObject locals "path"))
   call_method (lookup context scopeObject locals "xhr") "open" [(str "GET"), (lookup context scopeObject locals "url")]
-  mut value0 = (seq (get (lookup context scopeObject locals "root") "authMode") (str "basic"))
-  if truthy value0
-    value0 = (gt (get (get (lookup context scopeObject locals "root") "username") "length") (num 0.0))
+  value0 = andThen (seq (get (lookup context scopeObject locals "root") "authMode") (str "basic")) (fn () -> Value = (gt (get (get (lookup context scopeObject locals "root") "username") "length") (num 0.0)))
   if truthy value0
     call_method (lookup context scopeObject locals "xhr") "setRequestHeader" [(str "Authorization"), (add (str "Basic ") (invoke context scopeObject locals "base64" [(add (add (get (lookup context scopeObject locals "root") "username") (str ":")) (get (lookup context scopeObject locals "root") "password"))]))]
   else
@@ -84,22 +83,14 @@ pub def connect context:i64 scopeObject:i64 arguments:Array[Value] -> Value
 pub def root_browseCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
   locals = childScope parentEnv
   obj_put locals "payload" (arg arguments 0)
-  mut value6 = (sne (lookup context scopeObject locals "fromStack") (bool true))
-  if truthy value6
-    value6 = (gt (get (get (lookup context scopeObject locals "root") "currentPath") "length") (num 0.0))
-  mut value5 = value6
-  if truthy value5
-    value5 = (sne (get (lookup context scopeObject locals "root") "currentPath") (get (lookup context scopeObject locals "payload") "path"))
+  value6 = andThen (sne (lookup context scopeObject locals "fromStack") (bool true)) (fn () -> Value = (gt (get (get (lookup context scopeObject locals "root") "currentPath") "length") (num 0.0)))
+  value5 = andThen (value6) (fn () -> Value = (sne (get (lookup context scopeObject locals "root") "currentPath") (get (lookup context scopeObject locals "payload") "path")))
   if truthy value5
     set (lookup context scopeObject locals "root") "pathStack" (call_method (get (lookup context scopeObject locals "root") "pathStack") "concat" [(arr [(get (lookup context scopeObject locals "root") "currentPath")])])
   set (lookup context scopeObject locals "root") "currentPath" (get (lookup context scopeObject locals "payload") "path")
-  mut value7 = (get (lookup context scopeObject locals "payload") "directories")
-  if not (truthy value7)
-    value7 = (arr [])
+  value7 = orElse (get (lookup context scopeObject locals "payload") "directories") (fn () -> Value = (arr []))
   set (lookup context scopeObject locals "root") "directories" value7
-  mut value8 = (get (lookup context scopeObject locals "payload") "files")
-  if not (truthy value8)
-    value8 = (arr [])
+  value8 = orElse (get (lookup context scopeObject locals "payload") "files") (fn () -> Value = (arr []))
   set (lookup context scopeObject locals "root") "files" value8
   undefined
 
@@ -312,13 +303,11 @@ def view2 -> ui.Entry
               locals = rootScope
               (arr [(invoke context scopeObject locals "qsTr" [(str "Token")]), (invoke context scopeObject locals "qsTr" [(str "Password")]), (invoke context scopeObject locals "qsTr" [(str "None")])])
             currentIndex:
-              mut value21 = undefined
               if truthy (seq (get (ui.lookup s "root") "authMode") (str "basic"))
-                value21 = (num 1.0)
+                (num 1.0)
               else
                 value22 = if truthy (seq (get (ui.lookup s "root") "authMode") (str "none")) then (num 2.0) else (num 0.0)
-                value21 = value22
-              value21
+                value22
             ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
               locals = rootScope
               set (lookup context scopeObject locals "connection") "authMode" (get_idx (arr [(str "token"), (str "basic"), (str "none")]) (lookup context scopeObject locals "currentIndex"))

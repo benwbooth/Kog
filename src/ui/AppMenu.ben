@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import shareMenuTheme
 from ui_values import orDefault
 ## Generated from ui/AppMenu.benui
@@ -20,9 +21,7 @@ pub def walk context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     obj_clear locals
   obj_put locals "visit" (arg arguments 0)
   obj_put locals "out" (arr [])
-  mut value1 = (lookup context scopeObject locals "model")
-  if not (truthy value1)
-    value1 = (arr [])
+  value1 = orElse (lookup context scopeObject locals "model") (fn () -> Value = (arr []))
   onResult3 = fn (inputs3:Call) -> Value
     callbackScope3 = childScope locals
     obj_put callbackScope3 "m" (arg inputs3.args 0)
@@ -30,9 +29,7 @@ pub def walk context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     undefined
   obj_put locals "menus" (call_method value1 "filter" [(fun "" onResult3)])
   obj_put locals "tail" nullValue
-  mut value2 = (lookup context scopeObject locals "appMenuAtEnd")
-  if truthy value2
-    value2 = (gt (get (lookup context scopeObject locals "menus") "length") (num 1.0))
+  value2 = andThen (lookup context scopeObject locals "appMenuAtEnd") (fn () -> Value = (gt (get (lookup context scopeObject locals "menus") "length") (num 1.0)))
   if truthy value2
     assign context scopeObject locals "tail" (get_idx (lookup context scopeObject locals "menus") (num 0.0))
     assign context scopeObject locals "menus" (call_method (lookup context scopeObject locals "menus") "slice" [(num 1.0)])
@@ -52,12 +49,8 @@ pub def walk context:i64 scopeObject:i64 arguments:Array[Value] -> Value
       obj_put callbackScope2 "i" (arg inputs2.args 1)
       mut value3 = (lnot (get (lookup context scopeObject callbackScope2 "it") "separator"))
       if not (truthy value3)
-        mut value5 = (gt (lookup context scopeObject callbackScope2 "i") (num 0.0))
-        if truthy value5
-          value5 = (lt (lookup context scopeObject callbackScope2 "i") (sub (get (lookup context scopeObject callbackScope2 "list") "length") (num 1.0)))
-        mut value4 = value5
-        if truthy value4
-          value4 = (lnot (get (get_idx (lookup context scopeObject callbackScope2 "list") (sub (lookup context scopeObject callbackScope2 "i") (num 1.0))) "separator"))
+        value5 = andThen (gt (lookup context scopeObject callbackScope2 "i") (num 0.0)) (fn () -> Value = (lt (lookup context scopeObject callbackScope2 "i") (sub (get (lookup context scopeObject callbackScope2 "list") "length") (num 1.0))))
+        value4 = andThen (value5) (fn () -> Value = (lnot (get (get_idx (lookup context scopeObject callbackScope2 "list") (sub (lookup context scopeObject callbackScope2 "i") (num 1.0))) "separator")))
         value3 = value4
       return value3
       undefined
@@ -80,9 +73,7 @@ pub def walk context:i64 scopeObject:i64 arguments:Array[Value] -> Value
           invoke context scopeObject replyScopeStage11 "visit" [(str "sep"), (lookup context scopeObject replyScopeStage11 "it"), (lookup context scopeObject replyScopeStage11 "depth")]
       else
         if truthy (get (lookup context scopeObject replyScopeStage11 "it") "items")
-          mut value9 = (get (lookup context scopeObject replyScopeStage11 "it") "id")
-          if not (truthy value9)
-            value9 = (get (lookup context scopeObject replyScopeStage11 "it") "text")
+          value9 = orElse (get (lookup context scopeObject replyScopeStage11 "it") "id") (fn () -> Value = (get (lookup context scopeObject replyScopeStage11 "it") "text"))
           call_method (lookup context scopeObject replyScopeStage11 "out") "push" [(add (str "<") value9)]
           if truthy (lookup context scopeObject replyScopeStage11 "visit")
             invoke context scopeObject replyScopeStage11 "visit" [(str "sub"), (lookup context scopeObject replyScopeStage11 "it"), (lookup context scopeObject replyScopeStage11 "depth")]
@@ -91,9 +82,7 @@ pub def walk context:i64 scopeObject:i64 arguments:Array[Value] -> Value
           if truthy (lookup context scopeObject replyScopeStage11 "visit")
             invoke context scopeObject replyScopeStage11 "visit" [(str "end"), (lookup context scopeObject replyScopeStage11 "it"), (lookup context scopeObject replyScopeStage11 "depth")]
         else
-          mut value10 = (get (lookup context scopeObject replyScopeStage11 "it") "id")
-          if not (truthy value10)
-            value10 = (get (lookup context scopeObject replyScopeStage11 "it") "text")
+          value10 = orElse (get (lookup context scopeObject replyScopeStage11 "it") "id") (fn () -> Value = (get (lookup context scopeObject replyScopeStage11 "it") "text"))
           call_method (lookup context scopeObject replyScopeStage11 "out") "push" [value10]
           if truthy (lookup context scopeObject replyScopeStage11 "visit")
             invoke context scopeObject replyScopeStage11 "visit" [(str "item"), (lookup context scopeObject replyScopeStage11 "it"), (lookup context scopeObject replyScopeStage11 "depth")]
@@ -123,13 +112,9 @@ pub def walk context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     value11 = false
     if not (truthy (lt (lookup context scopeObject locals "m") (get (lookup context scopeObject locals "menus") "length")))
       break
-    mut value14 = (lookup context scopeObject locals "flat")
-    if not (truthy value14)
-      value14 = (get (get_idx (lookup context scopeObject locals "menus") (lookup context scopeObject locals "m")) "inline")
+    value14 = orElse (lookup context scopeObject locals "flat") (fn () -> Value = (get (get_idx (lookup context scopeObject locals "menus") (lookup context scopeObject locals "m")) "inline"))
     if truthy value14
-      mut value15 = (get (get_idx (lookup context scopeObject locals "menus") (lookup context scopeObject locals "m")) "items")
-      if not (truthy value15)
-        value15 = (arr [])
+      value15 = orElse (get (get_idx (lookup context scopeObject locals "menus") (lookup context scopeObject locals "m")) "items") (fn () -> Value = (arr []))
       invoke context scopeObject locals "group" [value15]
       continue
     if truthy (lookup context scopeObject locals "sepNext")
@@ -143,18 +128,14 @@ pub def walk context:i64 scopeObject:i64 arguments:Array[Value] -> Value
       obj_put value16 "text" (get (get_idx (lookup context scopeObject locals "menus") (lookup context scopeObject locals "m")) "title")
       obj_put value16 "icon" (get (get_idx (lookup context scopeObject locals "menus") (lookup context scopeObject locals "m")) "icon")
       invoke context scopeObject locals "visit" [(str "sub"), (object value16), (num 0.0)]
-    mut value17 = (get (get_idx (lookup context scopeObject locals "menus") (lookup context scopeObject locals "m")) "items")
-    if not (truthy value17)
-      value17 = (arr [])
+    value17 = orElse (get (get_idx (lookup context scopeObject locals "menus") (lookup context scopeObject locals "m")) "items") (fn () -> Value = (arr []))
     invoke context scopeObject locals "items" [value17, (num 1.0)]
     call_method (lookup context scopeObject locals "out") "push" [(str ">")]
     if truthy (lookup context scopeObject locals "visit")
       invoke context scopeObject locals "visit" [(str "end"), (get_idx (lookup context scopeObject locals "menus") (lookup context scopeObject locals "m")), (num 0.0)]
     assign context scopeObject locals "any" (bool true)
   if truthy (lookup context scopeObject locals "tail")
-    mut value18 = (get (lookup context scopeObject locals "tail") "items")
-    if not (truthy value18)
-      value18 = (arr [])
+    value18 = orElse (get (lookup context scopeObject locals "tail") "items") (fn () -> Value = (arr []))
     invoke context scopeObject locals "group" [value18]
   return (lookup context scopeObject locals "out")
   undefined
@@ -163,23 +144,15 @@ pub def _hint context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "menu" (arg arguments 0)
   obj_put locals "delegate" (arg arguments 1)
-  mut value20 = (lookup context scopeObject locals "menu")
-  if truthy value20
-    value20 = (get (lookup context scopeObject locals "menu") "macStyle")
-  mut value19 = value20
-  if truthy value19
-    mut value21 = (seq (lookup context scopeObject locals "delegate") (lookup context scopeObject locals "macItem"))
-    if not (truthy value21)
-      value21 = (seq (lookup context scopeObject locals "delegate") (lookup context scopeObject locals "macSeparator"))
-    value19 = value21
-  mut value22 = undefined
-  if truthy value19
+  value20 = andThen (lookup context scopeObject locals "menu") (fn () -> Value = (get (lookup context scopeObject locals "menu") "macStyle"))
+  value19 = andThen (value20) (fn () -> Value = orElse (seq (lookup context scopeObject locals "delegate") (lookup context scopeObject locals "macItem")) (fn () -> Value = (seq (lookup context scopeObject locals "delegate") (lookup context scopeObject locals "macSeparator"))))
+  value22 = if truthy value19
     value23 = new_obj
     obj_put value23 "styleHint" (get (lookup context scopeObject locals "menu") "macStyle")
-    value22 = (object value23)
+    (object value23)
   else
     value24 = new_obj
-    value22 = (object value24)
+    (object value24)
   return value22
   undefined
 
@@ -221,9 +194,7 @@ pub def rebuild context:i64 scopeObject:i64 arguments:Array[Value] -> Value
         obj_put value28 "enabled" (sne (get (lookup context scopeObject replyScopeStage12 "it") "enabled") (bool false))
         assign context scopeObject replyScopeStage12 "obj" (call_method (lookup context scopeObject replyScopeStage12 "submenuDelegate") "createObject" [nullValue, (object value28)])
         call_method (lookup context scopeObject replyScopeStage12 "root") "_share" [(lookup context scopeObject replyScopeStage12 "obj")]
-        mut value29 = (get (lookup context scopeObject replyScopeStage12 "it") "icon")
-        if truthy value29
-          value29 = (get (lookup context scopeObject replyScopeStage12 "obj") "icon")
+        value29 = andThen (get (lookup context scopeObject replyScopeStage12 "it") "icon") (fn () -> Value = (get (lookup context scopeObject replyScopeStage12 "obj") "icon"))
         if truthy value29
           set (get (lookup context scopeObject replyScopeStage12 "obj") "icon") "name" (get (lookup context scopeObject replyScopeStage12 "it") "icon")
         call_method (lookup context scopeObject replyScopeStage12 "stack") "push" [(lookup context scopeObject replyScopeStage12 "obj")]
@@ -243,9 +214,7 @@ pub def rebuild context:i64 scopeObject:i64 arguments:Array[Value] -> Value
           obj_put value30 "shortcutText" value31
           obj_put value30 "enabled" (sne (get (lookup context scopeObject replyScopeStage12 "it") "enabled") (bool false))
           obj_put value30 "checkable" (lnot (lnot (get (lookup context scopeObject replyScopeStage12 "it") "checkable")))
-          mut value32 = (lnot (lnot (get (lookup context scopeObject replyScopeStage12 "it") "checkable")))
-          if truthy value32
-            value32 = (lnot (lnot (get (lookup context scopeObject replyScopeStage12 "it") "checked")))
+          value32 = andThen (lnot (lnot (get (lookup context scopeObject replyScopeStage12 "it") "checkable"))) (fn () -> Value = (lnot (lnot (get (lookup context scopeObject replyScopeStage12 "it") "checked"))))
           obj_put value30 "checked" value32
           assign context scopeObject replyScopeStage12 "obj" (call_method (lookup context scopeObject replyScopeStage12 "itemDelegate") "createObject" [nullValue, (call_method (lookup context scopeObject replyScopeStage12 "Object") "assign" [(object value30), (call_method (lookup context scopeObject replyScopeStage12 "root") "_hint" [(lookup context scopeObject replyScopeStage12 "menu"), (lookup context scopeObject replyScopeStage12 "itemDelegate")])])])
           value33 = orDefault (get (lookup context scopeObject replyScopeStage12 "it") "icon") (str "")
@@ -294,9 +263,7 @@ pub def root_updateCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] ar
         set (lookup context scopeObject locals "obj") "shortcutText" value38
       set (lookup context scopeObject locals "obj") "enabled" (sne (get (lookup context scopeObject locals "it") "enabled") (bool false))
       set (lookup context scopeObject locals "obj") "checkable" (lnot (lnot (get (lookup context scopeObject locals "it") "checkable")))
-      mut value39 = (lnot (lnot (get (lookup context scopeObject locals "it") "checkable")))
-      if truthy value39
-        value39 = (lnot (lnot (get (lookup context scopeObject locals "it") "checked")))
+      value39 = andThen (lnot (lnot (get (lookup context scopeObject locals "it") "checkable"))) (fn () -> Value = (lnot (lnot (get (lookup context scopeObject locals "it") "checked"))))
       set (lookup context scopeObject locals "obj") "checked" value39
       value40 = orDefault (get (lookup context scopeObject locals "it") "icon") (str "")
       invoke context scopeObject locals "setIcon" [(lookup context scopeObject locals "obj"), value40]
@@ -311,14 +278,10 @@ pub def setIcon context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "obj" (arg arguments 0)
   obj_put locals "name" (arg arguments 1)
-  mut value44 = (get (lookup context scopeObject locals "obj") "icon")
-  if truthy value44
-    value44 = (sne (get (get (lookup context scopeObject locals "obj") "icon") "name") (lookup context scopeObject locals "name"))
+  value44 = andThen (get (lookup context scopeObject locals "obj") "icon") (fn () -> Value = (sne (get (get (lookup context scopeObject locals "obj") "icon") "name") (lookup context scopeObject locals "name")))
   if truthy value44
     set (get (lookup context scopeObject locals "obj") "icon") "name" (lookup context scopeObject locals "name")
-  mut value45 = (seq (typeof (get (lookup context scopeObject locals "obj") "iconName")) (str "string"))
-  if truthy value45
-    value45 = (sne (get (lookup context scopeObject locals "obj") "iconName") (lookup context scopeObject locals "name"))
+  value45 = andThen (seq (typeof (get (lookup context scopeObject locals "obj") "iconName")) (str "string")) (fn () -> Value = (sne (get (lookup context scopeObject locals "obj") "iconName") (lookup context scopeObject locals "name")))
   if truthy value45
     obj_put locals "@try_ft" (bool false)
     value46 = handle_setIcon_20Attempt context scopeObject locals
@@ -407,9 +370,7 @@ def view4 -> ui.Entry
     ui.method "refresh" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
       locals = rootScope
       obj_put locals "shape" (call_method (lookup context scopeObject locals "JSON") "stringify" [(invoke context scopeObject locals "walk" [nullValue])])
-      mut value0 = (sne (lookup context scopeObject locals "shape") (lookup context scopeObject locals "_shape"))
-      if not (truthy value0)
-        value0 = (seq (get (lookup context scopeObject locals "_entries") "length") (num 0.0))
+      value0 = orElse (sne (lookup context scopeObject locals "shape") (lookup context scopeObject locals "_shape")) (fn () -> Value = (seq (get (lookup context scopeObject locals "_entries") "length") (num 0.0)))
       if truthy value0
         invoke context scopeObject locals "rebuild" []
         assign context scopeObject locals "_shape" (lookup context scopeObject locals "shape")

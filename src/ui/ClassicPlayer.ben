@@ -1,3 +1,4 @@
+from ui_values import andThen
 from ui_values import objectOrEmpty
 from ui_values import orDefault
 ## Generated from ui/ClassicPlayer.benui
@@ -16,15 +17,11 @@ pub def buttonAction context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   if truthy (seq (lookup context scopeObject locals "index") (num 0.0))
     call_method (lookup context scopeObject locals "app") "previous" []
   else
-    mut value0 = (seq (lookup context scopeObject locals "index") (num 1.0))
-    if truthy value0
-      value0 = (sne (get (lookup context scopeObject locals "app") "playback_state") (str "playing"))
+    value0 = andThen (seq (lookup context scopeObject locals "index") (num 1.0)) (fn () -> Value = (sne (get (lookup context scopeObject locals "app") "playback_state") (str "playing")))
     if truthy value0
       call_method (lookup context scopeObject locals "app") "play_pause" []
     else
-      mut value1 = (seq (lookup context scopeObject locals "index") (num 2.0))
-      if truthy value1
-        value1 = (seq (get (lookup context scopeObject locals "app") "playback_state") (str "playing"))
+      value1 = andThen (seq (lookup context scopeObject locals "index") (num 2.0)) (fn () -> Value = (seq (get (lookup context scopeObject locals "app") "playback_state") (str "playing")))
       if truthy value1
         call_method (lookup context scopeObject locals "app") "play_pause" []
       else
@@ -426,13 +423,11 @@ def view3 -> ui.Entry
             value47 = orDefault (get (get (ui.lookup s "root") "assets") "playpaus") (str "")
             value47
           sheetX:
-            mut value48 = undefined
             if truthy (seq (get (get (ui.lookup s "root") "app") "playback_state") (str "playing"))
-              value48 = (num 0.0)
+              (num 0.0)
             else
               value49 = if truthy (seq (get (get (ui.lookup s "root") "app") "playback_state") (str "paused")) then (num 9.0) else (num 18.0)
-              value48 = value49
-            value48
+              value49
         AudioVisualization
           x: 24.0
           y: 43.0
@@ -440,10 +435,8 @@ def view3 -> ui.Entry
           height: 17.0
           app: get (ui.lookup s "root") "app"
           active:
-            mut value50 = (get (ui.lookup s "root") "visible")
-            if truthy value50
-              value50 = (sne (get (ui.lookup s "root") "visibility") (get (ui.lookup s "Window") "Minimized"))
-            value50
+            value50 = andThen (get (ui.lookup s "root") "visible") (fn () -> Value = (sne (get (ui.lookup s "root") "visibility") (get (ui.lookup s "Window") "Minimized")))
+            andThen (get (ui.lookup s "root") "visible") (fn () -> Value = (sne (get (ui.lookup s "root") "visibility") (get (ui.lookup s "Window") "Minimized")))
           MouseArea
             anchors.fill: ui.lookup s "parent"
             ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "openVisualizer" []))

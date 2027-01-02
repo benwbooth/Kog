@@ -33,12 +33,10 @@ def view1 -> ui.Entry
       (call_method (ui.lookup s "Math") "min" [(get (ui.lookup s "root") "height"), (num 44.0)])
     radius: 5.0
     color:
-      mut value2 = undefined
       if truthy (gt (get (ui.lookup s "pad") "level") (num 0.0))
-        value2 = (call_method (ui.lookup s "Qt") "rgba" [(get (get (ui.lookup s "root") "accent") "r"), (get (get (ui.lookup s "root") "accent") "g"), (get (get (ui.lookup s "root") "accent") "b"), (add (num 0.35) (mul (num 0.65) (call_method (ui.lookup s "Math") "min" [(num 1.0), (get (ui.lookup s "pad") "level")])))])
+        (call_method (ui.lookup s "Qt") "rgba" [(get (get (ui.lookup s "root") "accent") "r"), (get (get (ui.lookup s "root") "accent") "g"), (get (get (ui.lookup s "root") "accent") "b"), (add (num 0.35) (mul (num 0.65) (call_method (ui.lookup s "Math") "min" [(num 1.0), (get (ui.lookup s "pad") "level")])))])
       else
-        value2 = (str "#22323c")
-      value2
+        (str "#22323c")
     ui.value "width" (num 1.0) "border"
     ui.bind "color" Rectangle_border_color "border"
     Text

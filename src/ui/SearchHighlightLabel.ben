@@ -1,3 +1,4 @@
+from ui_values import Value, andThen, orElse
 ## Generated from ui/SearchHighlightLabel.benui
 import ui_component as ui
 import ui_core
@@ -26,46 +27,26 @@ def view1 -> ui.Entry
     highlighting:
       (gt (get (call_method (ui.lookup s "query") "trim" []) "length") (num 0.0))
     elided:
-      mut value0 = undefined
       if truthy (ui.lookup s "wrap")
-        value0 = (bool false)
+        (bool false)
       else
-        mut value2 = (ui.lookup s "truncated")
-        if not (truthy value2)
-          mut value3 = (gt (ui.lookup s "width") (num 0.0))
-          if truthy value3
-            value3 = (gt (ui.lookup s "implicitWidth") (add (ui.lookup s "width") (num 0.5)))
-          value2 = value3
-        mut value1 = value2
-        if not (truthy value1)
-          mut value4 = (ui.lookup s "highlighting")
-          if truthy value4
-            value4 = (sne (get (ui.lookup s "metrics") "elidedText") (ui.lookup s "sourceText"))
-          value1 = value4
-        value0 = value1
-      value0
+        value2 = orElse (ui.lookup s "truncated") (fn () -> Value = andThen (gt (ui.lookup s "width") (num 0.0)) (fn () -> Value = (gt (ui.lookup s "implicitWidth") (add (ui.lookup s "width") (num 0.5)))))
+        value1 = orElse (value2) (fn () -> Value = andThen (ui.lookup s "highlighting") (fn () -> Value = (sne (get (ui.lookup s "metrics") "elidedText") (ui.lookup s "sourceText"))))
+        value1
     ui.value "family" (str "Ubuntu Nerd Font Propo") "font"
     text:
-      mut value5 = undefined
       if truthy (ui.lookup s "highlighting")
-        mut value6 = (ui.lookup s "clipText")
-        if not (truthy value6)
-          value6 = (ui.lookup s "wrap")
+        value6 = orElse (ui.lookup s "clipText") (fn () -> Value = (ui.lookup s "wrap"))
         value7 = if truthy value6 then (ui.lookup s "sourceText") else (get (ui.lookup s "metrics") "elidedText")
-        value5 = (call_method (ui.lookup s "searchModel") "highlightedName" [(ui.lookup s "sourceText"), (ui.lookup s "query"), value7, (ui.lookup s "wholeQuery")])
+        (call_method (ui.lookup s "searchModel") "highlightedName" [(ui.lookup s "sourceText"), (ui.lookup s "query"), value7, (ui.lookup s "wholeQuery")])
       else
-        value5 = (ui.lookup s "sourceText")
-      value5
+        (ui.lookup s "sourceText")
     textFormat:
       value8 = if truthy (ui.lookup s "highlighting") then (get (ui.lookup s "Text") "RichText") else (get (ui.lookup s "Text") "PlainText")
       if truthy (ui.lookup s "highlighting") then (get (ui.lookup s "Text") "RichText") else (get (ui.lookup s "Text") "PlainText")
     elide:
-      mut value10 = (ui.lookup s "highlighting")
-      if not (truthy value10)
-        value10 = (ui.lookup s "clipText")
-      mut value9 = value10
-      if not (truthy value9)
-        value9 = (ui.lookup s "wrap")
+      value10 = orElse (ui.lookup s "highlighting") (fn () -> Value = (ui.lookup s "clipText"))
+      value9 = orElse (value10) (fn () -> Value = (ui.lookup s "wrap"))
       value11 = if truthy value9 then (get (ui.lookup s "Text") "ElideNone") else (get (ui.lookup s "Text") "ElideRight")
       if truthy value9 then (get (ui.lookup s "Text") "ElideNone") else (get (ui.lookup s "Text") "ElideRight")
     clip: ui.lookup s "clipText"
@@ -77,29 +58,19 @@ def view1 -> ui.Entry
     TextMetrics
       @id metrics
       text:
-        mut value15 = (get (ui.lookup s "label") "highlighting")
-        if truthy value15
-          value15 = (lnot (get (ui.lookup s "label") "clipText"))
-        mut value14 = value15
-        if truthy value14
-          value14 = (lnot (get (ui.lookup s "label") "wrap"))
+        value15 = andThen (get (ui.lookup s "label") "highlighting") (fn () -> Value = (lnot (get (ui.lookup s "label") "clipText")))
+        value14 = andThen (value15) (fn () -> Value = (lnot (get (ui.lookup s "label") "wrap")))
         value16 = if truthy value14 then (get (ui.lookup s "label") "sourceText") else (str "")
         if truthy value14 then (get (ui.lookup s "label") "sourceText") else (str "")
       font: get (ui.lookup s "label") "font"
       elide: get (ui.lookup s "Text") "ElideRight"
       elideWidth:
-        mut value18 = (get (ui.lookup s "label") "highlighting")
-        if truthy value18
-          value18 = (lnot (get (ui.lookup s "label") "clipText"))
-        mut value17 = value18
+        value18 = andThen (get (ui.lookup s "label") "highlighting") (fn () -> Value = (lnot (get (ui.lookup s "label") "clipText")))
+        value17 = andThen (value18) (fn () -> Value = (lnot (get (ui.lookup s "label") "wrap")))
         if truthy value17
-          value17 = (lnot (get (ui.lookup s "label") "wrap"))
-        mut value19 = undefined
-        if truthy value17
-          value19 = (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (sub (get (ui.lookup s "label") "width") (get (ui.lookup s "label") "leftPadding")) (get (ui.lookup s "label") "rightPadding"))])
+          (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (sub (get (ui.lookup s "label") "width") (get (ui.lookup s "label") "leftPadding")) (get (ui.lookup s "label") "rightPadding"))])
         else
-          value19 = (num 0.0)
-        value19
+          (num 0.0)
 
 pub def register -> ()
   ui_items.init

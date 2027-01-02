@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import objectOrEmpty
 from ui_values import orDefault
 ## Generated from ui/ExportDialog.benui
@@ -82,10 +83,8 @@ def view1 -> ui.Entry
       interval: 250.0
       repeat: true
       running:
-        mut value7 = (get (ui.lookup s "root") "visible")
-        if truthy value7
-          value7 = (get (get (ui.lookup s "root") "state") "running")
-        value7
+        value7 = andThen (get (ui.lookup s "root") "visible") (fn () -> Value = (get (get (ui.lookup s "root") "state") "running"))
+        andThen (get (ui.lookup s "root") "visible") (fn () -> Value = (get (get (ui.lookup s "root") "state") "running"))
       ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "refresh" []))
     ui.Content "contentItem"
       Platform.FolderDialog
@@ -219,10 +218,8 @@ def view1 -> ui.Entry
             fillWidth: true
           wrapMode: get (ui.lookup s "Text") "Wrap"
           text:
-            mut value19 = (get (ui.lookup s "root") "error")
-            if not (truthy value19)
-              value19 = (get (get (ui.lookup s "root") "state") "message")
-            value19
+            value19 = orElse (get (ui.lookup s "root") "error") (fn () -> Value = (get (get (ui.lookup s "root") "state") "message"))
+            orElse (get (ui.lookup s "root") "error") (fn () -> Value = (get (get (ui.lookup s "root") "state") "message"))
           color:
             value20 = if truthy (get (ui.lookup s "root") "error") then (str "#d9534f") else (get (ui.lookup s "palette") "windowText")
             value20
@@ -251,10 +248,8 @@ def view1 -> ui.Entry
               (invoke context scopeObject locals "qsTr" [(str "Export")])
             highlighted: true
             enabled:
-              mut value26 = (lnot (get (get (ui.lookup s "root") "state") "running"))
-              if truthy value26
-                value26 = (gt (get (get (ui.lookup s "root") "rows") "length") (num 0.0))
-              value26
+              value26 = andThen (lnot (get (get (ui.lookup s "root") "state") "running")) (fn () -> Value = (gt (get (get (ui.lookup s "root") "rows") "length") (num 0.0)))
+              andThen (lnot (get (get (ui.lookup s "root") "state") "running")) (fn () -> Value = (gt (get (get (ui.lookup s "root") "rows") "length") (num 0.0)))
             ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
               locals = rootScope
               value27 = new_obj

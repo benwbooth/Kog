@@ -15,12 +15,10 @@ def view1 -> ui.Entry
 
 pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value6 = undefined
   if truthy (get (get (lookup context scopeObject locals "box") "st") "dark")
-    value6 = (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.08)])
+    (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.08)])
   else
-    value6 = (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.14)])
-  value6
+    (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.14)])
 
 pub def build_MacComboBox buildRequest:ui_core.BuildReq -> i64
   ui.mount "MacComboBox" buildRequest view2
@@ -54,7 +52,6 @@ def view2 -> ui.Entry
       radius:
         (call_method (ui.lookup s "Math") "round" [(mul (num 6.0) (get (get (ui.lookup s "box") "st") "pt"))])
       color:
-        mut value2 = undefined
         if truthy (get (get (ui.lookup s "box") "st") "dark")
           mut value3 = undefined
           if truthy (get (ui.lookup s "box") "pressed")
@@ -62,11 +59,10 @@ def view2 -> ui.Entry
           else
             value4 = if truthy (get (ui.lookup s "box") "hovered") then (num 0.16) else (num 0.12)
             value3 = value4
-          value2 = (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), value3])
+          (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), value3])
         else
           value5 = if truthy (get (ui.lookup s "box") "pressed") then (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.06)]) else (str "#ffffff")
-          value2 = value5
-        value2
+          value5
       ui.value "width" (num 1.0) "border"
       ui.bind "color" Rectangle_border_color "border"
       opacity:

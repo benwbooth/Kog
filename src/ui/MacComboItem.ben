@@ -1,3 +1,4 @@
+from ui_values import andThen
 ## Generated from ui/MacComboItem.benui
 import ui_component as ui
 import ui_core
@@ -14,22 +15,14 @@ pub def row_labelCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] argu
   obj_put locals "m" (get (lookup context scopeObject locals "row") "model")
   obj_put locals "role" (get (lookup context scopeObject locals "combo") "textRole")
   if truthy (lookup context scopeObject locals "role")
-    mut value3 = (lookup context scopeObject locals "m")
-    if truthy value3
-      value3 = (sne (get_idx (lookup context scopeObject locals "m") (lookup context scopeObject locals "role")) undefined)
+    value3 = andThen (lookup context scopeObject locals "m") (fn () -> Value = (sne (get_idx (lookup context scopeObject locals "m") (lookup context scopeObject locals "role")) undefined))
     if truthy value3
       return (invoke context scopeObject locals "String" [(get_idx (lookup context scopeObject locals "m") (lookup context scopeObject locals "role"))])
-    mut value5 = (lookup context scopeObject locals "m")
-    if truthy value5
-      value5 = (get (lookup context scopeObject locals "m") "modelData")
-    mut value4 = value5
-    if truthy value4
-      value4 = (sne (get_idx (get (lookup context scopeObject locals "m") "modelData") (lookup context scopeObject locals "role")) undefined)
+    value5 = andThen (lookup context scopeObject locals "m") (fn () -> Value = (get (lookup context scopeObject locals "m") "modelData"))
+    value4 = andThen (value5) (fn () -> Value = (sne (get_idx (get (lookup context scopeObject locals "m") "modelData") (lookup context scopeObject locals "role")) undefined))
     if truthy value4
       return (invoke context scopeObject locals "String" [(get_idx (get (lookup context scopeObject locals "m") "modelData") (lookup context scopeObject locals "role"))])
-  mut value6 = (lookup context scopeObject locals "m")
-  if truthy value6
-    value6 = (sne (get (lookup context scopeObject locals "m") "modelData") undefined)
+  value6 = andThen (lookup context scopeObject locals "m") (fn () -> Value = (sne (get (lookup context scopeObject locals "m") "modelData") undefined))
   if truthy value6
     return (invoke context scopeObject locals "String" [(get (lookup context scopeObject locals "m") "modelData")])
   return (call_method (lookup context scopeObject locals "combo") "textAt" [(lookup context scopeObject locals "index")])
@@ -51,38 +44,26 @@ def view1 -> ui.Entry
     @readonly textColor: color = (color 0)
     ui.value "combo" (nullValue)
     st:
-      mut value1 = (ui.lookup s "combo")
-      if truthy value1
-        value1 = (get (ui.lookup s "combo") "popup")
-      mut value0 = value1
-      if truthy value0
-        value0 = (get (get (ui.lookup s "combo") "popup") "macStyle")
+      value1 = andThen (ui.lookup s "combo") (fn () -> Value = (get (ui.lookup s "combo") "popup"))
+      value0 = andThen (value1) (fn () -> Value = (get (get (ui.lookup s "combo") "popup") "macStyle"))
       value2 = if truthy value0 then (get (get (ui.lookup s "combo") "popup") "macStyle") else (ui.lookup s "ownStyle")
       if truthy value0 then (get (get (ui.lookup s "combo") "popup") "macStyle") else (ui.lookup s "ownStyle")
     ui.bind "label" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = rootScope
       (row_labelCallback context scopeObject locals [])
     current:
-      mut value7 = (ui.lookup s "combo")
-      if truthy value7
-        value7 = (seq (get (ui.lookup s "combo") "currentIndex") (ui.lookup s "index"))
-      value7
+      value7 = andThen (ui.lookup s "combo") (fn () -> Value = (seq (get (ui.lookup s "combo") "currentIndex") (ui.lookup s "index")))
+      andThen (ui.lookup s "combo") (fn () -> Value = (seq (get (ui.lookup s "combo") "currentIndex") (ui.lookup s "index")))
     lit:
-      mut value9 = (ui.lookup s "enabled")
-      if truthy value9
-        value9 = (ui.lookup s "combo")
-      mut value8 = value9
-      if truthy value8
-        value8 = (seq (get (ui.lookup s "combo") "highlightedIndex") (ui.lookup s "index"))
-      value8
+      value9 = andThen (ui.lookup s "enabled") (fn () -> Value = (ui.lookup s "combo"))
+      value8 = andThen (value9) (fn () -> Value = (seq (get (ui.lookup s "combo") "highlightedIndex") (ui.lookup s "index")))
+      andThen (value9) (fn () -> Value = (seq (get (ui.lookup s "combo") "highlightedIndex") (ui.lookup s "index")))
     textColor:
-      mut value10 = undefined
       if truthy (lnot (ui.lookup s "enabled"))
-        value10 = (get (ui.lookup s "st") "fgDisabled")
+        (get (ui.lookup s "st") "fgDisabled")
       else
         value11 = if truthy (ui.lookup s "lit") then (get (ui.lookup s "st") "accentText") else (get (ui.lookup s "st") "fg")
-        value10 = value11
-      value10
+        value11
     width:
       value12 = if truthy (get (ui.lookup s "ListView") "view") then (get (get (ui.lookup s "ListView") "view") "width") else (ui.lookup s "implicitWidth")
       if truthy (get (ui.lookup s "ListView") "view") then (get (get (ui.lookup s "ListView") "view") "width") else (ui.lookup s "implicitWidth")

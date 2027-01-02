@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 ## Generated from ui/MiniPlayer.benui
 import ui_component as ui
 import ui_core
@@ -63,9 +64,8 @@ def view1 -> ui.Entry
         value6 = if truthy (get (ui.lookup s "button") "primary") then (div (ui.lookup s "height") (num 2.0)) else (num 7.0)
         value6
       color:
-        mut value7 = undefined
         if truthy (get (ui.lookup s "button") "primary")
-          value7 = (get (get (ui.lookup s "button") "palette") "highlight")
+          (get (get (ui.lookup s "button") "palette") "highlight")
         else
           mut value8 = undefined
           if truthy (get (ui.lookup s "button") "down")
@@ -73,8 +73,7 @@ def view1 -> ui.Entry
           else
             value9 = if truthy (get (ui.lookup s "button") "hovered") then (get (ui.lookup s "root") "raisedSurface") else (str "transparent")
             value8 = value9
-          value7 = value8
-        value7
+          value8
       ui.bind "width" Rectangle_border_width "border"
       ui.bind "color" Rectangle_border_color "border"
       opacity:
@@ -96,9 +95,7 @@ pub def root_subtitleCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] 
   locals = childScope parentEnv
   obj_put locals "artist" (get (get (lookup context scopeObject locals "root") "app") "now_artist")
   obj_put locals "album" (get (get (lookup context scopeObject locals "root") "app") "current_album")
-  mut value17 = (gt (get (lookup context scopeObject locals "artist") "length") (num 0.0))
-  if truthy value17
-    value17 = (gt (get (lookup context scopeObject locals "album") "length") (num 0.0))
+  value17 = andThen (gt (get (lookup context scopeObject locals "artist") "length") (num 0.0)) (fn () -> Value = (gt (get (lookup context scopeObject locals "album") "length") (num 0.0)))
   if truthy value17
     return (add (add (lookup context scopeObject locals "artist") (str "  •  ")) (lookup context scopeObject locals "album"))
   if truthy (gt (get (lookup context scopeObject locals "artist") "length") (num 0.0))
@@ -293,10 +290,8 @@ def view2 -> ui.Entry
                 objectName: "miniPrevious"
                 iconName: "media-skip-backward"
                 enabled:
-                  mut value39 = (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0))
-                  if not (truthy value39)
-                    value39 = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped"))
-                  value39
+                  value39 = orElse (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0)) (fn () -> Value = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped")))
+                  orElse (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0)) (fn () -> Value = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped")))
                 ui.bind "toolTip" fn (context:i64, scopeObject:i64) -> ui.Value
                   locals = rootScope
                   (invoke context scopeObject locals "qsTr" [(str "Previous")])
@@ -308,10 +303,8 @@ def view2 -> ui.Entry
                   value40 = if truthy (seq (get (get (ui.lookup s "root") "app") "playback_state") (str "playing")) then (str "media-playback-pause") else (str "media-playback-start")
                   value40
                 enabled:
-                  mut value41 = (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0))
-                  if not (truthy value41)
-                    value41 = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped"))
-                  value41
+                  value41 = orElse (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0)) (fn () -> Value = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped")))
+                  orElse (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0)) (fn () -> Value = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped")))
                 ui.bind "toolTip" fn (context:i64, scopeObject:i64) -> ui.Value
                   locals = rootScope
                   value42 = if truthy (seq (get (get (lookup context scopeObject locals "root") "app") "playback_state") (str "playing")) then (invoke context scopeObject locals "qsTr" [(str "Pause")]) else (invoke context scopeObject locals "qsTr" [(str "Play")])
@@ -330,10 +323,8 @@ def view2 -> ui.Entry
                 objectName: "miniNext"
                 iconName: "media-skip-forward"
                 enabled:
-                  mut value43 = (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0))
-                  if not (truthy value43)
-                    value43 = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped"))
-                  value43
+                  value43 = orElse (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0)) (fn () -> Value = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped")))
+                  orElse (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0)) (fn () -> Value = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped")))
                 ui.bind "toolTip" fn (context:i64, scopeObject:i64) -> ui.Value
                   locals = rootScope
                   (invoke context scopeObject locals "qsTr" [(str "Next")])

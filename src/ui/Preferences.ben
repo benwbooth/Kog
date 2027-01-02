@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import objectOrEmpty
 from ui_values import orDefault
 ## Generated from ui/Preferences.benui
@@ -80,19 +81,15 @@ pub def effectInfo context:i64 scopeObject:i64 arguments:Array[Value] -> Value
 pub def root_savePatchCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
   locals = childScope parentEnv
   obj_put locals "p" (arg arguments 0)
-  mut value5 = (sne (get (lookup context scopeObject locals "p") "name") (lookup context scopeObject locals "originalName"))
-  if truthy value5
-    value5 = (sne (get (lookup context scopeObject locals "p") "name") (get (lookup context scopeObject locals "patch") "name"))
-  value5
+  value5 = andThen (sne (get (lookup context scopeObject locals "p") "name") (lookup context scopeObject locals "originalName")) (fn () -> Value = (sne (get (lookup context scopeObject locals "p") "name") (get (lookup context scopeObject locals "patch") "name")))
+  andThen (sne (get (lookup context scopeObject locals "p") "name") (lookup context scopeObject locals "originalName")) (fn () -> Value = (sne (get (lookup context scopeObject locals "p") "name") (get (lookup context scopeObject locals "patch") "name")))
 
 pub def root_savePatchCallback2 context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
   locals = childScope parentEnv
   obj_put locals "chain" (arg arguments 0)
   for value6 in for_of_values (lookup context scopeObject locals "chain")
     obj_put locals "slot" value6
-    mut value7 = (seq (get (lookup context scopeObject locals "slot") "kind") (str "custom"))
-    if truthy value7
-      value7 = (seq (get (lookup context scopeObject locals "slot") "patch") (lookup context scopeObject locals "originalName"))
+    value7 = andThen (seq (get (lookup context scopeObject locals "slot") "kind") (str "custom")) (fn () -> Value = (seq (get (lookup context scopeObject locals "slot") "patch") (lookup context scopeObject locals "originalName")))
     if truthy value7
       set (lookup context scopeObject locals "slot") "patch" (get (lookup context scopeObject locals "patch") "name")
   undefined
@@ -111,9 +108,7 @@ pub def root_deletePatchCallback2 context:i64 scopeObject:i64 parentEnv:Arc[Obje
     value8 = false
     if not (truthy (ge (lookup context scopeObject locals "i") (num 0.0)))
       break
-    mut value11 = (seq (get (get_idx (lookup context scopeObject locals "chain") (lookup context scopeObject locals "i")) "kind") (str "custom"))
-    if truthy value11
-      value11 = (seq (get (get_idx (lookup context scopeObject locals "chain") (lookup context scopeObject locals "i")) "patch") (lookup context scopeObject locals "name"))
+    value11 = andThen (seq (get (get_idx (lookup context scopeObject locals "chain") (lookup context scopeObject locals "i")) "kind") (str "custom")) (fn () -> Value = (seq (get (get_idx (lookup context scopeObject locals "chain") (lookup context scopeObject locals "i")) "patch") (lookup context scopeObject locals "name")))
     if truthy value11
       call_method (lookup context scopeObject locals "chain") "splice" [(lookup context scopeObject locals "i"), (num 1.0)]
   undefined
@@ -152,22 +147,18 @@ pub def formatParam context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   if truthy (seq (get (lookup context scopeObject locals "spec") "id") (str "ping_pong"))
     value14 = if truthy (ge (lookup context scopeObject locals "value") (num 0.5)) then (invoke context scopeObject locals "qsTr" [(str "On")]) else (invoke context scopeObject locals "qsTr" [(str "Off")])
     return value14
-  mut value15 = undefined
-  if truthy (ge (get (lookup context scopeObject locals "spec") "step") (num 1.0))
-    value15 = (num 0.0)
+  value15 = if truthy (ge (get (lookup context scopeObject locals "spec") "step") (num 1.0))
+    (num 0.0)
   else
     value16 = if truthy (ge (get (lookup context scopeObject locals "spec") "step") (num 0.1)) then (num 1.0) else (num 2.0)
-    value15 = value16
+    value16
   obj_put locals "digits" value15
-  mut value17 = undefined
-  if truthy (get (lookup context scopeObject locals "spec") "unit")
-    mut value18 = (call_method (get (lookup context scopeObject locals "spec") "unit") "startsWith" [(str ":")])
-    if not (truthy value18)
-      value18 = (seq (get (lookup context scopeObject locals "spec") "unit") (str "×"))
+  value17 = if truthy (get (lookup context scopeObject locals "spec") "unit")
+    value18 = orElse (call_method (get (lookup context scopeObject locals "spec") "unit") "startsWith" [(str ":")]) (fn () -> Value = (seq (get (lookup context scopeObject locals "spec") "unit") (str "×")))
     value19 = if truthy value18 then (str "") else (str " ")
-    value17 = (add value19 (get (lookup context scopeObject locals "spec") "unit"))
+    (add value19 (get (lookup context scopeObject locals "spec") "unit"))
   else
-    value17 = (str "")
+    (str "")
   return (add (call_method (lookup context scopeObject locals "value") "toFixed" [(lookup context scopeObject locals "digits")]) value17)
   undefined
 
@@ -175,12 +166,8 @@ pub def matchingFormatExtensions context:i64 scopeObject:i64 arguments:Array[Val
   locals = rootScope
   obj_put locals "group" (arg arguments 0)
   obj_put locals "query" (call_method (call_method (call_method (lookup context scopeObject locals "formatSearchText") "trim" []) "toLowerCase" []) "replace" [(new_regexp "^\\." ""), (str "")])
-  mut value21 = (seq (get (lookup context scopeObject locals "query") "length") (num 0.0))
-  if not (truthy value21)
-    value21 = (call_method (call_method (get (lookup context scopeObject locals "group") "name") "toLowerCase" []) "includes" [(lookup context scopeObject locals "query")])
-  mut value20 = value21
-  if not (truthy value20)
-    value20 = (call_method (call_method (get (lookup context scopeObject locals "group") "detail") "toLowerCase" []) "includes" [(lookup context scopeObject locals "query")])
+  value21 = orElse (seq (get (lookup context scopeObject locals "query") "length") (num 0.0)) (fn () -> Value = (call_method (call_method (get (lookup context scopeObject locals "group") "name") "toLowerCase" []) "includes" [(lookup context scopeObject locals "query")]))
+  value20 = orElse (value21) (fn () -> Value = (call_method (call_method (get (lookup context scopeObject locals "group") "detail") "toLowerCase" []) "includes" [(lookup context scopeObject locals "query")]))
   if truthy value20
     return (get (lookup context scopeObject locals "group") "extensions")
   onResult3 = fn (inputs3:Call) -> Value
@@ -192,12 +179,8 @@ pub def matchingFormatExtensions context:i64 scopeObject:i64 arguments:Array[Val
 
 pub def handle_reloadBlacklist_29Attempt context:i64 scopeObject:i64 locals:Arc[Object] -> Value
   obj_put locals "parsed" (call_method (lookup context scopeObject locals "JSON") "parse" [(call_method (lookup context scopeObject locals "app") "blacklist_json" [])])
-  mut value23 = (lookup context scopeObject locals "parsed")
-  if truthy value23
-    value23 = (get (lookup context scopeObject locals "parsed") "ok")
-  mut value22 = value23
-  if truthy value22
-    value22 = (call_method (lookup context scopeObject locals "Array") "isArray" [(get (lookup context scopeObject locals "parsed") "entries")])
+  value23 = andThen (lookup context scopeObject locals "parsed") (fn () -> Value = (get (lookup context scopeObject locals "parsed") "ok"))
+  value22 = andThen (value23) (fn () -> Value = (call_method (lookup context scopeObject locals "Array") "isArray" [(get (lookup context scopeObject locals "parsed") "entries")]))
   if truthy value22
     for value24 in for_of_values (get (lookup context scopeObject locals "parsed") "entries")
       obj_put locals "entry" value24
@@ -283,12 +266,11 @@ pub def handle_refreshState_48Attempt context:i64 scopeObject:i64 locals:Arc[Obj
   obj_put locals "parsed" (call_method (lookup context scopeObject locals "JSON") "parse" [(call_method (get (lookup context scopeObject locals "root") "app") "discover_status_json" [])])
   value36 = objectOrEmpty (get (lookup context scopeObject locals "parsed") "status")
   obj_put locals "status" value36
-  mut value38 = undefined
-  if truthy (get (lookup context scopeObject locals "status") "embedding")
+  value38 = if truthy (get (lookup context scopeObject locals "status") "embedding")
     value39 = orDefault (get (lookup context scopeObject locals "status") "embedded") (num 0.0)
-    value38 = (call_method (call_method (invoke context scopeObject locals "qsTr" [(str "The sound model %1. %2 songs heard.")]) "arg" [(get (lookup context scopeObject locals "status") "embedding")]) "arg" [(call_method (invoke context scopeObject locals "Number" [value39]) "toLocaleString" [(call_method (lookup context scopeObject locals "Qt") "locale" []), (str "f"), (num 0.0)])])
+    (call_method (call_method (invoke context scopeObject locals "qsTr" [(str "The sound model %1. %2 songs heard.")]) "arg" [(get (lookup context scopeObject locals "status") "embedding")]) "arg" [(call_method (invoke context scopeObject locals "Number" [value39]) "toLocaleString" [(call_method (lookup context scopeObject locals "Qt") "locale" []), (str "f"), (num 0.0)])])
   else
-    value38 = (str "")
+    (str "")
   assign context scopeObject locals "modelState" value38
   obj_put locals "@try_ft" (bool true)
   undefined
@@ -326,13 +308,11 @@ def view5 -> ui.Entry
         fillWidth: true
       ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
         locals = rootScope
-        mut value44 = undefined
         if truthy (seq (lookup context scopeObject locals "entryKind") (str "folder"))
-          value44 = (call_method (invoke context scopeObject locals "qsTr" [(str "Folder: %1")]) "arg" [(lookup context scopeObject locals "entryPath")])
+          (call_method (invoke context scopeObject locals "qsTr" [(str "Folder: %1")]) "arg" [(lookup context scopeObject locals "entryPath")])
         else
           value45 = if truthy (gt (get (lookup context scopeObject locals "entryMember") "length") (num 0.0)) then (call_method (call_method (invoke context scopeObject locals "qsTr" [(str "Song: %1 :: %2")]) "arg" [(lookup context scopeObject locals "entryPath")]) "arg" [(lookup context scopeObject locals "entryMember")]) else (call_method (invoke context scopeObject locals "qsTr" [(str "Song: %1")]) "arg" [(lookup context scopeObject locals "entryPath")])
-          value44 = value45
-        value44
+          value45
       color: get (ui.lookup s "root") "foregroundColor"
       clip: true
     Button
@@ -496,9 +476,7 @@ pub def load context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   assign context scopeObject locals "codec" (get (lookup context scopeObject locals "payload") "defaultCodec")
   value60 = orDefault (get (lookup context scopeObject locals "payload") "cacheBytes") (num 0.0)
   assign context scopeObject locals "cacheMegabytes" (call_method (lookup context scopeObject locals "Math") "round" [(div value60 (mul (num 1024.0) (num 1024.0)))])
-  mut value61 = (get (lookup context scopeObject locals "payload") "problems")
-  if not (truthy value61)
-    value61 = (arr [])
+  value61 = orElse (get (lookup context scopeObject locals "payload") "problems") (fn () -> Value = (arr []))
   assign context scopeObject locals "problems" value61
   value62 = orDefault (get (lookup context scopeObject locals "payload") "status") nullValue
   assign context scopeObject locals "status" value62
@@ -546,9 +524,7 @@ pub def save context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     return value65
   assign context scopeObject locals "password" (str "")
   invoke context scopeObject locals "load" []
-  mut value68 = (lookup context scopeObject locals "result")
-  if truthy value68
-    value68 = (get (lookup context scopeObject locals "result") "ok")
+  value68 = andThen (lookup context scopeObject locals "result") (fn () -> Value = (get (lookup context scopeObject locals "result") "ok"))
   value69 = if truthy value68 then (invoke context scopeObject locals "qsTr" [(str "Saved")]) else (invoke context scopeObject locals "qsTr" [(str "Could not save the settings")])
   assign context scopeObject locals "detail" value69
   undefined
@@ -572,16 +548,12 @@ pub def start context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     value74 = true
   if value74
     return value73
-  mut value76 = (lookup context scopeObject locals "result")
-  if truthy value76
-    value76 = (get (lookup context scopeObject locals "result") "ok")
+  value76 = andThen (lookup context scopeObject locals "result") (fn () -> Value = (get (lookup context scopeObject locals "result") "ok"))
   if truthy value76
     value77 = orDefault (get (lookup context scopeObject locals "result") "url") (str "")
     assign context scopeObject locals "detail" (call_method (invoke context scopeObject locals "qsTr" [(str "Serving at %1")]) "arg" [value77])
   else
-    mut value78 = (lookup context scopeObject locals "result")
-    if truthy value78
-      value78 = (get (lookup context scopeObject locals "result") "error")
+    value78 = andThen (lookup context scopeObject locals "result") (fn () -> Value = (get (lookup context scopeObject locals "result") "error"))
     if truthy value78
       assign context scopeObject locals "detail" (get (lookup context scopeObject locals "result") "error")
     else
@@ -590,9 +562,7 @@ pub def start context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   undefined
 
 pub def handle_refresh_96Attempt context:i64 scopeObject:i64 locals:Arc[Object] -> Value
-  mut value79 = (call_method (lookup context scopeObject locals "JSON") "parse" [(call_method (get (lookup context scopeObject locals "root") "app") "connected_devices_json" [])])
-  if not (truthy value79)
-    value79 = (arr [])
+  value79 = orElse (call_method (lookup context scopeObject locals "JSON") "parse" [(call_method (get (lookup context scopeObject locals "root") "app") "connected_devices_json" [])]) (fn () -> Value = (arr []))
   assign context scopeObject locals "list" value79
   obj_put locals "@try_ft" (bool true)
   undefined
@@ -795,12 +765,11 @@ def view12 -> ui.Entry
     objectName: "effectSlot"
     ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = rootScope
-      mut value100 = undefined
-      if truthy (seq (get (lookup context scopeObject locals "slot") "kind") (str "custom"))
+      value100 = if truthy (seq (get (lookup context scopeObject locals "slot") "kind") (str "custom"))
         value101 = if truthy (call_method (get (lookup context scopeObject locals "root") "effectsPatches") "some" [(fun "" (fn (invocation:Call) -> Value = (seq (get (arg invocation.args 0) "name") (get (lookup context scopeObject locals "slot") "patch"))))]) then (str "") else (invoke context scopeObject locals "qsTr" [(str " (missing)")])
-        value100 = (add (get (lookup context scopeObject locals "slot") "patch") value101)
+        (add (get (lookup context scopeObject locals "slot") "patch") value101)
       else
-        value100 = (get (lookup context scopeObject locals "info") "label")
+        (get (lookup context scopeObject locals "info") "label")
       (add (add (add (lookup context scopeObject locals "index") (num 1.0)) (str ". ")) value100)
     @attached Layout
       fillWidth: true
@@ -963,9 +932,7 @@ pub def keyDialog_accepted context:i64 scopeObject:i64 arguments:Array[Value] ->
     value201 = true
   if value201
     return value200
-  mut value203 = (lookup context scopeObject locals "result")
-  if truthy value203
-    value203 = (get (lookup context scopeObject locals "result") "ok")
+  value203 = andThen (lookup context scopeObject locals "result") (fn () -> Value = (get (lookup context scopeObject locals "result") "ok"))
   value204 = if truthy value203 then (invoke context scopeObject locals "qsTr" [(str "Certificate imported")]) else (invoke context scopeObject locals "qsTr" [(str "Could not import that certificate pair")])
   set (lookup context scopeObject locals "serverState") "detail" value204
   call_method (lookup context scopeObject locals "serverState") "load" []
@@ -990,9 +957,7 @@ pub def Button_clicked context:i64 scopeObject:i64 arguments:Array[Value] -> Val
     value219 = true
   if value219
     return value218
-  mut value221 = (lookup context scopeObject locals "result")
-  if truthy value221
-    value221 = (get (lookup context scopeObject locals "result") "ok")
+  value221 = andThen (lookup context scopeObject locals "result") (fn () -> Value = (get (lookup context scopeObject locals "result") "ok"))
   if truthy value221
     set (lookup context scopeObject locals "serverState") "token" (get (lookup context scopeObject locals "result") "token")
   undefined
@@ -1000,9 +965,7 @@ pub def Button_clicked context:i64 scopeObject:i64 arguments:Array[Value] -> Val
 pub def Button_clicked2 context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "payload" (call_method (lookup context scopeObject locals "JSON") "parse" [(call_method (get (lookup context scopeObject locals "root") "app") "server_addresses_json" [])])
-  mut value253 = (get (lookup context scopeObject locals "payload") "addresses")
-  if truthy value253
-    value253 = (gt (get (get (lookup context scopeObject locals "payload") "addresses") "length") (num 0.0))
+  value253 = andThen (get (lookup context scopeObject locals "payload") "addresses") (fn () -> Value = (gt (get (get (lookup context scopeObject locals "payload") "addresses") "length") (num 0.0)))
   if truthy value253
     set (lookup context scopeObject locals "clipboardHelper") "text" (get_idx (get (lookup context scopeObject locals "payload") "addresses") (num 0.0))
     call_method (lookup context scopeObject locals "clipboardHelper") "selectAll" []
@@ -1090,10 +1053,8 @@ def view15 -> ui.Entry
     effectsCatalog:
       (call_method (ui.lookup s "JSON") "parse" [(call_method (ui.lookup s "app") "effects_state" [])])
     effectsChain:
-      mut value106 = (get (get (ui.lookup s "effectsCatalog") "settings") "chain")
-      if not (truthy value106)
-        value106 = (arr [])
-      value106
+      value106 = orElse (get (get (ui.lookup s "effectsCatalog") "settings") "chain") (fn () -> Value = (arr []))
+      orElse (get (get (ui.lookup s "effectsCatalog") "settings") "chain") (fn () -> Value = (arr []))
     effectsEnabled:
       (sne (get (get (ui.lookup s "effectsCatalog") "settings") "enabled") (bool false))
     effectsPreset:
@@ -1101,10 +1062,8 @@ def view15 -> ui.Entry
       value107
     effectsError: ""
     effectsPatches:
-      mut value108 = (get (get (ui.lookup s "effectsCatalog") "settings") "patches")
-      if not (truthy value108)
-        value108 = (arr [])
-      value108
+      value108 = orElse (get (get (ui.lookup s "effectsCatalog") "settings") "patches") (fn () -> Value = (arr []))
+      orElse (get (get (ui.lookup s "effectsCatalog") "settings") "patches") (fn () -> Value = (arr []))
     outputDevices:
       (call_method (ui.lookup s "JSON") "parse" [(get (ui.lookup s "app") "output_devices_json")])
     supportedFormatCatalog:
@@ -1131,9 +1090,7 @@ def view15 -> ui.Entry
       undefined
     ui.on "currentPageChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
       locals = rootScope
-      mut value111 = (lookup context scopeObject locals "visible")
-      if truthy value111
-        value111 = (seq (lookup context scopeObject locals "currentPage") (num 0.0))
+      value111 = andThen (lookup context scopeObject locals "visible") (fn () -> Value = (seq (lookup context scopeObject locals "currentPage") (num 0.0)))
       if truthy value111
         invoke context scopeObject locals "reloadBlacklist" []
       undefined
@@ -1223,13 +1180,11 @@ def view15 -> ui.Entry
                       locals = rootScope
                       (arr [(invoke context scopeObject locals "qsTr" [(str "Clear playlist and play")]), (invoke context scopeObject locals "qsTr" [(str "Enqueue")]), (invoke context scopeObject locals "qsTr" [(str "Enqueue and play")])])
                     currentIndex:
-                      mut value129 = undefined
                       if truthy (seq (get (get (ui.lookup s "root") "app") "opening_files_behavior") (str "clearAndPlay"))
-                        value129 = (num 0.0)
+                        (num 0.0)
                       else
                         value130 = if truthy (seq (get (get (ui.lookup s "root") "app") "opening_files_behavior") (str "enqueue")) then (num 1.0) else (num 2.0)
-                        value129 = value130
-                      value129
+                        value130
                     ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
                       locals = rootScope
                       call_method (get (lookup context scopeObject locals "root") "app") "select_opening_files_behavior" [(get_idx (arr [(str "clearAndPlay"), (str "enqueue"), (str "enqueueAndPlay")]) (lookup context scopeObject locals "currentIndex"))]
@@ -1282,10 +1237,8 @@ def view15 -> ui.Entry
                   interval: 5000.0
                   repeat: true
                   running:
-                    mut value136 = (get (ui.lookup s "root") "visible")
-                    if truthy value136
-                      value136 = (get (ui.lookup s "soundModelGroup") "visible")
-                    value136
+                    value136 = andThen (get (ui.lookup s "root") "visible") (fn () -> Value = (get (ui.lookup s "soundModelGroup") "visible"))
+                    andThen (get (ui.lookup s "root") "visible") (fn () -> Value = (get (ui.lookup s "soundModelGroup") "visible"))
                   triggeredOnStart: false
                   ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "soundModelGroup") "refreshState" []))
               Preferences.PreferenceGroup
@@ -1649,9 +1602,8 @@ def view15 -> ui.Entry
                         locals = rootScope
                         (arr [(invoke context scopeObject locals "qsTr" [(str "RustySynth (SF2)")]), (invoke context scopeObject locals "qsTr" [(str "OPL3Windows (Nuked OPL3)")]), (invoke context scopeObject locals "qsTr" [(str "Nuked SC-55")]), (invoke context scopeObject locals "qsTr" [(str "Munt (MT-32 / CM-32L)")])])
                       currentIndex:
-                        mut value171 = undefined
                         if truthy (seq (get (get (ui.lookup s "root") "app") "midi_engine") (str "munt-mt32"))
-                          value171 = (num 3.0)
+                          (num 3.0)
                         else
                           mut value172 = undefined
                           if truthy (seq (get (get (ui.lookup s "root") "app") "midi_engine") (str "nuked-sc55"))
@@ -1659,13 +1611,11 @@ def view15 -> ui.Entry
                           else
                             value173 = if truthy (seq (get (get (ui.lookup s "root") "app") "midi_engine") (str "opl3windows")) then (num 1.0) else (num 0.0)
                             value172 = value173
-                          value171 = value172
-                        value171
+                          value172
                       ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
                         locals = rootScope
-                        mut value174 = undefined
-                        if truthy (seq (lookup context scopeObject locals "currentIndex") (num 3.0))
-                          value174 = (str "munt-mt32")
+                        value174 = if truthy (seq (lookup context scopeObject locals "currentIndex") (num 3.0))
+                          (str "munt-mt32")
                         else
                           mut value175 = undefined
                           if truthy (seq (lookup context scopeObject locals "currentIndex") (num 2.0))
@@ -1673,7 +1623,7 @@ def view15 -> ui.Entry
                           else
                             value176 = if truthy (seq (lookup context scopeObject locals "currentIndex") (num 1.0)) then (str "opl3windows") else (str "rustysynth-sf2")
                             value175 = value176
-                          value174 = value175
+                          value175
                         call_method (get (lookup context scopeObject locals "root") "app") "select_midi_engine" [value174]
                         undefined
                   Preferences.PreferenceLabel
@@ -1875,9 +1825,7 @@ def view15 -> ui.Entry
               policy: get (ui.lookup s "ScrollBar") "AlwaysOff"
             ui.on "visibleChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
               locals = rootScope
-              mut value199 = (lookup context scopeObject locals "visible")
-              if truthy value199
-                value199 = (seq (get (lookup context scopeObject locals "serverState") "loaded") (bool false))
+              value199 = andThen (lookup context scopeObject locals "visible") (fn () -> Value = (seq (get (lookup context scopeObject locals "serverState") "loaded") (bool false)))
               if truthy value199
                 call_method (lookup context scopeObject locals "serverState") "load" []
               undefined
@@ -1944,19 +1892,13 @@ def view15 -> ui.Entry
                 ui.method "applyEnabled" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
                   locals = rootScope
                   invoke context scopeObject locals "save" []
-                  mut value70 = (lookup context scopeObject locals "status")
-                  if truthy value70
-                    value70 = (get (lookup context scopeObject locals "status") "running")
+                  value70 = andThen (lookup context scopeObject locals "status") (fn () -> Value = (get (lookup context scopeObject locals "status") "running"))
                   obj_put locals "running" (lnot (lnot value70))
-                  mut value71 = (lookup context scopeObject locals "enabled")
-                  if truthy value71
-                    value71 = (lnot (lookup context scopeObject locals "running"))
+                  value71 = andThen (lookup context scopeObject locals "enabled") (fn () -> Value = (lnot (lookup context scopeObject locals "running")))
                   if truthy value71
                     invoke context scopeObject locals "start" []
                   else
-                    mut value72 = (lnot (lookup context scopeObject locals "enabled"))
-                    if truthy value72
-                      value72 = (lookup context scopeObject locals "running")
+                    value72 = andThen (lnot (lookup context scopeObject locals "enabled")) (fn () -> Value = (lookup context scopeObject locals "running"))
                     if truthy value72
                       call_method (get (lookup context scopeObject locals "root") "app") "stop_api_server" []
                       assign context scopeObject locals "detail" (invoke context scopeObject locals "qsTr" [(str "Server stopped")])
@@ -2077,13 +2019,11 @@ def view15 -> ui.Entry
                         locals = rootScope
                         (arr [(invoke context scopeObject locals "qsTr" [(str "An API token")]), (invoke context scopeObject locals "qsTr" [(str "Username and password")]), (invoke context scopeObject locals "qsTr" [(str "Nothing (loopback only)")])])
                       currentIndex:
-                        mut value214 = undefined
                         if truthy (seq (get (ui.lookup s "serverState") "auth") (str "basic"))
-                          value214 = (num 1.0)
+                          (num 1.0)
                         else
                           value215 = if truthy (seq (get (ui.lookup s "serverState") "auth") (str "none")) then (num 2.0) else (num 0.0)
-                          value214 = value215
-                        value214
+                          value215
                       ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
                         locals = rootScope
                         set (lookup context scopeObject locals "serverState") "auth" (get_idx (arr [(str "token"), (str "basic"), (str "none")]) (lookup context scopeObject locals "currentIndex"))
@@ -2173,13 +2113,11 @@ def view15 -> ui.Entry
                         fillWidth: true
                       ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
                         locals = rootScope
-                        mut value229 = undefined
                         if truthy (seq (get (get (lookup context scopeObject locals "deviceList") "devices") "length") (num 0.0))
-                          value229 = (invoke context scopeObject locals "qsTr" [(str "No devices have connected yet. Browsers that open the player show up here.")])
+                          (invoke context scopeObject locals "qsTr" [(str "No devices have connected yet. Browsers that open the player show up here.")])
                         else
                           value230 = if truthy (seq (get (get (lookup context scopeObject locals "deviceList") "devices") "length") (num 1.0)) then (str " has") else (str "s have")
-                          value229 = (call_method (call_method (invoke context scopeObject locals "qsTr" [(str "%1 device%2 connected. Blocking refuses a device's requests at the API until you unblock it.")]) "arg" [(get (get (lookup context scopeObject locals "deviceList") "devices") "length")]) "arg" [value230])
-                        value229
+                          (call_method (call_method (invoke context scopeObject locals "qsTr" [(str "%1 device%2 connected. Blocking refuses a device's requests at the API until you unblock it.")]) "arg" [(get (get (lookup context scopeObject locals "deviceList") "devices") "length")]) "arg" [value230])
                       wrapMode: get (ui.lookup s "Text") "Wrap"
                       color: get (ui.lookup s "palette") "placeholderText"
                     Button
@@ -2213,13 +2151,11 @@ def view15 -> ui.Entry
                         locals = rootScope
                         (arr [(invoke context scopeObject locals "qsTr" [(str "Off (plain HTTP)")]), (invoke context scopeObject locals "qsTr" [(str "Self-signed certificate")]), (invoke context scopeObject locals "qsTr" [(str "My own certificate")])])
                       currentIndex:
-                        mut value234 = undefined
                         if truthy (seq (get (ui.lookup s "serverState") "tls") (str "selfSigned"))
-                          value234 = (num 1.0)
+                          (num 1.0)
                         else
                           value235 = if truthy (seq (get (ui.lookup s "serverState") "tls") (str "pem")) then (num 2.0) else (num 0.0)
-                          value234 = value235
-                        value234
+                          value235
                       ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
                         locals = rootScope
                         set (lookup context scopeObject locals "serverState") "tls" (get_idx (arr [(str "off"), (str "selfSigned"), (str "pem")]) (lookup context scopeObject locals "currentIndex"))
@@ -2303,27 +2239,19 @@ def view15 -> ui.Entry
                       fillWidth: true
                     ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
                       locals = rootScope
-                      mut value246 = (get (lookup context scopeObject locals "serverState") "status")
-                      if truthy value246
-                        value246 = (get (get (lookup context scopeObject locals "serverState") "status") "running")
+                      value246 = andThen (get (lookup context scopeObject locals "serverState") "status") (fn () -> Value = (get (get (lookup context scopeObject locals "serverState") "status") "running"))
                       value247 = if truthy value246 then (call_method (invoke context scopeObject locals "qsTr" [(str "Running at %1")]) "arg" [(get (get (lookup context scopeObject locals "serverState") "status") "url")]) else (invoke context scopeObject locals "qsTr" [(str "Not running")])
                       value247
                   Preferences.PreferenceLabel
                     @attached Layout
                       fillWidth: true
                     visible:
-                      mut value250 = (get (ui.lookup s "serverState") "status")
-                      if truthy value250
-                        value250 = (get (get (ui.lookup s "serverState") "status") "running")
-                      mut value249 = value250
-                      if truthy value249
-                        value249 = (get (get (ui.lookup s "serverState") "status") "certificatePath")
-                      value249
+                      value250 = andThen (get (ui.lookup s "serverState") "status") (fn () -> Value = (get (get (ui.lookup s "serverState") "status") "running"))
+                      value249 = andThen (value250) (fn () -> Value = (get (get (ui.lookup s "serverState") "status") "certificatePath"))
+                      andThen (value250) (fn () -> Value = (get (get (ui.lookup s "serverState") "status") "certificatePath"))
                     ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
                       locals = rootScope
-                      mut value251 = (get (lookup context scopeObject locals "serverState") "status")
-                      if truthy value251
-                        value251 = (get (get (lookup context scopeObject locals "serverState") "status") "certificatePath")
+                      value251 = andThen (get (lookup context scopeObject locals "serverState") "status") (fn () -> Value = (get (get (lookup context scopeObject locals "serverState") "status") "certificatePath"))
                       value252 = if truthy value251 then (call_method (invoke context scopeObject locals "qsTr" [(str "Certificate: %1")]) "arg" [(get (get (lookup context scopeObject locals "serverState") "status") "certificatePath")]) else (str "")
                       value252
                     clip: true

@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 ## Generated from ui/PlaylistCoverGrid.benui
 import ui_component as ui
@@ -125,9 +126,7 @@ pub def refreshGroups context:i64 scopeObject:i64 arguments:Array[Value] -> Valu
     assign context scopeObject locals "groupsDirty" (bool true)
     return undefined
   assign context scopeObject locals "groupsDirty" (bool false)
-  mut value4 = (gt (lookup context scopeObject locals "rowCount") (num 0.0))
-  if truthy value4
-    value4 = (get (lookup context scopeObject locals "app") "tags_pending")
+  value4 = andThen (gt (lookup context scopeObject locals "rowCount") (num 0.0)) (fn () -> Value = (get (lookup context scopeObject locals "app") "tags_pending"))
   value5 = if truthy value4 then (invoke context scopeObject locals "Number" [(call_method (lookup context scopeObject locals "app") "tags_pending" [])]) else (num 0.0)
   assign context scopeObject locals "tagsPending" value5
   if truthy (gt (lookup context scopeObject locals "tagsPending") (num 0.0))
@@ -174,10 +173,8 @@ pub def refreshGroups context:i64 scopeObject:i64 arguments:Array[Value] -> Valu
     onResult1 = fn (inputs1:Call) -> Value
       callbackScope1 = childScope locals
       obj_put callbackScope1 "group" (arg inputs1.args 0)
-      mut value15 = (lnot (get (lookup context scopeObject callbackScope1 "group") "single"))
-      if truthy value15
-        value15 = (seq (invoke context scopeObject callbackScope1 "groupKey" [(lookup context scopeObject callbackScope1 "group")]) (lookup context scopeObject callbackScope1 "openKey"))
-      value15
+      value15 = andThen (lnot (get (lookup context scopeObject callbackScope1 "group") "single")) (fn () -> Value = (seq (invoke context scopeObject callbackScope1 "groupKey" [(lookup context scopeObject callbackScope1 "group")]) (lookup context scopeObject callbackScope1 "openKey")))
+      andThen (lnot (get (lookup context scopeObject callbackScope1 "group") "single")) (fn () -> Value = (seq (invoke context scopeObject callbackScope1 "groupKey" [(lookup context scopeObject callbackScope1 "group")]) (lookup context scopeObject callbackScope1 "openKey")))
     obj_put locals "found" (call_method (lookup context scopeObject locals "groups") "findIndex" [(fun "" onResult1)])
     if truthy (lt (lookup context scopeObject locals "found") (num 0.0))
       invoke context scopeObject locals "closeAlbum" []
@@ -207,9 +204,7 @@ pub def tileSelected context:i64 scopeObject:i64 arguments:Array[Value] -> Value
       assign context scopeObject locals "i" value18
       value18
     value16 = false
-    mut value19 = (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "rows") "length"))
-    if truthy value19
-      value19 = (lt (lookup context scopeObject locals "i") (num 500.0))
+    value19 = andThen (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "rows") "length")) (fn () -> Value = (lt (lookup context scopeObject locals "i") (num 500.0)))
     if not (truthy value19)
       break
     if truthy (invoke context scopeObject locals "selectionTest" [(get_idx (lookup context scopeObject locals "rows") (lookup context scopeObject locals "i"))])
@@ -224,21 +219,15 @@ pub def noteBrowse context:i64 scopeObject:i64 arguments:Array[Value] -> Value
 
 pub def followPlaying context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value20 = (lnot (lookup context scopeObject locals "followPending"))
-  if not (truthy value20)
-    value20 = (lnot (lookup context scopeObject locals "visible"))
+  value20 = orElse (lnot (lookup context scopeObject locals "followPending")) (fn () -> Value = (lnot (lookup context scopeObject locals "visible")))
   if truthy value20
     return undefined
   obj_put locals "tile" (lookup context scopeObject locals "playingTile")
   if truthy (lt (lookup context scopeObject locals "tile") (num 0.0))
     return undefined
   obj_put locals "idle" (sub (call_method (lookup context scopeObject locals "Date") "now" []) (lookup context scopeObject locals "lastBrowse"))
-  mut value22 = (lt (lookup context scopeObject locals "idle") (num 3000.0))
-  if not (truthy value22)
-    value22 = (get (lookup context scopeObject locals "flowPane") "dragging")
-  mut value21 = value22
-  if not (truthy value21)
-    value21 = (get (lookup context scopeObject locals "grid") "moving")
+  value22 = orElse (lt (lookup context scopeObject locals "idle") (num 3000.0)) (fn () -> Value = (get (lookup context scopeObject locals "flowPane") "dragging"))
+  value21 = orElse (value22) (fn () -> Value = (get (lookup context scopeObject locals "grid") "moving"))
   if truthy value21
     set (lookup context scopeObject locals "followIdle") "interval" (call_method (lookup context scopeObject locals "Math") "max" [(num 200.0), (sub (num 3000.0) (lookup context scopeObject locals "idle"))])
     call_method (lookup context scopeObject locals "followIdle") "restart" []
@@ -269,17 +258,11 @@ pub def openAlbum context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "tile" (arg arguments 0)
   obj_put locals "group" (get_idx (lookup context scopeObject locals "groups") (lookup context scopeObject locals "tile"))
-  mut value23 = (lnot (lookup context scopeObject locals "group"))
-  if not (truthy value23)
-    value23 = (get (lookup context scopeObject locals "group") "single")
+  value23 = orElse (lnot (lookup context scopeObject locals "group")) (fn () -> Value = (get (lookup context scopeObject locals "group") "single"))
   if truthy value23
     return undefined
-  mut value25 = (lookup context scopeObject locals "libraryAlbums")
-  if truthy value25
-    value25 = (get (lookup context scopeObject locals "ApplicationWindow") "window")
-  mut value24 = value25
-  if truthy value24
-    value24 = (get (get (lookup context scopeObject locals "ApplicationWindow") "window") "openLibraryAlbum")
+  value25 = andThen (lookup context scopeObject locals "libraryAlbums") (fn () -> Value = (get (lookup context scopeObject locals "ApplicationWindow") "window"))
+  value24 = andThen (value25) (fn () -> Value = (get (get (lookup context scopeObject locals "ApplicationWindow") "window") "openLibraryAlbum"))
   if truthy value24
     obj_put locals "sep1" (call_method (get (lookup context scopeObject locals "group") "key") "indexOf" [(str "")])
     value26 = if truthy (ge (lookup context scopeObject locals "sep1") (num 0.0)) then (lookup context scopeObject locals "sep1") else (call_method (get (lookup context scopeObject locals "group") "key") "lastIndexOf" [(str "|")])
@@ -314,9 +297,7 @@ pub def playTile context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "tile" (arg arguments 0)
   obj_put locals "group" (get_idx (lookup context scopeObject locals "groups") (lookup context scopeObject locals "tile"))
-  mut value28 = (lookup context scopeObject locals "group")
-  if truthy value28
-    value28 = (gt (get (get (lookup context scopeObject locals "group") "rows") "length") (num 0.0))
+  value28 = andThen (lookup context scopeObject locals "group") (fn () -> Value = (gt (get (get (lookup context scopeObject locals "group") "rows") "length") (num 0.0)))
   if truthy value28
     invoke context scopeObject locals "activated" [(get_idx (get (lookup context scopeObject locals "group") "rows") (num 0.0))]
   undefined
@@ -324,25 +305,15 @@ pub def playTile context:i64 scopeObject:i64 arguments:Array[Value] -> Value
 pub def tileActive context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "tile" (arg arguments 0)
-  mut value30 = (ge (lookup context scopeObject locals "tile") (num 0.0))
-  if truthy value30
-    value30 = (seq (lookup context scopeObject locals "tile") (lookup context scopeObject locals "playingTile"))
-  mut value29 = value30
-  if truthy value29
-    value29 = (sne (get (lookup context scopeObject locals "app") "playback_state") (str "stopped"))
-  return value29
+  value30 = andThen (ge (lookup context scopeObject locals "tile") (num 0.0)) (fn () -> Value = (seq (lookup context scopeObject locals "tile") (lookup context scopeObject locals "playingTile")))
+  return (andThen (value30) (fn () -> Value = (sne (get (lookup context scopeObject locals "app") "playback_state") (str "stopped"))))
   undefined
 
 pub def tilePlaying context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "tile" (arg arguments 0)
-  mut value32 = (ge (lookup context scopeObject locals "tile") (num 0.0))
-  if truthy value32
-    value32 = (seq (lookup context scopeObject locals "tile") (lookup context scopeObject locals "playingTile"))
-  mut value31 = value32
-  if truthy value31
-    value31 = (seq (get (lookup context scopeObject locals "app") "playback_state") (str "playing"))
-  return value31
+  value32 = andThen (ge (lookup context scopeObject locals "tile") (num 0.0)) (fn () -> Value = (seq (lookup context scopeObject locals "tile") (lookup context scopeObject locals "playingTile")))
+  return (andThen (value32) (fn () -> Value = (seq (get (lookup context scopeObject locals "app") "playback_state") (str "playing"))))
   undefined
 
 pub def togglePlayTile context:i64 scopeObject:i64 arguments:Array[Value] -> Value
@@ -381,9 +352,7 @@ pub def moveTile context:i64 scopeObject:i64 arguments:Array[Value] -> Value
 pub def openCurrent context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "group" (get_idx (get (lookup context scopeObject locals "browser") "groups") (lookup context scopeObject locals "currentTile"))
-  mut value34 = (lnot (lookup context scopeObject locals "group"))
-  if not (truthy value34)
-    value34 = (get (lookup context scopeObject locals "group") "single")
+  value34 = orElse (lnot (lookup context scopeObject locals "group")) (fn () -> Value = (get (lookup context scopeObject locals "group") "single"))
   if truthy value34
     return (bool false)
   call_method (lookup context scopeObject locals "browser") "openAlbum" [(lookup context scopeObject locals "currentTile")]
@@ -412,22 +381,11 @@ pub def isOverPlay context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "x" (arg arguments 0)
   obj_put locals "y" (arg arguments 1)
-  mut value40 = (get (lookup context scopeObject locals "playButton") "visible")
-  if truthy value40
-    value40 = (ge (lookup context scopeObject locals "x") (num 0.0))
-  mut value39 = value40
-  if truthy value39
-    value39 = (ge (lookup context scopeObject locals "x") (sub (add (add (get (lookup context scopeObject locals "art") "x") (get (lookup context scopeObject locals "shownArt") "x")) (get (lookup context scopeObject locals "shownArt") "width")) (num 48.0)))
-  mut value38 = value39
-  if truthy value38
-    value38 = (lt (lookup context scopeObject locals "x") (add (add (get (lookup context scopeObject locals "art") "x") (get (lookup context scopeObject locals "shownArt") "x")) (get (lookup context scopeObject locals "shownArt") "width")))
-  mut value37 = value38
-  if truthy value37
-    value37 = (ge (lookup context scopeObject locals "y") (sub (add (get (lookup context scopeObject locals "art") "y") (get (lookup context scopeObject locals "art") "height")) (num 48.0)))
-  mut value36 = value37
-  if truthy value36
-    value36 = (lt (lookup context scopeObject locals "y") (add (get (lookup context scopeObject locals "art") "y") (get (lookup context scopeObject locals "art") "height")))
-  return value36
+  value40 = andThen (get (lookup context scopeObject locals "playButton") "visible") (fn () -> Value = (ge (lookup context scopeObject locals "x") (num 0.0)))
+  value39 = andThen (value40) (fn () -> Value = (ge (lookup context scopeObject locals "x") (sub (add (add (get (lookup context scopeObject locals "art") "x") (get (lookup context scopeObject locals "shownArt") "x")) (get (lookup context scopeObject locals "shownArt") "width")) (num 48.0))))
+  value38 = andThen (value39) (fn () -> Value = (lt (lookup context scopeObject locals "x") (add (add (get (lookup context scopeObject locals "art") "x") (get (lookup context scopeObject locals "shownArt") "x")) (get (lookup context scopeObject locals "shownArt") "width"))))
+  value37 = andThen (value38) (fn () -> Value = (ge (lookup context scopeObject locals "y") (sub (add (get (lookup context scopeObject locals "art") "y") (get (lookup context scopeObject locals "art") "height")) (num 48.0))))
+  return (andThen (value37) (fn () -> Value = (lt (lookup context scopeObject locals "y") (add (get (lookup context scopeObject locals "art") "y") (get (lookup context scopeObject locals "art") "height")))))
   undefined
 
 pub def tile_value_group context:i64 scopeObject:i64 -> Value
@@ -437,16 +395,12 @@ pub def tile_value_group context:i64 scopeObject:i64 -> Value
 
 pub def tile_value_single context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value42 = (lnot (lookup context scopeObject locals "group"))
-  if not (truthy value42)
-    value42 = (get (lookup context scopeObject locals "group") "single")
-  value42
+  value42 = orElse (lnot (lookup context scopeObject locals "group")) (fn () -> Value = (get (lookup context scopeObject locals "group") "single"))
+  orElse (lnot (lookup context scopeObject locals "group")) (fn () -> Value = (get (lookup context scopeObject locals "group") "single"))
 
 pub def tile_value_row context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value43 = (lookup context scopeObject locals "group")
-  if truthy value43
-    value43 = (gt (get (get (lookup context scopeObject locals "group") "rows") "length") (num 0.0))
+  value43 = andThen (lookup context scopeObject locals "group") (fn () -> Value = (gt (get (get (lookup context scopeObject locals "group") "rows") "length") (num 0.0)))
   value44 = if truthy value43 then (get_idx (get (lookup context scopeObject locals "group") "rows") (num 0.0)) else (neg (num 1.0))
   value44
 
@@ -489,13 +443,11 @@ pub def tile_value_artistText context:i64 scopeObject:i64 -> Value
 
 pub def tile_value_countText context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value48 = undefined
   if truthy (lookup context scopeObject locals "single")
-    value48 = (str "")
+    (str "")
   else
     value49 = if truthy (seq (lookup context scopeObject locals "songCount") (num 1.0)) then (invoke context scopeObject locals "qsTr" [(str "1 song")]) else (call_method (invoke context scopeObject locals "qsTr" [(str "%1 songs")]) "arg" [(lookup context scopeObject locals "songCount")])
-    value48 = value49
-  value48
+    value49
 
 pub def tile_value_isCurrentTrack context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -503,28 +455,19 @@ pub def tile_value_isCurrentTrack context:i64 scopeObject:i64 -> Value
 
 pub def tile_value_isPlaying context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value50 = (lookup context scopeObject locals "isCurrentTrack")
-  if truthy value50
-    value50 = (seq (get (get (lookup context scopeObject locals "browser") "app") "playback_state") (str "playing"))
-  value50
+  value50 = andThen (lookup context scopeObject locals "isCurrentTrack") (fn () -> Value = (seq (get (get (lookup context scopeObject locals "browser") "app") "playback_state") (str "playing")))
+  andThen (lookup context scopeObject locals "isCurrentTrack") (fn () -> Value = (seq (get (get (lookup context scopeObject locals "browser") "app") "playback_state") (str "playing")))
 
 pub def tile_value_isActiveTrack context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value51 = (lookup context scopeObject locals "isCurrentTrack")
-  if truthy value51
-    value51 = (sne (get (get (lookup context scopeObject locals "browser") "app") "playback_state") (str "stopped"))
-  value51
+  value51 = andThen (lookup context scopeObject locals "isCurrentTrack") (fn () -> Value = (sne (get (get (lookup context scopeObject locals "browser") "app") "playback_state") (str "stopped")))
+  andThen (lookup context scopeObject locals "isCurrentTrack") (fn () -> Value = (sne (get (get (lookup context scopeObject locals "browser") "app") "playback_state") (str "stopped")))
 
 pub def bind_isMissing_60Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
   locals = childScope parentEnv
   lookup context scopeObject locals "revision"
-  mut value53 = (lookup context scopeObject locals "single")
-  if truthy value53
-    value53 = (ge (lookup context scopeObject locals "row") (num 0.0))
-  mut value52 = value53
-  if truthy value52
-    value52 = (call_method (get (lookup context scopeObject locals "browser") "app") "track_missing_at" [(lookup context scopeObject locals "row")])
-  return value52
+  value53 = andThen (lookup context scopeObject locals "single") (fn () -> Value = (ge (lookup context scopeObject locals "row") (num 0.0)))
+  return (andThen (value53) (fn () -> Value = (call_method (get (lookup context scopeObject locals "browser") "app") "track_missing_at" [(lookup context scopeObject locals "row")])))
   undefined
 
 pub def tile_value_isMissing context:i64 scopeObject:i64 -> Value
@@ -548,9 +491,7 @@ pub def bind_knownCover_64Callback context:i64 scopeObject:i64 parentEnv:Arc[Obj
   locals = childScope parentEnv
   lookup context scopeObject locals "revision"
   get (get (lookup context scopeObject locals "browser") "app") "desktop_art_revision"
-  mut value55 = (ge (lookup context scopeObject locals "row") (num 0.0))
-  if truthy value55
-    value55 = (get (get (lookup context scopeObject locals "browser") "app") "track_known_image_at")
+  value55 = andThen (ge (lookup context scopeObject locals "row") (num 0.0)) (fn () -> Value = (get (get (lookup context scopeObject locals "browser") "app") "track_known_image_at"))
   value56 = if truthy value55 then (invoke context scopeObject locals "String" [(call_method (get (lookup context scopeObject locals "browser") "app") "track_known_image_at" [(lookup context scopeObject locals "row"), (bool true)])]) else (str "?")
   return value56
   undefined
@@ -581,15 +522,9 @@ pub def bind_hoverTip_69Callback context:i64 scopeObject:i64 parentEnv:Arc[Objec
     return (str "")
   for value58 in for_of_values (arr [(lookup context scopeObject locals "titleLabel"), (lookup context scopeObject locals "artistLabel")])
     obj_put locals "line" value58
-    mut value61 = (ge (get (lookup context scopeObject locals "pointer") "hoverY") (get (lookup context scopeObject locals "line") "y"))
-    if truthy value61
-      value61 = (lt (get (lookup context scopeObject locals "pointer") "hoverY") (add (get (lookup context scopeObject locals "line") "y") (get (lookup context scopeObject locals "line") "height")))
-    mut value60 = value61
-    if truthy value60
-      value60 = (ge (get (lookup context scopeObject locals "pointer") "hoverX") (get (lookup context scopeObject locals "line") "x"))
-    mut value59 = value60
-    if truthy value59
-      value59 = (lt (get (lookup context scopeObject locals "pointer") "hoverX") (add (get (lookup context scopeObject locals "line") "x") (get (lookup context scopeObject locals "line") "width")))
+    value61 = andThen (ge (get (lookup context scopeObject locals "pointer") "hoverY") (get (lookup context scopeObject locals "line") "y")) (fn () -> Value = (lt (get (lookup context scopeObject locals "pointer") "hoverY") (add (get (lookup context scopeObject locals "line") "y") (get (lookup context scopeObject locals "line") "height"))))
+    value60 = andThen (value61) (fn () -> Value = (ge (get (lookup context scopeObject locals "pointer") "hoverX") (get (lookup context scopeObject locals "line") "x")))
+    value59 = andThen (value60) (fn () -> Value = (lt (get (lookup context scopeObject locals "pointer") "hoverX") (add (get (lookup context scopeObject locals "line") "x") (get (lookup context scopeObject locals "line") "width"))))
     if truthy value59
       value62 = if truthy (get (lookup context scopeObject locals "line") "elided") then (get (lookup context scopeObject locals "line") "sourceText") else (str "")
       return value62
@@ -632,13 +567,11 @@ pub def tile_reused context:i64 scopeObject:i64 arguments:Array[Value] -> Value
 
 pub def Rectangle_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value65 = undefined
   if truthy (get (lookup context scopeObject locals "tile") "selected")
-    value65 = (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (get (lookup context scopeObject locals "browser") "theme") "highlight") "r"), (get (get (get (lookup context scopeObject locals "browser") "theme") "highlight") "g"), (get (get (get (lookup context scopeObject locals "browser") "theme") "highlight") "b"), (num 0.32)])
+    (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (get (lookup context scopeObject locals "browser") "theme") "highlight") "r"), (get (get (get (lookup context scopeObject locals "browser") "theme") "highlight") "g"), (get (get (get (lookup context scopeObject locals "browser") "theme") "highlight") "b"), (num 0.32)])
   else
     value66 = if truthy (get (lookup context scopeObject locals "tile") "hovered") then (get (get (lookup context scopeObject locals "browser") "theme") "button") else (str "transparent")
-    value65 = value66
-  value65
+    value66
 
 pub def art_value_x context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -646,10 +579,8 @@ pub def art_value_x context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value67 = (lnot (get (lookup context scopeObject locals "cover") "visible"))
-  if truthy value67
-    value67 = (sne (get (lookup context scopeObject locals "tile") "knownCover") (str ""))
-  value67
+  value67 = andThen (lnot (get (lookup context scopeObject locals "cover") "visible")) (fn () -> Value = (sne (get (lookup context scopeObject locals "tile") "knownCover") (str "")))
+  andThen (lnot (get (lookup context scopeObject locals "cover") "visible")) (fn () -> Value = (sne (get (lookup context scopeObject locals "tile") "knownCover") (str "")))
 
 pub def Rectangle_value_color2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -657,10 +588,8 @@ pub def Rectangle_value_color2 context:i64 scopeObject:i64 -> Value
 
 pub def PlaylistCoverGrid_TextCover_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value68 = (lnot (get (lookup context scopeObject locals "cover") "visible"))
-  if truthy value68
-    value68 = (seq (get (lookup context scopeObject locals "tile") "knownCover") (str ""))
-  value68
+  value68 = andThen (lnot (get (lookup context scopeObject locals "cover") "visible")) (fn () -> Value = (seq (get (lookup context scopeObject locals "tile") "knownCover") (str "")))
+  andThen (lnot (get (lookup context scopeObject locals "cover") "visible")) (fn () -> Value = (seq (get (lookup context scopeObject locals "tile") "knownCover") (str "")))
 
 pub def cover_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -668,17 +597,13 @@ pub def cover_value_visible context:i64 scopeObject:i64 -> Value
 
 pub def shownArt_value_width context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value69 = (get (lookup context scopeObject locals "cover") "visible")
-  if truthy value69
-    value69 = (gt (get (lookup context scopeObject locals "cover") "paintedWidth") (num 0.0))
+  value69 = andThen (get (lookup context scopeObject locals "cover") "visible") (fn () -> Value = (gt (get (lookup context scopeObject locals "cover") "paintedWidth") (num 0.0)))
   value70 = if truthy value69 then (get (lookup context scopeObject locals "cover") "paintedWidth") else (get (lookup context scopeObject locals "parent") "width")
   value70
 
 pub def shownArt_value_height context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value71 = (get (lookup context scopeObject locals "cover") "visible")
-  if truthy value71
-    value71 = (gt (get (lookup context scopeObject locals "cover") "paintedHeight") (num 0.0))
+  value71 = andThen (get (lookup context scopeObject locals "cover") "visible") (fn () -> Value = (gt (get (lookup context scopeObject locals "cover") "paintedHeight") (num 0.0)))
   value72 = if truthy value71 then (get (lookup context scopeObject locals "cover") "paintedHeight") else (get (lookup context scopeObject locals "parent") "height")
   value72
 
@@ -709,10 +634,8 @@ pub def Rectangle_value_width context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_value_visible2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value78 = (get (lookup context scopeObject locals "tile") "isActiveTrack")
-  if truthy value78
-    value78 = (lnot (get (lookup context scopeObject locals "tile") "hovered"))
-  value78
+  value78 = andThen (get (lookup context scopeObject locals "tile") "isActiveTrack") (fn () -> Value = (lnot (get (lookup context scopeObject locals "tile") "hovered")))
+  andThen (get (lookup context scopeObject locals "tile") "isActiveTrack") (fn () -> Value = (lnot (get (lookup context scopeObject locals "tile") "hovered")))
 
 pub def Rectangle_value_color3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -729,13 +652,11 @@ pub def titleLabel_value_y context:i64 scopeObject:i64 -> Value
 
 pub def titleLabel_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value80 = undefined
   if truthy (get (lookup context scopeObject locals "tile") "isMissing")
-    value80 = (get (get (lookup context scopeObject locals "browser") "theme") "placeholderText")
+    (get (get (lookup context scopeObject locals "browser") "theme") "placeholderText")
   else
     value81 = if truthy (get (lookup context scopeObject locals "tile") "isActiveTrack") then (get (get (lookup context scopeObject locals "browser") "theme") "accent") else (get (get (lookup context scopeObject locals "browser") "theme") "text")
-    value80 = value81
-  value80
+    value81
 
 pub def artistLabel_value_y context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -753,10 +674,8 @@ pub def Label_value_y context:i64 scopeObject:i64 -> Value
 
 pub def pointer_value_overPlay context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value84 = (ge (lookup context scopeObject locals "hoverX") (num 0.0))
-  if truthy value84
-    value84 = (invoke context scopeObject locals "isOverPlay" [(lookup context scopeObject locals "hoverX"), (lookup context scopeObject locals "hoverY")])
-  value84
+  value84 = andThen (ge (lookup context scopeObject locals "hoverX") (num 0.0)) (fn () -> Value = (invoke context scopeObject locals "isOverPlay" [(lookup context scopeObject locals "hoverX"), (lookup context scopeObject locals "hoverY")]))
+  andThen (ge (lookup context scopeObject locals "hoverX") (num 0.0)) (fn () -> Value = (invoke context scopeObject locals "isOverPlay" [(lookup context scopeObject locals "hoverX"), (lookup context scopeObject locals "hoverY")]))
 
 pub def pointer_value_acceptedButtons context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -764,9 +683,7 @@ pub def pointer_value_acceptedButtons context:i64 scopeObject:i64 -> Value
 
 pub def pointer_value_cursorShape context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value85 = (lnot (get (lookup context scopeObject locals "tile") "single"))
-  if not (truthy value85)
-    value85 = (lookup context scopeObject locals "overPlay")
+  value85 = orElse (lnot (get (lookup context scopeObject locals "tile") "single")) (fn () -> Value = (lookup context scopeObject locals "overPlay"))
   value86 = if truthy value85 then (get (lookup context scopeObject locals "Qt") "PointingHandCursor") else (get (lookup context scopeObject locals "Qt") "ArrowCursor")
   value86
 
@@ -791,20 +708,14 @@ pub def pointer_clicked context:i64 scopeObject:i64 arguments:Array[Value] -> Va
   set (lookup context scopeObject locals "grid") "currentTile" (get (lookup context scopeObject locals "tile") "index")
   if truthy (lt (get (lookup context scopeObject locals "tile") "row") (num 0.0))
     return undefined
-  mut value87 = (seq (get (lookup context scopeObject locals "mouse") "button") (get (lookup context scopeObject locals "Qt") "LeftButton"))
-  if truthy value87
-    value87 = (invoke context scopeObject locals "isOverPlay" [(get (lookup context scopeObject locals "mouse") "x"), (get (lookup context scopeObject locals "mouse") "y")])
+  value87 = andThen (seq (get (lookup context scopeObject locals "mouse") "button") (get (lookup context scopeObject locals "Qt") "LeftButton")) (fn () -> Value = (invoke context scopeObject locals "isOverPlay" [(get (lookup context scopeObject locals "mouse") "x"), (get (lookup context scopeObject locals "mouse") "y")]))
   if truthy value87
     call_method (lookup context scopeObject locals "browser") "togglePlayTile" [(get (lookup context scopeObject locals "tile") "index")]
     return undefined
   value88 = if truthy (get (lookup context scopeObject locals "tile") "single") then (get (lookup context scopeObject locals "mouse") "modifiers") else (get (lookup context scopeObject locals "Qt") "NoModifier")
   call_method (lookup context scopeObject locals "browser") "pressed" [(get (lookup context scopeObject locals "tile") "row"), value88, (get (lookup context scopeObject locals "mouse") "button")]
-  mut value90 = (seq (get (lookup context scopeObject locals "mouse") "button") (get (lookup context scopeObject locals "Qt") "LeftButton"))
-  if truthy value90
-    value90 = (lnot (get (lookup context scopeObject locals "tile") "single"))
-  mut value89 = value90
-  if truthy value89
-    value89 = (lnot (band (get (lookup context scopeObject locals "mouse") "modifiers") (bor (bor (get (lookup context scopeObject locals "Qt") "ControlModifier") (get (lookup context scopeObject locals "Qt") "ShiftModifier")) (get (lookup context scopeObject locals "Qt") "MetaModifier"))))
+  value90 = andThen (seq (get (lookup context scopeObject locals "mouse") "button") (get (lookup context scopeObject locals "Qt") "LeftButton")) (fn () -> Value = (lnot (get (lookup context scopeObject locals "tile") "single")))
+  value89 = andThen (value90) (fn () -> Value = (lnot (band (get (lookup context scopeObject locals "mouse") "modifiers") (bor (bor (get (lookup context scopeObject locals "Qt") "ControlModifier") (get (lookup context scopeObject locals "Qt") "ShiftModifier")) (get (lookup context scopeObject locals "Qt") "MetaModifier")))))
   if truthy value89
     call_method (lookup context scopeObject locals "browser") "openAlbum" [(get (lookup context scopeObject locals "tile") "index")]
   undefined
@@ -814,24 +725,14 @@ pub def pointer_doubleClicked context:i64 scopeObject:i64 arguments:Array[Value]
   obj_put locals "mouse" (arg arguments 0)
   if truthy (sne (get (lookup context scopeObject locals "mouse") "button") (get (lookup context scopeObject locals "Qt") "LeftButton"))
     return undefined
-  mut value93 = (get (lookup context scopeObject locals "tile") "isPlaying")
-  if truthy value93
-    value93 = (ge (get (lookup context scopeObject locals "mouse") "x") (sub (add (add (get (lookup context scopeObject locals "art") "x") (get (lookup context scopeObject locals "shownArt") "x")) (get (lookup context scopeObject locals "shownArt") "width")) (num 60.0)))
-  mut value92 = value93
-  if truthy value92
-    value92 = (ge (get (lookup context scopeObject locals "mouse") "y") (sub (add (get (lookup context scopeObject locals "art") "y") (get (lookup context scopeObject locals "art") "height")) (num 36.0)))
-  mut value91 = value92
-  if truthy value91
-    value91 = (lt (get (lookup context scopeObject locals "mouse") "y") (add (get (lookup context scopeObject locals "art") "y") (get (lookup context scopeObject locals "art") "height")))
+  value93 = andThen (get (lookup context scopeObject locals "tile") "isPlaying") (fn () -> Value = (ge (get (lookup context scopeObject locals "mouse") "x") (sub (add (add (get (lookup context scopeObject locals "art") "x") (get (lookup context scopeObject locals "shownArt") "x")) (get (lookup context scopeObject locals "shownArt") "width")) (num 60.0))))
+  value92 = andThen (value93) (fn () -> Value = (ge (get (lookup context scopeObject locals "mouse") "y") (sub (add (get (lookup context scopeObject locals "art") "y") (get (lookup context scopeObject locals "art") "height")) (num 36.0))))
+  value91 = andThen (value92) (fn () -> Value = (lt (get (lookup context scopeObject locals "mouse") "y") (add (get (lookup context scopeObject locals "art") "y") (get (lookup context scopeObject locals "art") "height"))))
   if truthy value91
     call_method (lookup context scopeObject locals "browser") "openVisualizer" []
     return undefined
-  mut value95 = (get (lookup context scopeObject locals "tile") "single")
-  if truthy value95
-    value95 = (ge (get (lookup context scopeObject locals "tile") "row") (num 0.0))
-  mut value94 = value95
-  if truthy value94
-    value94 = (lnot (invoke context scopeObject locals "isOverPlay" [(get (lookup context scopeObject locals "mouse") "x"), (get (lookup context scopeObject locals "mouse") "y")]))
+  value95 = andThen (get (lookup context scopeObject locals "tile") "single") (fn () -> Value = (ge (get (lookup context scopeObject locals "tile") "row") (num 0.0)))
+  value94 = andThen (value95) (fn () -> Value = (lnot (invoke context scopeObject locals "isOverPlay" [(get (lookup context scopeObject locals "mouse") "x"), (get (lookup context scopeObject locals "mouse") "y")])))
   if truthy value94
     call_method (lookup context scopeObject locals "browser") "activated" [(get (lookup context scopeObject locals "tile") "row")]
   undefined
@@ -846,10 +747,8 @@ pub def ToolTip_value_y context:i64 scopeObject:i64 -> Value
 
 pub def ToolTip_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value96 = (get (lookup context scopeObject locals "tile") "hovered")
-  if truthy value96
-    value96 = (gt (get (get (lookup context scopeObject locals "tile") "hoverTip") "length") (num 0.0))
-  value96
+  value96 = andThen (get (lookup context scopeObject locals "tile") "hovered") (fn () -> Value = (gt (get (get (lookup context scopeObject locals "tile") "hoverTip") "length") (num 0.0)))
+  andThen (get (lookup context scopeObject locals "tile") "hovered") (fn () -> Value = (gt (get (get (lookup context scopeObject locals "tile") "hoverTip") "length") (num 0.0)))
 
 pub def buildItem_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view3
@@ -1095,19 +994,14 @@ pub def PlaylistCardRow_value_width context:i64 scopeObject:i64 -> Value
 
 pub def PlaylistCardRow_value_rowIndex context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value99 = (get (lookup context scopeObject locals "albumList") "group")
-  if truthy value99
-    value99 = (lt (lookup context scopeObject locals "index") (get (get (get (lookup context scopeObject locals "albumList") "group") "rows") "length"))
+  value99 = andThen (get (lookup context scopeObject locals "albumList") "group") (fn () -> Value = (lt (lookup context scopeObject locals "index") (get (get (get (lookup context scopeObject locals "albumList") "group") "rows") "length")))
   value100 = if truthy value99 then (get_idx (get (get (lookup context scopeObject locals "albumList") "group") "rows") (lookup context scopeObject locals "index")) else (neg (num 1.0))
   value100
 
 pub def bind_selected_170Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
   locals = childScope parentEnv
   get (lookup context scopeObject locals "browser") "revision"
-  mut value101 = (ge (lookup context scopeObject locals "rowIndex") (num 0.0))
-  if truthy value101
-    value101 = (call_method (lookup context scopeObject locals "browser") "selectionTest" [(lookup context scopeObject locals "rowIndex")])
-  return value101
+  return (andThen (ge (lookup context scopeObject locals "rowIndex") (num 0.0)) (fn () -> Value = (call_method (lookup context scopeObject locals "browser") "selectionTest" [(lookup context scopeObject locals "rowIndex")])))
   undefined
 
 pub def PlaylistCardRow_value_selected context:i64 scopeObject:i64 -> Value
@@ -1204,9 +1098,7 @@ pub def slot_value_tile context:i64 scopeObject:i64 -> Value
 
 pub def slot_value_group context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value104 = (ge (lookup context scopeObject locals "tile") (num 0.0))
-  if truthy value104
-    value104 = (lt (lookup context scopeObject locals "tile") (get (lookup context scopeObject locals "flowPane") "count"))
+  value104 = andThen (ge (lookup context scopeObject locals "tile") (num 0.0)) (fn () -> Value = (lt (lookup context scopeObject locals "tile") (get (lookup context scopeObject locals "flowPane") "count")))
   value105 = if truthy value104 then (get_idx (get (lookup context scopeObject locals "browser") "groups") (lookup context scopeObject locals "tile")) else nullValue
   value105
 
@@ -1239,10 +1131,7 @@ pub def bind_coverKnown_189Callback context:i64 scopeObject:i64 parentEnv:Arc[Ob
   if truthy (lnot (lookup context scopeObject locals "group"))
     return (bool false)
   get (get (lookup context scopeObject locals "browser") "app") "desktop_art_revision"
-  mut value108 = (lnot (lnot (get (get (lookup context scopeObject locals "browser") "app") "track_known_image_at")))
-  if truthy value108
-    value108 = (sne (invoke context scopeObject locals "String" [(call_method (get (lookup context scopeObject locals "browser") "app") "track_known_image_at" [(get_idx (get (lookup context scopeObject locals "group") "rows") (num 0.0)), (bool true)])]) (str "?"))
-  return value108
+  return (andThen (lnot (lnot (get (get (lookup context scopeObject locals "browser") "app") "track_known_image_at"))) (fn () -> Value = (sne (invoke context scopeObject locals "String" [(call_method (get (lookup context scopeObject locals "browser") "app") "track_known_image_at" [(get_idx (get (lookup context scopeObject locals "group") "rows") (num 0.0)), (bool true)])]) (str "?"))))
   undefined
 
 pub def slot_value_coverKnown context:i64 scopeObject:i64 -> Value
@@ -1265,10 +1154,8 @@ pub def slot_value_titleText context:i64 scopeObject:i64 -> Value
 
 pub def slot_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value109 = (sne (lookup context scopeObject locals "group") nullValue)
-  if truthy value109
-    value109 = (le (lookup context scopeObject locals "distance") (get (lookup context scopeObject locals "coverFlow") "side"))
-  value109
+  value109 = andThen (sne (lookup context scopeObject locals "group") nullValue) (fn () -> Value = (le (lookup context scopeObject locals "distance") (get (lookup context scopeObject locals "coverFlow") "side")))
+  andThen (sne (lookup context scopeObject locals "group") nullValue) (fn () -> Value = (le (lookup context scopeObject locals "distance") (get (lookup context scopeObject locals "coverFlow") "side")))
 
 pub def slot_value_height context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -1298,10 +1185,8 @@ pub def Rotation_value_angle context:i64 scopeObject:i64 -> Value
 
 pub def blank_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value112 = (lnot (get (lookup context scopeObject locals "art") "visible"))
-  if truthy value112
-    value112 = (get (lookup context scopeObject locals "slot") "coverKnown")
-  value112
+  value112 = andThen (lnot (get (lookup context scopeObject locals "art") "visible")) (fn () -> Value = (get (lookup context scopeObject locals "slot") "coverKnown"))
+  andThen (lnot (get (lookup context scopeObject locals "art") "visible")) (fn () -> Value = (get (lookup context scopeObject locals "slot") "coverKnown"))
 
 pub def blank_value_subtitle context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -1322,13 +1207,8 @@ pub def Rectangle_value_y context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_value_visible3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value114 = (lt (get (lookup context scopeObject locals "slot") "distance") (num 0.5))
-  if truthy value114
-    mut value115 = (get (lookup context scopeObject locals "flowPointer") "containsMouse")
-    if not (truthy value115)
-      value115 = (call_method (lookup context scopeObject locals "browser") "tileActive" [(get (lookup context scopeObject locals "slot") "tile")])
-    value114 = value115
-  value114
+  value114 = andThen (lt (get (lookup context scopeObject locals "slot") "distance") (num 0.5)) (fn () -> Value = orElse (get (lookup context scopeObject locals "flowPointer") "containsMouse") (fn () -> Value = (call_method (lookup context scopeObject locals "browser") "tileActive" [(get (lookup context scopeObject locals "slot") "tile")])))
+  andThen (lt (get (lookup context scopeObject locals "slot") "distance") (num 0.5)) (fn () -> Value = orElse (get (lookup context scopeObject locals "flowPointer") "containsMouse") (fn () -> Value = (call_method (lookup context scopeObject locals "browser") "tileActive" [(get (lookup context scopeObject locals "slot") "tile")])))
 
 pub def ControlsImpl_IconImage_anchors_horizontalCenterOffset2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -1481,23 +1361,15 @@ pub def tileAt context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     if not (truthy (lt (lookup context scopeObject locals "i") (get (get (lookup context scopeObject locals "coverFlow") "children") "length")))
       break
     obj_put locals "item" (get_idx (get (lookup context scopeObject locals "coverFlow") "children") (lookup context scopeObject locals "i"))
-    mut value121 = (seq (get (lookup context scopeObject locals "item") "tile") undefined)
-    if not (truthy value121)
-      value121 = (lnot (get (lookup context scopeObject locals "item") "visible"))
+    value121 = orElse (seq (get (lookup context scopeObject locals "item") "tile") undefined) (fn () -> Value = (lnot (get (lookup context scopeObject locals "item") "visible")))
     if truthy value121
       continue
     value122 = if truthy (lt (get (lookup context scopeObject locals "item") "distance") (num 1.0)) then (sub (num 1.0) (mul (num 0.5) (get (lookup context scopeObject locals "item") "distance"))) else (num 0.5)
     obj_put locals "half" (div (mul (mul (get (lookup context scopeObject locals "coverFlow") "coverSize") (get (lookup context scopeObject locals "item") "scale")) value122) (num 2.0))
     obj_put locals "centreX" (add (get (lookup context scopeObject locals "item") "x") (div (get (lookup context scopeObject locals "item") "width") (num 2.0)))
-    mut value125 = (le (call_method (lookup context scopeObject locals "Math") "abs" [(sub (lookup context scopeObject locals "x") (lookup context scopeObject locals "centreX"))]) (lookup context scopeObject locals "half"))
-    if truthy value125
-      value125 = (ge (lookup context scopeObject locals "y") (get (lookup context scopeObject locals "coverFlow") "coverTop"))
-    mut value124 = value125
-    if truthy value124
-      value124 = (le (lookup context scopeObject locals "y") (add (get (lookup context scopeObject locals "coverFlow") "coverTop") (get (lookup context scopeObject locals "coverFlow") "coverSize")))
-    mut value123 = value124
-    if truthy value123
-      value123 = (lt (get (lookup context scopeObject locals "item") "distance") (lookup context scopeObject locals "bestDistance"))
+    value125 = andThen (le (call_method (lookup context scopeObject locals "Math") "abs" [(sub (lookup context scopeObject locals "x") (lookup context scopeObject locals "centreX"))]) (lookup context scopeObject locals "half")) (fn () -> Value = (ge (lookup context scopeObject locals "y") (get (lookup context scopeObject locals "coverFlow") "coverTop")))
+    value124 = andThen (value125) (fn () -> Value = (le (lookup context scopeObject locals "y") (add (get (lookup context scopeObject locals "coverFlow") "coverTop") (get (lookup context scopeObject locals "coverFlow") "coverSize"))))
+    value123 = andThen (value124) (fn () -> Value = (lt (get (lookup context scopeObject locals "item") "distance") (lookup context scopeObject locals "bestDistance")))
     if truthy value123
       assign context scopeObject locals "best" (get (lookup context scopeObject locals "item") "tile")
       assign context scopeObject locals "bestDistance" (get (lookup context scopeObject locals "item") "distance")
@@ -1511,16 +1383,9 @@ pub def onPlayButton context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   obj_put locals "centreX" (add (div (get (lookup context scopeObject locals "coverFlow") "width") (num 2.0)) (mul (sub (get (lookup context scopeObject locals "flowPane") "centre") (get (lookup context scopeObject locals "flowPane") "position")) (get (lookup context scopeObject locals "coverFlow") "centreGap")))
   obj_put locals "right" (sub (add (lookup context scopeObject locals "centreX") (div (get (lookup context scopeObject locals "coverFlow") "coverSize") (num 2.0))) (num 10.0))
   obj_put locals "bottom" (sub (add (get (lookup context scopeObject locals "coverFlow") "coverTop") (get (lookup context scopeObject locals "coverFlow") "coverSize")) (num 10.0))
-  mut value128 = (ge (lookup context scopeObject locals "x") (sub (lookup context scopeObject locals "right") (num 44.0)))
-  if truthy value128
-    value128 = (le (lookup context scopeObject locals "x") (lookup context scopeObject locals "right"))
-  mut value127 = value128
-  if truthy value127
-    value127 = (ge (lookup context scopeObject locals "y") (sub (lookup context scopeObject locals "bottom") (num 44.0)))
-  mut value126 = value127
-  if truthy value126
-    value126 = (le (lookup context scopeObject locals "y") (lookup context scopeObject locals "bottom"))
-  return value126
+  value128 = andThen (ge (lookup context scopeObject locals "x") (sub (lookup context scopeObject locals "right") (num 44.0))) (fn () -> Value = (le (lookup context scopeObject locals "x") (lookup context scopeObject locals "right")))
+  value127 = andThen (value128) (fn () -> Value = (ge (lookup context scopeObject locals "y") (sub (lookup context scopeObject locals "bottom") (num 44.0))))
+  return (andThen (value127) (fn () -> Value = (le (lookup context scopeObject locals "y") (lookup context scopeObject locals "bottom"))))
   undefined
 
 pub def moveCursor2 context:i64 scopeObject:i64 arguments:Array[Value] -> Value
@@ -1542,19 +1407,14 @@ pub def PlaylistCardRow_value_width2 context:i64 scopeObject:i64 -> Value
 
 pub def PlaylistCardRow_value_rowIndex2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value131 = (get (lookup context scopeObject locals "flowSongs") "group")
-  if truthy value131
-    value131 = (lt (lookup context scopeObject locals "index") (get (get (get (lookup context scopeObject locals "flowSongs") "group") "rows") "length"))
+  value131 = andThen (get (lookup context scopeObject locals "flowSongs") "group") (fn () -> Value = (lt (lookup context scopeObject locals "index") (get (get (get (lookup context scopeObject locals "flowSongs") "group") "rows") "length")))
   value132 = if truthy value131 then (get_idx (get (get (lookup context scopeObject locals "flowSongs") "group") "rows") (lookup context scopeObject locals "index")) else (neg (num 1.0))
   value132
 
 pub def bind_selected_248Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
   locals = childScope parentEnv
   get (lookup context scopeObject locals "browser") "revision"
-  mut value133 = (ge (lookup context scopeObject locals "rowIndex") (num 0.0))
-  if truthy value133
-    value133 = (call_method (lookup context scopeObject locals "browser") "selectionTest" [(lookup context scopeObject locals "rowIndex")])
-  return value133
+  return (andThen (ge (lookup context scopeObject locals "rowIndex") (num 0.0)) (fn () -> Value = (call_method (lookup context scopeObject locals "browser") "selectionTest" [(lookup context scopeObject locals "rowIndex")])))
   undefined
 
 pub def PlaylistCardRow_value_selected2 context:i64 scopeObject:i64 -> Value
@@ -1640,9 +1500,7 @@ pub def bind_playingTile_264Callback context:i64 scopeObject:i64 parentEnv:Arc[O
     return value135
   value136 = orDefault (get (lookup context scopeObject locals "app") "current_file") (str "")
   obj_put locals "playing" (invoke context scopeObject locals "String" [value136])
-  mut value137 = (seq (get (lookup context scopeObject locals "playing") "length") (num 0.0))
-  if not (truthy value137)
-    value137 = (seq (get (lookup context scopeObject locals "app") "playback_state") (str "stopped"))
+  value137 = orElse (seq (get (lookup context scopeObject locals "playing") "length") (num 0.0)) (fn () -> Value = (seq (get (lookup context scopeObject locals "app") "playback_state") (str "stopped")))
   if truthy value137
     return (neg (num 1.0))
   lookup context scopeObject locals "revision"
@@ -1669,9 +1527,7 @@ pub def browser_value_playingTile context:i64 scopeObject:i64 -> Value
 
 pub def browser_value_openGroup context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value142 = (ge (lookup context scopeObject locals "openTile") (num 0.0))
-  if truthy value142
-    value142 = (lt (lookup context scopeObject locals "openTile") (get (lookup context scopeObject locals "groups") "length"))
+  value142 = andThen (ge (lookup context scopeObject locals "openTile") (num 0.0)) (fn () -> Value = (lt (lookup context scopeObject locals "openTile") (get (lookup context scopeObject locals "groups") "length")))
   value143 = if truthy value142 then (get_idx (lookup context scopeObject locals "groups") (lookup context scopeObject locals "openTile")) else nullValue
   value143
 
@@ -1692,15 +1548,7 @@ pub def browser_searchQueryChanged context:i64 scopeObject:i64 arguments:Array[V
 
 pub def browser_visibleChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value144 = (lookup context scopeObject locals "visible")
-  if truthy value144
-    mut value145 = (lookup context scopeObject locals "groupsDirty")
-    if not (truthy value145)
-      mut value146 = (gt (lookup context scopeObject locals "rowCount") (num 0.0))
-      if truthy value146
-        value146 = (seq (get (lookup context scopeObject locals "groups") "length") (num 0.0))
-      value145 = value146
-    value144 = value145
+  value144 = andThen (lookup context scopeObject locals "visible") (fn () -> Value = orElse (lookup context scopeObject locals "groupsDirty") (fn () -> Value = andThen (gt (lookup context scopeObject locals "rowCount") (num 0.0)) (fn () -> Value = (seq (get (lookup context scopeObject locals "groups") "length") (num 0.0)))))
   if truthy value144
     invoke context scopeObject locals "refreshGroups" []
   undefined
@@ -1764,10 +1612,8 @@ pub def grid_value_coverSize context:i64 scopeObject:i64 -> Value
 
 pub def grid_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value149 = (lnot (get (lookup context scopeObject locals "browser") "flow"))
-  if truthy value149
-    value149 = (seq (get (lookup context scopeObject locals "browser") "openGroup") nullValue)
-  value149
+  value149 = andThen (lnot (get (lookup context scopeObject locals "browser") "flow")) (fn () -> Value = (seq (get (lookup context scopeObject locals "browser") "openGroup") nullValue))
+  andThen (lnot (get (lookup context scopeObject locals "browser") "flow")) (fn () -> Value = (seq (get (lookup context scopeObject locals "browser") "openGroup") nullValue))
 
 pub def grid_value_cellWidth context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -1835,9 +1681,7 @@ pub def grid_movingChanged context:i64 scopeObject:i64 arguments:Array[Value] ->
 
 pub def albumList_value_firstRow context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value157 = (lookup context scopeObject locals "group")
-  if truthy value157
-    value157 = (gt (get (get (lookup context scopeObject locals "group") "rows") "length") (num 0.0))
+  value157 = andThen (lookup context scopeObject locals "group") (fn () -> Value = (gt (get (get (lookup context scopeObject locals "group") "rows") "length") (num 0.0)))
   value158 = if truthy value157 then (get_idx (get (lookup context scopeObject locals "group") "rows") (num 0.0)) else (neg (num 1.0))
   value158
 
@@ -1845,13 +1689,8 @@ pub def bind_coverKnown_309Callback context:i64 scopeObject:i64 parentEnv:Arc[Ob
   locals = childScope parentEnv
   get (lookup context scopeObject locals "browser") "revision"
   get (get (lookup context scopeObject locals "browser") "app") "desktop_art_revision"
-  mut value160 = (ge (lookup context scopeObject locals "firstRow") (num 0.0))
-  if truthy value160
-    value160 = (lnot (lnot (get (get (lookup context scopeObject locals "browser") "app") "track_known_image_at")))
-  mut value159 = value160
-  if truthy value159
-    value159 = (sne (invoke context scopeObject locals "String" [(call_method (get (lookup context scopeObject locals "browser") "app") "track_known_image_at" [(lookup context scopeObject locals "firstRow"), (bool true)])]) (str "?"))
-  return value159
+  value160 = andThen (ge (lookup context scopeObject locals "firstRow") (num 0.0)) (fn () -> Value = (lnot (lnot (get (get (lookup context scopeObject locals "browser") "app") "track_known_image_at"))))
+  return (andThen (value160) (fn () -> Value = (sne (invoke context scopeObject locals "String" [(call_method (get (lookup context scopeObject locals "browser") "app") "track_known_image_at" [(lookup context scopeObject locals "firstRow"), (bool true)])]) (str "?"))))
   undefined
 
 pub def albumList_value_coverKnown context:i64 scopeObject:i64 -> Value
@@ -1881,10 +1720,8 @@ pub def albumList_value_verticalScrollGutter context:i64 scopeObject:i64 -> Valu
 
 pub def albumList_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value164 = (lnot (get (lookup context scopeObject locals "browser") "flow"))
-  if truthy value164
-    value164 = (sne (get (lookup context scopeObject locals "browser") "openGroup") nullValue)
-  value164
+  value164 = andThen (lnot (get (lookup context scopeObject locals "browser") "flow")) (fn () -> Value = (sne (get (lookup context scopeObject locals "browser") "openGroup") nullValue))
+  andThen (lnot (get (lookup context scopeObject locals "browser") "flow")) (fn () -> Value = (sne (get (lookup context scopeObject locals "browser") "openGroup") nullValue))
 
 pub def albumList_value_model context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -1915,12 +1752,11 @@ pub def backButton_value_name context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_value_color4 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value168 = undefined
-  if truthy (get (lookup context scopeObject locals "backButton") "pressed")
-    value168 = (num 0.16)
+  value168 = if truthy (get (lookup context scopeObject locals "backButton") "pressed")
+    (num 0.16)
   else
     value169 = if truthy (get (lookup context scopeObject locals "backButton") "hovered") then (num 0.1) else (num 0.05)
-    value168 = value169
+    value169
   (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (get (lookup context scopeObject locals "browser") "theme") "text") "r"), (get (get (get (lookup context scopeObject locals "browser") "theme") "text") "g"), (get (get (get (lookup context scopeObject locals "browser") "theme") "text") "b"), value168])
 
 pub def Image_value_source context:i64 scopeObject:i64 -> Value
@@ -1938,10 +1774,8 @@ pub def albumCover_value_width context:i64 scopeObject:i64 -> Value
 
 pub def PlaylistCoverGrid_TextCover_value_visible2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value174 = (lnot (get (lookup context scopeObject locals "albumArt") "visible"))
-  if truthy value174
-    value174 = (get (lookup context scopeObject locals "albumList") "coverKnown")
-  value174
+  value174 = andThen (lnot (get (lookup context scopeObject locals "albumArt") "visible")) (fn () -> Value = (get (lookup context scopeObject locals "albumList") "coverKnown"))
+  andThen (lnot (get (lookup context scopeObject locals "albumArt") "visible")) (fn () -> Value = (get (lookup context scopeObject locals "albumList") "coverKnown"))
 
 pub def PlaylistCoverGrid_TextCover_value_title context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -2000,13 +1834,11 @@ pub def bigPlay_value_name context:i64 scopeObject:i64 -> Value
 
 pub def bigPlay_value_scale context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value182 = undefined
   if truthy (lookup context scopeObject locals "pressed")
-    value182 = (num 0.96)
+    (num 0.96)
   else
     value183 = if truthy (lookup context scopeObject locals "hovered") then (num 1.05) else (num 1.0)
-    value182 = value183
-  value182
+    value183
 
 pub def ControlsImpl_IconImage_anchors_horizontalCenterOffset3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -2057,9 +1889,7 @@ pub def albumList_downPressed context:i64 scopeObject:i64 arguments:Array[Value]
 pub def albumList_returnPressed context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "event" (arg arguments 0)
-  mut value191 = (lookup context scopeObject locals "group")
-  if truthy value191
-    value191 = (ge (get (lookup context scopeObject locals "browser") "albumCursor") (num 0.0))
+  value191 = andThen (lookup context scopeObject locals "group") (fn () -> Value = (ge (get (lookup context scopeObject locals "browser") "albumCursor") (num 0.0)))
   if truthy value191
     call_method (lookup context scopeObject locals "browser") "activated" [(get_idx (get (lookup context scopeObject locals "group") "rows") (get (lookup context scopeObject locals "browser") "albumCursor"))]
   set (lookup context scopeObject locals "event") "accepted" (bool true)
@@ -2068,9 +1898,7 @@ pub def albumList_returnPressed context:i64 scopeObject:i64 arguments:Array[Valu
 pub def albumList_enterPressed context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "event" (arg arguments 0)
-  mut value193 = (lookup context scopeObject locals "group")
-  if truthy value193
-    value193 = (ge (get (lookup context scopeObject locals "browser") "albumCursor") (num 0.0))
+  value193 = andThen (lookup context scopeObject locals "group") (fn () -> Value = (ge (get (lookup context scopeObject locals "browser") "albumCursor") (num 0.0)))
   if truthy value193
     call_method (lookup context scopeObject locals "browser") "activated" [(get_idx (get (lookup context scopeObject locals "group") "rows") (get (lookup context scopeObject locals "browser") "albumCursor"))]
   set (lookup context scopeObject locals "event") "accepted" (bool true)
@@ -2080,9 +1908,7 @@ pub def bind_split_380Callback context:i64 scopeObject:i64 parentEnv:Arc[Object]
   locals = childScope parentEnv
   value195 = if truthy (get (get (lookup context scopeObject locals "browser") "app") "load_ui_setting") then (invoke context scopeObject locals "Number" [(call_method (get (lookup context scopeObject locals "browser") "app") "load_ui_setting" [(str "coverFlowSplit"), (str "0.5")])]) else (num 0.5)
   obj_put locals "saved" value195
-  mut value196 = (gt (lookup context scopeObject locals "saved") (num 0.15))
-  if truthy value196
-    value196 = (lt (lookup context scopeObject locals "saved") (num 0.9))
+  value196 = andThen (gt (lookup context scopeObject locals "saved") (num 0.15)) (fn () -> Value = (lt (lookup context scopeObject locals "saved") (num 0.9)))
   value197 = if truthy value196 then (lookup context scopeObject locals "saved") else (num 0.5)
   return value197
   undefined
@@ -2231,12 +2057,11 @@ pub def bind_text_419Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] 
   if truthy (lnot (lookup context scopeObject locals "group"))
     return (str "")
   obj_put locals "count" (get (get (lookup context scopeObject locals "group") "rows") "length")
-  mut value207 = undefined
-  if truthy (get (lookup context scopeObject locals "group") "single")
-    value207 = (str "")
+  value207 = if truthy (get (lookup context scopeObject locals "group") "single")
+    (str "")
   else
     value208 = if truthy (seq (lookup context scopeObject locals "count") (num 1.0)) then (invoke context scopeObject locals "qsTr" [(str "1 song")]) else (call_method (invoke context scopeObject locals "qsTr" [(str "%1 songs")]) "arg" [(lookup context scopeObject locals "count")])
-    value207 = value208
+    value208
   onResult6 = fn (inputs6:Call) -> Value
     callbackScope6 = childScope locals
     obj_put callbackScope6 "part" (arg inputs6.args 0)
@@ -2252,35 +2077,25 @@ pub def flowPointer_wheel context:i64 scopeObject:i64 arguments:Array[Value] -> 
   locals = rootScope
   obj_put locals "wheel" (arg arguments 0)
   call_method (lookup context scopeObject locals "browser") "noteBrowse" []
-  mut value209 = (seq (get (lookup context scopeObject locals "wheel") "isEndEvent") (bool true))
-  if not (truthy value209)
-    value209 = (seq (get (lookup context scopeObject locals "wheel") "phase") (get (lookup context scopeObject locals "Qt") "ScrollEnd"))
+  value209 = orElse (seq (get (lookup context scopeObject locals "wheel") "isEndEvent") (bool true)) (fn () -> Value = (seq (get (lookup context scopeObject locals "wheel") "phase") (get (lookup context scopeObject locals "Qt") "ScrollEnd")))
   obj_put locals "isEnd" value209
-  mut value210 = (get (lookup context scopeObject locals "wheel") "device")
-  if truthy value210
-    value210 = (seq (get (get (lookup context scopeObject locals "wheel") "device") "type") (get (lookup context scopeObject locals "PointerDevice") "TouchPad"))
+  value210 = andThen (get (lookup context scopeObject locals "wheel") "device") (fn () -> Value = (seq (get (get (lookup context scopeObject locals "wheel") "device") "type") (get (lookup context scopeObject locals "PointerDevice") "TouchPad")))
   obj_put locals "isTouchpad" (lnot (lnot value210))
-  mut value211 = undefined
-  if truthy (get (lookup context scopeObject locals "wheel") "pixelDelta")
+  value211 = if truthy (get (lookup context scopeObject locals "wheel") "pixelDelta")
     value212 = if truthy (gt (call_method (lookup context scopeObject locals "Math") "abs" [(get (get (lookup context scopeObject locals "wheel") "pixelDelta") "x")]) (call_method (lookup context scopeObject locals "Math") "abs" [(get (get (lookup context scopeObject locals "wheel") "pixelDelta") "y")])) then (neg (get (get (lookup context scopeObject locals "wheel") "pixelDelta") "x")) else (neg (get (get (lookup context scopeObject locals "wheel") "pixelDelta") "y"))
-    value211 = value212
+    value212
   else
-    value211 = (num 0.0)
+    (num 0.0)
   obj_put locals "px" value211
-  mut value213 = undefined
-  if truthy (get (lookup context scopeObject locals "wheel") "angleDelta")
+  value213 = if truthy (get (lookup context scopeObject locals "wheel") "angleDelta")
     value214 = if truthy (gt (call_method (lookup context scopeObject locals "Math") "abs" [(get (get (lookup context scopeObject locals "wheel") "angleDelta") "x")]) (call_method (lookup context scopeObject locals "Math") "abs" [(get (get (lookup context scopeObject locals "wheel") "angleDelta") "y")])) then (neg (get (get (lookup context scopeObject locals "wheel") "angleDelta") "x")) else (neg (get (get (lookup context scopeObject locals "wheel") "angleDelta") "y"))
-    value213 = value214
+    value214
   else
-    value213 = (num 0.0)
+    (num 0.0)
   obj_put locals "ang" value213
   obj_put locals "hasPixels" (sne (lookup context scopeObject locals "px") (num 0.0))
-  mut value216 = (lookup context scopeObject locals "isEnd")
-  if truthy value216
-    value216 = (lnot (lookup context scopeObject locals "hasPixels"))
-  mut value215 = value216
-  if truthy value215
-    value215 = (seq (lookup context scopeObject locals "ang") (num 0.0))
+  value216 = andThen (lookup context scopeObject locals "isEnd") (fn () -> Value = (lnot (lookup context scopeObject locals "hasPixels")))
+  value215 = andThen (value216) (fn () -> Value = (seq (lookup context scopeObject locals "ang") (num 0.0)))
   if truthy value215
     if truthy (ge (call_method (lookup context scopeObject locals "Math") "abs" [(lookup context scopeObject locals "wheelRest")]) (num 0.35))
       value217 = if truthy (gt (lookup context scopeObject locals "wheelRest") (num 0.0)) then (num 1.0) else (neg (num 1.0))
@@ -2292,9 +2107,7 @@ pub def flowPointer_wheel context:i64 scopeObject:i64 arguments:Array[Value] -> 
   if truthy (lookup context scopeObject locals "hasPixels")
     assign context scopeObject locals "inc" (div (lookup context scopeObject locals "px") (num 60.0))
   else
-    mut value218 = (lookup context scopeObject locals "isTouchpad")
-    if truthy value218
-      value218 = (sne (lookup context scopeObject locals "ang") (num 0.0))
+    value218 = andThen (lookup context scopeObject locals "isTouchpad") (fn () -> Value = (sne (lookup context scopeObject locals "ang") (num 0.0)))
     if truthy value218
       assign context scopeObject locals "inc" (div (div (lookup context scopeObject locals "ang") (num 8.0)) (num 60.0))
     else
@@ -2337,9 +2150,7 @@ pub def flowPointer_positionChanged context:i64 scopeObject:i64 arguments:Array[
   obj_put locals "mouse" (arg arguments 0)
   if truthy (lnot (lookup context scopeObject locals "pressed"))
     return undefined
-  mut value222 = (lnot (lookup context scopeObject locals "moved"))
-  if truthy value222
-    value222 = (lt (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (lookup context scopeObject locals "mouse") "x") (lookup context scopeObject locals "pressX"))]) (num 6.0))
+  value222 = andThen (lnot (lookup context scopeObject locals "moved")) (fn () -> Value = (lt (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (lookup context scopeObject locals "mouse") "x") (lookup context scopeObject locals "pressX"))]) (num 6.0)))
   if truthy value222
     return undefined
   if truthy (lnot (lookup context scopeObject locals "moved"))
@@ -2389,18 +2200,14 @@ pub def flowPointer_doubleClicked context:i64 scopeObject:i64 arguments:Array[Va
   locals = rootScope
   obj_put locals "mouse" (arg arguments 0)
   obj_put locals "tile" (invoke context scopeObject locals "tileAt" [(get (lookup context scopeObject locals "mouse") "x"), (get (lookup context scopeObject locals "mouse") "y")])
-  mut value223 = (ge (lookup context scopeObject locals "tile") (num 0.0))
-  if truthy value223
-    value223 = (seq (lookup context scopeObject locals "tile") (get (lookup context scopeObject locals "flowPane") "centre"))
+  value223 = andThen (ge (lookup context scopeObject locals "tile") (num 0.0)) (fn () -> Value = (seq (lookup context scopeObject locals "tile") (get (lookup context scopeObject locals "flowPane") "centre")))
   if truthy value223
     call_method (lookup context scopeObject locals "browser") "togglePlayTile" [(lookup context scopeObject locals "tile")]
   undefined
 
 pub def flowSplitter_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value224 = (get (lookup context scopeObject locals "splitDrag") "containsMouse")
-  if not (truthy value224)
-    value224 = (get (lookup context scopeObject locals "splitDrag") "pressed")
+  value224 = orElse (get (lookup context scopeObject locals "splitDrag") "containsMouse") (fn () -> Value = (get (lookup context scopeObject locals "splitDrag") "pressed"))
   value225 = if truthy value224 then (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (get (lookup context scopeObject locals "browser") "theme") "highlight") "r"), (get (get (get (lookup context scopeObject locals "browser") "theme") "highlight") "g"), (get (get (get (lookup context scopeObject locals "browser") "theme") "highlight") "b"), (num 0.35)]) else (str "transparent")
   value225
 
@@ -2417,9 +2224,7 @@ pub def bind_coverUrl_445Callback context:i64 scopeObject:i64 parentEnv:Arc[Obje
   locals = childScope parentEnv
   get (lookup context scopeObject locals "browser") "revision"
   get (get (lookup context scopeObject locals "browser") "app") "desktop_art_revision"
-  mut value226 = (lnot (lookup context scopeObject locals "group"))
-  if not (truthy value226)
-    value226 = (get (lookup context scopeObject locals "group") "single")
+  value226 = orElse (lnot (lookup context scopeObject locals "group")) (fn () -> Value = (get (lookup context scopeObject locals "group") "single"))
   if truthy value226
     return (str "")
   value227 = if truthy (get (get (lookup context scopeObject locals "browser") "app") "track_known_image_at") then (invoke context scopeObject locals "String" [(call_method (get (lookup context scopeObject locals "browser") "app") "track_known_image_at" [(get_idx (get (lookup context scopeObject locals "group") "rows") (num 0.0)), (bool true)])]) else (str "?")
@@ -2472,9 +2277,7 @@ pub def flowSongs_downPressed context:i64 scopeObject:i64 arguments:Array[Value]
 pub def flowSongs_returnPressed context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "event" (arg arguments 0)
-  mut value234 = (lookup context scopeObject locals "group")
-  if truthy value234
-    value234 = (ge (get (lookup context scopeObject locals "browser") "albumCursor") (num 0.0))
+  value234 = andThen (lookup context scopeObject locals "group") (fn () -> Value = (ge (get (lookup context scopeObject locals "browser") "albumCursor") (num 0.0)))
   if truthy value234
     call_method (lookup context scopeObject locals "browser") "activated" [(get_idx (get (lookup context scopeObject locals "group") "rows") (get (lookup context scopeObject locals "browser") "albumCursor"))]
   set (lookup context scopeObject locals "event") "accepted" (bool true)
@@ -2483,9 +2286,7 @@ pub def flowSongs_returnPressed context:i64 scopeObject:i64 arguments:Array[Valu
 pub def flowSongs_enterPressed context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "event" (arg arguments 0)
-  mut value236 = (lookup context scopeObject locals "group")
-  if truthy value236
-    value236 = (ge (get (lookup context scopeObject locals "browser") "albumCursor") (num 0.0))
+  value236 = andThen (lookup context scopeObject locals "group") (fn () -> Value = (ge (get (lookup context scopeObject locals "browser") "albumCursor") (num 0.0)))
   if truthy value236
     call_method (lookup context scopeObject locals "browser") "activated" [(get_idx (get (lookup context scopeObject locals "group") "rows") (get (lookup context scopeObject locals "browser") "albumCursor"))]
   set (lookup context scopeObject locals "event") "accepted" (bool true)
@@ -2493,10 +2294,8 @@ pub def flowSongs_enterPressed context:i64 scopeObject:i64 arguments:Array[Value
 
 pub def Label_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value238 = (gt (get (lookup context scopeObject locals "browser") "tagsPending") (num 0.0))
-  if truthy value238
-    value238 = (seq (get (get (lookup context scopeObject locals "browser") "groups") "length") (num 0.0))
-  value238
+  value238 = andThen (gt (get (lookup context scopeObject locals "browser") "tagsPending") (num 0.0)) (fn () -> Value = (seq (get (get (lookup context scopeObject locals "browser") "groups") "length") (num 0.0)))
+  andThen (gt (get (lookup context scopeObject locals "browser") "tagsPending") (num 0.0)) (fn () -> Value = (seq (get (get (lookup context scopeObject locals "browser") "groups") "length") (num 0.0)))
 
 pub def Label_value_text6 context:i64 scopeObject:i64 -> Value
   locals = rootScope

@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import objectOrEmpty
 from ui_values import orDefault
 ## Generated from ui/HomeView.benui
@@ -19,19 +20,16 @@ pub def btn_value_tint context:i64 scopeObject:i64 -> Value
 
 pub def btn_icon_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value1 = undefined
   if truthy (get (lookup context scopeObject locals "btn") "enabled")
     value2 = if truthy (get (lookup context scopeObject locals "btn") "hovered") then (num 0.98) else (num 0.80)
-    value1 = (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (get (lookup context scopeObject locals "home") "theme") "text") "r"), (get (get (get (lookup context scopeObject locals "home") "theme") "text") "g"), (get (get (get (lookup context scopeObject locals "home") "theme") "text") "b"), value2])
+    (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (get (lookup context scopeObject locals "home") "theme") "text") "r"), (get (get (get (lookup context scopeObject locals "home") "theme") "text") "g"), (get (get (get (lookup context scopeObject locals "home") "theme") "text") "b"), value2])
   else
-    value1 = (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (get (lookup context scopeObject locals "home") "theme") "text") "r"), (get (get (get (lookup context scopeObject locals "home") "theme") "text") "g"), (get (get (get (lookup context scopeObject locals "home") "theme") "text") "b"), (num 0.28)])
-  value1
+    (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (get (lookup context scopeObject locals "home") "theme") "text") "r"), (get (get (get (lookup context scopeObject locals "home") "theme") "text") "g"), (get (get (get (lookup context scopeObject locals "home") "theme") "text") "b"), (num 0.28)])
 
 pub def Rectangle_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value3 = undefined
   if truthy (lnot (get (lookup context scopeObject locals "btn") "enabled"))
-    value3 = (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (lookup context scopeObject locals "btn") "tint") "r"), (get (get (lookup context scopeObject locals "btn") "tint") "g"), (get (get (lookup context scopeObject locals "btn") "tint") "b"), (num 0.025)])
+    (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (lookup context scopeObject locals "btn") "tint") "r"), (get (get (lookup context scopeObject locals "btn") "tint") "g"), (get (get (lookup context scopeObject locals "btn") "tint") "b"), (num 0.025)])
   else
     mut value4 = undefined
     if truthy (get (lookup context scopeObject locals "btn") "down")
@@ -39,18 +37,15 @@ pub def Rectangle_value_color context:i64 scopeObject:i64 -> Value
     else
       value5 = if truthy (get (lookup context scopeObject locals "btn") "hovered") then (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (lookup context scopeObject locals "btn") "tint") "r"), (get (get (lookup context scopeObject locals "btn") "tint") "g"), (get (get (lookup context scopeObject locals "btn") "tint") "b"), (num 0.13)]) else (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (lookup context scopeObject locals "btn") "tint") "r"), (get (get (lookup context scopeObject locals "btn") "tint") "g"), (get (get (lookup context scopeObject locals "btn") "tint") "b"), (num 0.06)])
       value4 = value5
-    value3 = value4
-  value3
+    value4
 
 pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value6 = undefined
   if truthy (lnot (get (lookup context scopeObject locals "btn") "enabled"))
-    value6 = (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (lookup context scopeObject locals "btn") "tint") "r"), (get (get (lookup context scopeObject locals "btn") "tint") "g"), (get (get (lookup context scopeObject locals "btn") "tint") "b"), (num 0.05)])
+    (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (lookup context scopeObject locals "btn") "tint") "r"), (get (get (lookup context scopeObject locals "btn") "tint") "g"), (get (get (lookup context scopeObject locals "btn") "tint") "b"), (num 0.05)])
   else
     value7 = if truthy (get (lookup context scopeObject locals "btn") "hovered") then (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (lookup context scopeObject locals "btn") "tint") "r"), (get (get (lookup context scopeObject locals "btn") "tint") "g"), (get (get (lookup context scopeObject locals "btn") "tint") "b"), (num 0.24)]) else (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (lookup context scopeObject locals "btn") "tint") "r"), (get (get (lookup context scopeObject locals "btn") "tint") "g"), (get (get (lookup context scopeObject locals "btn") "tint") "b"), (num 0.11)])
-    value6 = value7
-  value6
+    value7
 
 pub def buildHomeViewHomeCircleButton_HomeCircleButton buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
@@ -113,17 +108,11 @@ pub def refreshCovers context:i64 scopeObject:i64 arguments:Array[Value] -> Valu
   obj_put locals "force" (arg arguments 0)
   if truthy (lnot (get (lookup context scopeObject locals "home") "visible"))
     return undefined
-  mut value8 = (lookup context scopeObject locals "mix")
-  if truthy value8
-    value8 = (seq (get (lookup context scopeObject locals "mix") "kind") (str "album"))
+  value8 = andThen (lookup context scopeObject locals "mix") (fn () -> Value = (seq (get (lookup context scopeObject locals "mix") "kind") (str "album")))
   value9 = if truthy value8 then (num 1.0) else (num 4.0)
   obj_put locals "want" value9
-  mut value11 = (lnot (lookup context scopeObject locals "force"))
-  if truthy value11
-    value11 = (lookup context scopeObject locals "coversComplete")
-  mut value10 = value11
-  if truthy value10
-    value10 = (ge (get (lookup context scopeObject locals "covers") "length") (lookup context scopeObject locals "want"))
+  value11 = andThen (lnot (lookup context scopeObject locals "force")) (fn () -> Value = (lookup context scopeObject locals "coversComplete"))
+  value10 = andThen (value11) (fn () -> Value = (ge (get (lookup context scopeObject locals "covers") "length") (lookup context scopeObject locals "want")))
   if truthy value10
     return undefined
   obj_put locals "next" (call_method (lookup context scopeObject locals "home") "coverSongs" [(lookup context scopeObject locals "mix")])
@@ -141,9 +130,7 @@ pub def refreshCovers context:i64 scopeObject:i64 arguments:Array[Value] -> Valu
 
 pub def syncReady context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value13 = (seq (lookup context scopeObject locals "status") (get (lookup context scopeObject locals "Image") "Ready"))
-  if truthy value13
-    value13 = (gt (get (invoke context scopeObject locals "String" [(lookup context scopeObject locals "source")]) "length") (num 0.0))
+  value13 = andThen (seq (lookup context scopeObject locals "status") (get (lookup context scopeObject locals "Image") "Ready")) (fn () -> Value = (gt (get (invoke context scopeObject locals "String" [(lookup context scopeObject locals "source")]) "length") (num 0.0)))
   obj_put locals "ready" value13
   if truthy (sne (lookup context scopeObject locals "ready") (lookup context scopeObject locals "counted"))
     value15 = (lookup context scopeObject locals "card")
@@ -246,10 +233,8 @@ pub def card_value_mix context:i64 scopeObject:i64 -> Value
 
 pub def card_value_single context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value25 = (seq (get (lookup context scopeObject locals "mix") "kind") (str "album"))
-  if not (truthy value25)
-    value25 = (lt (get (lookup context scopeObject locals "covers") "length") (num 4.0))
-  value25
+  value25 = orElse (seq (get (lookup context scopeObject locals "mix") "kind") (str "album")) (fn () -> Value = (lt (get (lookup context scopeObject locals "covers") "length") (num 4.0)))
+  orElse (seq (get (lookup context scopeObject locals "mix") "kind") (str "album")) (fn () -> Value = (lt (get (lookup context scopeObject locals "covers") "length") (num 4.0)))
 
 pub def card_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -277,46 +262,32 @@ pub def card_completed context:i64 scopeObject:i64 arguments:Array[Value] -> Val
 
 pub def TapHandler_tapped context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value33 = (seq (get (get (lookup context scopeObject locals "card") "mix") "kind") (str "album"))
-  if truthy value33
-    value33 = (get (lookup context scopeObject locals "ApplicationWindow") "window")
-  mut value32 = value33
-  if truthy value32
-    value32 = (get (get (lookup context scopeObject locals "ApplicationWindow") "window") "openLibraryAlbum")
+  value33 = andThen (seq (get (get (lookup context scopeObject locals "card") "mix") "kind") (str "album")) (fn () -> Value = (get (lookup context scopeObject locals "ApplicationWindow") "window"))
+  value32 = andThen (value33) (fn () -> Value = (get (get (lookup context scopeObject locals "ApplicationWindow") "window") "openLibraryAlbum"))
   if truthy value32
     value34 = if truthy (call_method (lookup context scopeObject locals "Array") "isArray" [(get (get (lookup context scopeObject locals "card") "mix") "songs")]) then (get (get (lookup context scopeObject locals "card") "mix") "songs") else (arr [])
     obj_put locals "songs" value34
     obj_put locals "albumName" (str "")
     for value35 in for_of_values (lookup context scopeObject locals "songs")
       obj_put locals "s" value35
-      mut value37 = (lookup context scopeObject locals "s")
-      if truthy value37
-        value37 = (get (lookup context scopeObject locals "s") "album")
-      mut value36 = value37
-      if truthy value36
-        value36 = (gt (get (call_method (invoke context scopeObject locals "String" [(get (lookup context scopeObject locals "s") "album")]) "trim" []) "length") (num 0.0))
+      value37 = andThen (lookup context scopeObject locals "s") (fn () -> Value = (get (lookup context scopeObject locals "s") "album"))
+      value36 = andThen (value37) (fn () -> Value = (gt (get (call_method (invoke context scopeObject locals "String" [(get (lookup context scopeObject locals "s") "album")]) "trim" []) "length") (num 0.0)))
       if truthy value36
         assign context scopeObject locals "albumName" (call_method (invoke context scopeObject locals "String" [(get (lookup context scopeObject locals "s") "album")]) "trim" [])
         break
     if truthy (seq (get (lookup context scopeObject locals "albumName") "length") (num 0.0))
       value38 = orDefault (get (get (lookup context scopeObject locals "card") "mix") "title") (str "")
       assign context scopeObject locals "albumName" (call_method (invoke context scopeObject locals "String" [value38]) "trim" [])
-    mut value40 = (get (get (lookup context scopeObject locals "card") "mix") "album_artist")
-    if not (truthy value40)
-      value40 = (get (get (lookup context scopeObject locals "card") "mix") "artist")
+    value40 = orElse (get (get (lookup context scopeObject locals "card") "mix") "album_artist") (fn () -> Value = (get (get (lookup context scopeObject locals "card") "mix") "artist"))
     value39 = orDefault value40 (str "")
     obj_put locals "albumArtist" (call_method (invoke context scopeObject locals "String" [value39]) "trim" [])
-    mut value41 = (seq (get (lookup context scopeObject locals "albumArtist") "length") (num 0.0))
-    if truthy value41
-      value41 = (gt (get (lookup context scopeObject locals "songs") "length") (num 0.0))
+    value41 = andThen (seq (get (lookup context scopeObject locals "albumArtist") "length") (num 0.0)) (fn () -> Value = (gt (get (lookup context scopeObject locals "songs") "length") (num 0.0)))
     if truthy value41
       obj_put locals "shared" (str "")
       obj_put locals "same" (bool true)
       for value42 in for_of_values (lookup context scopeObject locals "songs")
         obj_put locals "s" value42
-        mut value43 = (lookup context scopeObject locals "s")
-        if truthy value43
-          value43 = (get (lookup context scopeObject locals "s") "artist")
+        value43 = andThen (lookup context scopeObject locals "s") (fn () -> Value = (get (lookup context scopeObject locals "s") "artist"))
         value44 = if truthy value43 then (call_method (invoke context scopeObject locals "String" [(get (lookup context scopeObject locals "s") "artist")]) "trim" []) else (str "")
         obj_put locals "a" value44
         if truthy (seq (get (lookup context scopeObject locals "a") "length") (num 0.0))
@@ -328,9 +299,7 @@ pub def TapHandler_tapped context:i64 scopeObject:i64 arguments:Array[Value] -> 
           if truthy (sne (call_method (lookup context scopeObject locals "shared") "toLowerCase" []) (call_method (lookup context scopeObject locals "a") "toLowerCase" []))
             assign context scopeObject locals "same" (bool false)
             break
-      mut value45 = (lookup context scopeObject locals "same")
-      if truthy value45
-        value45 = (gt (get (lookup context scopeObject locals "shared") "length") (num 0.0))
+      value45 = andThen (lookup context scopeObject locals "same") (fn () -> Value = (gt (get (lookup context scopeObject locals "shared") "length") (num 0.0)))
       if truthy value45
         assign context scopeObject locals "albumArtist" (lookup context scopeObject locals "shared")
     if truthy (gt (get (lookup context scopeObject locals "albumName") "length") (num 0.0))
@@ -346,13 +315,11 @@ pub def Rectangle_value_color2 context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_value_color3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value47 = undefined
   if truthy (gt (get (lookup context scopeObject locals "card") "artReady") (num 0.0))
-    value47 = (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (get (lookup context scopeObject locals "home") "theme") "text") "r"), (get (get (get (lookup context scopeObject locals "home") "theme") "text") "g"), (get (get (get (lookup context scopeObject locals "home") "theme") "text") "b"), (num 0.06)])
+    (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (get (lookup context scopeObject locals "home") "theme") "text") "r"), (get (get (get (lookup context scopeObject locals "home") "theme") "text") "g"), (get (get (get (lookup context scopeObject locals "home") "theme") "text") "b"), (num 0.06)])
   else
     value48 = orDefault (get (get (lookup context scopeObject locals "card") "mix") "title") (str "")
-    value47 = (call_method (lookup context scopeObject locals "home") "tintFor" [value48])
-  value47
+    (call_method (lookup context scopeObject locals "home") "tintFor" [value48])
 
 pub def Label_value_width context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -701,24 +668,16 @@ pub def coverSongs context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   obj_put locals "albums" (object value76)
   value77 = new_obj
   obj_put locals "urls" (object value77)
-  mut value78 = (lookup context scopeObject locals "mix")
-  if truthy value78
-    value78 = (seq (get (lookup context scopeObject locals "mix") "kind") (str "album"))
+  value78 = andThen (lookup context scopeObject locals "mix") (fn () -> Value = (seq (get (lookup context scopeObject locals "mix") "kind") (str "album")))
   value79 = if truthy value78 then (num 1.0) else (num 4.0)
   obj_put locals "limit" value79
-  mut value80 = (lookup context scopeObject locals "mix")
-  if truthy value80
-    value80 = (get (lookup context scopeObject locals "mix") "songs")
+  value80 = andThen (lookup context scopeObject locals "mix") (fn () -> Value = (get (lookup context scopeObject locals "mix") "songs"))
   value81 = if truthy value80 then (get (lookup context scopeObject locals "mix") "songs") else (arr [])
   obj_put locals "songs" value81
   for value82 in for_of_values (lookup context scopeObject locals "songs")
     obj_put locals "song" value82
-    mut value85 = (get (lookup context scopeObject locals "song") "album")
-    if not (truthy value85)
-      value85 = (get (lookup context scopeObject locals "song") "title")
-    mut value84 = value85
-    if not (truthy value84)
-      value84 = (get (lookup context scopeObject locals "song") "path")
+    value85 = orElse (get (lookup context scopeObject locals "song") "album") (fn () -> Value = (get (lookup context scopeObject locals "song") "title"))
+    value84 = orElse (value85) (fn () -> Value = (get (lookup context scopeObject locals "song") "path"))
     value83 = orDefault value84 (str "")
     obj_put locals "key" (call_method value83 "toLowerCase" [])
     if truthy (get_idx (lookup context scopeObject locals "albums") (lookup context scopeObject locals "key"))
@@ -730,9 +689,7 @@ pub def coverSongs context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     value89 = orDefault (get (lookup context scopeObject locals "song") "album") (str "")
     value90 = orDefault (get (lookup context scopeObject locals "song") "artist") (str "")
     obj_put locals "coverUrl" (invoke context scopeObject locals "String" [(call_method (lookup context scopeObject locals "app") "mix_cover" [value86, value87, value88, value89, value90])])
-    mut value91 = (lnot (lookup context scopeObject locals "coverUrl"))
-    if not (truthy value91)
-      value91 = (get_idx (lookup context scopeObject locals "urls") (lookup context scopeObject locals "coverUrl"))
+    value91 = orElse (lnot (lookup context scopeObject locals "coverUrl")) (fn () -> Value = (get_idx (lookup context scopeObject locals "urls") (lookup context scopeObject locals "coverUrl")))
     if truthy value91
       continue
     set_idx (lookup context scopeObject locals "urls") (lookup context scopeObject locals "coverUrl") (bool true)
@@ -783,10 +740,8 @@ pub def HomeView_HomeCircleButton_value_name context:i64 scopeObject:i64 -> Valu
 
 pub def HomeView_HomeCircleButton_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value101 = (lookup context scopeObject locals "hovered")
-  if truthy value101
-    value101 = (lookup context scopeObject locals "enabled")
-  value101
+  value101 = andThen (lookup context scopeObject locals "hovered") (fn () -> Value = (lookup context scopeObject locals "enabled"))
+  andThen (lookup context scopeObject locals "hovered") (fn () -> Value = (lookup context scopeObject locals "enabled"))
 
 pub def HomeView_HomeCircleButton_value_enabled context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -798,10 +753,8 @@ pub def HomeView_HomeCircleButton_value_name2 context:i64 scopeObject:i64 -> Val
 
 pub def HomeView_HomeCircleButton_value_visible2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value106 = (lookup context scopeObject locals "hovered")
-  if truthy value106
-    value106 = (lookup context scopeObject locals "enabled")
-  value106
+  value106 = andThen (lookup context scopeObject locals "hovered") (fn () -> Value = (lookup context scopeObject locals "enabled"))
+  andThen (lookup context scopeObject locals "hovered") (fn () -> Value = (lookup context scopeObject locals "enabled"))
 
 pub def buildColumn_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view5
@@ -898,9 +851,7 @@ pub def home_value_accent context:i64 scopeObject:i64 -> Value
 
 pub def home_value_sections context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value112 = (lookup context scopeObject locals "homeData")
-  if truthy value112
-    value112 = (get (lookup context scopeObject locals "homeData") "sections")
+  value112 = andThen (lookup context scopeObject locals "homeData") (fn () -> Value = (get (lookup context scopeObject locals "homeData") "sections"))
   value113 = if truthy value112 then (get (lookup context scopeObject locals "homeData") "sections") else (arr [])
   value113
 
@@ -924,9 +875,7 @@ pub def handle_triggered_135Attempt context:i64 scopeObject:i64 locals:Arc[Objec
   obj_put locals "parsed" (call_method (lookup context scopeObject locals "JSON") "parse" [(lookup context scopeObject locals "raw")])
   value114 = objectOrEmpty (get (lookup context scopeObject locals "parsed") "status")
   set (lookup context scopeObject locals "home") "status" value114
-  mut value116 = (lnot (get (lookup context scopeObject locals "parsed") "refreshing"))
-  if truthy value116
-    value116 = (get (lookup context scopeObject locals "home") "refreshing")
+  value116 = andThen (lnot (get (lookup context scopeObject locals "parsed") "refreshing")) (fn () -> Value = (get (lookup context scopeObject locals "home") "refreshing"))
   if truthy value116
     call_method (lookup context scopeObject locals "home") "reload" []
   set (lookup context scopeObject locals "home") "refreshing" (lnot (lnot (get (lookup context scopeObject locals "parsed") "refreshing")))

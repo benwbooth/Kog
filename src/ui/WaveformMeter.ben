@@ -36,13 +36,11 @@ def view1 -> ui.Entry
     radius: div (ui.lookup s "width") (num 2.0)
     antialiasing: true
     color:
-      mut value0 = undefined
       if truthy (get (ui.lookup s "meter") "highlighted")
-        value0 = (get (ui.lookup s "meter") "highlightColor")
+        (get (ui.lookup s "meter") "highlightColor")
       else
         value1 = if truthy (get (ui.lookup s "meter") "dark") then (num 0.68) else (num 0.5)
-        value0 = (call_method (ui.lookup s "Qt") "hsla" [(div (sub (num 262.0) (mul (num 50.0) (ui.lookup s "shown"))) (num 360.0)), (num 0.95), value1, (num 1.0)])
-      value0
+        (call_method (ui.lookup s "Qt") "hsla" [(div (sub (num 262.0) (mul (num 50.0) (ui.lookup s "shown"))) (num 360.0)), (num 0.95), value1, (num 1.0)])
     Behavior
       ui.reference "animation" 2
       SpringAnimation

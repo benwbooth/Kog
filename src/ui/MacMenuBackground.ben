@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 ## Generated from ui/MacMenuBackground.benui
 import ui_component as ui
 import ui_core
@@ -9,9 +10,7 @@ from ui_values import str, sub, bool, neg
 
 pub def aim context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value0 = (lnot (lookup context scopeObject locals "behind"))
-  if not (truthy value0)
-    value0 = (lnot (lookup context scopeObject locals "vibrancy"))
+  value0 = orElse (lnot (lookup context scopeObject locals "behind")) (fn () -> Value = (lnot (lookup context scopeObject locals "vibrancy")))
   if truthy value0
     return undefined
   obj_put locals "p" (call_method (lookup context scopeObject locals "bg") "mapToItem" [(lookup context scopeObject locals "behind"), (num 0.0), (num 0.0)])
@@ -30,27 +29,17 @@ pub def bg_value_behind context:i64 scopeObject:i64 -> Value
 
 pub def bg_value_behindBack context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value2 = (lookup context scopeObject locals "win")
-  if truthy value2
-    value2 = (sne (get (lookup context scopeObject locals "win") "background") undefined)
+  value2 = andThen (lookup context scopeObject locals "win") (fn () -> Value = (sne (get (lookup context scopeObject locals "win") "background") undefined))
   value3 = if truthy value2 then (get (lookup context scopeObject locals "win") "background") else nullValue
   value3
 
 pub def bg_value_vibrancy context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value7 = (sne (lookup context scopeObject locals "behind") nullValue)
-  if truthy value7
-    value7 = (lookup context scopeObject locals "visible")
-  mut value6 = value7
-  if truthy value6
-    value6 = (gt (lookup context scopeObject locals "width") (num 0.0))
-  mut value5 = value6
-  if truthy value5
-    value5 = (sne (get (lookup context scopeObject locals "GraphicsInfo") "api") (get (lookup context scopeObject locals "GraphicsInfo") "Software"))
-  mut value4 = value5
-  if truthy value4
-    value4 = (sne (get (lookup context scopeObject locals "GraphicsInfo") "api") (get (lookup context scopeObject locals "GraphicsInfo") "Unknown"))
-  value4
+  value7 = andThen (sne (lookup context scopeObject locals "behind") nullValue) (fn () -> Value = (lookup context scopeObject locals "visible"))
+  value6 = andThen (value7) (fn () -> Value = (gt (lookup context scopeObject locals "width") (num 0.0)))
+  value5 = andThen (value6) (fn () -> Value = (sne (get (lookup context scopeObject locals "GraphicsInfo") "api") (get (lookup context scopeObject locals "GraphicsInfo") "Software")))
+  value4 = andThen (value5) (fn () -> Value = (sne (get (lookup context scopeObject locals "GraphicsInfo") "api") (get (lookup context scopeObject locals "GraphicsInfo") "Unknown")))
+  andThen (value5) (fn () -> Value = (sne (get (lookup context scopeObject locals "GraphicsInfo") "api") (get (lookup context scopeObject locals "GraphicsInfo") "Unknown")))
 
 pub def bg_value_area context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -72,9 +61,7 @@ pub def bg_visibleChanged context:i64 scopeObject:i64 arguments:Array[Value] -> 
 
 pub def Rectangle_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value8 = (get (lookup context scopeObject locals "bg") "win")
-  if truthy value8
-    value8 = (get (get (lookup context scopeObject locals "bg") "win") "color")
+  value8 = andThen (get (lookup context scopeObject locals "bg") "win") (fn () -> Value = (get (get (lookup context scopeObject locals "bg") "win") "color"))
   value9 = if truthy value8 then (get (get (lookup context scopeObject locals "bg") "win") "color") else (str "transparent")
   value9
 

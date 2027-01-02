@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 ## Generated from ui/CountPreservingListView.benui
 import ui_component as ui
 import ui_core
@@ -22,21 +23,15 @@ pub def syncRowCount context:i64 scopeObject:i64 arguments:Array[Value] -> Value
 pub def revealRowFully context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "index" (arg arguments 0)
-  mut value0 = (lt (lookup context scopeObject locals "index") (num 0.0))
-  if not (truthy value0)
-    value0 = (ge (lookup context scopeObject locals "index") (lookup context scopeObject locals "count"))
+  value0 = orElse (lt (lookup context scopeObject locals "index") (num 0.0)) (fn () -> Value = (ge (lookup context scopeObject locals "index") (lookup context scopeObject locals "count")))
   if truthy value0
     return undefined
   invoke context scopeObject locals "forceLayout" []
   obj_put locals "item" (invoke context scopeObject locals "itemAtIndex" [(lookup context scopeObject locals "index")])
   value1 = if truthy (lookup context scopeObject locals "footerItem") then (get (lookup context scopeObject locals "footerItem") "height") else (num 0.0)
   obj_put locals "bottomInset" value1
-  mut value3 = (lookup context scopeObject locals "item")
-  if truthy value3
-    value3 = (ge (get (lookup context scopeObject locals "item") "y") (lookup context scopeObject locals "contentY"))
-  mut value2 = value3
-  if truthy value2
-    value2 = (le (add (get (lookup context scopeObject locals "item") "y") (get (lookup context scopeObject locals "item") "height")) (sub (add (lookup context scopeObject locals "contentY") (lookup context scopeObject locals "height")) (lookup context scopeObject locals "bottomInset")))
+  value3 = andThen (lookup context scopeObject locals "item") (fn () -> Value = (ge (get (lookup context scopeObject locals "item") "y") (lookup context scopeObject locals "contentY")))
+  value2 = andThen (value3) (fn () -> Value = (le (add (get (lookup context scopeObject locals "item") "y") (get (lookup context scopeObject locals "item") "height")) (sub (add (lookup context scopeObject locals "contentY") (lookup context scopeObject locals "height")) (lookup context scopeObject locals "bottomInset"))))
   if truthy value2
     return undefined
   invoke context scopeObject locals "positionViewAtIndex" [(lookup context scopeObject locals "index"), (get (lookup context scopeObject locals "ListView") "Center")]

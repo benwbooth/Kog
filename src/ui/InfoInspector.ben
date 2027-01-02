@@ -40,11 +40,10 @@ pub def timeLabel context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   obj_put locals "hours" (call_method (lookup context scopeObject locals "Math") "floor" [(div (lookup context scopeObject locals "value") (num 3600.0))])
   obj_put locals "minutes" (call_method (lookup context scopeObject locals "Math") "floor" [(div (mod (lookup context scopeObject locals "value") (num 3600.0)) (num 60.0))])
   obj_put locals "remaining" (mod (lookup context scopeObject locals "value") (num 60.0))
-  mut value3 = undefined
-  if truthy (gt (lookup context scopeObject locals "hours") (num 0.0))
-    value3 = (add (add (add (add (lookup context scopeObject locals "hours") (str ":")) (call_method (invoke context scopeObject locals "String" [(lookup context scopeObject locals "minutes")]) "padStart" [(num 2.0), (str "0")])) (str ":")) (call_method (invoke context scopeObject locals "String" [(lookup context scopeObject locals "remaining")]) "padStart" [(num 2.0), (str "0")]))
+  value3 = if truthy (gt (lookup context scopeObject locals "hours") (num 0.0))
+    (add (add (add (add (lookup context scopeObject locals "hours") (str ":")) (call_method (invoke context scopeObject locals "String" [(lookup context scopeObject locals "minutes")]) "padStart" [(num 2.0), (str "0")])) (str ":")) (call_method (invoke context scopeObject locals "String" [(lookup context scopeObject locals "remaining")]) "padStart" [(num 2.0), (str "0")]))
   else
-    value3 = (add (add (lookup context scopeObject locals "minutes") (str ":")) (call_method (invoke context scopeObject locals "String" [(lookup context scopeObject locals "remaining")]) "padStart" [(num 2.0), (str "0")]))
+    (add (add (lookup context scopeObject locals "minutes") (str ":")) (call_method (invoke context scopeObject locals "String" [(lookup context scopeObject locals "remaining")]) "padStart" [(num 2.0), (str "0")]))
   return value3
   undefined
 
@@ -118,12 +117,10 @@ def view2 -> ui.Entry
             locals = rootScope
             (invoke context scopeObject locals "qsTr" [(str "Length")])
           value:
-            mut value8 = undefined
             if truthy (gt (get (get (ui.lookup s "root") "app") "duration_seconds") (num 0.0))
-              value8 = (call_method (ui.lookup s "root") "timeLabel" [(get (get (ui.lookup s "root") "app") "duration_seconds")])
+              (call_method (ui.lookup s "root") "timeLabel" [(get (get (ui.lookup s "root") "app") "duration_seconds")])
             else
-              value8 = (str "")
-            value8
+              (str "")
         InfoInspector.InfoLine
           ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
             locals = rootScope

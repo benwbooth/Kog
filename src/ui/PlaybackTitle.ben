@@ -1,3 +1,4 @@
+from ui_values import Value, andThen
 ## Generated from ui/PlaybackTitle.benui
 import ui_component as ui
 import ui_core
@@ -17,25 +18,19 @@ def view1 -> ui.Entry
     @readonly text: string = (str "")
     @readonly windowTitle: string = (str "")
     active:
-      mut value1 = (sne (ui.lookup s "playbackState") (str "stopped"))
-      if truthy value1
-        value1 = (gt (get (ui.lookup s "trackTitle") "length") (num 0.0))
-      mut value0 = value1
-      if truthy value0
-        value0 = (sne (ui.lookup s "trackTitle") (str "Not Playing"))
-      value0
+      value1 = andThen (sne (ui.lookup s "playbackState") (str "stopped")) (fn () -> Value = (gt (get (ui.lookup s "trackTitle") "length") (num 0.0)))
+      value0 = andThen (value1) (fn () -> Value = (sne (ui.lookup s "trackTitle") (str "Not Playing")))
+      andThen (value1) (fn () -> Value = (sne (ui.lookup s "trackTitle") (str "Not Playing")))
     ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = rootScope
       value2 = if truthy (lookup context scopeObject locals "active") then (lookup context scopeObject locals "trackTitle") else (invoke context scopeObject locals "qsTr" [(str "Kog")])
       if truthy (lookup context scopeObject locals "active") then (lookup context scopeObject locals "trackTitle") else (invoke context scopeObject locals "qsTr" [(str "Kog")])
     ui.bind "windowTitle" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = rootScope
-      mut value3 = undefined
       if truthy (lookup context scopeObject locals "active")
-        value3 = (add (lookup context scopeObject locals "trackTitle") (str " — Kog"))
+        (add (lookup context scopeObject locals "trackTitle") (str " — Kog"))
       else
-        value3 = (invoke context scopeObject locals "qsTr" [(str "Kog")])
-      value3
+        (invoke context scopeObject locals "qsTr" [(str "Kog")])
 
 pub def register -> ()
   ui_items.init

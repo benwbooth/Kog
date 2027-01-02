@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 ## Generated from ui/TagEditor.benui
 import ui_component as ui
@@ -176,9 +177,7 @@ pub def openForRows context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   assign context scopeObject locals "errorText" (str "")
   obj_put locals "result" (invoke context scopeObject locals "parseResult" [(call_method (lookup context scopeObject locals "app") "tag_editor_data" [(lookup context scopeObject locals "rowIndices")])])
   if truthy (lnot (get (lookup context scopeObject locals "result") "ok"))
-    mut value23 = (get (lookup context scopeObject locals "result") "error")
-    if not (truthy value23)
-      value23 = (invoke context scopeObject locals "qsTr" [(str "These tracks cannot be edited.")])
+    value23 = orElse (get (lookup context scopeObject locals "result") "error") (fn () -> Value = (invoke context scopeObject locals "qsTr" [(str "These tracks cannot be edited.")]))
     assign context scopeObject locals "errorText" value23
     value24 = new_obj
     obj_put value24 "ok" (bool false)
@@ -235,9 +234,7 @@ pub def chooseArtwork context:i64 scopeObject:i64 arguments:Array[Value] -> Valu
   if truthy (get (lookup context scopeObject locals "result") "cancelled")
     return undefined
   if truthy (lnot (get (lookup context scopeObject locals "result") "ok"))
-    mut value28 = (get (lookup context scopeObject locals "result") "error")
-    if not (truthy value28)
-      value28 = (invoke context scopeObject locals "qsTr" [(str "The artwork could not be loaded.")])
+    value28 = orElse (get (lookup context scopeObject locals "result") "error") (fn () -> Value = (invoke context scopeObject locals "qsTr" [(str "The artwork could not be loaded.")]))
     assign context scopeObject locals "errorText" value28
     return undefined
   assign context scopeObject locals "artworkAction" (str "replace")
@@ -275,16 +272,12 @@ pub def save context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     set (lookup context scopeObject locals "request") "artwork" (object value31)
   obj_put locals "result" (invoke context scopeObject locals "parseResult" [(call_method (lookup context scopeObject locals "app") "save_tags" [(lookup context scopeObject locals "rowIndices"), (call_method (lookup context scopeObject locals "JSON") "stringify" [(lookup context scopeObject locals "request")])])])
   if truthy (lnot (get (lookup context scopeObject locals "result") "ok"))
-    mut value32 = (get (lookup context scopeObject locals "result") "error")
-    if not (truthy value32)
-      value32 = (invoke context scopeObject locals "qsTr" [(str "The tags could not be saved.")])
+    value32 = orElse (get (lookup context scopeObject locals "result") "error") (fn () -> Value = (invoke context scopeObject locals "qsTr" [(str "The tags could not be saved.")]))
     assign context scopeObject locals "errorText" value32
     obj_put locals "refreshed" (invoke context scopeObject locals "parseResult" [(call_method (lookup context scopeObject locals "app") "tag_editor_data" [(lookup context scopeObject locals "rowIndices")])])
     if truthy (get (lookup context scopeObject locals "refreshed") "ok")
       invoke context scopeObject locals "loadSnapshot" [(lookup context scopeObject locals "refreshed")]
-    mut value33 = (get (lookup context scopeObject locals "result") "error")
-    if not (truthy value33)
-      value33 = (invoke context scopeObject locals "qsTr" [(str "The tags could not be saved.")])
+    value33 = orElse (get (lookup context scopeObject locals "result") "error") (fn () -> Value = (invoke context scopeObject locals "qsTr" [(str "The tags could not be saved.")]))
     assign context scopeObject locals "errorText" value33
     return undefined
   assign context scopeObject locals "dirty" (bool false)
@@ -346,13 +339,9 @@ def view3 -> ui.Entry
     Shortcut
       sequence: get (ui.lookup s "StandardKey") "Save"
       enabled:
-        mut value37 = (get (ui.lookup s "root") "visible")
-        if truthy value37
-          value37 = (seq (get (get (ui.lookup s "root") "snapshot") "ok") (bool true))
-        mut value36 = value37
-        if truthy value36
-          value36 = (get (ui.lookup s "root") "dirty")
-        value36
+        value37 = andThen (get (ui.lookup s "root") "visible") (fn () -> Value = (seq (get (get (ui.lookup s "root") "snapshot") "ok") (bool true)))
+        value36 = andThen (value37) (fn () -> Value = (get (ui.lookup s "root") "dirty"))
+        andThen (value37) (fn () -> Value = (get (ui.lookup s "root") "dirty"))
       ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "save" []))
     Shortcut
       sequence: "Escape"
@@ -391,10 +380,8 @@ def view3 -> ui.Entry
                   fillWidth: true
                 ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
                   locals = rootScope
-                  mut value43 = (get (get (lookup context scopeObject locals "root") "snapshot") "summary")
-                  if not (truthy value43)
-                    value43 = (invoke context scopeObject locals "qsTr" [(str "Edit Tags")])
-                  value43
+                  value43 = orElse (get (get (lookup context scopeObject locals "root") "snapshot") "summary") (fn () -> Value = (invoke context scopeObject locals "qsTr" [(str "Edit Tags")]))
+                  orElse (get (get (lookup context scopeObject locals "root") "snapshot") "summary") (fn () -> Value = (invoke context scopeObject locals "qsTr" [(str "Edit Tags")]))
                 ui.value "pixelSize" (num 20.0) "font"
                 ui.value "bold" (bool true) "font"
                 elide: get (ui.lookup s "Text") "ElideRight"
@@ -614,9 +601,7 @@ def view3 -> ui.Entry
                           (seq (get (get (ui.lookup s "root") "artworkUri") "length") (num 0.0))
                         ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
                           locals = rootScope
-                          mut value70 = (get (get (lookup context scopeObject locals "root") "snapshot") "artwork")
-                          if truthy value70
-                            value70 = (seq (get (get (get (lookup context scopeObject locals "root") "snapshot") "artwork") "state") (str "mixed"))
+                          value70 = andThen (get (get (lookup context scopeObject locals "root") "snapshot") "artwork") (fn () -> Value = (seq (get (get (get (lookup context scopeObject locals "root") "snapshot") "artwork") "state") (str "mixed")))
                           value71 = if truthy value70 then (invoke context scopeObject locals "qsTr" [(str "Different covers")]) else (invoke context scopeObject locals "qsTr" [(str "No cover")])
                           value71
                         horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
@@ -646,12 +631,8 @@ def view3 -> ui.Entry
                         enabled:
                           mut value74 = (gt (get (get (ui.lookup s "root") "artworkUri") "length") (num 0.0))
                           if not (truthy value74)
-                            mut value76 = (sne (get (get (ui.lookup s "root") "snapshot") "artwork") undefined)
-                            if truthy value76
-                              value76 = (sne (get (get (ui.lookup s "root") "snapshot") "artwork") nullValue)
-                            mut value75 = value76
-                            if truthy value75
-                              value75 = (sne (get (get (get (ui.lookup s "root") "snapshot") "artwork") "state") (str "none"))
+                            value76 = andThen (sne (get (get (ui.lookup s "root") "snapshot") "artwork") undefined) (fn () -> Value = (sne (get (get (ui.lookup s "root") "snapshot") "artwork") nullValue))
+                            value75 = andThen (value76) (fn () -> Value = (sne (get (get (get (ui.lookup s "root") "snapshot") "artwork") "state") (str "none")))
                             value74 = value75
                           value74
                         ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "removeArtwork" []))
@@ -705,13 +686,9 @@ def view3 -> ui.Entry
                 (invoke context scopeObject locals "qsTr" [(str "Save")])
               ui.value "name" (str "document-save") "icon"
               enabled:
-                mut value84 = (seq (get (get (ui.lookup s "root") "snapshot") "ok") (bool true))
-                if truthy value84
-                  value84 = (get (ui.lookup s "root") "dirty")
-                mut value83 = value84
-                if truthy value83
-                  value83 = (seq (get (get (ui.lookup s "root") "errorText") "length") (num 0.0))
-                value83
+                value84 = andThen (seq (get (get (ui.lookup s "root") "snapshot") "ok") (bool true)) (fn () -> Value = (get (ui.lookup s "root") "dirty"))
+                value83 = andThen (value84) (fn () -> Value = (seq (get (get (ui.lookup s "root") "errorText") "length") (num 0.0)))
+                andThen (value84) (fn () -> Value = (seq (get (get (ui.lookup s "root") "errorText") "length") (num 0.0)))
               highlighted: true
               ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "save" []))
 

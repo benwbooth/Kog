@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 ## Generated from ui/MacMenuButton.benui
 import ui_component as ui
@@ -13,9 +14,7 @@ pub def toggle context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   if truthy (lnot (lookup context scopeObject locals "menu"))
     return undefined
-  mut value0 = (get (lookup context scopeObject locals "menu") "visible")
-  if not (truthy value0)
-    value0 = (lt (sub (call_method (lookup context scopeObject locals "Date") "now" []) (lookup context scopeObject locals "_closedAt")) (num 250.0))
+  value0 = orElse (get (lookup context scopeObject locals "menu") "visible") (fn () -> Value = (lt (sub (call_method (lookup context scopeObject locals "Date") "now" []) (lookup context scopeObject locals "_closedAt")) (num 250.0)))
   if truthy value0
     call_method (lookup context scopeObject locals "menu") "close" []
     return undefined
@@ -68,10 +67,8 @@ pub def b_value_tip context:i64 scopeObject:i64 -> Value
 
 pub def b_value_menuOpen context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value2 = (lnot (lnot (lookup context scopeObject locals "menu")))
-  if truthy value2
-    value2 = (get (lookup context scopeObject locals "menu") "visible")
-  value2
+  value2 = andThen (lnot (lnot (lookup context scopeObject locals "menu"))) (fn () -> Value = (get (lookup context scopeObject locals "menu") "visible"))
+  andThen (lnot (lnot (lookup context scopeObject locals "menu"))) (fn () -> Value = (get (lookup context scopeObject locals "menu") "visible"))
 
 pub def b_value_implicitHeight context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -88,13 +85,10 @@ pub def Rectangle_value_radius context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value4 = (get (lookup context scopeObject locals "b") "down")
-  if not (truthy value4)
-    value4 = (get (lookup context scopeObject locals "b") "menuOpen")
-  mut value5 = undefined
+  value4 = orElse (get (lookup context scopeObject locals "b") "down") (fn () -> Value = (get (lookup context scopeObject locals "b") "menuOpen"))
   if truthy value4
     value6 = if truthy (get (lookup context scopeObject locals "b") "dark") then (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.14)]) else (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.10)])
-    value5 = value6
+    value6
   else
     mut value7 = undefined
     if truthy (get (lookup context scopeObject locals "b") "hovered")
@@ -102,21 +96,17 @@ pub def Rectangle_value_color context:i64 scopeObject:i64 -> Value
       value7 = value8
     else
       value7 = (str "transparent")
-    value5 = value7
-  value5
+    value7
 
 pub def bind_dpr_17Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
   locals = childScope parentEnv
   obj_put locals "w" (get (get (lookup context scopeObject locals "b") "Window") "window")
-  mut value9 = (lookup context scopeObject locals "w")
-  if truthy value9
-    value9 = (gt (get (lookup context scopeObject locals "w") "devicePixelRatio") (num 0.0))
-  mut value10 = undefined
-  if truthy value9
-    value10 = (get (lookup context scopeObject locals "w") "devicePixelRatio")
+  value9 = andThen (lookup context scopeObject locals "w") (fn () -> Value = (gt (get (lookup context scopeObject locals "w") "devicePixelRatio") (num 0.0)))
+  value10 = if truthy value9
+    (get (lookup context scopeObject locals "w") "devicePixelRatio")
   else
     value11 = orDefault (get (lookup context scopeObject locals "Screen") "devicePixelRatio") (num 1.0)
-    value10 = value11
+    value11
   return value10
   undefined
 
@@ -142,13 +132,9 @@ pub def icon_value_y context:i64 scopeObject:i64 -> Value
 
 pub def b_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value14 = (lookup context scopeObject locals "hovered")
-  if truthy value14
-    value14 = (sne (lookup context scopeObject locals "tip") (str ""))
-  mut value13 = value14
-  if truthy value13
-    value13 = (lnot (lookup context scopeObject locals "menuOpen"))
-  value13
+  value14 = andThen (lookup context scopeObject locals "hovered") (fn () -> Value = (sne (lookup context scopeObject locals "tip") (str "")))
+  value13 = andThen (value14) (fn () -> Value = (lnot (lookup context scopeObject locals "menuOpen")))
+  andThen (value14) (fn () -> Value = (lnot (lookup context scopeObject locals "menuOpen")))
 
 pub def b_clicked context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope

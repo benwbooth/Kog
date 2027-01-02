@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import objectOrEmpty
 from ui_values import orDefault
 ## Generated from ui/LibraryAlbumPage.benui
@@ -16,9 +17,7 @@ pub def open context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "albumName" (arg arguments 0)
   obj_put locals "albumArtist" (arg arguments 1)
-  mut value0 = (lnot (lookup context scopeObject locals "albumName"))
-  if not (truthy value0)
-    value0 = (seq (get (call_method (invoke context scopeObject locals "String" [(lookup context scopeObject locals "albumName")]) "trim" []) "length") (num 0.0))
+  value0 = orElse (lnot (lookup context scopeObject locals "albumName")) (fn () -> Value = (seq (get (call_method (invoke context scopeObject locals "String" [(lookup context scopeObject locals "albumName")]) "trim" []) "length") (num 0.0)))
   if truthy value0
     return undefined
   value1 = orDefault (lookup context scopeObject locals "albumArtist") (str "")
@@ -29,9 +28,7 @@ pub def open context:i64 scopeObject:i64 arguments:Array[Value] -> Value
 
 pub def handle_checkResult_2Attempt context:i64 scopeObject:i64 locals:Arc[Object] -> Value
   obj_put locals "found" (call_method (lookup context scopeObject locals "JSON") "parse" [(lookup context scopeObject locals "json")])
-  mut value2 = (get (lookup context scopeObject locals "found") "songs")
-  if truthy value2
-    value2 = (gt (get (get (lookup context scopeObject locals "found") "songs") "length") (num 0.0))
+  value2 = andThen (get (lookup context scopeObject locals "found") "songs") (fn () -> Value = (gt (get (get (lookup context scopeObject locals "found") "songs") "length") (num 0.0)))
   if truthy value2
     set (lookup context scopeObject locals "page") "album" (lookup context scopeObject locals "found")
     call_method (lookup context scopeObject locals "songList") "positionViewAtBeginning" []
@@ -107,9 +104,7 @@ pub def playingRow context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   value15 = orDefault (get (get (lookup context scopeObject locals "page") "app") "current_file") (str "")
   obj_put locals "playing" (invoke context scopeObject locals "String" [value15])
-  mut value16 = (seq (get (lookup context scopeObject locals "playing") "length") (num 0.0))
-  if not (truthy value16)
-    value16 = (seq (get (get (lookup context scopeObject locals "page") "app") "playback_state") (str "stopped"))
+  value16 = orElse (seq (get (lookup context scopeObject locals "playing") "length") (num 0.0)) (fn () -> Value = (seq (get (get (lookup context scopeObject locals "page") "app") "playback_state") (str "stopped")))
   if truthy value16
     return (neg (num 1.0))
   obj_put locals "row" (num 0.0)
@@ -136,9 +131,7 @@ pub def playingRow context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     value20 = false
     if not (truthy (lt (lookup context scopeObject locals "row") (get (lookup context scopeObject locals "songs") "length")))
       break
-    mut value23 = (seq (invoke context scopeObject locals "source" [(get_idx (lookup context scopeObject locals "songs") (lookup context scopeObject locals "row"))]) (invoke context scopeObject locals "fileOf" [(get_idx (lookup context scopeObject locals "songs") (lookup context scopeObject locals "row"))]))
-    if truthy value23
-      value23 = (call_method (lookup context scopeObject locals "playing") "startsWith" [(add (invoke context scopeObject locals "fileOf" [(get_idx (lookup context scopeObject locals "songs") (lookup context scopeObject locals "row"))]) (str "#"))])
+    value23 = andThen (seq (invoke context scopeObject locals "source" [(get_idx (lookup context scopeObject locals "songs") (lookup context scopeObject locals "row"))]) (invoke context scopeObject locals "fileOf" [(get_idx (lookup context scopeObject locals "songs") (lookup context scopeObject locals "row"))])) (fn () -> Value = (call_method (lookup context scopeObject locals "playing") "startsWith" [(add (invoke context scopeObject locals "fileOf" [(get_idx (lookup context scopeObject locals "songs") (lookup context scopeObject locals "row"))]) (str "#"))]))
     if truthy value23
       return (lookup context scopeObject locals "row")
   return (neg (num 1.0))
@@ -153,12 +146,11 @@ pub def track_value_at context:i64 scopeObject:i64 arguments:Array[Value] -> Val
     return (str "")
   value24 = objectOrEmpty (get (lookup context scopeObject locals "song") "entry")
   obj_put locals "entry" value24
-  mut value26 = undefined
-  if truthy (seq (get (lookup context scopeObject locals "entry") "kind") (str "archive"))
-    value26 = (add (add (get (lookup context scopeObject locals "entry") "path") (str "/")) (get (lookup context scopeObject locals "entry") "entry"))
+  value26 = if truthy (seq (get (lookup context scopeObject locals "entry") "kind") (str "archive"))
+    (add (add (get (lookup context scopeObject locals "entry") "path") (str "/")) (get (lookup context scopeObject locals "entry") "entry"))
   else
     value27 = orDefault (get (lookup context scopeObject locals "entry") "path") (str "")
-    value26 = value27
+    value27
   obj_put locals "path" (invoke context scopeObject locals "String" [value26])
   value28 = (lookup context scopeObject locals "column")
   mut value29: i64 = -1
@@ -201,10 +193,7 @@ pub def track_value_at context:i64 scopeObject:i64 arguments:Array[Value] -> Val
   while true
     if value30 or value29 == 0
       value30 = true
-      mut value31 = (get (lookup context scopeObject locals "song") "title")
-      if not (truthy value31)
-        value31 = (call_method (lookup context scopeObject locals "path") "slice" [(add (call_method (lookup context scopeObject locals "path") "lastIndexOf" [(str "/")]) (num 1.0))])
-      return value31
+      return (orElse (get (lookup context scopeObject locals "song") "title") (fn () -> Value = (call_method (lookup context scopeObject locals "path") "slice" [(add (call_method (lookup context scopeObject locals "path") "lastIndexOf" [(str "/")]) (num 1.0))])))
     if value30 or value29 == 1
       value30 = true
       value32 = orDefault (get (lookup context scopeObject locals "song") "artist") (str "")
@@ -416,10 +405,8 @@ def view2 -> ui.Entry
       locals = rootScope
       (page_playingIndexCallback context scopeObject locals [])
     albumPlaying:
-      mut value49 = (ge (ui.lookup s "playingIndex") (num 0.0))
-      if truthy value49
-        value49 = (seq (get (ui.lookup s "app") "playback_state") (str "playing"))
-      value49
+      value49 = andThen (ge (ui.lookup s "playingIndex") (num 0.0)) (fn () -> Value = (seq (get (ui.lookup s "app") "playback_state") (str "playing")))
+      andThen (ge (ui.lookup s "playingIndex") (num 0.0)) (fn () -> Value = (seq (get (ui.lookup s "app") "playback_state") (str "playing")))
     visible: ui.lookup s "shown"
     Timer
       @id poll
@@ -489,9 +476,7 @@ def view2 -> ui.Entry
         ui.on "pressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
           locals = rootScope
           obj_put locals "event" (arg arguments 0)
-          mut value79 = (seq (get (lookup context scopeObject locals "event") "key") (get (lookup context scopeObject locals "Qt") "Key_Backspace"))
-          if not (truthy value79)
-            value79 = (seq (get (lookup context scopeObject locals "event") "key") (get (lookup context scopeObject locals "Qt") "Key_Back"))
+          value79 = orElse (seq (get (lookup context scopeObject locals "event") "key") (get (lookup context scopeObject locals "Qt") "Key_Backspace")) (fn () -> Value = (seq (get (lookup context scopeObject locals "event") "key") (get (lookup context scopeObject locals "Qt") "Key_Back")))
           if truthy value79
             call_method (lookup context scopeObject locals "page") "close" []
             set (lookup context scopeObject locals "event") "accepted" (bool true)
@@ -569,12 +554,11 @@ def view2 -> ui.Entry
           Rectangle
             radius: 16.0
             color:
-              mut value61 = undefined
-              if truthy (get (ui.lookup s "back") "pressed")
-                value61 = (num 0.16)
+              value61 = if truthy (get (ui.lookup s "back") "pressed")
+                (num 0.16)
               else
                 value62 = if truthy (get (ui.lookup s "back") "hovered") then (num 0.1) else (num 0.05)
-                value61 = value62
+                value62
               (call_method (ui.lookup s "Qt") "rgba" [(get (get (get (ui.lookup s "page") "theme") "text") "r"), (get (get (get (ui.lookup s "page") "theme") "text") "g"), (get (get (get (ui.lookup s "page") "theme") "text") "b"), value61])
           Item
             Image
@@ -660,13 +644,11 @@ def view2 -> ui.Entry
                 value73 = if truthy (get (lookup context scopeObject locals "page") "albumPlaying") then (invoke context scopeObject locals "qsTr" [(str "Pause")]) else (invoke context scopeObject locals "qsTr" [(str "Play album")])
                 value73
             scale:
-              mut value74 = undefined
               if truthy (ui.lookup s "pressed")
-                value74 = (num 0.96)
+                (num 0.96)
               else
                 value75 = if truthy (ui.lookup s "hovered") then (num 1.05) else (num 1.0)
-                value74 = value75
-              value74
+                value75
             ui.reference "background" 20
             ui.reference "contentItem" 21
             ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value

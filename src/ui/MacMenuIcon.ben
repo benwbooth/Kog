@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 ## Generated from ui/MacMenuIcon.benui
 import ui_component as ui
@@ -11,9 +12,7 @@ from ui_values import lt, assign, color, sne
 
 pub def snap context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value0 = (lnot (lookup context scopeObject locals "visible"))
-  if not (truthy value0)
-    value0 = (le (lookup context scopeObject locals "px") (num 0.0))
+  value0 = orElse (lnot (lookup context scopeObject locals "visible")) (fn () -> Value = (le (lookup context scopeObject locals "px") (num 0.0)))
   if truthy value0
     return undefined
   obj_put locals "p" (invoke context scopeObject locals "mapToItem" [nullValue, (num 0.0), (num 0.0)])
@@ -55,15 +54,12 @@ def view2 -> ui.Entry
 pub def ci_dprCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
   locals = childScope parentEnv
   obj_put locals "w" (get (get (lookup context scopeObject locals "ci") "Window") "window")
-  mut value2 = (lookup context scopeObject locals "w")
-  if truthy value2
-    value2 = (gt (get (lookup context scopeObject locals "w") "devicePixelRatio") (num 0.0))
-  mut value3 = undefined
-  if truthy value2
-    value3 = (get (lookup context scopeObject locals "w") "devicePixelRatio")
+  value2 = andThen (lookup context scopeObject locals "w") (fn () -> Value = (gt (get (lookup context scopeObject locals "w") "devicePixelRatio") (num 0.0)))
+  value3 = if truthy value2
+    (get (lookup context scopeObject locals "w") "devicePixelRatio")
   else
     value4 = orDefault (get (lookup context scopeObject locals "Screen") "devicePixelRatio") (num 1.0)
-    value3 = value4
+    value4
   return value3
   undefined
 
@@ -76,9 +72,7 @@ pub def ci_pxCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] argument
     obj_put locals "pt" (div (lookup context scopeObject locals "d") (lookup context scopeObject locals "dpr"))
     if truthy (gt (call_method (lookup context scopeObject locals "Math") "abs" [(sub (lookup context scopeObject locals "pt") (call_method (lookup context scopeObject locals "Math") "round" [(lookup context scopeObject locals "pt")]))]) (num 0.01))
       continue
-    mut value6 = (lnot (lookup context scopeObject locals "best"))
-    if not (truthy value6)
-      value6 = (lt (call_method (lookup context scopeObject locals "Math") "abs" [(sub (lookup context scopeObject locals "d") (lookup context scopeObject locals "want"))]) (call_method (lookup context scopeObject locals "Math") "abs" [(sub (lookup context scopeObject locals "best") (lookup context scopeObject locals "want"))]))
+    value6 = orElse (lnot (lookup context scopeObject locals "best")) (fn () -> Value = (lt (call_method (lookup context scopeObject locals "Math") "abs" [(sub (lookup context scopeObject locals "d") (lookup context scopeObject locals "want"))]) (call_method (lookup context scopeObject locals "Math") "abs" [(sub (lookup context scopeObject locals "best") (lookup context scopeObject locals "want"))])))
     if truthy value6
       assign context scopeObject locals "best" (lookup context scopeObject locals "d")
   return (lookup context scopeObject locals "best")

@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 ## Generated from ui/ModernLibraryPanel.benui
 import ui_component as ui
 import ui_core
@@ -39,9 +40,7 @@ def view1 -> ui.Entry
 pub def refreshRoot context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   assign context scopeObject locals "selectedPath" (str "")
-  mut value1 = (lookup context scopeObject locals "libraryModel")
-  if truthy value1
-    value1 = (lookup context scopeObject locals "app")
+  value1 = andThen (lookup context scopeObject locals "libraryModel") (fn () -> Value = (lookup context scopeObject locals "app"))
   if truthy value1
     call_method (lookup context scopeObject locals "libraryModel") "setRootPath" [(get (lookup context scopeObject locals "app") "directory_path")]
   undefined
@@ -52,10 +51,8 @@ pub def treeDelegate_value_customIcon context:i64 scopeObject:i64 -> Value
 
 pub def treeDelegate_value_svgIcon context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value2 = (lookup context scopeObject locals "customIcon")
-  if not (truthy value2)
-    value2 = (seq (lookup context scopeObject locals "fileIcon") (str "folder"))
-  value2
+  value2 = orElse (lookup context scopeObject locals "customIcon") (fn () -> Value = (seq (lookup context scopeObject locals "fileIcon") (str "folder")))
+  orElse (lookup context scopeObject locals "customIcon") (fn () -> Value = (seq (lookup context scopeObject locals "fileIcon") (str "folder")))
 
 pub def treeDelegate_value_iconTextColor context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -73,13 +70,11 @@ pub def treeDelegate_icon_name context:i64 scopeObject:i64 -> Value
 
 pub def treeDelegate_icon_source context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value5 = undefined
   if truthy (lookup context scopeObject locals "svgIcon")
     value6 = if truthy (lookup context scopeObject locals "useLightIcon") then (str "-light") else (str "")
-    value5 = (call_method (lookup context scopeObject locals "Qt") "resolvedUrl" [(add (add (add (str "icons/") (lookup context scopeObject locals "fileIcon")) value6) (str ".svg"))])
+    (call_method (lookup context scopeObject locals "Qt") "resolvedUrl" [(add (add (add (str "icons/") (lookup context scopeObject locals "fileIcon")) value6) (str ".svg"))])
   else
-    value5 = (str "")
-  value5
+    (str "")
 
 pub def treeDelegate_palette_text context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -237,13 +232,8 @@ pub def Label_value_text3 context:i64 scopeObject:i64 -> Value
 
 pub def BusyIndicator_value_running context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value24 = (lnot (lnot (get (lookup context scopeObject locals "root") "libraryModel")))
-  if truthy value24
-    mut value25 = (get (get (lookup context scopeObject locals "root") "libraryModel") "searching")
-    if not (truthy value25)
-      value25 = (get (lookup context scopeObject locals "searchLayout") "busy")
-    value24 = value25
-  value24
+  value24 = andThen (lnot (lnot (get (lookup context scopeObject locals "root") "libraryModel"))) (fn () -> Value = orElse (get (get (lookup context scopeObject locals "root") "libraryModel") "searching") (fn () -> Value = (get (lookup context scopeObject locals "searchLayout") "busy")))
+  andThen (lnot (lnot (get (lookup context scopeObject locals "root") "libraryModel"))) (fn () -> Value = orElse (get (get (lookup context scopeObject locals "root") "libraryModel") "searching") (fn () -> Value = (get (lookup context scopeObject locals "searchLayout") "busy")))
 
 pub def build_ModernLibraryPanel buildRequest:ui_core.BuildReq -> i64
   ui.mount "ModernLibraryPanel" buildRequest view3

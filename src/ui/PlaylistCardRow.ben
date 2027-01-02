@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 ## Generated from ui/PlaylistCardRow.benui
 import ui_component as ui
@@ -20,13 +21,7 @@ pub def value context:i64 scopeObject:i64 arguments:Array[Value] -> Value
 pub def shows context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "field" (arg arguments 0)
-  mut value0 = (seq (lookup context scopeObject locals "field") (str "title"))
-  if not (truthy value0)
-    mut value1 = (call_method (lookup context scopeObject locals "Array") "isArray" [(lookup context scopeObject locals "lines")])
-    if truthy value1
-      value1 = (ge (call_method (lookup context scopeObject locals "lines") "indexOf" [(lookup context scopeObject locals "field")]) (num 0.0))
-    value0 = value1
-  return value0
+  return (orElse (seq (lookup context scopeObject locals "field") (str "title")) (fn () -> Value = andThen (call_method (lookup context scopeObject locals "Array") "isArray" [(lookup context scopeObject locals "lines")]) (fn () -> Value = (ge (call_method (lookup context scopeObject locals "lines") "indexOf" [(lookup context scopeObject locals "field")]) (num 0.0)))))
   undefined
 
 pub def refreshCover context:i64 scopeObject:i64 arguments:Array[Value] -> Value
@@ -68,15 +63,9 @@ pub def lineTip context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     if truthy (lnot (get (lookup context scopeObject locals "line") "visible"))
       continue
     obj_put locals "point" (call_method (lookup context scopeObject locals "line") "mapFromItem" [(lookup context scopeObject locals "root"), (lookup context scopeObject locals "x"), (lookup context scopeObject locals "y")])
-    mut value6 = (ge (get (lookup context scopeObject locals "point") "x") (num 0.0))
-    if truthy value6
-      value6 = (lt (get (lookup context scopeObject locals "point") "x") (get (lookup context scopeObject locals "line") "width"))
-    mut value5 = value6
-    if truthy value5
-      value5 = (ge (get (lookup context scopeObject locals "point") "y") (num 0.0))
-    mut value4 = value5
-    if truthy value4
-      value4 = (lt (get (lookup context scopeObject locals "point") "y") (get (lookup context scopeObject locals "line") "height"))
+    value6 = andThen (ge (get (lookup context scopeObject locals "point") "x") (num 0.0)) (fn () -> Value = (lt (get (lookup context scopeObject locals "point") "x") (get (lookup context scopeObject locals "line") "width")))
+    value5 = andThen (value6) (fn () -> Value = (ge (get (lookup context scopeObject locals "point") "y") (num 0.0)))
+    value4 = andThen (value5) (fn () -> Value = (lt (get (lookup context scopeObject locals "point") "y") (get (lookup context scopeObject locals "line") "height")))
     if truthy value4
       value7 = if truthy (get (lookup context scopeObject locals "line") "elided") then (get (lookup context scopeObject locals "line") "sourceText") else (str "")
       return value7
@@ -100,49 +89,29 @@ pub def albumHit context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   value8 = if truthy (call_method (lookup context scopeObject locals "root") "shows" [(str "album")]) then (call_method (lookup context scopeObject locals "root") "value" [(str "album")]) else (str "")
   obj_put locals "album" value8
   obj_put locals "m" (get (lookup context scopeObject locals "root") "albumMetrics")
-  mut value12 = (seq (get (lookup context scopeObject locals "album") "length") (num 0.0))
-  if not (truthy value12)
-    value12 = (lnot (lookup context scopeObject locals "m"))
-  mut value11 = value12
-  if not (truthy value11)
-    value11 = (lnot (get (lookup context scopeObject locals "detailLabel") "visible"))
-  mut value10 = value11
-  if not (truthy value10)
-    value10 = (lnot (get (lookup context scopeObject locals "ApplicationWindow") "window"))
-  mut value9 = value10
-  if not (truthy value9)
-    value9 = (lnot (get (get (lookup context scopeObject locals "ApplicationWindow") "window") "openLibraryAlbum"))
+  value12 = orElse (seq (get (lookup context scopeObject locals "album") "length") (num 0.0)) (fn () -> Value = (lnot (lookup context scopeObject locals "m")))
+  value11 = orElse (value12) (fn () -> Value = (lnot (get (lookup context scopeObject locals "detailLabel") "visible")))
+  value10 = orElse (value11) (fn () -> Value = (lnot (get (lookup context scopeObject locals "ApplicationWindow") "window")))
+  value9 = orElse (value10) (fn () -> Value = (lnot (get (get (lookup context scopeObject locals "ApplicationWindow") "window") "openLibraryAlbum")))
   if truthy value9
     return (bool false)
   obj_put locals "point" (call_method (lookup context scopeObject locals "detailLabel") "mapFromItem" [(lookup context scopeObject locals "root"), (lookup context scopeObject locals "x"), (lookup context scopeObject locals "y")])
-  mut value15 = (lt (get (lookup context scopeObject locals "point") "x") (num 0.0))
-  if not (truthy value15)
-    value15 = (lt (get (lookup context scopeObject locals "point") "y") (num 0.0))
-  mut value14 = value15
-  if not (truthy value14)
-    value14 = (ge (get (lookup context scopeObject locals "point") "x") (get (lookup context scopeObject locals "detailLabel") "width"))
-  mut value13 = value14
-  if not (truthy value13)
-    value13 = (ge (get (lookup context scopeObject locals "point") "y") (get (lookup context scopeObject locals "detailLabel") "height"))
+  value15 = orElse (lt (get (lookup context scopeObject locals "point") "x") (num 0.0)) (fn () -> Value = (lt (get (lookup context scopeObject locals "point") "y") (num 0.0)))
+  value14 = orElse (value15) (fn () -> Value = (ge (get (lookup context scopeObject locals "point") "x") (get (lookup context scopeObject locals "detailLabel") "width")))
+  value13 = orElse (value14) (fn () -> Value = (ge (get (lookup context scopeObject locals "point") "y") (get (lookup context scopeObject locals "detailLabel") "height")))
   if truthy value13
     return (bool false)
   set (lookup context scopeObject locals "m") "text" (lookup context scopeObject locals "album")
   obj_put locals "lineHeight" (get (lookup context scopeObject locals "m") "height")
   if truthy (ge (get (lookup context scopeObject locals "m") "advanceWidth") (get (lookup context scopeObject locals "detailLabel") "width"))
     return (lt (get (lookup context scopeObject locals "point") "y") (mul (lookup context scopeObject locals "lineHeight") (call_method (lookup context scopeObject locals "Math") "ceil" [(div (get (lookup context scopeObject locals "m") "advanceWidth") (get (lookup context scopeObject locals "detailLabel") "width"))])))
-  mut value16 = (lt (get (lookup context scopeObject locals "point") "y") (lookup context scopeObject locals "lineHeight"))
-  if truthy value16
-    value16 = (lt (get (lookup context scopeObject locals "point") "x") (get (lookup context scopeObject locals "m") "advanceWidth"))
-  return value16
+  return (andThen (lt (get (lookup context scopeObject locals "point") "y") (lookup context scopeObject locals "lineHeight")) (fn () -> Value = (lt (get (lookup context scopeObject locals "point") "x") (get (lookup context scopeObject locals "m") "advanceWidth"))))
   undefined
 
 pub def starHit context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "x" (arg arguments 0)
-  mut value17 = (ge (lookup context scopeObject locals "x") (sub (add (get (lookup context scopeObject locals "trailing") "x") (get (lookup context scopeObject locals "star") "x")) (num 6.0)))
-  if truthy value17
-    value17 = (le (lookup context scopeObject locals "x") (add (add (add (get (lookup context scopeObject locals "trailing") "x") (get (lookup context scopeObject locals "star") "x")) (get (lookup context scopeObject locals "star") "width")) (num 6.0)))
-  return value17
+  return (andThen (ge (lookup context scopeObject locals "x") (sub (add (get (lookup context scopeObject locals "trailing") "x") (get (lookup context scopeObject locals "star") "x")) (num 6.0))) (fn () -> Value = (le (lookup context scopeObject locals "x") (add (add (add (get (lookup context scopeObject locals "trailing") "x") (get (lookup context scopeObject locals "star") "x")) (get (lookup context scopeObject locals "star") "width")) (num 6.0)))))
   undefined
 
 pub def meterHit context:i64 scopeObject:i64 arguments:Array[Value] -> Value
@@ -152,16 +121,9 @@ pub def meterHit context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   if truthy (lnot (get (lookup context scopeObject locals "root") "isPlaying"))
     return (bool false)
   obj_put locals "point" (call_method (lookup context scopeObject locals "playingMark") "mapFromItem" [(lookup context scopeObject locals "root"), (lookup context scopeObject locals "x"), (lookup context scopeObject locals "y")])
-  mut value20 = (ge (get (lookup context scopeObject locals "point") "x") (neg (num 4.0)))
-  if truthy value20
-    value20 = (lt (get (lookup context scopeObject locals "point") "x") (add (get (lookup context scopeObject locals "playingMark") "width") (num 4.0)))
-  mut value19 = value20
-  if truthy value19
-    value19 = (ge (get (lookup context scopeObject locals "point") "y") (neg (num 4.0)))
-  mut value18 = value19
-  if truthy value18
-    value18 = (lt (get (lookup context scopeObject locals "point") "y") (add (get (lookup context scopeObject locals "playingMark") "height") (num 4.0)))
-  return value18
+  value20 = andThen (ge (get (lookup context scopeObject locals "point") "x") (neg (num 4.0))) (fn () -> Value = (lt (get (lookup context scopeObject locals "point") "x") (add (get (lookup context scopeObject locals "playingMark") "width") (num 4.0))))
+  value19 = andThen (value20) (fn () -> Value = (ge (get (lookup context scopeObject locals "point") "y") (neg (num 4.0))))
+  return (andThen (value19) (fn () -> Value = (lt (get (lookup context scopeObject locals "point") "y") (add (get (lookup context scopeObject locals "playingMark") "height") (num 4.0)))))
   undefined
 
 pub def root_isCurrentTrackCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
@@ -171,13 +133,8 @@ pub def root_isCurrentTrackCallback context:i64 scopeObject:i64 parentEnv:Arc[Ob
     return (seq (invoke context scopeObject locals "Number" [(call_method (lookup context scopeObject locals "app") "track_number_at" [(lookup context scopeObject locals "rowIndex")])]) (add (get (lookup context scopeObject locals "app") "current_index") (num 1.0)))
   value21 = orDefault (get (lookup context scopeObject locals "app") "current_file") (str "")
   obj_put locals "playing" (invoke context scopeObject locals "String" [value21])
-  mut value23 = (gt (get (lookup context scopeObject locals "playing") "length") (num 0.0))
-  if truthy value23
-    value23 = (sne (get (lookup context scopeObject locals "app") "playback_state") (str "stopped"))
-  mut value22 = value23
-  if truthy value22
-    value22 = (seq (invoke context scopeObject locals "value" [(str "source")]) (lookup context scopeObject locals "playing"))
-  return value22
+  value23 = andThen (gt (get (lookup context scopeObject locals "playing") "length") (num 0.0)) (fn () -> Value = (sne (get (lookup context scopeObject locals "app") "playback_state") (str "stopped")))
+  return (andThen (value23) (fn () -> Value = (seq (invoke context scopeObject locals "value" [(str "source")]) (lookup context scopeObject locals "playing"))))
   undefined
 
 pub def root_isMissingCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
@@ -206,32 +163,25 @@ pub def root_lineTextsCallback context:i64 scopeObject:i64 parentEnv:Arc[Object]
   if truthy (invoke context scopeObject locals "shows" [(str "artist")])
     value30 = if truthy (gt (get (lookup context scopeObject locals "artist") "length") (num 0.0)) then (lookup context scopeObject locals "artist") else (lookup context scopeObject locals "albumArtist")
     call_method (lookup context scopeObject locals "people") "push" [value30]
-  mut value32 = (invoke context scopeObject locals "shows" [(str "albumartist")])
-  if truthy value32
-    value32 = (gt (get (lookup context scopeObject locals "albumArtist") "length") (num 0.0))
-  mut value31 = value32
-  if truthy value31
-    value31 = (lt (call_method (lookup context scopeObject locals "people") "indexOf" [(lookup context scopeObject locals "albumArtist")]) (num 0.0))
+  value32 = andThen (invoke context scopeObject locals "shows" [(str "albumartist")]) (fn () -> Value = (gt (get (lookup context scopeObject locals "albumArtist") "length") (num 0.0)))
+  value31 = andThen (value32) (fn () -> Value = (lt (call_method (lookup context scopeObject locals "people") "indexOf" [(lookup context scopeObject locals "albumArtist")]) (num 0.0)))
   if truthy value31
     call_method (lookup context scopeObject locals "people") "push" [(lookup context scopeObject locals "albumArtist")]
   obj_put locals "track" (invoke context scopeObject locals "value" [(str "track")])
   value33 = if truthy (invoke context scopeObject locals "shows" [(str "album")]) then (invoke context scopeObject locals "value" [(str "album")]) else (str "")
   value34 = if truthy (invoke context scopeObject locals "shows" [(str "date")]) then (invoke context scopeObject locals "value" [(str "date")]) else (str "")
-  mut value35 = (invoke context scopeObject locals "shows" [(str "track")])
-  if truthy value35
-    value35 = (gt (get (lookup context scopeObject locals "track") "length") (num 0.0))
+  value35 = andThen (invoke context scopeObject locals "shows" [(str "track")]) (fn () -> Value = (gt (get (lookup context scopeObject locals "track") "length") (num 0.0)))
   value36 = if truthy value35 then (add (str "#") (lookup context scopeObject locals "track")) else (str "")
   value37 = if truthy (invoke context scopeObject locals "shows" [(str "genre")]) then (invoke context scopeObject locals "value" [(str "genre")]) else (str "")
   value38 = if truthy (invoke context scopeObject locals "shows" [(str "format")]) then (lookup context scopeObject locals "formatText") else (str "")
   value39 = if truthy (invoke context scopeObject locals "shows" [(str "length")]) then (invoke context scopeObject locals "value" [(str "length")]) else (str "")
   value40 = if truthy (invoke context scopeObject locals "shows" [(str "playcount")]) then (invoke context scopeObject locals "value" [(str "playcount")]) else (str "")
   obj_put locals "details" (arr [value33, value34, value36, value37, value38, value39, value40])
-  mut value41 = undefined
-  if truthy (invoke context scopeObject locals "shows" [(str "path")])
-    value41 = (lookup context scopeObject locals "trackPath")
+  value41 = if truthy (invoke context scopeObject locals "shows" [(str "path")])
+    (lookup context scopeObject locals "trackPath")
   else
     value42 = if truthy (invoke context scopeObject locals "shows" [(str "filename")]) then (invoke context scopeObject locals "value" [(str "filename")]) else (str "")
-    value41 = value42
+    value42
   obj_put locals "file" value41
   onResult1 = fn (inputs1:Call) -> Value
     callbackScope1 = childScope locals
@@ -261,17 +211,13 @@ pub def root_hoverTipCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] 
 
 pub def root_reused context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value47 = (seq (lookup context scopeObject locals "resolvedCoverPath") (lookup context scopeObject locals "trackPath"))
-  if truthy value47
-    value47 = (lookup context scopeObject locals "coverKnown")
+  value47 = andThen (seq (lookup context scopeObject locals "resolvedCoverPath") (lookup context scopeObject locals "trackPath")) (fn () -> Value = (lookup context scopeObject locals "coverKnown"))
   if truthy value47
     call_method (lookup context scopeObject locals "coverSettle") "stop" []
     return undefined
   assign context scopeObject locals "coverWanted" (bool false)
   invoke context scopeObject locals "refreshCover" [(bool false)]
-  mut value48 = (gt (get (lookup context scopeObject locals "trackPath") "length") (num 0.0))
-  if truthy value48
-    value48 = (lnot (lookup context scopeObject locals "coverKnown"))
+  value48 = andThen (gt (get (lookup context scopeObject locals "trackPath") "length") (num 0.0)) (fn () -> Value = (lnot (lookup context scopeObject locals "coverKnown")))
   if truthy value48
     call_method (lookup context scopeObject locals "coverSettle") "restart" []
   else
@@ -285,12 +231,7 @@ pub def pointer_positionChanged context:i64 scopeObject:i64 arguments:Array[Valu
   assign context scopeObject locals "hoverY" (get (lookup context scopeObject locals "mouse") "y")
   if truthy (seq (band (get (lookup context scopeObject locals "mouse") "buttons") (get (lookup context scopeObject locals "Qt") "LeftButton")) (num 0.0))
     return undefined
-  mut value81 = (lnot (lookup context scopeObject locals "manualDragging"))
-  if truthy value81
-    mut value82 = (ge (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (lookup context scopeObject locals "mouse") "x") (lookup context scopeObject locals "pressX"))]) (get (get (lookup context scopeObject locals "Application") "styleHints") "startDragDistance"))
-    if not (truthy value82)
-      value82 = (ge (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (lookup context scopeObject locals "mouse") "y") (lookup context scopeObject locals "pressY"))]) (get (get (lookup context scopeObject locals "Application") "styleHints") "startDragDistance"))
-    value81 = value82
+  value81 = andThen (lnot (lookup context scopeObject locals "manualDragging")) (fn () -> Value = orElse (ge (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (lookup context scopeObject locals "mouse") "x") (lookup context scopeObject locals "pressX"))]) (get (get (lookup context scopeObject locals "Application") "styleHints") "startDragDistance")) (fn () -> Value = (ge (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (lookup context scopeObject locals "mouse") "y") (lookup context scopeObject locals "pressY"))]) (get (get (lookup context scopeObject locals "Application") "styleHints") "startDragDistance"))))
   if truthy value81
     assign context scopeObject locals "manualDragging" (bool true)
     call_method (lookup context scopeObject locals "root") "dragStarted" [(get (lookup context scopeObject locals "root") "rowIndex")]
@@ -306,24 +247,16 @@ pub def pointer_clicked context:i64 scopeObject:i64 arguments:Array[Value] -> Va
   if truthy (lookup context scopeObject locals "suppressNextClick")
     assign context scopeObject locals "suppressNextClick" (bool false)
     return undefined
-  mut value83 = (seq (get (lookup context scopeObject locals "mouse") "button") (get (lookup context scopeObject locals "Qt") "LeftButton"))
-  if truthy value83
-    value83 = (invoke context scopeObject locals "meterHit" [(get (lookup context scopeObject locals "mouse") "x"), (get (lookup context scopeObject locals "mouse") "y")])
+  value83 = andThen (seq (get (lookup context scopeObject locals "mouse") "button") (get (lookup context scopeObject locals "Qt") "LeftButton")) (fn () -> Value = (invoke context scopeObject locals "meterHit" [(get (lookup context scopeObject locals "mouse") "x"), (get (lookup context scopeObject locals "mouse") "y")]))
   if truthy value83
     call_method (lookup context scopeObject locals "root") "openVisualizer" []
     return undefined
-  mut value84 = (seq (get (lookup context scopeObject locals "mouse") "button") (get (lookup context scopeObject locals "Qt") "LeftButton"))
-  if truthy value84
-    value84 = (invoke context scopeObject locals "starHit" [(get (lookup context scopeObject locals "mouse") "x")])
+  value84 = andThen (seq (get (lookup context scopeObject locals "mouse") "button") (get (lookup context scopeObject locals "Qt") "LeftButton")) (fn () -> Value = (invoke context scopeObject locals "starHit" [(get (lookup context scopeObject locals "mouse") "x")]))
   if truthy value84
     call_method (get (lookup context scopeObject locals "root") "app") "toggle_stars" [(invoke context scopeObject locals "String" [(get (lookup context scopeObject locals "root") "rowIndex")])]
     return undefined
-  mut value86 = (seq (get (lookup context scopeObject locals "mouse") "button") (get (lookup context scopeObject locals "Qt") "LeftButton"))
-  if truthy value86
-    value86 = (seq (get (lookup context scopeObject locals "mouse") "modifiers") (get (lookup context scopeObject locals "Qt") "NoModifier"))
-  mut value85 = value86
-  if truthy value85
-    value85 = (invoke context scopeObject locals "albumHit" [(get (lookup context scopeObject locals "mouse") "x"), (get (lookup context scopeObject locals "mouse") "y")])
+  value86 = andThen (seq (get (lookup context scopeObject locals "mouse") "button") (get (lookup context scopeObject locals "Qt") "LeftButton")) (fn () -> Value = (seq (get (lookup context scopeObject locals "mouse") "modifiers") (get (lookup context scopeObject locals "Qt") "NoModifier")))
+  value85 = andThen (value86) (fn () -> Value = (invoke context scopeObject locals "albumHit" [(get (lookup context scopeObject locals "mouse") "x"), (get (lookup context scopeObject locals "mouse") "y")]))
   if truthy value85
     call_method (get (lookup context scopeObject locals "ApplicationWindow") "window") "openLibraryAlbum" [(call_method (lookup context scopeObject locals "root") "value" [(str "album")]), (call_method (lookup context scopeObject locals "root") "value" [(str "albumartist")])]
     return undefined
@@ -396,15 +329,11 @@ def view2 -> ui.Entry
       locals = rootScope
       (root_isCurrentTrackCallback context scopeObject locals [])
     isPlaying:
-      mut value24 = (ui.lookup s "isCurrentTrack")
-      if truthy value24
-        value24 = (seq (get (ui.lookup s "app") "playback_state") (str "playing"))
-      value24
+      value24 = andThen (ui.lookup s "isCurrentTrack") (fn () -> Value = (seq (get (ui.lookup s "app") "playback_state") (str "playing")))
+      andThen (ui.lookup s "isCurrentTrack") (fn () -> Value = (seq (get (ui.lookup s "app") "playback_state") (str "playing")))
     isActiveTrack:
-      mut value25 = (ui.lookup s "isCurrentTrack")
-      if truthy value25
-        value25 = (sne (get (ui.lookup s "app") "playback_state") (str "stopped"))
-      value25
+      value25 = andThen (ui.lookup s "isCurrentTrack") (fn () -> Value = (sne (get (ui.lookup s "app") "playback_state") (str "stopped")))
+      andThen (ui.lookup s "isCurrentTrack") (fn () -> Value = (sne (get (ui.lookup s "app") "playback_state") (str "stopped")))
     ui.bind "isMissing" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = rootScope
       (root_isMissingCallback context scopeObject locals [])
@@ -413,13 +342,11 @@ def view2 -> ui.Entry
     mutedText:
       (call_method (ui.lookup s "Qt") "rgba" [(add (get (get (ui.lookup s "theme") "base") "r") (mul (sub (get (get (ui.lookup s "theme") "text") "r") (get (get (ui.lookup s "theme") "base") "r")) (num 0.66))), (add (get (get (ui.lookup s "theme") "base") "g") (mul (sub (get (get (ui.lookup s "theme") "text") "g") (get (get (ui.lookup s "theme") "base") "g")) (num 0.66))), (add (get (get (ui.lookup s "theme") "base") "b") (mul (sub (get (get (ui.lookup s "theme") "text") "b") (get (get (ui.lookup s "theme") "base") "b")) (num 0.66))), (num 1.0)])
     textColor:
-      mut value26 = undefined
       if truthy (ui.lookup s "selected")
-        value26 = (get (ui.lookup s "theme") "highlightedText")
+        (get (ui.lookup s "theme") "highlightedText")
       else
         value27 = if truthy (ui.lookup s "isMissing") then (get (ui.lookup s "theme") "placeholderText") else (get (ui.lookup s "theme") "text")
-        value26 = value27
-      value26
+        value27
     quietColor:
       value28 = if truthy (ui.lookup s "selected") then (call_method (ui.lookup s "Qt") "rgba" [(get (get (ui.lookup s "theme") "highlightedText") "r"), (get (get (ui.lookup s "theme") "highlightedText") "g"), (get (get (ui.lookup s "theme") "highlightedText") "b"), (num 0.78)]) else (ui.lookup s "mutedText")
       value28
@@ -446,9 +373,7 @@ def view2 -> ui.Entry
     coverKnown: false
     fallbackCover: ""
     coverUrl:
-      mut value44 = (seq (ui.lookup s "resolvedCoverPath") (ui.lookup s "trackPath"))
-      if truthy value44
-        value44 = (gt (get (ui.lookup s "resolvedCoverUrl") "length") (num 0.0))
+      value44 = andThen (seq (ui.lookup s "resolvedCoverPath") (ui.lookup s "trackPath")) (fn () -> Value = (gt (get (ui.lookup s "resolvedCoverUrl") "length") (num 0.0)))
       value45 = if truthy value44 then (ui.lookup s "resolvedCoverUrl") else (ui.lookup s "fallbackCover")
       value45
     ui.value "albumMetrics" (nullValue)
@@ -475,9 +400,7 @@ def view2 -> ui.Entry
       locals = rootScope
       assign context scopeObject locals "coverWanted" (bool false)
       invoke context scopeObject locals "refreshCover" [(bool false)]
-      mut value50 = (gt (get (lookup context scopeObject locals "trackPath") "length") (num 0.0))
-      if truthy value50
-        value50 = (lnot (lookup context scopeObject locals "coverKnown"))
+      value50 = andThen (gt (get (lookup context scopeObject locals "trackPath") "length") (num 0.0)) (fn () -> Value = (lnot (lookup context scopeObject locals "coverKnown")))
       if truthy value50
         call_method (lookup context scopeObject locals "coverSettle") "restart" []
       else
@@ -488,18 +411,14 @@ def view2 -> ui.Entry
       if truthy (gt (get (lookup context scopeObject locals "trackPath") "length") (num 0.0))
         assign context scopeObject locals "coverKnown" (bool false)
         invoke context scopeObject locals "refreshCover" [(lookup context scopeObject locals "coverWanted")]
-        mut value51 = (lnot (lookup context scopeObject locals "coverKnown"))
-        if truthy value51
-          value51 = (lnot (lookup context scopeObject locals "coverWanted"))
+        value51 = andThen (lnot (lookup context scopeObject locals "coverKnown")) (fn () -> Value = (lnot (lookup context scopeObject locals "coverWanted")))
         if truthy value51
           call_method (lookup context scopeObject locals "coverSettle") "restart" []
       undefined
     ui.on "completed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
       locals = rootScope
       invoke context scopeObject locals "refreshCover" [(bool false)]
-      mut value52 = (gt (get (lookup context scopeObject locals "trackPath") "length") (num 0.0))
-      if truthy value52
-        value52 = (lnot (lookup context scopeObject locals "coverKnown"))
+      value52 = andThen (gt (get (lookup context scopeObject locals "trackPath") "length") (num 0.0)) (fn () -> Value = (lnot (lookup context scopeObject locals "coverKnown")))
       if truthy value52
         call_method (lookup context scopeObject locals "coverSettle") "restart" []
       undefined
@@ -511,9 +430,8 @@ def view2 -> ui.Entry
       ui.value "bottomMargin" (num 2.0) "anchors"
       radius: 6.0
       color:
-        mut value53 = undefined
         if truthy (get (ui.lookup s "root") "selected")
-          value53 = (get (get (ui.lookup s "root") "theme") "highlight")
+          (get (get (ui.lookup s "root") "theme") "highlight")
         else
           mut value54 = undefined
           if truthy (get (ui.lookup s "root") "hovered")
@@ -521,35 +439,26 @@ def view2 -> ui.Entry
           else
             value55 = if truthy (mod (get (ui.lookup s "root") "rowIndex") (num 2.0)) then (get (get (ui.lookup s "root") "theme") "alternateBase") else (str "transparent")
             value54 = value55
-          value53 = value54
-        value53
+          value54
     Timer
       @id coverSettle
       interval: 150.0
       ui.on "triggered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
         locals = rootScope
         set (lookup context scopeObject locals "root") "coverWanted" (bool true)
-        mut value56 = (lnot (get (lookup context scopeObject locals "root") "coverKnown"))
-        if not (truthy value56)
-          value56 = (sne (get (lookup context scopeObject locals "root") "resolvedCoverPath") (get (lookup context scopeObject locals "root") "trackPath"))
+        value56 = orElse (lnot (get (lookup context scopeObject locals "root") "coverKnown")) (fn () -> Value = (sne (get (lookup context scopeObject locals "root") "resolvedCoverPath") (get (lookup context scopeObject locals "root") "trackPath")))
         if truthy value56
           call_method (lookup context scopeObject locals "root") "refreshCover" [(bool true)]
         undefined
     Connections
       target: get (ui.lookup s "root") "app"
       enabled:
-        mut value57 = (lnot (get (ui.lookup s "root") "coverKnown"))
-        if truthy value57
-          value57 = (gt (get (get (ui.lookup s "root") "trackPath") "length") (num 0.0))
-        value57
+        value57 = andThen (lnot (get (ui.lookup s "root") "coverKnown")) (fn () -> Value = (gt (get (get (ui.lookup s "root") "trackPath") "length") (num 0.0)))
+        andThen (lnot (get (ui.lookup s "root") "coverKnown")) (fn () -> Value = (gt (get (get (ui.lookup s "root") "trackPath") "length") (num 0.0)))
       ui.connection "desktop_art_revisionChanged" fn (context:i64, scopeObject:i64, arguments:Array[Value]) -> ui.Value
         locals = rootScope
-        mut value59 = (seq (get (lookup context scopeObject locals "root") "resolvedCoverPath") (get (lookup context scopeObject locals "root") "trackPath"))
-        if truthy value59
-          value59 = (get (lookup context scopeObject locals "root") "coverKnown")
-        mut value58 = value59
-        if truthy value58
-          value58 = (gt (get (get (lookup context scopeObject locals "root") "resolvedCoverUrl") "length") (num 0.0))
+        value59 = andThen (seq (get (lookup context scopeObject locals "root") "resolvedCoverPath") (get (lookup context scopeObject locals "root") "trackPath")) (fn () -> Value = (get (lookup context scopeObject locals "root") "coverKnown"))
+        value58 = andThen (value59) (fn () -> Value = (gt (get (get (lookup context scopeObject locals "root") "resolvedCoverUrl") "length") (num 0.0)))
         if truthy value58
           return undefined
         call_method (lookup context scopeObject locals "root") "refreshCover" [(get (lookup context scopeObject locals "root") "coverWanted")]
@@ -566,21 +475,17 @@ def view2 -> ui.Entry
         radius: 6.0
         visible: lnot (get (ui.lookup s "cover") "visible")
         color:
-          mut value60 = undefined
           if truthy (get (ui.lookup s "root") "selected")
-            value60 = (call_method (ui.lookup s "Qt") "rgba" [(get (get (get (ui.lookup s "root") "theme") "highlightedText") "r"), (get (get (get (ui.lookup s "root") "theme") "highlightedText") "g"), (get (get (get (ui.lookup s "root") "theme") "highlightedText") "b"), (num 0.14)])
+            (call_method (ui.lookup s "Qt") "rgba" [(get (get (get (ui.lookup s "root") "theme") "highlightedText") "r"), (get (get (get (ui.lookup s "root") "theme") "highlightedText") "g"), (get (get (get (ui.lookup s "root") "theme") "highlightedText") "b"), (num 0.14)])
           else
             value61 = if truthy (get (ui.lookup s "root") "darkRows") then (num 0.07) else (num 0.06)
-            value60 = (call_method (ui.lookup s "Qt") "rgba" [(get (get (get (ui.lookup s "root") "theme") "text") "r"), (get (get (get (ui.lookup s "root") "theme") "text") "g"), (get (get (get (ui.lookup s "root") "theme") "text") "b"), value61])
-          value60
+            (call_method (ui.lookup s "Qt") "rgba" [(get (get (get (ui.lookup s "root") "theme") "text") "r"), (get (get (get (ui.lookup s "root") "theme") "text") "g"), (get (get (get (ui.lookup s "root") "theme") "text") "b"), value61])
         Image
           anchors.centerIn: ui.lookup s "parent"
           width: 22.0
           height: 22.0
           source:
-            mut value62 = (get (ui.lookup s "root") "selected")
-            if not (truthy value62)
-              value62 = (get (ui.lookup s "root") "darkRows")
+            value62 = orElse (get (ui.lookup s "root") "selected") (fn () -> Value = (get (ui.lookup s "root") "darkRows"))
             value63 = if truthy value62 then (str "-light") else (str "")
             (call_method (ui.lookup s "Qt") "resolvedUrl" [(add (add (add (str "icons/") (get (ui.lookup s "root") "formatIcon")) value63) (str ".svg"))])
           ui.value "width" (num 44.0) "sourceSize"
@@ -645,9 +550,8 @@ def view2 -> ui.Entry
           value66 = if truthy (get (ui.lookup s "root") "starred") then (str "icons/star-filled.svg") else (str "icons/star-outline.svg")
           (call_method (ui.lookup s "Qt") "resolvedUrl" [value66])
         opacity:
-          mut value67 = undefined
           if truthy (get (ui.lookup s "root") "starred")
-            value67 = (num 1.0)
+            (num 1.0)
           else
             mut value68 = undefined
             if truthy (get (ui.lookup s "pointer") "overStar")
@@ -655,8 +559,7 @@ def view2 -> ui.Entry
             else
               value69 = if truthy (get (ui.lookup s "root") "hovered") then (num 0.45) else (num 0.0)
               value68 = value69
-            value67 = value68
-          value67
+            value68
         fillMode: get (ui.lookup s "Image") "PreserveAspectFit"
         mipmap: true
         @attached Accessible
@@ -688,9 +591,7 @@ def view2 -> ui.Entry
         ui.value "pixelSize" (num 13.0) "font"
         ui.value "bold" (bool true) "font"
         color:
-          mut value73 = (get (ui.lookup s "root") "isActiveTrack")
-          if truthy value73
-            value73 = (lnot (get (ui.lookup s "root") "selected"))
+          value73 = andThen (get (ui.lookup s "root") "isActiveTrack") (fn () -> Value = (lnot (get (ui.lookup s "root") "selected")))
           value74 = if truthy value73 then (get (get (ui.lookup s "root") "theme") "accent") else (get (ui.lookup s "root") "textColor")
           value74
       SearchHighlightLabel
@@ -756,18 +657,12 @@ def view2 -> ui.Entry
       hoverY: neg (num 1.0)
       ui.bind "overAlbum" fn (context:i64, scopeObject:i64) -> ui.Value
         locals = rootScope
-        mut value76 = (ge (lookup context scopeObject locals "hoverX") (num 0.0))
-        if truthy value76
-          value76 = (invoke context scopeObject locals "albumHit" [(lookup context scopeObject locals "hoverX"), (lookup context scopeObject locals "hoverY")])
-        value76
+        value76 = andThen (ge (lookup context scopeObject locals "hoverX") (num 0.0)) (fn () -> Value = (invoke context scopeObject locals "albumHit" [(lookup context scopeObject locals "hoverX"), (lookup context scopeObject locals "hoverY")]))
+        andThen (ge (lookup context scopeObject locals "hoverX") (num 0.0)) (fn () -> Value = (invoke context scopeObject locals "albumHit" [(lookup context scopeObject locals "hoverX"), (lookup context scopeObject locals "hoverY")]))
       overStar:
-        mut value78 = (ge (ui.lookup s "hoverX") (num 0.0))
-        if truthy value78
-          value78 = (ge (ui.lookup s "hoverX") (sub (add (get (ui.lookup s "trailing") "x") (get (ui.lookup s "star") "x")) (num 6.0)))
-        mut value77 = value78
-        if truthy value77
-          value77 = (le (ui.lookup s "hoverX") (add (add (add (get (ui.lookup s "trailing") "x") (get (ui.lookup s "star") "x")) (get (ui.lookup s "star") "width")) (num 6.0)))
-        value77
+        value78 = andThen (ge (ui.lookup s "hoverX") (num 0.0)) (fn () -> Value = (ge (ui.lookup s "hoverX") (sub (add (get (ui.lookup s "trailing") "x") (get (ui.lookup s "star") "x")) (num 6.0))))
+        value77 = andThen (value78) (fn () -> Value = (le (ui.lookup s "hoverX") (add (add (add (get (ui.lookup s "trailing") "x") (get (ui.lookup s "star") "x")) (get (ui.lookup s "star") "width")) (num 6.0))))
+        andThen (value78) (fn () -> Value = (le (ui.lookup s "hoverX") (add (add (add (get (ui.lookup s "trailing") "x") (get (ui.lookup s "star") "x")) (get (ui.lookup s "star") "width")) (num 6.0))))
       anchors.fill: ui.lookup s "parent"
       acceptedButtons:
         (bor (get (ui.lookup s "Qt") "LeftButton") (get (ui.lookup s "Qt") "RightButton"))
@@ -775,9 +670,7 @@ def view2 -> ui.Entry
       preventStealing: true
       scrollGestureEnabled: false
       cursorShape:
-        mut value79 = (ui.lookup s "overStar")
-        if not (truthy value79)
-          value79 = (ui.lookup s "overAlbum")
+        value79 = orElse (ui.lookup s "overStar") (fn () -> Value = (ui.lookup s "overAlbum"))
         value80 = if truthy value79 then (get (ui.lookup s "Qt") "PointingHandCursor") else (get (ui.lookup s "Qt") "ArrowCursor")
         value80
       ui.action "entered" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "root") "hovered" (bool true)))
@@ -822,13 +715,9 @@ def view2 -> ui.Entry
         (call_method (ui.lookup s "Math") "round" [(sub (sub (get (ui.lookup s "pointer") "hoverY") (ui.lookup s "height")) (num 10.0))])
       delay: 650.0
       visible:
-        mut value88 = (get (ui.lookup s "root") "hovered")
-        if truthy value88
-          value88 = (lnot (get (ui.lookup s "pointer") "manualDragging"))
-        mut value87 = value88
-        if truthy value87
-          value87 = (gt (get (get (ui.lookup s "root") "hoverTip") "length") (num 0.0))
-        value87
+        value88 = andThen (get (ui.lookup s "root") "hovered") (fn () -> Value = (lnot (get (ui.lookup s "pointer") "manualDragging")))
+        value87 = andThen (value88) (fn () -> Value = (gt (get (get (ui.lookup s "root") "hoverTip") "length") (num 0.0)))
+        andThen (value88) (fn () -> Value = (gt (get (get (ui.lookup s "root") "hoverTip") "length") (num 0.0)))
       text: get (ui.lookup s "root") "hoverTip"
 
 pub def register -> ()

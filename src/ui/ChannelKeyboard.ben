@@ -1,3 +1,4 @@
+from ui_values import andThen
 ## Generated from ui/ChannelKeyboard.benui
 import ui_component as ui
 import ui_core
@@ -59,10 +60,8 @@ pub def highlight_value_fill context:i64 scopeObject:i64 -> Value
 
 pub def highlight_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value8 = (ge (lookup context scopeObject locals "key") (get (lookup context scopeObject locals "root") "firstKey"))
-  if truthy value8
-    value8 = (le (lookup context scopeObject locals "key") (get (lookup context scopeObject locals "root") "lastKey"))
-  value8
+  value8 = andThen (ge (lookup context scopeObject locals "key") (get (lookup context scopeObject locals "root") "firstKey")) (fn () -> Value = (le (lookup context scopeObject locals "key") (get (lookup context scopeObject locals "root") "lastKey")))
+  andThen (ge (lookup context scopeObject locals "key") (get (lookup context scopeObject locals "root") "firstKey")) (fn () -> Value = (le (lookup context scopeObject locals "key") (get (lookup context scopeObject locals "root") "lastKey")))
 
 pub def highlight_value_x context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -81,21 +80,17 @@ pub def highlight_value_height context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_value_x context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value12 = (lnot (get (lookup context scopeObject locals "highlight") "blackKey"))
-  if truthy value12
-    value12 = (call_method (lookup context scopeObject locals "root") "black" [(sub (get (lookup context scopeObject locals "highlight") "key") (num 1.0))])
+  value12 = andThen (lnot (get (lookup context scopeObject locals "highlight") "blackKey")) (fn () -> Value = (call_method (lookup context scopeObject locals "root") "black" [(sub (get (lookup context scopeObject locals "highlight") "key") (num 1.0))]))
   value13 = if truthy value12 then (add (mul (get (lookup context scopeObject locals "root") "keyWidth") (num 0.31)) (num 1.0)) else (num 1.0)
   value13
 
 pub def Rectangle_value_width context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value14 = undefined
   if truthy (get (lookup context scopeObject locals "highlight") "blackKey")
-    value14 = (sub (get (lookup context scopeObject locals "parent") "width") (num 2.0))
+    (sub (get (lookup context scopeObject locals "parent") "width") (num 2.0))
   else
     value15 = if truthy (call_method (lookup context scopeObject locals "root") "black" [(add (get (lookup context scopeObject locals "highlight") "key") (num 1.0))]) then (add (mul (get (lookup context scopeObject locals "root") "keyWidth") (num 0.31)) (num 1.0)) else (num 1.0)
-    value14 = (sub (sub (get (lookup context scopeObject locals "root") "keyWidth") (lookup context scopeObject locals "x")) value15)
-  value14
+    (sub (sub (get (lookup context scopeObject locals "root") "keyWidth") (lookup context scopeObject locals "x")) value15)
 
 pub def Rectangle_value_height context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -112,10 +107,8 @@ pub def Rectangle_value_height2 context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value17 = (get (lookup context scopeObject locals "root") "showPitchOffsets")
-  if truthy value17
-    value17 = (gt (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (get (lookup context scopeObject locals "highlight") "note") "key") (get (lookup context scopeObject locals "highlight") "key"))]) (num 0.25))
-  value17
+  value17 = andThen (get (lookup context scopeObject locals "root") "showPitchOffsets") (fn () -> Value = (gt (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (get (lookup context scopeObject locals "highlight") "note") "key") (get (lookup context scopeObject locals "highlight") "key"))]) (num 0.25)))
+  andThen (get (lookup context scopeObject locals "root") "showPitchOffsets") (fn () -> Value = (gt (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (get (lookup context scopeObject locals "highlight") "note") "key") (get (lookup context scopeObject locals "highlight") "key"))]) (num 0.25)))
 
 pub def Rectangle_value_x2 context:i64 scopeObject:i64 -> Value
   locals = rootScope

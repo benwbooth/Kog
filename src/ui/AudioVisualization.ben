@@ -1,3 +1,4 @@
+from ui_values import orElse
 from ui_values import orDefault
 ## Generated from ui/AudioVisualization.benui
 import ui_component as ui
@@ -154,9 +155,7 @@ pub def root_paint context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   obj_put locals "gradient" (call_method (lookup context scopeObject locals "ctx") "createLinearGradient" [(num 0.0), (lookup context scopeObject locals "height"), (lookup context scopeObject locals "width"), (num 0.0)])
   call_method (lookup context scopeObject locals "gradient") "addColorStop" [(num 0.0), (lookup context scopeObject locals "lowColor")]
   call_method (lookup context scopeObject locals "gradient") "addColorStop" [(num 1.0), (lookup context scopeObject locals "highColor")]
-  mut value21 = (seq (lookup context scopeObject locals "mode") (str "waveform"))
-  if not (truthy value21)
-    value21 = (seq (lookup context scopeObject locals "mode") (str "trails"))
+  value21 = orElse (seq (lookup context scopeObject locals "mode") (str "waveform")) (fn () -> Value = (seq (lookup context scopeObject locals "mode") (str "trails")))
   if truthy value21
     obj_put locals "wave" (get (lookup context scopeObject locals "frame") "wave")
     if truthy (lt (get (lookup context scopeObject locals "wave") "length") (num 2.0))

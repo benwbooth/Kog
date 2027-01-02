@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 ## Generated from ui/SkinBrowser.benui
 import ui_component as ui
@@ -43,7 +44,6 @@ def view1 -> ui.Entry
             ui.value "margins" (num 4.0) "anchors"
             asynchronous: true
             source:
-              mut value3 = undefined
               if truthy (get (ui.lookup s "root") "installedTab")
                 mut value4 = undefined
                 if truthy (get (get (ui.lookup s "card") "modelData") "assets")
@@ -51,10 +51,9 @@ def view1 -> ui.Entry
                   value4 = value5
                 else
                   value4 = (str "")
-                value3 = value4
+                value4
               else
-                value3 = (add (str "https://archive.org/services/img/") (get (get (ui.lookup s "card") "modelData") "id"))
-              value3
+                (add (str "https://archive.org/services/img/") (get (get (ui.lookup s "card") "modelData") "id"))
             ui.value "width" (num 550.0) "sourceSize"
             ui.value "height" (num 232.0) "sourceSize"
             fillMode: get (ui.lookup s "Image") "PreserveAspectFit"
@@ -108,10 +107,8 @@ def view1 -> ui.Entry
               locals = rootScope
               (invoke context scopeObject locals "qsTr" [(str "Source ↗")])
             visible:
-              mut value13 = (lnot (get (ui.lookup s "root") "installedTab"))
-              if not (truthy value13)
-                value13 = (lnot (lnot (get (get (ui.lookup s "card") "modelData") "source")))
-              value13
+              value13 = orElse (lnot (get (ui.lookup s "root") "installedTab")) (fn () -> Value = (lnot (lnot (get (get (ui.lookup s "card") "modelData") "source"))))
+              orElse (lnot (get (ui.lookup s "root") "installedTab")) (fn () -> Value = (lnot (lnot (get (get (ui.lookup s "card") "modelData") "source"))))
             ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
               locals = rootScope
               value14 = if truthy (get (lookup context scopeObject locals "root") "installedTab") then (get (get (lookup context scopeObject locals "card") "modelData") "source") else (add (str "https://archive.org/details/") (get (get (lookup context scopeObject locals "card") "modelData") "id"))
@@ -121,10 +118,7 @@ def view1 -> ui.Entry
 pub def Button_enabledCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
   locals = childScope parentEnv
   obj_put locals "skin" (call_method (lookup context scopeObject locals "JSON") "parse" [(get (get (lookup context scopeObject locals "root") "library") "active_json")])
-  mut value41 = (lnot (lnot (get (lookup context scopeObject locals "skin") "assets")))
-  if not (truthy value41)
-    value41 = (lnot (lnot (get (lookup context scopeObject locals "skin") "archivePath")))
-  return value41
+  return (orElse (lnot (lnot (get (lookup context scopeObject locals "skin") "assets"))) (fn () -> Value = (lnot (lnot (get (lookup context scopeObject locals "skin") "archivePath")))))
   undefined
 
 pub def build_SkinBrowser buildRequest:ui_core.BuildReq -> i64
@@ -161,9 +155,7 @@ def view2 -> ui.Entry
     minimumHeight: 480.0
     ui.on "visibleChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
       locals = rootScope
-      mut value16 = (lookup context scopeObject locals "visible")
-      if truthy value16
-        value16 = (lnot (lookup context scopeObject locals "searched"))
+      value16 = andThen (lookup context scopeObject locals "visible") (fn () -> Value = (lnot (lookup context scopeObject locals "searched")))
       if truthy value16
         invoke context scopeObject locals "search" []
       undefined
@@ -287,10 +279,8 @@ def view2 -> ui.Entry
           Label
             anchors.centerIn: ui.lookup s "parent"
             visible:
-              mut value25 = (seq (get (get (ui.lookup s "root") "items") "length") (num 0.0))
-              if truthy value25
-                value25 = (lnot (get (get (ui.lookup s "root") "library") "busy"))
-              value25
+              value25 = andThen (seq (get (get (ui.lookup s "root") "items") "length") (num 0.0)) (fn () -> Value = (lnot (get (get (ui.lookup s "root") "library") "busy")))
+              andThen (seq (get (get (ui.lookup s "root") "items") "length") (num 0.0)) (fn () -> Value = (lnot (get (get (ui.lookup s "root") "library") "busy")))
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
               locals = rootScope
               value26 = if truthy (get (lookup context scopeObject locals "root") "installedTab") then (invoke context scopeObject locals "qsTr" [(str "No installed skins yet. Import one or browse Internet Archive.")]) else (invoke context scopeObject locals "qsTr" [(str "No skins found. Try another search.")])
@@ -322,10 +312,8 @@ def view2 -> ui.Entry
               (invoke context scopeObject locals "qsTr" [(str "Previous")])
             visible: lnot (get (ui.lookup s "root") "installedTab")
             enabled:
-              mut value31 = (gt (get (ui.lookup s "root") "page") (num 1.0))
-              if truthy value31
-                value31 = (lnot (get (get (ui.lookup s "root") "library") "busy"))
-              value31
+              value31 = andThen (gt (get (ui.lookup s "root") "page") (num 1.0)) (fn () -> Value = (lnot (get (get (ui.lookup s "root") "library") "busy")))
+              andThen (gt (get (ui.lookup s "root") "page") (num 1.0)) (fn () -> Value = (lnot (get (get (ui.lookup s "root") "library") "busy")))
             ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
               locals = rootScope
               value34 = (lookup context scopeObject locals "root")
@@ -343,10 +331,8 @@ def view2 -> ui.Entry
               (invoke context scopeObject locals "qsTr" [(str "Next")])
             visible: lnot (get (ui.lookup s "root") "installedTab")
             enabled:
-              mut value35 = (lt (mul (get (ui.lookup s "root") "page") (num 24.0)) (get (get (ui.lookup s "root") "library") "total"))
-              if truthy value35
-                value35 = (lnot (get (get (ui.lookup s "root") "library") "busy"))
-              value35
+              value35 = andThen (lt (mul (get (ui.lookup s "root") "page") (num 24.0)) (get (get (ui.lookup s "root") "library") "total")) (fn () -> Value = (lnot (get (get (ui.lookup s "root") "library") "busy")))
+              andThen (lt (mul (get (ui.lookup s "root") "page") (num 24.0)) (get (get (ui.lookup s "root") "library") "total")) (fn () -> Value = (lnot (get (get (ui.lookup s "root") "library") "busy")))
             ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
               locals = rootScope
               value38 = (lookup context scopeObject locals "root")

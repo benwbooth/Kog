@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import objectOrEmpty
 from ui_values import orDefault
 ## Generated from ui/ClassicPlaylist.benui
@@ -25,13 +26,12 @@ pub def selectRow context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   value2 = new_obj
   obj_put value2 "op" (str "choose")
   obj_put value2 "index" (lookup context scopeObject locals "row")
-  mut value3 = undefined
-  if truthy (lookup context scopeObject locals "range")
+  value3 = if truthy (lookup context scopeObject locals "range")
     value4 = if truthy (lookup context scopeObject locals "toggle") then (str "add_range") else (str "range")
-    value3 = value4
+    value4
   else
     value5 = if truthy (lookup context scopeObject locals "toggle") then (str "toggle") else (str "replace")
-    value3 = value5
+    value5
   obj_put value2 "gesture" value3
   obj_put locals "state" (call_method (lookup context scopeObject locals "JSON") "parse" [(call_method (lookup context scopeObject locals "app") "selection_json" [(call_method (lookup context scopeObject locals "JSON") "stringify" [(object value0)]), (call_method (lookup context scopeObject locals "JSON") "stringify" [(object value2)]), (get (lookup context scopeObject locals "app") "playlist_count")])])
   assign context scopeObject locals "selectedRows" (get (lookup context scopeObject locals "state") "indices")
@@ -151,9 +151,7 @@ pub def MouseArea_pressed context:i64 scopeObject:i64 arguments:Array[Value] -> 
   obj_put locals "event" (arg arguments 0)
   assign context scopeObject locals "startY" (get (invoke context scopeObject locals "mapToItem" [(lookup context scopeObject locals "list"), (get (lookup context scopeObject locals "event") "x"), (get (lookup context scopeObject locals "event") "y")]) "y")
   assign context scopeObject locals "moving" (bool false)
-  mut value10 = (lnot (get (lookup context scopeObject locals "row") "selected"))
-  if not (truthy value10)
-    value10 = (get (lookup context scopeObject locals "event") "modifiers")
+  value10 = orElse (lnot (get (lookup context scopeObject locals "row") "selected")) (fn () -> Value = (get (lookup context scopeObject locals "event") "modifiers"))
   if truthy value10
     call_method (lookup context scopeObject locals "root") "selectRow" [(get (lookup context scopeObject locals "row") "index"), (get (lookup context scopeObject locals "event") "modifiers")]
   undefined
@@ -161,9 +159,7 @@ pub def MouseArea_pressed context:i64 scopeObject:i64 arguments:Array[Value] -> 
 pub def MouseArea_positionChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "event" (arg arguments 0)
-  mut value11 = (band (lookup context scopeObject locals "pressedButtons") (get (lookup context scopeObject locals "Qt") "LeftButton"))
-  if truthy value11
-    value11 = (gt (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (invoke context scopeObject locals "mapToItem" [(lookup context scopeObject locals "list"), (get (lookup context scopeObject locals "event") "x"), (get (lookup context scopeObject locals "event") "y")]) "y") (lookup context scopeObject locals "startY"))]) (num 8.0))
+  value11 = andThen (band (lookup context scopeObject locals "pressedButtons") (get (lookup context scopeObject locals "Qt") "LeftButton")) (fn () -> Value = (gt (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (invoke context scopeObject locals "mapToItem" [(lookup context scopeObject locals "list"), (get (lookup context scopeObject locals "event") "x"), (get (lookup context scopeObject locals "event") "y")]) "y") (lookup context scopeObject locals "startY"))]) (num 8.0)))
   if truthy value11
     assign context scopeObject locals "moving" (bool true)
   undefined
@@ -282,15 +278,11 @@ pub def MouseArea_clicked2 context:i64 scopeObject:i64 arguments:Array[Value] ->
   if truthy (seq (lookup context scopeObject locals "index") (num 0.0))
     call_method (get (lookup context scopeObject locals "root") "app") "previous" []
   else
-    mut value14 = (seq (lookup context scopeObject locals "index") (num 1.0))
-    if truthy value14
-      value14 = (sne (get (get (lookup context scopeObject locals "root") "app") "playback_state") (str "playing"))
+    value14 = andThen (seq (lookup context scopeObject locals "index") (num 1.0)) (fn () -> Value = (sne (get (get (lookup context scopeObject locals "root") "app") "playback_state") (str "playing")))
     if truthy value14
       call_method (get (lookup context scopeObject locals "root") "app") "play_pause" []
     else
-      mut value15 = (seq (lookup context scopeObject locals "index") (num 2.0))
-      if truthy value15
-        value15 = (seq (get (get (lookup context scopeObject locals "root") "app") "playback_state") (str "playing"))
+      value15 = andThen (seq (lookup context scopeObject locals "index") (num 2.0)) (fn () -> Value = (seq (get (get (lookup context scopeObject locals "root") "app") "playback_state") (str "playing")))
       if truthy value15
         call_method (get (lookup context scopeObject locals "root") "app") "play_pause" []
       else
@@ -327,9 +319,7 @@ pub def bind_selectedRowSet_51Callback context:i64 scopeObject:i64 parentEnv:Arc
   locals = childScope parentEnv
   value16 = new_obj
   obj_put locals "map" (object value16)
-  mut value17 = (lookup context scopeObject locals "selectedRows")
-  if not (truthy value17)
-    value17 = (arr [])
+  value17 = orElse (lookup context scopeObject locals "selectedRows") (fn () -> Value = (arr []))
   obj_put locals "rows" value17
   obj_put locals "i" (num 0.0)
   mut value18 = true
@@ -390,10 +380,7 @@ pub def root_value_homeActive context:i64 scopeObject:i64 -> Value
 pub def bind_savedPlaylists_59Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
   locals = childScope parentEnv
   get (lookup context scopeObject locals "app") "playlists_revision"
-  mut value25 = (get (call_method (lookup context scopeObject locals "JSON") "parse" [(call_method (lookup context scopeObject locals "app") "playlists_json" [])]) "playlists")
-  if not (truthy value25)
-    value25 = (arr [])
-  return value25
+  return (orElse (get (call_method (lookup context scopeObject locals "JSON") "parse" [(call_method (lookup context scopeObject locals "app") "playlists_json" [])]) "playlists") (fn () -> Value = (arr [])))
   undefined
 
 pub def root_value_savedPlaylists context:i64 scopeObject:i64 -> Value
@@ -474,10 +461,8 @@ pub def PlaylistEditor_value_height context:i64 scopeObject:i64 -> Value
 
 pub def PlaylistEditor_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value36 = (lnot (get (lookup context scopeObject locals "root") "queueActive"))
-  if truthy value36
-    value36 = (lnot (get (lookup context scopeObject locals "root") "homeActive"))
-  value36
+  value36 = andThen (lnot (get (lookup context scopeObject locals "root") "queueActive")) (fn () -> Value = (lnot (get (lookup context scopeObject locals "root") "homeActive")))
+  andThen (lnot (get (lookup context scopeObject locals "root") "queueActive")) (fn () -> Value = (lnot (get (lookup context scopeObject locals "root") "homeActive")))
 
 pub def HomeView_value_y context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -508,9 +493,7 @@ pub def list_returnPressed context:i64 scopeObject:i64 arguments:Array[Value] ->
 pub def list_pressed context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "event" (arg arguments 0)
-  mut value40 = (seq (get (lookup context scopeObject locals "event") "key") (get (lookup context scopeObject locals "Qt") "Key_A"))
-  if truthy value40
-    value40 = (band (get (lookup context scopeObject locals "event") "modifiers") (get (lookup context scopeObject locals "Qt") "ControlModifier"))
+  value40 = andThen (seq (get (lookup context scopeObject locals "event") "key") (get (lookup context scopeObject locals "Qt") "Key_A")) (fn () -> Value = (band (get (lookup context scopeObject locals "event") "modifiers") (get (lookup context scopeObject locals "Qt") "ControlModifier")))
   if truthy value40
     value41 = new_obj
     obj_put value41 "length" (lookup context scopeObject locals "count")

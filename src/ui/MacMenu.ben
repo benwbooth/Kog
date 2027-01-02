@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 ## Generated from ui/MacMenu.benui
 import ui_component as ui
 import ui_core
@@ -28,26 +29,13 @@ pub def menu_gutterCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] ar
     if not (truthy (lt (lookup context scopeObject locals "i") (lookup context scopeObject locals "count")))
       break
     obj_put locals "it" (invoke context scopeObject locals "itemAt" [(lookup context scopeObject locals "i")])
-    mut value9 = (lnot (lookup context scopeObject locals "it"))
-    if not (truthy value9)
-      value9 = (seq (get (lookup context scopeObject locals "it") "visible") (bool false))
+    value9 = orElse (lnot (lookup context scopeObject locals "it")) (fn () -> Value = (seq (get (lookup context scopeObject locals "it") "visible") (bool false)))
     if truthy value9
       continue
-    mut value13 = (get (lookup context scopeObject locals "it") "icon")
-    if truthy value13
-      value13 = (get (get (lookup context scopeObject locals "it") "icon") "name")
-    mut value12 = value13
-    if not (truthy value12)
-      value12 = (get (lookup context scopeObject locals "it") "iconName")
-    mut value11 = value12
-    if not (truthy value11)
-      value11 = (get (lookup context scopeObject locals "it") "checkable")
-    mut value10 = value11
-    if not (truthy value10)
-      mut value14 = (get (lookup context scopeObject locals "it") "swatch")
-      if truthy value14
-        value14 = (gt (get (get (lookup context scopeObject locals "it") "swatch") "a") (num 0.0))
-      value10 = value14
+    value13 = andThen (get (lookup context scopeObject locals "it") "icon") (fn () -> Value = (get (get (lookup context scopeObject locals "it") "icon") "name"))
+    value12 = orElse (value13) (fn () -> Value = (get (lookup context scopeObject locals "it") "iconName"))
+    value11 = orElse (value12) (fn () -> Value = (get (lookup context scopeObject locals "it") "checkable"))
+    value10 = orElse (value11) (fn () -> Value = andThen (get (lookup context scopeObject locals "it") "swatch") (fn () -> Value = (gt (get (get (lookup context scopeObject locals "it") "swatch") "a") (num 0.0))))
     if truthy value10
       return (bool true)
   return (bool false)
@@ -68,9 +56,7 @@ pub def ListView_implicitWidthCallback context:i64 scopeObject:i64 parentEnv:Arc
     if not (truthy (lt (lookup context scopeObject locals "i") (lookup context scopeObject locals "count")))
       break
     obj_put locals "it" (call_method (lookup context scopeObject locals "menu") "itemAt" [(lookup context scopeObject locals "i")])
-    mut value19 = (lookup context scopeObject locals "it")
-    if truthy value19
-      value19 = (sne (get (lookup context scopeObject locals "it") "visible") (bool false))
+    value19 = andThen (lookup context scopeObject locals "it") (fn () -> Value = (sne (get (lookup context scopeObject locals "it") "visible") (bool false)))
     if truthy value19
       assign context scopeObject locals "w" (call_method (lookup context scopeObject locals "Math") "max" [(lookup context scopeObject locals "w"), (get (lookup context scopeObject locals "it") "implicitWidth")])
   return (lookup context scopeObject locals "w")
@@ -101,9 +87,7 @@ def view2 -> ui.Entry
         if not (truthy (lt (lookup context scopeObject locals "i") (lookup context scopeObject locals "count")))
           break
         obj_put locals "it" (invoke context scopeObject locals "itemAt" [(lookup context scopeObject locals "i")])
-        mut value3 = (lookup context scopeObject locals "it")
-        if truthy value3
-          value3 = (get (lookup context scopeObject locals "it") "macSeparator")
+        value3 = andThen (lookup context scopeObject locals "it") (fn () -> Value = (get (lookup context scopeObject locals "it") "macSeparator"))
         if truthy value3
           set (lookup context scopeObject locals "it") "st" (lookup context scopeObject locals "macStyle")
       undefined

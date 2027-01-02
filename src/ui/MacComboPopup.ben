@@ -1,3 +1,4 @@
+from ui_values import andThen
 ## Generated from ui/MacComboPopup.benui
 import ui_component as ui
 import ui_core
@@ -62,13 +63,11 @@ def view1 -> ui.Entry
       value6 = if truthy (ui.lookup s "below") then (num 0.0) else (call_method (ui.lookup s "Math") "round" [(sub (sub (ui.lookup s "textX") (get (ui.lookup s "style") "gutter")) (get (ui.lookup s "style") "padding"))])
       value6
     y:
-      mut value7 = undefined
       if truthy (lnot (ui.lookup s "combo"))
-        value7 = (num 0.0)
+        (num 0.0)
       else
         value8 = if truthy (ui.lookup s "below") then (add (get (ui.lookup s "combo") "height") (num 2.0)) else (call_method (ui.lookup s "Math") "round" [(sub (sub (div (sub (get (ui.lookup s "combo") "height") (get (ui.lookup s "style") "rowHeight")) (num 2.0)) (get (ui.lookup s "style") "padding")) (mul (call_method (ui.lookup s "Math") "max" [(num 0.0), (get (ui.lookup s "combo") "currentIndex")]) (get (ui.lookup s "style") "rowHeight")))])
-        value7 = value8
-      value7
+        value8
     width:
       value9 = if truthy (ui.lookup s "combo") then (sub (get (ui.lookup s "combo") "width") (ui.lookup s "x")) else (num 0.0)
       (call_method (ui.lookup s "Math") "max" [value9, (add (add (get (ui.lookup s "list") "implicitWidth") (ui.lookup s "leftPadding")) (ui.lookup s "rightPadding"))])
@@ -99,9 +98,7 @@ def view1 -> ui.Entry
         locals = rootScope
         (list_implicitWidthCallback context scopeObject locals [])
       model:
-        mut value13 = (get (ui.lookup s "pop") "combo")
-        if truthy value13
-          value13 = (get (ui.lookup s "pop") "visible")
+        value13 = andThen (get (ui.lookup s "pop") "combo") (fn () -> Value = (get (ui.lookup s "pop") "visible"))
         value14 = if truthy value13 then (get (get (ui.lookup s "pop") "combo") "delegateModel") else nullValue
         value14
       currentIndex:

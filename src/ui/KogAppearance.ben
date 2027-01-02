@@ -8,7 +8,6 @@ from ui_values import object, bool, seq, get, sne
 
 pub def appearance_value_colors context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value2 = undefined
   if truthy (lookup context scopeObject locals "dark")
     value3 = new_obj
     obj_put value3 "window" (str "#000000")
@@ -31,7 +30,7 @@ pub def appearance_value_colors context:i64 scopeObject:i64 -> Value
     obj_put value3 "toolTipBase" (str "#14161d")
     obj_put value3 "toolTipText" (str "#f2f3f7")
     obj_put value3 "link" (str "#6db1ff")
-    value2 = (object value3)
+    (object value3)
   else
     value4 = new_obj
     obj_put value4 "window" (str "#f1f1f7")
@@ -54,8 +53,7 @@ pub def appearance_value_colors context:i64 scopeObject:i64 -> Value
     obj_put value4 "toolTipBase" (str "#ffffff")
     obj_put value4 "toolTipText" (str "#161822")
     obj_put value4 "link" (str "#1f66c8")
-    value2 = (object value4)
-  value2
+    (object value4)
 
 pub def build_KogAppearance buildRequest:ui_core.BuildReq -> i64
   ui.mount "KogAppearance" buildRequest view1
@@ -69,12 +67,10 @@ def view1 -> ui.Entry
     ui.alias "mode" "settings" "mode"
     ui.reference "preferences" 1
     dark:
-      mut value1 = undefined
       if truthy (seq (ui.lookup s "mode") (str "system"))
-        value1 = (seq (get (get (ui.lookup s "Qt") "styleHints") "colorScheme") (get (get (ui.lookup s "Qt") "ColorScheme") "Dark"))
+        (seq (get (get (ui.lookup s "Qt") "styleHints") "colorScheme") (get (get (ui.lookup s "Qt") "ColorScheme") "Dark"))
       else
-        value1 = (sne (ui.lookup s "mode") (str "light"))
-      value1
+        (sne (ui.lookup s "mode") (str "light"))
     ui.bind "colors" appearance_value_colors
     Settings
       @id settings

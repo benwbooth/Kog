@@ -1,3 +1,4 @@
+from ui_values import orElse
 ## Generated from ui/Equalizer.benui
 import ui_component as ui
 import ui_core
@@ -21,9 +22,7 @@ pub def bandCenterForGain context:i64 scopeObject:i64 arguments:Array[Value] -> 
   locals = rootScope
   obj_put locals "gain" (arg arguments 0)
   obj_put locals "firstBand" (call_method (lookup context scopeObject locals "bandsRepeater") "itemAt" [(num 0.0)])
-  mut value3 = (lnot (lookup context scopeObject locals "firstBand"))
-  if not (truthy value3)
-    value3 = (lnot (get (lookup context scopeObject locals "firstBand") "sliderControl"))
+  value3 = orElse (lnot (lookup context scopeObject locals "firstBand")) (fn () -> Value = (lnot (get (lookup context scopeObject locals "firstBand") "sliderControl")))
   if truthy value3
     return (add (num 52.0) (mul (div (sub (num 20.0) (lookup context scopeObject locals "gain")) (num 40.0)) (sub (lookup context scopeObject locals "height") (num 76.0))))
   obj_put locals "slider" (get (lookup context scopeObject locals "firstBand") "sliderControl")
@@ -71,9 +70,7 @@ pub def bandSlider_valueCallback context:i64 scopeObject:i64 parentEnv:Arc[Objec
 
 pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value10 = (get (lookup context scopeObject locals "bandSlider") "hovered")
-  if not (truthy value10)
-    value10 = (get (lookup context scopeObject locals "bandSlider") "pressed")
+  value10 = orElse (get (lookup context scopeObject locals "bandSlider") "hovered") (fn () -> Value = (get (lookup context scopeObject locals "bandSlider") "pressed"))
   value11 = if truthy value10 then (get (get (lookup context scopeObject locals "root") "palette") "highlight") else (get (get (lookup context scopeObject locals "root") "palette") "placeholderText")
   value11
 
@@ -116,10 +113,8 @@ def view2 -> ui.Entry
       ui.reference "handle" 4
       @attached ToolTip
         visible:
-          mut value13 = (ui.lookup s "hovered")
-          if not (truthy value13)
-            value13 = (ui.lookup s "pressed")
-          value13
+          value13 = orElse (ui.lookup s "hovered") (fn () -> Value = (ui.lookup s "pressed"))
+          orElse (ui.lookup s "hovered") (fn () -> Value = (ui.lookup s "pressed"))
       @attached ToolTip
         text: call_method (ui.lookup s "root") "dbLabel" [(ui.lookup s "value")]
       @attached Accessible
@@ -168,9 +163,7 @@ pub def drawAt context:i64 scopeObject:i64 arguments:Array[Value] -> Value
 
 pub def Rectangle_border_color2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value25 = (get (lookup context scopeObject locals "preampSlider") "hovered")
-  if not (truthy value25)
-    value25 = (get (lookup context scopeObject locals "preampSlider") "pressed")
+  value25 = orElse (get (lookup context scopeObject locals "preampSlider") "hovered") (fn () -> Value = (get (lookup context scopeObject locals "preampSlider") "pressed"))
   value26 = if truthy value25 then (get (get (lookup context scopeObject locals "root") "palette") "highlight") else (get (get (lookup context scopeObject locals "root") "palette") "placeholderText")
   value26
 
@@ -324,10 +317,8 @@ def view3 -> ui.Entry
               ui.reference "handle" 19
               @attached ToolTip
                 visible:
-                  mut value28 = (ui.lookup s "hovered")
-                  if not (truthy value28)
-                    value28 = (ui.lookup s "pressed")
-                  value28
+                  value28 = orElse (ui.lookup s "hovered") (fn () -> Value = (ui.lookup s "pressed"))
+                  orElse (ui.lookup s "hovered") (fn () -> Value = (ui.lookup s "pressed"))
               @attached ToolTip
                 text: call_method (ui.lookup s "root") "dbLabel" [(ui.lookup s "value")]
               @attached Accessible
