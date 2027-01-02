@@ -269,13 +269,10 @@ pub def setIcon context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   if truthy value45
     obj_put locals "@try_ft" (bool false)
     value46 = handle_setIcon_20Attempt context scopeObject locals
-    mut value47 = false
     if throwing
       value48 = catch_value
       obj_put locals "e" value48
     elif not (truthy (obj_get locals "@try_ft"))
-      value47 = true
-    if value47
       return value46
   undefined
 
