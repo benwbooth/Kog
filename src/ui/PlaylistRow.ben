@@ -263,9 +263,7 @@ pub def columnAt context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     value35 = andThen (ge (lookup context scopeObject locals "x") (lookup context scopeObject locals "offset")) (fn () -> Value = (lt (lookup context scopeObject locals "x") (add (lookup context scopeObject locals "offset") (lookup context scopeObject locals "width"))))
     if truthy value35
       return (lookup context scopeObject locals "column")
-    mut value36 = lookup context scopeObject locals "offset"
-    value36 = assign context scopeObject locals "offset" (add value36 (lookup context scopeObject locals "width"))
-    value36
+    assign context scopeObject locals "offset" (add (lookup context scopeObject locals "offset") (lookup context scopeObject locals "width"))
     assign context scopeObject locals "i" (add (num (to_num (lookup context scopeObject locals "i"))) (num 1.0))
   return nullValue
   undefined
@@ -293,9 +291,7 @@ pub def albumHit context:i64 scopeObject:i64 arguments:Array[Value] -> Value
         return (bool false)
       set (lookup context scopeObject locals "albumMetrics") "text" (lookup context scopeObject locals "album")
       return (andThen (ge (lookup context scopeObject locals "x") (add (lookup context scopeObject locals "offset") (num 4.0))) (fn () -> Value = (le (lookup context scopeObject locals "x") (add (lookup context scopeObject locals "offset") (call_method (lookup context scopeObject locals "Math") "min" [(lookup context scopeObject locals "width"), (add (add (num 6.0) (get (lookup context scopeObject locals "albumMetrics") "advanceWidth")) (num 6.0))])))))
-    mut value45 = lookup context scopeObject locals "offset"
-    value45 = assign context scopeObject locals "offset" (add value45 (lookup context scopeObject locals "width"))
-    value45
+    assign context scopeObject locals "offset" (add (lookup context scopeObject locals "offset") (lookup context scopeObject locals "width"))
     assign context scopeObject locals "i" (add (num (to_num (lookup context scopeObject locals "i"))) (num 1.0))
   return (bool false)
   undefined

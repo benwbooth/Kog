@@ -666,9 +666,7 @@ pub def bind_totalWidth_69Callback context:i64 scopeObject:i64 parentEnv:Arc[Obj
   obj_put locals "total" (num 0.0)
   for value91 in for_of_values (lookup context scopeObject locals "visibleColumns")
     obj_put locals "column" value91
-    mut value92 = lookup context scopeObject locals "total"
-    value92 = assign context scopeObject locals "total" (add value92 (invoke context scopeObject locals "effectiveColumnWidth" [(lookup context scopeObject locals "column")]))
-    value92
+    assign context scopeObject locals "total" (add (lookup context scopeObject locals "total") (invoke context scopeObject locals "effectiveColumnWidth" [(lookup context scopeObject locals "column")]))
   return (lookup context scopeObject locals "total")
   undefined
 

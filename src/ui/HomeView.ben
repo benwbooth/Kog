@@ -173,9 +173,7 @@ pub def tile_destruction context:i64 scopeObject:i64 arguments:Array[Value] -> V
   locals = rootScope
   if truthy (lookup context scopeObject locals "counted")
     value23 = (lookup context scopeObject locals "card")
-    mut value22 = get value23 "artReady"
-    value22 = set value23 "artReady" (sub value22 (num 1.0))
-    value22
+    set value23 "artReady" (sub (get value23 "artReady") (num 1.0))
   undefined
 
 pub def buildImage_delegate buildRequest:ui_core.BuildReq -> i64
@@ -592,9 +590,7 @@ pub def progressText context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   obj_put locals "text" (call_method (call_method (invoke context scopeObject locals "qsTr" [(str "%1 songs read, %2 measured")]) "arg" [(invoke context scopeObject locals "number" [(get (lookup context scopeObject locals "s") "songs")])]) "arg" [(invoke context scopeObject locals "number" [(get (lookup context scopeObject locals "s") "analysed")])])
   value67 = orDefault (get (lookup context scopeObject locals "s") "embedded") (num 0.0)
   if truthy (gt value67 (num 0.0))
-    mut value68 = lookup context scopeObject locals "text"
-    value68 = assign context scopeObject locals "text" (add value68 (call_method (invoke context scopeObject locals "qsTr" [(str ", %1 heard by the sound model")]) "arg" [(invoke context scopeObject locals "number" [(get (lookup context scopeObject locals "s") "embedded")])]))
-    value68
+    assign context scopeObject locals "text" (add (lookup context scopeObject locals "text") (call_method (invoke context scopeObject locals "qsTr" [(str ", %1 heard by the sound model")]) "arg" [(invoke context scopeObject locals "number" [(get (lookup context scopeObject locals "s") "embedded")])]))
   mut value69 = lookup context scopeObject locals "text"
   value70 = orDefault (get (lookup context scopeObject locals "s") "folders_left") (num 0.0)
   value71 = if truthy (gt value70 (num 0.0)) then (invoke context scopeObject locals "qsTr" [(str ". Still reading your library; mixes get better as it goes.")]) else (invoke context scopeObject locals "qsTr" [(str ". Your whole library has been read.")])

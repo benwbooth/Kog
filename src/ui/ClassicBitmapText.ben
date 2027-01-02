@@ -265,9 +265,7 @@ pub def advanceScroll context:i64 scopeObject:i64 arguments:Array[Value] -> Valu
     return undefined
   assign context scopeObject locals "scrollOffset" (add (lookup context scopeObject locals "scrollOffset") (lookup context scopeObject locals "scrollStep"))
   if truthy (ge (lookup context scopeObject locals "scrollOffset") (lookup context scopeObject locals "cycleWidth"))
-    mut value11 = lookup context scopeObject locals "scrollOffset"
-    value11 = assign context scopeObject locals "scrollOffset" (mod value11 (lookup context scopeObject locals "cycleWidth"))
-    value11
+    assign context scopeObject locals "scrollOffset" (mod (lookup context scopeObject locals "scrollOffset") (lookup context scopeObject locals "cycleWidth"))
   undefined
 
 pub def buildSkinSprite_delegate buildRequest:ui_core.BuildReq -> i64
