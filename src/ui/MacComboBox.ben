@@ -53,16 +53,13 @@ def view2 -> ui.Entry
         (call_method (ui.lookup s "Math") "round" [(mul (num 6.0) (get (get (ui.lookup s "box") "st") "pt"))])
       color:
         if truthy (get (get (ui.lookup s "box") "st") "dark")
-          mut value3 = undefined
-          if truthy (get (ui.lookup s "box") "pressed")
-            value3 = (num 0.20)
+          value3 = if truthy (get (ui.lookup s "box") "pressed")
+            (num 0.20)
           else
-            value4 = if truthy (get (ui.lookup s "box") "hovered") then (num 0.16) else (num 0.12)
-            value3 = value4
+            if truthy (get (ui.lookup s "box") "hovered") then (num 0.16) else (num 0.12)
           (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), value3])
         else
-          value5 = if truthy (get (ui.lookup s "box") "pressed") then (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.06)]) else (str "#ffffff")
-          value5
+          if truthy (get (ui.lookup s "box") "pressed") then (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.06)]) else (str "#ffffff")
       ui.value "width" (num 1.0) "border"
       ui.bind "color" Rectangle_border_color "border"
       opacity:

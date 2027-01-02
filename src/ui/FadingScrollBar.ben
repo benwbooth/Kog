@@ -49,77 +49,62 @@ def view1 -> ui.Entry
       value1
     thickness:
       value5 = orElse (ui.lookup s "hovered") (fn () -> Value = (ui.lookup s "pressed"))
-      value6 = if truthy value5 then (num 7.0) else (num 5.0)
-      value6
+      if truthy value5 then (num 7.0) else (num 5.0)
     stripWidth:
       value7 = orElse (ui.lookup s "hovered") (fn () -> Value = (ui.lookup s "pressed"))
       value8 = if truthy value7 then (num 11.0) else (num 8.0)
       (add value8 (ui.lookup s "edgeInset"))
     stripHeight:
       value9 = orElse (ui.lookup s "hovered") (fn () -> Value = (ui.lookup s "pressed"))
-      value10 = if truthy value9 then (num 11.0) else (num 8.0)
-      value10
+      if truthy value9 then (num 11.0) else (num 8.0)
     lastFlashMs: 0.0
     policy:
-      value11 = if truthy (lt (ui.lookup s "size") (num 0.999)) then (get (ui.lookup s "ScrollBar") "AlwaysOn") else (get (ui.lookup s "ScrollBar") "AlwaysOff")
-      value11
+      if truthy (lt (ui.lookup s "size") (num 0.999)) then (get (ui.lookup s "ScrollBar") "AlwaysOn") else (get (ui.lookup s "ScrollBar") "AlwaysOff")
     minimumSize: 0.04
     padding: 0.0
     hoverEnabled: true
     z: 20.0
     x:
       if truthy (ui.lookup s "isVert")
-        mut value13 = undefined
         if truthy (ui.lookup s "parent")
           value14 = if truthy (gt (ui.lookup s "edgeInset") (num 0.0)) then (num 0.0) else (num 2.0)
-          value13 = (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (sub (get (ui.lookup s "parent") "width") (ui.lookup s "width")) value14)])
+          (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (sub (get (ui.lookup s "parent") "width") (ui.lookup s "width")) value14)])
         else
-          value13 = (num 0.0)
-        value13
+          (num 0.0)
       else
         (num 2.0)
     y:
       if truthy (ui.lookup s "isVert")
         (num 2.0)
       else
-        value16 = if truthy (ui.lookup s "parent") then (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (sub (get (ui.lookup s "parent") "height") (ui.lookup s "height")) (num 2.0))]) else (num 0.0)
-        value16
+        if truthy (ui.lookup s "parent") then (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (sub (get (ui.lookup s "parent") "height") (ui.lookup s "height")) (num 2.0))]) else (num 0.0)
     width:
       if truthy (ui.lookup s "isVert")
         (ui.lookup s "stripWidth")
       else
-        value18 = if truthy (ui.lookup s "parent") then (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (get (ui.lookup s "parent") "width") (num 4.0))]) else (num 100.0)
-        value18
+        if truthy (ui.lookup s "parent") then (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (get (ui.lookup s "parent") "width") (num 4.0))]) else (num 100.0)
     height:
       if truthy (ui.lookup s "isVert")
-        value20 = if truthy (ui.lookup s "parent") then (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (get (ui.lookup s "parent") "height") (num 4.0))]) else (num 100.0)
-        value20
+        if truthy (ui.lookup s "parent") then (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (get (ui.lookup s "parent") "height") (num 4.0))]) else (num 100.0)
       else
         (ui.lookup s "stripHeight")
     implicitWidth:
-      value21 = if truthy (ui.lookup s "isVert") then (add (num 8.0) (ui.lookup s "edgeInset")) else (num 0.0)
-      value21
+      if truthy (ui.lookup s "isVert") then (add (num 8.0) (ui.lookup s "edgeInset")) else (num 0.0)
     implicitHeight:
-      value22 = if truthy (ui.lookup s "isVert") then (num 0.0) else (num 8.0)
-      value22
+      if truthy (ui.lookup s "isVert") then (num 0.0) else (num 8.0)
     leftPadding:
-      value23 = if truthy (ui.lookup s "isVert") then (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (sub (ui.lookup s "stripWidth") (ui.lookup s "rightPadding")) (ui.lookup s "thickness"))]) else (num 0.0)
-      value23
+      if truthy (ui.lookup s "isVert") then (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (sub (ui.lookup s "stripWidth") (ui.lookup s "rightPadding")) (ui.lookup s "thickness"))]) else (num 0.0)
     rightPadding:
-      value24 = if truthy (ui.lookup s "isVert") then (add (ui.lookup s "edgeInset") (num 1.0)) else (num 0.0)
-      value24
+      if truthy (ui.lookup s "isVert") then (add (ui.lookup s "edgeInset") (num 1.0)) else (num 0.0)
     topPadding:
-      value25 = if truthy (ui.lookup s "isVert") then (num 0.0) else (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (sub (ui.lookup s "stripHeight") (ui.lookup s "bottomPadding")) (ui.lookup s "thickness"))])
-      value25
+      if truthy (ui.lookup s "isVert") then (num 0.0) else (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (sub (ui.lookup s "stripHeight") (ui.lookup s "bottomPadding")) (ui.lookup s "thickness"))])
     bottomPadding:
-      value26 = if truthy (ui.lookup s "isVert") then (num 0.0) else (num 1.0)
-      value26
+      if truthy (ui.lookup s "isVert") then (num 0.0) else (num 1.0)
     visible: lt (ui.lookup s "size") (num 0.999)
     ui.reference "background" 1
     ui.reference "contentItem" 2
     opacity:
-      value31 = if truthy (ui.lookup s "shown") then (num 1.0) else (num 0.0)
-      value31
+      if truthy (ui.lookup s "shown") then (num 1.0) else (num 0.0)
     ui.on "positionChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
       locals = rootScope
       if truthy (lnot (lookup context scopeObject locals "pressed"))
@@ -137,11 +122,9 @@ def view1 -> ui.Entry
     ui.leaf "Item"
     Rectangle
       implicitWidth:
-        value27 = if truthy (get (ui.lookup s "bar") "isVert") then (get (ui.lookup s "bar") "thickness") else (num 28.0)
-        value27
+        if truthy (get (ui.lookup s "bar") "isVert") then (get (ui.lookup s "bar") "thickness") else (num 28.0)
       implicitHeight:
-        value28 = if truthy (get (ui.lookup s "bar") "isVert") then (num 28.0) else (get (ui.lookup s "bar") "thickness")
-        value28
+        if truthy (get (ui.lookup s "bar") "isVert") then (num 28.0) else (get (ui.lookup s "bar") "thickness")
       radius:
         (div (get (ui.lookup s "bar") "thickness") (num 2.0))
       color: get (get (ui.lookup s "bar") "palette") "text"
@@ -149,14 +132,12 @@ def view1 -> ui.Entry
         if truthy (get (ui.lookup s "bar") "pressed")
           (num 0.72)
         else
-          value30 = if truthy (get (ui.lookup s "bar") "hovered") then (num 0.62) else (num 0.48)
-          value30
+          if truthy (get (ui.lookup s "bar") "hovered") then (num 0.62) else (num 0.48)
     Behavior
       ui.reference "animation" 4
       NumberAnimation
         duration:
-          value32 = if truthy (get (ui.lookup s "bar") "shown") then (num 80.0) else (num 320.0)
-          value32
+          if truthy (get (ui.lookup s "bar") "shown") then (num 80.0) else (num 320.0)
         easing.type: get (ui.lookup s "Easing") "OutCubic"
         ui.reference "target" 0
         property: "opacity"

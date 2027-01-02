@@ -92,8 +92,7 @@ def view3 -> ui.Entry
       (object value5)
     modulatable: false
     value:
-      value6 = if truthy (sne (get_idx (get (ui.lookup s "owner") "params") (get (ui.lookup s "spec") "id")) undefined) then (get_idx (get (ui.lookup s "owner") "params") (get (ui.lookup s "spec") "id")) else (get (ui.lookup s "spec") "default")
-      value6
+      if truthy (sne (get_idx (get (ui.lookup s "owner") "params") (get (ui.lookup s "spec") "id")) undefined) then (get_idx (get (ui.lookup s "owner") "params") (get (ui.lookup s "spec") "id")) else (get (ui.lookup s "spec") "default")
     ui.bind "modulation" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = rootScope
       value7 = orElse (get (lookup context scopeObject locals "owner") "modulations") (fn () -> Value = (arr []))
@@ -144,8 +143,7 @@ def view3 -> ui.Entry
         value15 = if truthy (ge (get (get (ui.lookup s "paramRow") "spec") "step") (num 1.0))
           (num 0.0)
         else
-          value16 = if truthy (ge (get (get (ui.lookup s "paramRow") "spec") "step") (num 0.1)) then (num 1.0) else (num 2.0)
-          value16
+          if truthy (ge (get (get (ui.lookup s "paramRow") "spec") "step") (num 0.1)) then (num 1.0) else (num 2.0)
         value17 = if truthy (get (get (ui.lookup s "paramRow") "spec") "unit") then (add (str " ") (get (get (ui.lookup s "paramRow") "spec") "unit")) else (str "")
         (add (call_method (get (ui.lookup s "paramRow") "value") "toFixed" [value15]) value17)
       @attached Layout
@@ -162,8 +160,7 @@ def view3 -> ui.Entry
         locals = rootScope
         (call_method (arr [(invoke context scopeObject locals "qsTr" [(str "Fixed")])]) "concat" [(call_method (get (get (lookup context scopeObject locals "root") "draft") "modulators") "map" [(fun "" (fn (invocation:Call) -> Value = MacComboBox_modelCallback context scopeObject locals invocation.args))])])
       currentIndex:
-        value24 = if truthy (get (ui.lookup s "paramRow") "modulation") then (add (get (get (ui.lookup s "paramRow") "modulation") "source") (num 1.0)) else (num 0.0)
-        value24
+        if truthy (get (ui.lookup s "paramRow") "modulation") then (add (get (get (ui.lookup s "paramRow") "modulation") "source") (num 1.0)) else (num 0.0)
       ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
         locals = rootScope
         obj_put locals "index" (arg arguments 0)
@@ -186,8 +183,7 @@ def view3 -> ui.Entry
       to: 1.0
       stepSize: 0.01
       value:
-        value28 = if truthy (get (ui.lookup s "paramRow") "modulation") then (get (get (ui.lookup s "paramRow") "modulation") "depth") else (num 0.0)
-        value28
+        if truthy (get (ui.lookup s "paramRow") "modulation") then (get (get (ui.lookup s "paramRow") "modulation") "depth") else (num 0.0)
       @attached ToolTip
         visible: ui.lookup s "hovered"
       @attached ToolTip
@@ -384,20 +380,16 @@ def view7 -> ui.Entry
             if truthy (seq (get (get (lookup context scopeObject locals "rowFrame") "row") "type") (str "block"))
               (get (call_method (lookup context scopeObject locals "root") "blockInfo" [(get (get (get (lookup context scopeObject locals "rowFrame") "row") "stage") "block")]) "label")
             else
-              mut value55 = undefined
               if truthy (seq (get (get (lookup context scopeObject locals "rowFrame") "row") "type") (str "parallel"))
-                value55 = (invoke context scopeObject locals "qsTr" [(str "Parallel paths")])
+                (invoke context scopeObject locals "qsTr" [(str "Parallel paths")])
               else
-                value56 = if truthy (seq (get (get (lookup context scopeObject locals "rowFrame") "row") "type") (str "branch")) then (call_method (invoke context scopeObject locals "qsTr" [(str "Path %1")]) "arg" [(add (get (get (lookup context scopeObject locals "rowFrame") "row") "index") (num 1.0))]) else (invoke context scopeObject locals "qsTr" [(str "Feedback loop")])
-                value55 = value56
-              value55
+                if truthy (seq (get (get (lookup context scopeObject locals "rowFrame") "row") "type") (str "branch")) then (call_method (invoke context scopeObject locals "qsTr" [(str "Path %1")]) "arg" [(add (get (get (lookup context scopeObject locals "rowFrame") "row") "index") (num 1.0))]) else (invoke context scopeObject locals "qsTr" [(str "Feedback loop")])
         Button
           visible:
             (sne (get (get (ui.lookup s "rowFrame") "row") "type") (str "block"))
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
             locals = rootScope
-            value57 = if truthy (seq (get (get (lookup context scopeObject locals "rowFrame") "row") "type") (str "parallel")) then (invoke context scopeObject locals "qsTr" [(str "Add path")]) else (invoke context scopeObject locals "qsTr" [(str "Add inside")])
-            value57
+            if truthy (seq (get (get (lookup context scopeObject locals "rowFrame") "row") "type") (str "parallel")) then (invoke context scopeObject locals "qsTr" [(str "Add path")]) else (invoke context scopeObject locals "qsTr" [(str "Add inside")])
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
             locals = rootScope
             if truthy (seq (get (get (lookup context scopeObject locals "rowFrame") "row") "type") (str "parallel"))
@@ -415,8 +407,7 @@ def view7 -> ui.Entry
               if truthy (seq (get (get (ui.lookup s "rowFrame") "row") "type") (str "branch"))
                 (get (get (get (ui.lookup s "rowFrame") "row") "branch") "stages")
               else
-                value60 = orElse (get (get (get (ui.lookup s "rowFrame") "row") "stage") "stages") (fn () -> Value = (arr []))
-                value60
+                orElse (get (get (get (ui.lookup s "rowFrame") "row") "stage") "stages") (fn () -> Value = (arr []))
         ToolButton
           text: "▲"
           enabled:
@@ -451,8 +442,7 @@ def view7 -> ui.Entry
         Label
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
             locals = rootScope
-            value62 = if truthy (seq (get (get (lookup context scopeObject locals "rowFrame") "row") "type") (str "branch")) then (invoke context scopeObject locals "qsTr" [(str "Level")]) else (invoke context scopeObject locals "qsTr" [(str "Amount")])
-            value62
+            if truthy (seq (get (get (lookup context scopeObject locals "rowFrame") "row") "type") (str "branch")) then (invoke context scopeObject locals "qsTr" [(str "Level")]) else (invoke context scopeObject locals "qsTr" [(str "Amount")])
           @attached Layout
             preferredWidth: 120.0
         Slider
@@ -460,15 +450,13 @@ def view7 -> ui.Entry
             fillWidth: true
           from: 0.0
           to:
-            value65 = if truthy (seq (get (get (ui.lookup s "rowFrame") "row") "type") (str "branch")) then (num 2.0) else (num 0.98)
-            value65
+            if truthy (seq (get (get (ui.lookup s "rowFrame") "row") "type") (str "branch")) then (num 2.0) else (num 0.98)
           stepSize: 0.01
           value:
             if truthy (seq (get (get (ui.lookup s "rowFrame") "row") "type") (str "branch"))
               (get (get (get (ui.lookup s "rowFrame") "row") "branch") "level")
             else
-              value67 = orDefault (get (get (get (ui.lookup s "rowFrame") "row") "stage") "feedback") (num 0.0)
-              value67
+              orDefault (get (get (get (ui.lookup s "rowFrame") "row") "stage") "feedback") (num 0.0)
           ui.on "moved" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
             locals = rootScope
             if truthy (seq (get (get (lookup context scopeObject locals "rowFrame") "row") "type") (str "branch"))
@@ -479,8 +467,7 @@ def view7 -> ui.Entry
             undefined
       Repeater
         model:
-          value68 = if truthy (seq (get (get (ui.lookup s "rowFrame") "row") "type") (str "block")) then (get (call_method (ui.lookup s "root") "blockInfo" [(get (get (get (ui.lookup s "rowFrame") "row") "stage") "block")]) "params") else (arr [])
-          value68
+          if truthy (seq (get (get (ui.lookup s "rowFrame") "row") "type") (str "block")) then (get (call_method (ui.lookup s "root") "blockInfo" [(get (get (get (ui.lookup s "rowFrame") "row") "stage") "block")]) "params") else (arr [])
         ui.delegate "delegate" "PatchEditor.ParamRow" buildPatchEditorParamRow_delegate2
 
 pub def root_rowsCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
@@ -610,8 +597,7 @@ def view8 -> ui.Entry
       if truthy value81
         (invoke context scopeObject locals "qsTr" [(str "Give the effect a name")])
       else
-        value83 = if truthy (ge (call_method (lookup context scopeObject locals "takenNames") "indexOf" [(call_method (get (lookup context scopeObject locals "draft") "name") "trim" [])]) (num 0.0)) then (invoke context scopeObject locals "qsTr" [(str "Another custom effect has this name")]) else (str "")
-        value83
+        if truthy (ge (call_method (lookup context scopeObject locals "takenNames") "indexOf" [(call_method (get (lookup context scopeObject locals "draft") "name") "trim" [])]) (num 0.0)) then (invoke context scopeObject locals "qsTr" [(str "Another custom effect has this name")]) else (str "")
     ui.reference "palette" 1
     ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = rootScope

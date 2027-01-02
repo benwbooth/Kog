@@ -58,8 +58,7 @@ pub def ci_dprCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] argumen
   value3 = if truthy value2
     (get (lookup context scopeObject locals "w") "devicePixelRatio")
   else
-    value4 = orDefault (get (lookup context scopeObject locals "Screen") "devicePixelRatio") (num 1.0)
-    value4
+    orDefault (get (lookup context scopeObject locals "Screen") "devicePixelRatio") (num 1.0)
   return value3
   undefined
 
@@ -105,11 +104,9 @@ def view3 -> ui.Entry
       locals = rootScope
       (ci_pxCallback context scopeObject locals [])
     pt:
-      value7 = if truthy (gt (ui.lookup s "px") (num 0.0)) then (call_method (ui.lookup s "Math") "round" [(div (ui.lookup s "px") (ui.lookup s "dpr"))]) else (call_method (ui.lookup s "Math") "round" [(ui.lookup s "size")])
-      value7
+      if truthy (gt (ui.lookup s "px") (num 0.0)) then (call_method (ui.lookup s "Math") "round" [(div (ui.lookup s "px") (ui.lookup s "dpr"))]) else (call_method (ui.lookup s "Math") "round" [(ui.lookup s "size")])
     width:
-      value8 = if truthy (gt (ui.lookup s "px") (num 0.0)) then (div (ui.lookup s "px") (ui.lookup s "dpr")) else (ui.lookup s "size")
-      value8
+      if truthy (gt (ui.lookup s "px") (num 0.0)) then (div (ui.lookup s "px") (ui.lookup s "dpr")) else (ui.lookup s "size")
     height: ui.lookup s "width"
     ui.reference "transform" 1
     ui.action "visibleChanged" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Qt") "callLater" [(ui.lookup s "snap")]))
@@ -123,8 +120,7 @@ def view3 -> ui.Entry
       anchors.fill: ui.lookup s "parent"
       active: sne (get (ui.lookup s "ci") "name") (str "")
       sourceComponent:
-        value9 = if truthy (get (ui.lookup s "ci") "iconUrl") then (ui.lookup s "providerIcon") else (ui.lookup s "themeIcon")
-        value9
+        if truthy (get (ui.lookup s "ci") "iconUrl") then (ui.lookup s "providerIcon") else (ui.lookup s "themeIcon")
 
 pub def register -> ()
   ui_items.init

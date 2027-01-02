@@ -64,8 +64,7 @@ def view1 -> ui.Entry
             (arr [(invoke context scopeObject locals "qsTr" [(str "Spectrum")]), (invoke context scopeObject locals "qsTr" [(str "Oscilloscope")]), (invoke context scopeObject locals "qsTr" [(str "Spectrogram")]), (invoke context scopeObject locals "qsTr" [(str "Radial spectrum")]), (invoke context scopeObject locals "qsTr" [(str "Mirrored spectrum")]), (invoke context scopeObject locals "qsTr" [(str "Waveform trails")])])
           @attached Layout
             preferredWidth:
-              value4 = if truthy (lt (get (ui.lookup s "root") "width") (num 560.0)) then (num 160.0) else (num 190.0)
-              value4
+              if truthy (lt (get (ui.lookup s "root") "width") (num 560.0)) then (num 160.0) else (num 190.0)
           ui.on "currentIndexChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
             locals = rootScope
             value5 = orElse (lt (lookup context scopeObject locals "currentIndex") (num 0.0)) (fn () -> Value = (ge (lookup context scopeObject locals "currentIndex") (get (get (lookup context scopeObject locals "root") "modeIds") "length")))
@@ -118,16 +117,14 @@ def view1 -> ui.Entry
           waveform:
             (seq (get (ui.lookup s "mode") "currentIndex") (num 1.0))
           mode:
-            value11 = orDefault (get_idx (get (ui.lookup s "root") "modeIds") (get (ui.lookup s "mode") "currentIndex")) (str "spectrum")
-            value11
+            orDefault (get_idx (get (ui.lookup s "root") "modeIds") (get (ui.lookup s "mode") "currentIndex")) (str "spectrum")
           @attached Layout
             fillWidth: true
           @attached Layout
             fillHeight: true
         Label
           text:
-            value14 = orDefault (get_idx (get (ui.lookup s "root") "modeDescriptions") (get (ui.lookup s "mode") "currentIndex")) (str "")
-            value14
+            orDefault (get_idx (get (ui.lookup s "root") "modeDescriptions") (get (ui.lookup s "mode") "currentIndex")) (str "")
           color: "#98afb9"
           ui.value "pixelSize" (num 11.0) "font"
           wrapMode: get (ui.lookup s "Text") "WordWrap"
@@ -166,8 +163,7 @@ def view1 -> ui.Entry
           Button
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
               locals = rootScope
-              value24 = if truthy (seq (get (get (lookup context scopeObject locals "root") "app") "playback_state") (str "playing")) then (invoke context scopeObject locals "qsTr" [(str "Pause")]) else (invoke context scopeObject locals "qsTr" [(str "Play")])
-              value24
+              if truthy (seq (get (get (lookup context scopeObject locals "root") "app") "playback_state") (str "playing")) then (invoke context scopeObject locals "qsTr" [(str "Pause")]) else (invoke context scopeObject locals "qsTr" [(str "Play")])
             ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "play_pause" []))
           Button
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value

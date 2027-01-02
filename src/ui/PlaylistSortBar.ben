@@ -29,8 +29,7 @@ def view1 -> ui.Entry
         value0 = if truthy (get (ui.lookup s "button") "down")
           (num 0.14)
         else
-          value1 = if truthy (get (ui.lookup s "button") "hovered") then (num 0.08) else (num 0.0)
-          value1
+          if truthy (get (ui.lookup s "button") "hovered") then (num 0.08) else (num 0.0)
         (call_method (ui.lookup s "Qt") "rgba" [(get (get (get (ui.lookup s "root") "theme") "buttonText") "r"), (get (get (get (ui.lookup s "root") "theme") "buttonText") "g"), (get (get (get (ui.lookup s "root") "theme") "buttonText") "b"), value0])
       Behavior
         ui.reference "animation" 3
@@ -71,8 +70,7 @@ pub def toggleField context:i64 scopeObject:i64 arguments:Array[Value] -> Value
 
 pub def box_border_width context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value10 = if truthy (get (lookup context scopeObject locals "fieldButton") "checked") then (num 0.0) else (num 1.0)
-  value10
+  if truthy (get (lookup context scopeObject locals "fieldButton") "checked") then (num 0.0) else (num 1.0)
 
 pub def buildAbstractButton_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
@@ -105,8 +103,7 @@ def view2 -> ui.Entry
         (call_method (ui.lookup s "Qt") "rgba" [(get (get (get (ui.lookup s "root") "theme") "text") "r"), (get (get (get (ui.lookup s "root") "theme") "text") "g"), (get (get (get (ui.lookup s "root") "theme") "text") "b"), value7])
     Item
       opacity:
-        value8 = if truthy (get (ui.lookup s "fieldButton") "always") then (num 0.6) else (num 1.0)
-        value8
+        if truthy (get (ui.lookup s "fieldButton") "always") then (num 0.6) else (num 1.0)
       Rectangle
         @id box
         x: 4.0
@@ -115,8 +112,7 @@ def view2 -> ui.Entry
         height: 16.0
         radius: 4.0
         color:
-          value9 = if truthy (get (ui.lookup s "fieldButton") "checked") then (get (get (ui.lookup s "root") "theme") "accent") else (str "transparent")
-          value9
+          if truthy (get (ui.lookup s "fieldButton") "checked") then (get (get (ui.lookup s "root") "theme") "accent") else (str "transparent")
         ui.bind "width" box_border_width "border"
         border.color: get (get (ui.lookup s "root") "theme") "mid"
         Label
@@ -277,13 +273,11 @@ def view4 -> ui.Entry
       PlaylistSortBar.SortButton
         anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
         label:
-          value26 = if truthy (get (ui.lookup s "root") "sortAscending") then (str "▲") else (str "▼")
-          value26
+          if truthy (get (ui.lookup s "root") "sortAscending") then (str "▲") else (str "▼")
         @attached Accessible
           ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
             locals = rootScope
-            value28 = if truthy (get (lookup context scopeObject locals "root") "sortAscending") then (invoke context scopeObject locals "qsTr" [(str "Ascending")]) else (invoke context scopeObject locals "qsTr" [(str "Descending")])
-            value28
+            if truthy (get (lookup context scopeObject locals "root") "sortAscending") then (invoke context scopeObject locals "qsTr" [(str "Ascending")]) else (invoke context scopeObject locals "qsTr" [(str "Descending")])
         ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "sortRequested" [(get (ui.lookup s "root") "sortColumn")]))
       Item
         visible: get (ui.lookup s "root") "showLines"

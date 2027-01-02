@@ -207,8 +207,7 @@ def view2 -> ui.Entry
     connected:
       (gt (get (ui.lookup s "serverUrl") "length") (num 0.0))
     scheme:
-      value15 = if truthy (seq (ui.lookup s "tlsMode") (str "off")) then (str "http") else (str "https")
-      value15
+      if truthy (seq (ui.lookup s "tlsMode") (str "off")) then (str "http") else (str "https")
     baseUrl:
       (call_method (ui.lookup s "serverUrl") "replace" [(new_regexp "\\/+\$" ""), (str "")])
     serverUrl: get (ui.lookup s "connection") "serverUrl"
@@ -306,8 +305,7 @@ def view2 -> ui.Entry
               if truthy (seq (get (ui.lookup s "root") "authMode") (str "basic"))
                 (num 1.0)
               else
-                value22 = if truthy (seq (get (ui.lookup s "root") "authMode") (str "none")) then (num 2.0) else (num 0.0)
-                value22
+                if truthy (seq (get (ui.lookup s "root") "authMode") (str "none")) then (num 2.0) else (num 0.0)
             ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
               locals = rootScope
               set (lookup context scopeObject locals "connection") "authMode" (get_idx (arr [(str "token"), (str "basic"), (str "none")]) (lookup context scopeObject locals "currentIndex"))
@@ -389,8 +387,7 @@ def view2 -> ui.Entry
               fillWidth: true
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
               locals = rootScope
-              value29 = if truthy (gt (get (get (lookup context scopeObject locals "root") "currentPath") "length") (num 0.0)) then (get (lookup context scopeObject locals "root") "currentPath") else (invoke context scopeObject locals "qsTr" [(str "Not connected")])
-              value29
+              if truthy (gt (get (get (lookup context scopeObject locals "root") "currentPath") "length") (num 0.0)) then (get (lookup context scopeObject locals "root") "currentPath") else (invoke context scopeObject locals "qsTr" [(str "Not connected")])
             elide: get (ui.lookup s "Text") "ElideMiddle"
             color: get (get (ui.lookup s "root") "palette") "placeholderText"
           BusyIndicator

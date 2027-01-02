@@ -152,8 +152,7 @@ def view1 -> ui.Entry
       (lt (get (ui.lookup s "window") "hslLightness") (num 0.5))
     appAccent: ui.lookup s "highlight"
     accent:
-      value7 = if truthy (ui.lookup s "dark") then (str "#0a84ff") else (str "#007aff")
-      value7
+      if truthy (ui.lookup s "dark") then (str "#0a84ff") else (str "#007aff")
     pt: 1.125
     ui.reference "sfPro" 1
     ui.reference "sfProText" 2
@@ -168,41 +167,31 @@ def view1 -> ui.Entry
     letterSpacing: neg (num 0.09)
     keySpacing: 0.6
     fg:
-      value10 = if truthy (ui.lookup s "dark") then (str "#f5f5f7") else (str "#1d1d1f")
-      value10
+      if truthy (ui.lookup s "dark") then (str "#f5f5f7") else (str "#1d1d1f")
     fgSecondary:
-      value11 = if truthy (ui.lookup s "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.55)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.5)])
-      value11
+      if truthy (ui.lookup s "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.55)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.5)])
     fgDisabled:
-      value12 = if truthy (ui.lookup s "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.28)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.26)])
-      value12
+      if truthy (ui.lookup s "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.28)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.26)])
     accentText: "#ffffff"
     accentDim:
       value13 = if truthy (ui.lookup s "dark") then (num 0.35) else (num 0.25)
       (call_method (ui.lookup s "Qt") "rgba" [(get (ui.lookup s "accent") "r"), (get (ui.lookup s "accent") "g"), (get (ui.lookup s "accent") "b"), value13])
     separator:
-      value14 = if truthy (ui.lookup s "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.13)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.11)])
-      value14
+      if truthy (ui.lookup s "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.13)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.11)])
     glassTint:
-      value15 = if truthy (ui.lookup s "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 0.15), (num 0.155), (num 0.17), (num 0.74)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 0.975), (num 0.975), (num 0.98), (num 0.74)])
-      value15
+      if truthy (ui.lookup s "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 0.15), (num 0.155), (num 0.17), (num 0.74)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 0.975), (num 0.975), (num 0.98), (num 0.74)])
     glassSolid:
-      value16 = if truthy (ui.lookup s "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 0.17), (num 0.175), (num 0.19), (num 0.985)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 0.975), (num 0.975), (num 0.98), (num 0.985)])
-      value16
+      if truthy (ui.lookup s "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 0.17), (num 0.175), (num 0.19), (num 0.985)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 0.975), (num 0.975), (num 0.98), (num 0.985)])
     glassRim:
-      value17 = if truthy (ui.lookup s "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.05)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.40)])
-      value17
+      if truthy (ui.lookup s "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.05)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.40)])
     glassSpecular:
-      value18 = if truthy (ui.lookup s "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.20)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.85)])
-      value18
+      if truthy (ui.lookup s "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.20)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.85)])
     backdropBlur: 20.0
     backdropSaturation: 0.75
     backdropBrightness:
-      value19 = if truthy (ui.lookup s "dark") then (num 0.0) else (num 0.04)
-      value19
+      if truthy (ui.lookup s "dark") then (num 0.0) else (num 0.04)
     glassEdge:
-      value20 = if truthy (ui.lookup s "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.28)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.09)])
-      value20
+      if truthy (ui.lookup s "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.28)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.09)])
     shadow:
       value21 = if truthy (ui.lookup s "dark") then (num 0.32) else (num 0.2)
       (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), value21])

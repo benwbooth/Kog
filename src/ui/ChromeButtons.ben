@@ -35,8 +35,7 @@ def view1 -> ui.Entry
 
 pub def b_anchors_verticalCenter context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value0 = if truthy (lookup context scopeObject locals "parent") then (get (lookup context scopeObject locals "parent") "verticalCenter") else undefined
-  value0
+  if truthy (lookup context scopeObject locals "parent") then (get (lookup context scopeObject locals "parent") "verticalCenter") else undefined
 
 pub def buildChromeButtonsWinButton_WinButton buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
@@ -73,32 +72,28 @@ def view2 -> ui.Entry
         orElse (get (ui.lookup s "b") "hot") (fn () -> Value = (get (ui.lookup s "b") "down"))
       color:
         if truthy (get (ui.lookup s "b") "danger")
-          value8 = if truthy (get (ui.lookup s "b") "down") then (str "#c03045") else (str "#da4453")
-          value8
+          if truthy (get (ui.lookup s "b") "down") then (str "#c03045") else (str "#da4453")
         else
           (get (ui.lookup s "wc") "fg")
       opacity:
         if truthy (get (ui.lookup s "b") "danger")
           (num 1.0)
         else
-          value10 = if truthy (get (ui.lookup s "b") "down") then (num 0.75) else (num 1.0)
-          value10
+          if truthy (get (ui.lookup s "b") "down") then (num 0.75) else (num 1.0)
     Item
       @id icon
       @readonly ink: color = (color 0)
       ink:
         value11 = orElse (get (ui.lookup s "b") "hot") (fn () -> Value = (get (ui.lookup s "b") "down"))
         if truthy value11
-          value13 = if truthy (get (ui.lookup s "b") "danger") then (str "white") else (get (ui.lookup s "wc") "bg")
-          value13
+          if truthy (get (ui.lookup s "b") "danger") then (str "white") else (get (ui.lookup s "wc") "bg")
         else
           (get (ui.lookup s "wc") "fg")
       anchors.fill: ui.lookup s "parent"
       opacity:
         value15 = orElse (lnot (get (ui.lookup s "wc") "window")) (fn () -> Value = (get (get (ui.lookup s "wc") "window") "active"))
         value14 = orElse (value15) (fn () -> Value = (get (ui.lookup s "b") "hot"))
-        value16 = if truthy value14 then (num 1.0) else (num 0.55)
-        value16
+        if truthy value14 then (num 1.0) else (num 0.55)
       layer.enabled: lt (ui.lookup s "opacity") (num 1.0)
       ChromeButtons.Stroke
         ink: get (ui.lookup s "icon") "ink"
@@ -196,12 +191,10 @@ def view3 -> ui.Entry
       ui.action "hit" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "wc") "window") "showMinimized" []))
     ChromeButtons.WinButton
       glyph:
-        value19 = if truthy (get (ui.lookup s "wc") "maximized") then (str "restore") else (str "maximize")
-        value19
+        if truthy (get (ui.lookup s "wc") "maximized") then (str "restore") else (str "maximize")
       ui.bind "tip" fn (context:i64, scopeObject:i64) -> ui.Value
         locals = rootScope
-        value20 = if truthy (get (lookup context scopeObject locals "wc") "maximized") then (invoke context scopeObject locals "qsTr" [(str "Restore")]) else (invoke context scopeObject locals "qsTr" [(str "Maximize")])
-        value20
+        if truthy (get (lookup context scopeObject locals "wc") "maximized") then (invoke context scopeObject locals "qsTr" [(str "Restore")]) else (invoke context scopeObject locals "qsTr" [(str "Maximize")])
       ui.on "hit" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
         locals = rootScope
         value21 = if truthy (get (lookup context scopeObject locals "wc") "maximized") then (call_method (get (lookup context scopeObject locals "wc") "window") "showNormal" []) else (call_method (get (lookup context scopeObject locals "wc") "window") "showMaximized" [])

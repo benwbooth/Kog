@@ -133,8 +133,7 @@ def view2 -> ui.Entry
         (ListView_implicitWidthCallback context scopeObject locals [])
       model: get (ui.lookup s "menu") "contentModel"
       interactive:
-        value20 = if truthy (get (ui.lookup s "Window") "window") then (gt (add (add (ui.lookup s "contentHeight") (get (ui.lookup s "menu") "topPadding")) (get (ui.lookup s "menu") "bottomPadding")) (get (ui.lookup s "menu") "height")) else (bool false)
-        value20
+        if truthy (get (ui.lookup s "Window") "window") then (gt (add (add (ui.lookup s "contentHeight") (get (ui.lookup s "menu") "topPadding")) (get (ui.lookup s "menu") "bottomPadding")) (get (ui.lookup s "menu") "height")) else (bool false)
       clip: ui.lookup s "interactive"
       currentIndex: get (ui.lookup s "menu") "currentIndex"
       @attached ScrollIndicator
@@ -151,8 +150,7 @@ def view2 -> ui.Entry
       SequentialAnimation
         PauseAnimation
           duration:
-            value22 = if truthy (get (ui.lookup s "menu") "_chosen") then (mul (get (ui.lookup s "style") "blinkMs") (num 2.0)) else (num 0.0)
-            value22
+            if truthy (get (ui.lookup s "menu") "_chosen") then (mul (get (ui.lookup s "style") "blinkMs") (num 2.0)) else (num 0.0)
         NumberAnimation
           property: "opacity"
           from: 1.0

@@ -62,8 +62,7 @@ def view1 -> ui.Entry
       if truthy (lnot (ui.lookup s "enabled"))
         (get (ui.lookup s "st") "fgDisabled")
       else
-        value11 = if truthy (ui.lookup s "lit") then (get (ui.lookup s "st") "accentText") else (get (ui.lookup s "st") "fg")
-        value11
+        if truthy (ui.lookup s "lit") then (get (ui.lookup s "st") "accentText") else (get (ui.lookup s "st") "fg")
     width:
       value12 = if truthy (get (ui.lookup s "ListView") "view") then (get (get (ui.lookup s "ListView") "view") "width") else (ui.lookup s "implicitWidth")
       if truthy (get (ui.lookup s "ListView") "view") then (get (get (ui.lookup s "ListView") "view") "width") else (ui.lookup s "implicitWidth")

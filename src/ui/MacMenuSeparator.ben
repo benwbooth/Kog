@@ -39,8 +39,7 @@ def view2 -> ui.Entry
     ui.value "styleHint" (nullValue)
     ui.bind "st" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = rootScope
-      value1 = if truthy (lookup context scopeObject locals "styleHint") then (lookup context scopeObject locals "styleHint") else (invoke context scopeObject locals "ownStyle" [])
-      value1
+      if truthy (lookup context scopeObject locals "styleHint") then (lookup context scopeObject locals "styleHint") else (invoke context scopeObject locals "ownStyle" [])
     _own:
       value2 = new_obj
       (object value2)
@@ -48,11 +47,9 @@ def view2 -> ui.Entry
     topPadding: 0.0
     bottomPadding: 0.0
     implicitHeight:
-      value3 = if truthy (ui.lookup s "visible") then (get (ui.lookup s "st") "separatorHeight") else (num 0.0)
-      value3
+      if truthy (ui.lookup s "visible") then (get (ui.lookup s "st") "separatorHeight") else (num 0.0)
     height:
-      value4 = if truthy (ui.lookup s "visible") then (ui.lookup s "implicitHeight") else (num 0.0)
-      value4
+      if truthy (ui.lookup s "visible") then (ui.lookup s "implicitHeight") else (num 0.0)
     ui.reference "contentItem" 1
     Item
       implicitWidth: 40.0

@@ -43,11 +43,9 @@ def view1 -> ui.Entry
       (sub (call_method (ui.lookup s "graph") "bandCenterForGain" [(sub (num 20.0) (mul (ui.lookup s "index") (num 5.0)))]) (div (ui.lookup s "height") (num 2.0)))
     width: sub (get (ui.lookup s "graph") "width") (num 51.0)
     height:
-      value5 = if truthy (seq (ui.lookup s "index") (num 4.0)) then (num 2.0) else (num 1.0)
-      value5
+      if truthy (seq (ui.lookup s "index") (num 4.0)) then (num 2.0) else (num 1.0)
     color:
-      value6 = if truthy (seq (ui.lookup s "index") (num 4.0)) then (get (get (ui.lookup s "root") "palette") "mid") else (get (get (ui.lookup s "root") "palette") "alternateBase")
-      value6
+      if truthy (seq (ui.lookup s "index") (num 4.0)) then (get (get (ui.lookup s "root") "palette") "mid") else (get (get (ui.lookup s "root") "palette") "alternateBase")
     Label
       anchors.right: get (ui.lookup s "parent") "left"
       ui.value "rightMargin" (num 6.0) "anchors"
@@ -59,8 +57,7 @@ def view1 -> ui.Entry
 
 pub def Label_anchors_topMargin context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value8 = if truthy (seq (mod (get (lookup context scopeObject locals "band") "index") (num 2.0)) (num 0.0)) then (num 0.0) else (num 13.0)
-  value8
+  if truthy (seq (mod (get (lookup context scopeObject locals "band") "index") (num 2.0)) (num 0.0)) then (num 0.0) else (num 13.0)
 
 pub def bandSlider_valueCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
   locals = childScope parentEnv
@@ -71,8 +68,7 @@ pub def bandSlider_valueCallback context:i64 scopeObject:i64 parentEnv:Arc[Objec
 pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value10 = orElse (get (lookup context scopeObject locals "bandSlider") "hovered") (fn () -> Value = (get (lookup context scopeObject locals "bandSlider") "pressed"))
-  value11 = if truthy value10 then (get (get (lookup context scopeObject locals "root") "palette") "highlight") else (get (get (lookup context scopeObject locals "root") "palette") "placeholderText")
-  value11
+  if truthy value10 then (get (get (lookup context scopeObject locals "root") "palette") "highlight") else (get (get (lookup context scopeObject locals "root") "palette") "placeholderText")
 
 pub def buildItem_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
@@ -146,8 +142,7 @@ def view2 -> ui.Entry
         height: 12.0
         radius: 6.0
         color:
-          value9 = if truthy (get (ui.lookup s "bandSlider") "pressed") then (get (get (ui.lookup s "root") "palette") "highlight") else (get (get (ui.lookup s "root") "palette") "button")
-          value9
+          if truthy (get (ui.lookup s "bandSlider") "pressed") then (get (get (ui.lookup s "root") "palette") "highlight") else (get (get (ui.lookup s "root") "palette") "button")
         ui.value "width" (num 1.0) "border"
         ui.bind "color" Rectangle_border_color "border"
 
@@ -164,8 +159,7 @@ pub def drawAt context:i64 scopeObject:i64 arguments:Array[Value] -> Value
 pub def Rectangle_border_color2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value25 = orElse (get (lookup context scopeObject locals "preampSlider") "hovered") (fn () -> Value = (get (lookup context scopeObject locals "preampSlider") "pressed"))
-  value26 = if truthy value25 then (get (get (lookup context scopeObject locals "root") "palette") "highlight") else (get (get (lookup context scopeObject locals "root") "palette") "placeholderText")
-  value26
+  if truthy value25 then (get (get (lookup context scopeObject locals "root") "palette") "highlight") else (get (get (lookup context scopeObject locals "root") "palette") "placeholderText")
 
 pub def build_Equalizer buildRequest:ui_core.BuildReq -> i64
   ui.mount "Equalizer" buildRequest view3
@@ -216,8 +210,7 @@ def view3 -> ui.Entry
                 (add (get (get (ui.lookup s "enabledCheck") "indicator") "width") (get (ui.lookup s "enabledCheck") "spacing"))
               text: get (ui.lookup s "enabledCheck") "text"
               color:
-                value17 = if truthy (get (ui.lookup s "enabledCheck") "enabled") then (get (get (ui.lookup s "root") "palette") "windowText") else (get (get (ui.lookup s "root") "palette") "placeholderText")
-                value17
+                if truthy (get (ui.lookup s "enabledCheck") "enabled") then (get (get (ui.lookup s "root") "palette") "windowText") else (get (get (ui.lookup s "root") "palette") "placeholderText")
               font: get (ui.lookup s "enabledCheck") "font"
               verticalAlignment: get (ui.lookup s "Text") "AlignVCenter"
           CheckBox
@@ -233,8 +226,7 @@ def view3 -> ui.Entry
                 (add (get (get (ui.lookup s "genreTrackingCheck") "indicator") "width") (get (ui.lookup s "genreTrackingCheck") "spacing"))
               text: get (ui.lookup s "genreTrackingCheck") "text"
               color:
-                value18 = if truthy (get (ui.lookup s "genreTrackingCheck") "enabled") then (get (get (ui.lookup s "root") "palette") "windowText") else (get (get (ui.lookup s "root") "palette") "placeholderText")
-                value18
+                if truthy (get (ui.lookup s "genreTrackingCheck") "enabled") then (get (get (ui.lookup s "root") "palette") "windowText") else (get (get (ui.lookup s "root") "palette") "placeholderText")
               font: get (ui.lookup s "genreTrackingCheck") "font"
               verticalAlignment: get (ui.lookup s "Text") "AlignVCenter"
           Item
@@ -347,8 +339,7 @@ def view3 -> ui.Entry
                 height: 14.0
                 radius: 7.0
                 color:
-                  value24 = if truthy (get (ui.lookup s "preampSlider") "pressed") then (get (get (ui.lookup s "root") "palette") "highlight") else (get (get (ui.lookup s "root") "palette") "button")
-                  value24
+                  if truthy (get (ui.lookup s "preampSlider") "pressed") then (get (get (ui.lookup s "root") "palette") "highlight") else (get (get (ui.lookup s "root") "palette") "button")
                 ui.value "width" (num 1.0) "border"
                 ui.bind "color" Rectangle_border_color2 "border"
           Rectangle

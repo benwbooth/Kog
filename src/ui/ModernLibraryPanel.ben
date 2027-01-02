@@ -11,8 +11,7 @@ from ui_values import Call, sub
 
 pub def Text_value_opacity context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value0 = if truthy (get (lookup context scopeObject locals "parent") "enabled") then (num 1.0) else (num 0.5)
-  value0
+  if truthy (get (lookup context scopeObject locals "parent") "enabled") then (num 1.0) else (num 0.5)
 
 pub def buildModernLibraryPanelLibraryButton_LibraryButton buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
@@ -56,8 +55,7 @@ pub def treeDelegate_value_svgIcon context:i64 scopeObject:i64 -> Value
 
 pub def treeDelegate_value_iconTextColor context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value3 = if truthy (seq (get (lookup context scopeObject locals "root") "selectedPath") (lookup context scopeObject locals "filePath")) then (get (get (lookup context scopeObject locals "root") "skinStyle") "selectionText") else (get (get (lookup context scopeObject locals "root") "skinStyle") "text")
-  value3
+  if truthy (seq (get (lookup context scopeObject locals "root") "selectedPath") (lookup context scopeObject locals "filePath")) then (get (get (lookup context scopeObject locals "root") "skinStyle") "selectionText") else (get (get (lookup context scopeObject locals "root") "skinStyle") "text")
 
 pub def treeDelegate_value_useLightIcon context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -65,8 +63,7 @@ pub def treeDelegate_value_useLightIcon context:i64 scopeObject:i64 -> Value
 
 pub def treeDelegate_icon_name context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value4 = if truthy (lookup context scopeObject locals "svgIcon") then (str "") else (lookup context scopeObject locals "fileIcon")
-  value4
+  if truthy (lookup context scopeObject locals "svgIcon") then (str "") else (lookup context scopeObject locals "fileIcon")
 
 pub def treeDelegate_icon_source context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -78,13 +75,11 @@ pub def treeDelegate_icon_source context:i64 scopeObject:i64 -> Value
 
 pub def treeDelegate_palette_text context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value7 = if truthy (seq (get (lookup context scopeObject locals "root") "selectedPath") (lookup context scopeObject locals "filePath")) then (get (get (lookup context scopeObject locals "root") "skinStyle") "selectionText") else (get (get (lookup context scopeObject locals "root") "skinStyle") "text")
-  value7
+  if truthy (seq (get (lookup context scopeObject locals "root") "selectedPath") (lookup context scopeObject locals "filePath")) then (get (get (lookup context scopeObject locals "root") "skinStyle") "selectionText") else (get (get (lookup context scopeObject locals "root") "skinStyle") "text")
 
 pub def Rectangle_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value8 = if truthy (seq (get (lookup context scopeObject locals "root") "selectedPath") (lookup context scopeObject locals "filePath")) then (get (get (lookup context scopeObject locals "root") "skinStyle") "selection") else (get (get (lookup context scopeObject locals "root") "skinStyle") "background")
-  value8
+  if truthy (seq (get (lookup context scopeObject locals "root") "selectedPath") (lookup context scopeObject locals "filePath")) then (get (get (lookup context scopeObject locals "root") "skinStyle") "selection") else (get (get (lookup context scopeObject locals "root") "skinStyle") "background")
 
 pub def treeDelegate_clicked context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -176,8 +171,7 @@ pub def searchDebounce_triggered context:i64 scopeObject:i64 arguments:Array[Val
 
 pub def tree_value_rootIndex context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value16 = if truthy (get (lookup context scopeObject locals "root") "libraryModel") then (get (get (lookup context scopeObject locals "root") "libraryModel") "viewRootIndex") else undefined
-  value16
+  if truthy (get (lookup context scopeObject locals "root") "libraryModel") then (get (get (lookup context scopeObject locals "root") "libraryModel") "viewRootIndex") else undefined
 
 pub def bind_rowHeightProvider_53Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
   locals = childScope parentEnv
@@ -191,8 +185,7 @@ pub def tree_value_rowHeightProvider context:i64 scopeObject:i64 -> Value
 
 pub def tree_value_opacity context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value17 = if truthy (get (lookup context scopeObject locals "searchLayout") "ready") then (num 1.0) else (num 0.0)
-  value17
+  if truthy (get (lookup context scopeObject locals "searchLayout") "ready") then (num 1.0) else (num 0.0)
 
 pub def bind_columnWidthProvider_58Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
   locals = childScope parentEnv
@@ -206,8 +199,7 @@ pub def tree_value_columnWidthProvider context:i64 scopeObject:i64 -> Value
 
 pub def Label_value_text2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value20 = if truthy (get (lookup context scopeObject locals "root") "libraryModel") then (get (get (lookup context scopeObject locals "root") "libraryModel") "searchStatus") else (str "")
-  value20
+  if truthy (get (lookup context scopeObject locals "root") "libraryModel") then (get (get (lookup context scopeObject locals "root") "libraryModel") "searchStatus") else (str "")
 
 pub def ModernLibraryPanel_LibraryButton_value_text2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -227,8 +219,7 @@ pub def ModernLibraryPanel_LibraryButton_value_enabled2 context:i64 scopeObject:
 
 pub def Label_value_text3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value22 = if truthy (get (lookup context scopeObject locals "root") "app") then (get (get (lookup context scopeObject locals "root") "app") "directory_path") else (str "")
-  value22
+  if truthy (get (lookup context scopeObject locals "root") "app") then (get (get (lookup context scopeObject locals "root") "app") "directory_path") else (str "")
 
 pub def BusyIndicator_value_running context:i64 scopeObject:i64 -> Value
   locals = rootScope

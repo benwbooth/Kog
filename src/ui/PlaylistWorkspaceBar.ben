@@ -189,8 +189,7 @@ pub def tab_clicked context:i64 scopeObject:i64 arguments:Array[Value] -> Value
 
 pub def MouseArea_anchors_rightMargin context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value43 = if truthy (get (lookup context scopeObject locals "closeButton") "visible") then (add (get (lookup context scopeObject locals "closeButton") "width") (num 6.0)) else (num 0.0)
-  value43
+  if truthy (get (lookup context scopeObject locals "closeButton") "visible") then (add (get (lookup context scopeObject locals "closeButton") "width") (num 6.0)) else (num 0.0)
 
 pub def MouseArea_positionChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -256,13 +255,11 @@ def view2 -> ui.Entry
     bottomPadding: 5.0
     leftPadding: 11.0
     rightPadding:
-      value32 = if truthy (lnot (ui.lookup s "pinned")) then (add (get (ui.lookup s "closeButton") "width") (num 10.0)) else (ui.lookup s "leftPadding")
-      value32
+      if truthy (lnot (ui.lookup s "pinned")) then (add (get (ui.lookup s "closeButton") "width") (num 10.0)) else (ui.lookup s "leftPadding")
     ui.reference "background" 1
     contentItem: ui.lookup s "tabLabel"
     opacity:
-      value35 = if truthy (seq (get (ui.lookup s "bar") "draggedKey") (get (ui.lookup s "tab") "tabKey")) then (num 0.55) else (num 1.0)
-      value35
+      if truthy (seq (get (ui.lookup s "bar") "draggedKey") (get (ui.lookup s "tab") "tabKey")) then (num 0.55) else (num 1.0)
     @attached Accessible
       ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
         locals = rootScope
@@ -290,8 +287,7 @@ def view2 -> ui.Entry
           if truthy (get (ui.lookup s "tab") "checked")
             (get (get (ui.lookup s "bar") "palette") "button")
           else
-            value34 = if truthy (get (ui.lookup s "tab") "hovered") then (get (get (ui.lookup s "bar") "palette") "alternateBase") else (str "transparent")
-            value34
+            if truthy (get (ui.lookup s "tab") "hovered") then (get (get (ui.lookup s "bar") "palette") "alternateBase") else (str "transparent")
         Behavior
           ui.reference "animation" 4
           ColorAnimation
@@ -315,8 +311,7 @@ def view2 -> ui.Entry
       ui.value "pixelSize" (num 13.0) "font"
       font.weight: get (ui.lookup s "Font") "Normal"
       color:
-        value42 = if truthy (get (ui.lookup s "tab") "checked") then (get (get (ui.lookup s "bar") "palette") "buttonText") else (call_method (ui.lookup s "Qt") "rgba" [(get (get (get (ui.lookup s "bar") "palette") "buttonText") "r"), (get (get (get (ui.lookup s "bar") "palette") "buttonText") "g"), (get (get (get (ui.lookup s "bar") "palette") "buttonText") "b"), (num 0.66)])
-        value42
+        if truthy (get (ui.lookup s "tab") "checked") then (get (get (ui.lookup s "bar") "palette") "buttonText") else (call_method (ui.lookup s "Qt") "rgba" [(get (get (get (ui.lookup s "bar") "palette") "buttonText") "r"), (get (get (get (ui.lookup s "bar") "palette") "buttonText") "g"), (get (get (get (ui.lookup s "bar") "palette") "buttonText") "b"), (num 0.66)])
       horizontalAlignment: get (ui.lookup s "Text") "AlignLeft"
       verticalAlignment: get (ui.lookup s "Text") "AlignVCenter"
       elide: get (ui.lookup s "Text") "ElideRight"
@@ -393,13 +388,10 @@ def view2 -> ui.Entry
           if truthy (get (ui.lookup s "closeButton") "down")
             (get (get (ui.lookup s "bar") "palette") "mid")
           else
-            mut value50 = undefined
             if truthy (get (ui.lookup s "closeButton") "hovered")
-              value51 = if truthy (get (ui.lookup s "tab") "checked") then (get (get (ui.lookup s "bar") "palette") "alternateBase") else (get (get (ui.lookup s "bar") "palette") "button")
-              value50 = value51
+              if truthy (get (ui.lookup s "tab") "checked") then (get (get (ui.lookup s "bar") "palette") "alternateBase") else (get (get (ui.lookup s "bar") "palette") "button")
             else
-              value50 = (str "transparent")
-            value50
+              (str "transparent")
         Behavior
           ui.reference "animation" 12
           ColorAnimation
@@ -421,8 +413,7 @@ pub def Timer_triggered context:i64 scopeObject:i64 arguments:Array[Value] -> Va
   value60 = if truthy (lt (get (lookup context scopeObject locals "bar") "dragX") (num 28.0))
     (neg (num 12.0))
   else
-    value61 = if truthy (gt (get (lookup context scopeObject locals "bar") "dragX") (sub (get (lookup context scopeObject locals "bar") "width") (num 28.0))) then (num 12.0) else (num 0.0)
-    value61
+    if truthy (gt (get (lookup context scopeObject locals "bar") "dragX") (sub (get (lookup context scopeObject locals "bar") "width") (num 28.0))) then (num 12.0) else (num 0.0)
   obj_put locals "delta" value60
   set (lookup context scopeObject locals "tabFlick") "contentX" (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "Math") "min" [(call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (sub (get (lookup context scopeObject locals "tabFlick") "contentWidth") (get (lookup context scopeObject locals "tabFlick") "width"))]), (add (get (lookup context scopeObject locals "tabFlick") "contentX") (lookup context scopeObject locals "delta"))])])
   call_method (lookup context scopeObject locals "bar") "updateTabDrop" [(get (lookup context scopeObject locals "bar") "dragX"), (get (lookup context scopeObject locals "bar") "dragY")]
@@ -430,8 +421,7 @@ pub def Timer_triggered context:i64 scopeObject:i64 arguments:Array[Value] -> Va
 
 pub def tabFlick_anchors_right context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value66 = if truthy (get (lookup context scopeObject locals "tabListButton") "visible") then (get (lookup context scopeObject locals "tabListButton") "left") else (get (lookup context scopeObject locals "parent") "right")
-  value66
+  if truthy (get (lookup context scopeObject locals "tabListButton") "visible") then (get (lookup context scopeObject locals "tabListButton") "left") else (get (lookup context scopeObject locals "parent") "right")
 
 pub def tabs_currentIndexChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -513,8 +503,7 @@ def view3 -> ui.Entry
       (gt (get (ui.lookup s "tabs") "implicitWidth") (add (get (ui.lookup s "tabFlick") "width") (num 1.0)))
     visible: ui.lookup s "multipleTabs"
     implicitHeight:
-      value58 = if truthy (ui.lookup s "multipleTabs") then (call_method (ui.lookup s "Math") "max" [(get (ui.lookup s "tabs") "implicitHeight"), (num 30.0)]) else (num 0.0)
-      value58
+      if truthy (ui.lookup s "multipleTabs") then (call_method (ui.lookup s "Math") "max" [(get (ui.lookup s "tabs") "implicitHeight"), (num 30.0)]) else (num 0.0)
     ui.on "entriesChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
       locals = rootScope
       invoke context scopeObject locals "syncTabs" []
@@ -587,8 +576,7 @@ def view3 -> ui.Entry
           if truthy (get (ui.lookup s "tabListButton") "down")
             (get (get (ui.lookup s "bar") "palette") "mid")
           else
-            value64 = if truthy (get (ui.lookup s "tabListButton") "hovered") then (get (get (ui.lookup s "bar") "palette") "alternateBase") else (str "transparent")
-            value64
+            if truthy (get (ui.lookup s "tabListButton") "hovered") then (get (get (ui.lookup s "bar") "palette") "alternateBase") else (str "transparent")
       Text
         text: get (ui.lookup s "tabListButton") "text"
         font: get (ui.lookup s "tabListButton") "font"

@@ -44,8 +44,7 @@ def view1 -> ui.Entry
     width: 9.0
     height: 13.0
     source:
-      value3 = orDefault (get (get (ui.lookup s "root") "assets") "numbers") (str "")
-      value3
+      orDefault (get (get (ui.lookup s "root") "assets") "numbers") (str "")
     ui.bind "sheetX" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = rootScope
       (mul (invoke context scopeObject locals "Number" [(get_idx (add (call_method (invoke context scopeObject locals "String" [(mod (call_method (lookup context scopeObject locals "Math") "floor" [(div (get (get (lookup context scopeObject locals "root") "app") "position_seconds") (num 60.0))]) (num 100.0))]) "padStart" [(num 2.0), (str "0")]) (call_method (invoke context scopeObject locals "String" [(call_method (lookup context scopeObject locals "Math") "floor" [(mod (get (get (lookup context scopeObject locals "root") "app") "position_seconds") (num 60.0))])]) "padStart" [(num 2.0), (str "0")])) (lookup context scopeObject locals "index"))]) (num 9.0))
@@ -64,12 +63,10 @@ def view2 -> ui.Entry
     width: 23.0
     height: 18.0
     source:
-      value4 = orDefault (get (get (ui.lookup s "root") "assets") "cbuttons") (str "")
-      value4
+      orDefault (get (get (ui.lookup s "root") "assets") "cbuttons") (str "")
     sheetX: mul (ui.lookup s "index") (num 23.0)
     sheetY:
-      value5 = if truthy (get (ui.lookup s "click") "pressed") then (num 18.0) else (num 0.0)
-      value5
+      if truthy (get (ui.lookup s "click") "pressed") then (num 18.0) else (num 0.0)
     @attached ToolTip
       visible: get (ui.lookup s "click") "containsMouse"
     @attached ToolTip
@@ -121,8 +118,7 @@ def view3 -> ui.Entry
     playlistVisible: true
     settingsFile: ""
     assets:
-      value12 = objectOrEmpty (get (ui.lookup s "skin") "assets")
-      value12
+      objectOrEmpty (get (ui.lookup s "skin") "assets")
     textColors:
       value14 = orDefault (get (ui.lookup s "skin") "textColors") (str "#000000,#71f5b0")
       (call_method value14 "split" [(str ",")])
@@ -145,8 +141,7 @@ def view3 -> ui.Entry
       value19 = if truthy (ui.lookup s "toolbarVisible") then (num 44.0) else (num 0.0)
       (add (call_method (ui.lookup s "Math") "ceil" [(mul (add (num 116.0) value18) (ui.lookup s "displayScale"))]) value19)
     maximumHeight:
-      value20 = if truthy (ui.lookup s "playlistVisible") then (num 16777215.0) else (ui.lookup s "minimumHeight")
-      value20
+      if truthy (ui.lookup s "playlistVisible") then (num 16777215.0) else (ui.lookup s "minimumHeight")
     ui.reference "footer" 2
     ui.on "scaleFactorChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
       locals = rootScope
@@ -190,8 +185,7 @@ def view3 -> ui.Entry
       objectName: "classicToolbar"
       visible: get (ui.lookup s "root") "toolbarVisible"
       height:
-        value21 = if truthy (ui.lookup s "visible") then (num 44.0) else (num 0.0)
-        value21
+        if truthy (ui.lookup s "visible") then (num 44.0) else (num 0.0)
       RowLayout
         anchors.fill: ui.lookup s "parent"
         ToolButton
@@ -200,8 +194,7 @@ def view3 -> ui.Entry
             (invoke context scopeObject locals "qsTr" [(str "Queue")])
           ui.value "name" (str "view-list-details") "icon"
           display:
-            value22 = if truthy (seq (get (ui.lookup s "root") "scaleFactor") (num 1.0)) then (get (ui.lookup s "AbstractButton") "IconOnly") else (get (ui.lookup s "AbstractButton") "TextOnly")
-            value22
+            if truthy (seq (get (ui.lookup s "root") "scaleFactor") (num 1.0)) then (get (ui.lookup s "AbstractButton") "IconOnly") else (get (ui.lookup s "AbstractButton") "TextOnly")
           ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "root") "playlistVisible" (lnot (get (ui.lookup s "root") "playlistVisible"))))
         ToolButton
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
@@ -209,8 +202,7 @@ def view3 -> ui.Entry
             (invoke context scopeObject locals "qsTr" [(str "Skins")])
           ui.value "name" (str "preferences-desktop-theme") "icon"
           display:
-            value23 = if truthy (seq (get (ui.lookup s "root") "scaleFactor") (num 1.0)) then (get (ui.lookup s "AbstractButton") "IconOnly") else (get (ui.lookup s "AbstractButton") "TextOnly")
-            value23
+            if truthy (seq (get (ui.lookup s "root") "scaleFactor") (num 1.0)) then (get (ui.lookup s "AbstractButton") "IconOnly") else (get (ui.lookup s "AbstractButton") "TextOnly")
           ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "openGallery" []))
         ToolButton
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
@@ -218,8 +210,7 @@ def view3 -> ui.Entry
             (invoke context scopeObject locals "qsTr" [(str "Visualize")])
           ui.value "name" (str "audio-equalizer") "icon"
           display:
-            value24 = if truthy (seq (get (ui.lookup s "root") "scaleFactor") (num 1.0)) then (get (ui.lookup s "AbstractButton") "IconOnly") else (get (ui.lookup s "AbstractButton") "TextOnly")
-            value24
+            if truthy (seq (get (ui.lookup s "root") "scaleFactor") (num 1.0)) then (get (ui.lookup s "AbstractButton") "IconOnly") else (get (ui.lookup s "AbstractButton") "TextOnly")
           ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "openVisualizer" []))
         Item
           @attached Layout
@@ -294,20 +285,17 @@ def view3 -> ui.Entry
         transformOrigin: get (ui.lookup s "Item") "TopLeft"
         SkinSprite
           source:
-            value36 = orDefault (get (get (ui.lookup s "root") "assets") "main") (str "")
-            value36
+            orDefault (get (get (ui.lookup s "root") "assets") "main") (str "")
           width: 275.0
           height: 116.0
         SkinSprite
           source:
-            value37 = orDefault (get (get (ui.lookup s "root") "assets") "titlebar") (str "")
-            value37
+            orDefault (get (get (ui.lookup s "root") "assets") "titlebar") (str "")
           width: 275.0
           height: 14.0
           sheetX: 27.0
           sheetY:
-            value38 = if truthy (get (ui.lookup s "root") "active") then (num 0.0) else (num 15.0)
-            value38
+            if truthy (get (ui.lookup s "root") "active") then (num 0.0) else (num 15.0)
           visible:
             (gt (get (call_method (ui.lookup s "source") "toString" []) "length") (num 0.0))
         MouseArea
@@ -327,8 +315,7 @@ def view3 -> ui.Entry
           width: 9.0
           height: 9.0
           source:
-            value40 = orDefault (get (get (ui.lookup s "root") "assets") "titlebar") (str "")
-            value40
+            orDefault (get (get (ui.lookup s "root") "assets") "titlebar") (str "")
           sheetX: 18.0
           MouseArea
             anchors.fill: ui.lookup s "parent"
@@ -339,8 +326,7 @@ def view3 -> ui.Entry
           width: 9.0
           height: 9.0
           source:
-            value41 = orDefault (get (get (ui.lookup s "root") "assets") "titlebar") (str "")
-            value41
+            orDefault (get (get (ui.lookup s "root") "assets") "titlebar") (str "")
           sheetX: 9.0
           MouseArea
             anchors.fill: ui.lookup s "parent"
@@ -351,8 +337,7 @@ def view3 -> ui.Entry
           width: 9.0
           height: 9.0
           source:
-            value42 = orDefault (get (get (ui.lookup s "root") "assets") "titlebar") (str "")
-            value42
+            orDefault (get (get (ui.lookup s "root") "assets") "titlebar") (str "")
           MouseArea
             anchors.fill: ui.lookup s "parent"
             ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "skinMenu") "popup" []))
@@ -370,8 +355,7 @@ def view3 -> ui.Entry
           y: 27.0
           width: 154.0
           source:
-            value43 = orDefault (get (get (ui.lookup s "root") "assets") "text") (str "")
-            value43
+            orDefault (get (get (ui.lookup s "root") "assets") "text") (str "")
           text: get (get (ui.lookup s "root") "app") "now_title"
         Text
           x: 112.0
@@ -411,8 +395,7 @@ def view3 -> ui.Entry
             (lnot (get (get (ui.lookup s "root") "assets") "numbers"))
         Repeater
           model:
-            value46 = if truthy (get (get (ui.lookup s "root") "assets") "numbers") then (num 4.0) else (num 0.0)
-            value46
+            if truthy (get (get (ui.lookup s "root") "assets") "numbers") then (num 4.0) else (num 0.0)
           ui.delegate "delegate" "SkinSprite" buildSkinSprite_delegate
         SkinSprite
           x: 24.0
@@ -420,14 +403,12 @@ def view3 -> ui.Entry
           width: 9.0
           height: 9.0
           source:
-            value47 = orDefault (get (get (ui.lookup s "root") "assets") "playpaus") (str "")
-            value47
+            orDefault (get (get (ui.lookup s "root") "assets") "playpaus") (str "")
           sheetX:
             if truthy (seq (get (get (ui.lookup s "root") "app") "playback_state") (str "playing"))
               (num 0.0)
             else
-              value49 = if truthy (seq (get (get (ui.lookup s "root") "app") "playback_state") (str "paused")) then (num 9.0) else (num 18.0)
-              value49
+              if truthy (seq (get (get (ui.lookup s "root") "app") "playback_state") (str "paused")) then (num 9.0) else (num 18.0)
         AudioVisualization
           x: 24.0
           y: 43.0
@@ -449,12 +430,10 @@ def view3 -> ui.Entry
           width: 22.0
           height: 16.0
           source:
-            value51 = orDefault (get (get (ui.lookup s "root") "assets") "cbuttons") (str "")
-            value51
+            orDefault (get (get (ui.lookup s "root") "assets") "cbuttons") (str "")
           sheetX: 114.0
           sheetY:
-            value52 = if truthy (get (ui.lookup s "eject") "pressed") then (num 16.0) else (num 0.0)
-            value52
+            if truthy (get (ui.lookup s "eject") "pressed") then (num 16.0) else (num 0.0)
           @attached ToolTip
             visible: get (ui.lookup s "eject") "containsMouse"
           @attached ToolTip
@@ -473,8 +452,7 @@ def view3 -> ui.Entry
           height: 10.0
           SkinSprite
             source:
-              value55 = orDefault (get (get (ui.lookup s "root") "assets") "posbar") (str "")
-              value55
+              orDefault (get (get (ui.lookup s "root") "assets") "posbar") (str "")
             width: 248.0
             height: 10.0
           Rectangle
@@ -484,8 +462,7 @@ def view3 -> ui.Entry
               (lnot (get (get (ui.lookup s "root") "assets") "posbar"))
           SkinSprite
             source:
-              value56 = orDefault (get (get (ui.lookup s "root") "assets") "posbar") (str "")
-              value56
+              orDefault (get (get (ui.lookup s "root") "assets") "posbar") (str "")
             sheetX: 248.0
             x:
               (mul (sub (get (ui.lookup s "parent") "width") (ui.lookup s "width")) (call_method (ui.lookup s "Math") "min" [(num 1.0), (div (get (get (ui.lookup s "root") "app") "position_seconds") (call_method (ui.lookup s "Math") "max" [(num 1.0), (get (get (ui.lookup s "root") "app") "duration_seconds")]))]))
@@ -514,8 +491,7 @@ def view3 -> ui.Entry
           height: 13.0
           SkinSprite
             source:
-              value57 = orDefault (get (get (ui.lookup s "root") "assets") "volume") (str "")
-              value57
+              orDefault (get (get (ui.lookup s "root") "assets") "volume") (str "")
             width: 68.0
             height: 13.0
             sheetY:
@@ -527,8 +503,7 @@ def view3 -> ui.Entry
             color: "#23363c"
           SkinSprite
             source:
-              value58 = orDefault (get (get (ui.lookup s "root") "assets") "volume") (str "")
-              value58
+              orDefault (get (get (ui.lookup s "root") "assets") "volume") (str "")
             x:
               (mul (get (get (ui.lookup s "root") "app") "volume") (num 51.0))
             sheetX: 15.0
@@ -565,8 +540,7 @@ def view3 -> ui.Entry
           width: 23.0
           height: 12.0
           source:
-            value61 = orDefault (get (get (ui.lookup s "root") "assets") "shufrep") (str "")
-            value61
+            orDefault (get (get (ui.lookup s "root") "assets") "shufrep") (str "")
           sheetY: 61.0
           MouseArea
             anchors.fill: ui.lookup s "parent"
@@ -577,8 +551,7 @@ def view3 -> ui.Entry
           width: 23.0
           height: 12.0
           source:
-            value62 = orDefault (get (get (ui.lookup s "root") "assets") "shufrep") (str "")
-            value62
+            orDefault (get (get (ui.lookup s "root") "assets") "shufrep") (str "")
           sheetX: 23.0
           sheetY: 61.0
           MouseArea
@@ -590,12 +563,10 @@ def view3 -> ui.Entry
           width: 47.0
           height: 15.0
           source:
-            value63 = orDefault (get (get (ui.lookup s "root") "assets") "shufrep") (str "")
-            value63
+            orDefault (get (get (ui.lookup s "root") "assets") "shufrep") (str "")
           sheetX: 28.0
           sheetY:
-            value64 = if truthy (sne (get (get (ui.lookup s "root") "app") "shuffle_mode") (str "off")) then (num 30.0) else (num 0.0)
-            value64
+            if truthy (sne (get (get (ui.lookup s "root") "app") "shuffle_mode") (str "off")) then (num 30.0) else (num 0.0)
           MouseArea
             anchors.fill: ui.lookup s "parent"
             ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "cycle_shuffle_mode" []))
@@ -605,11 +576,9 @@ def view3 -> ui.Entry
           width: 28.0
           height: 15.0
           source:
-            value65 = orDefault (get (get (ui.lookup s "root") "assets") "shufrep") (str "")
-            value65
+            orDefault (get (get (ui.lookup s "root") "assets") "shufrep") (str "")
           sheetY:
-            value66 = if truthy (sne (get (get (ui.lookup s "root") "app") "repeat_mode") (str "off")) then (num 30.0) else (num 0.0)
-            value66
+            if truthy (sne (get (get (ui.lookup s "root") "app") "repeat_mode") (str "off")) then (num 30.0) else (num 0.0)
           MouseArea
             anchors.fill: ui.lookup s "parent"
             ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "cycle_repeat_mode" []))

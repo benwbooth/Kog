@@ -16,8 +16,7 @@ from ui_values import set_idx, strict_eq
 
 pub def Rectangle_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value3 = if truthy (get (lookup context scopeObject locals "windowControl") "enabled") then (get (lookup context scopeObject locals "windowControl") "buttonColor") else (get (get (lookup context scopeObject locals "root") "palette") "mid")
-  value3
+  if truthy (get (lookup context scopeObject locals "windowControl") "enabled") then (get (lookup context scopeObject locals "windowControl") "buttonColor") else (get (get (lookup context scopeObject locals "root") "palette") "mid")
 
 pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -25,8 +24,7 @@ pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_value_opacity context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value4 = if truthy (get (lookup context scopeObject locals "windowControl") "pressed") then (num 0.72) else (num 1.0)
-  value4
+  if truthy (get (lookup context scopeObject locals "windowControl") "pressed") then (num 0.72) else (num 1.0)
 
 pub def buildMainWindowButton_WindowButton buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
@@ -76,8 +74,7 @@ pub def desktopWindowControl_value_closeLit context:i64 scopeObject:i64 -> Value
 
 pub def desktopWindowControl_icon_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value9 = if truthy (lookup context scopeObject locals "closeLit") then (str "#ffffff") else (get (get (lookup context scopeObject locals "root") "palette") "text")
-  value9
+  if truthy (lookup context scopeObject locals "closeLit") then (str "#ffffff") else (get (get (lookup context scopeObject locals "root") "palette") "text")
 
 pub def Rectangle_value_x context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -90,20 +87,15 @@ pub def Rectangle_value_y context:i64 scopeObject:i64 -> Value
 pub def Rectangle_value_color2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
   if truthy (get (lookup context scopeObject locals "desktopWindowControl") "closeButton")
-    mut value11 = undefined
     if truthy (get (lookup context scopeObject locals "desktopWindowControl") "down")
-      value11 = (str "#c42b1c")
+      (str "#c42b1c")
     else
-      value12 = if truthy (get (lookup context scopeObject locals "desktopWindowControl") "hovered") then (str "#e81123") else (str "transparent")
-      value11 = value12
-    value11
+      if truthy (get (lookup context scopeObject locals "desktopWindowControl") "hovered") then (str "#e81123") else (str "transparent")
   else
-    mut value13 = undefined
-    if truthy (get (lookup context scopeObject locals "desktopWindowControl") "down")
-      value13 = (num 0.18)
+    value13 = if truthy (get (lookup context scopeObject locals "desktopWindowControl") "down")
+      (num 0.18)
     else
-      value14 = if truthy (get (lookup context scopeObject locals "desktopWindowControl") "hovered") then (num 0.10) else (num 0.0)
-      value13 = value14
+      if truthy (get (lookup context scopeObject locals "desktopWindowControl") "hovered") then (num 0.10) else (num 0.0)
     (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (get (lookup context scopeObject locals "root") "palette") "text") "r"), (get (get (get (lookup context scopeObject locals "root") "palette") "text") "g"), (get (get (get (lookup context scopeObject locals "root") "palette") "text") "b"), value13])
 
 pub def buildMainDesktopWindowButton_DesktopWindowButton buildRequest:ui_core.BuildReq -> i64
@@ -337,8 +329,7 @@ pub def kogSlider_value_dark context:i64 scopeObject:i64 -> Value
 
 pub def kogSlider_value_knobColor context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value29 = if truthy (lookup context scopeObject locals "dark") then (str "#ffffff") else (get (get (lookup context scopeObject locals "root") "palette") "base")
-  value29
+  if truthy (lookup context scopeObject locals "dark") then (str "#ffffff") else (get (get (lookup context scopeObject locals "root") "palette") "base")
 
 pub def kogSlider_value_implicitWidth context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -362,8 +353,7 @@ pub def Rectangle_value_width context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_value_color4 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value30 = if truthy (get (lookup context scopeObject locals "kogSlider") "enabled") then (get (get (lookup context scopeObject locals "root") "palette") "accent") else (get (get (lookup context scopeObject locals "root") "palette") "mid")
-  value30
+  if truthy (get (lookup context scopeObject locals "kogSlider") "enabled") then (get (get (lookup context scopeObject locals "root") "palette") "accent") else (get (get (lookup context scopeObject locals "root") "palette") "mid")
 
 pub def Rectangle_value_x2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -375,16 +365,14 @@ pub def Rectangle_value_y3 context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_border_width context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value31 = if truthy (get (lookup context scopeObject locals "kogSlider") "knobBorder") then (num 1.0) else (num 0.0)
-  value31
+  if truthy (get (lookup context scopeObject locals "kogSlider") "knobBorder") then (num 1.0) else (num 0.0)
 
 pub def Rectangle_value_scale context:i64 scopeObject:i64 -> Value
   locals = rootScope
   if truthy (get (lookup context scopeObject locals "kogSlider") "pressed")
     (num 1.15)
   else
-    value33 = if truthy (get (lookup context scopeObject locals "kogSlider") "hovered") then (num 1.08) else (num 1.0)
-    value33
+    if truthy (get (lookup context scopeObject locals "kogSlider") "hovered") then (num 1.08) else (num 1.0)
 
 pub def buildMainKogSlider_KogSlider buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view6
@@ -453,8 +441,7 @@ def view7 -> ui.Entry
 
 pub def Label_value_text context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value36 = if truthy (get (lookup context scopeObject locals "sectionHeader") "sectionExpanded") then (str "▾") else (str "▸")
-  value36
+  if truthy (get (lookup context scopeObject locals "sectionHeader") "sectionExpanded") then (str "▾") else (str "▸")
 
 pub def Label_value_text2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -462,8 +449,7 @@ pub def Label_value_text2 context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_value_color5 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value40 = if truthy (get (lookup context scopeObject locals "addMouse") "containsMouse") then (get (get (lookup context scopeObject locals "root") "palette") "button") else (str "transparent")
-  value40
+  if truthy (get (lookup context scopeObject locals "addMouse") "containsMouse") then (get (get (lookup context scopeObject locals "root") "palette") "button") else (str "transparent")
 
 pub def Rectangle_value_visible3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -902,8 +888,7 @@ pub def showInFileTree context:i64 scopeObject:i64 arguments:Array[Value] -> Val
   value75 = if truthy (seq (get (lookup context scopeObject locals "music") "length") (num 0.0))
     (call_method (lookup context scopeObject locals "path") "startsWith" [(str "/")])
   else
-    value76 = orElse (seq (lookup context scopeObject locals "path") (lookup context scopeObject locals "music")) (fn () -> Value = (call_method (lookup context scopeObject locals "path") "startsWith" [(add (lookup context scopeObject locals "music") (str "/"))]))
-    value76
+    orElse (seq (lookup context scopeObject locals "path") (lookup context scopeObject locals "music")) (fn () -> Value = (call_method (lookup context scopeObject locals "path") "startsWith" [(add (lookup context scopeObject locals "music") (str "/"))]))
   obj_put locals "insideMusic" value75
   if truthy (lnot (lookup context scopeObject locals "insideMusic"))
     call_method (lookup context scopeObject locals "root") "useTreeRoot" [(lookup context scopeObject locals "folder")]
@@ -1156,8 +1141,7 @@ pub def syncQueueSelection context:i64 scopeObject:i64 arguments:Array[Value] ->
   value107 = if truthy (ge (call_method (get (lookup context scopeObject locals "state") "indices") "indexOf" [(get (lookup context scopeObject locals "root") "selectedRow")]) (num 0.0))
     (get (lookup context scopeObject locals "root") "selectedRow")
   else
-    value108 = if truthy (get (get (lookup context scopeObject locals "state") "indices") "length") then (get_idx (get (lookup context scopeObject locals "state") "indices") (num 0.0)) else (neg (num 1.0))
-    value108
+    if truthy (get (get (lookup context scopeObject locals "state") "indices") "length") then (get_idx (get (lookup context scopeObject locals "state") "indices") (num 0.0)) else (neg (num 1.0))
   set (lookup context scopeObject locals "root") "selectedRow" value107
   undefined
 
@@ -1174,8 +1158,7 @@ pub def setPlaylistSelection context:i64 scopeObject:i64 arguments:Array[Value] 
   obj_put locals "state" (call_method (lookup context scopeObject locals "JSON") "parse" [(call_method (lookup context scopeObject locals "appController") "selection_json" [(str "{}"), (call_method (lookup context scopeObject locals "JSON") "stringify" [(object value109)]), (get (lookup context scopeObject locals "appController") "playlist_count")])])
   assign context scopeObject locals "selectedRows" (get (lookup context scopeObject locals "state") "indices")
   value111 = if truthy (gt (get (lookup context scopeObject locals "selectedRows") "length") (num 0.0))
-    value112 = if truthy (ge (call_method (lookup context scopeObject locals "selectedRows") "indexOf" [(lookup context scopeObject locals "current")]) (num 0.0)) then (lookup context scopeObject locals "current") else (get_idx (lookup context scopeObject locals "selectedRows") (num 0.0))
-    value112
+    if truthy (ge (call_method (lookup context scopeObject locals "selectedRows") "indexOf" [(lookup context scopeObject locals "current")]) (num 0.0)) then (lookup context scopeObject locals "current") else (get_idx (lookup context scopeObject locals "selectedRows") (num 0.0))
   else
     (neg (num 1.0))
   assign context scopeObject locals "selectedRow" value111
@@ -1197,11 +1180,9 @@ pub def selectPlaylistRow context:i64 scopeObject:i64 arguments:Array[Value] -> 
   obj_put value116 "op" (str "choose")
   obj_put value116 "index" (lookup context scopeObject locals "row")
   value117 = if truthy (lookup context scopeObject locals "range")
-    value118 = if truthy (lookup context scopeObject locals "toggle") then (str "add_range") else (str "range")
-    value118
+    if truthy (lookup context scopeObject locals "toggle") then (str "add_range") else (str "range")
   else
-    value119 = if truthy (lookup context scopeObject locals "toggle") then (str "toggle") else (str "replace")
-    value119
+    if truthy (lookup context scopeObject locals "toggle") then (str "toggle") else (str "replace")
   obj_put value116 "gesture" value117
   obj_put locals "state" (call_method (lookup context scopeObject locals "JSON") "parse" [(call_method (lookup context scopeObject locals "appController") "selection_json" [(call_method (lookup context scopeObject locals "JSON") "stringify" [(object value114)]), (call_method (lookup context scopeObject locals "JSON") "stringify" [(object value116)]), (get (lookup context scopeObject locals "appController") "playlist_count")])])
   value120 = if truthy (seq (get (lookup context scopeObject locals "state") "anchor") nullValue) then (neg (num 1.0)) else (get (lookup context scopeObject locals "state") "anchor")
@@ -1551,8 +1532,7 @@ pub def keyboardSelectPlaylistRow context:i64 scopeObject:i64 arguments:Array[Va
   value168 = if truthy (ge (lookup context scopeObject locals "selectedRow") (num 0.0))
     (lookup context scopeObject locals "selectedRow")
   else
-    value169 = if truthy (gt (lookup context scopeObject locals "delta") (num 0.0)) then (neg (num 1.0)) else (get (lookup context scopeObject locals "appController") "playlist_count")
-    value169
+    if truthy (gt (lookup context scopeObject locals "delta") (num 0.0)) then (neg (num 1.0)) else (get (lookup context scopeObject locals "appController") "playlist_count")
   obj_put locals "start" value168
   obj_put locals "target" (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "Math") "min" [(add (lookup context scopeObject locals "start") (lookup context scopeObject locals "delta")), (sub (get (lookup context scopeObject locals "appController") "playlist_count") (num 1.0))])])
   invoke context scopeObject locals "selectPlaylistRow" [(lookup context scopeObject locals "target"), (lookup context scopeObject locals "modifiers")]
@@ -1936,8 +1916,7 @@ def view11 -> ui.Entry
 
 pub def Rectangle_value_color6 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value198 = if truthy (get (lookup context scopeObject locals "candidateHover") "hovered") then (get (get (lookup context scopeObject locals "root") "palette") "button") else (str "transparent")
-  value198
+  if truthy (get (lookup context scopeObject locals "candidateHover") "hovered") then (get (get (lookup context scopeObject locals "root") "palette") "button") else (str "transparent")
 
 pub def Rectangle_value_visible4 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -2102,8 +2081,7 @@ pub def resetGesture context:i64 scopeObject:i64 arguments:Array[Value] -> Value
 
 pub def treeDelegate_value_contentIndent context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value204 = if truthy (lnot (lookup context scopeObject locals "isTreeNode")) then (num 0.0) else (add (add (mul (lookup context scopeObject locals "depth") (lookup context scopeObject locals "indentation")) (get (lookup context scopeObject locals "indicator") "width")) (lookup context scopeObject locals "spacing"))
-  value204
+  if truthy (lnot (lookup context scopeObject locals "isTreeNode")) then (num 0.0) else (add (add (mul (lookup context scopeObject locals "depth") (lookup context scopeObject locals "indentation")) (get (lookup context scopeObject locals "indicator") "width")) (lookup context scopeObject locals "spacing"))
 
 pub def treeDelegate_value_revealTarget context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -2157,13 +2135,11 @@ pub def Item_value_visible context:i64 scopeObject:i64 -> Value
 
 pub def twisty_value_fill context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value209 = if truthy (get (lookup context scopeObject locals "treeDelegate") "selected") then (get (get (lookup context scopeObject locals "treeDelegate") "palette") "highlightedText") else (get (get (lookup context scopeObject locals "treeDelegate") "palette") "placeholderText")
-  value209
+  if truthy (get (lookup context scopeObject locals "treeDelegate") "selected") then (get (get (lookup context scopeObject locals "treeDelegate") "palette") "highlightedText") else (get (get (lookup context scopeObject locals "treeDelegate") "palette") "placeholderText")
 
 pub def twisty_value_rotation context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value210 = if truthy (get (lookup context scopeObject locals "treeDelegate") "expanded") then (num 90.0) else (num 0.0)
-  value210
+  if truthy (get (lookup context scopeObject locals "treeDelegate") "expanded") then (num 90.0) else (num 0.0)
 
 pub def twisty_fillChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -2192,18 +2168,14 @@ pub def Rectangle_value_color7 context:i64 scopeObject:i64 -> Value
   if truthy (get (lookup context scopeObject locals "treeDelegate") "selected")
     (get (get (lookup context scopeObject locals "treeDelegate") "palette") "highlight")
   else
-    mut value212 = undefined
     if truthy (get (lookup context scopeObject locals "treePointer") "containsMouse")
-      value212 = (get (get (lookup context scopeObject locals "treeDelegate") "palette") "button")
+      (get (get (lookup context scopeObject locals "treeDelegate") "palette") "button")
     else
-      value213 = if truthy (mod (get (lookup context scopeObject locals "treeDelegate") "row") (num 2.0)) then (get (get (lookup context scopeObject locals "treeDelegate") "palette") "alternateBase") else (str "transparent")
-      value212 = value213
-    value212
+      if truthy (mod (get (lookup context scopeObject locals "treeDelegate") "row") (num 2.0)) then (get (get (lookup context scopeObject locals "treeDelegate") "palette") "alternateBase") else (str "transparent")
 
 pub def ControlsImpl_IconImage_value_name context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value216 = if truthy (get (lookup context scopeObject locals "treeDelegate") "svgIcon") then (str "") else (lookup context scopeObject locals "fileIcon")
-  value216
+  if truthy (get (lookup context scopeObject locals "treeDelegate") "svgIcon") then (str "") else (lookup context scopeObject locals "fileIcon")
 
 pub def Image_value_source context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -2219,13 +2191,11 @@ pub def Label_value_visible context:i64 scopeObject:i64 -> Value
 
 pub def Label_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value221 = if truthy (get (lookup context scopeObject locals "treeDelegate") "useLightIcon") then (str "#ffffff") else (str "#111111")
-  value221
+  if truthy (get (lookup context scopeObject locals "treeDelegate") "useLightIcon") then (str "#ffffff") else (str "#111111")
 
 pub def treeNameLabel_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value223 = if truthy (get (lookup context scopeObject locals "treeDelegate") "selected") then (get (get (lookup context scopeObject locals "treeDelegate") "palette") "highlightedText") else (get (get (lookup context scopeObject locals "treeDelegate") "palette") "text")
-  value223
+  if truthy (get (lookup context scopeObject locals "treeDelegate") "selected") then (get (get (lookup context scopeObject locals "treeDelegate") "palette") "highlightedText") else (get (get (lookup context scopeObject locals "treeDelegate") "palette") "text")
 
 pub def treeDelegate_filePathChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -2817,8 +2787,7 @@ pub def root_value_effectiveSidebarWidth context:i64 scopeObject:i64 -> Value
 
 pub def root_value_sidebarReveal context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value254 = if truthy (get (lookup context scopeObject locals "root") "sidebarVisible") then (num 1.0) else (num 0.0)
-  value254
+  if truthy (get (lookup context scopeObject locals "root") "sidebarVisible") then (num 1.0) else (num 0.0)
 
 pub def root_value_playlistTileMode context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -2827,8 +2796,7 @@ pub def root_value_playlistTileMode context:i64 scopeObject:i64 -> Value
 
 pub def root_value_playlistRowHeight context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value256 = if truthy (seq (lookup context scopeObject locals "playlistViewMode") (str "rows")) then (num 76.0) else (num 24.0)
-  value256
+  if truthy (seq (lookup context scopeObject locals "playlistViewMode") (str "rows")) then (num 76.0) else (num 24.0)
 
 pub def root_value_defaultPlaylistRowLines context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -3064,13 +3032,11 @@ pub def root_value_themePalette context:i64 scopeObject:i64 -> Value
 
 pub def root_value_fieldColor context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value299 = if truthy (lt (lookup context scopeObject locals "baseLuminance") (num 0.5)) then (str "#0e1016") else (get (lookup context scopeObject locals "palette") "base")
-  value299
+  if truthy (lt (lookup context scopeObject locals "baseLuminance") (num 0.5)) then (str "#0e1016") else (get (lookup context scopeObject locals "palette") "base")
 
 pub def root_value_toolbarSurface context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value300 = if truthy (lt (lookup context scopeObject locals "baseLuminance") (num 0.5)) then (call_method (lookup context scopeObject locals "Qt") "lighter" [(get (lookup context scopeObject locals "palette") "base"), (num 1.35)]) else (get (lookup context scopeObject locals "palette") "window")
-  value300
+  if truthy (lt (lookup context scopeObject locals "baseLuminance") (num 0.5)) then (call_method (lookup context scopeObject locals "Qt") "lighter" [(get (lookup context scopeObject locals "palette") "base"), (num 1.35)]) else (get (lookup context scopeObject locals "palette") "window")
 
 pub def root_value_menuActions context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -3329,18 +3295,15 @@ pub def root_value_flags context:i64 scopeObject:i64 -> Value
 
 pub def mainToolbar_value_rightPadding context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value359 = if truthy (get (lookup context scopeObject locals "root") "useMacWindowControls") then (num 5.0) else (num 0.0)
-  value359
+  if truthy (get (lookup context scopeObject locals "root") "useMacWindowControls") then (num 5.0) else (num 0.0)
 
 pub def RowLayout_anchors_leftMargin context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value360 = if truthy (get (lookup context scopeObject locals "root") "useMacWindowControls") then (num 3.0) else (num 12.0)
-  value360
+  if truthy (get (lookup context scopeObject locals "root") "useMacWindowControls") then (num 3.0) else (num 12.0)
 
 pub def RowLayout_anchors_rightMargin context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value361 = if truthy (get (lookup context scopeObject locals "root") "useMacWindowControls") then (num 12.0) else (num 0.0)
-  value361
+  if truthy (get (lookup context scopeObject locals "root") "useMacWindowControls") then (num 12.0) else (num 0.0)
 
 pub def Main_WindowButton_value_text context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -3352,13 +3315,11 @@ pub def Main_WindowButton_value_text2 context:i64 scopeObject:i64 -> Value
 
 pub def Main_WindowButton_value_symbol context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value366 = if truthy (seq (get (lookup context scopeObject locals "root") "visibility") (get (lookup context scopeObject locals "Window") "Maximized")) then (str "−") else (str "+")
-  value366
+  if truthy (seq (get (lookup context scopeObject locals "root") "visibility") (get (lookup context scopeObject locals "Window") "Maximized")) then (str "−") else (str "+")
 
 pub def Main_WindowButton_value_text3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value368 = if truthy (seq (get (lookup context scopeObject locals "root") "visibility") (get (lookup context scopeObject locals "Window") "Maximized")) then (invoke context scopeObject locals "qsTr" [(str "Restore")]) else (invoke context scopeObject locals "qsTr" [(str "Maximize")])
-  value368
+  if truthy (seq (get (lookup context scopeObject locals "root") "visibility") (get (lookup context scopeObject locals "Window") "Maximized")) then (invoke context scopeObject locals "qsTr" [(str "Restore")]) else (invoke context scopeObject locals "qsTr" [(str "Maximize")])
 
 pub def Main_WindowButton_clicked context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -3391,8 +3352,7 @@ pub def hamburgerButton_value_tip context:i64 scopeObject:i64 -> Value
 
 pub def sidebarToggleButton_value_toolTip context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value384 = if truthy (get (lookup context scopeObject locals "root") "sidebarVisible") then (invoke context scopeObject locals "qsTr" [(str "Hide Sidebar")]) else (invoke context scopeObject locals "qsTr" [(str "Show Sidebar")])
-  value384
+  if truthy (get (lookup context scopeObject locals "root") "sidebarVisible") then (invoke context scopeObject locals "qsTr" [(str "Hide Sidebar")]) else (invoke context scopeObject locals "qsTr" [(str "Show Sidebar")])
 
 pub def sidebarToggleButton_clicked context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -3449,8 +3409,7 @@ pub def Main_ToolbarButton_value_toolTip context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_value_rightMargin context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value402 = if truthy (get (lookup context scopeObject locals "root") "useMacWindowControls") then (num 0.0) else (num 6.0)
-  value402
+  if truthy (get (lookup context scopeObject locals "root") "useMacWindowControls") then (num 0.0) else (num 6.0)
 
 pub def Rectangle_value_implicitWidth context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -3511,8 +3470,7 @@ pub def Rectangle_value_transientStatus context:i64 scopeObject:i64 -> Value
 
 pub def RowLayout_value_preferredWidth context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value414 = if truthy (get (lookup context scopeObject locals "root") "compactToolbar") then (num 230.0) else (num 310.0)
-  value414
+  if truthy (get (lookup context scopeObject locals "root") "compactToolbar") then (num 230.0) else (num 310.0)
 
 pub def Rectangle_value_visible6 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -3521,26 +3479,22 @@ pub def Rectangle_value_visible6 context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_value_text context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value425 = if truthy (get (lookup context scopeObject locals "coverDownloadBadge") "active") then (call_method (invoke context scopeObject locals "qsTr" [(str "Looking for cover art on %1…")]) "arg" [(get (lookup context scopeObject locals "appController") "cover_art_source")]) else (invoke context scopeObject locals "qsTr" [(str "Show enlarged")])
-  value425
+  if truthy (get (lookup context scopeObject locals "coverDownloadBadge") "active") then (call_method (invoke context scopeObject locals "qsTr" [(str "Looking for cover art on %1…")]) "arg" [(get (lookup context scopeObject locals "appController") "cover_art_source")]) else (invoke context scopeObject locals "qsTr" [(str "Show enlarged")])
 
 pub def Image_anchors_margins context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value426 = if truthy (gt (get (get (lookup context scopeObject locals "appController") "current_artwork_path") "length") (num 0.0)) then (num 0.0) else (num 14.0)
-  value426
+  if truthy (gt (get (get (lookup context scopeObject locals "appController") "current_artwork_path") "length") (num 0.0)) then (num 0.0) else (num 14.0)
 
 pub def Image_anchors_bottomMargin context:i64 scopeObject:i64 -> Value
   locals = rootScope
   if truthy (gt (get (get (lookup context scopeObject locals "appController") "current_artwork_path") "length") (num 0.0))
     (num 0.0)
   else
-    value428 = if truthy (gt (get (get (lookup context scopeObject locals "appController") "cover_art_source") "length") (num 0.0)) then (num 20.0) else (num 14.0)
-    value428
+    if truthy (gt (get (get (lookup context scopeObject locals "appController") "cover_art_source") "length") (num 0.0)) then (num 20.0) else (num 14.0)
 
 pub def Image_value_source4 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value429 = if truthy (gt (get (get (lookup context scopeObject locals "appController") "current_artwork_path") "length") (num 0.0)) then (add (str "file://") (get (lookup context scopeObject locals "appController") "current_artwork_path")) else (call_method (lookup context scopeObject locals "Qt") "resolvedUrl" [(str "icons/kog.svg")])
-  value429
+  if truthy (gt (get (get (lookup context scopeObject locals "appController") "current_artwork_path") "length") (num 0.0)) then (add (str "file://") (get (lookup context scopeObject locals "appController") "current_artwork_path")) else (call_method (lookup context scopeObject locals "Qt") "resolvedUrl" [(str "icons/kog.svg")])
 
 pub def Image_value_name context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -3599,8 +3553,7 @@ pub def coverDownloadBadge_value_active context:i64 scopeObject:i64 -> Value
 
 pub def coverDownloadBadge_value_opacity context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value433 = if truthy (lookup context scopeObject locals "active") then (num 0.7) else (num 0.0)
-  value433
+  if truthy (lookup context scopeObject locals "active") then (num 0.7) else (num 0.0)
 
 pub def coverDownloadRing_progressChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -3662,26 +3615,20 @@ pub def Main_ToolbarButton_value_badgeText context:i64 scopeObject:i64 -> Value
   if truthy (seq (get (lookup context scopeObject locals "appController") "shuffle_mode") (str "albums"))
     (str "A")
   else
-    mut value451 = undefined
     if truthy (seq (get (lookup context scopeObject locals "appController") "shuffle_mode") (str "all"))
-      value451 = (str "•")
+      (str "•")
     else
-      value452 = if truthy (seq (get (lookup context scopeObject locals "appController") "shuffle_mode") (str "spread")) then (str "S") else (str "")
-      value451 = value452
-    value451
+      if truthy (seq (get (lookup context scopeObject locals "appController") "shuffle_mode") (str "spread")) then (str "S") else (str "")
 
 pub def Main_ToolbarButton_value_toolTip2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
   if truthy (seq (get (lookup context scopeObject locals "appController") "shuffle_mode") (str "off"))
     (invoke context scopeObject locals "qsTr" [(str "Shuffle Off — click for Albums")])
   else
-    mut value454 = undefined
     if truthy (seq (get (lookup context scopeObject locals "appController") "shuffle_mode") (str "albums"))
-      value454 = (invoke context scopeObject locals "qsTr" [(str "Shuffle Albums — click for All Tracks")])
+      (invoke context scopeObject locals "qsTr" [(str "Shuffle Albums — click for All Tracks")])
     else
-      value455 = if truthy (seq (get (lookup context scopeObject locals "appController") "shuffle_mode") (str "all")) then (invoke context scopeObject locals "qsTr" [(str "Shuffle All Tracks — click to spread albums apart")]) else (invoke context scopeObject locals "qsTr" [(str "Shuffle All Tracks, Albums Spread Apart — click to turn off")])
-      value454 = value455
-    value454
+      if truthy (seq (get (lookup context scopeObject locals "appController") "shuffle_mode") (str "all")) then (invoke context scopeObject locals "qsTr" [(str "Shuffle All Tracks — click to spread albums apart")]) else (invoke context scopeObject locals "qsTr" [(str "Shuffle All Tracks, Albums Spread Apart — click to turn off")])
 
 pub def Main_ToolbarButton_value_enabled context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -3690,8 +3637,7 @@ pub def Main_ToolbarButton_value_enabled context:i64 scopeObject:i64 -> Value
 pub def Main_ToolbarButton_value_opacity context:i64 scopeObject:i64 -> Value
   locals = rootScope
   if truthy (lookup context scopeObject locals "enabled")
-    value457 = if truthy (lookup context scopeObject locals "modeActive") then (num 1.0) else (num 0.62)
-    value457
+    if truthy (lookup context scopeObject locals "modeActive") then (num 1.0) else (num 0.62)
   else
     (num 0.38)
 
@@ -3705,8 +3651,7 @@ pub def Main_ToolbarButton_value_enabled2 context:i64 scopeObject:i64 -> Value
 
 pub def transportPlayButton_value_iconName context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value462 = if truthy (seq (get (lookup context scopeObject locals "appController") "playback_state") (str "playing")) then (str "media-playback-pause") else (str "media-playback-start")
-  value462
+  if truthy (seq (get (lookup context scopeObject locals "appController") "playback_state") (str "playing")) then (str "media-playback-pause") else (str "media-playback-start")
 
 pub def transportPlayButton_value_toolTip context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -3715,21 +3660,18 @@ pub def transportPlayButton_value_toolTip context:i64 scopeObject:i64 -> Value
 pub def Rectangle_value_opacity2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
   if truthy (get (lookup context scopeObject locals "transportPlayButton") "enabled")
-    value464 = if truthy (get (lookup context scopeObject locals "transportPlayButton") "pressed") then (num 0.8) else (num 1.0)
-    value464
+    if truthy (get (lookup context scopeObject locals "transportPlayButton") "pressed") then (num 0.8) else (num 1.0)
   else
     (num 0.45)
 
 pub def Rectangle_value_scale2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value465 = andThen (get (lookup context scopeObject locals "transportPlayButton") "hovered") (fn () -> Value = (get (lookup context scopeObject locals "transportPlayButton") "enabled"))
-  value466 = if truthy value465 then (num 1.06) else (num 1.0)
-  value466
+  if truthy value465 then (num 1.06) else (num 1.0)
 
 pub def Image_anchors_horizontalCenterOffset context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value467 = if truthy (seq (get (lookup context scopeObject locals "appController") "playback_state") (str "playing")) then (num 0.0) else (num 1.0)
-  value467
+  if truthy (seq (get (lookup context scopeObject locals "appController") "playback_state") (str "playing")) then (num 0.0) else (num 1.0)
 
 pub def Image_value_sourceSize context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -3741,8 +3683,7 @@ pub def Image_value_source5 context:i64 scopeObject:i64 -> Value
 
 pub def Image_value_opacity context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value468 = if truthy (get (lookup context scopeObject locals "transportPlayButton") "enabled") then (num 1.0) else (num 0.7)
-  value468
+  if truthy (get (lookup context scopeObject locals "transportPlayButton") "enabled") then (num 1.0) else (num 0.7)
 
 pub def Main_ToolbarButton_value_toolTip4 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -3766,26 +3707,20 @@ pub def Main_ToolbarButton_value_badgeText2 context:i64 scopeObject:i64 -> Value
   if truthy (seq (get (lookup context scopeObject locals "appController") "repeat_mode") (str "one"))
     (str "1")
   else
-    mut value477 = undefined
     if truthy (seq (get (lookup context scopeObject locals "appController") "repeat_mode") (str "album"))
-      value477 = (str "A")
+      (str "A")
     else
-      value478 = if truthy (seq (get (lookup context scopeObject locals "appController") "repeat_mode") (str "all")) then (str "∞") else (str "")
-      value477 = value478
-    value477
+      if truthy (seq (get (lookup context scopeObject locals "appController") "repeat_mode") (str "all")) then (str "∞") else (str "")
 
 pub def Main_ToolbarButton_value_toolTip6 context:i64 scopeObject:i64 -> Value
   locals = rootScope
   if truthy (seq (get (lookup context scopeObject locals "appController") "repeat_mode") (str "off"))
     (invoke context scopeObject locals "qsTr" [(str "Repeat Off — click for One Track")])
   else
-    mut value480 = undefined
     if truthy (seq (get (lookup context scopeObject locals "appController") "repeat_mode") (str "one"))
-      value480 = (invoke context scopeObject locals "qsTr" [(str "Repeat One Track — click for Album")])
+      (invoke context scopeObject locals "qsTr" [(str "Repeat One Track — click for Album")])
     else
-      value481 = if truthy (seq (get (lookup context scopeObject locals "appController") "repeat_mode") (str "album")) then (invoke context scopeObject locals "qsTr" [(str "Repeat Album — click for All Tracks")]) else (invoke context scopeObject locals "qsTr" [(str "Repeat All Tracks — click to turn off")])
-      value480 = value481
-    value480
+      if truthy (seq (get (lookup context scopeObject locals "appController") "repeat_mode") (str "album")) then (invoke context scopeObject locals "qsTr" [(str "Repeat Album — click for All Tracks")]) else (invoke context scopeObject locals "qsTr" [(str "Repeat All Tracks — click to turn off")])
 
 pub def Main_ToolbarButton_value_enabled4 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -3794,8 +3729,7 @@ pub def Main_ToolbarButton_value_enabled4 context:i64 scopeObject:i64 -> Value
 pub def Main_ToolbarButton_value_opacity2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
   if truthy (lookup context scopeObject locals "enabled")
-    value483 = if truthy (lookup context scopeObject locals "modeActive") then (num 1.0) else (num 0.62)
-    value483
+    if truthy (lookup context scopeObject locals "modeActive") then (num 1.0) else (num 0.62)
   else
     (num 0.38)
 
@@ -3805,8 +3739,7 @@ pub def Main_ToolbarButton_value_toolTip7 context:i64 scopeObject:i64 -> Value
 
 pub def Main_ToolbarButton_value_opacity3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value486 = if truthy (get (lookup context scopeObject locals "appController") "radio_active") then (num 1.0) else (num 0.62)
-  value486
+  if truthy (get (lookup context scopeObject locals "appController") "radio_active") then (num 1.0) else (num 0.62)
 
 pub def Label_value_text5 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -3826,8 +3759,7 @@ pub def Label_value_text6 context:i64 scopeObject:i64 -> Value
 
 pub def ColumnLayout_value_preferredWidth context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value496 = if truthy (get (lookup context scopeObject locals "root") "compactToolbar") then (num 160.0) else (num 240.0)
-  value496
+  if truthy (get (lookup context scopeObject locals "root") "compactToolbar") then (num 160.0) else (num 240.0)
 
 pub def buildStampLabel_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -3852,13 +3784,11 @@ pub def bind_text_661Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] 
   value507 = if truthy (seq (get (lookup context scopeObject locals "workspace") "active") (str "queue"))
     (get (lookup context scopeObject locals "appController") "playlist_count")
   else
-    mut value508 = undefined
     if truthy (sne (get (lookup context scopeObject locals "workspace") "entry_count") undefined)
-      value508 = (get (lookup context scopeObject locals "workspace") "entry_count")
+      (get (lookup context scopeObject locals "workspace") "entry_count")
     else
       value509 = orElse (get (lookup context scopeObject locals "workspace") "entries") (fn () -> Value = (arr []))
-      value508 = (get value509 "length")
-    value508
+      (get value509 "length")
   obj_put locals "count" value507
   get (lookup context scopeObject locals "appController") "playlist_revision"
   get (lookup context scopeObject locals "appController") "workspace_metadata_revision"
@@ -3879,8 +3809,7 @@ pub def Main_ToolbarButton_value_toolTip8 context:i64 scopeObject:i64 -> Value
 
 pub def Main_ToolbarButton_value_toolTip9 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value518 = if truthy (le (get (lookup context scopeObject locals "appController") "volume") (num 0.0)) then (invoke context scopeObject locals "qsTr" [(str "Unmute")]) else (invoke context scopeObject locals "qsTr" [(str "Mute")])
-  value518
+  if truthy (le (get (lookup context scopeObject locals "appController") "volume") (num 0.0)) then (invoke context scopeObject locals "qsTr" [(str "Unmute")]) else (invoke context scopeObject locals "qsTr" [(str "Mute")])
 
 pub def Main_ToolbarButton_clicked2 context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -3894,8 +3823,7 @@ pub def Main_ToolbarButton_clicked2 context:i64 scopeObject:i64 arguments:Array[
 
 pub def volumeSlider_value_preferredWidth context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value521 = if truthy (get (lookup context scopeObject locals "root") "compactToolbar") then (num 80.0) else (num 140.0)
-  value521
+  if truthy (get (lookup context scopeObject locals "root") "compactToolbar") then (num 80.0) else (num 140.0)
 
 pub def volumeSlider_value_name context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -3912,8 +3840,7 @@ pub def volumeSlider_value_text context:i64 scopeObject:i64 -> Value
 
 pub def RowLayout_value_width context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value530 = if truthy (get (lookup context scopeObject locals "root") "compactToolbar") then (num 160.0) else (num 240.0)
-  value530
+  if truthy (get (lookup context scopeObject locals "root") "compactToolbar") then (num 160.0) else (num 240.0)
 
 pub def footerStatusLabel_value_maximumWidth context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -3929,8 +3856,7 @@ pub def footerStatusLabel_value_visible context:i64 scopeObject:i64 -> Value
 
 pub def footerStatusLabel_value_text context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value538 = if truthy (get (get (lookup context scopeObject locals "root") "footer") "transientStatus") then (get (lookup context scopeObject locals "appController") "status") else (str "")
-  value538
+  if truthy (get (get (lookup context scopeObject locals "root") "footer") "transientStatus") then (get (lookup context scopeObject locals "appController") "status") else (str "")
 
 pub def footerStatusLabel_value_visible2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -4062,12 +3988,10 @@ pub def trayIcon_value_tooltip context:i64 scopeObject:i64 -> Value
     (invoke context scopeObject locals "qsTr" [(str "Kog — Not Playing")])
   else
     value565 = if truthy (gt (get (get (lookup context scopeObject locals "appController") "now_artist") "length") (num 0.0)) then (add (str "\n") (get (lookup context scopeObject locals "appController") "now_artist")) else (str "")
-    mut value566 = undefined
-    if truthy (seq (get (lookup context scopeObject locals "appController") "playback_state") (str "playing"))
-      value566 = (invoke context scopeObject locals "qsTr" [(str "Playing")])
+    value566 = if truthy (seq (get (lookup context scopeObject locals "appController") "playback_state") (str "playing"))
+      (invoke context scopeObject locals "qsTr" [(str "Playing")])
     else
-      value567 = if truthy (seq (get (lookup context scopeObject locals "appController") "playback_state") (str "paused")) then (invoke context scopeObject locals "qsTr" [(str "Paused")]) else (invoke context scopeObject locals "qsTr" [(str "Stopped")])
-      value566 = value567
+      if truthy (seq (get (lookup context scopeObject locals "appController") "playback_state") (str "paused")) then (invoke context scopeObject locals "qsTr" [(str "Paused")]) else (invoke context scopeObject locals "qsTr" [(str "Stopped")])
     (add (add (add (add (get (lookup context scopeObject locals "appController") "now_title") value565) (str "\n")) value566) (invoke context scopeObject locals "qsTr" [(str " — right-click for playback controls")]))
 
 pub def bind_icon_715Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
@@ -4085,8 +4009,7 @@ pub def trayIcon_icon_source context:i64 scopeObject:i64 -> Value
 
 pub def Platform_MenuItem_value_text context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value568 = if truthy (get (lookup context scopeObject locals "root") "playerShowing") then (invoke context scopeObject locals "qsTr" [(str "Hide Kog")]) else (invoke context scopeObject locals "qsTr" [(str "Show Kog")])
-  value568
+  if truthy (get (lookup context scopeObject locals "root") "playerShowing") then (invoke context scopeObject locals "qsTr" [(str "Hide Kog")]) else (invoke context scopeObject locals "qsTr" [(str "Show Kog")])
 
 pub def Platform_MenuItem_icon_source context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -4107,13 +4030,11 @@ pub def Platform_MenuItem_value_text2 context:i64 scopeObject:i64 -> Value
 
 pub def Platform_MenuItem_value_text3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value569 = if truthy (seq (get (lookup context scopeObject locals "appController") "playback_state") (str "playing")) then (invoke context scopeObject locals "qsTr" [(str "Pause")]) else (invoke context scopeObject locals "qsTr" [(str "Play")])
-  value569
+  if truthy (seq (get (lookup context scopeObject locals "appController") "playback_state") (str "playing")) then (invoke context scopeObject locals "qsTr" [(str "Pause")]) else (invoke context scopeObject locals "qsTr" [(str "Play")])
 
 pub def Platform_MenuItem_icon_name context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value570 = if truthy (seq (get (lookup context scopeObject locals "appController") "playback_state") (str "playing")) then (str "media-playback-pause") else (str "media-playback-start")
-  value570
+  if truthy (seq (get (lookup context scopeObject locals "appController") "playback_state") (str "playing")) then (str "media-playback-pause") else (str "media-playback-start")
 
 pub def Platform_MenuItem_value_text4 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -4282,8 +4203,7 @@ pub def treeDeleteConfirmDialog_value_title context:i64 scopeObject:i64 -> Value
 
 pub def Label_value_text10 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value589 = if truthy (get (lookup context scopeObject locals "permanentCheckbox") "checked") then (invoke context scopeObject locals "qsTr" [(str "Permanently delete %n item(s)? This cannot be undone."), (str ""), (get (get (lookup context scopeObject locals "treeDeleteConfirmDialog") "deletePaths") "length")]) else (invoke context scopeObject locals "qsTr" [(str "Move %n item(s) to the system trash?"), (str ""), (get (get (lookup context scopeObject locals "treeDeleteConfirmDialog") "deletePaths") "length")])
-  value589
+  if truthy (get (lookup context scopeObject locals "permanentCheckbox") "checked") then (invoke context scopeObject locals "qsTr" [(str "Permanently delete %n item(s)? This cannot be undone."), (str ""), (get (get (lookup context scopeObject locals "treeDeleteConfirmDialog") "deletePaths") "length")]) else (invoke context scopeObject locals "qsTr" [(str "Move %n item(s) to the system trash?"), (str ""), (get (get (lookup context scopeObject locals "treeDeleteConfirmDialog") "deletePaths") "length")])
 
 pub def Repeater_value_model2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -4311,8 +4231,7 @@ pub def Button_value_text2 context:i64 scopeObject:i64 -> Value
 
 pub def Button_value_text3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value594 = if truthy (get (lookup context scopeObject locals "permanentCheckbox") "checked") then (invoke context scopeObject locals "qsTr" [(str "Delete Permanently")]) else (invoke context scopeObject locals "qsTr" [(str "Move to Trash")])
-  value594
+  if truthy (get (lookup context scopeObject locals "permanentCheckbox") "checked") then (invoke context scopeObject locals "qsTr" [(str "Delete Permanently")]) else (invoke context scopeObject locals "qsTr" [(str "Move to Trash")])
 
 pub def treeDeleteConfirmDialog_accepted context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -4382,8 +4301,7 @@ pub def coverChooser_value_tab context:i64 scopeObject:i64 -> Value
   if truthy (ge (lookup context scopeObject locals "chosenTab") (num 0.0))
     (lookup context scopeObject locals "chosenTab")
   else
-    value607 = if truthy (seq (get (lookup context scopeObject locals "listing") "game") (bool false)) then (num 1.0) else (num 0.0)
-    value607
+    if truthy (seq (get (lookup context scopeObject locals "listing") "game") (bool false)) then (num 1.0) else (num 0.0)
 
 pub def bind_candidates_868Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
   locals = childScope parentEnv
@@ -4445,8 +4363,7 @@ pub def coverArtDialog_value_height context:i64 scopeObject:i64 -> Value
 
 pub def coverArtDialog_value_title context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value611 = if truthy (gt (get (get (lookup context scopeObject locals "playbackTitle") "text") "length") (num 0.0)) then (get (lookup context scopeObject locals "playbackTitle") "text") else (invoke context scopeObject locals "qsTr" [(str "Album cover")])
-  value611
+  if truthy (gt (get (get (lookup context scopeObject locals "playbackTitle") "text") "length") (num 0.0)) then (get (lookup context scopeObject locals "playbackTitle") "text") else (invoke context scopeObject locals "qsTr" [(str "Album cover")])
 
 pub def coverArtDialog_value_closePolicy context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -4454,8 +4371,7 @@ pub def coverArtDialog_value_closePolicy context:i64 scopeObject:i64 -> Value
 
 pub def Image_value_source6 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value614 = if truthy (gt (get (get (lookup context scopeObject locals "appController") "current_artwork_path") "length") (num 0.0)) then (add (str "file://") (get (lookup context scopeObject locals "appController") "current_artwork_path")) else (call_method (lookup context scopeObject locals "Qt") "resolvedUrl" [(str "icons/kog.svg")])
-  value614
+  if truthy (gt (get (get (lookup context scopeObject locals "appController") "current_artwork_path") "length") (num 0.0)) then (add (str "file://") (get (lookup context scopeObject locals "appController") "current_artwork_path")) else (call_method (lookup context scopeObject locals "Qt") "resolvedUrl" [(str "icons/kog.svg")])
 
 pub def Image_value_name2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -4470,8 +4386,7 @@ pub def Label_value_visible5 context:i64 scopeObject:i64 -> Value
 pub def Label_value_text15 context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value619 = andThen (get (lookup context scopeObject locals "root") "footer") (fn () -> Value = (get (get (lookup context scopeObject locals "root") "footer") "trackSubtitle"))
-  value620 = if truthy value619 then (get (get (lookup context scopeObject locals "root") "footer") "trackSubtitle") else (str "")
-  value620
+  if truthy value619 then (get (get (lookup context scopeObject locals "root") "footer") "trackSubtitle") else (str "")
 
 pub def openUrlDialog_value_width context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -4522,8 +4437,7 @@ pub def savePlaylistDialog_value_width context:i64 scopeObject:i64 -> Value
 
 pub def savePlaylistDialog_value_title context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value623 = if truthy (lookup context scopeObject locals "forSelection") then (invoke context scopeObject locals "qsTr" [(str "Save Selection as Playlist")]) else (invoke context scopeObject locals "qsTr" [(str "Save Playlist")])
-  value623
+  if truthy (lookup context scopeObject locals "forSelection") then (invoke context scopeObject locals "qsTr" [(str "Save Selection as Playlist")]) else (invoke context scopeObject locals "qsTr" [(str "Save Playlist")])
 
 pub def savePlaylistDialog_value_standardButtons context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -4531,8 +4445,7 @@ pub def savePlaylistDialog_value_standardButtons context:i64 scopeObject:i64 -> 
 
 pub def Label_value_text17 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value625 = if truthy (get (lookup context scopeObject locals "savePlaylistDialog") "forSelection") then (invoke context scopeObject locals "qsTr" [(str "Name the new playlist. The selected rows are saved into it.")]) else (invoke context scopeObject locals "qsTr" [(str "Name the new playlist. It appears at the bottom of the playlists list.")])
-  value625
+  if truthy (get (lookup context scopeObject locals "savePlaylistDialog") "forSelection") then (invoke context scopeObject locals "qsTr" [(str "Name the new playlist. The selected rows are saved into it.")]) else (invoke context scopeObject locals "qsTr" [(str "Name the new playlist. It appears at the bottom of the playlists list.")])
 
 pub def nameField_value_placeholderText context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -4631,8 +4544,7 @@ pub def deletePlaylistConfirmDialog_value_title context:i64 scopeObject:i64 -> V
 
 pub def Label_value_text20 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value631 = if truthy (seq (get (get (lookup context scopeObject locals "deletePlaylistConfirmDialog") "deleteIds") "length") (num 1.0)) then (invoke context scopeObject locals "qsTr" [(str "Delete this playlist? Its songs stay in your library.")]) else (invoke context scopeObject locals "qsTr" [(str "Delete %n playlists? Their songs stay in your library."), (str ""), (get (get (lookup context scopeObject locals "deletePlaylistConfirmDialog") "deleteIds") "length")])
-  value631
+  if truthy (seq (get (get (lookup context scopeObject locals "deletePlaylistConfirmDialog") "deleteIds") "length") (num 1.0)) then (invoke context scopeObject locals "qsTr" [(str "Delete this playlist? Its songs stay in your library.")]) else (invoke context scopeObject locals "qsTr" [(str "Delete %n playlists? Their songs stay in your library."), (str ""), (get (get (lookup context scopeObject locals "deletePlaylistConfirmDialog") "deleteIds") "length")])
 
 pub def Button_value_text7 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -4656,8 +4568,7 @@ pub def removeSelectedAction_value_text context:i64 scopeObject:i64 -> Value
 
 pub def removeSelectedAction_value_enabled context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value634 = if truthy (seq (get (get (lookup context scopeObject locals "root") "playlistWorkspace") "active") (str "queue")) then (gt (get (get (lookup context scopeObject locals "root") "selectedRows") "length") (num 0.0)) else (lnot (lnot (get (get (get (lookup context scopeObject locals "root") "playlistWorkspace") "actions") "remove")))
-  value634
+  if truthy (seq (get (get (lookup context scopeObject locals "root") "playlistWorkspace") "active") (str "queue")) then (gt (get (get (lookup context scopeObject locals "root") "selectedRows") "length") (num 0.0)) else (lnot (lnot (get (get (get (lookup context scopeObject locals "root") "playlistWorkspace") "actions") "remove")))
 
 pub def removeSelectedAction_triggered context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -4675,8 +4586,7 @@ pub def selectAllAction_value_text context:i64 scopeObject:i64 -> Value
 
 pub def selectAllAction_value_enabled context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value636 = if truthy (seq (get (get (lookup context scopeObject locals "root") "playlistWorkspace") "active") (str "queue")) then (gt (get (lookup context scopeObject locals "appController") "playlist_count") (num 0.0)) else (lnot (lnot (get (get (get (lookup context scopeObject locals "root") "playlistWorkspace") "actions") "select_all")))
-  value636
+  if truthy (seq (get (get (lookup context scopeObject locals "root") "playlistWorkspace") "active") (str "queue")) then (gt (get (lookup context scopeObject locals "appController") "playlist_count") (num 0.0)) else (lnot (lnot (get (get (get (lookup context scopeObject locals "root") "playlistWorkspace") "actions") "select_all")))
 
 pub def selectAllAction_triggered context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -4737,13 +4647,11 @@ pub def toggleQueueAction_value_text context:i64 scopeObject:i64 -> Value
   if truthy (seq (get (lookup context scopeObject locals "root") "selectedQueueState") (str "all"))
     (invoke context scopeObject locals "qsTr" [(str "Remove from Queue")])
   else
-    value644 = if truthy (seq (get (lookup context scopeObject locals "root") "selectedQueueState") (str "mixed")) then (invoke context scopeObject locals "qsTr" [(str "Toggle Queue")]) else (invoke context scopeObject locals "qsTr" [(str "Add to Queue")])
-    value644
+    if truthy (seq (get (lookup context scopeObject locals "root") "selectedQueueState") (str "mixed")) then (invoke context scopeObject locals "qsTr" [(str "Toggle Queue")]) else (invoke context scopeObject locals "qsTr" [(str "Add to Queue")])
 
 pub def toggleQueueAction_icon_name context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value645 = if truthy (seq (get (lookup context scopeObject locals "root") "selectedQueueState") (str "all")) then (str "list-remove") else (str "list-add")
-  value645
+  if truthy (seq (get (lookup context scopeObject locals "root") "selectedQueueState") (str "all")) then (str "list-remove") else (str "list-add")
 
 pub def toggleQueueAction_value_enabled context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -4760,8 +4668,7 @@ pub def stopAfterSelectionAction_value_text context:i64 scopeObject:i64 -> Value
   if truthy (seq (get (lookup context scopeObject locals "root") "selectedStopAfterState") (str "all"))
     (invoke context scopeObject locals "qsTr" [(str "Clear Stop After")])
   else
-    value648 = if truthy (seq (get (lookup context scopeObject locals "root") "selectedStopAfterState") (str "mixed")) then (invoke context scopeObject locals "qsTr" [(str "Toggle Stop After")]) else (invoke context scopeObject locals "qsTr" [(str "Stop After Selection")])
-    value648
+    if truthy (seq (get (lookup context scopeObject locals "root") "selectedStopAfterState") (str "mixed")) then (invoke context scopeObject locals "qsTr" [(str "Toggle Stop After")]) else (invoke context scopeObject locals "qsTr" [(str "Stop After Selection")])
 
 pub def stopAfterSelectionAction_value_enabled context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -4783,8 +4690,7 @@ pub def clearQueueAction_value_enabled context:i64 scopeObject:i64 -> Value
 
 pub def clearPlaylistAction_value_text context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value650 = if truthy (seq (get (get (lookup context scopeObject locals "root") "playlistWorkspace") "active") (str "queue")) then (invoke context scopeObject locals "qsTr" [(str "Clear Play Queue")]) else (invoke context scopeObject locals "qsTr" [(str "Clear Playlist")])
-  value650
+  if truthy (seq (get (get (lookup context scopeObject locals "root") "playlistWorkspace") "active") (str "queue")) then (invoke context scopeObject locals "qsTr" [(str "Clear Play Queue")]) else (invoke context scopeObject locals "qsTr" [(str "Clear Playlist")])
 
 pub def clearPlaylistAction_value_enabled context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -4902,14 +4808,12 @@ pub def KogMenuItem_value_offline context:i64 scopeObject:i64 -> Value
 pub def KogMenuItem_value_text6 context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value659 = andThen (gt (get (lookup context scopeObject locals "offline") "saved") (num 0.0)) (fn () -> Value = (seq (get (lookup context scopeObject locals "offline") "saved") (get (lookup context scopeObject locals "offline") "remote")))
-  value660 = if truthy value659 then (invoke context scopeObject locals "qsTr" [(str "Remove Offline Copy")]) else (invoke context scopeObject locals "qsTr" [(str "Download for Offline")])
-  value660
+  if truthy value659 then (invoke context scopeObject locals "qsTr" [(str "Remove Offline Copy")]) else (invoke context scopeObject locals "qsTr" [(str "Download for Offline")])
 
 pub def KogMenuItem_icon_name5 context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value661 = andThen (gt (get (lookup context scopeObject locals "offline") "saved") (num 0.0)) (fn () -> Value = (seq (get (lookup context scopeObject locals "offline") "saved") (get (lookup context scopeObject locals "offline") "remote")))
-  value662 = if truthy value661 then (str "edit-delete") else (str "download")
-  value662
+  if truthy value661 then (str "edit-delete") else (str "download")
 
 pub def KogMenuItem_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -4917,8 +4821,7 @@ pub def KogMenuItem_value_visible context:i64 scopeObject:i64 -> Value
 
 pub def KogMenuItem_value_height context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value663 = if truthy (lookup context scopeObject locals "visible") then (lookup context scopeObject locals "implicitHeight") else (num 0.0)
-  value663
+  if truthy (lookup context scopeObject locals "visible") then (lookup context scopeObject locals "implicitHeight") else (num 0.0)
 
 pub def KogMenuItem_triggered2 context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -5074,8 +4977,7 @@ pub def KogMenuItem_value_visible2 context:i64 scopeObject:i64 -> Value
 
 pub def KogMenuItem_value_height2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value670 = if truthy (lookup context scopeObject locals "visible") then (lookup context scopeObject locals "implicitHeight") else (num 0.0)
-  value670
+  if truthy (lookup context scopeObject locals "visible") then (lookup context scopeObject locals "implicitHeight") else (num 0.0)
 
 pub def KogMenuItem_value_text20 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -5290,8 +5192,7 @@ pub def sidebarPane_value_preferredWidth context:i64 scopeObject:i64 -> Value
 
 pub def sidebarPane_value_minimumWidth context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value683 = if truthy (gt (get (lookup context scopeObject locals "root") "sidebarReveal") (num 0.99)) then (num 170.0) else (num 0.0)
-  value683
+  if truthy (gt (get (lookup context scopeObject locals "root") "sidebarReveal") (num 0.99)) then (num 170.0) else (num 0.0)
 
 pub def sidebarPane_value_maximumWidth context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -5311,8 +5212,7 @@ pub def Main_SidebarSectionHeader_value_sectionTitle context:i64 scopeObject:i64
 
 pub def treeSection_value_minimumHeight context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value688 = if truthy (get (lookup context scopeObject locals "root") "treeSectionExpanded") then (num 185.0) else (num 0.0)
-  value688
+  if truthy (get (lookup context scopeObject locals "root") "treeSectionExpanded") then (num 185.0) else (num 0.0)
 
 pub def CogButton_value_toolTip context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -5387,13 +5287,11 @@ pub def treeSearchSpinner_value_visible context:i64 scopeObject:i64 -> Value
 
 pub def treeSearchSpinner_value_opacity context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value723 = if truthy (get (lookup context scopeObject locals "fileTreeModel") "searchPaused") then (num 0.55) else (num 1.0)
-  value723
+  if truthy (get (lookup context scopeObject locals "fileTreeModel") "searchPaused") then (num 0.55) else (num 1.0)
 
 pub def treeSearchSpinner_value_name context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value725 = if truthy (get (lookup context scopeObject locals "fileTreeModel") "searchPaused") then (invoke context scopeObject locals "qsTr" [(str "Search paused. Click to resume.")]) else (invoke context scopeObject locals "qsTr" [(str "Searching files and archives. Click to pause.")])
-  value725
+  if truthy (get (lookup context scopeObject locals "fileTreeModel") "searchPaused") then (invoke context scopeObject locals "qsTr" [(str "Search paused. Click to resume.")]) else (invoke context scopeObject locals "qsTr" [(str "Searching files and archives. Click to pause.")])
 
 pub def treeSearchGear_value_source context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -5402,8 +5300,7 @@ pub def treeSearchGear_value_source context:i64 scopeObject:i64 -> Value
 
 pub def Label_value_bottomMargin context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value731 = if truthy (lookup context scopeObject locals "visible") then (num 5.0) else (num 0.0)
-  value731
+  if truthy (lookup context scopeObject locals "visible") then (num 5.0) else (num 0.0)
 
 pub def Label_value_visible6 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -5416,16 +5313,14 @@ pub def Label_font_pixelSize context:i64 scopeObject:i64 -> Value
 
 pub def parentDirectoryRow_value_preferredHeight context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value735 = if truthy (lookup context scopeObject locals "visible") then (get (lookup context scopeObject locals "directoryTree") "rowPitch") else (num 0.0)
-  value735
+  if truthy (lookup context scopeObject locals "visible") then (get (lookup context scopeObject locals "directoryTree") "rowPitch") else (num 0.0)
 
 pub def Rectangle_value_color8 context:i64 scopeObject:i64 -> Value
   locals = rootScope
   if truthy (get (lookup context scopeObject locals "parentDirectoryRow") "down")
     (get (get (lookup context scopeObject locals "root") "palette") "highlight")
   else
-    value737 = if truthy (get (lookup context scopeObject locals "parentDirectoryRow") "hovered") then (get (get (lookup context scopeObject locals "root") "palette") "button") else (str "transparent")
-    value737
+    if truthy (get (lookup context scopeObject locals "parentDirectoryRow") "hovered") then (get (get (lookup context scopeObject locals "root") "palette") "button") else (str "transparent")
 
 pub def Canvas_fillChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -5473,13 +5368,11 @@ pub def parentDirectoryRow_clicked context:i64 scopeObject:i64 arguments:Array[V
 
 pub def directoryTree_value_scrollGutter context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value749 = if truthy (get (lookup context scopeObject locals "directoryScrollBar") "visible") then (add (get (lookup context scopeObject locals "directoryScrollBar") "implicitWidth") (num 4.0)) else (num 0.0)
-  value749
+  if truthy (get (lookup context scopeObject locals "directoryScrollBar") "visible") then (add (get (lookup context scopeObject locals "directoryScrollBar") "implicitWidth") (num 4.0)) else (num 0.0)
 
 pub def directoryTree_value_opacity context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value750 = if truthy (get (lookup context scopeObject locals "treeSearchLayout") "ready") then (num 1.0) else (num 0.0)
-  value750
+  if truthy (get (lookup context scopeObject locals "treeSearchLayout") "ready") then (num 1.0) else (num 0.0)
 
 pub def bind_rowHeightProvider_1297Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
   locals = childScope parentEnv
@@ -5527,8 +5420,7 @@ pub def Rectangle_value_visible7 context:i64 scopeObject:i64 -> Value
 pub def Rectangle_value_color9 context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value761 = orElse (get (lookup context scopeObject locals "playlistsResize") "containsMouse") (fn () -> Value = (get (lookup context scopeObject locals "playlistsResize") "pressed"))
-  value762 = if truthy value761 then (get (get (lookup context scopeObject locals "root") "palette") "highlight") else (str "transparent")
-  value762
+  if truthy value761 then (get (get (lookup context scopeObject locals "root") "palette") "highlight") else (str "transparent")
 
 pub def playlistsResize_pressed context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -5553,8 +5445,7 @@ pub def Main_SidebarSectionHeader_value_sectionTitle2 context:i64 scopeObject:i6
 
 pub def Main_SidebarSectionHeader_value_addToolTip context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value763 = if truthy (gt (get (get (lookup context scopeObject locals "root") "selectedRows") "length") (num 0.0)) then (invoke context scopeObject locals "qsTr" [(str "Create playlist from selection")]) else (invoke context scopeObject locals "qsTr" [(str "Create playlist from this pane")])
-  value763
+  if truthy (gt (get (get (lookup context scopeObject locals "root") "selectedRows") "length") (num 0.0)) then (invoke context scopeObject locals "qsTr" [(str "Create playlist from selection")]) else (invoke context scopeObject locals "qsTr" [(str "Create playlist from this pane")])
 
 pub def playlistsSection_value_cappedPlaylistsHeight context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -5572,18 +5463,15 @@ pub def playlistsSection_value_playlistsData context:i64 scopeObject:i64 -> Valu
 
 pub def playlistsSection_value_minimumHeight context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value766 = if truthy (get (lookup context scopeObject locals "root") "playlistsSectionExpanded") then (num 80.0) else (num 0.0)
-  value766
+  if truthy (get (lookup context scopeObject locals "root") "playlistsSectionExpanded") then (num 80.0) else (num 0.0)
 
 pub def playlistsSection_value_preferredHeight context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value768 = if truthy (get (lookup context scopeObject locals "root") "treeSectionExpanded") then (lookup context scopeObject locals "cappedPlaylistsHeight") else (num 10000.0)
-  value768
+  if truthy (get (lookup context scopeObject locals "root") "treeSectionExpanded") then (lookup context scopeObject locals "cappedPlaylistsHeight") else (num 10000.0)
 
 pub def playlistsSection_value_maximumHeight context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value770 = if truthy (get (lookup context scopeObject locals "root") "treeSectionExpanded") then (lookup context scopeObject locals "cappedPlaylistsHeight") else (num 10000.0)
-  value770
+  if truthy (get (lookup context scopeObject locals "root") "treeSectionExpanded") then (lookup context scopeObject locals "cappedPlaylistsHeight") else (num 10000.0)
 
 pub def playlistInsertIndicator_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -5674,13 +5562,11 @@ pub def playlistHeader_columnLayoutChanged context:i64 scopeObject:i64 arguments
 
 pub def playlistView_value_verticalScrollGutter context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value794 = if truthy (get (lookup context scopeObject locals "playlistVerticalScrollBar") "visible") then (add (get (lookup context scopeObject locals "playlistVerticalScrollBar") "implicitWidth") (num 4.0)) else (num 0.0)
-  value794
+  if truthy (get (lookup context scopeObject locals "playlistVerticalScrollBar") "visible") then (add (get (lookup context scopeObject locals "playlistVerticalScrollBar") "implicitWidth") (num 4.0)) else (num 0.0)
 
 pub def playlistView_value_horizontalScrollGutter context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value795 = if truthy (get (lookup context scopeObject locals "playlistHorizontalScrollBar") "visible") then (add (get (lookup context scopeObject locals "playlistHorizontalScrollBar") "implicitHeight") (num 4.0)) else (num 0.0)
-  value795
+  if truthy (get (lookup context scopeObject locals "playlistHorizontalScrollBar") "visible") then (add (get (lookup context scopeObject locals "playlistHorizontalScrollBar") "implicitHeight") (num 4.0)) else (num 0.0)
 
 pub def playlistView_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -5693,13 +5579,11 @@ pub def playlistView_value_cacheBuffer context:i64 scopeObject:i64 -> Value
 
 pub def playlistView_value_contentWidth context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value799 = if truthy (seq (get (lookup context scopeObject locals "root") "playlistViewMode") (str "rows")) then (lookup context scopeObject locals "width") else (call_method (lookup context scopeObject locals "Math") "max" [(lookup context scopeObject locals "width"), (add (get (lookup context scopeObject locals "playlistHeader") "totalWidth") (lookup context scopeObject locals "verticalScrollGutter"))])
-  value799
+  if truthy (seq (get (lookup context scopeObject locals "root") "playlistViewMode") (str "rows")) then (lookup context scopeObject locals "width") else (call_method (lookup context scopeObject locals "Math") "max" [(lookup context scopeObject locals "width"), (add (get (lookup context scopeObject locals "playlistHeader") "totalWidth") (lookup context scopeObject locals "verticalScrollGutter"))])
 
 pub def playlistView_value_delegate context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value800 = if truthy (seq (get (lookup context scopeObject locals "root") "playlistViewMode") (str "rows")) then (lookup context scopeObject locals "queueCardRow") else (lookup context scopeObject locals "queueTableRow")
-  value800
+  if truthy (seq (get (lookup context scopeObject locals "root") "playlistViewMode") (str "rows")) then (lookup context scopeObject locals "queueCardRow") else (lookup context scopeObject locals "queueTableRow")
 
 pub def playlistVerticalScrollBar_pressedChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -5768,8 +5652,7 @@ pub def queueCoverGrid_value_visible context:i64 scopeObject:i64 -> Value
 
 pub def queueCoverGrid_value_rowCount context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value811 = if truthy (lookup context scopeObject locals "visible") then (get (lookup context scopeObject locals "appController") "playlist_count") else (num 0.0)
-  value811
+  if truthy (lookup context scopeObject locals "visible") then (get (lookup context scopeObject locals "appController") "playlist_count") else (num 0.0)
 
 pub def bind_selectionTest_1433Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
   locals = childScope parentEnv
@@ -5828,13 +5711,11 @@ pub def DropArea_value_enabled context:i64 scopeObject:i64 -> Value
 
 pub def DropArea_value_y context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value816 = if truthy (get (lookup context scopeObject locals "root") "playlistTileMode") then (get (lookup context scopeObject locals "queueCoverGrid") "y") else (get (lookup context scopeObject locals "playlistView") "y")
-  value816
+  if truthy (get (lookup context scopeObject locals "root") "playlistTileMode") then (get (lookup context scopeObject locals "queueCoverGrid") "y") else (get (lookup context scopeObject locals "playlistView") "y")
 
 pub def DropArea_value_height context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value817 = if truthy (get (lookup context scopeObject locals "root") "playlistTileMode") then (get (lookup context scopeObject locals "queueCoverGrid") "height") else (get (lookup context scopeObject locals "playlistView") "height")
-  value817
+  if truthy (get (lookup context scopeObject locals "root") "playlistTileMode") then (get (lookup context scopeObject locals "queueCoverGrid") "height") else (get (lookup context scopeObject locals "playlistView") "height")
 
 pub def DropArea_entered context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -5887,16 +5768,14 @@ pub def sidebarDivider_value_x context:i64 scopeObject:i64 -> Value
 pub def sidebarDivider_value_width context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value822 = orElse (get (lookup context scopeObject locals "sidebarResizeHandle") "dragging") (fn () -> Value = (get (lookup context scopeObject locals "sidebarResizeHandle") "containsMouse"))
-  value823 = if truthy value822 then (num 2.0) else (num 1.0)
-  value823
+  if truthy value822 then (num 2.0) else (num 1.0)
 
 pub def sidebarDivider_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
   if truthy (get (lookup context scopeObject locals "sidebarResizeHandle") "dragging")
     (get (get (lookup context scopeObject locals "root") "palette") "accent")
   else
-    value825 = if truthy (get (lookup context scopeObject locals "sidebarResizeHandle") "containsMouse") then (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (get (lookup context scopeObject locals "root") "palette") "accent") "r"), (get (get (get (lookup context scopeObject locals "root") "palette") "accent") "g"), (get (get (get (lookup context scopeObject locals "root") "palette") "accent") "b"), (num 0.55)]) else (get (get (lookup context scopeObject locals "root") "palette") "mid")
-    value825
+    if truthy (get (lookup context scopeObject locals "sidebarResizeHandle") "containsMouse") then (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (get (lookup context scopeObject locals "root") "palette") "accent") "r"), (get (get (get (lookup context scopeObject locals "root") "palette") "accent") "g"), (get (get (get (lookup context scopeObject locals "root") "palette") "accent") "b"), (num 0.55)]) else (get (get (lookup context scopeObject locals "root") "palette") "mid")
 
 pub def sidebarResizeHandle_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -6011,14 +5890,12 @@ pub def sidebarResizeHandle_doubleClicked context:i64 scopeObject:i64 arguments:
 pub def Main_ResizeHandle_anchors_topMargin context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value836 = andThen (get (lookup context scopeObject locals "root") "header") (fn () -> Value = (get (get (lookup context scopeObject locals "root") "header") "visible"))
-  value837 = if truthy value836 then (get (get (lookup context scopeObject locals "root") "header") "height") else (num 0.0)
-  value837
+  if truthy value836 then (get (get (lookup context scopeObject locals "root") "header") "height") else (num 0.0)
 
 pub def Main_ResizeHandle_anchors_topMargin2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value838 = andThen (get (lookup context scopeObject locals "root") "header") (fn () -> Value = (get (get (lookup context scopeObject locals "root") "header") "visible"))
-  value839 = if truthy value838 then (get (get (lookup context scopeObject locals "root") "header") "height") else (num 0.0)
-  value839
+  if truthy value838 then (get (get (lookup context scopeObject locals "root") "header") "height") else (num 0.0)
 
 pub def Main_ResizeHandle_value_edges context:i64 scopeObject:i64 -> Value
   locals = rootScope

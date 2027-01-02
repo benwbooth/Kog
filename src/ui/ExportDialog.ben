@@ -51,17 +51,14 @@ def view1 -> ui.Entry
       (call_method (ui.lookup s "JSON") "parse" [(call_method (ui.lookup s "app") "export_formats" [])])
     formatIndex: 0.0
     format:
-      value1 = objectOrEmpty (get_idx (ui.lookup s "formats") (ui.lookup s "formatIndex"))
-      value1
+      objectOrEmpty (get_idx (ui.lookup s "formats") (ui.lookup s "formatIndex"))
     bitrate:
-      value3 = orDefault (get (ui.lookup s "format") "bitrate") (num 0.0)
-      value3
+      orDefault (get (ui.lookup s "format") "bitrate") (num 0.0)
     capabilities:
       value4 = orDefault (get (ui.lookup s "app") "service_capabilities") (str "{}")
       (call_method (ui.lookup s "JSON") "parse" [value4])
     folder:
-      value5 = if truthy (get (ui.lookup s "capabilities") "exportFolder") then (call_method (get (ui.lookup s "Platform") "StandardPaths") "writableLocation" [(get (get (ui.lookup s "Platform") "StandardPaths") "MusicLocation")]) else (str "")
-      value5
+      if truthy (get (ui.lookup s "capabilities") "exportFolder") then (call_method (get (ui.lookup s "Platform") "StandardPaths") "writableLocation" [(get (get (ui.lookup s "Platform") "StandardPaths") "MusicLocation")]) else (str "")
     state:
       value6 = new_obj
       obj_put value6 "running" (bool false)
@@ -101,8 +98,7 @@ def view1 -> ui.Entry
         Label
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
             locals = rootScope
-            value8 = if truthy (seq (get (get (lookup context scopeObject locals "root") "rows") "length") (num 1.0)) then (invoke context scopeObject locals "qsTr" [(str "Export 1 track")]) else (call_method (invoke context scopeObject locals "qsTr" [(str "Export %1 tracks")]) "arg" [(get (get (lookup context scopeObject locals "root") "rows") "length")])
-            value8
+            if truthy (seq (get (get (lookup context scopeObject locals "root") "rows") "length") (num 1.0)) then (invoke context scopeObject locals "qsTr" [(str "Export 1 track")]) else (call_method (invoke context scopeObject locals "qsTr" [(str "Export %1 tracks")]) "arg" [(get (get (lookup context scopeObject locals "root") "rows") "length")])
           ui.value "bold" (bool true) "font"
         GridLayout
           columns: 2.0
@@ -154,8 +150,7 @@ def view1 -> ui.Entry
           Label
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
               locals = rootScope
-              value12 = if truthy (get (lookup context scopeObject locals "capabilities") "exportFolder") then (invoke context scopeObject locals "qsTr" [(str "Folder")]) else (invoke context scopeObject locals "qsTr" [(str "Download")])
-              value12
+              if truthy (get (lookup context scopeObject locals "capabilities") "exportFolder") then (invoke context scopeObject locals "qsTr" [(str "Folder")]) else (invoke context scopeObject locals "qsTr" [(str "Download")])
           RowLayout
             @attached Layout
               fillWidth: true
@@ -164,8 +159,7 @@ def view1 -> ui.Entry
                 fillWidth: true
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
                 locals = rootScope
-                value15 = if truthy (get (get (lookup context scopeObject locals "root") "capabilities") "exportFolder") then (invoke context scopeObject locals "decodeURIComponent" [(call_method (invoke context scopeObject locals "String" [(get (lookup context scopeObject locals "root") "folder")]) "replace" [(str "file://"), (str "")])]) else (invoke context scopeObject locals "qsTr" [(str "Files download through your browser")])
-                value15
+                if truthy (get (get (lookup context scopeObject locals "root") "capabilities") "exportFolder") then (invoke context scopeObject locals "decodeURIComponent" [(call_method (invoke context scopeObject locals "String" [(get (lookup context scopeObject locals "root") "folder")]) "replace" [(str "file://"), (str "")])]) else (invoke context scopeObject locals "qsTr" [(str "Files download through your browser")])
               wrapMode: get (ui.lookup s "Text") "Wrap"
               elide: get (ui.lookup s "Text") "ElideMiddle"
             Button
@@ -221,8 +215,7 @@ def view1 -> ui.Entry
             value19 = orElse (get (ui.lookup s "root") "error") (fn () -> Value = (get (get (ui.lookup s "root") "state") "message"))
             orElse (get (ui.lookup s "root") "error") (fn () -> Value = (get (get (ui.lookup s "root") "state") "message"))
           color:
-            value20 = if truthy (get (ui.lookup s "root") "error") then (str "#d9534f") else (get (ui.lookup s "palette") "windowText")
-            value20
+            if truthy (get (ui.lookup s "root") "error") then (str "#d9534f") else (get (ui.lookup s "palette") "windowText")
         Item
           @attached Layout
             fillHeight: true
@@ -235,8 +228,7 @@ def view1 -> ui.Entry
           Button
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
               locals = rootScope
-              value24 = if truthy (get (get (lookup context scopeObject locals "root") "state") "running") then (invoke context scopeObject locals "qsTr" [(str "Cancel export")]) else (invoke context scopeObject locals "qsTr" [(str "Close")])
-              value24
+              if truthy (get (get (lookup context scopeObject locals "root") "state") "running") then (invoke context scopeObject locals "qsTr" [(str "Cancel export")]) else (invoke context scopeObject locals "qsTr" [(str "Close")])
             ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
               locals = rootScope
               value25 = if truthy (get (get (lookup context scopeObject locals "root") "state") "running") then (call_method (get (lookup context scopeObject locals "root") "app") "cancel_export" []) else (call_method (lookup context scopeObject locals "root") "close" [])

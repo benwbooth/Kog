@@ -10,32 +10,28 @@ pub def Palette_disabled_windowText context:i64 scopeObject:i64 -> Value
   if truthy (seq (get (lookup context scopeObject locals "KogAppearance") "mode") (str "system"))
     (get (lookup context scopeObject locals "disabledColors") "windowText")
   else
-    value20 = if truthy (get (lookup context scopeObject locals "KogAppearance") "dark") then (str "#636a80") else (str "#8a90a3")
-    value20
+    if truthy (get (lookup context scopeObject locals "KogAppearance") "dark") then (str "#636a80") else (str "#8a90a3")
 
 pub def Palette_disabled_text context:i64 scopeObject:i64 -> Value
   locals = rootScope
   if truthy (seq (get (lookup context scopeObject locals "KogAppearance") "mode") (str "system"))
     (get (lookup context scopeObject locals "disabledColors") "text")
   else
-    value22 = if truthy (get (lookup context scopeObject locals "KogAppearance") "dark") then (str "#636a80") else (str "#8a90a3")
-    value22
+    if truthy (get (lookup context scopeObject locals "KogAppearance") "dark") then (str "#636a80") else (str "#8a90a3")
 
 pub def Palette_disabled_buttonText context:i64 scopeObject:i64 -> Value
   locals = rootScope
   if truthy (seq (get (lookup context scopeObject locals "KogAppearance") "mode") (str "system"))
     (get (lookup context scopeObject locals "disabledColors") "buttonText")
   else
-    value24 = if truthy (get (lookup context scopeObject locals "KogAppearance") "dark") then (str "#636a80") else (str "#8a90a3")
-    value24
+    if truthy (get (lookup context scopeObject locals "KogAppearance") "dark") then (str "#636a80") else (str "#8a90a3")
 
 pub def Palette_disabled_highlight context:i64 scopeObject:i64 -> Value
   locals = rootScope
   if truthy (seq (get (lookup context scopeObject locals "KogAppearance") "mode") (str "system"))
     (get (lookup context scopeObject locals "disabledColors") "highlight")
   else
-    value26 = if truthy (get (lookup context scopeObject locals "KogAppearance") "dark") then (str "#1e2230") else (str "#d6d8e4")
-    value26
+    if truthy (get (lookup context scopeObject locals "KogAppearance") "dark") then (str "#1e2230") else (str "#d6d8e4")
 
 pub def build_KogPalette buildRequest:ui_core.BuildReq -> i64
   ui.mount "KogPalette" buildRequest view1

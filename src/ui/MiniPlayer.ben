@@ -11,23 +11,19 @@ from ui_values import lnot, set, nullValue, sne
 
 pub def button_icon_width context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value3 = if truthy (lookup context scopeObject locals "primary") then (num 20.0) else (num 18.0)
-  value3
+  if truthy (lookup context scopeObject locals "primary") then (num 20.0) else (num 18.0)
 
 pub def button_icon_height context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value4 = if truthy (lookup context scopeObject locals "primary") then (num 20.0) else (num 18.0)
-  value4
+  if truthy (lookup context scopeObject locals "primary") then (num 20.0) else (num 18.0)
 
 pub def Rectangle_border_width context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value10 = if truthy (get (lookup context scopeObject locals "button") "primary") then (num 1.0) else (num 0.0)
-  value10
+  if truthy (get (lookup context scopeObject locals "button") "primary") then (num 1.0) else (num 0.0)
 
 pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value11 = if truthy (get (lookup context scopeObject locals "button") "primary") then (call_method (lookup context scopeObject locals "Qt") "lighter" [(get (get (lookup context scopeObject locals "button") "palette") "highlight"), (num 1.18)]) else (str "transparent")
-  value11
+  if truthy (get (lookup context scopeObject locals "button") "primary") then (call_method (lookup context scopeObject locals "Qt") "lighter" [(get (get (lookup context scopeObject locals "button") "palette") "highlight"), (num 1.18)]) else (str "transparent")
 
 pub def buildMiniPlayerMiniButton_MiniButton buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
@@ -38,14 +34,11 @@ def view1 -> ui.Entry
     @property primary: bool = (bool false)
     primary: false
     implicitWidth:
-      value0 = if truthy (ui.lookup s "primary") then (num 40.0) else (num 34.0)
-      value0
+      if truthy (ui.lookup s "primary") then (num 40.0) else (num 34.0)
     implicitHeight:
-      value1 = if truthy (ui.lookup s "primary") then (num 40.0) else (num 34.0)
-      value1
+      if truthy (ui.lookup s "primary") then (num 40.0) else (num 34.0)
     iconBackground:
-      value2 = if truthy (ui.lookup s "primary") then (get (ui.lookup s "palette") "highlight") else (get (get (ui.lookup s "root") "palette") "window")
-      value2
+      if truthy (ui.lookup s "primary") then (get (ui.lookup s "palette") "highlight") else (get (get (ui.lookup s "root") "palette") "window")
     ui.bind "width" button_icon_width "icon"
     ui.bind "height" button_icon_height "icon"
     ui.reference "contentItem" 1
@@ -57,28 +50,22 @@ def view1 -> ui.Entry
         (call_method (ui.lookup s "Qt") "size" [(get (get (ui.lookup s "button") "icon") "width"), (get (get (ui.lookup s "button") "icon") "height")])
       fillMode: get (ui.lookup s "Image") "Pad"
       opacity:
-        value5 = if truthy (get (ui.lookup s "button") "enabled") then (num 1.0) else (num 0.4)
-        value5
+        if truthy (get (ui.lookup s "button") "enabled") then (num 1.0) else (num 0.4)
     Rectangle
       radius:
-        value6 = if truthy (get (ui.lookup s "button") "primary") then (div (ui.lookup s "height") (num 2.0)) else (num 7.0)
-        value6
+        if truthy (get (ui.lookup s "button") "primary") then (div (ui.lookup s "height") (num 2.0)) else (num 7.0)
       color:
         if truthy (get (ui.lookup s "button") "primary")
           (get (get (ui.lookup s "button") "palette") "highlight")
         else
-          mut value8 = undefined
           if truthy (get (ui.lookup s "button") "down")
-            value8 = (get (get (ui.lookup s "button") "palette") "mid")
+            (get (get (ui.lookup s "button") "palette") "mid")
           else
-            value9 = if truthy (get (ui.lookup s "button") "hovered") then (get (ui.lookup s "root") "raisedSurface") else (str "transparent")
-            value8 = value9
-          value8
+            if truthy (get (ui.lookup s "button") "hovered") then (get (ui.lookup s "root") "raisedSurface") else (str "transparent")
       ui.bind "width" Rectangle_border_width "border"
       ui.bind "color" Rectangle_border_color "border"
       opacity:
-        value12 = if truthy (get (ui.lookup s "button") "enabled") then (num 1.0) else (num 0.4)
-        value12
+        if truthy (get (ui.lookup s "button") "enabled") then (num 1.0) else (num 0.4)
 
 pub def timeLabel context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -129,11 +116,9 @@ def view2 -> ui.Entry
       (add (add (mul (num 0.2126) (get (get (ui.lookup s "palette") "window") "r")) (mul (num 0.7152) (get (get (ui.lookup s "palette") "window") "g"))) (mul (num 0.0722) (get (get (ui.lookup s "palette") "window") "b")))
     darkMode: lt (ui.lookup s "panelLuminance") (num 0.5)
     raisedSurface:
-      value15 = if truthy (ui.lookup s "darkMode") then (call_method (ui.lookup s "Qt") "lighter" [(get (ui.lookup s "palette") "window"), (num 1.16)]) else (call_method (ui.lookup s "Qt") "darker" [(get (ui.lookup s "palette") "window"), (num 1.035)])
-      value15
+      if truthy (ui.lookup s "darkMode") then (call_method (ui.lookup s "Qt") "lighter" [(get (ui.lookup s "palette") "window"), (num 1.16)]) else (call_method (ui.lookup s "Qt") "darker" [(get (ui.lookup s "palette") "window"), (num 1.035)])
     outlineColor:
-      value16 = if truthy (ui.lookup s "darkMode") then (call_method (ui.lookup s "Qt") "lighter" [(get (ui.lookup s "palette") "window"), (num 1.52)]) else (call_method (ui.lookup s "Qt") "darker" [(get (ui.lookup s "palette") "window"), (num 1.22)])
-      value16
+      if truthy (ui.lookup s "darkMode") then (call_method (ui.lookup s "Qt") "lighter" [(get (ui.lookup s "palette") "window"), (num 1.52)]) else (call_method (ui.lookup s "Qt") "darker" [(get (ui.lookup s "palette") "window"), (num 1.22)])
     ui.bind "subtitle" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = rootScope
       (root_subtitleCallback context scopeObject locals [])
@@ -149,8 +134,7 @@ def view2 -> ui.Entry
       (bor (get (ui.lookup s "Qt") "Window") (get (ui.lookup s "Qt") "FramelessWindowHint"))
     ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = rootScope
-      value18 = if truthy (seq (get (get (lookup context scopeObject locals "root") "app") "now_title") (str "Not Playing")) then (invoke context scopeObject locals "qsTr" [(str "Kog Mini Player")]) else (add (get (get (lookup context scopeObject locals "root") "app") "now_title") (str " — Kog"))
-      value18
+      if truthy (seq (get (get (lookup context scopeObject locals "root") "app") "now_title") (str "Not Playing")) then (invoke context scopeObject locals "qsTr" [(str "Kog Mini Player")]) else (add (get (get (lookup context scopeObject locals "root") "app") "now_title") (str " — Kog"))
     color: "transparent"
     ui.on "closing" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
       locals = rootScope
@@ -300,15 +284,13 @@ def view2 -> ui.Entry
                 objectName: "miniPlayPause"
                 primary: true
                 iconName:
-                  value40 = if truthy (seq (get (get (ui.lookup s "root") "app") "playback_state") (str "playing")) then (str "media-playback-pause") else (str "media-playback-start")
-                  value40
+                  if truthy (seq (get (get (ui.lookup s "root") "app") "playback_state") (str "playing")) then (str "media-playback-pause") else (str "media-playback-start")
                 enabled:
                   value41 = orElse (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0)) (fn () -> Value = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped")))
                   orElse (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0)) (fn () -> Value = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped")))
                 ui.bind "toolTip" fn (context:i64, scopeObject:i64) -> ui.Value
                   locals = rootScope
-                  value42 = if truthy (seq (get (get (lookup context scopeObject locals "root") "app") "playback_state") (str "playing")) then (invoke context scopeObject locals "qsTr" [(str "Pause")]) else (invoke context scopeObject locals "qsTr" [(str "Play")])
-                  value42
+                  if truthy (seq (get (get (lookup context scopeObject locals "root") "app") "playback_state") (str "playing")) then (invoke context scopeObject locals "qsTr" [(str "Pause")]) else (invoke context scopeObject locals "qsTr" [(str "Play")])
                 ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "root") "app") "play_pause" []))
               MiniPlayer.MiniButton
                 objectName: "miniStop"

@@ -267,8 +267,7 @@ pub def handleVerticalWheel context:i64 scopeObject:i64 arguments:Array[Value] -
     (get (get (lookup context scopeObject locals "event") "pixelDelta") "y")
   else
     value32 = andThen (lookup context scopeObject locals "isTouchpad") (fn () -> Value = (sne (get (get (lookup context scopeObject locals "event") "angleDelta") "y") (num 0.0)))
-    value33 = if truthy value32 then (div (get (get (lookup context scopeObject locals "event") "angleDelta") "y") (num 8.0)) else (num 0.0)
-    value33
+    if truthy value32 then (div (get (get (lookup context scopeObject locals "event") "angleDelta") "y") (num 8.0)) else (num 0.0)
   obj_put locals "pixY" value31
   if truthy (band (get (lookup context scopeObject locals "event") "modifiers") (get (lookup context scopeObject locals "Qt") "ShiftModifier"))
     if truthy (sne (lookup context scopeObject locals "pixY") (num 0.0))
@@ -324,8 +323,7 @@ pub def handleHorizontalWheel context:i64 scopeObject:i64 arguments:Array[Value]
     (get (get (lookup context scopeObject locals "event") "pixelDelta") "x")
   else
     value40 = andThen (lookup context scopeObject locals "isTouchpad") (fn () -> Value = (sne (get (get (lookup context scopeObject locals "event") "angleDelta") "x") (num 0.0)))
-    value41 = if truthy value40 then (div (get (get (lookup context scopeObject locals "event") "angleDelta") "x") (num 8.0)) else (num 0.0)
-    value41
+    if truthy value40 then (div (get (get (lookup context scopeObject locals "event") "angleDelta") "x") (num 8.0)) else (num 0.0)
   obj_put locals "pixX" value39
   if truthy (sne (lookup context scopeObject locals "pixX") (num 0.0))
     invoke context scopeObject locals "applyPixelDelta" [(lookup context scopeObject locals "pixX"), (bool true), (invoke context scopeObject locals "needsPixelMomentum" [(lookup context scopeObject locals "event")])]

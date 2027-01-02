@@ -84,8 +84,7 @@ def view1 -> ui.Entry
           (num 0.14)
         else
           value8 = andThen (get (ui.lookup s "control") "hovered") (fn () -> Value = (get (ui.lookup s "control") "enabled"))
-          value9 = if truthy value8 then (num 0.08) else (num 0.0)
-          value9
+          if truthy value8 then (num 0.08) else (num 0.0)
         (call_method (ui.lookup s "Qt") "rgba" [(get (get (get (ui.lookup s "control") "palette") "buttonText") "r"), (get (get (get (ui.lookup s "control") "palette") "buttonText") "g"), (get (get (get (ui.lookup s "control") "palette") "buttonText") "b"), value7])
       Behavior
         ui.reference "animation" 3

@@ -139,8 +139,7 @@ pub def track_value_at context:i64 scopeObject:i64 arguments:Array[Value] -> Val
   value26 = if truthy (seq (get (lookup context scopeObject locals "entry") "kind") (str "archive"))
     (add (add (get (lookup context scopeObject locals "entry") "path") (str "/")) (get (lookup context scopeObject locals "entry") "entry"))
   else
-    value27 = orDefault (get (lookup context scopeObject locals "entry") "path") (str "")
-    value27
+    orDefault (get (lookup context scopeObject locals "entry") "path") (str "")
   obj_put locals "path" (invoke context scopeObject locals "String" [value26])
   value28 = (lookup context scopeObject locals "column")
   mut value29: i64 = -1
@@ -279,8 +278,7 @@ def view1 -> ui.Entry
     selected:
       (seq (get (ui.lookup s "songList") "cursor") (ui.lookup s "index"))
     fallbackCover:
-      value46 = if truthy (get (ui.lookup s "songList") "headerItem") then (get (get (ui.lookup s "songList") "headerItem") "coverUrl") else (str "")
-      value46
+      if truthy (get (ui.lookup s "songList") "headerItem") then (get (get (ui.lookup s "songList") "headerItem") "coverUrl") else (str "")
     ui.on "pressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
       locals = rootScope
       obj_put locals "row" (arg arguments 0)
@@ -341,8 +339,7 @@ pub def Label_textCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arg
 
 pub def ControlsImpl_IconImage_anchors_horizontalCenterOffset context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value76 = if truthy (get (lookup context scopeObject locals "page") "albumPlaying") then (num 0.0) else (num 2.0)
-  value76
+  if truthy (get (lookup context scopeObject locals "page") "albumPlaying") then (num 0.0) else (num 2.0)
 
 pub def build_LibraryAlbumPage buildRequest:ui_core.BuildReq -> i64
   ui.mount "LibraryAlbumPage" buildRequest view2
@@ -386,8 +383,7 @@ def view2 -> ui.Entry
     mutedText:
       (call_method (ui.lookup s "Qt") "rgba" [(add (get (get (ui.lookup s "theme") "base") "r") (mul (sub (get (get (ui.lookup s "theme") "text") "r") (get (get (ui.lookup s "theme") "base") "r")) (num 0.66))), (add (get (get (ui.lookup s "theme") "base") "g") (mul (sub (get (get (ui.lookup s "theme") "text") "g") (get (get (ui.lookup s "theme") "base") "g")) (num 0.66))), (add (get (get (ui.lookup s "theme") "base") "b") (mul (sub (get (get (ui.lookup s "theme") "text") "b") (get (get (ui.lookup s "theme") "base") "b")) (num 0.66))), (num 1.0)])
     songs:
-      value47 = if truthy (ui.lookup s "album") then (get (ui.lookup s "album") "songs") else (arr [])
-      value47
+      if truthy (ui.lookup s "album") then (get (ui.lookup s "album") "songs") else (arr [])
     ui.bind "entriesJson" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = rootScope
       (call_method (lookup context scopeObject locals "JSON") "stringify" [(call_method (lookup context scopeObject locals "songs") "map" [(fun "" (fn (invocation:Call) -> Value = (get (arg invocation.args 0) "entry")))])])
@@ -440,8 +436,7 @@ def view2 -> ui.Entry
       @readonly verticalScrollGutter: real = (num 0.0)
       @property cursor: int = (num 0.0)
       verticalScrollGutter:
-        value50 = if truthy (get (ui.lookup s "albumBar") "visible") then (add (get (ui.lookup s "albumBar") "implicitWidth") (num 4.0)) else (num 0.0)
-        value50
+        if truthy (get (ui.lookup s "albumBar") "visible") then (add (get (ui.lookup s "albumBar") "implicitWidth") (num 4.0)) else (num 0.0)
       cursor: neg (num 1.0)
       anchors.fill: ui.lookup s "parent"
       clip: true
@@ -509,8 +504,7 @@ def view2 -> ui.Entry
         @readonly first: var = (undefined)
         @readonly coverUrl: string = (str "")
         first:
-          value52 = if truthy (gt (get (get (ui.lookup s "page") "songs") "length") (num 0.0)) then (get_idx (get (ui.lookup s "page") "songs") (num 0.0)) else nullValue
-          value52
+          if truthy (gt (get (get (ui.lookup s "page") "songs") "length") (num 0.0)) then (get_idx (get (ui.lookup s "page") "songs") (num 0.0)) else nullValue
         ui.bind "coverUrl" fn (context:i64, scopeObject:i64) -> ui.Value
           locals = rootScope
           (head_coverUrlCallback context scopeObject locals [])
@@ -547,8 +541,7 @@ def view2 -> ui.Entry
               value61 = if truthy (get (ui.lookup s "back") "pressed")
                 (num 0.16)
               else
-                value62 = if truthy (get (ui.lookup s "back") "hovered") then (num 0.1) else (num 0.05)
-                value62
+                if truthy (get (ui.lookup s "back") "hovered") then (num 0.1) else (num 0.05)
               (call_method (ui.lookup s "Qt") "rgba" [(get (get (get (ui.lookup s "page") "theme") "text") "r"), (get (get (get (ui.lookup s "page") "theme") "text") "g"), (get (get (get (ui.lookup s "page") "theme") "text") "b"), value61])
           Item
             Image
@@ -603,8 +596,7 @@ def view2 -> ui.Entry
           Label
             width: get (ui.lookup s "parent") "width"
             text:
-              value67 = if truthy (get (ui.lookup s "page") "album") then (get (get (ui.lookup s "page") "album") "album") else (str "")
-              value67
+              if truthy (get (ui.lookup s "page") "album") then (get (get (ui.lookup s "page") "album") "album") else (str "")
             ui.bind "pixelSize" Label_font_pixelSize "font"
             ui.value "bold" (bool true) "font"
             color: get (get (ui.lookup s "page") "theme") "text"
@@ -631,14 +623,12 @@ def view2 -> ui.Entry
             @attached Accessible
               ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
                 locals = rootScope
-                value73 = if truthy (get (lookup context scopeObject locals "page") "albumPlaying") then (invoke context scopeObject locals "qsTr" [(str "Pause")]) else (invoke context scopeObject locals "qsTr" [(str "Play album")])
-                value73
+                if truthy (get (lookup context scopeObject locals "page") "albumPlaying") then (invoke context scopeObject locals "qsTr" [(str "Pause")]) else (invoke context scopeObject locals "qsTr" [(str "Play album")])
             scale:
               if truthy (ui.lookup s "pressed")
                 (num 0.96)
               else
-                value75 = if truthy (ui.lookup s "hovered") then (num 1.05) else (num 1.0)
-                value75
+                if truthy (ui.lookup s "hovered") then (num 1.05) else (num 1.0)
             ui.reference "background" 20
             ui.reference "contentItem" 21
             ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
@@ -660,8 +650,7 @@ def view2 -> ui.Entry
                 ui.value "width" (num 22.0) "sourceSize"
                 ui.value "height" (num 22.0) "sourceSize"
                 name:
-                  value77 = if truthy (get (ui.lookup s "page") "albumPlaying") then (str "media-playback-pause") else (str "media-playback-start")
-                  value77
+                  if truthy (get (ui.lookup s "page") "albumPlaying") then (str "media-playback-pause") else (str "media-playback-start")
                 color: "white"
             Behavior
               ui.reference "animation" 24

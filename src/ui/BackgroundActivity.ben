@@ -31,8 +31,7 @@ def view1 -> ui.Entry
         radius: 3.5
         antialiasing: true
         color:
-          value1 = if truthy (get (get (ui.lookup s "parent") "parent") "active") then (get (get (ui.lookup s "activity") "colors") "accent") else (get (get (ui.lookup s "activity") "colors") "placeholderText")
-          value1
+          if truthy (get (get (ui.lookup s "parent") "parent") "active") then (get (get (ui.lookup s "activity") "colors") "accent") else (get (get (ui.lookup s "activity") "colors") "placeholderText")
       Label
         text: get (get (ui.lookup s "parent") "parent") "title"
         ui.value "bold" (bool true) "font"
@@ -41,8 +40,7 @@ def view1 -> ui.Entry
         fillWidth: true
       ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
         locals = rootScope
-        value3 = if truthy (get (lookup context scopeObject locals "parent") "active") then (get (lookup context scopeObject locals "parent") "doing") else (invoke context scopeObject locals "qsTr" [(str "Idle")])
-        value3
+        if truthy (get (lookup context scopeObject locals "parent") "active") then (get (lookup context scopeObject locals "parent") "doing") else (invoke context scopeObject locals "qsTr" [(str "Idle")])
       elide: get (ui.lookup s "Text") "ElideMiddle"
       color: get (get (ui.lookup s "activity") "colors") "text"
     Label
@@ -160,8 +158,7 @@ def view2 -> ui.Entry
       radius: div (ui.lookup s "height") (num 2.0)
       color:
         value22 = orElse (get (ui.lookup s "hover") "hovered") (fn () -> Value = (get (ui.lookup s "panel") "opened"))
-        value23 = if truthy value22 then (get (get (ui.lookup s "activity") "colors") "button") else (str "transparent")
-        value23
+        if truthy value22 then (get (get (ui.lookup s "activity") "colors") "button") else (str "transparent")
       Behavior
         ui.reference "animation" 4
         ColorAnimation
@@ -176,14 +173,12 @@ def view2 -> ui.Entry
       radius: 3.5
       antialiasing: true
       color:
-        value24 = if truthy (get (ui.lookup s "activity") "busy") then (get (get (ui.lookup s "activity") "colors") "accent") else (get (get (ui.lookup s "activity") "colors") "placeholderText")
-        value24
+        if truthy (get (ui.lookup s "activity") "busy") then (get (get (ui.lookup s "activity") "colors") "accent") else (get (get (ui.lookup s "activity") "colors") "placeholderText")
       opacity:
         if truthy (get (ui.lookup s "activity") "busy")
           (num 1.0)
         else
-          value26 = if truthy (get (ui.lookup s "hover") "hovered") then (num 0.8) else (num 0.45)
-          value26
+          if truthy (get (ui.lookup s "hover") "hovered") then (num 0.8) else (num 0.45)
       Behavior
         ui.reference "animation" 7
         ColorAnimation
@@ -238,8 +233,7 @@ def view2 -> ui.Entry
             (invoke context scopeObject locals "qsTr" [(str "Library index")])
           active: get (ui.lookup s "activity") "crawling"
           doing:
-            value28 = orDefault (get (get (ui.lookup s "activity") "status") "crawl_activity") (str "")
-            value28
+            orDefault (get (get (ui.lookup s "activity") "status") "crawl_activity") (str "")
           ui.bind "detail" fn (context:i64, scopeObject:i64) -> ui.Value
             locals = rootScope
             value29 = orDefault (get (get (lookup context scopeObject locals "activity") "status") "folders_left") (num 0.0)
@@ -251,8 +245,7 @@ def view2 -> ui.Entry
             (invoke context scopeObject locals "qsTr" [(str "Sound model")])
           active: get (ui.lookup s "activity") "listening"
           doing:
-            value31 = orDefault (get (get (ui.lookup s "activity") "status") "embed_activity") (str "")
-            value31
+            orDefault (get (get (ui.lookup s "activity") "status") "embed_activity") (str "")
           ui.bind "detail" fn (context:i64, scopeObject:i64) -> ui.Value
             locals = rootScope
             value32 = if truthy (get (get (lookup context scopeObject locals "activity") "status") "embedding") then (add (add (call_method (call_method (get (get (lookup context scopeObject locals "activity") "status") "embedding") "charAt" [(num 0.0)]) "toUpperCase" []) (call_method (get (get (lookup context scopeObject locals "activity") "status") "embedding") "slice" [(num 1.0)])) (str ". ")) else (str "")

@@ -15,8 +15,7 @@ from ui_values import construct, to_num, bor, get_idx, set_idx
 
 pub def btn_value_tint context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value0 = if truthy (get (lookup context scopeObject locals "home") "dark") then (str "#ffffff") else (str "#000000")
-  value0
+  if truthy (get (lookup context scopeObject locals "home") "dark") then (str "#ffffff") else (str "#000000")
 
 pub def btn_icon_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -31,21 +30,17 @@ pub def Rectangle_value_color context:i64 scopeObject:i64 -> Value
   if truthy (lnot (get (lookup context scopeObject locals "btn") "enabled"))
     (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (lookup context scopeObject locals "btn") "tint") "r"), (get (get (lookup context scopeObject locals "btn") "tint") "g"), (get (get (lookup context scopeObject locals "btn") "tint") "b"), (num 0.025)])
   else
-    mut value4 = undefined
     if truthy (get (lookup context scopeObject locals "btn") "down")
-      value4 = (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (lookup context scopeObject locals "btn") "tint") "r"), (get (get (lookup context scopeObject locals "btn") "tint") "g"), (get (get (lookup context scopeObject locals "btn") "tint") "b"), (num 0.20)])
+      (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (lookup context scopeObject locals "btn") "tint") "r"), (get (get (lookup context scopeObject locals "btn") "tint") "g"), (get (get (lookup context scopeObject locals "btn") "tint") "b"), (num 0.20)])
     else
-      value5 = if truthy (get (lookup context scopeObject locals "btn") "hovered") then (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (lookup context scopeObject locals "btn") "tint") "r"), (get (get (lookup context scopeObject locals "btn") "tint") "g"), (get (get (lookup context scopeObject locals "btn") "tint") "b"), (num 0.13)]) else (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (lookup context scopeObject locals "btn") "tint") "r"), (get (get (lookup context scopeObject locals "btn") "tint") "g"), (get (get (lookup context scopeObject locals "btn") "tint") "b"), (num 0.06)])
-      value4 = value5
-    value4
+      if truthy (get (lookup context scopeObject locals "btn") "hovered") then (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (lookup context scopeObject locals "btn") "tint") "r"), (get (get (lookup context scopeObject locals "btn") "tint") "g"), (get (get (lookup context scopeObject locals "btn") "tint") "b"), (num 0.13)]) else (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (lookup context scopeObject locals "btn") "tint") "r"), (get (get (lookup context scopeObject locals "btn") "tint") "g"), (get (get (lookup context scopeObject locals "btn") "tint") "b"), (num 0.06)])
 
 pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
   if truthy (lnot (get (lookup context scopeObject locals "btn") "enabled"))
     (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (lookup context scopeObject locals "btn") "tint") "r"), (get (get (lookup context scopeObject locals "btn") "tint") "g"), (get (get (lookup context scopeObject locals "btn") "tint") "b"), (num 0.05)])
   else
-    value7 = if truthy (get (lookup context scopeObject locals "btn") "hovered") then (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (lookup context scopeObject locals "btn") "tint") "r"), (get (get (lookup context scopeObject locals "btn") "tint") "g"), (get (get (lookup context scopeObject locals "btn") "tint") "b"), (num 0.24)]) else (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (lookup context scopeObject locals "btn") "tint") "r"), (get (get (lookup context scopeObject locals "btn") "tint") "g"), (get (get (lookup context scopeObject locals "btn") "tint") "b"), (num 0.11)])
-    value7
+    if truthy (get (lookup context scopeObject locals "btn") "hovered") then (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (lookup context scopeObject locals "btn") "tint") "r"), (get (get (lookup context scopeObject locals "btn") "tint") "g"), (get (get (lookup context scopeObject locals "btn") "tint") "b"), (num 0.24)]) else (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (lookup context scopeObject locals "btn") "tint") "r"), (get (get (lookup context scopeObject locals "btn") "tint") "g"), (get (get (lookup context scopeObject locals "btn") "tint") "b"), (num 0.11)])
 
 pub def buildHomeViewHomeCircleButton_HomeCircleButton buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
@@ -119,8 +114,7 @@ pub def refreshCovers context:i64 scopeObject:i64 arguments:Array[Value] -> Valu
   onResult1 = fn (inputs1:Call) -> Value
     callbackScope1 = childScope locals
     obj_put callbackScope1 "item" (arg inputs1.args 0)
-    value12 = orDefault (get (lookup context scopeObject callbackScope1 "item") "coverUrl") (str "")
-    value12
+    orDefault (get (lookup context scopeObject callbackScope1 "item") "coverUrl") (str "")
   obj_put locals "sig" (call_method (call_method (lookup context scopeObject locals "next") "map" [(fun "" onResult1)]) "join" [(str "\n")])
   if truthy (sne (lookup context scopeObject locals "sig") (lookup context scopeObject locals "coverSig"))
     assign context scopeObject locals "coverSig" (lookup context scopeObject locals "sig")
@@ -142,28 +136,23 @@ pub def syncReady context:i64 scopeObject:i64 arguments:Array[Value] -> Value
 
 pub def tile_value_side context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value17 = if truthy (get (lookup context scopeObject locals "card") "single") then (num 172.0) else (num 86.0)
-  value17
+  if truthy (get (lookup context scopeObject locals "card") "single") then (num 172.0) else (num 86.0)
 
 pub def tile_value_x context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value18 = if truthy (get (lookup context scopeObject locals "card") "single") then (num 0.0) else (mul (mod (lookup context scopeObject locals "index") (num 2.0)) (num 86.0))
-  value18
+  if truthy (get (lookup context scopeObject locals "card") "single") then (num 0.0) else (mul (mod (lookup context scopeObject locals "index") (num 2.0)) (num 86.0))
 
 pub def tile_value_y context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value19 = if truthy (get (lookup context scopeObject locals "card") "single") then (num 0.0) else (mul (call_method (lookup context scopeObject locals "Math") "floor" [(div (lookup context scopeObject locals "index") (num 2.0))]) (num 86.0))
-  value19
+  if truthy (get (lookup context scopeObject locals "card") "single") then (num 0.0) else (mul (call_method (lookup context scopeObject locals "Math") "floor" [(div (lookup context scopeObject locals "index") (num 2.0))]) (num 86.0))
 
 pub def tile_value_opacity context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value20 = if truthy (seq (lookup context scopeObject locals "status") (get (lookup context scopeObject locals "Image") "Ready")) then (num 1.0) else (num 0.0)
-  value20
+  if truthy (seq (lookup context scopeObject locals "status") (get (lookup context scopeObject locals "Image") "Ready")) then (num 1.0) else (num 0.0)
 
 pub def tile_value_source context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value21 = orDefault (get (lookup context scopeObject locals "modelData") "coverUrl") (str "")
-  value21
+  orDefault (get (lookup context scopeObject locals "modelData") "coverUrl") (str "")
 
 pub def tile_statusChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -246,8 +235,7 @@ pub def card_value_visible context:i64 scopeObject:i64 -> Value
 
 pub def card_value_text context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value31 = orDefault (get (get (lookup context scopeObject locals "card") "mix") "subtitle") (str "")
-  value31
+  orDefault (get (get (lookup context scopeObject locals "card") "mix") "subtitle") (str "")
 
 pub def card_mixChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -310,8 +298,7 @@ pub def TapHandler_tapped context:i64 scopeObject:i64 arguments:Array[Value] -> 
 
 pub def Rectangle_value_color2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value46 = if truthy (get (lookup context scopeObject locals "hover") "hovered") then (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (get (lookup context scopeObject locals "home") "theme") "text") "r"), (get (get (get (lookup context scopeObject locals "home") "theme") "text") "g"), (get (get (get (lookup context scopeObject locals "home") "theme") "text") "b"), (num 0.07)]) else (str "transparent")
-  value46
+  if truthy (get (lookup context scopeObject locals "hover") "hovered") then (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (get (lookup context scopeObject locals "home") "theme") "text") "r"), (get (get (get (lookup context scopeObject locals "home") "theme") "text") "g"), (get (get (get (lookup context scopeObject locals "home") "theme") "text") "b"), (num 0.07)]) else (str "transparent")
 
 pub def Rectangle_value_color3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -331,18 +318,15 @@ pub def Label_value_height context:i64 scopeObject:i64 -> Value
 
 pub def Label_value_opacity context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value49 = if truthy (gt (get (lookup context scopeObject locals "card") "artReady") (num 0.0)) then (num 0.0) else (num 1.0)
-  value49
+  if truthy (gt (get (lookup context scopeObject locals "card") "artReady") (num 0.0)) then (num 0.0) else (num 1.0)
 
 pub def Label_value_text context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value50 = orDefault (get (get (lookup context scopeObject locals "card") "mix") "title") (str "")
-  value50
+  orDefault (get (get (lookup context scopeObject locals "card") "mix") "title") (str "")
 
 pub def Repeater_value_model context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value51 = if truthy (get (lookup context scopeObject locals "card") "single") then (call_method (get (lookup context scopeObject locals "card") "covers") "slice" [(num 0.0), (num 1.0)]) else (get (lookup context scopeObject locals "card") "covers")
-  value51
+  if truthy (get (lookup context scopeObject locals "card") "single") then (call_method (get (lookup context scopeObject locals "card") "covers") "slice" [(num 0.0), (num 1.0)]) else (get (lookup context scopeObject locals "card") "covers")
 
 pub def playButton_value_x context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -355,13 +339,11 @@ pub def playButton_value_y context:i64 scopeObject:i64 -> Value
 
 pub def playButton_value_opacity context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value53 = if truthy (get (lookup context scopeObject locals "hover") "hovered") then (num 1.0) else (num 0.0)
-  value53
+  if truthy (get (lookup context scopeObject locals "hover") "hovered") then (num 1.0) else (num 0.0)
 
 pub def playButton_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value54 = if truthy (get (lookup context scopeObject locals "playArea") "pressed") then (call_method (lookup context scopeObject locals "Qt") "darker" [(get (lookup context scopeObject locals "home") "accent"), (num 1.15)]) else (get (lookup context scopeObject locals "home") "accent")
-  value54
+  if truthy (get (lookup context scopeObject locals "playArea") "pressed") then (call_method (lookup context scopeObject locals "Qt") "darker" [(get (lookup context scopeObject locals "home") "accent"), (num 1.15)]) else (get (lookup context scopeObject locals "home") "accent")
 
 pub def playButton_value_name context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -383,13 +365,11 @@ pub def cardTitle_value_y context:i64 scopeObject:i64 -> Value
 
 pub def cardTitle_value_text context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value58 = orDefault (get (get (lookup context scopeObject locals "card") "mix") "title") (str "")
-  value58
+  orDefault (get (get (lookup context scopeObject locals "card") "mix") "title") (str "")
 
 pub def Label_value_text2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value59 = orDefault (get (get (lookup context scopeObject locals "card") "mix") "subtitle") (str "")
-  value59
+  orDefault (get (get (lookup context scopeObject locals "card") "mix") "subtitle") (str "")
 
 pub def buildHomeViewMixCard_MixCard buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view3
@@ -841,14 +821,12 @@ pub def home_value_mutedText context:i64 scopeObject:i64 -> Value
 
 pub def home_value_accent context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value111 = if truthy (sne (get (lookup context scopeObject locals "theme") "accent") undefined) then (get (lookup context scopeObject locals "theme") "accent") else (get (lookup context scopeObject locals "theme") "highlight")
-  value111
+  if truthy (sne (get (lookup context scopeObject locals "theme") "accent") undefined) then (get (lookup context scopeObject locals "theme") "accent") else (get (lookup context scopeObject locals "theme") "highlight")
 
 pub def home_value_sections context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value112 = andThen (lookup context scopeObject locals "homeData") (fn () -> Value = (get (lookup context scopeObject locals "homeData") "sections"))
-  value113 = if truthy value112 then (get (lookup context scopeObject locals "homeData") "sections") else (arr [])
-  value113
+  if truthy value112 then (get (lookup context scopeObject locals "homeData") "sections") else (arr [])
 
 pub def home_completed context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -930,8 +908,7 @@ pub def Label_value_width2 context:i64 scopeObject:i64 -> Value
 pub def Label_value_text3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value127 = orDefault (get (get (lookup context scopeObject locals "home") "status") "songs") (num 0.0)
-  value128 = if truthy (gt value127 (num 0.0)) then (call_method (invoke context scopeObject locals "qsTr" [(str "Kog is reading your library in the background (%1 songs so far). Your mixes appear here as soon as it has enough to go on; listening to music helps it learn what you like.")]) "arg" [(call_method (invoke context scopeObject locals "Number" [(get (get (lookup context scopeObject locals "home") "status") "songs")]) "toLocaleString" [(call_method (lookup context scopeObject locals "Qt") "locale" []), (str "f"), (num 0.0)])]) else (invoke context scopeObject locals "qsTr" [(str "Your mixes appear here once Kog has read some of your library. Choose a music folder in Preferences if you have not yet; listening to music helps it learn what you like.")])
-  value128
+  if truthy (gt value127 (num 0.0)) then (call_method (invoke context scopeObject locals "qsTr" [(str "Kog is reading your library in the background (%1 songs so far). Your mixes appear here as soon as it has enough to go on; listening to music helps it learn what you like.")]) "arg" [(call_method (invoke context scopeObject locals "Number" [(get (get (lookup context scopeObject locals "home") "status") "songs")]) "toLocaleString" [(call_method (lookup context scopeObject locals "Qt") "locale" []), (str "f"), (num 0.0)])]) else (invoke context scopeObject locals "qsTr" [(str "Your mixes appear here once Kog has read some of your library. Choose a music folder in Preferences if you have not yet; listening to music helps it learn what you like.")])
 
 pub def build_HomeView buildRequest:ui_core.BuildReq -> i64
   ui.mount "HomeView" buildRequest view6

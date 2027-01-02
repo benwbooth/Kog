@@ -180,8 +180,7 @@ pub def root_lineTextsCallback context:i64 scopeObject:i64 parentEnv:Arc[Object]
   value41 = if truthy (invoke context scopeObject locals "shows" [(str "path")])
     (lookup context scopeObject locals "trackPath")
   else
-    value42 = if truthy (invoke context scopeObject locals "shows" [(str "filename")]) then (invoke context scopeObject locals "value" [(str "filename")]) else (str "")
-    value42
+    if truthy (invoke context scopeObject locals "shows" [(str "filename")]) then (invoke context scopeObject locals "value" [(str "filename")]) else (str "")
   obj_put locals "file" value41
   onResult1 = fn (inputs1:Call) -> Value
     callbackScope1 = childScope locals
@@ -345,11 +344,9 @@ def view2 -> ui.Entry
       if truthy (ui.lookup s "selected")
         (get (ui.lookup s "theme") "highlightedText")
       else
-        value27 = if truthy (ui.lookup s "isMissing") then (get (ui.lookup s "theme") "placeholderText") else (get (ui.lookup s "theme") "text")
-        value27
+        if truthy (ui.lookup s "isMissing") then (get (ui.lookup s "theme") "placeholderText") else (get (ui.lookup s "theme") "text")
     quietColor:
-      value28 = if truthy (ui.lookup s "selected") then (call_method (ui.lookup s "Qt") "rgba" [(get (get (ui.lookup s "theme") "highlightedText") "r"), (get (get (ui.lookup s "theme") "highlightedText") "g"), (get (get (ui.lookup s "theme") "highlightedText") "b"), (num 0.78)]) else (ui.lookup s "mutedText")
-      value28
+      if truthy (ui.lookup s "selected") then (call_method (ui.lookup s "Qt") "rgba" [(get (get (ui.lookup s "theme") "highlightedText") "r"), (get (get (ui.lookup s "theme") "highlightedText") "g"), (get (get (ui.lookup s "theme") "highlightedText") "b"), (num 0.78)]) else (ui.lookup s "mutedText")
     ui.bind "trackPath" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = rootScope
       (invoke context scopeObject locals "value" [(str "path")])
@@ -374,8 +371,7 @@ def view2 -> ui.Entry
     fallbackCover: ""
     coverUrl:
       value44 = andThen (seq (ui.lookup s "resolvedCoverPath") (ui.lookup s "trackPath")) (fn () -> Value = (gt (get (ui.lookup s "resolvedCoverUrl") "length") (num 0.0)))
-      value45 = if truthy value44 then (ui.lookup s "resolvedCoverUrl") else (ui.lookup s "fallbackCover")
-      value45
+      if truthy value44 then (ui.lookup s "resolvedCoverUrl") else (ui.lookup s "fallbackCover")
     ui.value "albumMetrics" (nullValue)
     ui.bind "hoverTip" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = rootScope
@@ -433,13 +429,10 @@ def view2 -> ui.Entry
         if truthy (get (ui.lookup s "root") "selected")
           (get (get (ui.lookup s "root") "theme") "highlight")
         else
-          mut value54 = undefined
           if truthy (get (ui.lookup s "root") "hovered")
-            value54 = (get (get (ui.lookup s "root") "theme") "button")
+            (get (get (ui.lookup s "root") "theme") "button")
           else
-            value55 = if truthy (mod (get (ui.lookup s "root") "rowIndex") (num 2.0)) then (get (get (ui.lookup s "root") "theme") "alternateBase") else (str "transparent")
-            value54 = value55
-          value54
+            if truthy (mod (get (ui.lookup s "root") "rowIndex") (num 2.0)) then (get (get (ui.lookup s "root") "theme") "alternateBase") else (str "transparent")
     Timer
       @id coverSettle
       interval: 150.0
@@ -521,11 +514,9 @@ def view2 -> ui.Entry
         ui.value "width" (num 10.0) "sourceSize"
         ui.value "height" (num 10.0) "sourceSize"
         name:
-          value64 = if truthy (get (ui.lookup s "root") "isPlaying") then (str "media-playback-start") else (str "media-playback-pause")
-          value64
+          if truthy (get (ui.lookup s "root") "isPlaying") then (str "media-playback-start") else (str "media-playback-pause")
         color:
-          value65 = if truthy (get (ui.lookup s "root") "selected") then (get (get (ui.lookup s "root") "theme") "highlightedText") else (get (get (ui.lookup s "root") "theme") "accent")
-          value65
+          if truthy (get (ui.lookup s "root") "selected") then (get (get (ui.lookup s "root") "theme") "highlightedText") else (get (get (ui.lookup s "root") "theme") "accent")
       Loader
         anchors.right: get (ui.lookup s "parent") "right"
         anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
@@ -553,20 +544,16 @@ def view2 -> ui.Entry
           if truthy (get (ui.lookup s "root") "starred")
             (num 1.0)
           else
-            mut value68 = undefined
             if truthy (get (ui.lookup s "pointer") "overStar")
-              value68 = (num 0.9)
+              (num 0.9)
             else
-              value69 = if truthy (get (ui.lookup s "root") "hovered") then (num 0.45) else (num 0.0)
-              value68 = value69
-            value68
+              if truthy (get (ui.lookup s "root") "hovered") then (num 0.45) else (num 0.0)
         fillMode: get (ui.lookup s "Image") "PreserveAspectFit"
         mipmap: true
         @attached Accessible
           ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
             locals = rootScope
-            value71 = if truthy (get (lookup context scopeObject locals "root") "starred") then (invoke context scopeObject locals "qsTr" [(str "Unstar")]) else (invoke context scopeObject locals "qsTr" [(str "Star")])
-            value71
+            if truthy (get (lookup context scopeObject locals "root") "starred") then (invoke context scopeObject locals "qsTr" [(str "Unstar")]) else (invoke context scopeObject locals "qsTr" [(str "Star")])
         @attached Accessible
           role: get (ui.lookup s "Accessible") "Button"
     Column
@@ -592,8 +579,7 @@ def view2 -> ui.Entry
         ui.value "bold" (bool true) "font"
         color:
           value73 = andThen (get (ui.lookup s "root") "isActiveTrack") (fn () -> Value = (lnot (get (ui.lookup s "root") "selected")))
-          value74 = if truthy value73 then (get (get (ui.lookup s "root") "theme") "accent") else (get (ui.lookup s "root") "textColor")
-          value74
+          if truthy value73 then (get (get (ui.lookup s "root") "theme") "accent") else (get (ui.lookup s "root") "textColor")
       SearchHighlightLabel
         @id artistLabel
         visible:
@@ -634,8 +620,7 @@ def view2 -> ui.Entry
         ui.value "pixelSize" (num 10.0) "font"
         color: get (ui.lookup s "root") "quietColor"
         opacity:
-          value75 = if truthy (get (ui.lookup s "root") "selected") then (num 1.0) else (num 0.85)
-          value75
+          if truthy (get (ui.lookup s "root") "selected") then (num 1.0) else (num 0.85)
     MouseArea
       @id pointer
       @property pressX: real = (num 0.0)
@@ -671,8 +656,7 @@ def view2 -> ui.Entry
       scrollGestureEnabled: false
       cursorShape:
         value79 = orElse (ui.lookup s "overStar") (fn () -> Value = (ui.lookup s "overAlbum"))
-        value80 = if truthy value79 then (get (ui.lookup s "Qt") "PointingHandCursor") else (get (ui.lookup s "Qt") "ArrowCursor")
-        value80
+        if truthy value79 then (get (ui.lookup s "Qt") "PointingHandCursor") else (get (ui.lookup s "Qt") "ArrowCursor")
       ui.action "entered" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "root") "hovered" (bool true)))
       ui.on "exited" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
         locals = rootScope

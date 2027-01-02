@@ -150,11 +150,9 @@ pub def choose context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   obj_put value22 "op" (str "choose")
   obj_put value22 "index" (lookup context scopeObject locals "index")
   value23 = if truthy (lookup context scopeObject locals "range")
-    value24 = if truthy (lookup context scopeObject locals "toggle") then (str "add_range") else (str "range")
-    value24
+    if truthy (lookup context scopeObject locals "toggle") then (str "add_range") else (str "range")
   else
-    value25 = if truthy (lookup context scopeObject locals "toggle") then (str "toggle") else (str "replace")
-    value25
+    if truthy (lookup context scopeObject locals "toggle") then (str "toggle") else (str "replace")
   obj_put value22 "gesture" value23
   obj_put value21 "command" (object value22)
   invoke context scopeObject locals "send" [(object value21)]
@@ -466,8 +464,7 @@ pub def Rectangle_value_selected context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value34 = if truthy (lookup context scopeObject locals "selected") then (get (get (lookup context scopeObject locals "editor") "theme") "highlight") else (get (get (lookup context scopeObject locals "editor") "theme") "base")
-  value34
+  if truthy (lookup context scopeObject locals "selected") then (get (get (lookup context scopeObject locals "editor") "theme") "highlight") else (get (get (lookup context scopeObject locals "editor") "theme") "base")
 
 pub def Text_value_width context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -485,8 +482,7 @@ pub def Text_value_text context:i64 scopeObject:i64 -> Value
 
 pub def Text_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value35 = if truthy (get (lookup context scopeObject locals "parent") "selected") then (get (get (lookup context scopeObject locals "editor") "theme") "highlightedText") else (get (get (lookup context scopeObject locals "editor") "theme") "text")
-  value35
+  if truthy (get (lookup context scopeObject locals "parent") "selected") then (get (get (lookup context scopeObject locals "editor") "theme") "highlightedText") else (get (get (lookup context scopeObject locals "editor") "theme") "text")
 
 pub def bind_text_80Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
   locals = childScope parentEnv
@@ -505,8 +501,7 @@ pub def MouseArea_value_acceptedButtons context:i64 scopeObject:i64 -> Value
 pub def MouseArea_clicked context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "event" (arg arguments 0)
-  value36 = if truthy (seq (get (lookup context scopeObject locals "event") "button") (get (lookup context scopeObject locals "Qt") "RightButton")) then (call_method (lookup context scopeObject locals "editor") "openContext" [(get_idx (get (lookup context scopeObject locals "editor") "rows") (lookup context scopeObject locals "index")), (get (lookup context scopeObject locals "event") "modifiers")]) else (call_method (lookup context scopeObject locals "editor") "choose" [(get_idx (get (lookup context scopeObject locals "editor") "rows") (lookup context scopeObject locals "index")), (get (lookup context scopeObject locals "event") "modifiers")])
-  value36
+  if truthy (seq (get (lookup context scopeObject locals "event") "button") (get (lookup context scopeObject locals "Qt") "RightButton")) then (call_method (lookup context scopeObject locals "editor") "openContext" [(get_idx (get (lookup context scopeObject locals "editor") "rows") (lookup context scopeObject locals "index")), (get (lookup context scopeObject locals "event") "modifiers")]) else (call_method (lookup context scopeObject locals "editor") "choose" [(get_idx (get (lookup context scopeObject locals "editor") "rows") (lookup context scopeObject locals "index")), (get (lookup context scopeObject locals "event") "modifiers")])
 
 pub def MouseArea_doubleClicked context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -551,8 +546,7 @@ def view4 -> ui.Entry
 
 pub def editor_value_shownMode context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value37 = if truthy (lookup context scopeObject locals "compact") then (str "list") else (lookup context scopeObject locals "viewMode")
-  value37
+  if truthy (lookup context scopeObject locals "compact") then (str "list") else (lookup context scopeObject locals "viewMode")
 
 pub def editor_value_tileMode context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -565,13 +559,11 @@ pub def editor_value_rowLines context:i64 scopeObject:i64 -> Value
 
 pub def editor_value_rowHeight context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value39 = if truthy (seq (lookup context scopeObject locals "shownMode") (str "rows")) then (num 76.0) else (num 24.0)
-  value39
+  if truthy (seq (lookup context scopeObject locals "shownMode") (str "rows")) then (num 76.0) else (num 24.0)
 
 pub def editor_value_focusView context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value40 = if truthy (lookup context scopeObject locals "tileMode") then (lookup context scopeObject locals "coverGrid") else (lookup context scopeObject locals "list")
-  value40
+  if truthy (lookup context scopeObject locals "tileMode") then (lookup context scopeObject locals "coverGrid") else (lookup context scopeObject locals "list")
 
 pub def editor_value_live context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -586,16 +578,14 @@ pub def editor_value_frozenState context:i64 scopeObject:i64 -> Value
 pub def editor_value_shownState context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value44 = if truthy (lookup context scopeObject locals "live") then (lookup context scopeObject locals "workspaceState") else (lookup context scopeObject locals "frozenState")
-  value43 = objectOrEmpty value44
-  value43
+  objectOrEmpty value44
 
 pub def editor_value_activeKey context:i64 scopeObject:i64 -> Value
   locals = rootScope
   if truthy (gt (get (lookup context scopeObject locals "tabKey") "length") (num 0.0))
     (lookup context scopeObject locals "tabKey")
   else
-    value47 = orDefault (get (lookup context scopeObject locals "workspaceState") "active") (str "")
-    value47
+    orDefault (get (lookup context scopeObject locals "workspaceState") "active") (str "")
 
 pub def editor_value_scrollPositions context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -605,13 +595,11 @@ pub def editor_value_scrollPositions context:i64 scopeObject:i64 -> Value
 pub def editor_value_tab context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value50 = orElse (get (lookup context scopeObject locals "shownState") "tabs") (fn () -> Value = (arr []))
-  value49 = objectOrEmpty (call_method value50 "find" [(fun "" (fn (invocation:Call) -> Value = (seq (get (arg invocation.args 0) "key") (get (lookup context scopeObject locals "shownState") "active"))))])
-  value49
+  objectOrEmpty (call_method value50 "find" [(fun "" (fn (invocation:Call) -> Value = (seq (get (arg invocation.args 0) "key") (get (lookup context scopeObject locals "shownState") "active"))))])
 
 pub def editor_value_actions context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value52 = objectOrEmpty (get (lookup context scopeObject locals "shownState") "actions")
-  value52
+  objectOrEmpty (get (lookup context scopeObject locals "shownState") "actions")
 
 pub def editor_value_selection context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -859,18 +847,15 @@ pub def Label_value_text context:i64 scopeObject:i64 -> Value
   if truthy (get (get (lookup context scopeObject locals "editor") "tab") "loading")
     (invoke context scopeObject locals "qsTr" [(str "Loading playlist…")])
   else
-    value86 = orDefault (get (get (lookup context scopeObject locals "editor") "shownState") "error") (str "")
-    value86
+    orDefault (get (get (lookup context scopeObject locals "editor") "shownState") "error") (str "")
 
 pub def list_value_verticalScrollGutter context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value87 = if truthy (get (lookup context scopeObject locals "verticalBar") "visible") then (add (get (lookup context scopeObject locals "verticalBar") "implicitWidth") (num 4.0)) else (num 0.0)
-  value87
+  if truthy (get (lookup context scopeObject locals "verticalBar") "visible") then (add (get (lookup context scopeObject locals "verticalBar") "implicitWidth") (num 4.0)) else (num 0.0)
 
 pub def list_value_horizontalScrollGutter context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value88 = if truthy (get (lookup context scopeObject locals "horizontalBar") "visible") then (add (get (lookup context scopeObject locals "horizontalBar") "implicitHeight") (num 4.0)) else (num 0.0)
-  value88
+  if truthy (get (lookup context scopeObject locals "horizontalBar") "visible") then (add (get (lookup context scopeObject locals "horizontalBar") "implicitHeight") (num 4.0)) else (num 0.0)
 
 pub def list_value_cacheBuffer context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -879,16 +864,14 @@ pub def list_value_cacheBuffer context:i64 scopeObject:i64 -> Value
 pub def list_value_contentWidth context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value91 = orElse (get (lookup context scopeObject locals "editor") "compact") (fn () -> Value = (seq (get (lookup context scopeObject locals "editor") "shownMode") (str "rows")))
-  value92 = if truthy value91 then (lookup context scopeObject locals "width") else (call_method (lookup context scopeObject locals "Math") "max" [(lookup context scopeObject locals "width"), (add (get (lookup context scopeObject locals "header") "totalWidth") (lookup context scopeObject locals "verticalScrollGutter"))])
-  value92
+  if truthy value91 then (lookup context scopeObject locals "width") else (call_method (lookup context scopeObject locals "Math") "max" [(lookup context scopeObject locals "width"), (add (get (lookup context scopeObject locals "header") "totalWidth") (lookup context scopeObject locals "verticalScrollGutter"))])
 
 pub def list_value_delegate context:i64 scopeObject:i64 -> Value
   locals = rootScope
   if truthy (get (lookup context scopeObject locals "editor") "compact")
     (lookup context scopeObject locals "classicRow")
   else
-    value94 = if truthy (seq (get (lookup context scopeObject locals "editor") "shownMode") (str "rows")) then (lookup context scopeObject locals "cardRow") else (lookup context scopeObject locals "tableRow")
-    value94
+    if truthy (seq (get (lookup context scopeObject locals "editor") "shownMode") (str "rows")) then (lookup context scopeObject locals "cardRow") else (lookup context scopeObject locals "tableRow")
 
 pub def list_heightChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -951,8 +934,7 @@ pub def list_contentXChanged context:i64 scopeObject:i64 arguments:Array[Value] 
 pub def Repeater_value_model context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value105 = andThen (seq (get (lookup context scopeObject locals "list") "count") (num 0.0)) (fn () -> Value = (lnot (get (lookup context scopeObject locals "editor") "compact")))
-  value106 = if truthy value105 then (call_method (lookup context scopeObject locals "Math") "ceil" [(div (get (lookup context scopeObject locals "list") "height") (num 24.0))]) else (num 0.0)
-  value106
+  if truthy value105 then (call_method (lookup context scopeObject locals "Math") "ceil" [(div (get (lookup context scopeObject locals "list") "height") (num 24.0))]) else (num 0.0)
 
 pub def MouseArea_clicked2 context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -961,8 +943,7 @@ pub def MouseArea_clicked2 context:i64 scopeObject:i64 arguments:Array[Value] ->
 
 pub def coverGrid_value_rowCount context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value109 = if truthy (lookup context scopeObject locals "visible") then (get (get (lookup context scopeObject locals "editor") "rows") "length") else (num 0.0)
-  value109
+  if truthy (lookup context scopeObject locals "visible") then (get (get (lookup context scopeObject locals "editor") "rows") "length") else (num 0.0)
 
 pub def bind_selectionTest_214Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
   locals = childScope parentEnv

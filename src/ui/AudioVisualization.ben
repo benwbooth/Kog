@@ -221,8 +221,7 @@ def view1 -> ui.Entry
     active: ui.lookup s "visible"
     waveform: false
     mode:
-      value4 = if truthy (ui.lookup s "waveform") then (str "waveform") else (str "spectrum")
-      value4
+      if truthy (ui.lookup s "waveform") then (str "waveform") else (str "spectrum")
     frame:
       value5 = new_obj
       obj_put value5 "wave" (arr [])

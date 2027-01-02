@@ -24,14 +24,12 @@ pub def aim context:i64 scopeObject:i64 arguments:Array[Value] -> Value
 
 pub def bg_value_behind context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value1 = if truthy (lookup context scopeObject locals "win") then (get (lookup context scopeObject locals "win") "contentItem") else nullValue
-  value1
+  if truthy (lookup context scopeObject locals "win") then (get (lookup context scopeObject locals "win") "contentItem") else nullValue
 
 pub def bg_value_behindBack context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value2 = andThen (lookup context scopeObject locals "win") (fn () -> Value = (sne (get (lookup context scopeObject locals "win") "background") undefined))
-  value3 = if truthy value2 then (get (lookup context scopeObject locals "win") "background") else nullValue
-  value3
+  if truthy value2 then (get (lookup context scopeObject locals "win") "background") else nullValue
 
 pub def bg_value_vibrancy context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -62,23 +60,19 @@ pub def bg_visibleChanged context:i64 scopeObject:i64 arguments:Array[Value] -> 
 pub def Rectangle_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value8 = andThen (get (lookup context scopeObject locals "bg") "win") (fn () -> Value = (get (get (lookup context scopeObject locals "bg") "win") "color"))
-  value9 = if truthy value8 then (get (get (lookup context scopeObject locals "bg") "win") "color") else (str "transparent")
-  value9
+  if truthy value8 then (get (get (lookup context scopeObject locals "bg") "win") "color") else (str "transparent")
 
 pub def backSnap_value_sourceItem context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value10 = if truthy (get (lookup context scopeObject locals "bg") "vibrancy") then (get (lookup context scopeObject locals "bg") "behindBack") else nullValue
-  value10
+  if truthy (get (lookup context scopeObject locals "bg") "vibrancy") then (get (lookup context scopeObject locals "bg") "behindBack") else nullValue
 
 pub def snap_value_sourceItem context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value11 = if truthy (get (lookup context scopeObject locals "bg") "vibrancy") then (get (lookup context scopeObject locals "bg") "behind") else nullValue
-  value11
+  if truthy (get (lookup context scopeObject locals "bg") "vibrancy") then (get (lookup context scopeObject locals "bg") "behind") else nullValue
 
 pub def Rectangle_value_color2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value12 = if truthy (get (lookup context scopeObject locals "bg") "vibrancy") then (get (get (lookup context scopeObject locals "bg") "style") "glassTint") else (get (get (lookup context scopeObject locals "bg") "style") "glassSolid")
-  value12
+  if truthy (get (lookup context scopeObject locals "bg") "vibrancy") then (get (get (lookup context scopeObject locals "bg") "style") "glassTint") else (get (get (lookup context scopeObject locals "bg") "style") "glassSolid")
 
 pub def Rectangle_value_radius context:i64 scopeObject:i64 -> Value
   locals = rootScope

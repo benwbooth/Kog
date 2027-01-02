@@ -145,8 +145,7 @@ pub def formatParam context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   value15 = if truthy (ge (get (lookup context scopeObject locals "spec") "step") (num 1.0))
     (num 0.0)
   else
-    value16 = if truthy (ge (get (lookup context scopeObject locals "spec") "step") (num 0.1)) then (num 1.0) else (num 2.0)
-    value16
+    if truthy (ge (get (lookup context scopeObject locals "spec") "step") (num 0.1)) then (num 1.0) else (num 2.0)
   obj_put locals "digits" value15
   value17 = if truthy (get (lookup context scopeObject locals "spec") "unit")
     value18 = orElse (call_method (get (lookup context scopeObject locals "spec") "unit") "startsWith" [(str ":")]) (fn () -> Value = (seq (get (lookup context scopeObject locals "spec") "unit") (str "×")))
@@ -249,8 +248,7 @@ def view4 -> ui.Entry
       text: get (ui.lookup s "navigationDelegate") "text"
       font: get (ui.lookup s "navigationDelegate") "font"
       color:
-        value35 = if truthy (get (ui.lookup s "navigationDelegate") "highlighted") then (get (get (ui.lookup s "navigationDelegate") "palette") "highlightedText") else (get (ui.lookup s "root") "foregroundColor")
-        value35
+        if truthy (get (ui.lookup s "navigationDelegate") "highlighted") then (get (get (ui.lookup s "navigationDelegate") "palette") "highlightedText") else (get (ui.lookup s "root") "foregroundColor")
 
 pub def handle_refreshState_48Attempt context:i64 scopeObject:i64 locals:Arc[Object] -> Value
   obj_put locals "parsed" (call_method (lookup context scopeObject locals "JSON") "parse" [(call_method (get (lookup context scopeObject locals "root") "app") "discover_status_json" [])])
@@ -301,8 +299,7 @@ def view5 -> ui.Entry
         if truthy (seq (lookup context scopeObject locals "entryKind") (str "folder"))
           (call_method (invoke context scopeObject locals "qsTr" [(str "Folder: %1")]) "arg" [(lookup context scopeObject locals "entryPath")])
         else
-          value45 = if truthy (gt (get (lookup context scopeObject locals "entryMember") "length") (num 0.0)) then (call_method (call_method (invoke context scopeObject locals "qsTr" [(str "Song: %1 :: %2")]) "arg" [(lookup context scopeObject locals "entryPath")]) "arg" [(lookup context scopeObject locals "entryMember")]) else (call_method (invoke context scopeObject locals "qsTr" [(str "Song: %1")]) "arg" [(lookup context scopeObject locals "entryPath")])
-          value45
+          if truthy (gt (get (lookup context scopeObject locals "entryMember") "length") (num 0.0)) then (call_method (call_method (invoke context scopeObject locals "qsTr" [(str "Song: %1 :: %2")]) "arg" [(lookup context scopeObject locals "entryPath")]) "arg" [(lookup context scopeObject locals "entryMember")]) else (call_method (invoke context scopeObject locals "qsTr" [(str "Song: %1")]) "arg" [(lookup context scopeObject locals "entryPath")])
       color: get (ui.lookup s "root") "foregroundColor"
       clip: true
     Button
@@ -406,8 +403,7 @@ def view7 -> ui.Entry
         @id formatList
         @readonly scrollGutter: real = (num 0.0)
         scrollGutter:
-          value52 = if truthy (get (ui.lookup s "formatScrollBar") "visible") then (add (get (ui.lookup s "formatScrollBar") "implicitWidth") (num 4.0)) else (num 0.0)
-          value52
+          if truthy (get (ui.lookup s "formatScrollBar") "visible") then (add (get (ui.lookup s "formatScrollBar") "implicitWidth") (num 4.0)) else (num 0.0)
         @attached Layout
           fillWidth: true
         @attached Layout
@@ -603,8 +599,7 @@ def view8 -> ui.Entry
         @attached Layout
           fillWidth: true
         text:
-          value86 = if truthy (sne (get (ui.lookup s "modelData") "agent") (str "-")) then (get (ui.lookup s "modelData") "agent") else (get (ui.lookup s "modelData") "id")
-          value86
+          if truthy (sne (get (ui.lookup s "modelData") "agent") (str "-")) then (get (ui.lookup s "modelData") "agent") else (get (ui.lookup s "modelData") "id")
         elide: get (ui.lookup s "Text") "ElideMiddle"
         ui.value "pixelSize" (num 12.0) "font"
       Preferences.PreferenceLabel
@@ -621,8 +616,7 @@ def view8 -> ui.Entry
     Button
       ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
         locals = rootScope
-        value90 = if truthy (get (lookup context scopeObject locals "modelData") "blocked") then (invoke context scopeObject locals "qsTr" [(str "Unblock")]) else (invoke context scopeObject locals "qsTr" [(str "Disconnect")])
-        value90
+        if truthy (get (lookup context scopeObject locals "modelData") "blocked") then (invoke context scopeObject locals "qsTr" [(str "Unblock")]) else (invoke context scopeObject locals "qsTr" [(str "Disconnect")])
       ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
         locals = rootScope
         call_method (get (lookup context scopeObject locals "root") "app") "set_device_blocked" [(get (lookup context scopeObject locals "modelData") "id"), (lnot (get (lookup context scopeObject locals "modelData") "blocked"))]
@@ -693,8 +687,7 @@ def view11 -> ui.Entry
     @required modelData: var = (undefined)
     @readonly value: real = (num 0.0)
     value:
-      value96 = if truthy (sne (get_idx (get (get (ui.lookup s "effectGroup") "slot") "params") (get (ui.lookup s "modelData") "id")) undefined) then (get_idx (get (get (ui.lookup s "effectGroup") "slot") "params") (get (ui.lookup s "modelData") "id")) else (get (ui.lookup s "modelData") "default")
-      value96
+      if truthy (sne (get_idx (get (get (ui.lookup s "effectGroup") "slot") "params") (get (ui.lookup s "modelData") "id")) undefined) then (get_idx (get (get (ui.lookup s "effectGroup") "slot") "params") (get (ui.lookup s "modelData") "id")) else (get (ui.lookup s "modelData") "default")
     spacing: 10.0
     Preferences.PreferenceLabel
       text: get (get (ui.lookup s "paramRow") "modelData") "label"
@@ -1037,8 +1030,7 @@ def view15 -> ui.Entry
     windowLuminance:
       (add (add (mul (num 0.2126) (get (get (ui.lookup s "palette") "window") "r")) (mul (num 0.7152) (get (get (ui.lookup s "palette") "window") "g"))) (mul (num 0.0722) (get (get (ui.lookup s "palette") "window") "b")))
     foregroundColor:
-      value105 = if truthy (lt (ui.lookup s "windowLuminance") (num 0.5)) then (call_method (ui.lookup s "Qt") "lighter" [(get (ui.lookup s "palette") "placeholderText"), (num 1.35)]) else (call_method (ui.lookup s "Qt") "darker" [(get (ui.lookup s "palette") "text"), (num 1.2)])
-      value105
+      if truthy (lt (ui.lookup s "windowLuminance") (num 0.5)) then (call_method (ui.lookup s "Qt") "lighter" [(get (ui.lookup s "palette") "placeholderText"), (num 1.35)]) else (call_method (ui.lookup s "Qt") "darker" [(get (ui.lookup s "palette") "text"), (num 1.2)])
     currentPage: 0.0
     effectsCatalog:
       (call_method (ui.lookup s "JSON") "parse" [(call_method (ui.lookup s "app") "effects_state" [])])
@@ -1048,8 +1040,7 @@ def view15 -> ui.Entry
     effectsEnabled:
       (sne (get (get (ui.lookup s "effectsCatalog") "settings") "enabled") (bool false))
     effectsPreset:
-      value107 = orDefault (get (get (ui.lookup s "effectsCatalog") "settings") "preset") (str "")
-      value107
+      orDefault (get (get (ui.lookup s "effectsCatalog") "settings") "preset") (str "")
     effectsError: ""
     effectsPatches:
       value108 = orElse (get (get (ui.lookup s "effectsCatalog") "settings") "patches") (fn () -> Value = (arr []))
@@ -1173,8 +1164,7 @@ def view15 -> ui.Entry
                       if truthy (seq (get (get (ui.lookup s "root") "app") "opening_files_behavior") (str "clearAndPlay"))
                         (num 0.0)
                       else
-                        value130 = if truthy (seq (get (get (ui.lookup s "root") "app") "opening_files_behavior") (str "enqueue")) then (num 1.0) else (num 2.0)
-                        value130
+                        if truthy (seq (get (get (ui.lookup s "root") "app") "opening_files_behavior") (str "enqueue")) then (num 1.0) else (num 2.0)
                     ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
                       locals = rootScope
                       call_method (get (lookup context scopeObject locals "root") "app") "select_opening_files_behavior" [(get_idx (arr [(str "clearAndPlay"), (str "enqueue"), (str "enqueueAndPlay")]) (lookup context scopeObject locals "currentIndex"))]
@@ -1595,25 +1585,19 @@ def view15 -> ui.Entry
                         if truthy (seq (get (get (ui.lookup s "root") "app") "midi_engine") (str "munt-mt32"))
                           (num 3.0)
                         else
-                          mut value172 = undefined
                           if truthy (seq (get (get (ui.lookup s "root") "app") "midi_engine") (str "nuked-sc55"))
-                            value172 = (num 2.0)
+                            (num 2.0)
                           else
-                            value173 = if truthy (seq (get (get (ui.lookup s "root") "app") "midi_engine") (str "opl3windows")) then (num 1.0) else (num 0.0)
-                            value172 = value173
-                          value172
+                            if truthy (seq (get (get (ui.lookup s "root") "app") "midi_engine") (str "opl3windows")) then (num 1.0) else (num 0.0)
                       ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
                         locals = rootScope
                         value174 = if truthy (seq (lookup context scopeObject locals "currentIndex") (num 3.0))
                           (str "munt-mt32")
                         else
-                          mut value175 = undefined
                           if truthy (seq (lookup context scopeObject locals "currentIndex") (num 2.0))
-                            value175 = (str "nuked-sc55")
+                            (str "nuked-sc55")
                           else
-                            value176 = if truthy (seq (lookup context scopeObject locals "currentIndex") (num 1.0)) then (str "opl3windows") else (str "rustysynth-sf2")
-                            value175 = value176
-                          value175
+                            if truthy (seq (lookup context scopeObject locals "currentIndex") (num 1.0)) then (str "opl3windows") else (str "rustysynth-sf2")
                         call_method (get (lookup context scopeObject locals "root") "app") "select_midi_engine" [value174]
                         undefined
                   Preferences.PreferenceLabel
@@ -1630,12 +1614,10 @@ def view15 -> ui.Entry
                       (seq (get (ui.lookup s "midiEngine") "currentIndex") (num 0.0))
                     ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
                       locals = rootScope
-                      value178 = if truthy (gt (get (get (get (lookup context scopeObject locals "root") "app") "soundfont_path") "length") (num 0.0)) then (get (get (lookup context scopeObject locals "root") "app") "soundfont_path") else (invoke context scopeObject locals "qsTr" [(str "No SoundFont selected")])
-                      value178
+                      if truthy (gt (get (get (get (lookup context scopeObject locals "root") "app") "soundfont_path") "length") (num 0.0)) then (get (get (lookup context scopeObject locals "root") "app") "soundfont_path") else (invoke context scopeObject locals "qsTr" [(str "No SoundFont selected")])
                     clip: true
                     color:
-                      value179 = if truthy (gt (get (get (get (ui.lookup s "root") "app") "soundfont_path") "length") (num 0.0)) then (get (get (ui.lookup s "root") "palette") "text") else (get (get (ui.lookup s "root") "palette") "placeholderText")
-                      value179
+                      if truthy (gt (get (get (get (ui.lookup s "root") "app") "soundfont_path") "length") (num 0.0)) then (get (get (ui.lookup s "root") "palette") "text") else (get (get (ui.lookup s "root") "palette") "placeholderText")
                   RowLayout
                     visible:
                       (seq (get (ui.lookup s "midiEngine") "currentIndex") (num 0.0))
@@ -1670,12 +1652,10 @@ def view15 -> ui.Entry
                       (seq (get (ui.lookup s "midiEngine") "currentIndex") (num 2.0))
                     ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
                       locals = rootScope
-                      value182 = if truthy (gt (get (get (get (lookup context scopeObject locals "root") "app") "sc55_rom_path") "length") (num 0.0)) then (get (get (lookup context scopeObject locals "root") "app") "sc55_rom_path") else (invoke context scopeObject locals "qsTr" [(str "No ROM directory selected")])
-                      value182
+                      if truthy (gt (get (get (get (lookup context scopeObject locals "root") "app") "sc55_rom_path") "length") (num 0.0)) then (get (get (lookup context scopeObject locals "root") "app") "sc55_rom_path") else (invoke context scopeObject locals "qsTr" [(str "No ROM directory selected")])
                     clip: true
                     color:
-                      value183 = if truthy (gt (get (get (get (ui.lookup s "root") "app") "sc55_rom_path") "length") (num 0.0)) then (get (get (ui.lookup s "root") "palette") "text") else (get (get (ui.lookup s "root") "palette") "placeholderText")
-                      value183
+                      if truthy (gt (get (get (get (ui.lookup s "root") "app") "sc55_rom_path") "length") (num 0.0)) then (get (get (ui.lookup s "root") "palette") "text") else (get (get (ui.lookup s "root") "palette") "placeholderText")
                   RowLayout
                     visible:
                       (seq (get (ui.lookup s "midiEngine") "currentIndex") (num 2.0))
@@ -1716,12 +1696,10 @@ def view15 -> ui.Entry
                       (seq (get (ui.lookup s "midiEngine") "currentIndex") (num 3.0))
                     ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
                       locals = rootScope
-                      value186 = if truthy (gt (get (get (get (lookup context scopeObject locals "root") "app") "mt32_rom_path") "length") (num 0.0)) then (get (get (lookup context scopeObject locals "root") "app") "mt32_rom_path") else (invoke context scopeObject locals "qsTr" [(str "No ROM directory selected")])
-                      value186
+                      if truthy (gt (get (get (get (lookup context scopeObject locals "root") "app") "mt32_rom_path") "length") (num 0.0)) then (get (get (lookup context scopeObject locals "root") "app") "mt32_rom_path") else (invoke context scopeObject locals "qsTr" [(str "No ROM directory selected")])
                     clip: true
                     color:
-                      value187 = if truthy (gt (get (get (get (ui.lookup s "root") "app") "mt32_rom_path") "length") (num 0.0)) then (get (get (ui.lookup s "root") "palette") "text") else (get (get (ui.lookup s "root") "palette") "placeholderText")
-                      value187
+                      if truthy (gt (get (get (get (ui.lookup s "root") "app") "mt32_rom_path") "length") (num 0.0)) then (get (get (ui.lookup s "root") "palette") "text") else (get (get (ui.lookup s "root") "palette") "placeholderText")
                   RowLayout
                     visible:
                       (seq (get (ui.lookup s "midiEngine") "currentIndex") (num 3.0))
@@ -2012,8 +1990,7 @@ def view15 -> ui.Entry
                         if truthy (seq (get (ui.lookup s "serverState") "auth") (str "basic"))
                           (num 1.0)
                         else
-                          value215 = if truthy (seq (get (ui.lookup s "serverState") "auth") (str "none")) then (num 2.0) else (num 0.0)
-                          value215
+                          if truthy (seq (get (ui.lookup s "serverState") "auth") (str "none")) then (num 2.0) else (num 0.0)
                       ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
                         locals = rootScope
                         set (lookup context scopeObject locals "serverState") "auth" (get_idx (arr [(str "token"), (str "basic"), (str "none")]) (lookup context scopeObject locals "currentIndex"))
@@ -2076,8 +2053,7 @@ def view15 -> ui.Entry
                         fillWidth: true
                       ui.bind "placeholderText" fn (context:i64, scopeObject:i64) -> ui.Value
                         locals = rootScope
-                        value225 = if truthy (get (lookup context scopeObject locals "serverState") "hasPassword") then (invoke context scopeObject locals "qsTr" [(str "Leave blank to keep the current password")]) else (invoke context scopeObject locals "qsTr" [(str "Set a password")])
-                        value225
+                        if truthy (get (lookup context scopeObject locals "serverState") "hasPassword") then (invoke context scopeObject locals "qsTr" [(str "Leave blank to keep the current password")]) else (invoke context scopeObject locals "qsTr" [(str "Set a password")])
                       echoMode: get (ui.lookup s "TextInput") "Password"
                       selectByMouse: true
                       ui.action "textChanged" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "serverState") "password" (ui.lookup s "text")))
@@ -2144,8 +2120,7 @@ def view15 -> ui.Entry
                         if truthy (seq (get (ui.lookup s "serverState") "tls") (str "selfSigned"))
                           (num 1.0)
                         else
-                          value235 = if truthy (seq (get (ui.lookup s "serverState") "tls") (str "pem")) then (num 2.0) else (num 0.0)
-                          value235
+                          if truthy (seq (get (ui.lookup s "serverState") "tls") (str "pem")) then (num 2.0) else (num 0.0)
                       ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
                         locals = rootScope
                         set (lookup context scopeObject locals "serverState") "tls" (get_idx (arr [(str "off"), (str "selfSigned"), (str "pem")]) (lookup context scopeObject locals "currentIndex"))
@@ -2165,8 +2140,7 @@ def view15 -> ui.Entry
                         fillWidth: true
                       ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
                         locals = rootScope
-                        value238 = if truthy (gt (get (get (lookup context scopeObject locals "serverState") "certificatePath") "length") (num 0.0)) then (get (lookup context scopeObject locals "serverState") "certificatePath") else (invoke context scopeObject locals "qsTr" [(str "No certificate chosen")])
-                        value238
+                        if truthy (gt (get (get (lookup context scopeObject locals "serverState") "certificatePath") "length") (num 0.0)) then (get (lookup context scopeObject locals "serverState") "certificatePath") else (invoke context scopeObject locals "qsTr" [(str "No certificate chosen")])
                       clip: true
                       color: get (get (ui.lookup s "root") "palette") "placeholderText"
                   RowLayout
@@ -2230,8 +2204,7 @@ def view15 -> ui.Entry
                     ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
                       locals = rootScope
                       value246 = andThen (get (lookup context scopeObject locals "serverState") "status") (fn () -> Value = (get (get (lookup context scopeObject locals "serverState") "status") "running"))
-                      value247 = if truthy value246 then (call_method (invoke context scopeObject locals "qsTr" [(str "Running at %1")]) "arg" [(get (get (lookup context scopeObject locals "serverState") "status") "url")]) else (invoke context scopeObject locals "qsTr" [(str "Not running")])
-                      value247
+                      if truthy value246 then (call_method (invoke context scopeObject locals "qsTr" [(str "Running at %1")]) "arg" [(get (get (lookup context scopeObject locals "serverState") "status") "url")]) else (invoke context scopeObject locals "qsTr" [(str "Not running")])
                   Preferences.PreferenceLabel
                     @attached Layout
                       fillWidth: true
@@ -2242,8 +2215,7 @@ def view15 -> ui.Entry
                     ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
                       locals = rootScope
                       value251 = andThen (get (lookup context scopeObject locals "serverState") "status") (fn () -> Value = (get (get (lookup context scopeObject locals "serverState") "status") "certificatePath"))
-                      value252 = if truthy value251 then (call_method (invoke context scopeObject locals "qsTr" [(str "Certificate: %1")]) "arg" [(get (get (lookup context scopeObject locals "serverState") "status") "certificatePath")]) else (str "")
-                      value252
+                      if truthy value251 then (call_method (invoke context scopeObject locals "qsTr" [(str "Certificate: %1")]) "arg" [(get (get (lookup context scopeObject locals "serverState") "status") "certificatePath")]) else (str "")
                     clip: true
                     color: get (get (ui.lookup s "root") "palette") "placeholderText"
                   RowLayout

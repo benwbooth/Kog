@@ -56,8 +56,7 @@ def view1 -> ui.Entry
     category: ""
     fileName: ""
     location:
-      value1 = if truthy (get (ui.lookup s "fileName") "length") then (add (str "file://") (ui.lookup s "fileName")) else (str "")
-      value1
+      if truthy (get (ui.lookup s "fileName") "length") then (add (str "file://") (ui.lookup s "fileName")) else (str "")
     values:
       value2 = new_obj
       (object value2)

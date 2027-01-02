@@ -37,11 +37,9 @@ def view1 -> ui.Entry
     ui.value "combo" (nullValue)
     ui.reference "macStyle" 1
     textX:
-      value4 = if truthy (ui.lookup s "combo") then (get (ui.lookup s "combo") "leftPadding") else (num 0.0)
-      value4
+      if truthy (ui.lookup s "combo") then (get (ui.lookup s "combo") "leftPadding") else (num 0.0)
     below:
-      value5 = if truthy (ui.lookup s "combo") then (get (ui.lookup s "combo") "editable") else (bool false)
-      value5
+      if truthy (ui.lookup s "combo") then (get (ui.lookup s "combo") "editable") else (bool false)
     maxRows: 16.0
     popupType: get (ui.lookup s "Popup") "Item"
     padding: get (ui.lookup s "style") "padding"
@@ -52,14 +50,12 @@ def view1 -> ui.Entry
     margins:
       (call_method (ui.lookup s "Math") "round" [(mul (num 4.0) (get (ui.lookup s "style") "pt"))])
     x:
-      value6 = if truthy (ui.lookup s "below") then (num 0.0) else (call_method (ui.lookup s "Math") "round" [(sub (sub (ui.lookup s "textX") (get (ui.lookup s "style") "gutter")) (get (ui.lookup s "style") "padding"))])
-      value6
+      if truthy (ui.lookup s "below") then (num 0.0) else (call_method (ui.lookup s "Math") "round" [(sub (sub (ui.lookup s "textX") (get (ui.lookup s "style") "gutter")) (get (ui.lookup s "style") "padding"))])
     y:
       if truthy (lnot (ui.lookup s "combo"))
         (num 0.0)
       else
-        value8 = if truthy (ui.lookup s "below") then (add (get (ui.lookup s "combo") "height") (num 2.0)) else (call_method (ui.lookup s "Math") "round" [(sub (sub (div (sub (get (ui.lookup s "combo") "height") (get (ui.lookup s "style") "rowHeight")) (num 2.0)) (get (ui.lookup s "style") "padding")) (mul (call_method (ui.lookup s "Math") "max" [(num 0.0), (get (ui.lookup s "combo") "currentIndex")]) (get (ui.lookup s "style") "rowHeight")))])
-        value8
+        if truthy (ui.lookup s "below") then (add (get (ui.lookup s "combo") "height") (num 2.0)) else (call_method (ui.lookup s "Math") "round" [(sub (sub (div (sub (get (ui.lookup s "combo") "height") (get (ui.lookup s "style") "rowHeight")) (num 2.0)) (get (ui.lookup s "style") "padding")) (mul (call_method (ui.lookup s "Math") "max" [(num 0.0), (get (ui.lookup s "combo") "currentIndex")]) (get (ui.lookup s "style") "rowHeight")))])
     width:
       value9 = if truthy (ui.lookup s "combo") then (sub (get (ui.lookup s "combo") "width") (ui.lookup s "x")) else (num 0.0)
       (call_method (ui.lookup s "Math") "max" [value9, (add (add (get (ui.lookup s "list") "implicitWidth") (ui.lookup s "leftPadding")) (ui.lookup s "rightPadding"))])
@@ -74,11 +70,9 @@ def view1 -> ui.Entry
     MacMenuStyle
       @id style
       window:
-        value2 = if truthy (get (ui.lookup s "pop") "combo") then (get (get (get (ui.lookup s "pop") "combo") "palette") "window") else (str "#2a2a2e")
-        value2
+        if truthy (get (ui.lookup s "pop") "combo") then (get (get (get (ui.lookup s "pop") "combo") "palette") "window") else (str "#2a2a2e")
       highlight:
-        value3 = if truthy (get (ui.lookup s "pop") "combo") then (get (get (get (ui.lookup s "pop") "combo") "palette") "highlight") else (str "#0a84ff")
-        value3
+        if truthy (get (ui.lookup s "pop") "combo") then (get (get (get (ui.lookup s "pop") "combo") "palette") "highlight") else (str "#0a84ff")
     MacMenuBackground
       style: get (ui.lookup s "pop") "macStyle"
       popup: ui.lookup s "pop"
@@ -91,11 +85,9 @@ def view1 -> ui.Entry
         (list_implicitWidthCallback context scopeObject locals [])
       model:
         value13 = andThen (get (ui.lookup s "pop") "combo") (fn () -> Value = (get (ui.lookup s "pop") "visible"))
-        value14 = if truthy value13 then (get (get (ui.lookup s "pop") "combo") "delegateModel") else nullValue
-        value14
+        if truthy value13 then (get (get (ui.lookup s "pop") "combo") "delegateModel") else nullValue
       currentIndex:
-        value15 = if truthy (get (ui.lookup s "pop") "combo") then (get (get (ui.lookup s "pop") "combo") "highlightedIndex") else (neg (num 1.0))
-        value15
+        if truthy (get (ui.lookup s "pop") "combo") then (get (get (ui.lookup s "pop") "combo") "highlightedIndex") else (neg (num 1.0))
       highlightMoveDuration: 0.0
       boundsBehavior: get (ui.lookup s "Flickable") "StopAtBounds"
       @attached ScrollIndicator

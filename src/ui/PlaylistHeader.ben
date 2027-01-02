@@ -17,13 +17,11 @@ pub def cell_value_width context:i64 scopeObject:i64 -> Value
 
 pub def cell_value_height context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value0 = if truthy (lookup context scopeObject locals "parent") then (get (lookup context scopeObject locals "parent") "height") else (sub (get (lookup context scopeObject locals "root") "height") (num 8.0))
-  value0
+  if truthy (lookup context scopeObject locals "parent") then (get (lookup context scopeObject locals "parent") "height") else (sub (get (lookup context scopeObject locals "root") "height") (num 8.0))
 
 pub def cell_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value1 = if truthy (get (lookup context scopeObject locals "headerHover") "hovered") then (get (get (lookup context scopeObject locals "root") "theme") "button") else (str "transparent")
-  value1
+  if truthy (get (lookup context scopeObject locals "headerHover") "hovered") then (get (get (lookup context scopeObject locals "root") "theme") "button") else (str "transparent")
 
 pub def cell_value_name context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -38,24 +36,20 @@ pub def Text_value_text context:i64 scopeObject:i64 -> Value
   value4 = if truthy (seq (get (get (lookup context scopeObject locals "cell") "column") "id") (str "star"))
     (str "★")
   else
-    value5 = if truthy (seq (get (get (lookup context scopeObject locals "cell") "column") "id") (str "status")) then (str "●") else (get (get (lookup context scopeObject locals "cell") "column") "label")
-    value5
+    if truthy (seq (get (get (lookup context scopeObject locals "cell") "column") "id") (str "status")) then (str "●") else (get (get (lookup context scopeObject locals "cell") "column") "label")
   value6 = if truthy (seq (get (lookup context scopeObject locals "root") "sortColumn") (get (get (lookup context scopeObject locals "cell") "column") "id"))
-    value7 = if truthy (get (lookup context scopeObject locals "root") "sortAscending") then (str "  ▲") else (str "  ▼")
-    value7
+    if truthy (get (lookup context scopeObject locals "root") "sortAscending") then (str "  ▲") else (str "  ▼")
   else
     (str "")
   (add value4 value6)
 
 pub def Text_value_opacity context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value8 = if truthy (seq (get (lookup context scopeObject locals "root") "sortColumn") (get (get (lookup context scopeObject locals "cell") "column") "id")) then (num 1.0) else (num 0.65)
-  value8
+  if truthy (seq (get (lookup context scopeObject locals "root") "sortColumn") (get (get (lookup context scopeObject locals "cell") "column") "id")) then (num 1.0) else (num 0.65)
 
 pub def Text_font_pixelSize context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value9 = if truthy (seq (get (get (lookup context scopeObject locals "cell") "column") "id") (str "status")) then (num 7.0) else (num 11.0)
-  value9
+  if truthy (seq (get (get (lookup context scopeObject locals "cell") "column") "id") (str "status")) then (num 7.0) else (num 11.0)
 
 pub def MouseArea_value_acceptedButtons context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -612,8 +606,7 @@ pub def Rectangle_value_radius context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value83 = if truthy (get (lookup context scopeObject locals "root") "darkTheme") then (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (get (lookup context scopeObject locals "modelData") "alpha")]) else (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 0.08), (num 0.12), (num 0.24), (mul (get (lookup context scopeObject locals "modelData") "alpha") (num 0.35))])
-  value83
+  if truthy (get (lookup context scopeObject locals "root") "darkTheme") then (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (get (lookup context scopeObject locals "modelData") "alpha")]) else (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 0.08), (num 0.12), (num 0.24), (mul (get (lookup context scopeObject locals "modelData") "alpha") (num 0.35))])
 
 pub def buildRectangle_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
@@ -752,13 +745,11 @@ pub def island_value_width context:i64 scopeObject:i64 -> Value
 
 pub def GradientStop_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value99 = if truthy (get (lookup context scopeObject locals "root") "darkTheme") then (str "#1d2333") else (str "#ffffff")
-  value99
+  if truthy (get (lookup context scopeObject locals "root") "darkTheme") then (str "#1d2333") else (str "#ffffff")
 
 pub def GradientStop_value_color2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value100 = if truthy (get (lookup context scopeObject locals "root") "darkTheme") then (str "#05060a") else (str "#e8ebf3")
-  value100
+  if truthy (get (lookup context scopeObject locals "root") "darkTheme") then (str "#05060a") else (str "#e8ebf3")
 
 pub def island_border_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -770,8 +761,7 @@ pub def Rectangle_value_width2 context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_value_color2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value101 = if truthy (get (lookup context scopeObject locals "root") "darkTheme") then (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.09)]) else (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.9)])
-  value101
+  if truthy (get (lookup context scopeObject locals "root") "darkTheme") then (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.09)]) else (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.9)])
 
 pub def columnFontMetrics_font_family context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -786,8 +776,7 @@ pub def separatorDrag_value_cursorShape context:i64 scopeObject:i64 -> Value
   if truthy (gt (lookup context scopeObject locals "mouseX") (get (lookup context scopeObject locals "root") "totalWidth"))
     (get (lookup context scopeObject locals "Qt") "ArrowCursor")
   else
-    value103 = if truthy (ge (invoke context scopeObject locals "boundaryIndexAt" [(lookup context scopeObject locals "mouseX")]) (num 0.0)) then (get (lookup context scopeObject locals "Qt") "SplitHCursor") else (get (lookup context scopeObject locals "Qt") "PointingHandCursor")
-    value103
+    if truthy (ge (invoke context scopeObject locals "boundaryIndexAt" [(lookup context scopeObject locals "mouseX")]) (num 0.0)) then (get (lookup context scopeObject locals "Qt") "SplitHCursor") else (get (lookup context scopeObject locals "Qt") "PointingHandCursor")
 
 pub def separatorDrag_pressed context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -883,8 +872,7 @@ pub def KogMenuItem_value_text5 context:i64 scopeObject:i64 -> Value
 
 pub def KogMenuItem_icon_name context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value106 = if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
-  value106
+  if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
 
 pub def KogMenuItem_value_checked context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -896,8 +884,7 @@ pub def KogMenuItem_value_text6 context:i64 scopeObject:i64 -> Value
 
 pub def KogMenuItem_icon_name2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value107 = if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
-  value107
+  if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
 
 pub def KogMenuItem_value_checked2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -909,8 +896,7 @@ pub def KogMenuItem_value_text7 context:i64 scopeObject:i64 -> Value
 
 pub def KogMenuItem_icon_name3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value108 = if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
-  value108
+  if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
 
 pub def KogMenuItem_value_checked3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -922,8 +908,7 @@ pub def KogMenuItem_value_text8 context:i64 scopeObject:i64 -> Value
 
 pub def KogMenuItem_icon_name4 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value109 = if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
-  value109
+  if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
 
 pub def KogMenuItem_value_checked4 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -935,8 +920,7 @@ pub def KogMenuItem_value_text9 context:i64 scopeObject:i64 -> Value
 
 pub def KogMenuItem_icon_name5 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value110 = if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
-  value110
+  if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
 
 pub def KogMenuItem_value_checked5 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -948,8 +932,7 @@ pub def KogMenuItem_value_text10 context:i64 scopeObject:i64 -> Value
 
 pub def KogMenuItem_icon_name6 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value111 = if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
-  value111
+  if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
 
 pub def KogMenuItem_value_checked6 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -961,8 +944,7 @@ pub def KogMenuItem_value_text11 context:i64 scopeObject:i64 -> Value
 
 pub def KogMenuItem_icon_name7 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value112 = if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
-  value112
+  if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
 
 pub def KogMenuItem_value_checked7 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -974,8 +956,7 @@ pub def KogMenuItem_value_text12 context:i64 scopeObject:i64 -> Value
 
 pub def KogMenuItem_icon_name8 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value113 = if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
-  value113
+  if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
 
 pub def KogMenuItem_value_checked8 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -987,8 +968,7 @@ pub def KogMenuItem_value_text13 context:i64 scopeObject:i64 -> Value
 
 pub def KogMenuItem_icon_name9 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value114 = if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
-  value114
+  if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
 
 pub def KogMenuItem_value_checked9 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -1000,8 +980,7 @@ pub def KogMenuItem_value_text14 context:i64 scopeObject:i64 -> Value
 
 pub def KogMenuItem_icon_name10 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value115 = if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
-  value115
+  if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
 
 pub def KogMenuItem_value_checked10 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -1013,8 +992,7 @@ pub def KogMenuItem_value_text15 context:i64 scopeObject:i64 -> Value
 
 pub def KogMenuItem_icon_name11 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value116 = if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
-  value116
+  if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
 
 pub def KogMenuItem_value_checked11 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -1026,8 +1004,7 @@ pub def KogMenuItem_value_text16 context:i64 scopeObject:i64 -> Value
 
 pub def KogMenuItem_icon_name12 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value117 = if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
-  value117
+  if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
 
 pub def KogMenuItem_value_checked12 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -1039,8 +1016,7 @@ pub def KogMenuItem_value_text17 context:i64 scopeObject:i64 -> Value
 
 pub def KogMenuItem_icon_name13 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value118 = if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
-  value118
+  if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
 
 pub def KogMenuItem_value_checked13 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -1052,8 +1028,7 @@ pub def KogMenuItem_value_text18 context:i64 scopeObject:i64 -> Value
 
 pub def KogMenuItem_icon_name14 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value119 = if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
-  value119
+  if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
 
 pub def KogMenuItem_value_checked14 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -1065,8 +1040,7 @@ pub def KogMenuItem_value_text19 context:i64 scopeObject:i64 -> Value
 
 pub def KogMenuItem_icon_name15 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value120 = if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
-  value120
+  if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
 
 pub def KogMenuItem_value_checked15 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -1078,8 +1052,7 @@ pub def KogMenuItem_value_text20 context:i64 scopeObject:i64 -> Value
 
 pub def KogMenuItem_icon_name16 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value121 = if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
-  value121
+  if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
 
 pub def KogMenuItem_value_checked16 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -1091,8 +1064,7 @@ pub def KogMenuItem_value_text21 context:i64 scopeObject:i64 -> Value
 
 pub def KogMenuItem_icon_name17 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value122 = if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
-  value122
+  if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
 
 pub def KogMenuItem_value_checked17 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -1104,8 +1076,7 @@ pub def KogMenuItem_value_text22 context:i64 scopeObject:i64 -> Value
 
 pub def KogMenuItem_icon_name18 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value123 = if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
-  value123
+  if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
 
 pub def KogMenuItem_value_checked18 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -1117,8 +1088,7 @@ pub def KogMenuItem_value_text23 context:i64 scopeObject:i64 -> Value
 
 pub def KogMenuItem_icon_name19 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value124 = if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
-  value124
+  if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
 
 pub def KogMenuItem_value_checked19 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -1130,8 +1100,7 @@ pub def KogMenuItem_value_text24 context:i64 scopeObject:i64 -> Value
 
 pub def KogMenuItem_icon_name20 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value125 = if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
-  value125
+  if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
 
 pub def KogMenuItem_value_checked20 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -1143,8 +1112,7 @@ pub def KogMenuItem_value_text25 context:i64 scopeObject:i64 -> Value
 
 pub def KogMenuItem_icon_name21 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value126 = if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
-  value126
+  if truthy (lookup context scopeObject locals "checked") then (str "view-visible") else (str "view-hidden")
 
 pub def KogMenuItem_value_checked21 context:i64 scopeObject:i64 -> Value
   locals = rootScope

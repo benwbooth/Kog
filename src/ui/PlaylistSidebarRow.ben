@@ -64,14 +64,12 @@ def view2 -> ui.Entry
         if truthy (seq (get (lookup context scopeObject locals "row") "entryCount") (num 0.0))
           (invoke context scopeObject locals "qsTr" [(str "This playlist is empty")])
         else
-          value8 = if truthy (lookup context scopeObject locals "enabled") then (get (lookup context scopeObject locals "Accessible") "name") else (call_method (invoke context scopeObject locals "qsTr" [(str "“%1” cannot be edited")]) "arg" [(get (lookup context scopeObject locals "row") "destinationName")])
-          value8
+          if truthy (lookup context scopeObject locals "enabled") then (get (lookup context scopeObject locals "Accessible") "name") else (call_method (invoke context scopeObject locals "qsTr" [(str "“%1” cannot be edited")]) "arg" [(get (lookup context scopeObject locals "row") "destinationName")])
     ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "row") "appendRequested" []))
 
 pub def Rectangle_border_width context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value22 = if truthy (get (lookup context scopeObject locals "row") "activeFocus") then (num 1.0) else (num 0.0)
-  value22
+  if truthy (get (lookup context scopeObject locals "row") "activeFocus") then (num 1.0) else (num 0.0)
 
 pub def pointer_positionChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -177,8 +175,7 @@ def view3 -> ui.Entry
         value19 = orElse (value20) (fn () -> Value = (get (ui.lookup s "row") "activeFocus"))
         orElse (value20) (fn () -> Value = (get (ui.lookup s "row") "activeFocus"))
       color:
-        value21 = if truthy (get (ui.lookup s "row") "selected") then (get (get (ui.lookup s "row") "theme") "highlight") else (get (get (ui.lookup s "row") "theme") "button")
-        value21
+        if truthy (get (ui.lookup s "row") "selected") then (get (get (ui.lookup s "row") "theme") "highlight") else (get (get (ui.lookup s "row") "theme") "button")
       ui.bind "width" Rectangle_border_width "border"
       border.color: get (get (ui.lookup s "row") "theme") "highlight"
     RowLayout
@@ -206,8 +203,7 @@ def view3 -> ui.Entry
           visible: lnot (get (ui.lookup s "coverImage") "visible")
           anchors.centerIn: ui.lookup s "parent"
           width:
-            value25 = if truthy (get (ui.lookup s "row") "favorite") then (num 14.0) else (num 16.0)
-            value25
+            if truthy (get (ui.lookup s "row") "favorite") then (num 14.0) else (num 16.0)
           height: ui.lookup s "width"
           source:
             value26 = if truthy (get (ui.lookup s "row") "favorite")
@@ -231,8 +227,7 @@ def view3 -> ui.Entry
         ui.value "family" (str "Ubuntu Nerd Font Propo") "font"
         ui.value "pixelSize" (num 12.0) "font"
         color:
-          value31 = if truthy (get (ui.lookup s "row") "selected") then (get (get (ui.lookup s "row") "theme") "highlightedText") else (get (get (ui.lookup s "row") "theme") "text")
-          value31
+          if truthy (get (ui.lookup s "row") "selected") then (get (get (ui.lookup s "row") "theme") "highlightedText") else (get (get (ui.lookup s "row") "theme") "text")
         elide: get (ui.lookup s "Text") "ElideRight"
         @attached ToolTip
           visible:
@@ -257,8 +252,7 @@ def view3 -> ui.Entry
         ui.value "family" (str "Ubuntu Nerd Font Propo") "font"
         ui.value "pixelSize" (num 11.0) "font"
         color:
-          value38 = if truthy (get (ui.lookup s "row") "selected") then (get (get (ui.lookup s "row") "theme") "highlightedText") else (get (get (ui.lookup s "row") "theme") "placeholderText")
-          value38
+          if truthy (get (ui.lookup s "row") "selected") then (get (get (ui.lookup s "row") "theme") "highlightedText") else (get (get (ui.lookup s "row") "theme") "placeholderText")
     HoverHandler
       @id hover
     MouseArea

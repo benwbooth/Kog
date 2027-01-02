@@ -637,8 +637,7 @@ def view2 -> ui.Entry
               undefined
             ModernSkinProfile
               skinPath:
-                value77 = orDefault (get (get (ui.lookup s "root") "skin") "archivePath") (str "")
-                value77
+                orDefault (get (get (ui.lookup s "root") "skin") "archivePath") (str "")
           Loader
             objectName: "modernLibraryLoader"
             active:
@@ -647,17 +646,13 @@ def view2 -> ui.Entry
               value78 = andThen (lnot (lnot (get (ui.lookup s "root") "libraryViewport"))) (fn () -> Value = (seq (ui.lookup s "status") (get (ui.lookup s "Loader") "Ready")))
               andThen (lnot (lnot (get (ui.lookup s "root") "libraryViewport"))) (fn () -> Value = (seq (ui.lookup s "status") (get (ui.lookup s "Loader") "Ready")))
             x:
-              value79 = if truthy (get (ui.lookup s "root") "libraryViewport") then (get (get (ui.lookup s "root") "libraryViewport") "x") else (num 0.0)
-              value79
+              if truthy (get (ui.lookup s "root") "libraryViewport") then (get (get (ui.lookup s "root") "libraryViewport") "x") else (num 0.0)
             y:
-              value80 = if truthy (get (ui.lookup s "root") "libraryViewport") then (get (get (ui.lookup s "root") "libraryViewport") "y") else (num 0.0)
-              value80
+              if truthy (get (ui.lookup s "root") "libraryViewport") then (get (get (ui.lookup s "root") "libraryViewport") "y") else (num 0.0)
             width:
-              value81 = if truthy (get (ui.lookup s "root") "libraryViewport") then (get (get (ui.lookup s "root") "libraryViewport") "width") else (num 0.0)
-              value81
+              if truthy (get (ui.lookup s "root") "libraryViewport") then (get (get (ui.lookup s "root") "libraryViewport") "width") else (num 0.0)
             height:
-              value82 = if truthy (get (ui.lookup s "root") "libraryViewport") then (get (get (ui.lookup s "root") "libraryViewport") "height") else (num 0.0)
-              value82
+              if truthy (get (ui.lookup s "root") "libraryViewport") then (get (get (ui.lookup s "root") "libraryViewport") "height") else (num 0.0)
             ui.delegate "sourceComponent" "ModernLibraryPanel" buildModernLibraryPanel_sourceComponent
         RowLayout
           parent: get (ui.lookup s "root") "contentItem"

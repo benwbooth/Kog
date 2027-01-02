@@ -45,13 +45,10 @@ def view1 -> ui.Entry
             asynchronous: true
             source:
               if truthy (get (ui.lookup s "root") "installedTab")
-                mut value4 = undefined
                 if truthy (get (get (ui.lookup s "card") "modelData") "assets")
-                  value5 = orDefault (get (get (get (ui.lookup s "card") "modelData") "assets") "main") (str "")
-                  value4 = value5
+                  orDefault (get (get (get (ui.lookup s "card") "modelData") "assets") "main") (str "")
                 else
-                  value4 = (str "")
-                value4
+                  (str "")
               else
                 (add (str "https://archive.org/services/img/") (get (get (ui.lookup s "card") "modelData") "id"))
             ui.value "width" (num 550.0) "sourceSize"
@@ -63,8 +60,7 @@ def view1 -> ui.Entry
             color: "#a6b9c3"
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
               locals = rootScope
-              value6 = if truthy (seq (get (lookup context scopeObject locals "preview") "status") (get (lookup context scopeObject locals "Image") "Loading")) then (invoke context scopeObject locals "qsTr" [(str "Loading preview…")]) else (invoke context scopeObject locals "qsTr" [(str "Preview unavailable")])
-              value6
+              if truthy (seq (get (lookup context scopeObject locals "preview") "status") (get (lookup context scopeObject locals "Image") "Loading")) then (invoke context scopeObject locals "qsTr" [(str "Loading preview…")]) else (invoke context scopeObject locals "qsTr" [(str "Preview unavailable")])
             visible:
               (sne (get (ui.lookup s "preview") "status") (get (ui.lookup s "Image") "Ready"))
         Label
@@ -87,8 +83,7 @@ def view1 -> ui.Entry
           Button
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
               locals = rootScope
-              value11 = if truthy (get (lookup context scopeObject locals "root") "installedTab") then (invoke context scopeObject locals "qsTr" [(str "Use skin")]) else (invoke context scopeObject locals "qsTr" [(str "Install")])
-              value11
+              if truthy (get (lookup context scopeObject locals "root") "installedTab") then (invoke context scopeObject locals "qsTr" [(str "Use skin")]) else (invoke context scopeObject locals "qsTr" [(str "Install")])
             enabled:
               (lnot (get (get (ui.lookup s "root") "library") "busy"))
             ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
@@ -283,8 +278,7 @@ def view2 -> ui.Entry
               andThen (seq (get (get (ui.lookup s "root") "items") "length") (num 0.0)) (fn () -> Value = (lnot (get (get (ui.lookup s "root") "library") "busy")))
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
               locals = rootScope
-              value26 = if truthy (get (lookup context scopeObject locals "root") "installedTab") then (invoke context scopeObject locals "qsTr" [(str "No installed skins yet. Import one or browse Internet Archive.")]) else (invoke context scopeObject locals "qsTr" [(str "No skins found. Try another search.")])
-              value26
+              if truthy (get (lookup context scopeObject locals "root") "installedTab") then (invoke context scopeObject locals "qsTr" [(str "No installed skins yet. Import one or browse Internet Archive.")]) else (invoke context scopeObject locals "qsTr" [(str "No skins found. Try another search.")])
             width:
               (sub (get (ui.lookup s "parent") "width") (num 60.0))
             wrapMode: get (ui.lookup s "Text") "WordWrap"

@@ -31,8 +31,7 @@ def view1 -> ui.Entry
         (bool false)
       else
         value2 = orElse (ui.lookup s "truncated") (fn () -> Value = andThen (gt (ui.lookup s "width") (num 0.0)) (fn () -> Value = (gt (ui.lookup s "implicitWidth") (add (ui.lookup s "width") (num 0.5)))))
-        value1 = orElse (value2) (fn () -> Value = andThen (ui.lookup s "highlighting") (fn () -> Value = (sne (get (ui.lookup s "metrics") "elidedText") (ui.lookup s "sourceText"))))
-        value1
+        orElse (value2) (fn () -> Value = andThen (ui.lookup s "highlighting") (fn () -> Value = (sne (get (ui.lookup s "metrics") "elidedText") (ui.lookup s "sourceText"))))
     ui.value "family" (str "Ubuntu Nerd Font Propo") "font"
     text:
       if truthy (ui.lookup s "highlighting")

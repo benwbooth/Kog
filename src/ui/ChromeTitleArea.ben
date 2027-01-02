@@ -19,8 +19,7 @@ pub def DragHandler_activeChanged context:i64 scopeObject:i64 arguments:Array[Va
 
 pub def MacMenuItem_icon_name context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value5 = if truthy (get (lookup context scopeObject locals "ta") "maximized") then (str "window-restore") else (str "window-maximize")
-  value5
+  if truthy (get (lookup context scopeObject locals "ta") "maximized") then (str "window-restore") else (str "window-maximize")
 
 pub def build_ChromeTitleArea buildRequest:ui_core.BuildReq -> i64
   ui.mount "ChromeTitleArea" buildRequest view1
@@ -64,8 +63,7 @@ def view1 -> ui.Entry
       MacMenuItem
         ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
           locals = rootScope
-          value4 = if truthy (get (lookup context scopeObject locals "ta") "maximized") then (invoke context scopeObject locals "qsTr" [(str "Restore")]) else (invoke context scopeObject locals "qsTr" [(str "Maximize")])
-          value4
+          if truthy (get (lookup context scopeObject locals "ta") "maximized") then (invoke context scopeObject locals "qsTr" [(str "Restore")]) else (invoke context scopeObject locals "qsTr" [(str "Maximize")])
         ui.bind "name" MacMenuItem_icon_name "icon"
         ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "ta") "toggleMaximized" []))
       MacMenuItem

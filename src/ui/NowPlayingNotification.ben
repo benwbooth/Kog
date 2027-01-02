@@ -20,14 +20,11 @@ def view1 -> ui.Entry
     primary: false
     focusPolicy: get (ui.lookup s "Qt") "NoFocus"
     implicitWidth:
-      value0 = if truthy (ui.lookup s "primary") then (num 38.0) else (num 32.0)
-      value0
+      if truthy (ui.lookup s "primary") then (num 38.0) else (num 32.0)
     implicitHeight:
-      value1 = if truthy (ui.lookup s "primary") then (num 38.0) else (num 32.0)
-      value1
+      if truthy (ui.lookup s "primary") then (num 38.0) else (num 32.0)
     iconBackground:
-      value2 = if truthy (ui.lookup s "primary") then (get (ui.lookup s "palette") "highlight") else (get (get (ui.lookup s "root") "palette") "window")
-      value2
+      if truthy (ui.lookup s "primary") then (get (ui.lookup s "palette") "highlight") else (get (get (ui.lookup s "root") "palette") "window")
     ui.reference "contentItem" 1
     ui.reference "background" 2
     Image
@@ -37,26 +34,20 @@ def view1 -> ui.Entry
         (call_method (ui.lookup s "Qt") "size" [(get (get (ui.lookup s "button") "icon") "width"), (get (get (ui.lookup s "button") "icon") "height")])
       fillMode: get (ui.lookup s "Image") "Pad"
       opacity:
-        value3 = if truthy (get (ui.lookup s "button") "enabled") then (num 1.0) else (num 0.4)
-        value3
+        if truthy (get (ui.lookup s "button") "enabled") then (num 1.0) else (num 0.4)
     Rectangle
       radius:
-        value4 = if truthy (get (ui.lookup s "button") "primary") then (div (ui.lookup s "height") (num 2.0)) else (num 6.0)
-        value4
+        if truthy (get (ui.lookup s "button") "primary") then (div (ui.lookup s "height") (num 2.0)) else (num 6.0)
       color:
         if truthy (get (ui.lookup s "button") "primary")
           (get (get (ui.lookup s "button") "palette") "highlight")
         else
-          mut value6 = undefined
           if truthy (get (ui.lookup s "button") "down")
-            value6 = (get (get (ui.lookup s "button") "palette") "mid")
+            (get (get (ui.lookup s "button") "palette") "mid")
           else
-            value7 = if truthy (get (ui.lookup s "button") "hovered") then (get (get (ui.lookup s "button") "palette") "alternateBase") else (str "transparent")
-            value6 = value7
-          value6
+            if truthy (get (ui.lookup s "button") "hovered") then (get (get (ui.lookup s "button") "palette") "alternateBase") else (str "transparent")
       opacity:
-        value8 = if truthy (get (ui.lookup s "button") "enabled") then (num 1.0) else (num 0.4)
-        value8
+        if truthy (get (ui.lookup s "button") "enabled") then (num 1.0) else (num 0.4)
 
 pub def applyPosition context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -140,8 +131,7 @@ def view2 -> ui.Entry
     ui.value "pixelSize" (num 10.0) "font"
     visible: get (ui.lookup s "root") "controlsVisible"
     opacity:
-      value12 = if truthy (ui.lookup s "hovered") then (num 1.0) else (num 0.55)
-      value12
+      if truthy (ui.lookup s "hovered") then (num 1.0) else (num 0.55)
 
 pub def buildNowPlayingNotificationNudgeMoveButton_NudgeMoveButton buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view3
@@ -207,8 +197,7 @@ def view4 -> ui.Entry
       locals = rootScope
       (call_method (call_method (arr [(get (lookup context scopeObject locals "app") "now_artist"), (get (lookup context scopeObject locals "app") "current_album")]) "filter" [(fun "" (fn (invocation:Call) -> Value = (gt (get (arg invocation.args 0) "length") (num 0.0))))]) "join" [(str "  ·  ")])
     progress:
-      value14 = if truthy (gt (get (ui.lookup s "app") "duration_seconds") (num 0.0)) then (call_method (ui.lookup s "Math") "max" [(num 0.0), (call_method (ui.lookup s "Math") "min" [(num 1.0), (div (get (ui.lookup s "app") "position_seconds") (get (ui.lookup s "app") "duration_seconds"))])]) else (num 0.0)
-      value14
+      if truthy (gt (get (ui.lookup s "app") "duration_seconds") (num 0.0)) then (call_method (ui.lookup s "Math") "max" [(num 0.0), (call_method (ui.lookup s "Math") "min" [(num 1.0), (div (get (ui.lookup s "app") "position_seconds") (get (ui.lookup s "app") "duration_seconds"))])]) else (num 0.0)
     ui.reference "palette" 1
     objectName: "kogNowPlayingNotification"
     ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
@@ -357,8 +346,7 @@ def view4 -> ui.Entry
                 if truthy (get (lookup context scopeObject locals "root") "playing")
                   (invoke context scopeObject locals "qsTr" [(str "Now playing")])
                 else
-                  value25 = if truthy (seq (get (get (lookup context scopeObject locals "root") "app") "playback_state") (str "paused")) then (invoke context scopeObject locals "qsTr" [(str "Paused")]) else (invoke context scopeObject locals "qsTr" [(str "Stopped")])
-                  value25
+                  if truthy (seq (get (get (lookup context scopeObject locals "root") "app") "playback_state") (str "paused")) then (invoke context scopeObject locals "qsTr" [(str "Paused")]) else (invoke context scopeObject locals "qsTr" [(str "Stopped")])
               color: get (get (ui.lookup s "root") "palette") "placeholderText"
               ui.value "pixelSize" (num 11.0) "font"
             Item
@@ -375,8 +363,7 @@ def view4 -> ui.Entry
               ui.value "width" (num 14.0) "icon"
               ui.value "height" (num 14.0) "icon"
               opacity:
-                value27 = if truthy (get (ui.lookup s "root") "controlsVisible") then (num 1.0) else (num 0.0)
-                value27
+                if truthy (get (ui.lookup s "root") "controlsVisible") then (num 1.0) else (num 0.0)
               enabled: get (ui.lookup s "root") "controlsVisible"
               ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "root") "dismiss" []))
           RowLayout
@@ -399,8 +386,7 @@ def view4 -> ui.Entry
               @attached Layout
                 alignment: get (ui.lookup s "Qt") "AlignVCenter"
               source:
-                value33 = if truthy (ui.lookup s "hasCover") then (add (str "file://") (get (get (ui.lookup s "root") "app") "current_artwork_path")) else (str "")
-                value33
+                if truthy (ui.lookup s "hasCover") then (add (str "file://") (get (get (ui.lookup s "root") "app") "current_artwork_path")) else (str "")
               ui.value "width" (num 176.0) "sourceSize"
               ui.value "height" (num 176.0) "sourceSize"
               cache: false
@@ -455,8 +441,7 @@ def view4 -> ui.Entry
                     fillWidth: true
                   ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
                     locals = rootScope
-                    value43 = if truthy (gt (get (get (lookup context scopeObject locals "root") "detail") "length") (num 0.0)) then (get (lookup context scopeObject locals "root") "detail") else (invoke context scopeObject locals "qsTr" [(str "Local music · Kog")])
-                    value43
+                    if truthy (gt (get (get (lookup context scopeObject locals "root") "detail") "length") (num 0.0)) then (get (lookup context scopeObject locals "root") "detail") else (invoke context scopeObject locals "qsTr" [(str "Local music · Kog")])
                   textFormat: get (ui.lookup s "Text") "PlainText"
                   color: get (get (ui.lookup s "root") "palette") "placeholderText"
                   ui.value "pixelSize" (num 12.0) "font"
@@ -466,8 +451,7 @@ def view4 -> ui.Entry
                   fillWidth: true
                 @attached Layout
                   leftMargin:
-                    value46 = if truthy (get (ui.lookup s "coverArt") "visible") then (num 0.0) else (num 22.0)
-                    value46
+                    if truthy (get (ui.lookup s "coverArt") "visible") then (num 0.0) else (num 22.0)
                 @attached Layout
                   rightMargin: 22.0
                 spacing: 4.0
@@ -497,12 +481,10 @@ def view4 -> ui.Entry
                   objectName: "notificationPlayPause"
                   primary: true
                   iconName:
-                    value51 = if truthy (get (ui.lookup s "root") "playing") then (str "media-playback-pause") else (str "media-playback-start")
-                    value51
+                    if truthy (get (ui.lookup s "root") "playing") then (str "media-playback-pause") else (str "media-playback-start")
                   ui.bind "toolTip" fn (context:i64, scopeObject:i64) -> ui.Value
                     locals = rootScope
-                    value52 = if truthy (get (lookup context scopeObject locals "root") "playing") then (invoke context scopeObject locals "qsTr" [(str "Pause")]) else (invoke context scopeObject locals "qsTr" [(str "Play")])
-                    value52
+                    if truthy (get (lookup context scopeObject locals "root") "playing") then (invoke context scopeObject locals "qsTr" [(str "Pause")]) else (invoke context scopeObject locals "qsTr" [(str "Play")])
                   enabled:
                     value53 = orElse (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0)) (fn () -> Value = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped")))
                     orElse (gt (get (get (ui.lookup s "root") "app") "playlist_count") (num 0.0)) (fn () -> Value = (sne (get (get (ui.lookup s "root") "app") "playback_state") (str "stopped")))

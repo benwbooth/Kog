@@ -86,8 +86,7 @@ pub def layout_value_openedAncestors context:i64 scopeObject:i64 -> Value
 
 pub def Connections_value_target context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value15 = if truthy (get (lookup context scopeObject locals "layout") "view") then (get (get (get (lookup context scopeObject locals "layout") "view") "Window") "window") else nullValue
-  value15
+  if truthy (get (lookup context scopeObject locals "layout") "view") then (get (get (get (lookup context scopeObject locals "layout") "view") "Window") "window") else nullValue
 
 pub def build_TreeSearchLayout buildRequest:ui_core.BuildReq -> i64
   ui.mount "TreeSearchLayout" buildRequest view1

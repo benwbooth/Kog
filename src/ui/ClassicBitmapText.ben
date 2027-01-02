@@ -339,11 +339,9 @@ def view2 -> ui.Entry
     scrolling:
       (gt (mul (get (ui.lookup s "text") "length") (ui.lookup s "glyphWidth")) (ui.lookup s "scrollThreshold"))
     cycleWidth:
-      value16 = if truthy (ui.lookup s "scrolling") then (mul (add (get (ui.lookup s "text") "length") (get (ui.lookup s "scrollSeparator") "length")) (ui.lookup s "glyphWidth")) else (num 0.0)
-      value16
+      if truthy (ui.lookup s "scrolling") then (mul (add (get (ui.lookup s "text") "length") (get (ui.lookup s "scrollSeparator") "length")) (ui.lookup s "glyphWidth")) else (num 0.0)
     displayText:
-      value17 = if truthy (ui.lookup s "scrolling") then (add (add (ui.lookup s "text") (ui.lookup s "scrollSeparator")) (ui.lookup s "text")) else (ui.lookup s "text")
-      value17
+      if truthy (ui.lookup s "scrolling") then (add (add (ui.lookup s "text") (ui.lookup s "scrollSeparator")) (ui.lookup s "text")) else (ui.lookup s "text")
     width: 154.0
     height: ui.lookup s "glyphHeight"
     clip: true
@@ -379,8 +377,7 @@ def view2 -> ui.Entry
       height: get (ui.lookup s "root") "glyphHeight"
       Repeater
         model:
-          value18 = if truthy (get (ui.lookup s "root") "bitmapAvailable") then (call_method (ui.lookup s "Math") "min" [(get (get (ui.lookup s "root") "displayText") "length"), (add (call_method (ui.lookup s "Math") "ceil" [(div (get (ui.lookup s "root") "width") (get (ui.lookup s "root") "glyphWidth"))]) (num 1.0))]) else (num 0.0)
-          value18
+          if truthy (get (ui.lookup s "root") "bitmapAvailable") then (call_method (ui.lookup s "Math") "min" [(get (get (ui.lookup s "root") "displayText") "length"), (add (call_method (ui.lookup s "Math") "ceil" [(div (get (ui.lookup s "root") "width") (get (ui.lookup s "root") "glyphWidth"))]) (num 1.0))]) else (num 0.0)
         ui.delegate "delegate" "SkinSprite" buildSkinSprite_delegate
     Timer
       interval: get (ui.lookup s "root") "scrollInterval"

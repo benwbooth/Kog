@@ -25,11 +25,9 @@ def view1 -> ui.Entry
       ui.value "width" (num 13.0) "sourceSize"
       ui.value "height" (num 13.0) "sourceSize"
       name:
-        value0 = if truthy (get (ui.lookup s "root") "isPlaying") then (str "media-playback-start") else (str "media-playback-pause")
-        value0
+        if truthy (get (ui.lookup s "root") "isPlaying") then (str "media-playback-start") else (str "media-playback-pause")
       color:
-        value1 = if truthy (get (ui.lookup s "root") "selected") then (get (get (ui.lookup s "root") "theme") "highlightedText") else (get (get (ui.lookup s "root") "theme") "accent")
-        value1
+        if truthy (get (ui.lookup s "root") "selected") then (get (get (ui.lookup s "root") "theme") "highlightedText") else (get (get (ui.lookup s "root") "theme") "accent")
     WaveformMeter
       @id playingWaveform
       anchors.right: get (ui.lookup s "parent") "right"
@@ -79,24 +77,18 @@ pub def cellLabel_value_color context:i64 scopeObject:i64 -> Value
   if truthy (get (lookup context scopeObject locals "root") "selected")
     (get (get (lookup context scopeObject locals "root") "theme") "highlightedText")
   else
-    mut value16 = undefined
     if truthy (get (lookup context scopeObject locals "root") "isMissing")
-      value16 = (get (get (lookup context scopeObject locals "root") "theme") "placeholderText")
+      (get (get (lookup context scopeObject locals "root") "theme") "placeholderText")
     else
       value17 = andThen (get (lookup context scopeObject locals "root") "isActiveTrack") (fn () -> Value = (seq (get (get (lookup context scopeObject locals "cell") "column") "id") (str "title")))
-      mut value18 = undefined
       if truthy value17
-        value18 = (get (get (lookup context scopeObject locals "root") "theme") "accent")
+        (get (get (lookup context scopeObject locals "root") "theme") "accent")
       else
-        value19 = if truthy (seq (get (get (lookup context scopeObject locals "cell") "column") "alignment") (get (lookup context scopeObject locals "Text") "AlignRight")) then (get (lookup context scopeObject locals "root") "mutedText") else (get (get (lookup context scopeObject locals "root") "theme") "text")
-        value18 = value19
-      value16 = value18
-    value16
+        if truthy (seq (get (get (lookup context scopeObject locals "cell") "column") "alignment") (get (lookup context scopeObject locals "Text") "AlignRight")) then (get (lookup context scopeObject locals "root") "mutedText") else (get (get (lookup context scopeObject locals "root") "theme") "text")
 
 pub def cellLabel_font_pixelSize context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value20 = if truthy (seq (get (get (lookup context scopeObject locals "cell") "column") "alignment") (get (lookup context scopeObject locals "Text") "AlignRight")) then (num 11.0) else (num 12.0)
-  value20
+  if truthy (seq (get (get (lookup context scopeObject locals "cell") "column") "alignment") (get (lookup context scopeObject locals "Text") "AlignRight")) then (num 11.0) else (num 12.0)
 
 pub def cellLabel_font_underline context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -185,14 +177,12 @@ def view2 -> ui.Entry
         ui.value "bold" (bool true) "font"
         horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
         color:
-          value10 = if truthy (get (ui.lookup s "cell") "useLightIcon") then (str "#ffffff") else (str "#111111")
-          value10
+          if truthy (get (ui.lookup s "cell") "useLightIcon") then (str "#ffffff") else (str "#111111")
     SearchHighlightLabel
       @id cellLabel
       anchors.fill: ui.lookup s "parent"
       leftPadding:
-        value11 = if truthy (seq (get (get (ui.lookup s "cell") "column") "id") (str "title")) then (num 26.0) else (num 6.0)
-        value11
+        if truthy (seq (get (get (ui.lookup s "cell") "column") "id") (str "title")) then (num 26.0) else (num 6.0)
       rightPadding: 6.0
       sourceText: get (ui.lookup s "cell") "text"
       clipText:
@@ -223,8 +213,7 @@ def view2 -> ui.Entry
         if truthy (get (ui.lookup s "cell") "starred")
           (num 1.0)
         else
-          value25 = if truthy (get (ui.lookup s "starMouse") "containsMouse") then (num 0.9) else (num 0.45)
-          value25
+          if truthy (get (ui.lookup s "starMouse") "containsMouse") then (num 0.9) else (num 0.45)
       fillMode: get (ui.lookup s "Image") "PreserveAspectFit"
       mipmap: true
       @attached Accessible
@@ -242,8 +231,7 @@ def view2 -> ui.Entry
       @attached Accessible
         ui.bind "name" fn (context:i64, scopeObject:i64) -> ui.Value
           locals = rootScope
-          value28 = if truthy (get (lookup context scopeObject locals "cell") "starred") then (invoke context scopeObject locals "qsTr" [(str "Unstar")]) else (invoke context scopeObject locals "qsTr" [(str "Star")])
-          value28
+          if truthy (get (lookup context scopeObject locals "cell") "starred") then (invoke context scopeObject locals "qsTr" [(str "Unstar")]) else (invoke context scopeObject locals "qsTr" [(str "Star")])
       @attached Accessible
         role: get (ui.lookup s "Accessible") "Button"
     Loader
@@ -597,13 +585,10 @@ def view4 -> ui.Entry
         if truthy (get (ui.lookup s "root") "selected")
           (get (get (ui.lookup s "root") "theme") "highlight")
         else
-          mut value56 = undefined
           if truthy (get (ui.lookup s "root") "hovered")
-            value56 = (get (get (ui.lookup s "root") "theme") "button")
+            (get (get (ui.lookup s "root") "theme") "button")
           else
-            value57 = if truthy (mod (get (ui.lookup s "root") "rowIndex") (num 2.0)) then (get (get (ui.lookup s "root") "theme") "alternateBase") else (str "transparent")
-            value56 = value57
-          value56
+            if truthy (mod (get (ui.lookup s "root") "rowIndex") (num 2.0)) then (get (get (ui.lookup s "root") "theme") "alternateBase") else (str "transparent")
     Row
       anchors.fill: ui.lookup s "parent"
       Repeater
@@ -642,8 +627,7 @@ def view4 -> ui.Entry
       scrollGestureEnabled: false
       cursorShape:
         value60 = orElse (ui.lookup s "overStar") (fn () -> Value = (ui.lookup s "overAlbum"))
-        value61 = if truthy value60 then (get (ui.lookup s "Qt") "PointingHandCursor") else (get (ui.lookup s "Qt") "ArrowCursor")
-        value61
+        if truthy value60 then (get (ui.lookup s "Qt") "PointingHandCursor") else (get (ui.lookup s "Qt") "ArrowCursor")
       ui.on "entered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
         locals = rootScope
         set (lookup context scopeObject locals "root") "hovered" (bool true)

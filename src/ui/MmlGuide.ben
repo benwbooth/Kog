@@ -153,8 +153,7 @@ def view2 -> ui.Entry
               selectionColor: "#2e6f86"
               ui.value "pixelSize" (num 15.0) "font"
               text:
-                value13 = if truthy (get (get (ui.lookup s "root") "chapters") "length") then (get (get_idx (get (ui.lookup s "root") "chapters") (get (ui.lookup s "root") "chapter")) "html") else (str "")
-                value13
+                if truthy (get (get (ui.lookup s "root") "chapters") "length") then (get (get_idx (get (ui.lookup s "root") "chapters") (get (ui.lookup s "root") "chapter")) "html") else (str "")
               ui.action "textChanged" (fn (s:ui.Scope) -> ui.Value = (set (get (get (ui.lookup s "page") "ScrollBar") "vertical") "position" (num 0.0)))
           RowLayout
             @attached Layout
@@ -178,8 +177,7 @@ def view2 -> ui.Entry
             Label
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
                 locals = rootScope
-                value19 = if truthy (get (get (lookup context scopeObject locals "root") "chapters") "length") then (call_method (call_method (invoke context scopeObject locals "qsTr" [(str "%1 of %2")]) "arg" [(add (get (lookup context scopeObject locals "root") "chapter") (num 1.0))]) "arg" [(get (get (lookup context scopeObject locals "root") "chapters") "length")]) else (str "")
-                value19
+                if truthy (get (get (lookup context scopeObject locals "root") "chapters") "length") then (call_method (call_method (invoke context scopeObject locals "qsTr" [(str "%1 of %2")]) "arg" [(add (get (lookup context scopeObject locals "root") "chapter") (num 1.0))]) "arg" [(get (get (lookup context scopeObject locals "root") "chapters") "length")]) else (str "")
               color: "#a8bdc9"
             Item
               @attached Layout

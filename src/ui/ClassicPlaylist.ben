@@ -27,11 +27,9 @@ pub def selectRow context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   obj_put value2 "op" (str "choose")
   obj_put value2 "index" (lookup context scopeObject locals "row")
   value3 = if truthy (lookup context scopeObject locals "range")
-    value4 = if truthy (lookup context scopeObject locals "toggle") then (str "add_range") else (str "range")
-    value4
+    if truthy (lookup context scopeObject locals "toggle") then (str "add_range") else (str "range")
   else
-    value5 = if truthy (lookup context scopeObject locals "toggle") then (str "toggle") else (str "replace")
-    value5
+    if truthy (lookup context scopeObject locals "toggle") then (str "toggle") else (str "replace")
   obj_put value2 "gesture" value3
   obj_put locals "state" (call_method (lookup context scopeObject locals "JSON") "parse" [(call_method (lookup context scopeObject locals "app") "selection_json" [(call_method (lookup context scopeObject locals "JSON") "stringify" [(object value0)]), (call_method (lookup context scopeObject locals "JSON") "stringify" [(object value2)]), (get (lookup context scopeObject locals "app") "playlist_count")])])
   assign context scopeObject locals "selectedRows" (get (lookup context scopeObject locals "state") "indices")
@@ -126,8 +124,7 @@ pub def row_value_duration context:i64 scopeObject:i64 -> Value
 
 pub def row_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value8 = if truthy (lookup context scopeObject locals "selected") then (get (lookup context scopeObject locals "root") "selectedBg") else (get (lookup context scopeObject locals "root") "normalBg")
-  value8
+  if truthy (lookup context scopeObject locals "selected") then (get (lookup context scopeObject locals "root") "selectedBg") else (get (lookup context scopeObject locals "root") "normalBg")
 
 pub def Text_value_width context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -139,8 +136,7 @@ pub def Text_value_text context:i64 scopeObject:i64 -> Value
 
 pub def Text_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value9 = if truthy (seq (invoke context scopeObject locals "Number" [(get (lookup context scopeObject locals "row") "number")]) (add (get (get (lookup context scopeObject locals "root") "app") "current_index") (num 1.0))) then (get (lookup context scopeObject locals "root") "current") else (get (lookup context scopeObject locals "root") "normal")
-  value9
+  if truthy (seq (invoke context scopeObject locals "Number" [(get (lookup context scopeObject locals "row") "number")]) (add (get (get (lookup context scopeObject locals "root") "app") "current_index") (num 1.0))) then (get (lookup context scopeObject locals "root") "current") else (get (lookup context scopeObject locals "root") "normal")
 
 pub def MouseArea_value_acceptedButtons context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -229,8 +225,7 @@ def view3 -> ui.Entry
 
 pub def Item_value_x context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value12 = if truthy (seq (lookup context scopeObject locals "index") (num 4.0)) then (num 231.0) else (add (num 14.0) (mul (lookup context scopeObject locals "index") (num 29.0)))
-  value12
+  if truthy (seq (lookup context scopeObject locals "index") (num 4.0)) then (num 231.0) else (add (num 14.0) (mul (lookup context scopeObject locals "index") (num 29.0)))
 
 pub def MouseArea_clicked context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -400,33 +395,27 @@ pub def root_value_editorTheme context:i64 scopeObject:i64 -> Value
 pub def root_value_sheet context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value28 = objectOrEmpty (get (lookup context scopeObject locals "skin") "assets")
-  value27 = orDefault (get value28 "pledit") (str "")
-  value27
+  orDefault (get value28 "pledit") (str "")
 
 pub def root_value_colors context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value30 = objectOrEmpty (get (lookup context scopeObject locals "skin") "playlistColors")
-  value30
+  objectOrEmpty (get (lookup context scopeObject locals "skin") "playlistColors")
 
 pub def root_value_normal context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value32 = orDefault (get (lookup context scopeObject locals "colors") "normal") (str "#00ff00")
-  value32
+  orDefault (get (lookup context scopeObject locals "colors") "normal") (str "#00ff00")
 
 pub def root_value_current context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value33 = orDefault (get (lookup context scopeObject locals "colors") "current") (str "#ffffff")
-  value33
+  orDefault (get (lookup context scopeObject locals "colors") "current") (str "#ffffff")
 
 pub def root_value_normalBg context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value34 = orDefault (get (lookup context scopeObject locals "colors") "normalbg") (str "#000000")
-  value34
+  orDefault (get (lookup context scopeObject locals "colors") "normalbg") (str "#000000")
 
 pub def root_value_selectedBg context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value35 = orDefault (get (lookup context scopeObject locals "colors") "selectedbg") (str "#0000c6")
-  value35
+  orDefault (get (lookup context scopeObject locals "colors") "selectedbg") (str "#0000c6")
 
 pub def Text_value_text2 context:i64 scopeObject:i64 -> Value
   locals = rootScope

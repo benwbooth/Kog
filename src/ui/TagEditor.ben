@@ -46,8 +46,7 @@ def view1 -> ui.Entry
     Label
       @attached Layout
         preferredWidth:
-          value5 = if truthy (gt (get (get (ui.lookup s "editorField") "label") "length") (num 0.0)) then (num 104.0) else (num 0.0)
-          value5
+          if truthy (gt (get (get (ui.lookup s "editorField") "label") "length") (num 0.0)) then (num 104.0) else (num 0.0)
       visible:
         (gt (get (get (ui.lookup s "editorField") "label") "length") (num 0.0))
       horizontalAlignment: get (ui.lookup s "Text") "AlignRight"
@@ -60,11 +59,9 @@ def view1 -> ui.Entry
       selectByMouse: true
       ui.bind "placeholderText" fn (context:i64, scopeObject:i64) -> ui.Value
         locals = rootScope
-        value7 = if truthy (get (lookup context scopeObject locals "editorField") "mixed") then (invoke context scopeObject locals "qsTr" [(str "Multiple values")]) else (str "")
-        value7
+        if truthy (get (lookup context scopeObject locals "editorField") "mixed") then (invoke context scopeObject locals "qsTr" [(str "Multiple values")]) else (str "")
       inputMethodHints:
-        value8 = if truthy (get (ui.lookup s "editorField") "numeric") then (get (ui.lookup s "Qt") "ImhDigitsOnly") else (get (ui.lookup s "Qt") "ImhNoPredictiveText")
-        value8
+        if truthy (get (ui.lookup s "editorField") "numeric") then (get (ui.lookup s "Qt") "ImhDigitsOnly") else (get (ui.lookup s "Qt") "ImhNoPredictiveText")
       ui.reference "validator" 3
       @attached Accessible
         name: get (ui.lookup s "editorField") "label"
@@ -77,8 +74,7 @@ def view1 -> ui.Entry
         undefined
       RegularExpressionValidator
         regularExpression:
-          value9 = if truthy (get (ui.lookup s "editorField") "numeric") then (new_regexp "^\$|^[1-9][0-9]{0,9}\$" "") else (new_regexp "^.*\$" "")
-          value9
+          if truthy (get (ui.lookup s "editorField") "numeric") then (new_regexp "^\$|^[1-9][0-9]{0,9}\$" "") else (new_regexp "^.*\$" "")
 
 pub def buildTagEditorEditorArea_EditorArea buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
@@ -127,8 +123,7 @@ def view2 -> ui.Entry
         selectByMouse: true
         ui.bind "placeholderText" fn (context:i64, scopeObject:i64) -> ui.Value
           locals = rootScope
-          value17 = if truthy (get (lookup context scopeObject locals "editorArea") "mixed") then (invoke context scopeObject locals "qsTr" [(str "Multiple values")]) else (str "")
-          value17
+          if truthy (get (lookup context scopeObject locals "editorArea") "mixed") then (invoke context scopeObject locals "qsTr" [(str "Multiple values")]) else (str "")
         @attached Accessible
           name: get (ui.lookup s "editorArea") "label"
         ui.on "textChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
@@ -389,8 +384,7 @@ def view3 -> ui.Entry
                 @attached Layout
                   fillWidth: true
                 text:
-                  value45 = orDefault (get (get (ui.lookup s "root") "snapshot") "location") (str "")
-                  value45
+                  orDefault (get (get (ui.lookup s "root") "snapshot") "location") (str "")
                 color: get (get (ui.lookup s "root") "palette") "placeholderText"
                 elide: get (ui.lookup s "Text") "ElideMiddle"
         Rectangle
@@ -435,8 +429,7 @@ def view3 -> ui.Entry
               visible:
                 (seq (get (get (ui.lookup s "root") "snapshot") "ok") (bool true))
               columns:
-                value52 = if truthy (ge (get (ui.lookup s "root") "width") (num 760.0)) then (num 2.0) else (num 1.0)
-                value52
+                if truthy (ge (get (ui.lookup s "root") "width") (num 760.0)) then (num 2.0) else (num 1.0)
               columnSpacing: 18.0
               rowSpacing: 9.0
               GroupBox
@@ -602,8 +595,7 @@ def view3 -> ui.Entry
                         ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
                           locals = rootScope
                           value70 = andThen (get (get (lookup context scopeObject locals "root") "snapshot") "artwork") (fn () -> Value = (seq (get (get (get (lookup context scopeObject locals "root") "snapshot") "artwork") "state") (str "mixed")))
-                          value71 = if truthy value70 then (invoke context scopeObject locals "qsTr" [(str "Different covers")]) else (invoke context scopeObject locals "qsTr" [(str "No cover")])
-                          value71
+                          if truthy value70 then (invoke context scopeObject locals "qsTr" [(str "Different covers")]) else (invoke context scopeObject locals "qsTr" [(str "No cover")])
                         horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
                         color: get (get (ui.lookup s "root") "palette") "placeholderText"
                         ui.value "pixelSize" (num 15.0) "font"
@@ -672,8 +664,7 @@ def view3 -> ui.Entry
                 fillWidth: true
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
                 locals = rootScope
-                value82 = if truthy (get (lookup context scopeObject locals "root") "dirty") then (invoke context scopeObject locals "qsTr" [(str "Unsaved changes")]) else (invoke context scopeObject locals "qsTr" [(str "Only fields you change are written")])
-                value82
+                if truthy (get (lookup context scopeObject locals "root") "dirty") then (invoke context scopeObject locals "qsTr" [(str "Unsaved changes")]) else (invoke context scopeObject locals "qsTr" [(str "Only fields you change are written")])
               color: get (get (ui.lookup s "root") "palette") "placeholderText"
             Button
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value

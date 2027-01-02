@@ -21,12 +21,10 @@ pub def Rectangle_yCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] ar
     nullValue
   obj_put locals "item" value3
   value4 = if truthy (lookup context scopeObject locals "item")
-    mut value5 = undefined
     if truthy (lt (get (lookup context scopeObject locals "indicator") "target") (lookup context scopeObject locals "count"))
-      value5 = (get (lookup context scopeObject locals "item") "y")
+      (get (lookup context scopeObject locals "item") "y")
     else
-      value5 = (add (get (lookup context scopeObject locals "item") "y") (get (lookup context scopeObject locals "item") "height"))
-    value5
+      (add (get (lookup context scopeObject locals "item") "y") (get (lookup context scopeObject locals "item") "height"))
   else
     (add (mul (get (lookup context scopeObject locals "indicator") "target") (get (lookup context scopeObject locals "indicator") "rowHeight")) (get (lookup context scopeObject locals "view") "originY"))
   obj_put locals "edge" value4

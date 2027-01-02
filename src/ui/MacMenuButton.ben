@@ -58,8 +58,7 @@ def view1 -> ui.Entry
 
 pub def b_value_fg context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value1 = if truthy (lookup context scopeObject locals "dark") then (str "#ffffff") else (str "#1d1d1f")
-  value1
+  if truthy (lookup context scopeObject locals "dark") then (str "#ffffff") else (str "#1d1d1f")
 
 pub def b_value_tip context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -76,8 +75,7 @@ pub def b_value_implicitHeight context:i64 scopeObject:i64 -> Value
 
 pub def b_value_opacity context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value3 = if truthy (lookup context scopeObject locals "enabled") then (num 1.0) else (num 0.35)
-  value3
+  if truthy (lookup context scopeObject locals "enabled") then (num 1.0) else (num 0.35)
 
 pub def Rectangle_value_radius context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -87,16 +85,12 @@ pub def Rectangle_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value4 = orElse (get (lookup context scopeObject locals "b") "down") (fn () -> Value = (get (lookup context scopeObject locals "b") "menuOpen"))
   if truthy value4
-    value6 = if truthy (get (lookup context scopeObject locals "b") "dark") then (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.14)]) else (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.10)])
-    value6
+    if truthy (get (lookup context scopeObject locals "b") "dark") then (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.14)]) else (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.10)])
   else
-    mut value7 = undefined
     if truthy (get (lookup context scopeObject locals "b") "hovered")
-      value8 = if truthy (get (lookup context scopeObject locals "b") "dark") then (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.07)]) else (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.05)])
-      value7 = value8
+      if truthy (get (lookup context scopeObject locals "b") "dark") then (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.07)]) else (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.05)])
     else
-      value7 = (str "transparent")
-    value7
+      (str "transparent")
 
 pub def bind_dpr_17Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
   locals = childScope parentEnv
@@ -105,8 +99,7 @@ pub def bind_dpr_17Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] ar
   value10 = if truthy value9
     (get (lookup context scopeObject locals "w") "devicePixelRatio")
   else
-    value11 = orDefault (get (lookup context scopeObject locals "Screen") "devicePixelRatio") (num 1.0)
-    value11
+    orDefault (get (lookup context scopeObject locals "Screen") "devicePixelRatio") (num 1.0)
   return value10
   undefined
 
