@@ -929,8 +929,7 @@ pub def handle_trySelectPendingShow_160Attempt context:i64 scopeObject:i64 local
     set (lookup context scopeObject locals "root") "treeSelectionAnchorRow" (lookup context scopeObject locals "candidate")
     if truthy (le (get (lookup context scopeObject locals "directoryTree") "height") (num 0.0))
       value80 = (lookup context scopeObject locals "root")
-      mut value79 = get value80 "showSelectAttempts"
-      value79 = set value80 "showSelectAttempts" (add value79 (num 1.0))
+      set value80 "showSelectAttempts" (add (get value80 "showSelectAttempts") (num 1.0))
       if truthy (ge (get (lookup context scopeObject locals "root") "showSelectAttempts") (num 40.0))
         call_method (lookup context scopeObject locals "showSelectTimer") "stop" []
         set (lookup context scopeObject locals "root") "pendingShowPath" (str "")
@@ -956,8 +955,7 @@ pub def trySelectPendingShow context:i64 scopeObject:i64 arguments:Array[Value] 
   elif not (truthy (obj_get locals "@try_ft"))
     return value81
   value85 = (lookup context scopeObject locals "root")
-  mut value84 = get value85 "showSelectAttempts"
-  value84 = set value85 "showSelectAttempts" (add value84 (num 1.0))
+  set value85 "showSelectAttempts" (add (get value85 "showSelectAttempts") (num 1.0))
   if truthy (ge (get (lookup context scopeObject locals "root") "showSelectAttempts") (num 40.0))
     call_method (lookup context scopeObject locals "showSelectTimer") "stop" []
     set (lookup context scopeObject locals "root") "pendingShowPath" (str "")
@@ -996,8 +994,7 @@ pub def expandPendingTreeFolders context:i64 scopeObject:i64 arguments:Array[Val
     (lnot (call_method (lookup context scopeObject callbackScope7 "completed") "has" [(lookup context scopeObject callbackScope7 "path")]))
   set (lookup context scopeObject locals "root") "pendingTreeExpanded" (call_method (get (lookup context scopeObject locals "root") "pendingTreeExpanded") "filter" [(fun "" onResult7)])
   value91 = (lookup context scopeObject locals "root")
-  mut value90 = get value91 "treeExpandRestoreAttempts"
-  value90 = set value91 "treeExpandRestoreAttempts" (add value90 (num 1.0))
+  set value91 "treeExpandRestoreAttempts" (add (get value91 "treeExpandRestoreAttempts") (num 1.0))
   value92 = orElse (seq (get (get (lookup context scopeObject locals "root") "pendingTreeExpanded") "length") (num 0.0)) (fn () -> Value = (ge (get (lookup context scopeObject locals "root") "treeExpandRestoreAttempts") (num 40.0)))
   if truthy value92
     call_method (lookup context scopeObject locals "treeExpandRestoreTimer") "stop" []

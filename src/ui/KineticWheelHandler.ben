@@ -190,8 +190,7 @@ pub def advance context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     return undefined
   obj_put locals "dt" (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "Math") "min" [(num 0.05), (lookup context scopeObject locals "frameTime")])])
   if truthy (lookup context scopeObject locals "wheelAnimating")
-    mut value17 = lookup context scopeObject locals "wheelElapsed"
-    value17 = assign context scopeObject locals "wheelElapsed" (add value17 (lookup context scopeObject locals "dt"))
+    assign context scopeObject locals "wheelElapsed" (add (lookup context scopeObject locals "wheelElapsed") (lookup context scopeObject locals "dt"))
     obj_put locals "progress" (call_method (lookup context scopeObject locals "Math") "min" [(num 1.0), (div (lookup context scopeObject locals "wheelElapsed") (lookup context scopeObject locals "wheelDuration"))])
     obj_put locals "point" (invoke context scopeObject locals "wheelCurve" [(lookup context scopeObject locals "progress")])
     invoke context scopeObject locals "moveTo" [(get (lookup context scopeObject locals "point") "position")]

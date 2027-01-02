@@ -263,8 +263,7 @@ pub def advanceScroll context:i64 scopeObject:i64 arguments:Array[Value] -> Valu
   if truthy value9
     assign context scopeObject locals "scrollOffset" (num 0.0)
     return undefined
-  mut value10 = lookup context scopeObject locals "scrollOffset"
-  value10 = assign context scopeObject locals "scrollOffset" (add value10 (lookup context scopeObject locals "scrollStep"))
+  assign context scopeObject locals "scrollOffset" (add (lookup context scopeObject locals "scrollOffset") (lookup context scopeObject locals "scrollStep"))
   if truthy (ge (lookup context scopeObject locals "scrollOffset") (lookup context scopeObject locals "cycleWidth"))
     mut value11 = lookup context scopeObject locals "scrollOffset"
     value11 = assign context scopeObject locals "scrollOffset" (mod value11 (lookup context scopeObject locals "cycleWidth"))

@@ -636,8 +636,7 @@ pub def boundaryIndexAt context:i64 scopeObject:i64 arguments:Array[Value] -> Va
   obj_put locals "edge" (num 0.0)
   obj_put locals "index" (num 0.0)
   while truthy (lt (lookup context scopeObject locals "index") (get (get (lookup context scopeObject locals "root") "visibleColumns") "length"))
-    mut value87 = lookup context scopeObject locals "edge"
-    value87 = assign context scopeObject locals "edge" (add value87 (call_method (lookup context scopeObject locals "root") "effectiveColumnWidth" [(get_idx (get (lookup context scopeObject locals "root") "visibleColumns") (lookup context scopeObject locals "index"))]))
+    assign context scopeObject locals "edge" (add (lookup context scopeObject locals "edge") (call_method (lookup context scopeObject locals "root") "effectiveColumnWidth" [(get_idx (get (lookup context scopeObject locals "root") "visibleColumns") (lookup context scopeObject locals "index"))]))
     if truthy (le (lookup context scopeObject locals "x") (add (lookup context scopeObject locals "edge") (num 5.0)))
       value88 = if truthy (ge (lookup context scopeObject locals "x") (sub (lookup context scopeObject locals "edge") (num 5.0))) then (lookup context scopeObject locals "index") else (neg (num 1.0))
       return value88

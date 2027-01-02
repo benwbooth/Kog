@@ -1129,8 +1129,7 @@ pub def SpinBox_valueModified context:i64 scopeObject:i64 arguments:Array[Value]
   locals = rootScope
   call_method (get (lookup context scopeObject locals "root") "app") "set_mml_bars_per_line" [(lookup context scopeObject locals "value")]
   value174 = (lookup context scopeObject locals "root")
-  mut value173 = get value174 "lastRefreshRev"
-  value173 = set value174 "lastRefreshRev" (add value173 (num 1.0))
+  set value174 "lastRefreshRev" (add (get value174 "lastRefreshRev") (num 1.0))
   call_method (lookup context scopeObject locals "root") "refresh" []
   undefined
 
@@ -1213,8 +1212,7 @@ pub def root_channelsChanged context:i64 scopeObject:i64 arguments:Array[Value] 
 
 pub def root_modeChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value186 = lookup context scopeObject locals "lastRefreshRev"
-  value186 = assign context scopeObject locals "lastRefreshRev" (add value186 (num 1.0))
+  assign context scopeObject locals "lastRefreshRev" (add (lookup context scopeObject locals "lastRefreshRev") (num 1.0))
   if truthy (lookup context scopeObject locals "visible")
     invoke context scopeObject locals "refresh" []
   undefined
@@ -1222,8 +1220,7 @@ pub def root_modeChanged context:i64 scopeObject:i64 arguments:Array[Value] -> V
 pub def root_visibleChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   if truthy (lookup context scopeObject locals "visible")
-    mut value187 = lookup context scopeObject locals "lastRefreshRev"
-    value187 = assign context scopeObject locals "lastRefreshRev" (add value187 (num 1.0))
+    assign context scopeObject locals "lastRefreshRev" (add (lookup context scopeObject locals "lastRefreshRev") (num 1.0))
     invoke context scopeObject locals "refresh" []
   undefined
 

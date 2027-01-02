@@ -165,8 +165,7 @@ def view2 -> ui.Entry
               ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
                 locals = rootScope
                 value17 = (lookup context scopeObject locals "root")
-                mut value16 = get value17 "chapter"
-                value16 = set value17 "chapter" (sub value16 (num 1.0))
+                set value17 "chapter" (sub (get value17 "chapter") (num 1.0))
                 undefined
             Item
               @attached Layout
@@ -188,8 +187,7 @@ def view2 -> ui.Entry
               ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
                 locals = rootScope
                 value22 = (lookup context scopeObject locals "root")
-                mut value21 = get value22 "chapter"
-                value21 = set value22 "chapter" (add value21 (num 1.0))
+                set value22 "chapter" (add (get value22 "chapter") (num 1.0))
                 undefined
 
 pub def register -> ()

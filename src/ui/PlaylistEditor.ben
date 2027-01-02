@@ -15,8 +15,7 @@ from ui_values import set_idx
 
 pub def bump context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value0 = lookup context scopeObject locals "revision"
-  value0 = assign context scopeObject locals "revision" (add value0 (num 1.0))
+  assign context scopeObject locals "revision" (add (lookup context scopeObject locals "revision") (num 1.0))
   assign context scopeObject locals "seenGeneration" (call_method (lookup context scopeObject locals "app") "workspace_tab_generation" [(lookup context scopeObject locals "activeKey")])
   undefined
 

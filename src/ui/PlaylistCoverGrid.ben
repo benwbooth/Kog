@@ -2056,13 +2056,11 @@ pub def flowPointer_wheel context:i64 scopeObject:i64 arguments:Array[Value] -> 
   if truthy (sne (lookup context scopeObject locals "inc") (num 0.0))
     if truthy (lt (mul (lookup context scopeObject locals "wheelRest") (lookup context scopeObject locals "inc")) (num 0.0))
       assign context scopeObject locals "wheelRest" (num 0.0)
-    mut value219 = lookup context scopeObject locals "wheelRest"
-    value219 = assign context scopeObject locals "wheelRest" (add value219 (lookup context scopeObject locals "inc"))
+    assign context scopeObject locals "wheelRest" (add (lookup context scopeObject locals "wheelRest") (lookup context scopeObject locals "inc"))
     value220 = if truthy (gt (lookup context scopeObject locals "wheelRest") (num 0.0)) then (call_method (lookup context scopeObject locals "Math") "floor" [(lookup context scopeObject locals "wheelRest")]) else (call_method (lookup context scopeObject locals "Math") "ceil" [(lookup context scopeObject locals "wheelRest")])
     obj_put locals "steps" value220
     if truthy (sne (lookup context scopeObject locals "steps") (num 0.0))
-      mut value221 = lookup context scopeObject locals "wheelRest"
-      value221 = assign context scopeObject locals "wheelRest" (sub value221 (lookup context scopeObject locals "steps"))
+      assign context scopeObject locals "wheelRest" (sub (lookup context scopeObject locals "wheelRest") (lookup context scopeObject locals "steps"))
       obj_put locals "prev" (get (lookup context scopeObject locals "flowPane") "target")
       call_method (lookup context scopeObject locals "flowPane") "moveTo" [(add (lookup context scopeObject locals "prev") (lookup context scopeObject locals "steps"))]
       if truthy (seq (get (lookup context scopeObject locals "flowPane") "target") (lookup context scopeObject locals "prev"))
