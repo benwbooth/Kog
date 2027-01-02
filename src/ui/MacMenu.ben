@@ -18,19 +18,11 @@ pub def menu_gutterCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] ar
   locals = childScope parentEnv
   lookup context scopeObject locals "count"
   obj_put locals "i" (num 0.0)
-  mut value6 = true
-  while true
-    if not value6
-      value7 = num (to_num (lookup context scopeObject locals "i"))
-      value8 = add value7 (num 1.0)
-      assign context scopeObject locals "i" value8
-      value7
-    value6 = false
-    if not (truthy (lt (lookup context scopeObject locals "i") (lookup context scopeObject locals "count")))
-      break
+  while truthy (lt (lookup context scopeObject locals "i") (lookup context scopeObject locals "count"))
     obj_put locals "it" (invoke context scopeObject locals "itemAt" [(lookup context scopeObject locals "i")])
     value9 = orElse (lnot (lookup context scopeObject locals "it")) (fn () -> Value = (seq (get (lookup context scopeObject locals "it") "visible") (bool false)))
     if truthy value9
+      assign context scopeObject locals "i" (add (num (to_num (lookup context scopeObject locals "i"))) (num 1.0))
       continue
     value13 = andThen (get (lookup context scopeObject locals "it") "icon") (fn () -> Value = (get (get (lookup context scopeObject locals "it") "icon") "name"))
     value12 = orElse (value13) (fn () -> Value = (get (lookup context scopeObject locals "it") "iconName"))
@@ -38,6 +30,7 @@ pub def menu_gutterCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] ar
     value10 = orElse (value11) (fn () -> Value = andThen (get (lookup context scopeObject locals "it") "swatch") (fn () -> Value = (gt (get (get (lookup context scopeObject locals "it") "swatch") "a") (num 0.0))))
     if truthy value10
       return (bool true)
+    assign context scopeObject locals "i" (add (num (to_num (lookup context scopeObject locals "i"))) (num 1.0))
   return (bool false)
   undefined
 

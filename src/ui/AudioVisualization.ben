@@ -67,18 +67,10 @@ pub def root_paint context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     while truthy (lt (lookup context scopeObject locals "column") (lookup context scopeObject locals "columns"))
       obj_put locals "values" (get_idx (lookup context scopeObject locals "spectrumHistory") (lookup context scopeObject locals "column"))
       obj_put locals "band" (num 0.0)
-      mut value12 = true
-      while true
-        if not value12
-          value13 = num (to_num (lookup context scopeObject locals "band"))
-          value14 = add value13 (num 1.0)
-          assign context scopeObject locals "band" value14
-          value14
-        value12 = false
-        if not (truthy (lt (lookup context scopeObject locals "band") (get (lookup context scopeObject locals "values") "length")))
-          break
+      while truthy (lt (lookup context scopeObject locals "band") (get (lookup context scopeObject locals "values") "length"))
         set (lookup context scopeObject locals "ctx") "fillStyle" (get_idx (lookup context scopeObject locals "heatColors") (call_method (lookup context scopeObject locals "Math") "round" [(mul (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "Math") "min" [(num 1.0), (get_idx (lookup context scopeObject locals "values") (lookup context scopeObject locals "band"))])]) (num 63.0))]))
         call_method (lookup context scopeObject locals "ctx") "fillRect" [(add (lookup context scopeObject locals "padding") (mul (add (sub (lookup context scopeObject locals "historyLimit") (lookup context scopeObject locals "columns")) (lookup context scopeObject locals "column")) (lookup context scopeObject locals "dx"))), (sub (sub (lookup context scopeObject locals "height") (lookup context scopeObject locals "padding")) (mul (add (lookup context scopeObject locals "band") (num 1.0)) (lookup context scopeObject locals "dy"))), (call_method (lookup context scopeObject locals "Math") "ceil" [(lookup context scopeObject locals "dx")]), (call_method (lookup context scopeObject locals "Math") "ceil" [(lookup context scopeObject locals "dy")])]
+        assign context scopeObject locals "band" (add (num (to_num (lookup context scopeObject locals "band"))) (num 1.0))
       value10 = num (to_num (lookup context scopeObject locals "column"))
       value11 = add value10 (num 1.0)
       assign context scopeObject locals "column" value11
@@ -93,19 +85,11 @@ pub def root_paint context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     set (lookup context scopeObject locals "ctx") "lineWidth" (call_method (lookup context scopeObject locals "Math") "max" [(num 1.0), (call_method (lookup context scopeObject locals "Math") "min" [(num 6.0), (mul (lookup context scopeObject locals "radius") (num 0.07))])])
     obj_put locals "count" (get (lookup context scopeObject locals "displayed") "length")
     obj_put locals "i" (num 0.0)
-    mut value15 = true
-    while true
-      if not value15
-        value16 = num (to_num (lookup context scopeObject locals "i"))
-        value17 = add value16 (num 1.0)
-        assign context scopeObject locals "i" value17
-        value17
-      value15 = false
-      if not (truthy (lt (lookup context scopeObject locals "i") (lookup context scopeObject locals "count")))
-        break
+    while truthy (lt (lookup context scopeObject locals "i") (lookup context scopeObject locals "count"))
       obj_put locals "angle" (sub (div (mul (mul (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "Math") "PI")) (num 2.0)) (lookup context scopeObject locals "count")) (div (get (lookup context scopeObject locals "Math") "PI") (num 2.0)))
       obj_put locals "strength" (get_idx (lookup context scopeObject locals "displayed") (lookup context scopeObject locals "i"))
       if truthy (lt (lookup context scopeObject locals "strength") (num 0.004))
+        assign context scopeObject locals "i" (add (num (to_num (lookup context scopeObject locals "i"))) (num 1.0))
         continue
       obj_put locals "t" (div (lookup context scopeObject locals "i") (call_method (lookup context scopeObject locals "Math") "max" [(num 1.0), (sub (lookup context scopeObject locals "count") (num 1.0))]))
       set (lookup context scopeObject locals "ctx") "strokeStyle" (call_method (lookup context scopeObject locals "Qt") "rgba" [(add (mul (get (lookup context scopeObject locals "lowColor") "r") (sub (num 1.0) (lookup context scopeObject locals "t"))) (mul (get (lookup context scopeObject locals "highColor") "r") (lookup context scopeObject locals "t"))), (add (mul (get (lookup context scopeObject locals "lowColor") "g") (sub (num 1.0) (lookup context scopeObject locals "t"))) (mul (get (lookup context scopeObject locals "highColor") "g") (lookup context scopeObject locals "t"))), (add (mul (get (lookup context scopeObject locals "lowColor") "b") (sub (num 1.0) (lookup context scopeObject locals "t"))) (mul (get (lookup context scopeObject locals "highColor") "b") (lookup context scopeObject locals "t"))), (num 1.0)])
@@ -113,6 +97,7 @@ pub def root_paint context:i64 scopeObject:i64 arguments:Array[Value] -> Value
       call_method (lookup context scopeObject locals "ctx") "moveTo" [(add (lookup context scopeObject locals "cx") (mul (call_method (lookup context scopeObject locals "Math") "cos" [(lookup context scopeObject locals "angle")]) (lookup context scopeObject locals "radius"))), (add (lookup context scopeObject locals "cy") (mul (call_method (lookup context scopeObject locals "Math") "sin" [(lookup context scopeObject locals "angle")]) (lookup context scopeObject locals "radius")))]
       call_method (lookup context scopeObject locals "ctx") "lineTo" [(add (lookup context scopeObject locals "cx") (mul (call_method (lookup context scopeObject locals "Math") "cos" [(lookup context scopeObject locals "angle")]) (add (lookup context scopeObject locals "radius") (mul (lookup context scopeObject locals "extension") (lookup context scopeObject locals "strength"))))), (add (lookup context scopeObject locals "cy") (mul (call_method (lookup context scopeObject locals "Math") "sin" [(lookup context scopeObject locals "angle")]) (add (lookup context scopeObject locals "radius") (mul (lookup context scopeObject locals "extension") (lookup context scopeObject locals "strength")))))]
       call_method (lookup context scopeObject locals "ctx") "stroke" []
+      assign context scopeObject locals "i" (add (num (to_num (lookup context scopeObject locals "i"))) (num 1.0))
     set (lookup context scopeObject locals "ctx") "strokeStyle" (str "#24323b")
     set (lookup context scopeObject locals "ctx") "lineWidth" (num 1.0)
     call_method (lookup context scopeObject locals "ctx") "beginPath" []
@@ -151,22 +136,14 @@ pub def root_paint context:i64 scopeObject:i64 arguments:Array[Value] -> Value
       set (lookup context scopeObject locals "ctx") "globalAlpha" (mul (call_method (lookup context scopeObject locals "Math") "pow" [(div (add (lookup context scopeObject locals "age") (num 1.0)) (get (lookup context scopeObject locals "traces") "length")), (num 2.0)]) value26)
       call_method (lookup context scopeObject locals "ctx") "beginPath" []
       obj_put locals "i" (num 0.0)
-      mut value27 = true
-      while true
-        if not value27
-          value28 = num (to_num (lookup context scopeObject locals "i"))
-          value29 = add value28 (num 1.0)
-          assign context scopeObject locals "i" value29
-          value29
-        value27 = false
-        if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "trace") "length")))
-          break
+      while truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "trace") "length"))
         obj_put locals "x" (add (lookup context scopeObject locals "padding") (div (mul (lookup context scopeObject locals "w") (lookup context scopeObject locals "i")) (sub (get (lookup context scopeObject locals "trace") "length") (num 1.0))))
         obj_put locals "y" (sub (div (lookup context scopeObject locals "height") (num 2.0)) (mul (mul (get_idx (lookup context scopeObject locals "trace") (lookup context scopeObject locals "i")) (lookup context scopeObject locals "h")) (num 0.48)))
         if truthy (seq (lookup context scopeObject locals "i") (num 0.0))
           call_method (lookup context scopeObject locals "ctx") "moveTo" [(lookup context scopeObject locals "x"), (lookup context scopeObject locals "y")]
         else
           call_method (lookup context scopeObject locals "ctx") "lineTo" [(lookup context scopeObject locals "x"), (lookup context scopeObject locals "y")]
+        assign context scopeObject locals "i" (add (num (to_num (lookup context scopeObject locals "i"))) (num 1.0))
       call_method (lookup context scopeObject locals "ctx") "stroke" []
       value24 = num (to_num (lookup context scopeObject locals "age"))
       value25 = add value24 (num 1.0)

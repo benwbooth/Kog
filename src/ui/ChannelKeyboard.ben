@@ -247,17 +247,9 @@ pub def background_paint context:i64 scopeObject:i64 arguments:Array[Value] -> V
   set (lookup context scopeObject locals "ctx") "lineWidth" (num 1.0)
   obj_put locals "white" (num 0.0)
   obj_put locals "k" (get (lookup context scopeObject locals "root") "firstKey")
-  mut value21 = true
-  while true
-    if not value21
-      value22 = num (to_num (lookup context scopeObject locals "k"))
-      value23 = add value22 (num 1.0)
-      assign context scopeObject locals "k" value23
-      value23
-    value21 = false
-    if not (truthy (le (lookup context scopeObject locals "k") (get (lookup context scopeObject locals "root") "lastKey")))
-      break
+  while truthy (le (lookup context scopeObject locals "k") (get (lookup context scopeObject locals "root") "lastKey"))
     if truthy (call_method (lookup context scopeObject locals "root") "black" [(lookup context scopeObject locals "k")])
+      assign context scopeObject locals "k" (add (num (to_num (lookup context scopeObject locals "k"))) (num 1.0))
       continue
     set (lookup context scopeObject locals "ctx") "fillStyle" (str "#dde4e8")
     call_method (lookup context scopeObject locals "ctx") "fillRect" [(mul (lookup context scopeObject locals "white") (lookup context scopeObject locals "w")), (num 0.0), (sub (lookup context scopeObject locals "w") (num 0.5)), (lookup context scopeObject locals "h")]
@@ -267,27 +259,21 @@ pub def background_paint context:i64 scopeObject:i64 arguments:Array[Value] -> V
     value25 = add value24 (num 1.0)
     assign context scopeObject locals "white" value25
     value24
+    assign context scopeObject locals "k" (add (num (to_num (lookup context scopeObject locals "k"))) (num 1.0))
   assign context scopeObject locals "white" (num 0.0)
   obj_put locals "k" (get (lookup context scopeObject locals "root") "firstKey")
-  mut value26 = true
-  while true
-    if not value26
-      value27 = num (to_num (lookup context scopeObject locals "k"))
-      value28 = add value27 (num 1.0)
-      assign context scopeObject locals "k" value28
-      value28
-    value26 = false
-    if not (truthy (le (lookup context scopeObject locals "k") (get (lookup context scopeObject locals "root") "lastKey")))
-      break
+  while truthy (le (lookup context scopeObject locals "k") (get (lookup context scopeObject locals "root") "lastKey"))
     if truthy (lnot (call_method (lookup context scopeObject locals "root") "black" [(lookup context scopeObject locals "k")]))
       value29 = num (to_num (lookup context scopeObject locals "white"))
       value30 = add value29 (num 1.0)
       assign context scopeObject locals "white" value30
+      assign context scopeObject locals "k" (add (num (to_num (lookup context scopeObject locals "k"))) (num 1.0))
       continue
     set (lookup context scopeObject locals "ctx") "fillStyle" (str "#18242d")
     call_method (lookup context scopeObject locals "ctx") "fillRect" [(sub (mul (lookup context scopeObject locals "white") (lookup context scopeObject locals "w")) (mul (lookup context scopeObject locals "w") (num 0.31))), (num 0.0), (mul (lookup context scopeObject locals "w") (num 0.62)), (mul (lookup context scopeObject locals "h") (num 0.62))]
     set (lookup context scopeObject locals "ctx") "strokeStyle" (str "#0c141b")
     call_method (lookup context scopeObject locals "ctx") "strokeRect" [(sub (mul (lookup context scopeObject locals "white") (lookup context scopeObject locals "w")) (mul (lookup context scopeObject locals "w") (num 0.31))), (num 0.0), (mul (lookup context scopeObject locals "w") (num 0.62)), (mul (lookup context scopeObject locals "h") (num 0.62))]
+    assign context scopeObject locals "k" (add (num (to_num (lookup context scopeObject locals "k"))) (num 1.0))
   call_method (lookup context scopeObject locals "ctx") "restore" []
   undefined
 

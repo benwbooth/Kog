@@ -74,18 +74,10 @@ pub def updateRows context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   obj_put locals "count" (lookup context scopeObject locals "entryCount")
   obj_put locals "next" (arr [])
   obj_put locals "index" (num 0.0)
-  mut value10 = true
-  while true
-    if not value10
-      value11 = num (to_num (lookup context scopeObject locals "index"))
-      value12 = add value11 (num 1.0)
-      assign context scopeObject locals "index" value12
-      value12
-    value10 = false
-    if not (truthy (lt (lookup context scopeObject locals "index") (lookup context scopeObject locals "count")))
-      break
+  while truthy (lt (lookup context scopeObject locals "index") (lookup context scopeObject locals "count"))
     if truthy (seq (get (lookup context scopeObject locals "words") "length") (num 0.0))
       call_method (lookup context scopeObject locals "next") "push" [(lookup context scopeObject locals "index")]
+      assign context scopeObject locals "index" (add (num (to_num (lookup context scopeObject locals "index"))) (num 1.0))
       continue
     onResult2 = fn (inputs2:Call) -> Value
       callbackScope2 = childScope locals
@@ -98,6 +90,7 @@ pub def updateRows context:i64 scopeObject:i64 arguments:Array[Value] -> Value
       (ge (call_method (lookup context scopeObject callbackScope3 "text") "indexOf" [(lookup context scopeObject callbackScope3 "word")]) (num 0.0))
     if truthy (call_method (lookup context scopeObject locals "words") "every" [(fun "" onResult3)])
       call_method (lookup context scopeObject locals "next") "push" [(lookup context scopeObject locals "index")]
+    assign context scopeObject locals "index" (add (num (to_num (lookup context scopeObject locals "index"))) (num 1.0))
   mut value13 = (sne (get (lookup context scopeObject locals "next") "length") (get (lookup context scopeObject locals "rows") "length"))
   if not (truthy value13)
     onResult4 = fn (inputs4:Call) -> Value

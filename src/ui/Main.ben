@@ -1455,16 +1455,7 @@ pub def reloadPlaylists context:i64 scopeObject:i64 arguments:Array[Value] -> Va
     obj_put locals "item" value162
     set_idx (lookup context scopeObject locals "known") (get (lookup context scopeObject locals "item") "id") (bool true)
   obj_put locals "i" (num 0.0)
-  mut value163 = true
-  while true
-    if not value163
-      value164 = num (to_num (lookup context scopeObject locals "i"))
-      value165 = add value164 (num 1.0)
-      assign context scopeObject locals "i" value165
-      value165
-    value163 = false
-    if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "items") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "items") "length"))
     obj_put locals "item" (get_idx (lookup context scopeObject locals "items") (lookup context scopeObject locals "i"))
     if truthy (ge (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "playlistsModel") "count"))
       value166 = new_obj
@@ -1472,6 +1463,7 @@ pub def reloadPlaylists context:i64 scopeObject:i64 arguments:Array[Value] -> Va
       obj_put value166 "name" (get (lookup context scopeObject locals "item") "name")
       obj_put value166 "entryCount" (get (lookup context scopeObject locals "item") "entryCount")
       call_method (lookup context scopeObject locals "playlistsModel") "append" [(object value166)]
+      assign context scopeObject locals "i" (add (num (to_num (lookup context scopeObject locals "i"))) (num 1.0))
       continue
     obj_put locals "row" (call_method (lookup context scopeObject locals "playlistsModel") "get" [(lookup context scopeObject locals "i")])
     if truthy (sne (get (lookup context scopeObject locals "row") "pid") (get (lookup context scopeObject locals "item") "id"))
@@ -1480,6 +1472,7 @@ pub def reloadPlaylists context:i64 scopeObject:i64 arguments:Array[Value] -> Va
       call_method (lookup context scopeObject locals "playlistsModel") "setProperty" [(lookup context scopeObject locals "i"), (str "name"), (get (lookup context scopeObject locals "item") "name")]
     if truthy (sne (get (lookup context scopeObject locals "row") "entryCount") (get (lookup context scopeObject locals "item") "entryCount"))
       call_method (lookup context scopeObject locals "playlistsModel") "setProperty" [(lookup context scopeObject locals "i"), (str "entryCount"), (get (lookup context scopeObject locals "item") "entryCount")]
+    assign context scopeObject locals "i" (add (num (to_num (lookup context scopeObject locals "i"))) (num 1.0))
   if truthy (gt (get (lookup context scopeObject locals "playlistsModel") "count") (get (lookup context scopeObject locals "items") "length"))
     call_method (lookup context scopeObject locals "playlistsModel") "remove" [(get (lookup context scopeObject locals "items") "length"), (sub (get (lookup context scopeObject locals "playlistsModel") "count") (get (lookup context scopeObject locals "items") "length"))]
   onResult18 = fn (inputs18:Call) -> Value

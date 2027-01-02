@@ -1313,19 +1313,11 @@ pub def tileAt context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   obj_put locals "best" (neg (num 1.0))
   obj_put locals "bestDistance" (num 1.0e9)
   obj_put locals "i" (num 0.0)
-  mut value118 = true
-  while true
-    if not value118
-      value119 = num (to_num (lookup context scopeObject locals "i"))
-      value120 = add value119 (num 1.0)
-      assign context scopeObject locals "i" value120
-      value120
-    value118 = false
-    if not (truthy (lt (lookup context scopeObject locals "i") (get (get (lookup context scopeObject locals "coverFlow") "children") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "i") (get (get (lookup context scopeObject locals "coverFlow") "children") "length"))
     obj_put locals "item" (get_idx (get (lookup context scopeObject locals "coverFlow") "children") (lookup context scopeObject locals "i"))
     value121 = orElse (seq (get (lookup context scopeObject locals "item") "tile") undefined) (fn () -> Value = (lnot (get (lookup context scopeObject locals "item") "visible")))
     if truthy value121
+      assign context scopeObject locals "i" (add (num (to_num (lookup context scopeObject locals "i"))) (num 1.0))
       continue
     value122 = if truthy (lt (get (lookup context scopeObject locals "item") "distance") (num 1.0)) then (sub (num 1.0) (mul (num 0.5) (get (lookup context scopeObject locals "item") "distance"))) else (num 0.5)
     obj_put locals "half" (div (mul (mul (get (lookup context scopeObject locals "coverFlow") "coverSize") (get (lookup context scopeObject locals "item") "scale")) value122) (num 2.0))
@@ -1336,6 +1328,7 @@ pub def tileAt context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     if truthy value123
       assign context scopeObject locals "best" (get (lookup context scopeObject locals "item") "tile")
       assign context scopeObject locals "bestDistance" (get (lookup context scopeObject locals "item") "distance")
+    assign context scopeObject locals "i" (add (num (to_num (lookup context scopeObject locals "i"))) (num 1.0))
   return (lookup context scopeObject locals "best")
   undefined
 

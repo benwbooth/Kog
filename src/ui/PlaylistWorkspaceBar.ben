@@ -24,24 +24,17 @@ pub def updateTabDrop context:i64 scopeObject:i64 arguments:Array[Value] -> Valu
   if truthy value0
     return undefined
   obj_put locals "index" (num 0.0)
-  mut value3 = true
-  while true
-    if not value3
-      value4 = num (to_num (lookup context scopeObject locals "index"))
-      value5 = add value4 (num 1.0)
-      assign context scopeObject locals "index" value5
-      value5
-    value3 = false
-    if not (truthy (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "tabs") "count")))
-      break
+  while truthy (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "tabs") "count"))
     obj_put locals "item" (call_method (lookup context scopeObject locals "tabs") "itemAt" [(lookup context scopeObject locals "index")])
     if truthy (seq (get (lookup context scopeObject locals "item") "tabKey") (lookup context scopeObject locals "draggedKey"))
+      assign context scopeObject locals "index" (add (num (to_num (lookup context scopeObject locals "index"))) (num 1.0))
       continue
     obj_put locals "point" (call_method (lookup context scopeObject locals "item") "mapToItem" [(lookup context scopeObject locals "bar"), (num 0.0), (num 0.0)])
     if truthy (lt (lookup context scopeObject locals "x") (add (get (lookup context scopeObject locals "point") "x") (div (get (lookup context scopeObject locals "item") "width") (num 2.0))))
       assign context scopeObject locals "dropBefore" (get (lookup context scopeObject locals "item") "tabKey")
       assign context scopeObject locals "dropX" (call_method (lookup context scopeObject locals "Math") "max" [(num 1.0), (get (lookup context scopeObject locals "point") "x")])
       return undefined
+    assign context scopeObject locals "index" (add (num (to_num (lookup context scopeObject locals "index"))) (num 1.0))
   assign context scopeObject locals "dropBefore" nullValue
   obj_put locals "last" (call_method (lookup context scopeObject locals "tabs") "itemAt" [(sub (get (lookup context scopeObject locals "tabs") "count") (num 1.0))])
   assign context scopeObject locals "dropX" (call_method (lookup context scopeObject locals "Math") "min" [(sub (lookup context scopeObject locals "width") (num 2.0)), (get (call_method (lookup context scopeObject locals "last") "mapToItem" [(lookup context scopeObject locals "bar"), (get (lookup context scopeObject locals "last") "width"), (num 0.0)]) "x")])
