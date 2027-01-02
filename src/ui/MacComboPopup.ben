@@ -13,19 +13,11 @@ pub def list_implicitWidthCallback context:i64 scopeObject:i64 parentEnv:Arc[Obj
   lookup context scopeObject locals "count"
   obj_put locals "w" (num 0.0)
   obj_put locals "i" (num 0.0)
-  mut value10 = true
-  while true
-    if not value10
-      value11 = num (to_num (lookup context scopeObject locals "i"))
-      value12 = add value11 (num 1.0)
-      assign context scopeObject locals "i" value12
-      value11
-    value10 = false
-    if not (truthy (lt (lookup context scopeObject locals "i") (lookup context scopeObject locals "count")))
-      break
+  while truthy (lt (lookup context scopeObject locals "i") (lookup context scopeObject locals "count"))
     obj_put locals "it" (invoke context scopeObject locals "itemAtIndex" [(lookup context scopeObject locals "i")])
     if truthy (lookup context scopeObject locals "it")
       assign context scopeObject locals "w" (call_method (lookup context scopeObject locals "Math") "max" [(lookup context scopeObject locals "w"), (get (lookup context scopeObject locals "it") "implicitWidth")])
+    assign context scopeObject locals "i" (add (num (to_num (lookup context scopeObject locals "i"))) (num 1.0))
   return (lookup context scopeObject locals "w")
   undefined
 

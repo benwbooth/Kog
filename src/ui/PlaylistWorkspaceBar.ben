@@ -60,16 +60,7 @@ pub def tabAtPoint context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   if truthy value6
     return (str "")
   obj_put locals "index" (num 0.0)
-  mut value10 = true
-  while true
-    if not value10
-      value11 = num (to_num (lookup context scopeObject locals "index"))
-      value12 = add value11 (num 1.0)
-      assign context scopeObject locals "index" value12
-      value12
-    value10 = false
-    if not (truthy (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "tabs") "count")))
-      break
+  while truthy (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "tabs") "count"))
     obj_put locals "item" (call_method (lookup context scopeObject locals "tabs") "itemAt" [(lookup context scopeObject locals "index")])
     obj_put locals "local" (call_method (lookup context scopeObject locals "from") "mapToItem" [(lookup context scopeObject locals "item"), (lookup context scopeObject locals "x"), (lookup context scopeObject locals "y")])
     value15 = andThen (ge (get (lookup context scopeObject locals "local") "x") (num 0.0)) (fn () -> Value = (lt (get (lookup context scopeObject locals "local") "x") (get (lookup context scopeObject locals "item") "width")))
@@ -77,6 +68,10 @@ pub def tabAtPoint context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     value13 = andThen (value14) (fn () -> Value = (lt (get (lookup context scopeObject locals "local") "y") (get (lookup context scopeObject locals "item") "height")))
     if truthy value13
       return (get (lookup context scopeObject locals "item") "tabKey")
+    value11 = num (to_num (lookup context scopeObject locals "index"))
+    value12 = add value11 (num 1.0)
+    assign context scopeObject locals "index" value12
+    value12
   return (str "")
   undefined
 
@@ -86,16 +81,7 @@ pub def syncTabs context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     return undefined
   assign context scopeObject locals "syncingTabs" (bool true)
   obj_put locals "index" (num 0.0)
-  mut value16 = true
-  while true
-    if not value16
-      value17 = num (to_num (lookup context scopeObject locals "index"))
-      value18 = add value17 (num 1.0)
-      assign context scopeObject locals "index" value18
-      value18
-    value16 = false
-    if not (truthy (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "entries") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "entries") "length"))
     obj_put locals "entry" (get_idx (lookup context scopeObject locals "entries") (lookup context scopeObject locals "index"))
     obj_put locals "existing" (lookup context scopeObject locals "index")
     while true
@@ -118,6 +104,10 @@ pub def syncTabs context:i64 scopeObject:i64 arguments:Array[Value] -> Value
       obj_put locals "item" (call_method (lookup context scopeObject locals "tabs") "itemAt" [(lookup context scopeObject locals "index")])
       set (lookup context scopeObject locals "item") "title" (get (lookup context scopeObject locals "entry") "name")
       set (lookup context scopeObject locals "item") "dirty" (lnot (lnot (get (lookup context scopeObject locals "entry") "dirty")))
+    value17 = num (to_num (lookup context scopeObject locals "index"))
+    value18 = add value17 (num 1.0)
+    assign context scopeObject locals "index" value18
+    value18
   while true
     if not (truthy (gt (get (lookup context scopeObject locals "tabs") "count") (get (lookup context scopeObject locals "entries") "length")))
       break

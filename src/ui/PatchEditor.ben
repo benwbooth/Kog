@@ -493,16 +493,7 @@ pub def root_rowsCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] argu
     obj_put callbackScope5 "list" (arg inputs5.args 0)
     obj_put callbackScope5 "depth" (arg inputs5.args 1)
     obj_put callbackScope5 "i" (num 0.0)
-    mut value71 = true
-    while true
-      if not value71
-        value72 = num (to_num (lookup context scopeObject callbackScope5 "i"))
-        value73 = add value72 (num 1.0)
-        assign context scopeObject callbackScope5 "i" value73
-        value73
-      value71 = false
-      if not (truthy (lt (lookup context scopeObject callbackScope5 "i") (get (lookup context scopeObject callbackScope5 "list") "length")))
-        break
+    while truthy (lt (lookup context scopeObject callbackScope5 "i") (get (lookup context scopeObject callbackScope5 "list") "length"))
       obj_put callbackScope5 "stage" (get_idx (lookup context scopeObject callbackScope5 "list") (lookup context scopeObject callbackScope5 "i"))
       if truthy (get (lookup context scopeObject callbackScope5 "stage") "block")
         value74 = new_obj
@@ -551,6 +542,10 @@ pub def root_rowsCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] argu
             obj_put value80 "depth" (lookup context scopeObject callbackScope5 "depth")
             call_method (lookup context scopeObject callbackScope5 "out") "push" [(object value80)]
             invoke context scopeObject callbackScope5 "walk" [(get (lookup context scopeObject callbackScope5 "stage") "stages"), (add (lookup context scopeObject callbackScope5 "depth") (num 1.0))]
+      value72 = num (to_num (lookup context scopeObject callbackScope5 "i"))
+      value73 = add value72 (num 1.0)
+      assign context scopeObject callbackScope5 "i" value73
+      value73
     undefined
   obj_put locals "walk" (fun "" onResult5)
   invoke context scopeObject locals "walk" [(get (lookup context scopeObject locals "draft") "stages"), (num 0.0)]

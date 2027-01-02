@@ -108,32 +108,22 @@ pub def playingRow context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   if truthy value16
     return (neg (num 1.0))
   obj_put locals "row" (num 0.0)
-  mut value17 = true
-  while true
-    if not value17
-      value18 = num (to_num (lookup context scopeObject locals "row"))
-      value19 = add value18 (num 1.0)
-      assign context scopeObject locals "row" value19
-      value19
-    value17 = false
-    if not (truthy (lt (lookup context scopeObject locals "row") (get (lookup context scopeObject locals "songs") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "row") (get (lookup context scopeObject locals "songs") "length"))
     if truthy (seq (lookup context scopeObject locals "playing") (invoke context scopeObject locals "source" [(get_idx (lookup context scopeObject locals "songs") (lookup context scopeObject locals "row"))]))
       return (lookup context scopeObject locals "row")
+    value18 = num (to_num (lookup context scopeObject locals "row"))
+    value19 = add value18 (num 1.0)
+    assign context scopeObject locals "row" value19
+    value19
   obj_put locals "row" (num 0.0)
-  mut value20 = true
-  while true
-    if not value20
-      value21 = num (to_num (lookup context scopeObject locals "row"))
-      value22 = add value21 (num 1.0)
-      assign context scopeObject locals "row" value22
-      value22
-    value20 = false
-    if not (truthy (lt (lookup context scopeObject locals "row") (get (lookup context scopeObject locals "songs") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "row") (get (lookup context scopeObject locals "songs") "length"))
     value23 = andThen (seq (invoke context scopeObject locals "source" [(get_idx (lookup context scopeObject locals "songs") (lookup context scopeObject locals "row"))]) (invoke context scopeObject locals "fileOf" [(get_idx (lookup context scopeObject locals "songs") (lookup context scopeObject locals "row"))])) (fn () -> Value = (call_method (lookup context scopeObject locals "playing") "startsWith" [(add (invoke context scopeObject locals "fileOf" [(get_idx (lookup context scopeObject locals "songs") (lookup context scopeObject locals "row"))]) (str "#"))]))
     if truthy value23
       return (lookup context scopeObject locals "row")
+    value21 = num (to_num (lookup context scopeObject locals "row"))
+    value22 = add value21 (num 1.0)
+    assign context scopeObject locals "row" value22
+    value22
   return (neg (num 1.0))
   undefined
 

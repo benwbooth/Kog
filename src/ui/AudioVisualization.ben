@@ -15,18 +15,13 @@ pub def updateFrame context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   assign context scopeObject locals "frame" (call_method (lookup context scopeObject locals "JSON") "parse" [(call_method (lookup context scopeObject locals "app") "visualizer_frame" [])])
   obj_put locals "next" (arr [])
   obj_put locals "i" (num 0.0)
-  mut value0 = true
-  while true
-    if not value0
-      value1 = num (to_num (lookup context scopeObject locals "i"))
-      value2 = add value1 (num 1.0)
-      assign context scopeObject locals "i" value2
-      value2
-    value0 = false
-    if not (truthy (lt (lookup context scopeObject locals "i") (get (get (lookup context scopeObject locals "frame") "spectrum") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "i") (get (get (lookup context scopeObject locals "frame") "spectrum") "length"))
     value3 = orDefault (get_idx (lookup context scopeObject locals "displayed") (lookup context scopeObject locals "i")) (num 0.0)
     call_method (lookup context scopeObject locals "next") "push" [(call_method (lookup context scopeObject locals "Math") "max" [(get_idx (get (lookup context scopeObject locals "frame") "spectrum") (lookup context scopeObject locals "i")), (mul value3 (num 0.86))])]
+    value1 = num (to_num (lookup context scopeObject locals "i"))
+    value2 = add value1 (num 1.0)
+    assign context scopeObject locals "i" value2
+    value2
   assign context scopeObject locals "displayed" (lookup context scopeObject locals "next")
   if truthy (seq (lookup context scopeObject locals "mode") (str "spectrogram"))
     call_method (lookup context scopeObject locals "spectrumHistory") "push" [(call_method (get (lookup context scopeObject locals "frame") "spectrum") "slice" [])]
@@ -44,18 +39,13 @@ pub def root_heatColorsCallback context:i64 scopeObject:i64 parentEnv:Arc[Object
   locals = childScope parentEnv
   obj_put locals "colors" (arr [])
   obj_put locals "i" (num 0.0)
-  mut value6 = true
-  while true
-    if not value6
-      value7 = num (to_num (lookup context scopeObject locals "i"))
-      value8 = add value7 (num 1.0)
-      assign context scopeObject locals "i" value8
-      value8
-    value6 = false
-    if not (truthy (lt (lookup context scopeObject locals "i") (num 64.0)))
-      break
+  while truthy (lt (lookup context scopeObject locals "i") (num 64.0))
     obj_put locals "t" (div (lookup context scopeObject locals "i") (num 63.0))
     call_method (lookup context scopeObject locals "colors") "push" [(call_method (lookup context scopeObject locals "Qt") "rgba" [(add (num 0.03) (mul (num 0.22) (lookup context scopeObject locals "t"))), (add (num 0.09) (mul (num 0.78) (lookup context scopeObject locals "t"))), (add (num 0.14) (mul (num 0.68) (call_method (lookup context scopeObject locals "Math") "sin" [(div (mul (lookup context scopeObject locals "t") (get (lookup context scopeObject locals "Math") "PI")) (num 2.0))]))), (num 1.0)])]
+    value7 = num (to_num (lookup context scopeObject locals "i"))
+    value8 = add value7 (num 1.0)
+    assign context scopeObject locals "i" value8
+    value8
   return (lookup context scopeObject locals "colors")
   undefined
 
@@ -74,16 +64,7 @@ pub def root_paint context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     obj_put locals "dx" (div (lookup context scopeObject locals "w") (lookup context scopeObject locals "historyLimit"))
     obj_put locals "dy" (div (lookup context scopeObject locals "h") (call_method (lookup context scopeObject locals "Math") "max" [(num 1.0), (lookup context scopeObject locals "bands")]))
     obj_put locals "column" (num 0.0)
-    mut value9 = true
-    while true
-      if not value9
-        value10 = num (to_num (lookup context scopeObject locals "column"))
-        value11 = add value10 (num 1.0)
-        assign context scopeObject locals "column" value11
-        value11
-      value9 = false
-      if not (truthy (lt (lookup context scopeObject locals "column") (lookup context scopeObject locals "columns")))
-        break
+    while truthy (lt (lookup context scopeObject locals "column") (lookup context scopeObject locals "columns"))
       obj_put locals "values" (get_idx (lookup context scopeObject locals "spectrumHistory") (lookup context scopeObject locals "column"))
       obj_put locals "band" (num 0.0)
       mut value12 = true
@@ -98,6 +79,10 @@ pub def root_paint context:i64 scopeObject:i64 arguments:Array[Value] -> Value
           break
         set (lookup context scopeObject locals "ctx") "fillStyle" (get_idx (lookup context scopeObject locals "heatColors") (call_method (lookup context scopeObject locals "Math") "round" [(mul (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "Math") "min" [(num 1.0), (get_idx (lookup context scopeObject locals "values") (lookup context scopeObject locals "band"))])]) (num 63.0))]))
         call_method (lookup context scopeObject locals "ctx") "fillRect" [(add (lookup context scopeObject locals "padding") (mul (add (sub (lookup context scopeObject locals "historyLimit") (lookup context scopeObject locals "columns")) (lookup context scopeObject locals "column")) (lookup context scopeObject locals "dx"))), (sub (sub (lookup context scopeObject locals "height") (lookup context scopeObject locals "padding")) (mul (add (lookup context scopeObject locals "band") (num 1.0)) (lookup context scopeObject locals "dy"))), (call_method (lookup context scopeObject locals "Math") "ceil" [(lookup context scopeObject locals "dx")]), (call_method (lookup context scopeObject locals "Math") "ceil" [(lookup context scopeObject locals "dy")])]
+      value10 = num (to_num (lookup context scopeObject locals "column"))
+      value11 = add value10 (num 1.0)
+      assign context scopeObject locals "column" value11
+      value11
     return undefined
   if truthy (seq (lookup context scopeObject locals "mode") (str "radial"))
     obj_put locals "cx" (div (lookup context scopeObject locals "width") (num 2.0))
@@ -137,21 +122,16 @@ pub def root_paint context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   set (lookup context scopeObject locals "ctx") "strokeStyle" (str "#24323b")
   set (lookup context scopeObject locals "ctx") "lineWidth" (num 1.0)
   obj_put locals "i" (num 1.0)
-  mut value18 = true
-  while true
-    if not value18
-      value19 = num (to_num (lookup context scopeObject locals "i"))
-      value20 = add value19 (num 1.0)
-      assign context scopeObject locals "i" value20
-      value20
-    value18 = false
-    if not (truthy (lt (lookup context scopeObject locals "i") (num 4.0)))
-      break
+  while truthy (lt (lookup context scopeObject locals "i") (num 4.0))
     obj_put locals "y" (add (lookup context scopeObject locals "padding") (div (mul (lookup context scopeObject locals "h") (lookup context scopeObject locals "i")) (num 4.0)))
     call_method (lookup context scopeObject locals "ctx") "beginPath" []
     call_method (lookup context scopeObject locals "ctx") "moveTo" [(lookup context scopeObject locals "padding"), (lookup context scopeObject locals "y")]
     call_method (lookup context scopeObject locals "ctx") "lineTo" [(sub (lookup context scopeObject locals "width") (lookup context scopeObject locals "padding")), (lookup context scopeObject locals "y")]
     call_method (lookup context scopeObject locals "ctx") "stroke" []
+    value19 = num (to_num (lookup context scopeObject locals "i"))
+    value20 = add value19 (num 1.0)
+    assign context scopeObject locals "i" value20
+    value20
   obj_put locals "gradient" (call_method (lookup context scopeObject locals "ctx") "createLinearGradient" [(num 0.0), (lookup context scopeObject locals "height"), (lookup context scopeObject locals "width"), (num 0.0)])
   call_method (lookup context scopeObject locals "gradient") "addColorStop" [(num 0.0), (lookup context scopeObject locals "lowColor")]
   call_method (lookup context scopeObject locals "gradient") "addColorStop" [(num 1.0), (lookup context scopeObject locals "highColor")]
@@ -165,16 +145,7 @@ pub def root_paint context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     value22 = if truthy (seq (lookup context scopeObject locals "mode") (str "trails")) then (lookup context scopeObject locals "waveHistory") else (arr [(lookup context scopeObject locals "wave")])
     obj_put locals "traces" value22
     obj_put locals "age" (num 0.0)
-    mut value23 = true
-    while true
-      if not value23
-        value24 = num (to_num (lookup context scopeObject locals "age"))
-        value25 = add value24 (num 1.0)
-        assign context scopeObject locals "age" value25
-        value25
-      value23 = false
-      if not (truthy (lt (lookup context scopeObject locals "age") (get (lookup context scopeObject locals "traces") "length")))
-        break
+    while truthy (lt (lookup context scopeObject locals "age") (get (lookup context scopeObject locals "traces") "length"))
       obj_put locals "trace" (get_idx (lookup context scopeObject locals "traces") (lookup context scopeObject locals "age"))
       value26 = if truthy (seq (lookup context scopeObject locals "age") (sub (get (lookup context scopeObject locals "traces") "length") (num 1.0))) then (num 1.0) else (num 0.4)
       set (lookup context scopeObject locals "ctx") "globalAlpha" (mul (call_method (lookup context scopeObject locals "Math") "pow" [(div (add (lookup context scopeObject locals "age") (num 1.0)) (get (lookup context scopeObject locals "traces") "length")), (num 2.0)]) value26)
@@ -197,21 +168,16 @@ pub def root_paint context:i64 scopeObject:i64 arguments:Array[Value] -> Value
         else
           call_method (lookup context scopeObject locals "ctx") "lineTo" [(lookup context scopeObject locals "x"), (lookup context scopeObject locals "y")]
       call_method (lookup context scopeObject locals "ctx") "stroke" []
+      value24 = num (to_num (lookup context scopeObject locals "age"))
+      value25 = add value24 (num 1.0)
+      assign context scopeObject locals "age" value25
+      value25
     set (lookup context scopeObject locals "ctx") "globalAlpha" (num 1.0)
   else
     set (lookup context scopeObject locals "ctx") "fillStyle" (lookup context scopeObject locals "gradient")
     obj_put locals "stride" (div (lookup context scopeObject locals "w") (call_method (lookup context scopeObject locals "Math") "max" [(num 1.0), (get (lookup context scopeObject locals "displayed") "length")]))
     obj_put locals "i" (num 0.0)
-    mut value30 = true
-    while true
-      if not value30
-        value31 = num (to_num (lookup context scopeObject locals "i"))
-        value32 = add value31 (num 1.0)
-        assign context scopeObject locals "i" value32
-        value32
-      value30 = false
-      if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "displayed") "length")))
-        break
+    while truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "displayed") "length"))
       obj_put locals "bar" (mul (get_idx (lookup context scopeObject locals "displayed") (lookup context scopeObject locals "i")) (lookup context scopeObject locals "h"))
       obj_put locals "barWidth" (call_method (lookup context scopeObject locals "Math") "max" [(num 1.0), (sub (lookup context scopeObject locals "stride") (call_method (lookup context scopeObject locals "Math") "min" [(num 3.0), (mul (lookup context scopeObject locals "stride") (num 0.22))]))])
       if truthy (seq (lookup context scopeObject locals "mode") (str "mirrored"))
@@ -221,6 +187,10 @@ pub def root_paint context:i64 scopeObject:i64 arguments:Array[Value] -> Value
         set (lookup context scopeObject locals "ctx") "globalAlpha" (num 1.0)
       else
         call_method (lookup context scopeObject locals "ctx") "fillRect" [(add (lookup context scopeObject locals "padding") (mul (lookup context scopeObject locals "i") (lookup context scopeObject locals "stride"))), (sub (sub (lookup context scopeObject locals "height") (lookup context scopeObject locals "padding")) (lookup context scopeObject locals "bar")), (lookup context scopeObject locals "barWidth"), (lookup context scopeObject locals "bar")]
+      value31 = num (to_num (lookup context scopeObject locals "i"))
+      value32 = add value31 (num 1.0)
+      assign context scopeObject locals "i" value32
+      value32
   undefined
 
 pub def build_AudioVisualization buildRequest:ui_core.BuildReq -> i64

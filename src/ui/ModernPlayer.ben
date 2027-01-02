@@ -367,18 +367,13 @@ pub def command context:i64 scopeObject:i64 arguments:Array[Value] -> Value
       if truthy value55
         obj_put locals "remaining" (arr [])
         obj_put locals "i" (num 0.0)
-        mut value60 = true
-        while true
-          if not value60
-            value61 = num (to_num (lookup context scopeObject locals "i"))
-            value62 = add value61 (num 1.0)
-            assign context scopeObject locals "i" value62
-            value62
-          value60 = false
-          if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "app") "playlist_count")))
-            break
+        while truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "app") "playlist_count"))
           if truthy (lt (call_method (get (lookup context scopeObject locals "data") "indices") "indexOf" [(lookup context scopeObject locals "i")]) (num 0.0))
             call_method (lookup context scopeObject locals "remaining") "push" [(lookup context scopeObject locals "i")]
+          value61 = num (to_num (lookup context scopeObject locals "i"))
+          value62 = add value61 (num 1.0)
+          assign context scopeObject locals "i" value62
+          value62
         value63 = if truthy (lt (get (lookup context scopeObject locals "data") "target") (get (lookup context scopeObject locals "remaining") "length")) then (get_idx (lookup context scopeObject locals "remaining") (get (lookup context scopeObject locals "data") "target")) else (get (lookup context scopeObject locals "app") "playlist_count")
         call_method (lookup context scopeObject locals "app") "move_tracks" [(call_method (get (lookup context scopeObject locals "data") "indices") "join" [(str ",")]), value63]
       break

@@ -21,21 +21,16 @@ pub def whiteIndex context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   obj_put locals "key" (arg arguments 0)
   obj_put locals "count" (num 0.0)
   obj_put locals "k" (lookup context scopeObject locals "firstKey")
-  mut value0 = true
-  while true
-    if not value0
-      value1 = num (to_num (lookup context scopeObject locals "k"))
-      value2 = add value1 (num 1.0)
-      assign context scopeObject locals "k" value2
-      value2
-    value0 = false
-    if not (truthy (lt (lookup context scopeObject locals "k") (lookup context scopeObject locals "key")))
-      break
+  while truthy (lt (lookup context scopeObject locals "k") (lookup context scopeObject locals "key"))
     if truthy (lnot (invoke context scopeObject locals "black" [(lookup context scopeObject locals "k")]))
       value3 = num (to_num (lookup context scopeObject locals "count"))
       value4 = add value3 (num 1.0)
       assign context scopeObject locals "count" value4
       value3
+    value1 = num (to_num (lookup context scopeObject locals "k"))
+    value2 = add value1 (num 1.0)
+    assign context scopeObject locals "k" value2
+    value2
   return (lookup context scopeObject locals "count")
   undefined
 

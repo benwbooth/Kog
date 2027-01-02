@@ -618,18 +618,13 @@ pub def syncEditorTabs context:i64 scopeObject:i64 arguments:Array[Value] -> Val
     return undefined
   assign context scopeObject locals "editorTabsSignature" (lookup context scopeObject locals "sig")
   obj_put locals "i" (sub (get (lookup context scopeObject locals "editorTabs") "count") (num 1.0))
-  mut value49 = true
-  while true
-    if not value49
-      value50 = num (to_num (lookup context scopeObject locals "i"))
-      value51 = add value50 (num -1.0)
-      assign context scopeObject locals "i" value51
-      value51
-    value49 = false
-    if not (truthy (ge (lookup context scopeObject locals "i") (num 0.0)))
-      break
+  while truthy (ge (lookup context scopeObject locals "i") (num 0.0))
     if truthy (lt (call_method (lookup context scopeObject locals "keys") "indexOf" [(get (call_method (lookup context scopeObject locals "editorTabs") "get" [(lookup context scopeObject locals "i")]) "key")]) (num 0.0))
       call_method (lookup context scopeObject locals "editorTabs") "remove" [(lookup context scopeObject locals "i")]
+    value50 = num (to_num (lookup context scopeObject locals "i"))
+    value51 = add value50 (num -1.0)
+    assign context scopeObject locals "i" value51
+    value51
   for value52 in for_of_values (lookup context scopeObject locals "keys")
     obj_put locals "key" value52
     obj_put locals "found" (bool false)
@@ -1102,21 +1097,16 @@ pub def selectTreeRow context:i64 scopeObject:i64 arguments:Array[Value] -> Valu
     obj_put locals "first" (call_method (lookup context scopeObject locals "Math") "min" [(lookup context scopeObject locals "treeSelectionAnchorRow"), (lookup context scopeObject locals "row")])
     obj_put locals "last" (call_method (lookup context scopeObject locals "Math") "max" [(lookup context scopeObject locals "treeSelectionAnchorRow"), (lookup context scopeObject locals "row")])
     obj_put locals "candidate" (lookup context scopeObject locals "first")
-    mut value101 = true
-    while true
-      if not value101
-        value102 = num (to_num (lookup context scopeObject locals "candidate"))
-        value103 = add value102 (num 1.0)
-        assign context scopeObject locals "candidate" value103
-        value103
-      value101 = false
-      if not (truthy (le (lookup context scopeObject locals "candidate") (lookup context scopeObject locals "last")))
-        break
+    while truthy (le (lookup context scopeObject locals "candidate") (lookup context scopeObject locals "last"))
       obj_put locals "candidatePath" (invoke context scopeObject locals "treePathAtRow" [(lookup context scopeObject locals "candidate")])
       value104 = andThen (gt (get (lookup context scopeObject locals "candidatePath") "length") (num 0.0)) (fn () -> Value = (lnot (call_method (lookup context scopeObject locals "included") "has" [(lookup context scopeObject locals "candidatePath")])))
       if truthy value104
         call_method (lookup context scopeObject locals "paths") "push" [(lookup context scopeObject locals "candidatePath")]
         call_method (lookup context scopeObject locals "included") "add" [(lookup context scopeObject locals "candidatePath")]
+      value102 = num (to_num (lookup context scopeObject locals "candidate"))
+      value103 = add value102 (num 1.0)
+      assign context scopeObject locals "candidate" value103
+      value103
     invoke context scopeObject locals "setTreeSelection" [(lookup context scopeObject locals "paths"), (lookup context scopeObject locals "row"), (lookup context scopeObject locals "treeSelectionAnchorRow")]
     return (bool false)
   if truthy (lookup context scopeObject locals "toggle")
@@ -1278,20 +1268,15 @@ pub def selectPlaylistById context:i64 scopeObject:i64 arguments:Array[Value] ->
     value127 = if truthy (lookup context scopeObject locals "toggle") then (call_method (lookup context scopeObject locals "selectedPlaylistIds") "slice" []) else (arr [])
     obj_put locals "ids" value127
     obj_put locals "index" (lookup context scopeObject locals "first")
-    mut value128 = true
-    while true
-      if not value128
-        value129 = num (to_num (lookup context scopeObject locals "index"))
-        value130 = add value129 (num 1.0)
-        assign context scopeObject locals "index" value130
-        value130
-      value128 = false
-      if not (truthy (le (lookup context scopeObject locals "index") (lookup context scopeObject locals "last")))
-        break
+    while truthy (le (lookup context scopeObject locals "index") (lookup context scopeObject locals "last"))
       value132 = andThen (ge (lookup context scopeObject locals "index") (num 0.0)) (fn () -> Value = (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "items") "length")))
       value131 = andThen (value132) (fn () -> Value = (seq (call_method (lookup context scopeObject locals "ids") "indexOf" [(get (get_idx (lookup context scopeObject locals "items") (lookup context scopeObject locals "index")) "pid")]) (neg (num 1.0))))
       if truthy value131
         call_method (lookup context scopeObject locals "ids") "push" [(get (get_idx (lookup context scopeObject locals "items") (lookup context scopeObject locals "index")) "pid")]
+      value129 = num (to_num (lookup context scopeObject locals "index"))
+      value130 = add value129 (num 1.0)
+      assign context scopeObject locals "index" value130
+      value130
     invoke context scopeObject locals "setPlaylistSelectionById" [(lookup context scopeObject locals "ids")]
     assign context scopeObject locals "playlistSelectionAnchor" (lookup context scopeObject locals "pid")
   else
@@ -1320,17 +1305,12 @@ pub def playlistsModelItems context:i64 scopeObject:i64 arguments:Array[Value] -
   locals = rootScope
   obj_put locals "items" (arr [])
   obj_put locals "index" (num 0.0)
-  mut value133 = true
-  while true
-    if not value133
-      value134 = num (to_num (lookup context scopeObject locals "index"))
-      value135 = add value134 (num 1.0)
-      assign context scopeObject locals "index" value135
-      value135
-    value133 = false
-    if not (truthy (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "playlistsModel") "count")))
-      break
+  while truthy (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "playlistsModel") "count"))
     call_method (lookup context scopeObject locals "items") "push" [(call_method (lookup context scopeObject locals "playlistsModel") "get" [(lookup context scopeObject locals "index")])]
+    value134 = num (to_num (lookup context scopeObject locals "index"))
+    value135 = add value134 (num 1.0)
+    assign context scopeObject locals "index" value135
+    value135
   return (lookup context scopeObject locals "items")
   undefined
 
@@ -1650,22 +1630,17 @@ pub def revealPlayingTrack context:i64 scopeObject:i64 arguments:Array[Value] ->
   if truthy value179
     return undefined
   obj_put locals "row" (sub (get (lookup context scopeObject locals "appController") "playlist_count") (num 1.0))
-  mut value181 = true
-  while true
-    if not value181
-      value182 = num (to_num (lookup context scopeObject locals "row"))
-      value183 = add value182 (num -1.0)
-      assign context scopeObject locals "row" value183
-      value183
-    value181 = false
-    if not (truthy (ge (lookup context scopeObject locals "row") (num 0.0)))
-      break
+  while truthy (ge (lookup context scopeObject locals "row") (num 0.0))
     if truthy (seq (invoke context scopeObject locals "Number" [(call_method (lookup context scopeObject locals "appController") "track_number_at" [(lookup context scopeObject locals "row")])]) (add (lookup context scopeObject locals "activeSourceIndex") (num 1.0)))
       if truthy (lookup context scopeObject locals "playlistTileMode")
         call_method (lookup context scopeObject locals "queueCoverGrid") "positionViewAtIndex" [(lookup context scopeObject locals "row"), (get (lookup context scopeObject locals "GridView") "Contain")]
       else
         call_method (lookup context scopeObject locals "playlistView") "revealRowFully" [(lookup context scopeObject locals "row")]
       return undefined
+    value182 = num (to_num (lookup context scopeObject locals "row"))
+    value183 = add value182 (num -1.0)
+    assign context scopeObject locals "row" value183
+    value183
   undefined
 
 pub def playlistDropIndex context:i64 scopeObject:i64 arguments:Array[Value] -> Value
@@ -2643,20 +2618,15 @@ def view14 -> ui.Entry
 pub def active context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "i" (num 0.0)
-  mut value243 = true
-  while true
-    if not value243
-      value244 = num (to_num (lookup context scopeObject locals "i"))
-      value245 = add value244 (num 1.0)
-      assign context scopeObject locals "i" value245
-      value245
-    value243 = false
-    if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "editorRepeater") "count")))
-      break
+  while truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "editorRepeater") "count"))
     obj_put locals "editor" (call_method (lookup context scopeObject locals "editorRepeater") "itemAt" [(lookup context scopeObject locals "i")])
     value246 = andThen (lookup context scopeObject locals "editor") (fn () -> Value = (get (lookup context scopeObject locals "editor") "live"))
     if truthy value246
       return (lookup context scopeObject locals "editor")
+    value244 = num (to_num (lookup context scopeObject locals "i"))
+    value245 = add value244 (num 1.0)
+    assign context scopeObject locals "i" value245
+    value245
   return nullValue
   undefined
 
@@ -2921,17 +2891,12 @@ pub def bind_selectedRowSet_416Callback context:i64 scopeObject:i64 parentEnv:Ar
   value268 = orElse (lookup context scopeObject locals "selectedRows") (fn () -> Value = (arr []))
   obj_put locals "rows" value268
   obj_put locals "i" (num 0.0)
-  mut value269 = true
-  while true
-    if not value269
-      value270 = num (to_num (lookup context scopeObject locals "i"))
-      value271 = add value270 (num 1.0)
-      assign context scopeObject locals "i" value271
-      value271
-    value269 = false
-    if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "rows") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "rows") "length"))
     set_idx (lookup context scopeObject locals "map") (get_idx (lookup context scopeObject locals "rows") (lookup context scopeObject locals "i")) (bool true)
+    value270 = num (to_num (lookup context scopeObject locals "i"))
+    value271 = add value270 (num 1.0)
+    assign context scopeObject locals "i" value271
+    value271
   return (lookup context scopeObject locals "map")
   undefined
 
@@ -4722,17 +4687,12 @@ pub def selectAllAction_triggered context:i64 scopeObject:i64 arguments:Array[Va
     return undefined
   obj_put locals "rows" (arr [])
   obj_put locals "index" (num 0.0)
-  mut value637 = true
-  while true
-    if not value637
-      value638 = num (to_num (lookup context scopeObject locals "index"))
-      value639 = add value638 (num 1.0)
-      assign context scopeObject locals "index" value639
-      value639
-    value637 = false
-    if not (truthy (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "appController") "playlist_count")))
-      break
+  while truthy (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "appController") "playlist_count"))
     call_method (lookup context scopeObject locals "rows") "push" [(lookup context scopeObject locals "index")]
+    value638 = num (to_num (lookup context scopeObject locals "index"))
+    value639 = add value638 (num 1.0)
+    assign context scopeObject locals "index" value639
+    value639
   call_method (lookup context scopeObject locals "root") "setPlaylistSelection" [(lookup context scopeObject locals "rows"), (get_idx (lookup context scopeObject locals "rows") (num 0.0)), (get_idx (lookup context scopeObject locals "rows") (num 0.0))]
   undefined
 
@@ -5092,17 +5052,12 @@ pub def KogMenuItem_triggered9 context:i64 scopeObject:i64 arguments:Array[Value
   locals = rootScope
   obj_put locals "ids" (call_method (lookup context scopeObject locals "root") "orderedSelectedPlaylistIds" [])
   obj_put locals "index" (num 0.0)
-  mut value667 = true
-  while true
-    if not value667
-      value668 = num (to_num (lookup context scopeObject locals "index"))
-      value669 = add value668 (num 1.0)
-      assign context scopeObject locals "index" value669
-      value669
-    value667 = false
-    if not (truthy (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "ids") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "ids") "length"))
     call_method (lookup context scopeObject locals "appController") "enqueue_playlist" [(get_idx (lookup context scopeObject locals "ids") (lookup context scopeObject locals "index")), (seq (lookup context scopeObject locals "index") (sub (get (lookup context scopeObject locals "ids") "length") (num 1.0)))]
+    value668 = num (to_num (lookup context scopeObject locals "index"))
+    value669 = add value668 (num 1.0)
+    assign context scopeObject locals "index" value669
+    value669
   undefined
 
 pub def KogMenuItem_value_text18 context:i64 scopeObject:i64 -> Value

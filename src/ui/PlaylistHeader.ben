@@ -152,18 +152,13 @@ pub def columnIndex context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "identifier" (arg arguments 0)
   obj_put locals "index" (num 0.0)
-  mut value11 = true
-  while true
-    if not value11
-      value12 = num (to_num (lookup context scopeObject locals "index"))
-      value13 = add value12 (num 1.0)
-      assign context scopeObject locals "index" value13
-      value13
-    value11 = false
-    if not (truthy (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "columns") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "columns") "length"))
     if truthy (seq (get (get_idx (lookup context scopeObject locals "columns") (lookup context scopeObject locals "index")) "id") (lookup context scopeObject locals "identifier"))
       return (lookup context scopeObject locals "index")
+    value12 = num (to_num (lookup context scopeObject locals "index"))
+    value13 = add value12 (num 1.0)
+    assign context scopeObject locals "index" value13
+    value13
   return (neg (num 1.0))
   undefined
 
@@ -193,20 +188,15 @@ pub def _columnsEqual context:i64 scopeObject:i64 arguments:Array[Value] -> Valu
   if truthy value16
     return (bool false)
   obj_put locals "i" (num 0.0)
-  mut value18 = true
-  while true
-    if not value18
-      value19 = num (to_num (lookup context scopeObject locals "i"))
-      value20 = add value19 (num 1.0)
-      assign context scopeObject locals "i" value20
-      value20
-    value18 = false
-    if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "a") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "a") "length"))
     value22 = orElse (sne (get (get_idx (lookup context scopeObject locals "a") (lookup context scopeObject locals "i")) "id") (get (get_idx (lookup context scopeObject locals "b") (lookup context scopeObject locals "i")) "id")) (fn () -> Value = (sne (get (get_idx (lookup context scopeObject locals "a") (lookup context scopeObject locals "i")) "visible") (get (get_idx (lookup context scopeObject locals "b") (lookup context scopeObject locals "i")) "visible")))
     value21 = orElse (value22) (fn () -> Value = (gt (call_method (lookup context scopeObject locals "Math") "abs" [(sub (get (get_idx (lookup context scopeObject locals "a") (lookup context scopeObject locals "i")) "width") (get (get_idx (lookup context scopeObject locals "b") (lookup context scopeObject locals "i")) "width"))]) (num 0.5)))
     if truthy value21
       return (bool false)
+    value19 = num (to_num (lookup context scopeObject locals "i"))
+    value20 = add value19 (num 1.0)
+    assign context scopeObject locals "i" value20
+    value20
   return (bool true)
   undefined
 
@@ -219,18 +209,13 @@ pub def _fittedEqual context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   if truthy (sne (get (lookup context scopeObject locals "ak") "length") (get (lookup context scopeObject locals "bk") "length"))
     return (bool false)
   obj_put locals "i" (num 0.0)
-  mut value23 = true
-  while true
-    if not value23
-      value24 = num (to_num (lookup context scopeObject locals "i"))
-      value25 = add value24 (num 1.0)
-      assign context scopeObject locals "i" value25
-      value25
-    value23 = false
-    if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "ak") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "ak") "length"))
     if truthy (sne (get_idx (lookup context scopeObject locals "a") (get_idx (lookup context scopeObject locals "ak") (lookup context scopeObject locals "i"))) (get_idx (lookup context scopeObject locals "b") (get_idx (lookup context scopeObject locals "ak") (lookup context scopeObject locals "i"))))
       return (bool false)
+    value24 = num (to_num (lookup context scopeObject locals "i"))
+    value25 = add value24 (num 1.0)
+    assign context scopeObject locals "i" value25
+    value25
   return (bool true)
   undefined
 
@@ -369,19 +354,14 @@ pub def restoreLayout context:i64 scopeObject:i64 arguments:Array[Value] -> Valu
     value50 = andThen (lookup context scopeObject locals "valid") (fn () -> Value = (gt (lookup context scopeObject locals "visibleCount") (num 0.0)))
     if truthy value50
       obj_put locals "defaultIndex" (num 0.0)
-      mut value51 = true
-      while true
-        if not value51
-          value52 = num (to_num (lookup context scopeObject locals "defaultIndex"))
-          value53 = add value52 (num 1.0)
-          assign context scopeObject locals "defaultIndex" value53
-          value53
-        value51 = false
-        if not (truthy (lt (lookup context scopeObject locals "defaultIndex") (get (lookup context scopeObject locals "defaults") "length")))
-          break
+      while truthy (lt (lookup context scopeObject locals "defaultIndex") (get (lookup context scopeObject locals "defaults") "length"))
         if truthy (lt (call_method (lookup context scopeObject locals "seen") "indexOf" [(lookup context scopeObject locals "defaultIndex")]) (num 0.0))
           call_method (lookup context scopeObject locals "restored") "splice" [(lookup context scopeObject locals "defaultIndex"), (num 0.0), (invoke context scopeObject locals "copyColumn" [(get_idx (lookup context scopeObject locals "defaults") (lookup context scopeObject locals "defaultIndex"))])]
           call_method (lookup context scopeObject locals "seen") "push" [(lookup context scopeObject locals "defaultIndex")]
+        value52 = num (to_num (lookup context scopeObject locals "defaultIndex"))
+        value53 = add value52 (num 1.0)
+        assign context scopeObject locals "defaultIndex" value53
+        value53
       if truthy (lnot (invoke context scopeObject locals "_columnsEqual" [(lookup context scopeObject locals "columns"), (lookup context scopeObject locals "restored")]))
         assign context scopeObject locals "columns" (lookup context scopeObject locals "restored")
       return undefined
@@ -408,22 +388,17 @@ pub def restoreLayout context:i64 scopeObject:i64 arguments:Array[Value] -> Valu
       assign context scopeObject locals "valid" (call_method (lookup context scopeObject locals "Number") "isFinite" [(get_idx (lookup context scopeObject locals "widths") (lookup context scopeObject locals "index"))])
     if truthy (lookup context scopeObject locals "valid")
       obj_put locals "index" (num 0.0)
-      mut value58 = true
-      while true
-        if not value58
-          value59 = num (to_num (lookup context scopeObject locals "index"))
-          value60 = add value59 (num 1.0)
-          assign context scopeObject locals "index" value60
-          value60
-        value58 = false
-        if not (truthy (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "legacyIdentifiers") "length")))
-          break
+      while truthy (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "legacyIdentifiers") "length"))
         onResult3 = fn (inputs3:Call) -> Value
           callbackScope3 = childScope locals
           obj_put callbackScope3 "column" (arg inputs3.args 0)
           (seq (get (lookup context scopeObject callbackScope3 "column") "id") (get_idx (lookup context scopeObject callbackScope3 "legacyIdentifiers") (lookup context scopeObject callbackScope3 "index")))
         obj_put locals "target" (call_method (lookup context scopeObject locals "defaults") "find" [(fun "" onResult3)])
         set (lookup context scopeObject locals "target") "width" (call_method (lookup context scopeObject locals "Math") "max" [(get (lookup context scopeObject locals "target") "minimumWidth"), (call_method (lookup context scopeObject locals "Math") "min" [(get (lookup context scopeObject locals "target") "maximumWidth"), (get_idx (lookup context scopeObject locals "widths") (lookup context scopeObject locals "index"))])])
+        value59 = num (to_num (lookup context scopeObject locals "index"))
+        value60 = add value59 (num 1.0)
+        assign context scopeObject locals "index" value60
+        value60
       assign context scopeObject locals "columns" (lookup context scopeObject locals "defaults")
       return undefined
   assign context scopeObject locals "columns" (lookup context scopeObject locals "defaults")
@@ -463,18 +438,13 @@ pub def visiblePosition context:i64 scopeObject:i64 arguments:Array[Value] -> Va
   locals = rootScope
   obj_put locals "identifier" (arg arguments 0)
   obj_put locals "index" (num 0.0)
-  mut value63 = true
-  while true
-    if not value63
-      value64 = num (to_num (lookup context scopeObject locals "index"))
-      value65 = add value64 (num 1.0)
-      assign context scopeObject locals "index" value65
-      value65
-    value63 = false
-    if not (truthy (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "visibleColumns") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "visibleColumns") "length"))
     if truthy (seq (get (get_idx (lookup context scopeObject locals "visibleColumns") (lookup context scopeObject locals "index")) "id") (lookup context scopeObject locals "identifier"))
       return (lookup context scopeObject locals "index")
+    value64 = num (to_num (lookup context scopeObject locals "index"))
+    value65 = add value64 (num 1.0)
+    assign context scopeObject locals "index" value65
+    value65
   return (neg (num 1.0))
   undefined
 
@@ -517,54 +487,39 @@ pub def measureColumnWidths context:i64 scopeObject:i64 arguments:Array[Value] -
   obj_put locals "maxW" (lookup context scopeObject locals "headerWidth")
   if truthy (le (lookup context scopeObject locals "count") (num 200.0))
     obj_put locals "row" (num 0.0)
-    mut value70 = true
-    while true
-      if not value70
-        value71 = num (to_num (lookup context scopeObject locals "row"))
-        value72 = add value71 (num 1.0)
-        assign context scopeObject locals "row" value72
-        value72
-      value70 = false
-      if not (truthy (lt (lookup context scopeObject locals "row") (lookup context scopeObject locals "count")))
-        break
+    while truthy (lt (lookup context scopeObject locals "row") (lookup context scopeObject locals "count"))
       obj_put locals "w" (call_method (lookup context scopeObject locals "columnFontMetrics") "advanceWidth" [(call_method (get (lookup context scopeObject locals "root") "app") "track_value_at" [(lookup context scopeObject locals "row"), (get (lookup context scopeObject locals "column") "id")])])
       call_method (lookup context scopeObject locals "widths") "push" [(lookup context scopeObject locals "w")]
       if truthy (gt (lookup context scopeObject locals "w") (lookup context scopeObject locals "maxW"))
         assign context scopeObject locals "maxW" (lookup context scopeObject locals "w")
+      value71 = num (to_num (lookup context scopeObject locals "row"))
+      value72 = add value71 (num 1.0)
+      assign context scopeObject locals "row" value72
+      value72
   else
     obj_put locals "row" (num 0.0)
-    mut value73 = true
-    while true
-      if not value73
-        value74 = num (to_num (lookup context scopeObject locals "row"))
-        value75 = add value74 (num 1.0)
-        assign context scopeObject locals "row" value75
-        value75
-      value73 = false
-      if not (truthy (lt (lookup context scopeObject locals "row") (num 120.0)))
-        break
+    while truthy (lt (lookup context scopeObject locals "row") (num 120.0))
       obj_put locals "w" (call_method (lookup context scopeObject locals "columnFontMetrics") "advanceWidth" [(call_method (get (lookup context scopeObject locals "root") "app") "track_value_at" [(lookup context scopeObject locals "row"), (get (lookup context scopeObject locals "column") "id")])])
       call_method (lookup context scopeObject locals "widths") "push" [(lookup context scopeObject locals "w")]
       if truthy (gt (lookup context scopeObject locals "w") (lookup context scopeObject locals "maxW"))
         assign context scopeObject locals "maxW" (lookup context scopeObject locals "w")
+      value74 = num (to_num (lookup context scopeObject locals "row"))
+      value75 = add value74 (num 1.0)
+      assign context scopeObject locals "row" value75
+      value75
     obj_put locals "rest" (sub (lookup context scopeObject locals "count") (num 120.0))
     obj_put locals "stride" (div (lookup context scopeObject locals "rest") (num 80.0))
     obj_put locals "s" (num 0.0)
-    mut value76 = true
-    while true
-      if not value76
-        value77 = num (to_num (lookup context scopeObject locals "s"))
-        value78 = add value77 (num 1.0)
-        assign context scopeObject locals "s" value78
-        value78
-      value76 = false
-      if not (truthy (lt (lookup context scopeObject locals "s") (num 80.0)))
-        break
+    while truthy (lt (lookup context scopeObject locals "s") (num 80.0))
       obj_put locals "row" (call_method (lookup context scopeObject locals "Math") "min" [(sub (lookup context scopeObject locals "count") (num 1.0)), (add (num 120.0) (call_method (lookup context scopeObject locals "Math") "floor" [(mul (lookup context scopeObject locals "s") (lookup context scopeObject locals "stride"))]))])
       obj_put locals "w" (call_method (lookup context scopeObject locals "columnFontMetrics") "advanceWidth" [(call_method (get (lookup context scopeObject locals "root") "app") "track_value_at" [(lookup context scopeObject locals "row"), (get (lookup context scopeObject locals "column") "id")])])
       call_method (lookup context scopeObject locals "widths") "push" [(lookup context scopeObject locals "w")]
       if truthy (gt (lookup context scopeObject locals "w") (lookup context scopeObject locals "maxW"))
         assign context scopeObject locals "maxW" (lookup context scopeObject locals "w")
+      value77 = num (to_num (lookup context scopeObject locals "s"))
+      value78 = add value77 (num 1.0)
+      assign context scopeObject locals "s" value78
+      value78
   obj_put locals "typW" (call_method (lookup context scopeObject locals "Math") "max" [(lookup context scopeObject locals "headerWidth"), (invoke context scopeObject locals "typicalWidth" [(lookup context scopeObject locals "widths")])])
   value79 = new_obj
   obj_put value79 "max" (call_method (lookup context scopeObject locals "Math") "min" [(get (lookup context scopeObject locals "column") "maximumWidth"), (call_method (lookup context scopeObject locals "Math") "ceil" [(add (lookup context scopeObject locals "maxW") (lookup context scopeObject locals "inset"))])])
@@ -687,21 +642,16 @@ pub def boundaryIndexAt context:i64 scopeObject:i64 arguments:Array[Value] -> Va
   obj_put locals "x" (arg arguments 0)
   obj_put locals "edge" (num 0.0)
   obj_put locals "index" (num 0.0)
-  mut value84 = true
-  while true
-    if not value84
-      value85 = num (to_num (lookup context scopeObject locals "index"))
-      value86 = add value85 (num 1.0)
-      assign context scopeObject locals "index" value86
-      value86
-    value84 = false
-    if not (truthy (lt (lookup context scopeObject locals "index") (get (get (lookup context scopeObject locals "root") "visibleColumns") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "index") (get (get (lookup context scopeObject locals "root") "visibleColumns") "length"))
     mut value87 = lookup context scopeObject locals "edge"
     value87 = assign context scopeObject locals "edge" (add value87 (call_method (lookup context scopeObject locals "root") "effectiveColumnWidth" [(get_idx (get (lookup context scopeObject locals "root") "visibleColumns") (lookup context scopeObject locals "index"))]))
     if truthy (le (lookup context scopeObject locals "x") (add (lookup context scopeObject locals "edge") (num 5.0)))
       value88 = if truthy (ge (lookup context scopeObject locals "x") (sub (lookup context scopeObject locals "edge") (num 5.0))) then (lookup context scopeObject locals "index") else (neg (num 1.0))
       return value88
+    value85 = num (to_num (lookup context scopeObject locals "index"))
+    value86 = add value85 (num 1.0)
+    assign context scopeObject locals "index" value86
+    value86
   return (neg (num 1.0))
   undefined
 

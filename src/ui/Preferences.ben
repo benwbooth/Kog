@@ -98,19 +98,14 @@ pub def root_deletePatchCallback2 context:i64 scopeObject:i64 parentEnv:Arc[Obje
   locals = childScope parentEnv
   obj_put locals "chain" (arg arguments 0)
   obj_put locals "i" (sub (get (lookup context scopeObject locals "chain") "length") (num 1.0))
-  mut value8 = true
-  while true
-    if not value8
-      value9 = num (to_num (lookup context scopeObject locals "i"))
-      value10 = add value9 (num -1.0)
-      assign context scopeObject locals "i" value10
-      value10
-    value8 = false
-    if not (truthy (ge (lookup context scopeObject locals "i") (num 0.0)))
-      break
+  while truthy (ge (lookup context scopeObject locals "i") (num 0.0))
     value11 = andThen (seq (get (get_idx (lookup context scopeObject locals "chain") (lookup context scopeObject locals "i")) "kind") (str "custom")) (fn () -> Value = (seq (get (get_idx (lookup context scopeObject locals "chain") (lookup context scopeObject locals "i")) "patch") (lookup context scopeObject locals "name")))
     if truthy value11
       call_method (lookup context scopeObject locals "chain") "splice" [(lookup context scopeObject locals "i"), (num 1.0)]
+    value9 = num (to_num (lookup context scopeObject locals "i"))
+    value10 = add value9 (num -1.0)
+    assign context scopeObject locals "i" value10
+    value10
   undefined
 
 pub def freeName context:i64 scopeObject:i64 arguments:Array[Value] -> Value
@@ -215,18 +210,13 @@ pub def outputDeviceIndex context:i64 scopeObject:i64 arguments:Array[Value] -> 
   if truthy (seq (get (lookup context scopeObject locals "id") "length") (num 0.0))
     return (num 0.0)
   obj_put locals "index" (num 0.0)
-  mut value30 = true
-  while true
-    if not value30
-      value31 = num (to_num (lookup context scopeObject locals "index"))
-      value32 = add value31 (num 1.0)
-      assign context scopeObject locals "index" value32
-      value32
-    value30 = false
-    if not (truthy (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "outputDevices") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "outputDevices") "length"))
     if truthy (seq (get (get_idx (lookup context scopeObject locals "outputDevices") (lookup context scopeObject locals "index")) "id") (lookup context scopeObject locals "id"))
       return (add (lookup context scopeObject locals "index") (num 1.0))
+    value31 = num (to_num (lookup context scopeObject locals "index"))
+    value32 = add value31 (num 1.0)
+    assign context scopeObject locals "index" value32
+    value32
   return (num 0.0)
   undefined
 

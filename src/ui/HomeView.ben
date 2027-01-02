@@ -644,17 +644,12 @@ pub def tintFor context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   obj_put locals "text" (arg arguments 0)
   obj_put locals "hash" (num 0.0)
   obj_put locals "i" (num 0.0)
-  mut value72 = true
-  while true
-    if not value72
-      value73 = num (to_num (lookup context scopeObject locals "i"))
-      value74 = add value73 (num 1.0)
-      assign context scopeObject locals "i" value74
-      value74
-    value72 = false
-    if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "text") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "text") "length"))
     assign context scopeObject locals "hash" (bor (add (mul (lookup context scopeObject locals "hash") (num 31.0)) (call_method (lookup context scopeObject locals "text") "charCodeAt" [(lookup context scopeObject locals "i")])) (num 0.0))
+    value73 = num (to_num (lookup context scopeObject locals "i"))
+    value74 = add value73 (num 1.0)
+    assign context scopeObject locals "i" value74
+    value74
   obj_put locals "hue" (div (mod (add (mod (lookup context scopeObject locals "hash") (num 360.0)) (num 360.0)) (num 360.0)) (num 360.0))
   value75 = if truthy (lookup context scopeObject locals "dark") then (call_method (lookup context scopeObject locals "Qt") "hsla" [(lookup context scopeObject locals "hue"), (num 0.32), (num 0.24), (num 1.0)]) else (call_method (lookup context scopeObject locals "Qt") "hsla" [(lookup context scopeObject locals "hue"), (num 0.36), (num 0.82), (num 1.0)])
   return value75

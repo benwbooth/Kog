@@ -89,17 +89,12 @@ pub def tintFor context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   obj_put locals "text" (arg arguments 0)
   obj_put locals "hash" (num 0.0)
   obj_put locals "i" (num 0.0)
-  mut value0 = true
-  while true
-    if not value0
-      value1 = num (to_num (lookup context scopeObject locals "i"))
-      value2 = add value1 (num 1.0)
-      assign context scopeObject locals "i" value2
-      value2
-    value0 = false
-    if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "text") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "text") "length"))
     assign context scopeObject locals "hash" (bor (add (mul (lookup context scopeObject locals "hash") (num 31.0)) (call_method (lookup context scopeObject locals "text") "charCodeAt" [(lookup context scopeObject locals "i")])) (num 0.0))
+    value1 = num (to_num (lookup context scopeObject locals "i"))
+    value2 = add value1 (num 1.0)
+    assign context scopeObject locals "i" value2
+    value2
   obj_put locals "hue" (div (mod (add (mod (lookup context scopeObject locals "hash") (num 360.0)) (num 360.0)) (num 360.0)) (num 360.0))
   value3 = if truthy (lookup context scopeObject locals "darkTiles") then (call_method (lookup context scopeObject locals "Qt") "hsla" [(lookup context scopeObject locals "hue"), (num 0.28), (num 0.2), (num 1.0)]) else (call_method (lookup context scopeObject locals "Qt") "hsla" [(lookup context scopeObject locals "hue"), (num 0.32), (num 0.86), (num 1.0)])
   return value3
@@ -149,22 +144,17 @@ pub def refreshGroups context:i64 scopeObject:i64 arguments:Array[Value] -> Valu
   value9 = new_obj
   obj_put locals "numbers" (object value9)
   obj_put locals "tile" (num 0.0)
-  mut value10 = true
-  while true
-    if not value10
-      value11 = num (to_num (lookup context scopeObject locals "tile"))
-      value12 = add value11 (num 1.0)
-      assign context scopeObject locals "tile" value12
-      value12
-    value10 = false
-    if not (truthy (lt (lookup context scopeObject locals "tile") (get (lookup context scopeObject locals "parsed") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "tile") (get (lookup context scopeObject locals "parsed") "length"))
     for value13 in for_of_values (get (get_idx (lookup context scopeObject locals "parsed") (lookup context scopeObject locals "tile")) "rows")
       obj_put locals "row" value13
       set_idx (lookup context scopeObject locals "tiles") (lookup context scopeObject locals "row") (lookup context scopeObject locals "tile")
     for value14 in for_of_values (get (get_idx (lookup context scopeObject locals "parsed") (lookup context scopeObject locals "tile")) "numbers")
       obj_put locals "number" value14
       set_idx (lookup context scopeObject locals "numbers") (lookup context scopeObject locals "number") (lookup context scopeObject locals "tile")
+    value11 = num (to_num (lookup context scopeObject locals "tile"))
+    value12 = add value11 (num 1.0)
+    assign context scopeObject locals "tile" value12
+    value12
   assign context scopeObject locals "groups" (lookup context scopeObject locals "parsed")
   assign context scopeObject locals "rowTile" (lookup context scopeObject locals "tiles")
   assign context scopeObject locals "numberTile" (lookup context scopeObject locals "numbers")
@@ -1505,19 +1495,14 @@ pub def bind_playingTile_264Callback context:i64 scopeObject:i64 parentEnv:Arc[O
     return (neg (num 1.0))
   lookup context scopeObject locals "revision"
   obj_put locals "row" (num 0.0)
-  mut value138 = true
-  while true
-    if not value138
-      value139 = num (to_num (lookup context scopeObject locals "row"))
-      value140 = add value139 (num 1.0)
-      assign context scopeObject locals "row" value140
-      value140
-    value138 = false
-    if not (truthy (lt (lookup context scopeObject locals "row") (get (lookup context scopeObject locals "rowTile") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "row") (get (lookup context scopeObject locals "rowTile") "length"))
     if truthy (seq (invoke context scopeObject locals "String" [(call_method (lookup context scopeObject locals "app") "track_value_at" [(lookup context scopeObject locals "row"), (str "source")])]) (lookup context scopeObject locals "playing"))
       value141 = if truthy (seq (get_idx (lookup context scopeObject locals "rowTile") (lookup context scopeObject locals "row")) undefined) then (neg (num 1.0)) else (get_idx (lookup context scopeObject locals "rowTile") (lookup context scopeObject locals "row"))
       return value141
+    value139 = num (to_num (lookup context scopeObject locals "row"))
+    value140 = add value139 (num 1.0)
+    assign context scopeObject locals "row" value140
+    value140
   return (neg (num 1.0))
   undefined
 

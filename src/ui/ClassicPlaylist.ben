@@ -322,17 +322,12 @@ pub def bind_selectedRowSet_51Callback context:i64 scopeObject:i64 parentEnv:Arc
   value17 = orElse (lookup context scopeObject locals "selectedRows") (fn () -> Value = (arr []))
   obj_put locals "rows" value17
   obj_put locals "i" (num 0.0)
-  mut value18 = true
-  while true
-    if not value18
-      value19 = num (to_num (lookup context scopeObject locals "i"))
-      value20 = add value19 (num 1.0)
-      assign context scopeObject locals "i" value20
-      value20
-    value18 = false
-    if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "rows") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "rows") "length"))
     set_idx (lookup context scopeObject locals "map") (get_idx (lookup context scopeObject locals "rows") (lookup context scopeObject locals "i")) (bool true)
+    value19 = num (to_num (lookup context scopeObject locals "i"))
+    value20 = add value19 (num 1.0)
+    assign context scopeObject locals "i" value20
+    value20
   return (lookup context scopeObject locals "map")
   undefined
 

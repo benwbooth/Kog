@@ -269,16 +269,7 @@ pub def columnAt context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   obj_put locals "offset" (num 0.0)
   obj_put locals "cols" (get (lookup context scopeObject locals "columns") "visibleColumns")
   obj_put locals "i" (num 0.0)
-  mut value32 = true
-  while true
-    if not value32
-      value33 = num (to_num (lookup context scopeObject locals "i"))
-      value34 = add value33 (num 1.0)
-      assign context scopeObject locals "i" value34
-      value33
-    value32 = false
-    if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "cols") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "cols") "length"))
     obj_put locals "column" (get_idx (lookup context scopeObject locals "cols") (lookup context scopeObject locals "i"))
     obj_put locals "width" (call_method (lookup context scopeObject locals "columns") "effectiveColumnWidth" [(lookup context scopeObject locals "column")])
     value35 = andThen (ge (lookup context scopeObject locals "x") (lookup context scopeObject locals "offset")) (fn () -> Value = (lt (lookup context scopeObject locals "x") (add (lookup context scopeObject locals "offset") (lookup context scopeObject locals "width"))))
@@ -287,6 +278,7 @@ pub def columnAt context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     mut value36 = lookup context scopeObject locals "offset"
     value36 = assign context scopeObject locals "offset" (add value36 (lookup context scopeObject locals "width"))
     value36
+    assign context scopeObject locals "i" (add (num (to_num (lookup context scopeObject locals "i"))) (num 1.0))
   return nullValue
   undefined
 
@@ -301,16 +293,7 @@ pub def albumHit context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   obj_put locals "offset" (num 0.0)
   obj_put locals "cols" (get (lookup context scopeObject locals "columns") "visibleColumns")
   obj_put locals "i" (num 0.0)
-  mut value40 = true
-  while true
-    if not value40
-      value41 = num (to_num (lookup context scopeObject locals "i"))
-      value42 = add value41 (num 1.0)
-      assign context scopeObject locals "i" value42
-      value41
-    value40 = false
-    if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "cols") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "cols") "length"))
     obj_put locals "column" (get_idx (lookup context scopeObject locals "cols") (lookup context scopeObject locals "i"))
     obj_put locals "width" (call_method (lookup context scopeObject locals "columns") "effectiveColumnWidth" [(lookup context scopeObject locals "column")])
     value43 = andThen (ge (lookup context scopeObject locals "x") (lookup context scopeObject locals "offset")) (fn () -> Value = (lt (lookup context scopeObject locals "x") (add (lookup context scopeObject locals "offset") (lookup context scopeObject locals "width"))))
@@ -325,6 +308,7 @@ pub def albumHit context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     mut value45 = lookup context scopeObject locals "offset"
     value45 = assign context scopeObject locals "offset" (add value45 (lookup context scopeObject locals "width"))
     value45
+    assign context scopeObject locals "i" (add (num (to_num (lookup context scopeObject locals "i"))) (num 1.0))
   return (bool false)
   undefined
 

@@ -45,20 +45,12 @@ pub def ListView_implicitWidthCallback context:i64 scopeObject:i64 parentEnv:Arc
   locals = childScope parentEnv
   obj_put locals "w" (num 0.0)
   obj_put locals "i" (num 0.0)
-  mut value16 = true
-  while true
-    if not value16
-      value17 = num (to_num (lookup context scopeObject locals "i"))
-      value18 = add value17 (num 1.0)
-      assign context scopeObject locals "i" value18
-      value17
-    value16 = false
-    if not (truthy (lt (lookup context scopeObject locals "i") (lookup context scopeObject locals "count")))
-      break
+  while truthy (lt (lookup context scopeObject locals "i") (lookup context scopeObject locals "count"))
     obj_put locals "it" (call_method (lookup context scopeObject locals "menu") "itemAt" [(lookup context scopeObject locals "i")])
     value19 = andThen (lookup context scopeObject locals "it") (fn () -> Value = (sne (get (lookup context scopeObject locals "it") "visible") (bool false)))
     if truthy value19
       assign context scopeObject locals "w" (call_method (lookup context scopeObject locals "Math") "max" [(lookup context scopeObject locals "w"), (get (lookup context scopeObject locals "it") "implicitWidth")])
+    assign context scopeObject locals "i" (add (num (to_num (lookup context scopeObject locals "i"))) (num 1.0))
   return (lookup context scopeObject locals "w")
   undefined
 
@@ -76,20 +68,12 @@ def view2 -> ui.Entry
     ui.method "_adopt" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
       locals = rootScope
       obj_put locals "i" (num 0.0)
-      mut value0 = true
-      while true
-        if not value0
-          value1 = num (to_num (lookup context scopeObject locals "i"))
-          value2 = add value1 (num 1.0)
-          assign context scopeObject locals "i" value2
-          value1
-        value0 = false
-        if not (truthy (lt (lookup context scopeObject locals "i") (lookup context scopeObject locals "count")))
-          break
+      while truthy (lt (lookup context scopeObject locals "i") (lookup context scopeObject locals "count"))
         obj_put locals "it" (invoke context scopeObject locals "itemAt" [(lookup context scopeObject locals "i")])
         value3 = andThen (lookup context scopeObject locals "it") (fn () -> Value = (get (lookup context scopeObject locals "it") "macSeparator"))
         if truthy value3
           set (lookup context scopeObject locals "it") "st" (lookup context scopeObject locals "macStyle")
+        assign context scopeObject locals "i" (add (num (to_num (lookup context scopeObject locals "i"))) (num 1.0))
       undefined
     ui.method "choose" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
       locals = rootScope

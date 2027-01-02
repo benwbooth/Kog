@@ -137,19 +137,14 @@ pub def sameFields context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   if truthy (sne (get (lookup context scopeObject locals "a") "length") (get (lookup context scopeObject locals "b") "length"))
     return (bool false)
   obj_put locals "i" (num 0.0)
-  mut value25 = true
-  while true
-    if not value25
-      value26 = num (to_num (lookup context scopeObject locals "i"))
-      value27 = add value26 (num 1.0)
-      assign context scopeObject locals "i" value27
-      value27
-    value25 = false
-    if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "a") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "a") "length"))
     value28 = orElse (sne (get (get_idx (lookup context scopeObject locals "a") (lookup context scopeObject locals "i")) "name") (get (get_idx (lookup context scopeObject locals "b") (lookup context scopeObject locals "i")) "name")) (fn () -> Value = (sne (get (get_idx (lookup context scopeObject locals "a") (lookup context scopeObject locals "i")) "value") (get (get_idx (lookup context scopeObject locals "b") (lookup context scopeObject locals "i")) "value")))
     if truthy value28
       return (bool false)
+    value26 = num (to_num (lookup context scopeObject locals "i"))
+    value27 = add value26 (num 1.0)
+    assign context scopeObject locals "i" value27
+    value27
   return (bool true)
   undefined
 
@@ -160,16 +155,7 @@ pub def sameRows context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   if truthy (sne (get (lookup context scopeObject locals "a") "length") (get (lookup context scopeObject locals "b") "length"))
     return (bool false)
   obj_put locals "i" (num 0.0)
-  mut value29 = true
-  while true
-    if not value29
-      value30 = num (to_num (lookup context scopeObject locals "i"))
-      value31 = add value30 (num 1.0)
-      assign context scopeObject locals "i" value31
-      value31
-    value29 = false
-    if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "a") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "a") "length"))
     obj_put locals "x" (get_idx (lookup context scopeObject locals "a") (lookup context scopeObject locals "i"))
     obj_put locals "y" (get_idx (lookup context scopeObject locals "b") (lookup context scopeObject locals "i"))
     value34 = orElse (sne (get (lookup context scopeObject locals "x") "time") (get (lookup context scopeObject locals "y") "time")) (fn () -> Value = (sne (get (lookup context scopeObject locals "x") "label") (get (lookup context scopeObject locals "y") "label")))
@@ -204,6 +190,10 @@ pub def sameRows context:i64 scopeObject:i64 arguments:Array[Value] -> Value
         value40 = (lnot (invoke context scopeObject locals "sameFields" [value44, value45]))
       if truthy value40
         return (bool false)
+    value30 = num (to_num (lookup context scopeObject locals "i"))
+    value31 = add value30 (num 1.0)
+    assign context scopeObject locals "i" value31
+    value31
   return (bool true)
   undefined
 
@@ -277,20 +267,15 @@ pub def isFxField context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   if truthy value54
     return (bool false)
   obj_put locals "i" (num 2.0)
-  mut value55 = true
-  while true
-    if not value55
-      value56 = num (to_num (lookup context scopeObject locals "i"))
-      value57 = add value56 (num 1.0)
-      assign context scopeObject locals "i" value57
-      value57
-    value55 = false
-    if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "name") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "name") "length"))
     obj_put locals "c" (call_method (lookup context scopeObject locals "name") "charCodeAt" [(lookup context scopeObject locals "i")])
     value58 = orElse (lt (lookup context scopeObject locals "c") (num 48.0)) (fn () -> Value = (gt (lookup context scopeObject locals "c") (num 57.0)))
     if truthy value58
       return (bool false)
+    value56 = num (to_num (lookup context scopeObject locals "i"))
+    value57 = add value56 (num 1.0)
+    assign context scopeObject locals "i" value57
+    value57
   return (bool true)
   undefined
 
@@ -507,16 +492,7 @@ pub def sameBands context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   if truthy (sne (get (lookup context scopeObject locals "a") "length") (get (lookup context scopeObject locals "b") "length"))
     return (bool false)
   obj_put locals "i" (num 0.0)
-  mut value84 = true
-  while true
-    if not value84
-      value85 = num (to_num (lookup context scopeObject locals "i"))
-      value86 = add value85 (num 1.0)
-      assign context scopeObject locals "i" value86
-      value86
-    value84 = false
-    if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "a") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "a") "length"))
     obj_put locals "x" (get_idx (lookup context scopeObject locals "a") (lookup context scopeObject locals "i"))
     obj_put locals "y" (get_idx (lookup context scopeObject locals "b") (lookup context scopeObject locals "i"))
     value91 = orElse (sne (get (lookup context scopeObject locals "x") "group") (get (lookup context scopeObject locals "y") "group")) (fn () -> Value = (sne (get (lookup context scopeObject locals "x") "low") (get (lookup context scopeObject locals "y") "low")))
@@ -546,6 +522,10 @@ pub def sameBands context:i64 scopeObject:i64 arguments:Array[Value] -> Value
       value97 = orElse (sne (get_idx (get_idx (lookup context scopeObject locals "xn") (lookup context scopeObject locals "j")) (num 0.0)) (get_idx (get_idx (lookup context scopeObject locals "yn") (lookup context scopeObject locals "j")) (num 0.0))) (fn () -> Value = (sne (get_idx (get_idx (lookup context scopeObject locals "xn") (lookup context scopeObject locals "j")) (num 1.0)) (get_idx (get_idx (lookup context scopeObject locals "yn") (lookup context scopeObject locals "j")) (num 1.0))))
       if truthy value97
         return (bool false)
+    value85 = num (to_num (lookup context scopeObject locals "i"))
+    value86 = add value85 (num 1.0)
+    assign context scopeObject locals "i" value86
+    value86
   return (bool true)
   undefined
 
@@ -1368,16 +1348,7 @@ pub def rollGrid_paint context:i64 scopeObject:i64 arguments:Array[Value] -> Val
       (sub (add (get (lookup context scopeObject callbackScope22 "band") "top") (get (lookup context scopeObject callbackScope22 "band") "height")) (mul (add (sub (lookup context scopeObject callbackScope22 "key") (get (lookup context scopeObject callbackScope22 "band") "low")) (num 1.0)) (get (lookup context scopeObject callbackScope22 "band") "row")))
     obj_put locals "y" (fun "" onResult22)
     obj_put locals "key" (call_method (lookup context scopeObject locals "Math") "ceil" [(get (lookup context scopeObject locals "band") "low")])
-    mut value210 = true
-    while true
-      if not value210
-        value211 = num (to_num (lookup context scopeObject locals "key"))
-        value212 = add value211 (num 1.0)
-        assign context scopeObject locals "key" value212
-        value212
-      value210 = false
-      if not (truthy (le (lookup context scopeObject locals "key") (get (lookup context scopeObject locals "band") "high")))
-        break
+    while truthy (le (lookup context scopeObject locals "key") (get (lookup context scopeObject locals "band") "high"))
       if truthy (ge (call_method (arr [(num 1.0), (num 3.0), (num 6.0), (num 8.0), (num 10.0)]) "indexOf" [(mod (add (mod (lookup context scopeObject locals "key") (num 12.0)) (num 12.0)) (num 12.0))]) (num 0.0))
         set (lookup context scopeObject locals "ctx") "fillStyle" (str "#121d23")
         call_method (lookup context scopeObject locals "ctx") "fillRect" [(get (lookup context scopeObject locals "pianoRoll") "gutter"), (invoke context scopeObject locals "y" [(lookup context scopeObject locals "key")]), (sub (lookup context scopeObject locals "width") (get (lookup context scopeObject locals "pianoRoll") "gutter")), (get (lookup context scopeObject locals "band") "row")]
@@ -1385,6 +1356,10 @@ pub def rollGrid_paint context:i64 scopeObject:i64 arguments:Array[Value] -> Val
       if truthy value213
         set (lookup context scopeObject locals "ctx") "fillStyle" (str "#6f8794")
         call_method (lookup context scopeObject locals "ctx") "fillText" [(add (str "C") (sub (div (lookup context scopeObject locals "key") (num 12.0)) (num 1.0))), (num 4.0), (sub (add (invoke context scopeObject locals "y" [(lookup context scopeObject locals "key")]) (get (lookup context scopeObject locals "band") "row")) (num 1.0))]
+      value211 = num (to_num (lookup context scopeObject locals "key"))
+      value212 = add value211 (num 1.0)
+      assign context scopeObject locals "key" value212
+      value212
     set (lookup context scopeObject locals "ctx") "fillStyle" (str "#2a3a44")
     call_method (lookup context scopeObject locals "ctx") "fillRect" [(num 0.0), (sub (add (get (lookup context scopeObject locals "band") "top") (get (lookup context scopeObject locals "band") "height")) (num 1.0)), (lookup context scopeObject locals "width"), (num 1.0)]
   undefined
@@ -1421,21 +1396,16 @@ pub def rollBars_paint context:i64 scopeObject:i64 arguments:Array[Value] -> Val
   value218 = new_obj
   obj_put locals "bandByLane" (object value218)
   obj_put locals "bi" (num 0.0)
-  mut value219 = true
-  while true
-    if not value219
-      value220 = num (to_num (lookup context scopeObject locals "bi"))
-      value221 = add value220 (num 1.0)
-      assign context scopeObject locals "bi" value221
-      value221
-    value219 = false
-    if not (truthy (lt (lookup context scopeObject locals "bi") (get (lookup context scopeObject locals "bands") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "bi") (get (lookup context scopeObject locals "bands") "length"))
     obj_put locals "b" (get_idx (lookup context scopeObject locals "bands") (lookup context scopeObject locals "bi"))
     if truthy (lt (get (lookup context scopeObject locals "b") "group") (num 0.0))
       assign context scopeObject locals "combinedBand" (lookup context scopeObject locals "b")
     else
       set_idx (lookup context scopeObject locals "bandByLane") (get (lookup context scopeObject locals "b") "group") (lookup context scopeObject locals "b")
+    value220 = num (to_num (lookup context scopeObject locals "bi"))
+    value221 = add value220 (num 1.0)
+    assign context scopeObject locals "bi" value221
+    value221
   obj_put locals "i" (num 0.0)
   mut value222 = true
   while true
